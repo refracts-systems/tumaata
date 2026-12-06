@@ -10,7 +10,7 @@
 > [`../architecture/state-and-consistency.md`](../architecture/state-and-consistency.md) ·
 > [`../architecture/financial-ledger.md`](../architecture/financial-ledger.md)
 
-This page records the backend that the page 4 mockups and ADR-0161/0162 would need. It is based on a
+This page records the backend that the L1 to L6 mockups and ADR-0161/0162 would need. It is based on a
 second review answering four briefs on 5 December 2026. Each section gives what already exists, the
 proposed shape, and the open decisions. The schemas are sketches, not migrations. In all of them:
 

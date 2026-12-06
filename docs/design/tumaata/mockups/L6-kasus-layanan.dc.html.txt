@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>tumaata, Insight beranda</title>
+<title>tumaata rilis, Helpdesk</title>
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -236,10 +236,10 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 <a class="k7tb" href="E7-entri-padat.dc.html">+ Buat</a>
 <span class="ten"><span class="ten-n">PT Maju Jaya · Jakarta</span><span class="per">November 2026 · terbuka</span></span>
 <a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><span class="k7badge">3</span></a>
-<span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span>
+<span class="who"><span class="ava" aria-hidden="true">SW</span><span><span class="who-n">Sari W.</span><span class="who-r">Agen layanan TI</span></span></span>
 <button class="bsw" type="button" aria-pressed="{{ bsPressed }}" onClick="{{ bsToggle }}"><i class="bsd new" aria-hidden="true"></i>Status backend</button>
 </header>
-<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="RBeranda.dc.html" aria-current="page">Insight</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Insight">×</a></div></nav>
+<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="L6-kasus-layanan.dc.html" aria-current="page">Kasus layanan</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Kasus layanan">×</a></div></nav>
 <div class="mockbar" role="group" aria-label="Kontrol mockup">
 <span class="lab">Untuk peninjau · Keadaan</span>
 <sc-for list="{{states}}" as="x" hint-placeholder-count="6"><button class="mb" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
@@ -249,61 +249,91 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 <div class="k7body">
 <nav class="k7spine" aria-label="Alur kerja">
 <label class="k7rbtn" for="k7rail"><span class="o" aria-hidden="true">»</span><span class="c" aria-hidden="true">«</span><span style="position:absolute;left:-9999px">Lebarkan atau ciutkan navigasi</span></label>
-<a class="k7rb on" href="S7-W8-beranda-normal.dc.html" aria-current="page" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
-<a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Order ke kas"><span class="s">O→K</span><span class="l">Order ke kas</span><span class="n">234</span></a>
-<a class="k7rb" href="E8-grid-data.dc.html" aria-label="Beli ke bayar"><span class="s">B→B</span><span class="l">Beli ke bayar</span></a>
-<a class="k7rb" href="E8-grid-data.dc.html" aria-label="Pembukuan"><span class="s">Buku</span><span class="l">Pembukuan</span></a>
+<a class="k7rb" href="S7-W8-beranda-normal.dc.html" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">1</span></a>
+<a class="k7rb on" href="L6-kasus-layanan.dc.html" aria-current="page" aria-label="Kasus layanan"><span class="s">Kasus</span><span class="l">Kasus layanan</span><span class="n">5</span></a>
 <div class="k7sep" role="presentation"></div>
 <a class="k7rb" href="E5-cari.dc.html" aria-label="Cari · Ctrl K"><span class="s">Cari</span><span class="l">Cari · Ctrl K</span></a>
-<a class="k7rb" href="E6-rekap-hari-ini.dc.html" aria-label="Rekap hari ini"><span class="s">Rekap</span><span class="l">Rekap hari ini</span></a>
-<a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Pantau alur"><span class="s">Pantau</span><span class="l">Pantau alur</span></a>
-<a class="k7rb" href="E4-atur-alur.dc.html" aria-label="Atur alur"><span class="s">Atur</span><span class="l">Atur alur</span></a>
 </nav>
 <main class="wrap" data-skullet="{{ k7sk }}">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
-<div><div class="eyebrow">Perlu tindakan · Insight</div><h1 class="h1">Piutang lewat jatuh tempo naik ke Rp 312,4 juta, di atas target Rp 250 juta.</h1><p class="sub">Empat faktur menyumbang semuanya; yang tertua milik PT Sentosa Raya, 41 hari.</p></div>
+<div><div class="eyebrow">Kasus layanan · Antrean tim</div><h1 class="h1">Satu tiket kritis sudah lewat SLA: VPN putus di kantor Surabaya.</h1><p class="sub">Dua tiket prioritas tinggi belum punya petugas, dan satu di antaranya sudah memakai 81% waktu respons pertama.</p></div>
 <span class="contoh">Data contoh</span>
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat KPI</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat insight untuk PT Maju Jaya. Halaman ini tidak menampilkan angka apa pun.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Server belum bisa menghitung KPI untuk badan hukum ini. Coba lagi nanti.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat tiket</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin membuka antrean helpdesk. Tiket yang Anda ajukan sendiri tetap bisa dilihat di Tiket saya.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Ekstensi helpdesk sedang tidak tersedia.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px" data-g="G-04 · Ada" data-k="ok">
-<button class="b g" type="button" onClick="{{ prevP }}" aria-label="Periode sebelumnya">‹</button>
-<div><div class="minc" style="font-size:22px;font-weight:600">{{periodName}}</div><div class="mono" style="font-size:12px;color:var(--mu)">{{periodRange}}</div></div>
-<button class="b g" type="button" onClick="{{ nextP }}" aria-label="Periode berikutnya" disabled="{{ atLatest }}">›</button>
-<span class="st mu" data-g="B-01 · Sesuaikan" data-k="adj">Mata uang IDR</span>
-<span style="margin-left:auto;font-size:14px;color:var(--mu)">Dibanding {{prevName}}</span>
-</div>
-<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div class="note mu" role="status" style="margin-bottom:14px">Belum ada transaksi di {{periodName}}. Angka di bawah memang nol, bukan gagal dimuat.</div></sc-if>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px">
-<sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
-<section class="card" aria-labelledby="{{k.hid}}" style="padding:16px 18px;min-height:150px;{{k.ring}}">
-<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h2 id="{{k.hid}}" style="margin:0;font:600 15px 'Inter',Arial,sans-serif">{{k.label}}</h2><sc-if value="{{ k.notOk }}" hint-placeholder-val="{{ false }}"><span class="st {{k.stCls}}">{{k.stText}}</span></sc-if></div>
-<sc-if value="{{ k.ok }}" hint-placeholder-val="{{ true }}">
-<div class="mono" style="font-size:28px;font-weight:700;margin-top:10px">{{k.value}}</div>
-<sc-if value="{{ k.hasOrders }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;margin-top:2px" data-g="{{k.ordG}}" data-k="adj">{{k.orders}}</div></sc-if>
-<div style="font-size:14px;color:var(--mu);margin-top:8px;line-height:1.45">{{k.delta}}</div>
-<div aria-hidden="true" style="display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px" data-g="{{k.trG}}" data-k="new"><sc-for list="{{k.bars}}" as="b" hint-placeholder-count="6"><span style="flex:1;background:{{b.c}};height:{{b.h}}"></span></sc-for></div>
-<div class="hint">{{k.target}}</div>
-<button class="b g" type="button" onClick="{{ k.open }}" aria-expanded="{{ k.isOpen }}" style="margin-top:10px;min-height:36px" data-g="{{k.ddG}}" data-k="new">{{k.openLabel}}</button>
-</sc-if>
-<sc-if value="{{ k.notOk }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--mu)">{{k.msg}}</p></sc-if>
-</section>
-</sc-for>
+<div role="group" aria-label="Bagian" style="display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--ln2);margin-bottom:14px">
+<sc-for list="{{tabs}}" as="x" hint-placeholder-count="4"><button class="tab" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
 </div>
 
-<sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="dd-h" style="margin-top:16px" data-g="B-03 · Baru" data-k="new">
-<div class="cardh"><h2 id="dd-h">Rincian: {{dd.label}}</h2><span class="hint" style="margin:0">{{dd.sub}}</span><button class="b g" type="button" onClick="{{ closeDd }}" style="margin-left:auto;min-height:36px">Tutup</button></div>
-<div class="tbox"><table class="t"><thead><tr><th>Dokumen</th><th>Pihak</th><th>{{dd.col}}</th><th class="r">Nilai</th></tr></thead><tbody>
-<sc-for list="{{dd.rows}}" as="r" hint-placeholder-count="5"><tr><td class="mono" style="font-weight:700">{{r.no}}</td><td>{{r.party}}</td><td>{{r.info}}</td><td class="r">{{r.v}}</td></tr></sc-for>
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
+<div class="grid2">
+<section class="card main" aria-labelledby="q-h">
+<div class="cardh"><h2 id="q-h">{{listTitle}}</h2><span class="hint" style="margin:0 0 0 auto">Urut menurut waktu SLA terpakai</span></div>
+<sc-if value="{{ hasPick }}" hint-placeholder-val="{{ false }}"><div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--sel);border-bottom:1px solid var(--ln2)"><b>{{pickText}}</b><label class="sr" for="it">Judul insiden</label><input id="it" class="in" type="text" value="{{incTitle}}" onInput="{{ onIncTitle }}" placeholder="Judul insiden" style="max-width:280px" data-g="B-18 · Sesuaikan" data-k="adj"><button class="b" type="button" onClick="{{ makeIncident }}" disabled="{{ noIncTitle }}">Buat insiden</button><button class="b g" type="button" onClick="{{ clearPick }}">Batal pilih</button></div></sc-if>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">{{noRowsText}}</div></sc-if>
+<div class="tbox"><table class="t"><thead><tr><th style="width:36px"><span class="sr">Pilih</span></th><th>Nomor</th><th>Judul</th><th>Prioritas</th><th>Status</th><th>Petugas</th><th>SLA</th></tr></thead><tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr class="{{r.cls}}"><td><input type="checkbox" id="{{r.cid}}" checked="{{ r.picked }}" onChange="{{ r.toggle }}" disabled="{{ r.lockPick }}" style="width:20px;height:20px"><label class="sr" for="{{r.cid}}">Pilih {{r.no}}</label></td><td><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.open }}">{{r.no}}</button></td><td>{{r.title}}<sc-if value="{{ r.hasInc }}" hint-placeholder-val="{{ false }}"><div class="hint">bagian dari insiden {{r.inc}}</div></sc-if></td><td><span class="st {{r.pc}}">{{r.pt}}</span></td><td><span class="st {{r.sc}}">{{r.stt}}</span></td><td>{{r.who}}</td><td class="mono" style="font-size:13px;white-space:nowrap;min-width:150px"><div aria-hidden="true" style="height:6px;background:var(--ln2);margin-top:4px" data-g="{{r.gSla}}" data-k="adj"><div style="height:6px;width:{{r.slaW}};background:{{r.slaC}}"></div></div><div style="font-size:12px;color:#1C1C1E">{{r.slaT}}</div><div style="font-size:12px;color:var(--mu);white-space:normal">{{r.dueT}}</div><sc-if value="{{ r.hasOther }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:var(--mu)">{{r.other}}</div></sc-if><sc-if value="{{ r.breached }}" hint-placeholder-val="{{ false }}"><div><span class="st bad">Lewat SLA</span></div></sc-if></td></tr></sc-for>
 </tbody></table></div>
-<div class="pad hint">Lima dokumen terbesar. Buka nomor untuk masuk ke halaman dokumennya.</div>
+<sc-if value="{{ isMine }}" hint-placeholder-val="{{ false }}"><div class="pad" style="border-top:1px solid var(--ln2)"><label class="fl" for="op">Buka tiket per nomor</label><div style="display:flex;gap:8px"><input id="op" class="in mono" type="text" value="{{openNo}}" onInput="{{ onOpenNo }}" placeholder="HD/2026/00031"><button class="b g" type="button" onClick="{{ openByNo }}">Buka</button></div><sc-if value="{{ openNF }}" hint-placeholder-val="{{ false }}"><div class="note mu" role="status" style="margin-top:8px">Tiket tidak ditemukan.</div></sc-if></div></sc-if>
 </section>
+
+<aside class="side">
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<section class="card" aria-labelledby="tk-h">
+<div class="cardh"><span class="mono" style="font-weight:700">{{t.no}}</span><span class="st {{t.sc}}">{{t.stt}}</span></div>
+<div class="pad">
+<h2 id="tk-h" class="minc" style="margin:0;font-size:20px">{{t.title}}</h2>
+<p style="font-size:14px;line-height:1.5;margin:8px 0 0">{{t.desc}}</p>
+<div class="tbox" style="margin-top:10px"><table class="t"><tbody>
+<tr><td style="color:var(--mu);width:120px">Kategori</td><td>{{t.cat}}</td></tr>
+<tr><td style="color:var(--mu)">Prioritas</td><td>{{t.pt}}</td></tr>
+<tr><td style="color:var(--mu)">Peminta</td><td>{{t.req}}</td></tr>
+<tr><td style="color:var(--mu)">Petugas</td><td>{{t.who}}</td></tr>
+<tr><td style="color:var(--mu)">SLA</td><td class="mono">{{t.due}}</td></tr>
+<tr><td style="color:var(--mu)">Dokumen</td><td class="mono" style="font-size:13px" data-g="B-22 · Sesuaikan" data-k="adj">{{t.subj}}</td></tr>
+</tbody></table></div>
+<sc-if value="{{ t.hasRes }}" hint-placeholder-val="{{ false }}"><div class="note ok" style="margin-top:10px"><b>Penyelesaian:</b> {{t.res}}</div></sc-if>
+<sc-if value="{{ t.closed }}" hint-placeholder-val="{{ false }}"><div class="note mu" style="margin-top:10px">Tiket ditutup dan tidak bisa diubah lagi.</div></sc-if>
+<div style="display:grid;gap:10px;margin-top:12px">
+<sc-if value="{{ t.canAssign }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:8px"><label class="sr" for="asg">Tugaskan ke</label><select id="asg" class="in" onChange="{{ onAsg }}" data-g="B-19 · Sesuaikan" data-k="adj"><sc-for list="{{agents}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><button class="b g" type="button" onClick="{{ doAssign }}">Tugaskan</button></div></sc-if>
+<sc-if value="{{ t.canMove }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{t.moves}}" as="m" hint-placeholder-count="2"><button class="b g" type="button" onClick="{{ m.go }}">{{m.label}}</button></sc-for></div></sc-if>
+<sc-if value="{{ t.canResolve }}" hint-placeholder-val="{{ false }}"><div><label class="fl" for="rs">Penyelesaian</label><textarea id="rs" class="in" value="{{resText}}" onInput="{{ onRes }}" style="min-height:70px"></textarea><button class="b" type="button" onClick="{{ doResolve }}" disabled="{{ noRes }}" style="margin-top:8px">Selesaikan</button></div></sc-if>
+<sc-if value="{{ t.isResolved }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:8px"><button class="b" type="button" onClick="{{ doClose }}">Tutup tiket</button><button class="b g" type="button" onClick="{{ doReopen }}">Buka lagi</button></div></sc-if>
+</div>
+</div>
+</section>
+</sc-if>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{ isNew }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="nt-h" style="max-width:760px">
+<div class="cardh"><h2 id="nt-h">Tiket baru</h2></div>
+<div class="pad" style="display:grid;gap:12px">
+<div class="note mu">Persetujuan dokumen bukan tiket. Putuskan dari Perlu tindakan.</div>
+<div><label class="fl" for="nt">Judul</label><input id="nt" class="in" type="text" value="{{nTitle}}" onInput="{{ onNT }}"></div>
+<div><label class="fl" for="nd">Uraian</label><textarea id="nd" class="in {{nDescBad}}" value="{{nDesc}}" onInput="{{ onND }}"></textarea><div class="{{nDescCls}}" style="text-align:right">{{nDescCount}}</div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+<div><label class="fl" for="nc">Kategori</label><select id="nc" class="in" onChange="{{ onNC }}" data-g="B-19 · Sesuaikan" data-k="adj"><sc-for list="{{cats}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
+<div><span class="fl" id="np-l">Prioritas</span><div role="group" aria-labelledby="np-l" style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{prios}}" as="p" hint-placeholder-count="4"><button class="chip" type="button" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">{{p.label}}</button></sc-for></div><div class="hint">{{dueHint}}</div></div>
+</div>
+<div><label class="fl" for="ns">Dokumen terkait (opsional)</label><input id="ns" class="in mono {{nSubjBad}}" type="text" value="{{nSubj}}" onInput="{{ onNS }}" placeholder="Nomor dokumen, mis. INV/2026/01120" data-g="B-22 · Sesuaikan" data-k="adj"><sc-if value="{{ subjApproval }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert">Persetujuan tidak bisa dijadikan tiket. Putuskan dari Perlu tindakan.</div></sc-if></div>
+<div style="display:flex;gap:10px;align-items:center"><button class="b" type="button" onClick="{{ create }}" disabled="{{ cantCreate }}">Buat tiket</button><sc-if value="{{ hasCreated }}" hint-placeholder-val="{{ false }}"><span class="note ok" role="status">{{createdText}}</span></sc-if></div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isInc }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ noInc }}" hint-placeholder-val="{{ false }}"><div class="card pad" role="status" style="color:var(--mu)">Belum ada insiden. Buat dari antrean dengan memilih beberapa tiket.</div></sc-if>
+<div style="display:grid;gap:14px">
+<sc-for list="{{incs}}" as="i" hint-placeholder-count="1"><section class="card" data-g="B-18 · Sesuaikan" data-k="adj"><div class="cardh"><div><h2>{{i.title}}</h2><div class="hint" style="margin:2px 0 0">{{i.id}} · dibuka {{i.at}}{{i.doneAt}}</div></div><span class="st {{i.sc}}" style="margin-left:auto">{{i.stt}}</span><span class="hint" style="margin:0">{{i.count}}</span></div><ul style="margin:0;padding:10px 16px 10px 34px;font-size:14px;line-height:1.7"><sc-for list="{{i.tickets}}" as="x" hint-placeholder-count="3"><li><span class="mono">{{x.no}}</span> · {{x.title}} · {{x.stt}}</li></sc-for></ul><sc-if value="{{ i.open }}" hint-placeholder-val="{{ false }}"><div class="pad" style="border-top:1px solid var(--ln2)"><button class="b" type="button" onClick="{{ i.resolve }}">Selesaikan insiden</button></div></sc-if></section></sc-for>
+</div>
 </sc-if>
 
 </sc-if>
@@ -332,7 +362,7 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"off": 0, "open": "receivableOverdue"});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab": "queue", "sel": "t2", "pick": [], "resText": "", "asg": "Sari W.", "openNo": "HD/2026/00031", "openNF": false, "nTitle": "", "nDesc": "", "nCat": "Akses", "nPrio": "normal", "nSubj": "", "created": 0, "createdText": "", "incTitle": "", "incs": [{"id": "INC/2026/00011", "title": "VPN kantor Surabaya putus-putus", "status": "open", "at": "28 Nov 09:12"}], "tickets": [{"sla": 112, "subjectNo": null, "id": "t1", "no": "HD/2026/00051", "title": "VPN putus di kantor Surabaya", "description": "Sejak pagi koneksi VPN putus tiap 10 menit.", "category": "Akses", "priority": "critical", "status": "in_progress", "requester": "Agus P.", "assignee": "Yoga P.", "due": "28 Nov 17:00", "dueSort": 1, "breached": true, "resolution": null, "incidentId": "inc-1", "subjectType": null, "subjectId": null}, {"sla": 55, "resp": 60, "subjectNo": "INV/2026/01120", "id": "t2", "no": "HD/2026/00053", "title": "Faktur INV/2026/01120 tidak bisa dicetak", "description": "Tombol cetak memberi pesan galat. Pelanggan menunggu salinan.", "category": "Aplikasi", "priority": "high", "status": "open", "requester": "Rina A.", "assignee": null, "due": "1 Des 17:00", "dueSort": 2, "breached": false, "resolution": null, "incidentId": null, "subjectType": "billing.document", "subjectId": "0193e4a0…11c2"}, {"sla": 38, "subjectNo": null, "id": "t3", "no": "HD/2026/00049", "title": "Laptop baru untuk staf gudang", "description": "Kami sudah meminta nomor seri laptop lama ke peminta pada 28 Nov. Jam penyelesaian dijeda sampai ia menjawab.", "category": "Perangkat", "priority": "normal", "status": "waiting", "requester": "Dimas P.", "assignee": "Sari W.", "due": "3 Des 17:00", "dueSort": 3, "breached": false, "resolution": null, "incidentId": null, "subjectType": null, "subjectId": null}, {"sla": 72, "resp": 81, "subjectNo": null, "id": "t4", "no": "HD/2026/00055", "title": "VPN lambat dari rumah", "description": "Detail dari peminta.", "category": "Akses", "priority": "high", "status": "open", "requester": "Lina M.", "assignee": null, "due": "2 Des 17:00", "dueSort": 2.5, "breached": false, "resolution": null, "incidentId": "INC/2026/00011", "subjectType": null, "subjectId": null}, {"sla": 40, "subjectNo": null, "id": "t5", "no": "HD/2026/00044", "title": "Akun printer ruang rapat", "description": "Detail dari peminta.", "category": "Perangkat", "priority": "low", "status": "resolved", "requester": "Sari W.", "assignee": "Yoga P.", "due": "8 Des 17:00", "dueSort": 4, "breached": false, "resolution": "Driver dipasang ulang.", "incidentId": null, "subjectType": null, "subjectId": null}, {"sla": 40, "subjectNo": null, "id": "t6", "no": "HD/2026/00040", "title": "Reset kata sandi email", "description": "Detail dari peminta.", "category": "Akses", "priority": "normal", "status": "closed", "requester": "Budi H.", "assignee": "Sari W.", "due": "20 Nov 17:00", "dueSort": 5, "breached": false, "resolution": "Sandi direset, pengguna sudah masuk.", "incidentId": null, "subjectType": null, "subjectId": null}]});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;
@@ -340,9 +370,9 @@ class Component extends DCLogic {
     const idr = (n) => n === null || n === undefined ? '' : 'IDR ' + Math.round(n).toLocaleString('id-ID');
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
-    const SPEC = [["GET /insights/kpis?legalEntityId=&period=YYYY-MM", ["period, from, to, previousPeriod", "kpis.<nama>.status (ok | denied | unavailable), value, previous", "confirmedUndelivered.orders dan previousOrders"]], ["Dibutuhkan desain (belum ada)", ["currency di balasan (B-01)", "pembanding tanpa order batal (B-02)", "tren 6 bulan, target, dan rincian 5 dokumen terbesar per KPI (B-03)"]]];
-    const NEEDS = ["B-01 mata uang di balasan KPI", "B-02 pembanding \"belum terkirim\" tanpa order batal", "B-03 tren, target, dan rincian per KPI"];
-    const BS = [["G-04", "ok", "Enam KPI per badan hukum dan periode, status per angka"], ["B-01", "adj", "Mata uang ikut di balasan KPI"], ["B-02", "adj", "Pembanding \"belum terkirim\" tanpa order batal"], ["B-03", "new", "Tren 6 bulan, target, dan rincian dokumen per KPI"]];
+    const SPEC = [["POST /helpdesk/tickets · GET /helpdesk/tickets, /mine, /:id", ["number (HD/<tahun>/<nomor>), title, description (maks 5000), category, priority, status", "requester, assignee, dueAt, breached, resolution, incidentId, subjectType, subjectId", "Tiket orang lain menjawab \"tidak ditemukan\""]], ["POST /helpdesk/tickets/:id/assign, transition, resolve, close, reopen", ["transition hanya ke in_progress atau waiting", "closed tidak bisa dipindah; resolved bisa dibuka lagi", "Subjek approvals.* ditolak"]], ["POST /helpdesk/incidents, /:id/tickets, /:id/resolve · GET /helpdesk/incidents/:id", ["Menautkan tiket ke insiden dan menyelesaikannya"]]];
+    const NEEDS = ["Field insiden selain id dan tiketnya (judul, status, waktu) belum dirinci; mockup hanya menampilkan id.", "Daftar insiden (sekarang hanya GET per id).", "Daftar kategori dan petugas yang sah.", "Kapan close boleh dipanggil (mockup: hanya dari resolved).", "Nomor dokumen terkait tiket, bukan subjectId (B-22).", "createdAt tiket untuk menghitung persen SLA terpakai (B-23).", "Dua jam SLA per tiket (respons pertama dan penyelesaian), jeda dengan alasan dan waktu tinjau, dan kalender jam kerja (B-24, lihat docs/proposals/scope-sla-and-work.md)."];
+    const BS = [["G-13", "ok", "Tiket, SLA hari kerja, antrean, insiden"], ["B-18", "adj", "Judul, status, waktu, dan daftar insiden"], ["B-19", "adj", "Daftar kategori dan petugas; close hanya dari resolved"], ["B-22", "adj", "Nomor dokumen terkait tiket"], ["B-23", "adj", "Waktu dibuat tiket untuk bilah SLA"], ["B-24", "new", "Dua jam SLA dan jeda dengan alasan"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -362,62 +392,77 @@ class Component extends DCLogic {
     };
     const own = (() => {
 
-      const BASE = { y: 2026, m: 11 };
-      const off = s.off || 0;
-      const d = new Date(BASE.y, BASE.m - 1 + off, 1);
-      const pd = new Date(BASE.y, BASE.m - 2 + off, 1);
-      const MON = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-      const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      const f = s.st === 'empty' ? 0 : (1 + off * 0.06);
-      const K = [
-        { k: 'netSales', label: 'Penjualan bersih', v: 1842500000, p: 1710200000, st: 'ok', up: 'good', tr: [1.52, 1.61, 1.58, 1.66, 1.71, 1.84], tg: 2000000000 },
-        { k: 'receivableOverdue', label: 'Piutang lewat jatuh tempo', v: 312400000, p: 288000000, st: 'ok', up: 'bad', tr: [0.24, 0.26, 0.31, 0.27, 0.29, 0.31], tg: 250000000 },
-        { k: 'payableOverdue', label: 'Utang lewat jatuh tempo', v: 65268000, p: null, st: 'ok', up: 'bad', tr: [0, 0, 0.01, 0, 0, 0.07], tg: 0 },
-        { k: 'cash', label: 'Kas dan bank', v: 0, p: 0, st: 'denied' },
-        { k: 'confirmedUndelivered', label: 'Order terkonfirmasi belum terkirim', v: 428000000, p: 390000000, o: 14, po: 11, st: 'ok', up: 'bad', tr: [0.31, 0.35, 0.33, 0.38, 0.39, 0.43], tg: null },
-        { k: 'inventoryValue', label: 'Nilai persediaan', v: 0, p: 0, st: 'unavailable' }
-      ];
-      const DD = {
-        netSales: { col: 'Tanggal', sub: 'faktur pelanggan periode ini', rows: [['INV/2026/01120', 'PT Abadi Sentosa', '24 Nov', 300810000], ['INV/2026/01112', 'PT Karya Teknik', '19 Nov', 206000000], ['INV/2026/01101', 'CV Mitra Logam', '16 Nov', 82417500], ['INV/2026/01094', 'Toko Makmur', '12 Nov', 61200000], ['INV/2026/01090', 'CV Sinar Baru', '10 Nov', 44800000]] },
-        receivableOverdue: { col: 'Lewat', sub: 'faktur yang lewat jatuh tempo', rows: [['INV/2026/01019', 'PT Sentosa Raya', '41 hari', 128000000], ['INV/2026/00997', 'PT Abadi Sentosa', '33 hari', 96400000], ['INV/2026/01071', 'CV Sinar Baru', '12 hari', 52000000], ['INV/2026/00991', 'Toko Makmur', '9 hari', 36000000]] },
-        payableOverdue: { col: 'Lewat', sub: 'tagihan pemasok yang lewat jatuh tempo', rows: [['BILL/2026/00388', 'PT Baja Prima', '3 hari', 65268000]] },
-        confirmedUndelivered: { col: 'Dikonfirmasi', sub: 'order yang belum dikirim penuh', rows: [['SO/2026/00412', 'PT Abadi Sentosa', '21 Nov', 141000000], ['SO/2026/00398', 'PT Karya Teknik', '18 Nov', 98500000], ['SO/2026/00430', 'PT Abadi Sentosa', '25 Nov', 72000000], ['SO/2026/00421', 'CV Mitra Logam', '23 Nov', 64000000], ['SO/2026/00417', 'Toko Makmur', '22 Nov', 52500000]] }
+      const ME = 'Sari W.';
+      const PR = { critical: ['bad', '▲▲▲ Kritis', 1], high: ['wa', '▲▲ Tinggi', 2], normal: ['mu', '▲ Normal', 5], low: ['mu', '· Rendah', 10] };
+      const STS = { open: ['wa', 'Terbuka'], in_progress: ['wa', 'Dikerjakan'], waiting: ['mu', 'Menunggu peminta'], resolved: ['ok', 'Selesai'], closed: ['mu', 'Ditutup'] };
+      const empty = s.st === 'empty';
+      const T = empty ? [] : s.tickets;
+      // Dua jam per tiket: respons pertama (belum terkirim) dan penyelesaian. Label utama = persen tertinggi, dibulatkan ke bawah.
+      const slaOf = (r) => {
+        const fin = r.status === 'resolved' || r.status === 'closed';
+        const paused = r.status === 'waiting';
+        const resp = r.resp != null && !fin ? r.resp : null;
+        const main = resp != null && resp >= r.sla ? ['Respons pertama', resp] : ['Penyelesaian', r.sla];
+        const other = main[0] === 'Respons pertama' ? ['Penyelesaian', r.sla] : (resp != null ? ['Respons pertama', resp] : null);
+        const p = Math.floor(main[1]);
+        return {
+          fin, paused, pct: fin ? -1 : main[1],
+          text: fin ? 'selesai' : main[0] + ' · ' + p + '% terpakai',
+          word: paused ? 'Dijeda · menunggu peminta · tinjau 2 Des 10.00' : p >= 100 ? '' : p >= 75 ? 'Mendekati batas, naik ke team lead' : p >= 50 ? 'Mendekati batas' : 'Dalam SLA',
+          other: !fin && other && other[1] >= 75 ? other[0] + ' · ' + Math.floor(other[1]) + '% terpakai' : '',
+          color: paused ? '#8E8E96' : p >= 100 ? 'var(--bad)' : p >= 50 ? 'var(--wa)' : 'var(--ok)'
+        };
       };
-      const pn = MON[pd.getMonth()].slice(0, 3) + ' ' + pd.getFullYear();
-      const dd = s.open && DD[s.open] && s.st === 'data' ? DD[s.open] : null;
+      const view = s.tab === 'queue' ? T.filter((t) => t.status !== 'closed') : T.filter((t) => t.requester === ME || t.assignee === ME);
+      const rows = view.slice().sort((a, b) => slaOf(b).pct - slaOf(a).pct);
+      const sel = T.find((t) => t.id === s.sel) || null;
+      const upd = (o) => set({ tickets: s.tickets.map((t) => t.id === s.sel ? Object.assign({}, t, o) : t), resText: '' });
+      const picked = s.pick.filter((id) => rows.some((r) => r.id === id));
+      const descLen = String(s.nDesc || '').length;
+      const subjApproval = /^(approvals\.|draf po|draf so)/i.test(String(s.nSubj || '').trim());
+      const nextNo = 'HD/2026/' + String(58 + s.created).padStart(5, '0');
       return {
-        periodName: MON[d.getMonth()] + ' ' + d.getFullYear(),
-        periodRange: '1 ' + MON[d.getMonth()].slice(0, 3) + ' sampai ' + last + ' ' + MON[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear(),
-        prevName: MON[pd.getMonth()] + ' ' + pd.getFullYear(),
-        prevP: () => set({ off: off - 1, open: '' }), nextP: () => set({ off: Math.min(0, off + 1), open: '' }), atLatest: off >= 0,
-        kpis: K.map((x) => {
-          const ok = x.st === 'ok';
-          const v = x.v * f;
-          const p = x.p === null || s.st === 'empty' ? null : x.p * f;
-          let delta = 'Tidak ada pembanding untuk ' + pn + '.';
-          if (p !== null && p !== 0) {
-            const ch = (v - p) / p * 100;
-            const dir = ch > 0 ? 'Naik' : ch < 0 ? 'Turun' : 'Sama';
-            const verdict = ch === 0 ? '' : ((ch > 0) === (x.up === 'good') ? ' (membaik)' : ' (memburuk)');
-            delta = (ch > 0 ? '▲ ' : ch < 0 ? '▼ ' : '= ') + dir + ' ' + Math.abs(ch).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '% dari ' + pn + verdict + ' · ' + idr(p);
-          }
-          const tr = (x.tr || []).map((t) => t * 1e9);
-          const mx = Math.max.apply(null, tr.concat([1]));
-          const isOpen = s.open === x.k;
-          return {
-            hid: 'k-' + x.k, label: x.label, ok, notOk: !ok,
-            stCls: x.st === 'denied' ? 'bad' : 'mu', stText: x.st === 'denied' ? 'Ditolak izin' : 'Tidak tersedia',
-            msg: x.st === 'denied' ? 'Anda tidak punya izin melihat angka ini. Lima angka lain tetap tampil.' : 'Angka ini belum bisa dihitung untuk badan hukum ini. Bukan berarti nol.',
-            value: idr(v), delta,
-            hasOrders: x.o !== undefined, ordG: 'B-02 · Sesuaikan', orders: x.o !== undefined ? Math.round(x.o * (s.st === 'empty' ? 0 : 1)) + ' order (' + pn + ': ' + (s.st === 'empty' ? '–' : x.po) + ', sudah tanpa order batal)' : '',
-            trG: 'B-03 · Baru', bars: tr.map((t, i) => ({ h: Math.max(3, Math.round(t / mx * 34)) + 'px', c: i === tr.length - 1 ? 'var(--ac)' : 'var(--ln)' })),
-            target: x.tg === null || x.tg === undefined ? 'Enam bulan terakhir. Tanpa target.' : (x.tg === 0 ? 'Enam bulan terakhir. Target: nol.' : 'Enam bulan terakhir. Target ' + idr(x.tg) + '.'),
-            ddG: 'B-03 · Baru', open: () => set({ open: isOpen ? '' : x.k }), isOpen: isOpen ? 'true' : 'false', openLabel: isOpen ? 'Tutup rincian' : 'Lihat rincian',
-            ring: isOpen ? 'outline:3px solid var(--ac);outline-offset:-3px' : ''
-          };
-        }),
-        hasDetail: !!dd, closeDd: () => set({ open: '' }),
-        dd: dd ? { label: K.find((x) => x.k === s.open).label, sub: dd.sub, col: dd.col, rows: dd.rows.map((r) => ({ no: r[0], party: r[1], info: r[2], v: idr(r[3]) })) } : { label: '', sub: '', col: '', rows: [] }
+        tabs: [['queue', 'Antrean'], ['mine', 'Tiket saya'], ['inc', 'Insiden'], ['new', 'Tiket baru']].map((x) => ({ label: x[1], on: s.tab === x[0] ? 'true' : 'false', pick: () => set({ tab: x[0], openNF: false }) })),
+        isList: s.tab === 'queue' || s.tab === 'mine', isMine: s.tab === 'mine', isNew: s.tab === 'new', isInc: s.tab === 'inc',
+        listTitle: s.tab === 'queue' ? 'Antrean tim' : 'Tiket saya',
+        noRows: rows.length === 0, noRowsText: s.tab === 'queue' ? 'Antrean kosong. Tidak ada tiket terbuka.' : 'Anda belum punya tiket.',
+        hasPick: picked.length > 0, pickText: picked.length + ' tiket dipilih',
+        incTitle: s.incTitle, onIncTitle: (e) => set({ incTitle: e.target.value }), noIncTitle: !String(s.incTitle || '').trim(),
+        makeIncident: () => { if (!String(s.incTitle || '').trim()) return; const id = 'INC/2026/' + String(12 + s.incs.length).padStart(5, '0'); set({ incTitle: '', incs: s.incs.concat([{ id, title: s.incTitle, status: 'open', at: '29 Nov 08:20' }]), tickets: s.tickets.map((t) => picked.indexOf(t.id) >= 0 ? Object.assign({}, t, { incidentId: id }) : t), pick: [], tab: 'inc' }); },
+        clearPick: () => set({ pick: [] }),
+        rows: rows.map((r) => { const on = s.sel === r.id; const pk = picked.indexOf(r.id) >= 0; return {
+          cls: on || pk ? 'on' : '', on: on ? 'true' : 'false', open: () => set({ sel: r.id, resText: '' }),
+          cid: 'pk-' + r.id, picked: pk, lockPick: r.status === 'closed' || !!r.incidentId, toggle: () => set({ pick: pk ? s.pick.filter((x) => x !== r.id) : s.pick.concat([r.id]) }),
+          no: r.no, title: r.title, hasInc: !!r.incidentId, inc: r.incidentId || '', pc: PR[r.priority][0], pt: PR[r.priority][1], sc: STS[r.status][0], stt: STS[r.status][1],
+          who: r.assignee ? (r.assignee === ME ? 'Anda' : r.assignee) : 'Belum ditugaskan', due: r.due, breached: !slaOf(r).fin && !slaOf(r).paused && slaOf(r).pct >= 100,
+          gSla: 'B-23 · Sesuaikan', slaW: Math.min(100, Math.max(0, slaOf(r).pct)) + '%', slaC: slaOf(r).color, slaT: slaOf(r).text, dueT: slaOf(r).fin ? 'batas ' + r.due : slaOf(r).paused ? slaOf(r).word : (slaOf(r).word ? slaOf(r).word + ' · ' : '') + 'batas ' + r.due, hasOther: !!slaOf(r).other, other: slaOf(r).other }; }),
+        openNo: s.openNo, onOpenNo: (e) => set({ openNo: e.target.value, openNF: false }),
+        openByNo: () => { const t = T.find((x) => x.no === String(s.openNo).trim() && (x.requester === ME || x.assignee === ME)); if (t) set({ sel: t.id, openNF: false }); else set({ openNF: true }); },
+        openNF: !!s.openNF,
+        hasSel: !!sel, t: sel ? {
+          no: sel.no, title: sel.title, desc: sel.description, cat: sel.category, pt: PR[sel.priority][1] + ' · SLA ' + PR[sel.priority][2] + ' hari kerja', sc: STS[sel.status][0], stt: STS[sel.status][1],
+          req: sel.requester === ME ? 'Anda' : sel.requester, who: sel.assignee ? (sel.assignee === ME ? 'Anda' : sel.assignee) : 'Belum ditugaskan', due: (() => { const q = slaOf(sel); return q.fin ? sel.due : q.text + ' · ' + (q.paused ? 'dijeda, batas dihitung kembali saat dilanjutkan' : 'batas ' + sel.due) + (q.other ? ' · ' + q.other : ''); })(),
+          subj: sel.subjectNo || '–', hasRes: !!sel.resolution, res: sel.resolution || '', closed: sel.status === 'closed',
+          canAssign: sel.status !== 'closed' && sel.status !== 'resolved', canMove: sel.status === 'open' || sel.status === 'in_progress' || sel.status === 'waiting',
+          moves: [['in_progress', 'Mulai kerjakan'], ['waiting', 'Tandai menunggu']].filter((m) => m[0] !== sel.status).map((m) => ({ label: m[1], go: () => upd({ status: m[0] }) })),
+          canResolve: sel.status === 'open' || sel.status === 'in_progress' || sel.status === 'waiting', isResolved: sel.status === 'resolved'
+        } : { no: '', title: '', desc: '', cat: '', pt: '', sc: '', stt: '', req: '', who: '', due: '', subj: '', hasRes: false, res: '', closed: false, canAssign: false, canMove: false, moves: [], canResolve: false, isResolved: false },
+        agents: ['Sari W.', 'Yoga P.', 'Lina M.'].map((v) => ({ v })), onAsg: (e) => set({ asg: e.target.value }), doAssign: () => upd({ assignee: s.asg || 'Sari W.' }),
+        resText: s.resText, onRes: (e) => set({ resText: e.target.value }), noRes: !String(s.resText || '').trim(),
+        doResolve: () => upd({ status: 'resolved', resolution: s.resText }), doClose: () => upd({ status: 'closed' }), doReopen: () => upd({ status: 'open', resolution: null }),
+        nTitle: s.nTitle, onNT: (e) => set({ nTitle: e.target.value, createdText: '' }),
+        nDesc: s.nDesc, onND: (e) => set({ nDesc: e.target.value }), nDescCount: descLen + ' / 5000', nDescCls: descLen > 5000 ? 'err' : 'hint', nDescBad: descLen > 5000 ? 'bad' : '',
+        cats: ['Akses', 'Perangkat', 'Aplikasi'].map((v) => ({ v })), onNC: (e) => set({ nCat: e.target.value }),
+        prios: Object.keys(PR).map((k) => ({ label: PR[k][1], on: s.nPrio === k ? 'true' : 'false', pick: () => set({ nPrio: k }) })),
+        dueHint: 'SLA ' + PR[s.nPrio][2] + ' hari kerja sejak dibuat. Di 75%, tiket naik ke team lead.',
+        nSubj: s.nSubj, onNS: (e) => set({ nSubj: e.target.value }), subjApproval, nSubjBad: subjApproval ? 'bad' : '',
+        cantCreate: !String(s.nTitle || '').trim() || descLen > 5000 || subjApproval,
+        create: () => set({ tickets: s.tickets.concat([{ id: 't' + Date.now(), no: nextNo, title: s.nTitle, description: s.nDesc, category: s.nCat || 'Akses', priority: s.nPrio, status: 'open', requester: ME, assignee: null, due: 'dalam ' + PR[s.nPrio][2] + ' hari kerja', dueSort: 50, breached: false, resolution: null, incidentId: null, subjectType: null, subjectId: null, subjectNo: String(s.nSubj || '').trim() || null, sla: 0 }]), created: s.created + 1, createdText: 'Tiket ' + nextNo + ' dibuat.', nTitle: '', nDesc: '' }),
+        hasCreated: !!s.createdText, createdText: s.createdText || '',
+        noInc: (empty ? [] : s.incs).length === 0,
+        incs: (empty ? [] : s.incs).map((i) => { const ts = s.tickets.filter((t) => t.incidentId === i.id); return { id: i.id, title: i.title, at: i.at, doneAt: i.resolvedAt ? ' · selesai ' + i.resolvedAt : '', sc: i.status === 'open' ? 'wa' : 'ok', stt: i.status === 'open' ? 'Terbuka' : 'Selesai', count: ts.length + ' tiket tertaut', open: i.status === 'open',
+          tickets: ts.map((t) => ({ no: t.no, title: t.title, stt: STS[t.status][1] })),
+          resolve: () => set({ incs: s.incs.map((x) => x.id === i.id ? Object.assign({}, x, { status: 'resolved', resolvedAt: '29 Nov 08:30' }) : x) }) }; })
       };
 
     })();

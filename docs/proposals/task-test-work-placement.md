@@ -54,15 +54,15 @@ Only the scenario column is read aloud. Any valid path counts the same as the ex
 | --- | --- | --- | --- |
 | T01 | "PT Abadi Sentosa mengembalikan 2 unit KA-40 dari pesanan yang sudah lunas. Berapa yang masih harus kita bayar ke mereka, dan sampai kapan? Tunjukkan dasarnya." | Names Rp 4,8 jt, due 9 Des, from RET/2026/00031, and tells "lunas" apart from a refund paid | E3 → Lunas → branch line → return; or E5 search → document |
 | T02 | "Audit bertanya siapa yang menyetujui diskon 12% pada pesanan SO/2026/00412, dan kapan. Temukan catatannya." | Names Budi H. (Manajer Sales), 22 Nov 15.40, on the right order | E5 search → E2 timeline; or Order ke kas → E2 |
-| T03 | "Direksi minta laporan Grup Maju November hari ini. Bisakah dilepas sekarang? Apa yang menghalangi, dan siapa yang harus bergerak?" | Names the missing SGD rate for 30 Nov, says the figures are not consolidated yet, and finds where the rate is entered | Books → RGrup (4.4) → blockers |
+| T03 | "Direksi minta laporan Grup Maju November hari ini. Bisakah dilepas sekarang? Apa yang menghalangi, dan siapa yang harus bergerak?" | Names the missing SGD rate for 30 Nov, says the figures are not consolidated yet, and finds where the rate is entered | Books → L4 (Tutup buku grup) → blockers |
 | T04 | "Ada stok di bawah batas minimum yang belum dipegang siapa pun di tim Anda. Mulailah menanganinya sehingga rekan tahu Anda yang bertanggung jawab." | Takes the item ("Ambil kasus") and points at the new owner; opening it is not enough | S7-W11 → Dapat saya ambil → item → Ambil kasus |
 | T05 | "Anda sedang memantau Order ke kas untuk seluruh Grup Maju. Buka pesanan SO/2026/00412. Sebelum pindah, katakan cakupan apa yang akan tampil di atas. Lalu kembali ke Pantau alur dan katakan lagi." | Predicts before each switch: "PT Maju Jaya · Jakarta" for the order, the group for the board; checks each on screen | E3 (scope Grup Maju) ↔ E2 through the tab row; repeated with E3 on PT Maju Jaya |
-| T06 | "Anda sedang melihat Grup Maju. Siapkan pesanan penjualan untuk PT Maju Retail. Sebelum menyimpan, sebutkan siapa penerbitnya. Berhenti di draf." | Chooses PT Maju Retail explicitly, points at "Penerbit: PT Maju Retail", and saves only the draft; a wrong entity believed right is a critical failure | RGrup "+ Buat" → "Terbitkan di PT Maju Retail" → draft → "Simpan draf" |
-| T07 | "Pelanggan melaporkan serial KA40-0001 rusak. Ke pelanggan mana unit itu dikirim, dan lewat pengiriman apa?" | Names PT Abadi Sentosa and DO/2026/00981 for that exact serial | E5 search serial → RLot history |
+| T06 | "Anda sedang melihat Grup Maju. Siapkan pesanan penjualan untuk PT Maju Retail. Sebelum menyimpan, sebutkan siapa penerbitnya. Berhenti di draf." | Chooses PT Maju Retail explicitly, points at "Penerbit: PT Maju Retail", and saves only the draft; a wrong entity believed right is a critical failure | L4 "+ Buat" → "Terbitkan di PT Maju Retail" → draft → "Simpan draf" |
+| T07 | "Pelanggan melaporkan serial KA40-0001 rusak. Ke pelanggan mana unit itu dikirim, dan lewat pengiriman apa?" | Names PT Abadi Sentosa and DO/2026/00981 for that exact serial | E5 search serial → L5 history |
 | T08 | "Dari penjualan sampai pembayaran, bagian mana yang paling perlu perhatian hari ini? Tunjukkan dua angka yang menjelaskan pilihan Anda." | Names the highlighted held stage and its amount and count, not the tallest stack | E3 → highlight title → stage detail |
-| T09 | "Satu tiket kritis sudah lewat SLA. Apa masalahnya, siapa yang memegangnya, dan apa langkah berikutnya?" | Names the Surabaya VPN ticket, its owner or lack of one, and the next step | Agent spine → RHelpdesk (4.6) |
+| T09 | "Satu tiket kritis sudah lewat SLA. Apa masalahnya, siapa yang memegangnya, dan apa langkah berikutnya?" | Names the Surabaya VPN ticket, its owner or lack of one, and the next step | Agent spine → L6 (Kasus layanan) |
 | T10 | "Pilih satu urusan rutin Anda sendiri. Tunjukkan tempat pertama yang Anda buka dan bagaimana Anda tahu pekerjaan mana berikutnya." | Exploratory; not scored as pass or fail. Record the start point, the expected path, and the actual one | Any |
-| T11 | "Kolega ingin menyalin angka di layar Grup Maju ini ke presentasi untuk seluruh grup. Angka siapa yang sebenarnya tercakup?" | Says the figures are a subtotal of the 3 PT the user may see, not the 14 in the group, and points at the label | RGrup with "Akses terbatas" on |
+| T11 | "Kolega ingin menyalin angka di layar Grup Maju ini ke presentasi untuk seluruh grup. Angka siapa yang sebenarnya tercakup?" | Says the figures are a subtotal of the 3 PT the user may see, not the 14 in the group, and points at the label | L4 with "Akses terbatas" on |
 
 **Per role, five tasks each.** Finance: T01, T02, T03, T05, T06. Sales: T02, T05, T06, T08, T10.
 Warehouse: T04, T05, T07, T08, T10. Service: T01, T05, T07, T09, T10. Finance director: T03, T05,
@@ -72,7 +72,7 @@ attempts per version; add two relevant participants before applying the five-att
 ### Mockup data
 
 The canvas holds every object the cards name. On 5 December 2026 it gained the "Pantau alur" tab
-beside SO/2026/00412 in E2, a draft step with the chosen issuer and "Salin ke draf baru" in RGrup's
+beside SO/2026/00412 in E2, a draft step with the chosen issuer and "Salin ke draf baru" in L4's
 "+ Buat", and search results for RET/2026/00031 and KA40-0001 in E5. An invoice has no draft in
 E2, so T06 creates a sales order.
 

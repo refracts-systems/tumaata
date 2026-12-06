@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>tumaata rilis, Grup</title>
+<title>tumaata rilis, Persetujuan</title>
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -129,21 +129,6 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 @media (max-width:720px){.bar{padding:10px 16px}.mockbar{padding:8px 16px}.wrap{padding:16px}.h1{font-size:26px}.cmd{flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-.k7mk{position:relative;display:inline-flex}
-button.k7tb{border:0;cursor:pointer}
-.k7mkp{position:absolute;top:52px;right:0;z-index:20;width:340px;background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);padding:14px}
-.k7mkp p{margin:0 0 6px;font:400 14px/1.45 'Inter',Arial,sans-serif;color:#4A4A52}
-.k7mkp p b{color:#1C1C1E}
-.k7mkp .mki{display:flex;width:100%;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#F7F7F9;margin-top:6px;color:#1C1C1E;font:600 14px 'Inter',Arial,sans-serif;text-align:left;cursor:pointer}
-.k7mkp label{display:block;margin-top:10px;font:500 13px 'Inter',Arial,sans-serif;color:#6B6B73}
-.k7mkp input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #E4E4E8;border-radius:10px;font:400 15px 'Inter',Arial,sans-serif;color:#1C1C1E;background:#fff}
-.k7mkp .iss{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:12px;background:#F7F7F9;font:600 15px 'Inter',Arial,sans-serif;color:#1C1C1E}
-.k7mkp .iss button{border:0;background:none;min-height:44px;padding:0 4px;font:500 14px 'Inter',Arial,sans-serif;color:#4A4A52;text-decoration:underline;cursor:pointer}
-.k7mkp .row{display:flex;gap:8px;margin-top:12px}
-.k7mkp .pri{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 14px 'Inter',Arial,sans-serif;cursor:pointer}
-.k7mkp .sec{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#EFEFF2;color:#1C1C1E;font:600 14px 'Inter',Arial,sans-serif;cursor:pointer}
-.k7mkp a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:#F7F7F9;margin-top:6px;color:#1C1C1E;font:600 14px 'Inter',Arial,sans-serif;text-decoration:none}
-.k7mkp a:hover{background:#ECECEF}
 
 /* 4 · bahan halaman 0 dan kerangka halaman 1 (5 Des 2026). Lapisan ini menimpa Kontainer v2 di atas. */
 .rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#6B6B73;--ln:#D6D6DB;--ln2:#EFEFF2;--lns:#EFEFF2;--ac:#1C1C1E;--act:#3E574F;--ok:#2F5233;--okb:#E3ECE0;--okl:#E3ECE0;--wa:#6E4E00;--wab:#F5E7C4;--wal:#F5E7C4;--bad:#B23B12;--badb:#FFF4EF;--hd:#F3F3F5;--sel:#EEF2F0;--sk:#ECECEF;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif;display:flex;flex-direction:column}
@@ -248,26 +233,26 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 <header class="bar">
 <a class="brand" href="S7-W8-beranda-normal.dc.html">tumaata</a>
 <a class="cmd" href="E5-cari.dc.html"><span>Cari tempat, objek, atau beri perintah</span><span class="kbd">Ctrl K</span></a>
-<span class="k7mk"><button class="k7tb" type="button" aria-expanded="{{ mkOpen }}" onClick="{{ mkToggle }}">+ Buat</button><sc-if value="{{ mkShow }}" hint-placeholder-val="{{ false }}"><div class="k7mkp" role="group" aria-label="Pilih badan hukum penerbit"><p><b>Terbitkan di badan hukum mana?</b> Tab ini bercakupan grup, jadi badan hukum dipilih dulu. Setelah draf disimpan, badan hukum tidak bisa diganti.</p><sc-if value="{{ mkStep1 }}" hint-placeholder-val="{{ true }}"><sc-for list="{{mkList}}" as="m" hint-placeholder-count="3"><button class="mki" type="button" onClick="{{ m.pick }}">{{m.label}}</button></sc-for></sc-if><sc-if value="{{ mkStep2 }}" hint-placeholder-val="{{ false }}"><p><b>Draf pesanan penjualan baru</b> · belum bernomor</p><div class="iss"><span>{{mkIssL}}</span><button type="button" onClick="{{ mkBack }}">Ganti</button></div><label>Pelanggan<input type="text" placeholder="Nama pelanggan" autocomplete="off"></label><label>Nilai<input type="text" inputmode="numeric" placeholder="Rp" autocomplete="off"></label><div class="row"><button class="pri" type="button" onClick="{{ mkSave }}">Simpan draf</button><button class="sec" type="button" onClick="{{ mkCancel }}">Batal</button></div></sc-if><sc-if value="{{ mkStep3 }}" hint-placeholder-val="{{ false }}"><p role="status"><b>Draf tersimpan</b> · belum bernomor. {{mkDoneL}}</p><div class="row"><button class="sec" type="button" onClick="{{ mkCopy }}">Salin ke draf baru</button><button class="sec" type="button" onClick="{{ mkCancel }}">Tutup</button></div></sc-if></div></sc-if></span>
-<span class="k7scope" role="group" aria-label="Cakupan angka"><span class="k7sl">Cakupan</span><button type="button" aria-pressed="true">{{scopeName}}</button><button type="button" disabled title="Di mockup ini hanya cakupan grup yang digambar">PT Maju Jaya</button><button type="button" disabled title="Di mockup ini hanya cakupan grup yang digambar">Jakarta</button><span class="per">November 2026 · ditutup sebagian</span></span>
+<a class="k7tb" href="E7-entri-padat.dc.html">+ Buat</a>
+<span class="ten"><span class="ten-n">PT Maju Jaya · Jakarta</span><span class="per">November 2026 · terbuka</span></span>
 <a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><span class="k7badge">3</span></a>
 <span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span>
 <button class="bsw" type="button" aria-pressed="{{ bsPressed }}" onClick="{{ bsToggle }}"><i class="bsd new" aria-hidden="true"></i>Status backend</button>
 </header>
-<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="RGrup.dc.html" aria-current="page">Tutup buku grup</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Tutup buku grup">×</a></div></nav>
+<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="L2-persetujuan.dc.html" aria-current="page">Semua persetujuan</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Semua persetujuan">×</a></div></nav>
 <div class="mockbar" role="group" aria-label="Kontrol mockup">
 <span class="lab">Untuk peninjau · Keadaan</span>
-<sc-for list="{{states}}" as="x" hint-placeholder-count="6"><button class="mb" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for><button class="mb" type="button" aria-pressed="{{ limPressed }}" onClick="{{ limToggle }}">Akses terbatas</button>
+<sc-for list="{{states}}" as="x" hint-placeholder-count="6"><button class="mb" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
 <button class="mb" type="button" aria-pressed="{{ specPressed }}" onClick="{{ toggleSpec }}" style="margin-left:auto">Endpoint dan field</button>
 </div>
 <input type="checkbox" id="k7rail" class="k7rt">
 <div class="k7body">
 <nav class="k7spine" aria-label="Alur kerja">
 <label class="k7rbtn" for="k7rail"><span class="o" aria-hidden="true">»</span><span class="c" aria-hidden="true">«</span><span style="position:absolute;left:-9999px">Lebarkan atau ciutkan navigasi</span></label>
-<a class="k7rb" href="S7-W8-beranda-normal.dc.html" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
+<a class="k7rb on" href="S7-W8-beranda-normal.dc.html" aria-current="page" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
 <a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Order ke kas"><span class="s">O→K</span><span class="l">Order ke kas</span><span class="n">234</span></a>
 <a class="k7rb" href="E8-grid-data.dc.html" aria-label="Beli ke bayar"><span class="s">B→B</span><span class="l">Beli ke bayar</span></a>
-<a class="k7rb on" href="E8-grid-data.dc.html" aria-current="page" aria-label="Pembukuan"><span class="s">Buku</span><span class="l">Pembukuan</span></a>
+<a class="k7rb" href="E8-grid-data.dc.html" aria-label="Pembukuan"><span class="s">Buku</span><span class="l">Pembukuan</span></a>
 <div class="k7sep" role="presentation"></div>
 <a class="k7rb" href="E5-cari.dc.html" aria-label="Cari · Ctrl K"><span class="s">Cari</span><span class="l">Cari · Ctrl K</span></a>
 <a class="k7rb" href="E6-rekap-hari-ini.dc.html" aria-label="Rekap hari ini"><span class="s">Rekap</span><span class="l">Rekap hari ini</span></a>
@@ -276,85 +261,95 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 </nav>
 <main class="wrap" data-skullet="{{ k7sk }}">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
-<div><div class="eyebrow">Pembukuan · Tutup buku grup</div><h1 class="h1">Laporan Grup Maju November belum bisa diterbitkan: kurs SGD 30 Nov belum diisi.</h1><p class="sub">Angka di bawah masih gabungan sebelum eliminasi, bukan hasil konsolidasi. Cakupan dipilih di top bar.</p></div>
+<div><div class="eyebrow">Perlu tindakan · Semua persetujuan</div><h1 class="h1">Tiga draf PO senilai Rp 315,3 juta menunggu persetujuan.</h1><p class="sub">Yang menunggu Anda tampil di Perlu tindakan; di sini semua permintaan, termasuk yang sudah diputuskan, bisa disaring dan dibuka kembali.</p></div>
 <span class="contoh">Data contoh</span>
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat data grup</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat unit organisasi atau KPI grup.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>KPI grup tidak bisa dihitung sekarang. Struktur unit tetap aman.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat permintaan persetujuan</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin membaca permintaan persetujuan di badan hukum ini.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persetujuan sedang tidak tersedia. Tidak ada keputusan yang hilang.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
-<sc-if value="{{ lim }}" hint-placeholder-val="{{ false }}"><div class="card pad" role="status" style="margin-bottom:16px;font-size:15px;line-height:1.5"><b>Grup Maju · cakupan terbatas.</b> Anda melihat 3 dari 14 PT. Angka di bawah adalah subtotal cakupan Anda, bukan total grup, dan laporan grup hanya bisa diterbitkan oleh yang memegang seluruh cakupan.</div></sc-if><section class="card" aria-labelledby="blk-h" style="margin-bottom:16px"><div class="cardh"><h2 id="blk-h">Yang masih menghalangi laporan grup</h2><span class="hint" style="margin:0 0 0 auto">{{blkSum}}</span></div><div class="pad" style="padding-top:4px;padding-bottom:4px"><sc-for list="{{blk}}" as="x" hint-placeholder-count="3"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #EFEFF2"><span class="st {{x.c}}" style="min-width:76px;justify-content:center">{{x.w}}</span><span style="flex:1 1 400px">{{x.t}}</span></div></sc-for></div></section>
 
-<div class="grid2">
-<aside class="side" style="flex:1 1 300px;display:grid;gap:16px">
-<section class="card" aria-labelledby="ou-h">
-<div class="cardh"><h2 id="ou-h">Unit organisasi</h2></div>
-<ul style="list-style:none;margin:0;padding:6px 0">
-<sc-for list="{{tree}}" as="u" hint-placeholder-count="5"><li><button type="button" onClick="{{ u.pick }}" aria-pressed="{{ u.on }}" style="display:flex;justify-content:space-between;gap:8px;width:100%;min-height:42px;align-items:center;padding:0 16px 0 {{u.indent}};background:{{u.bg}};border:0;text-align:left;color:var(--ink);font:{{u.font}}"><span>{{u.name}}</span><span class="mono" style="font-size:12px;color:var(--mu)">{{u.meta}}</span></button></li></sc-for>
-</ul>
-</section>
-<section class="card" aria-labelledby="ua-h">
-<div class="cardh"><h2 id="ua-h">Ubah struktur</h2></div>
-<div class="pad" style="display:grid;gap:12px">
-<div class="hint" style="margin:0">Untuk unit terpilih: {{selName}}</div>
-<div><label class="fl" for="mv">Pindahkan ke induk</label><div style="display:flex;gap:8px"><select id="mv" class="in" onChange="{{ onMove }}" disabled="{{ isGroup }}"><sc-for list="{{parents}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}">{{o.label}}</option></sc-for></select><button class="b g" type="button" onClick="{{ doMove }}" disabled="{{ isGroup }}">Pindahkan</button></div></div>
-<fieldset style="border:0;margin:0;padding:0" disabled="{{ isGroup }}"><legend class="fl">Badan hukum di unit ini</legend><sc-for list="{{lePick}}" as="l" hint-placeholder-count="4"><label style="display:flex;gap:8px;align-items:center;min-height:32px;font-size:14px"><input type="checkbox" checked="{{ l.on }}" onChange="{{ l.toggle }}" style="width:18px;height:18px">{{l.name}} <span class="mono" style="font-size:12px;color:var(--mu)">{{l.cur}}</span></label></sc-for></fieldset>
-<div style="border-top:1px solid var(--ln2);padding-top:12px"><label class="fl" for="nu">Unit bisnis baru di bawah grup</label><div style="display:flex;gap:8px"><input id="nu" class="in" type="text" value="{{newName}}" onInput="{{ onNew }}" placeholder="Nama unit"><button class="b" type="button" onClick="{{ addUnit }}" disabled="{{ noNew }}">Buat</button></div><div class="hint">kind: business_unit · mata uang IDR</div></div>
-<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status">{{toast}}</div></sc-if>
-</div>
-</section>
-</aside>
-
-<div class="main" style="flex:999 1 700px">
 <div role="group" aria-label="Bagian" style="display:flex;gap:4px;border-bottom:1px solid var(--ln2);margin-bottom:14px">
-<button class="tab" type="button" aria-pressed="{{ tabK }}" onClick="{{ toK }}">KPI grup</button>
-<button class="tab" type="button" aria-pressed="{{ tabL }}" onClick="{{ toL }}">Laba rugi</button>
-<button class="tab" type="button" aria-pressed="{{ tabR }}" onClick="{{ toR }}">Kurs</button>
+<button class="tab" type="button" aria-pressed="{{ tabReq }}" onClick="{{ toReq }}">Permintaan</button>
+<button class="tab" type="button" aria-pressed="{{ tabDel }}" onClick="{{ toDel }}">Delegasi</button>
+<button class="tab" type="button" aria-pressed="{{ tabRule }}" onClick="{{ toRule }}">Aturan</button>
 </div>
 
-<sc-if value="{{ isK }}" hint-placeholder-val="{{ true }}">
-<div class="note {{elimCls}}" role="note" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center" data-g="ADR-0139 · Baru" data-k="new"><span style="flex:1 1 360px">{{elimText}}</span><button class="b g" type="button" aria-pressed="{{ elimPressed }}" onClick="{{ toggleElim }}" style="min-height:34px">{{elimBtn}}</button></div>
-<sc-if value="{{ incomplete }}" hint-placeholder-val="{{ true }}"><div class="note bad" role="note" style="margin-bottom:12px"><b>Total tidak lengkap.</b> {{incompleteText}}</div></sc-if>
-<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px" role="group" aria-label="KPI"><sc-for list="{{kpiTabs}}" as="x" hint-placeholder-count="6"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div>
-<section class="card" aria-labelledby="kt-h">
-<div class="cardh"><h2 id="kt-h">{{kpiName}} · {{selName}}</h2><span class="hint" style="margin:0 0 0 auto">November 2026 · mata uang grup {{gcur}}</span></div>
-<sc-if value="{{ noEnt }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Unit ini belum punya badan hukum. Tetapkan dari panel kiri.</div></sc-if>
-<div class="tbox"><table class="t"><thead><tr><th>Badan hukum</th><th>Mata uang</th><th class="r">Kurs (bln lalu)</th><th>Status</th><th class="r">Nilai asli</th><th class="r">Nilai {{gcur}}</th><th class="r">Pembanding {{gcur}}</th></tr></thead><tbody>
-<sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td data-g="B-12 · Sesuaikan" data-k="adj">{{r.name}}</td><td class="mono">{{r.cur}}</td><td class="r">{{r.rate}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span><sc-if value="{{ r.hasWhy }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="B-13 · Sesuaikan" data-k="adj">{{r.why}} <button class="lk" type="button" onClick="{{ toR }}" style="font-size:13px;min-height:auto">Isi kurs</button></div></sc-if></td><td class="r">{{r.orig}}</td><td class="r">{{r.tr}}</td><td class="r">{{r.prev}}</td></tr></sc-for>
-</tbody><tfoot><tr><td colspan="5" style="font-weight:700;border-top:1px solid var(--ink)">Total {{selName}}<div class="hint">{{totalNote}}</div></td><td class="r" style="font-weight:700;border-top:1px solid var(--ink)">{{total}}</td><td class="r" style="font-weight:700;border-top:1px solid var(--ink)">{{totalPrev}}</td></tr></tfoot></table></div>
-</section>
-</sc-if>
-
-<sc-if value="{{ isL }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="pl-h" data-g="B-14 · Sesuaikan" data-k="adj">
-<div class="cardh"><h2 id="pl-h">Laba rugi · {{selName}}</h2><span class="hint" style="margin:0 0 0 auto">November 2026 · dalam {{gcur}}</span></div>
-<div class="tbox"><table class="t"><thead><tr><th>Baris</th><sc-for list="{{plCols}}" as="c" hint-placeholder-count="3"><th class="r">{{c.name}}</th></sc-for><th class="r">Grup</th></tr></thead><tbody>
-<sc-for list="{{plRows}}" as="r" hint-placeholder-count="5"><tr><td style="font-weight:{{r.w}}">{{r.label}}</td><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3"><td class="r" style="font-weight:{{r.w}}">{{c.v}}</td></sc-for><td class="r" style="font-weight:700">{{r.total}}</td></tr></sc-for>
+<sc-if value="{{ isReq }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px" role="group" aria-label="Status">
+<sc-for list="{{filters}}" as="x" hint-placeholder-count="4"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
+</div>
+<div class="grid2">
+<section class="card main" aria-label="Daftar permintaan">
+<sc-if value="{{ noReq }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">{{emptyReq}}</div></sc-if>
+<div class="tbox"><table class="t"><thead><tr><th>Dokumen</th><th>Alasan</th><th>Pengaju</th><th>Langkah</th><th class="r">Nominal</th><th>Status</th></tr></thead><tbody>
+<sc-for list="{{reqs}}" as="r" hint-placeholder-count="4"><tr class="{{r.cls}}"><td data-g="{{r.gNo}}" data-k="adj"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.no}}</button><div style="font-size:13px;color:var(--mu)">{{r.type}} · {{r.party}}</div></td><td>{{r.reason}}</td><td>{{r.by}}</td><td class="mono" style="font-size:13px">{{r.prog}}</td><td class="r" data-g="{{r.gCur}}" data-k="adj">{{r.amount}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span></td></tr></sc-for>
 </tbody></table></div>
-<div class="pad hint">{{plNote}}</div>
+</section>
+
+<aside class="side">
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<section class="card" aria-labelledby="dt-h">
+<div class="cardh"><div><h2 id="dt-h" class="mono" style="font-family:'Inter',Arial,sans-serif;font-size:17px">{{sel.no}}</h2><div class="hint" style="margin:2px 0 0">{{sel.type}} · {{sel.party}}</div></div><span class="st {{sel.stc}}" style="margin-left:auto">{{sel.stt}}</span></div>
+<div class="pad">
+<div class="mono" style="font-size:24px;font-weight:700">{{sel.amount}}</div>
+<div style="font-size:14px;margin-top:6px;line-height:1.5">{{sel.reason}}</div>
+<div class="hint">Diajukan {{sel.by}} · <a href="#" style="color:var(--ink)">Buka dokumen</a></div>
+<ol style="list-style:none;margin:16px 0 0;padding:0">
+<sc-for list="{{sel.steps}}" as="p" hint-placeholder-count="2"><li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ln2)"><span class="mono" style="font-weight:700;font-size:15px">{{p.n}}</span><div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="st {{p.stc}}">{{p.stt}}</span><span class="mono" style="font-size:12px;color:var(--mu)">{{p.cap}}</span></div><div style="font-size:14px;margin-top:4px">{{p.who}}</div><div class="hint" data-g="B-21 · Baru" data-k="new" style="color:var(--ink)">Kenapa: {{p.why}}</div><sc-if value="{{ p.hasDel }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="G-07 · Ada" data-k="ok">{{p.del}}</div></sc-if></div></li></sc-for>
+</ol>
+<sc-if value="{{ sel.self }}" hint-placeholder-val="{{ false }}"><div class="note" style="margin-top:12px" data-g="G-06 · Ada" data-k="ok">Anda pengaju permintaan ini, jadi tidak bisa memutuskannya. Langkah ini menunggu pemegang {{sel.capNow}} lain.</div></sc-if>
+<sc-if value="{{ sel.canDecide }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:14px;font-size:14px">{{sel.asWho}}</div>
+<sc-if value="{{ noConfirm }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ askApprove }}">Setujui langkah {{sel.nNow}}</button><button class="b dng" type="button" onClick="{{ askReject }}">Tolak</button></div></sc-if>
+<sc-if value="{{ hasConfirm }}" hint-placeholder-val="{{ false }}"><div class="note" role="alertdialog" aria-label="Konfirmasi" style="margin-top:10px">{{confirmText}}<div style="display:flex;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ doDecide }}">{{confirmBtn}}</button><button class="b g" type="button" onClick="{{ cancel }}">Batal</button></div></div></sc-if>
+</sc-if>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status" style="margin-top:12px">{{toast}}</div></sc-if>
+</div>
+</section>
+</sc-if>
+<p class="hint">Ambang dan urutan langkah diatur di tab Aturan.</p>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDel }}" hint-placeholder-val="{{ false }}">
+<div class="grid2">
+<section class="card main" aria-labelledby="dl-h">
+<div class="cardh"><h2 id="dl-h">Delegasi</h2><div role="group" aria-label="Cakupan" style="display:flex;gap:6px;margin-left:auto"><button class="chip" type="button" aria-pressed="{{ scMine }}" onClick="{{ toMine }}">Milik saya</button><button class="chip" type="button" aria-pressed="{{ scAll }}" onClick="{{ toAll }}">Semua</button></div></div>
+<sc-if value="{{ noDel }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Belum ada delegasi.</div></sc-if>
+<div class="tbox"><table class="t"><thead><tr><th>Dari</th><th>Kepada</th><th>Capability</th><th>Berlaku</th><th>Alasan</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>
+<sc-for list="{{dels}}" as="d" hint-placeholder-count="3"><tr><td>{{d.from}}</td><td>{{d.to}}</td><td class="mono" style="font-size:12px">{{d.cap}}</td><td class="mono" style="font-size:13px;white-space:nowrap">{{d.range}}</td><td style="max-width:260px">{{d.reason}}</td><td><span class="st {{d.stc}}">{{d.stt}}</span><sc-if value="{{ d.hasRev }}" hint-placeholder-val="{{ false }}"><div class="hint">{{d.rev}}</div></sc-if></td><td><sc-if value="{{ d.canRevoke }}" hint-placeholder-val="{{ false }}"><button class="b dng" type="button" onClick="{{ d.revoke }}" style="min-height:34px">{{d.revLabel}}</button></sc-if></td></tr></sc-for>
+</tbody></table></div>
+</section>
+<section class="card side" aria-labelledby="nd-h">
+<div class="cardh"><h2 id="nd-h">Delegasi baru</h2></div>
+<div class="pad" style="display:grid;gap:12px">
+<div><label class="fl" for="d-to">Kepada</label><select data-g="B-06 · Sesuaikan" data-k="adj" id="d-to" class="in" onChange="{{ onTo }}"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
+<div><label class="fl" for="d-cap">Capability</label><select id="d-cap" class="in mono" onChange="{{ onCap }}"><sc-for list="{{caps}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><div class="hint">Hanya capability yang Anda pegang.</div></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><label class="fl" for="d-f">Mulai</label><input id="d-f" class="in mono" type="date" value="{{fFrom}}" onInput="{{ onFrom }}"></div><div><label class="fl" for="d-t">Sampai</label><input id="d-t" class="in mono {{toBad}}" type="date" value="{{fTo}}" onInput="{{ onUntil }}"></div></div>
+<sc-if value="{{ rangeBad }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert">Tanggal selesai harus sama atau setelah tanggal mulai.</div></sc-if>
+<div><label class="fl" for="d-r">Alasan</label><textarea id="d-r" class="in {{reasonBad}}" maxlength="520" value="{{fReason}}" onInput="{{ onReason }}"></textarea><div class="{{reasonCls}}" style="text-align:right">{{reasonCount}}</div></div>
+<button class="b" type="button" onClick="{{ create }}" disabled="{{ cantCreate }}">Buat delegasi</button>
+<sc-if value="{{ hasDelToast }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status">{{delToast}}</div></sc-if>
+</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{ isRule }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="ru-h" data-g="B-07 · Sesuaikan" data-k="adj">
+<div class="cardh"><h2 id="ru-h">Aturan persetujuan · Pesanan pembelian</h2><span class="hint" style="margin:0 0 0 auto">Berlaku untuk PT Maju Jaya</span></div>
+<div class="pad hint" style="margin:0">Dokumen melewati setiap langkah yang batas bawahnya terlampaui, berurutan. Pengaju tidak pernah bisa memutuskan langkahnya sendiri.</div>
+<div class="tbox"><table class="t"><thead><tr><th>Langkah</th><th class="r">Mulai dari nominal</th><th>Capability pemutus</th><th>Lingkup</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="2"><tr><td class="mono" style="font-weight:700">{{r.n}}</td><td class="r"><label class="sr" for="{{r.tid}}">Batas langkah {{r.n}}</label><input id="{{r.tid}}" class="in mono" type="text" inputmode="numeric" value="{{r.min}}" onInput="{{ r.onMin }}" style="max-width:180px;text-align:right"></td><td class="mono" style="font-size:13px">{{r.cap}}</td><td>{{r.scope}}</td><td><sc-if value="{{ r.canDel }}" hint-placeholder-val="{{ false }}"><button class="b dng" type="button" onClick="{{ r.remove }}" style="min-height:34px">Hapus</button></sc-if></td></tr></sc-for>
+</tbody></table></div>
+<sc-if value="{{ ruleBad }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert" style="padding:0 16px">Batas tiap langkah harus lebih besar dari langkah sebelumnya.</div></sc-if>
+<div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="b g" type="button" onClick="{{ addRule }}">+ Langkah</button><button class="b" type="button" onClick="{{ saveRule }}" disabled="{{ ruleBad }}">Simpan aturan</button><sc-if value="{{ ruleSaved }}" hint-placeholder-val="{{ false }}"><span class="note ok" role="status">Aturan disimpan. Berlaku untuk permintaan baru.</span></sc-if></div>
 </section>
 </sc-if>
 
-<sc-if value="{{ isR }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="rt-h">
-<div class="cardh"><h2 id="rt-h">Kurs</h2></div>
-<div class="tbox"><table class="t"><thead><tr><th>Dari</th><th>Ke</th><th>Tanggal kurs</th><th class="r">Kurs</th></tr></thead><tbody>
-<sc-for list="{{rates}}" as="r" hint-placeholder-count="4"><tr><td class="mono">{{r.from}}</td><td class="mono">{{r.to}}</td><td class="mono">{{r.date}}</td><td class="r">{{r.rate}}</td></tr></sc-for>
-</tbody></table></div>
-<div class="pad" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;border-top:1px solid var(--ln2)">
-<div><label class="fl" for="rf">Dari</label><select id="rf" class="in mono" onChange="{{ onRf }}"><sc-for list="{{curOpts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
-<div><label class="fl" for="rd">Tanggal kurs</label><input id="rd" class="in mono" type="date" value="{{rDate}}" onInput="{{ onRd }}"></div>
-<div><label class="fl" for="rv">Kurs ke IDR</label><input id="rv" class="in mono {{rBad}}" type="text" inputmode="decimal" value="{{rVal}}" onInput="{{ onRv }}"></div>
-<button class="b" type="button" onClick="{{ saveRate }}" disabled="{{ rInvalid }}">Simpan kurs</button>
-</div>
-<sc-if value="{{ rInvalid }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert" style="padding:0 16px 12px">Kurs harus angka lebih dari nol.</div></sc-if>
-<div class="pad hint" style="border-top:1px solid var(--ln2)">Menyimpan kurs dengan pasangan dan tanggal yang sama menimpa nilai lama (PUT).</div>
-</section>
-</sc-if>
-</div>
-</div>
 
 </sc-if>
 </div>
@@ -382,7 +377,7 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"sel": "g", "tab": "k", "elim": false, "sgRate": false, "kpi": "netSales", "toast": "", "newName": "", "moveTo": "g", "rFrom": "MYR", "rDate": "2026-11-30", "rVal": "3612.4", "units": [{"id": "g", "kind": "group", "name": "Grup Maju", "parentId": null, "currency": "IDR", "les": []}, {"id": "bm", "kind": "business_unit", "name": "BU Manufaktur", "parentId": "g", "currency": "IDR", "les": ["mj", "st"]}, {"id": "br", "kind": "business_unit", "name": "BU Ritel", "parentId": "g", "currency": "IDR", "les": ["mr", "sg"]}], "rates": [{"from": "MYR", "to": "IDR", "date": "2026-11-30", "rate": 3612.4}, {"from": "MYR", "to": "IDR", "date": "2026-10-31", "rate": 3587.1}, {"from": "SGD", "to": "IDR", "date": "2026-10-31", "rate": 12090}]});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab": "req", "f": "pending", "ruleSaved": false, "rules": [{"min": 50000000, "cap": "procurement.purchase_order.approve", "scope": "Badan hukum dokumen"}, {"min": 150000000, "cap": "procurement.purchase_order.approve_high", "scope": "Badan hukum dokumen"}], "sel": "r1", "confirm": "", "toast": "", "scope": "mine", "revAsk": "", "fFrom": "2026-12-01", "fTo": "2026-12-12", "fReason": "Cuti akhir tahun", "fTo2": "Rina D.", "fCap": "procurement.purchase_order.approve", "delToast": "", "reqs": [{"id": "r1", "no": "Draf PO · Sinar Jaya", "party": "CV Sinar Jaya", "subjectType": "procurement.purchase_order", "subjectId": "0193f2c1…a41e", "amount": 184500000, "reason": "Pelat baja untuk proyek Cikarang", "status": "pending", "requestedBy": "Dewi K.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "approved", "decidedBy": "Rina D.", "onBehalfOf": "Sari W.", "decidedAt": "28 Nov 14:10", "holders": ["Sari W."], "delegates": []}, {"n": 2, "cap": "procurement.purchase_order.approve_high", "why": "nominal di atas Rp 150 jt, langkah 2 aturan PO", "status": "pending", "decidedBy": null, "onBehalfOf": null, "decidedAt": null, "holders": ["Budi H."], "delegates": [{"delegator": "Budi H.", "delegate": "Hendra T.", "validTo": "30 Nov"}]}]}, {"id": "r2", "no": "Draf PO · Kemasan Jaya", "party": "CV Kemasan Jaya", "subjectType": "procurement.purchase_order", "subjectId": "0193f2d8…07bc", "amount": 72000000, "reason": "Kemasan karton Desember", "status": "pending", "requestedBy": "Hendra T.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "pending", "decidedBy": null, "onBehalfOf": null, "decidedAt": null, "holders": ["Hendra T.", "Sari W."], "delegates": []}]}, {"id": "r3", "no": "Draf PO · Baja Prima", "party": "PT Baja Prima", "subjectType": "procurement.purchase_order", "subjectId": "0193f1aa…92d0", "amount": 58800000, "reason": "Cat primer 30 kaleng", "status": "pending", "requestedBy": "Dewi K.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "pending", "decidedBy": null, "onBehalfOf": null, "decidedAt": null, "holders": ["Hendra T.", "Sari W."], "delegates": []}]}, {"id": "r4", "no": "Draf PO · Plasma Tek", "party": "PT Plasma Teknik", "subjectType": "procurement.purchase_order", "subjectId": "0193ef10…5c11", "amount": 240000000, "reason": "Mesin potong plasma", "status": "rejected", "requestedBy": "Agus P.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "approved", "decidedBy": "Sari W.", "onBehalfOf": null, "decidedAt": "25 Nov 10:02", "holders": [], "delegates": []}, {"n": 2, "cap": "procurement.purchase_order.approve_high", "why": "nominal di atas Rp 150 jt, langkah 2 aturan PO", "status": "rejected", "decidedBy": "Budi H.", "onBehalfOf": null, "decidedAt": "26 Nov 09:40", "holders": [], "delegates": []}]}, {"id": "r5", "no": "PO/2026/00352", "party": "CV Mitra Baut", "subjectType": "procurement.purchase_order", "subjectId": "0193ee02…3fa8", "amount": 64200000, "reason": "Baut M10, 300 dus", "status": "approved", "requestedBy": "Dewi K.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "approved", "decidedBy": "Hendra T.", "onBehalfOf": null, "decidedAt": "24 Nov 16:20", "holders": [], "delegates": []}]}], "dels": [{"id": "d1", "from": "Budi H.", "to": "Hendra T.", "cap": "procurement.purchase_order.approve_high", "validFrom": "2026-11-25", "validTo": "2026-11-30", "reason": "Dinas luar negeri", "revokedAt": null}, {"id": "d2", "from": "Hendra T.", "to": "Sari W.", "cap": "procurement.purchase_order.approve", "validFrom": "2026-11-10", "validTo": "2026-11-14", "reason": "Cuti", "revokedAt": null}, {"id": "d3", "from": "Hendra T.", "to": "Rina D.", "cap": "procurement.purchase_order.approve", "validFrom": "2026-11-20", "validTo": "2026-12-20", "reason": "Sementara Sari cuti", "revokedAt": "22 Nov 09:00", "revokedBy": "Hendra T."}, {"id": "d4", "from": "Sari W.", "to": "Rina D.", "cap": "procurement.purchase_order.approve", "validFrom": "2026-11-27", "validTo": "2026-12-03", "reason": "Pelatihan", "revokedAt": null}]});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;
@@ -390,24 +385,11 @@ class Component extends DCLogic {
     const idr = (n) => n === null || n === undefined ? '' : 'IDR ' + Math.round(n).toLocaleString('id-ID');
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
-    const SPEC = [["GET, POST /org-units", ["kind (group | business_unit), name, parentId, currency, legalEntityIds[]"]], ["POST /org-units/:id/move · POST /org-units/:id/legal-entities", ["Induk baru · daftar badan hukum unit"]], ["GET /insights/group/kpis?unitId=&period=", ["groupCurrency", "entities[]: currency, rate, previousRate, status, figures, translated", "totals dan complete per angka", "Catatan: unitId akan pindah ke /insights/kpis (ADR-0130)"]], ["GET, PUT /accounting/exchange-rates", ["fromCurrency, toCurrency, rateDate, rate"]]];
-    const NEEDS = ["Nama badan hukum di entities[] (sekarang klien harus memetakan id ke nama sendiri).", "Alasan status entitas selain izin, misalnya kurs belum diisi.", "Bentuk baris GET /insights/group/statements, supaya laporan grup bisa digambar.", "Eliminasi antar perusahaan (ADR-0139, masih usulan)."];
-    const BS = [["G-11", "ok", "Unit organisasi, kurs, KPI grup dengan penanda lengkap"], ["B-12", "adj", "Nama badan hukum di hasil grup"], ["B-13", "adj", "Alasan status entitas, misalnya kurs belum diisi"], ["B-14", "adj", "Baris laba rugi grup per entitas"], ["ADR-0139", "new", "Eliminasi antar perusahaan"]];
+    const SPEC = [["GET /approvals/requests", ["subjectType, subjectId, amount, reason, status, requestedBy", "steps[]: stepNumber, approverCapability, status, decidedBy, onBehalfOf, decidedAt", "steps[].delegates[]: delegator, delegate, validTo"]], ["POST /approvals/requests/:id/decision", ["decision: approve | reject", "Ditolak server jika pengaju sama dengan pemutus (SoD)"]], ["GET /approvals/delegations?scope=mine|all", ["delegate, capability, validFrom, validTo, reason, revokedAt, revokedBy"]], ["POST /approvals/delegations", ["delegate, capability, validFrom, validTo, reason (maks 500)"]], ["POST /approvals/delegations/:id/revoke", ["Mengisi revokedAt dan revokedBy"]]];
+    const NEEDS = ["Nomor dan judul dokumen subjek di setiap permintaan (sekarang hanya subjectId).", "Mata uang nominal permintaan.", "Daftar pemegang capability, untuk pilihan \"Kepada\" dan \"Capability\" di form delegasi.", "Rute HTTP untuk mengatur kebijakan (ambang dan langkah).", "Alasan penentuan approver per langkah (B-21)."];
+    const BS = [["G-06", "ok", "Persetujuan bertingkat, pengaju tidak bisa memutuskan"], ["G-07", "ok", "Delegasi dengan masa berlaku dan pencabutan"], ["B-04", "adj", "Nomor dokumen dan pihak di setiap permintaan"], ["B-05", "adj", "Mata uang nominal permintaan"], ["B-06", "adj", "Daftar pemegang capability untuk delegasi"], ["B-07", "adj", "Rute HTTP untuk aturan langkah dan ambang"], ["B-21", "new", "Alasan penentuan approver per langkah"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
-    const blk = [
-      { c: 'ok', w: 'Selesai', t: 'PT Maju Jaya, PT Maju Retail, dan Steelco Sdn Bhd sudah menyerahkan angka November.' },
-      s.sgRate ? { c: 'ok', w: 'Selesai', t: 'Kurs SGD 30 Nov sudah diisi; Maju SG Pte Ltd ikut dijumlahkan.' } : { c: 'wa', w: 'Menunggu', t: 'Kurs SGD 30 Nov belum diisi, jadi Maju SG Pte Ltd belum ikut dijumlahkan. Isi di tab Kurs.' },
-      s.elim ? { c: 'ok', w: 'Selesai', t: 'Eliminasi antar perusahaan sudah dijalankan; angka di bawah adalah hasil konsolidasi.' } : { c: 'wa', w: 'Menunggu', t: 'Eliminasi antar perusahaan belum dijalankan: penjualan PT Maju Jaya ke PT Maju Retail masih terhitung dua kali.' }
-    ];
     const base = {
-      lim: !!s.lim, limPressed: s.lim ? 'true' : 'false', limToggle: () => set({ lim: !s.lim }),
-      scopeName: s.lim ? 'Grup Maju · cakupan terbatas' : 'Grup Maju',
-      mkOpen: s.mk ? 'true' : 'false', mkShow: !!s.mk, mkToggle: () => set({ mk: !s.mk, mkPt: null, mkSaved: false }),
-      mkStep1: !s.mkPt, mkStep2: !!s.mkPt && !s.mkSaved, mkStep3: !!s.mkPt && !!s.mkSaved,
-      mkIssL: 'Penerbit: ' + (s.mkPt || ''), mkDoneL: 'Penerbit ' + (s.mkPt || '') + ' tidak bisa diganti lagi. Salah pilih? Salin ke draf baru.',
-      mkBack: () => set({ mkPt: null }), mkSave: () => set({ mkSaved: true }), mkCancel: () => set({ mk: false, mkPt: null, mkSaved: false }), mkCopy: () => set({ mkPt: null, mkSaved: false }),
-      mkList: (s.lim ? ['PT Maju Jaya', 'PT Maju Retail', 'Steelco Sdn Bhd'] : ['PT Maju Jaya', 'PT Maju Retail', 'Steelco Sdn Bhd', 'Maju SG Pte Ltd']).map((x) => ({ label: 'Terbitkan di ' + x, pick: () => set({ mkPt: x }) })),
-      blk, blkSum: blk.filter((x) => x.c !== 'ok').length ? blk.filter((x) => x.c !== 'ok').length + ' dari ' + blk.length + ' belum selesai' : 'Siap diterbitkan',
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
       themeCls: s.dark ? 'dark' : '',
       states: ST.map((x) => ({ label: x[1], on: this.state.st === x[0] ? 'true' : 'false', pick: () => set({ st: x[0] }) })),
@@ -425,72 +407,90 @@ class Component extends DCLogic {
     };
     const own = (() => {
 
+      const ME = 'Hendra T.';
+      const TYPE = { 'procurement.purchase_order': 'Pesanan pembelian', 'sales.order': 'Order penjualan', 'accounting.journal': 'Jurnal' };
       const empty = s.st === 'empty';
-      const U = s.units;
-      const LE = { mj: { name: 'PT Maju Jaya', cur: 'IDR' }, mr: { name: 'PT Maju Retail', cur: 'IDR' }, st: { name: 'Steelco Sdn Bhd', cur: 'MYR' }, sg: { name: 'Maju SG Pte Ltd', cur: 'SGD' } };
-      const RATE = { IDR: [1, 1], MYR: [3612.4, 3587.1], SGD: [12218, 12090] };
-      const STATUS = { mj: 'ok', mr: 'ok', st: 'ok', sg: s.sgRate ? 'ok' : 'unavailable' };
-      const IC = { netSales: 120000000, receivableOverdue: 0, payableOverdue: 0, cash: 0, confirmedUndelivered: 0, inventoryValue: 0 };
-      const KP = [['netSales', 'Penjualan bersih'], ['receivableOverdue', 'Piutang lewat jatuh tempo'], ['payableOverdue', 'Utang lewat jatuh tempo'], ['cash', 'Kas dan bank'], ['confirmedUndelivered', 'Belum terkirim'], ['inventoryValue', 'Nilai persediaan']];
-      const FIG = {
-        netSales: { mj: [1842500000, 1710200000], mr: [930400000, 1002000000], st: [412300, 398800], sg: [0, 0] },
-        receivableOverdue: { mj: [312400000, 288000000], mr: [41000000, 39500000], st: [58200, 61000], sg: [0, 0] },
-        payableOverdue: { mj: [65268000, null], mr: [12000000, 9800000], st: [0, 0], sg: [0, 0] },
-        cash: { mj: [2104000000, 1950300000], mr: [612000000, 640000000], st: [220000, 205000], sg: [0, 0] },
-        confirmedUndelivered: { mj: [428000000, 390000000], mr: [0, 0], st: [71000, 50000], sg: [0, 0] },
-        inventoryValue: { mj: [3890000000, 3720000000], mr: [1210000000, 1188000000], st: [540000, 552000], sg: [0, 0] }
+      const reqsAll = empty ? [] : s.reqs;
+      const STR = { pending: ['wa', 'Menunggu'], approved: ['ok', 'Disetujui'], rejected: ['bad', 'Ditolak'] };
+      const list = reqsAll.filter((r) => s.f === 'all' || r.status === s.f);
+      const cur = (r) => r.steps.find((p) => p.status === 'pending');
+      const sel = list.find((r) => r.id === s.sel) || null;
+      const decide = (approve) => {
+        const rs = s.reqs.map((r) => {
+          if (r.id !== s.sel) return r;
+          const steps = r.steps.map((p) => Object.assign({}, p));
+          const p = steps.find((x) => x.status === 'pending');
+          const viaDel = p.delegates.length > 0;
+          p.status = approve ? 'approved' : 'rejected'; p.decidedBy = ME; p.onBehalfOf = viaDel ? p.delegates[0].delegator : null; p.decidedAt = '29 Nov 08:05';
+          const status = !approve ? 'rejected' : (steps.every((x) => x.status === 'approved') ? 'approved' : 'pending');
+          return Object.assign({}, r, { steps, status, decidedBy: status !== 'pending' ? ME : null });
+        });
+        const r = rs.find((x) => x.id === s.sel);
+        set({ reqs: rs, confirm: '', toast: approve ? (r.status === 'approved' ? 'Disetujui. Semua langkah selesai, dokumen bisa dilanjutkan.' : 'Langkah disetujui. Permintaan lanjut ke langkah berikutnya.') : 'Ditolak. Pengaju melihat status ini di daftarnya.' });
       };
-      const desc = (id) => { const out = []; U.filter((u) => u.parentId === id).forEach((c) => { out.push(c.id); desc(c.id).forEach((x) => out.push(x)); }); return out; };
-      const sel = U.find((u) => u.id === s.sel) || U[0];
-      const leIds = empty ? [] : [sel.id].concat(desc(sel.id)).reduce((a, id) => a.concat(U.find((u) => u.id === id).les), []);
-      const k = s.kpi;
-      const rows = leIds.map((id) => {
-        const st = STATUS[id]; const cur = LE[id].cur; const r = RATE[cur]; const f = FIG[k][id];
-        const ok = st === 'ok';
-        return { hasWhy: !ok, why: 'Kurs SGD ke IDR per 30 Nov belum diisi.', name: LE[id].name, cur, rate: cur === 'IDR' ? '1' : num(r[0]) + ' (' + num(r[1]) + ')', stc: ok ? 'ok' : 'wa', stt: ok ? 'Lengkap' : 'Tidak tersedia',
-          orig: ok ? cur + ' ' + num(f[0]) : '–', tr: ok ? idr(f[0] * r[0]) : '–', prev: ok && f[1] !== null ? idr(f[1] * r[1]) : '–', _ok: ok, _v: ok ? f[0] * r[0] : 0, _p: ok && f[1] !== null ? f[1] * r[1] : 0, _pn: ok && f[1] === null };
-      });
-      const bad = rows.filter((r) => !r._ok);
-      const depth = (u) => { let d = 0; let p = u.parentId; while (p && d < 10) { d++; const q = U.find((x) => x.id === p); p = q ? q.parentId : null; } return d; };
-      const order = []; const walk = (id) => { order.push(U.find((u) => u.id === id)); U.filter((u) => u.parentId === id).forEach((c) => walk(c.id)); }; walk('g');
-      const rv = String(s.rVal || '').replace(',', '.');
-      const plLe = leIds;
-      const PL = [
-        ['Pendapatan', { mj: 1842500000, mr: 930400000, st: 412300, sg: 96000 }, false, 120000000],
-        ['Harga pokok penjualan', { mj: -1290000000, mr: -651000000, st: -288600, sg: -64000 }, false, -120000000],
-        ['Laba kotor', { mj: 552500000, mr: 279400000, st: 123700, sg: 32000 }, true, 0],
-        ['Beban operasi', { mj: -318000000, mr: -196000000, st: -71000, sg: -21000 }, false, 0],
-        ['Laba usaha', { mj: 234500000, mr: 83400000, st: 52700, sg: 11000 }, true, 0]
-      ];
-      const rInvalid = !(Number(rv) > 0);
+      const selV = sel ? (() => {
+        const p = cur(sel);
+        const iHold = p && (p.holders.indexOf(ME) >= 0 || p.delegates.some((x) => x.delegate === ME));
+        const self = !!p && sel.requestedBy === ME;
+        return {
+          type: TYPE[sel.subjectType], no: sel.no, party: sel.party, sid: sel.subjectId, amount: idr(sel.amount), reason: sel.reason, by: sel.requestedBy === ME ? 'Anda' : sel.requestedBy,
+          stc: STR[sel.status][0], stt: STR[sel.status][1], self, capNow: p ? p.cap : '', nNow: p ? String(p.n) : '',
+          canDecide: !!p && !self && iHold,
+          asWho: p && p.delegates.some((x) => x.delegate === ME) ? 'Anda memutuskan atas nama ' + p.delegates[0].delegator + ' (delegasi berlaku sampai ' + p.delegates[0].validTo + ').' : 'Anda memegang ' + (p ? p.cap : '') + '.',
+          steps: sel.steps.map((x) => ({
+            n: String(x.n), cap: x.cap, stc: STR[x.status][0], stt: STR[x.status][1], why: x.why,
+            who: x.status === 'pending' ? 'Menunggu pemegang capability ini' : (x.status === 'approved' ? 'Disetujui ' : 'Ditolak ') + x.decidedBy + (x.onBehalfOf ? ' atas nama ' + x.onBehalfOf : '') + ' · ' + x.decidedAt,
+            hasDel: x.status === 'pending' && x.delegates.length > 0, del: x.delegates.map((d) => d.delegate + ' boleh memutuskan untuk ' + d.delegator + ' sampai ' + d.validTo).join('; ')
+          }))
+        };
+      })() : null;
+
+      const delsAll = empty ? [] : s.dels.filter((d) => s.scope === 'all' || d.from === ME || d.to === ME);
+      const reasonLen = (s.fReason || '').length;
+      const rangeBad = !!s.fFrom && !!s.fTo && s.fTo < s.fFrom;
       return {
-        tree: order.map((u) => ({ name: u.name, meta: (u.kind === 'group' ? 'grup' : 'BU') + ' · ' + u.currency + ' · ' + u.les.length + ' BH', indent: (16 + depth(u) * 20) + 'px', on: u.id === sel.id ? 'true' : 'false', bg: u.id === sel.id ? 'var(--sel)' : 'transparent', font: (u.kind === 'group' ? '600' : '400') + " 15px 'Inter',Arial,sans-serif", pick: () => set({ sel: u.id, toast: '' }) })),
-        selName: sel.name, isGroup: sel.kind === 'group',
-        parents: U.filter((u) => u.id !== sel.id && desc(sel.id).indexOf(u.id) < 0).map((u) => ({ v: u.id, label: u.name })),
-        onMove: (e) => set({ moveTo: e.target.value }), moveVal: s.moveTo,
-        doMove: () => { const ok = sel.kind !== 'group' && U.some((u) => u.id === s.moveTo && u.id !== sel.id && desc(sel.id).indexOf(u.id) < 0); if (!ok) return; set({ units: U.map((u) => u.id === sel.id ? Object.assign({}, u, { parentId: s.moveTo }) : u), toast: sel.name + ' dipindahkan.' }); },
-        lePick: Object.keys(LE).map((id) => { const on = sel.les.indexOf(id) >= 0; return { name: LE[id].name, cur: LE[id].cur, on, toggle: () => set({ units: U.map((u) => u.id === sel.id ? Object.assign({}, u, { les: on ? u.les.filter((x) => x !== id) : u.les.concat([id]) }) : Object.assign({}, u, { les: on ? u.les : u.les.filter((x) => x !== id) })), toast: on ? LE[id].name + ' dilepas dari ' + sel.name + '.' : LE[id].name + ' ditetapkan ke ' + sel.name + '.' }) }; }),
-        newName: s.newName, onNew: (e) => set({ newName: e.target.value }), noNew: !String(s.newName || '').trim(),
-        addUnit: () => set({ units: U.concat([{ id: 'u' + U.length, kind: 'business_unit', name: s.newName.trim(), parentId: 'g', currency: 'IDR', les: [] }]), newName: '', toast: 'Unit dibuat. Tetapkan badan hukumnya.' }),
+        tabReq: s.tab === 'req' ? 'true' : 'false', tabDel: s.tab === 'del' ? 'true' : 'false', tabRule: s.tab === 'rule' ? 'true' : 'false', isReq: s.tab === 'req', isDel: s.tab === 'del', isRule: s.tab === 'rule',
+        toReq: () => set({ tab: 'req' }), toDel: () => set({ tab: 'del' }), toRule: () => set({ tab: 'rule' }),
+        rules: s.rules.map((r, i) => ({ n: String(i + 1), tid: 'ru-' + i, min: Number(r.min).toLocaleString('id-ID'), cap: r.cap, scope: r.scope, canDel: i > 0, onMin: (e) => set({ rules: s.rules.map((x, j) => j === i ? Object.assign({}, x, { min: Number(e.target.value.replace(/\D/g, '') || 0) }) : x), ruleSaved: false }), remove: () => set({ rules: s.rules.filter((_, j) => j !== i), ruleSaved: false }) })),
+        ruleBad: s.rules.some((r, i) => i > 0 && r.min <= s.rules[i - 1].min),
+        addRule: () => set({ rules: s.rules.concat([{ min: s.rules[s.rules.length - 1].min * 2, cap: 'procurement.purchase_order.approve_board', scope: 'Seluruh badan hukum' }]), ruleSaved: false }),
+        saveRule: () => set({ ruleSaved: true }), ruleSaved: !!s.ruleSaved,
+        filters: [['pending', 'Menunggu'], ['approved', 'Disetujui'], ['rejected', 'Ditolak'], ['all', 'Semua']].map((x) => ({ label: x[1], on: s.f === x[0] ? 'true' : 'false', pick: () => set({ f: x[0] }) })),
+        noReq: list.length === 0, emptyReq: s.f === 'pending' ? 'Tidak ada permintaan yang menunggu.' : 'Tidak ada permintaan dengan status ini.',
+        reqs: list.map((r) => {
+          const done = r.steps.filter((p) => p.status === 'approved').length;
+          return { cls: s.sel === r.id ? 'on' : '', on: s.sel === r.id ? 'true' : 'false', pick: () => set({ sel: r.id, confirm: '', toast: '' }),
+            type: TYPE[r.subjectType], no: r.no, party: r.party, gNo: 'B-04 · Sesuaikan', gCur: 'B-05 · Sesuaikan', sid: r.subjectId, reason: r.reason, by: r.requestedBy === ME ? 'Anda' : r.requestedBy,
+            prog: done + ' dari ' + r.steps.length, amount: idr(r.amount), stc: STR[r.status][0], stt: STR[r.status][1] };
+        }),
+        hasSel: !!selV, sel: selV || { type: '', no: '', party: '', sid: '', amount: '', reason: '', by: '', stc: '', stt: '', self: false, capNow: '', nNow: '', canDecide: false, asWho: '', steps: [] },
+        noConfirm: !s.confirm, hasConfirm: !!s.confirm,
+        confirmText: s.confirm === 'approve' ? 'Setujui langkah ini? Keputusan tercatat dan tidak bisa diubah.' : 'Tolak permintaan ini? Seluruh permintaan berhenti dan tidak bisa diubah.',
+        confirmBtn: s.confirm === 'approve' ? 'Ya, setujui' : 'Ya, tolak',
+        askApprove: () => set({ confirm: 'approve', toast: '' }), askReject: () => set({ confirm: 'reject', toast: '' }), cancel: () => set({ confirm: '' }),
+        doDecide: () => decide(s.confirm === 'approve'),
         hasToast: !!s.toast, toast: s.toast || '',
-        tabK: s.tab === 'k' ? 'true' : 'false', tabR: s.tab === 'r' ? 'true' : 'false', isK: s.tab === 'k', isR: s.tab === 'r',
-        toK: () => set({ tab: 'k' }), toR: () => set({ tab: 'r' }),
-        kpiTabs: KP.map((x) => ({ label: x[1], on: k === x[0] ? 'true' : 'false', pick: () => set({ kpi: x[0] }) })), kpiName: KP.find((x) => x[0] === k)[1],
-        gcur: 'IDR', noEnt: rows.length === 0, rows,
-        incomplete: bad.length > 0, incompleteText: bad.map((r) => r.name).join(', ') + ' tidak ikut dijumlahkan karena kursnya belum ada.',
-        total: rows.length ? idr(rows.reduce((a, r) => a + r._v, 0) - (s.elim && sel.kind === 'group' ? IC[k] : 0)) : '–',
-        elimCls: s.elim ? 'ok' : '', elimPressed: s.elim ? 'true' : 'false', toggleElim: () => set({ elim: !s.elim }), elimBtn: s.elim ? 'Tampilkan tanpa eliminasi' : 'Eliminasi antar perusahaan',
-        elimText: s.elim ? 'Eliminasi aktif: penjualan PT Maju Jaya ke PT Maju Retail senilai ' + idr(IC.netSales) + ' dikurangkan dari total grup.' : 'Transaksi antar perusahaan belum dieliminasi. Total grup bisa menghitung penjualan dan piutang antar entitas dua kali.',
-        tabL: s.tab === 'l' ? 'true' : 'false', isL: s.tab === 'l', toL: () => set({ tab: 'l' }),
-        plCols: plLe.map((id) => ({ name: LE[id].name })),
-        plRows: PL.map((r) => ({ label: r[0], w: r[2] ? '700' : '400', cells: plLe.map((id) => ({ v: STATUS[id] === 'ok' ? num(r[1][id] * RATE[LE[id].cur][0]) : '–' })), total: num(plLe.reduce((a, id) => a + (STATUS[id] === 'ok' ? r[1][id] * RATE[LE[id].cur][0] : 0), 0) - (s.elim && sel.kind === 'group' ? (r[3] || 0) : 0)) })),
-        plNote: (s.elim && sel.kind === 'group' ? 'Eliminasi aktif. ' : 'Belum dieliminasi. ') + (bad.length ? 'Tidak lengkap: ' + bad.map((r) => r.name).join(', ') + '.' : 'Lengkap.'), totalPrev: rows.length ? idr(rows.reduce((a, r) => a + r._p, 0)) : '–',
-        totalNote: (bad.length ? 'complete: false' : 'complete: true') + (rows.some((r) => r._pn) ? ' · sebagian pembanding kosong' : ''),
-        rates: s.rates.map((r) => ({ from: r.from, to: r.to, date: r.date, rate: num(r.rate) })),
-        curOpts: ['MYR', 'SGD'].map((v) => ({ v })), onRf: (e) => set({ rFrom: e.target.value }),
-        rDate: s.rDate, onRd: (e) => set({ rDate: e.target.value }), rVal: s.rVal, onRv: (e) => set({ rVal: e.target.value }),
-        rInvalid, rBad: rInvalid ? 'bad' : '',
-        saveRate: () => { const f = s.rFrom || 'MYR'; const rest = s.rates.filter((r) => !(r.from === f && r.date === s.rDate)); set({ rates: [{ from: f, to: 'IDR', date: s.rDate, rate: Number(rv) }].concat(rest), sgRate: s.sgRate || (f === 'SGD' && s.rDate === '2026-11-30') }); }
+
+        scMine: s.scope === 'mine' ? 'true' : 'false', scAll: s.scope === 'all' ? 'true' : 'false',
+        toMine: () => set({ scope: 'mine' }), toAll: () => set({ scope: 'all' }),
+        noDel: delsAll.length === 0,
+        dels: delsAll.map((d) => {
+          const st = d.revokedAt ? ['mu', 'Dicabut'] : (d.validTo < '2026-11-29' ? ['mu', 'Berakhir'] : (d.validFrom > '2026-11-29' ? ['wa', 'Terjadwal'] : ['ok', 'Aktif']));
+          return { from: d.from === ME ? 'Anda' : d.from, to: d.to === ME ? 'Anda' : d.to, cap: d.cap, range: d.validFrom + ' s.d. ' + d.validTo, reason: d.reason,
+            stc: st[0], stt: st[1], hasRev: !!d.revokedAt, rev: d.revokedAt ? 'oleh ' + d.revokedBy + ', ' + d.revokedAt : '',
+            canRevoke: !d.revokedAt && d.from === ME && st[1] !== 'Berakhir', revLabel: s.revAsk === d.id ? 'Yakin cabut?' : 'Cabut',
+            revoke: () => { if (s.revAsk !== d.id) { set({ revAsk: d.id }); return; } set({ revAsk: '', dels: s.dels.map((x) => x.id === d.id ? Object.assign({}, x, { revokedAt: '29 Nov 08:10', revokedBy: 'Anda' }) : x) }); } };
+        }),
+        people: ['Rina D.', 'Sari W.', 'Budi H.'].map((v) => ({ v })),
+        caps: ['procurement.purchase_order.approve', 'procurement.purchase_order.approve_high'].map((v) => ({ v })),
+        onTo: (e) => set({ fTo2: e.target.value }), onCap: (e) => set({ fCap: e.target.value }),
+        fFrom: s.fFrom, fTo: s.fTo, onFrom: (e) => set({ fFrom: e.target.value, delToast: '' }), onUntil: (e) => set({ fTo: e.target.value, delToast: '' }),
+        rangeBad, toBad: rangeBad ? 'bad' : '',
+        fReason: s.fReason, onReason: (e) => set({ fReason: e.target.value, delToast: '' }),
+        reasonCount: reasonLen + ' / 500', reasonCls: reasonLen > 500 ? 'err' : 'hint', reasonBad: reasonLen > 500 ? 'bad' : '',
+        cantCreate: rangeBad || reasonLen > 500 || !s.fFrom || !s.fTo,
+        create: () => set({ dels: s.dels.concat([{ id: 'd' + (s.dels.length + 1), from: ME, to: s.fTo2 || 'Rina D.', cap: s.fCap || 'procurement.purchase_order.approve', validFrom: s.fFrom, validTo: s.fTo, reason: s.fReason || '', revokedAt: null }]), delToast: 'Delegasi dibuat. Penerima melihat permintaan Anda di daftarnya selama masa berlaku.', scope: 'mine' }),
+        hasDelToast: !!s.delToast, delToast: s.delToast || ''
       };
 
     })();

@@ -6,19 +6,31 @@ The primary visual reference for the web application
 - `mockups/DS-sistem-desain.dc.html.txt`: page 0 of the design canvas, the design system board:
   colors and their one job each, type, shapes, controls, patterns, and loading. Every screen uses
   only these values.
-- `mockups/S7-*.dc.html.txt`: page 1 of the design canvas, the role homes that set the look
-  (S7-W8 normal day, S7-W11 busy day, S7-W12 flow apps).
-- `mockups/E*.dc.html.txt`: page 2, the work screens in the same frame: E2 document, E3 flow board
-  (Pantau alur), E4 flow editor (Atur alur), E5 search, E6 day recap (Rekap hari ini), E7 dense entry,
-  and E8 data grid.
-- `mockups/Arketipe*.dc.html.txt`: page 3, the same frame for seven organisation shapes: A1 one
-  person with many hats, A2 single-entity SME, A3 multi-entity group, A4 global matrix, A5 tickets
-  and SLA, A6 partner portal, and A7 governance.
-- `mockups/R*.dc.html.txt`: page 4, work that is not a flow and where it lives
-  ([ADR-0161](../../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)): RBeranda
-  insight and RPersetujuan and RSituasi, all approvals and all situations, opened from "Perlu
-  tindakan"; RGrup, the group close with the scope picker; RLot, one serial's history from search;
-  and RHelpdesk, service cases in the service role's spine.
+- Every mockup file starts with its code, and its board title on the canvas reads "code · name"
+  (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
+  board keeps it when it moves between pages.
+- Page 1, "Layar inti", holds the screens that share one frame, in two labelled rows:
+  - S7, the role homes that set the look: `S7-W8-beranda-normal` (normal day),
+    `S7-W11-beranda-ramai` (busy day), and `S7-W12-aplikasi-flow` (flow apps);
+  - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (flow
+    editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
+    and `E8-grid-data` (data grid).
+- Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
+  - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
+    `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),
+    `A5-tiket-sla` (tickets and SLA), `A6-mitra` (partner portal), and `A7-tata-kelola`
+    (governance);
+  - L, work that is not a flow and where it lives
+    ([ADR-0161](../../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)):
+    `L1-insight`, `L2-persetujuan` (all approvals), and `L3-situasi` (all situations), opened from
+    "Perlu tindakan"; `L4-tutup-buku-grup`, the group close with the scope picker;
+    `L5-riwayat-serial`, one serial's history from search; and `L6-kasus-layanan`, service cases in
+    the service role's spine.
+- The canvas also has a typography evidence page and one "Arsip" page that stacks every earlier
+  version in labelled rows; neither is a reference for new work.
+- Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
+  were `Arketipe*` files, and the L boards were `R*` files titled 4.1 to 4.6 (RBeranda, RPersetujuan,
+  RSituasi, RGrup, RLot, RHelpdesk). Older ADRs and proposals use those names.
 - The screens are in the canvas format and need the canvas runtime (`support.js`), so read them for
   markup and values. Each has a "Keadaan" control for reviewers that switches a loading state.
 - `mockups/skullet-tumaata.js.txt`: the canvas build of Skullet 0.0.3 (MIT, Lochie Axon) with a small

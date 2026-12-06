@@ -1,8 +1,8 @@
 # tumaata DESIGN.md
 
 Maintainer references. Mockups: [`tumaata/`](./tumaata/README.md). Authority order:
-[`design-system.md`](../architecture/design-system.md#1-authority). Page 1 of the design canvas (the
-S7 role homes) sets the look; every other screen follows it. Page 0, "0 · Sistem desain",
+[`design-system.md`](../architecture/design-system.md#1-authority). The S7 role homes on page 1 of the
+design canvas set the look; every other screen follows them. Page 0, "0 · Sistem desain",
 shows every value on one board.
 
 ## Identity

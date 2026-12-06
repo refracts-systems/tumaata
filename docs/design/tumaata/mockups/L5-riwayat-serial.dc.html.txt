@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>tumaata rilis, Persetujuan</title>
+<title>tumaata rilis, Lot dan serial</title>
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -239,7 +239,7 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 <span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span>
 <button class="bsw" type="button" aria-pressed="{{ bsPressed }}" onClick="{{ bsToggle }}"><i class="bsd new" aria-hidden="true"></i>Status backend</button>
 </header>
-<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="RPersetujuan.dc.html" aria-current="page">Semua persetujuan</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Semua persetujuan">×</a></div></nav>
+<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="L5-riwayat-serial.dc.html" aria-current="page">Riwayat serial</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Riwayat serial">×</a></div></nav>
 <div class="mockbar" role="group" aria-label="Kontrol mockup">
 <span class="lab">Untuk peninjau · Keadaan</span>
 <sc-for list="{{states}}" as="x" hint-placeholder-count="6"><button class="mb" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
@@ -249,104 +249,107 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 <div class="k7body">
 <nav class="k7spine" aria-label="Alur kerja">
 <label class="k7rbtn" for="k7rail"><span class="o" aria-hidden="true">»</span><span class="c" aria-hidden="true">«</span><span style="position:absolute;left:-9999px">Lebarkan atau ciutkan navigasi</span></label>
-<a class="k7rb on" href="S7-W8-beranda-normal.dc.html" aria-current="page" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
+<a class="k7rb" href="S7-W8-beranda-normal.dc.html" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
 <a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Order ke kas"><span class="s">O→K</span><span class="l">Order ke kas</span><span class="n">234</span></a>
 <a class="k7rb" href="E8-grid-data.dc.html" aria-label="Beli ke bayar"><span class="s">B→B</span><span class="l">Beli ke bayar</span></a>
 <a class="k7rb" href="E8-grid-data.dc.html" aria-label="Pembukuan"><span class="s">Buku</span><span class="l">Pembukuan</span></a>
 <div class="k7sep" role="presentation"></div>
-<a class="k7rb" href="E5-cari.dc.html" aria-label="Cari · Ctrl K"><span class="s">Cari</span><span class="l">Cari · Ctrl K</span></a>
+<a class="k7rb on" href="E5-cari.dc.html" aria-current="page" aria-label="Cari · Ctrl K"><span class="s">Cari</span><span class="l">Cari · Ctrl K</span></a>
 <a class="k7rb" href="E6-rekap-hari-ini.dc.html" aria-label="Rekap hari ini"><span class="s">Rekap</span><span class="l">Rekap hari ini</span></a>
 <a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Pantau alur"><span class="s">Pantau</span><span class="l">Pantau alur</span></a>
 <a class="k7rb" href="E4-atur-alur.dc.html" aria-label="Atur alur"><span class="s">Atur</span><span class="l">Atur alur</span></a>
 </nav>
 <main class="wrap" data-skullet="{{ k7sk }}">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
-<div><div class="eyebrow">Perlu tindakan · Semua persetujuan</div><h1 class="h1">Tiga draf PO senilai Rp 315,3 juta menunggu persetujuan.</h1><p class="sub">Yang menunggu Anda tampil di Perlu tindakan; di sini semua permintaan, termasuk yang sudah diputuskan, bisa disaring dan dibuka kembali.</p></div>
+<div><div class="eyebrow">Cari · Riwayat serial</div><h1 class="h1">Serial KA40-0001 sudah sampai di PT Abadi Sentosa lewat DO/2026/00981.</h1><p class="sub">Lot dan serial dicatat di dokumen penerimaan dan pengiriman; halaman ini menelusuri satu nomor dari awal sampai pelanggan.</p></div>
 <span class="contoh">Data contoh</span>
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat permintaan persetujuan</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin membaca permintaan persetujuan di badan hukum ini.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persetujuan sedang tidak tersedia. Tidak ada keputusan yang hilang.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat data persediaan</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat persediaan di gudang ini.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persediaan sedang tidak tersedia. Tidak ada penerimaan yang tercatat dua kali.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
 <div role="group" aria-label="Bagian" style="display:flex;gap:4px;border-bottom:1px solid var(--ln2);margin-bottom:14px">
-<button class="tab" type="button" aria-pressed="{{ tabReq }}" onClick="{{ toReq }}">Permintaan</button>
-<button class="tab" type="button" aria-pressed="{{ tabDel }}" onClick="{{ toDel }}">Delegasi</button>
-<button class="tab" type="button" aria-pressed="{{ tabRule }}" onClick="{{ toRule }}">Aturan</button>
+<button class="tab" type="button" aria-pressed="{{ tabT }}" onClick="{{ toT }}">Lacak serial</button>
+<button class="tab" type="button" aria-pressed="{{ tabR }}" onClick="{{ toR }}">Penerimaan berlot atau berserial</button>
+<button class="tab" type="button" aria-pressed="{{ tabL }}" onClick="{{ toL }}">Lot dan kedaluwarsa</button>
+<button class="tab" type="button" aria-pressed="{{ tabS }}" onClick="{{ toS }}">Pengaturan pelacakan</button>
 </div>
 
-<sc-if value="{{ isReq }}" hint-placeholder-val="{{ true }}">
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px" role="group" aria-label="Status">
-<sc-for list="{{filters}}" as="x" hint-placeholder-count="4"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
-</div>
+<sc-if value="{{ isT }}" hint-placeholder-val="{{ true }}">
 <div class="grid2">
-<section class="card main" aria-label="Daftar permintaan">
-<sc-if value="{{ noReq }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">{{emptyReq}}</div></sc-if>
-<div class="tbox"><table class="t"><thead><tr><th>Dokumen</th><th>Alasan</th><th>Pengaju</th><th>Langkah</th><th class="r">Nominal</th><th>Status</th></tr></thead><tbody>
-<sc-for list="{{reqs}}" as="r" hint-placeholder-count="4"><tr class="{{r.cls}}"><td data-g="{{r.gNo}}" data-k="adj"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.no}}</button><div style="font-size:13px;color:var(--mu)">{{r.type}} · {{r.party}}</div></td><td>{{r.reason}}</td><td>{{r.by}}</td><td class="mono" style="font-size:13px">{{r.prog}}</td><td class="r" data-g="{{r.gCur}}" data-k="adj">{{r.amount}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span></td></tr></sc-for>
-</tbody></table></div>
-</section>
-
-<aside class="side">
-<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
-<section class="card" aria-labelledby="dt-h">
-<div class="cardh"><div><h2 id="dt-h" class="mono" style="font-family:'Inter',Arial,sans-serif;font-size:17px">{{sel.no}}</h2><div class="hint" style="margin:2px 0 0">{{sel.type}} · {{sel.party}}</div></div><span class="st {{sel.stc}}" style="margin-left:auto">{{sel.stt}}</span></div>
+<section class="card main" aria-labelledby="ls-h">
+<div class="cardh"><h2 id="ls-h">Lacak satu nomor seri</h2></div>
 <div class="pad">
-<div class="mono" style="font-size:24px;font-weight:700">{{sel.amount}}</div>
-<div style="font-size:14px;margin-top:6px;line-height:1.5">{{sel.reason}}</div>
-<div class="hint">Diajukan {{sel.by}} · <a href="#" style="color:var(--ink)">Buka dokumen</a></div>
-<ol style="list-style:none;margin:16px 0 0;padding:0">
-<sc-for list="{{sel.steps}}" as="p" hint-placeholder-count="2"><li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ln2)"><span class="mono" style="font-weight:700;font-size:15px">{{p.n}}</span><div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="st {{p.stc}}">{{p.stt}}</span><span class="mono" style="font-size:12px;color:var(--mu)">{{p.cap}}</span></div><div style="font-size:14px;margin-top:4px">{{p.who}}</div><div class="hint" data-g="B-21 · Baru" data-k="new" style="color:var(--ink)">Kenapa: {{p.why}}</div><sc-if value="{{ p.hasDel }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="G-07 · Ada" data-k="ok">{{p.del}}</div></sc-if></div></li></sc-for>
-</ol>
-<sc-if value="{{ sel.self }}" hint-placeholder-val="{{ false }}"><div class="note" style="margin-top:12px" data-g="G-06 · Ada" data-k="ok">Anda pengaju permintaan ini, jadi tidak bisa memutuskannya. Langkah ini menunggu pemegang {{sel.capNow}} lain.</div></sc-if>
-<sc-if value="{{ sel.canDecide }}" hint-placeholder-val="{{ false }}">
-<div style="margin-top:14px;font-size:14px">{{sel.asWho}}</div>
-<sc-if value="{{ noConfirm }}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ askApprove }}">Setujui langkah {{sel.nNow}}</button><button class="b dng" type="button" onClick="{{ askReject }}">Tolak</button></div></sc-if>
-<sc-if value="{{ hasConfirm }}" hint-placeholder-val="{{ false }}"><div class="note" role="alertdialog" aria-label="Konfirmasi" style="margin-top:10px">{{confirmText}}<div style="display:flex;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ doDecide }}">{{confirmBtn}}</button><button class="b g" type="button" onClick="{{ cancel }}">Batal</button></div></div></sc-if>
-</sc-if>
-<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status" style="margin-top:12px">{{toast}}</div></sc-if>
+<label class="fl" for="sn">Nomor seri</label>
+<div style="display:flex;gap:8px"><input id="sn" class="in mono" type="text" value="{{q}}" onInput="{{ onQ }}" placeholder="mis. KA40-0001" autocomplete="off"><button class="b" type="button" onClick="{{ search }}" disabled="{{ noQ }}">Lacak</button></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px"><span class="hint" style="margin:0">Contoh:</span><sc-for list="{{examples}}" as="x" hint-placeholder-count="4"><button class="chip" type="button" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div>
 </div>
-</section>
+<sc-if value="{{ hasRes }}" hint-placeholder-val="{{ false }}">
+<div class="pad" style="border-top:1px solid var(--ln2)" role="region" aria-live="polite" aria-label="Hasil">
+<sc-if value="{{ notFound }}" hint-placeholder-val="{{ false }}"><div class="note mu">Serial {{shownQ}} tidak ditemukan. Pencarian mencocokkan nomor seri persis.</div></sc-if>
+<sc-if value="{{ found }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="mono" style="font-size:22px;font-weight:700">{{res.serial}}</span><span class="st {{res.stc}}">{{res.stt}}</span></div>
+<div style="font-size:15px;margin-top:4px" data-g="B-15 · Sesuaikan" data-k="adj">{{res.item}}</div>
+<div class="tbox" style="margin-top:12px"><table class="t"><tbody>
+<tr><td style="color:var(--mu);width:180px">Gudang</td><td data-g="B-15 · Sesuaikan" data-k="adj">{{res.wh}}</td></tr>
+<tr><td style="color:var(--mu)">Pengiriman</td><td>{{res.del}}</td></tr>
+</tbody></table></div>
 </sc-if>
-<p class="hint">Ambang dan urutan langkah diatur di tab Aturan.</p>
-</aside>
+</div>
+</sc-if>
+</section>
+<aside class="side"><div class="note mu">Satu serial bisa dilacak dari penerimaan sampai pelanggan. Untuk lot, buka tab Lot dan kedaluwarsa.</div></aside>
 </div>
 </sc-if>
 
-<sc-if value="{{ isDel }}" hint-placeholder-val="{{ false }}">
-<div class="grid2">
-<section class="card main" aria-labelledby="dl-h">
-<div class="cardh"><h2 id="dl-h">Delegasi</h2><div role="group" aria-label="Cakupan" style="display:flex;gap:6px;margin-left:auto"><button class="chip" type="button" aria-pressed="{{ scMine }}" onClick="{{ toMine }}">Milik saya</button><button class="chip" type="button" aria-pressed="{{ scAll }}" onClick="{{ toAll }}">Semua</button></div></div>
-<sc-if value="{{ noDel }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Belum ada delegasi.</div></sc-if>
-<div class="tbox"><table class="t"><thead><tr><th>Dari</th><th>Kepada</th><th>Capability</th><th>Berlaku</th><th>Alasan</th><th>Status</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>
-<sc-for list="{{dels}}" as="d" hint-placeholder-count="3"><tr><td>{{d.from}}</td><td>{{d.to}}</td><td class="mono" style="font-size:12px">{{d.cap}}</td><td class="mono" style="font-size:13px;white-space:nowrap">{{d.range}}</td><td style="max-width:260px">{{d.reason}}</td><td><span class="st {{d.stc}}">{{d.stt}}</span><sc-if value="{{ d.hasRev }}" hint-placeholder-val="{{ false }}"><div class="hint">{{d.rev}}</div></sc-if></td><td><sc-if value="{{ d.canRevoke }}" hint-placeholder-val="{{ false }}"><button class="b dng" type="button" onClick="{{ d.revoke }}" style="min-height:34px">{{d.revLabel}}</button></sc-if></td></tr></sc-for>
+<sc-if value="{{ isR }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="rc-h">
+<div class="cardh"><h2 id="rc-h">Penerimaan baru · Gudang Cikarang</h2><span class="hint" style="margin:0 0 0 auto">POST /inventory/receipts</span></div>
+<sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Belum ada barang yang dilacak lot atau serial. Atur di tab Pengaturan pelacakan.</div></sc-if>
+<sc-for list="{{lines}}" as="l" hint-placeholder-count="2">
+<div class="pad" style="border-bottom:1px solid var(--ln2)">
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+<div style="flex:1 1 260px"><div class="fl">Barang</div><div style="font-size:16px"><b>{{l.name}}</b> <span class="st mu">{{l.mode}}</span></div></div>
+<div style="width:140px"><label class="fl" for="{{l.qid}}">Kuantitas</label><input id="{{l.qid}}" class="in mono" type="text" inputmode="numeric" value="{{l.qty}}" onInput="{{ l.onQty }}"></div>
+</div>
+<sc-if value="{{ l.isLot }}" hint-placeholder-val="{{ false }}">
+<div class="tbox" style="margin-top:12px"><table class="t"><thead><tr><th>Kode lot (maks 64)</th><th style="width:130px">Kuantitas</th><th style="width:180px">Kedaluwarsa (opsional)</th><th></th></tr></thead><tbody>
+<sc-for list="{{l.lots}}" as="x" hint-placeholder-count="2"><tr><td><label class="sr" for="{{x.cid}}">Kode lot</label><input id="{{x.cid}}" class="in mono {{x.cBad}}" type="text" value="{{x.code}}" onInput="{{ x.onCode }}"></td><td><label class="sr" for="{{x.nid}}">Kuantitas lot</label><input id="{{x.nid}}" class="in mono" type="text" inputmode="numeric" value="{{x.qty}}" onInput="{{ x.onQty }}"></td><td><label class="sr" for="{{x.eid}}">Kedaluwarsa</label><input id="{{x.eid}}" class="in mono" type="date" value="{{x.exp}}" onInput="{{ x.onExp }}"><sc-if value="{{ x.expired }}" hint-placeholder-val="{{ false }}"><div class="hint" style="color:var(--wa)">Sudah lewat. Sistem tetap menerima.</div></sc-if></td><td><button class="b g" type="button" onClick="{{ x.remove }}" aria-label="Hapus lot" style="min-height:36px">×</button></td></tr></sc-for>
 </tbody></table></div>
-</section>
-<section class="card side" aria-labelledby="nd-h">
-<div class="cardh"><h2 id="nd-h">Delegasi baru</h2></div>
-<div class="pad" style="display:grid;gap:12px">
-<div><label class="fl" for="d-to">Kepada</label><select data-g="B-06 · Sesuaikan" data-k="adj" id="d-to" class="in" onChange="{{ onTo }}"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
-<div><label class="fl" for="d-cap">Capability</label><select id="d-cap" class="in mono" onChange="{{ onCap }}"><sc-for list="{{caps}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><div class="hint">Hanya capability yang Anda pegang.</div></div>
-<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><label class="fl" for="d-f">Mulai</label><input id="d-f" class="in mono" type="date" value="{{fFrom}}" onInput="{{ onFrom }}"></div><div><label class="fl" for="d-t">Sampai</label><input id="d-t" class="in mono {{toBad}}" type="date" value="{{fTo}}" onInput="{{ onUntil }}"></div></div>
-<sc-if value="{{ rangeBad }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert">Tanggal selesai harus sama atau setelah tanggal mulai.</div></sc-if>
-<div><label class="fl" for="d-r">Alasan</label><textarea id="d-r" class="in {{reasonBad}}" maxlength="520" value="{{fReason}}" onInput="{{ onReason }}"></textarea><div class="{{reasonCls}}" style="text-align:right">{{reasonCount}}</div></div>
-<button class="b" type="button" onClick="{{ create }}" disabled="{{ cantCreate }}">Buat delegasi</button>
-<sc-if value="{{ hasDelToast }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status">{{delToast}}</div></sc-if>
-</div>
-</section>
-</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px"><button class="b g" type="button" onClick="{{ l.addLot }}" style="min-height:36px">+ Lot</button><span class="{{l.sumCls}}">{{l.sumText}}</span></div>
 </sc-if>
-<sc-if value="{{ isRule }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="ru-h" data-g="B-07 · Sesuaikan" data-k="adj">
-<div class="cardh"><h2 id="ru-h">Aturan persetujuan · Pesanan pembelian</h2><span class="hint" style="margin:0 0 0 auto">Berlaku untuk PT Maju Jaya</span></div>
-<div class="pad hint" style="margin:0">Dokumen melewati setiap langkah yang batas bawahnya terlampaui, berurutan. Pengaju tidak pernah bisa memutuskan langkahnya sendiri.</div>
-<div class="tbox"><table class="t"><thead><tr><th>Langkah</th><th class="r">Mulai dari nominal</th><th>Capability pemutus</th><th>Lingkup</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>
-<sc-for list="{{rules}}" as="r" hint-placeholder-count="2"><tr><td class="mono" style="font-weight:700">{{r.n}}</td><td class="r"><label class="sr" for="{{r.tid}}">Batas langkah {{r.n}}</label><input id="{{r.tid}}" class="in mono" type="text" inputmode="numeric" value="{{r.min}}" onInput="{{ r.onMin }}" style="max-width:180px;text-align:right"></td><td class="mono" style="font-size:13px">{{r.cap}}</td><td>{{r.scope}}</td><td><sc-if value="{{ r.canDel }}" hint-placeholder-val="{{ false }}"><button class="b dng" type="button" onClick="{{ r.remove }}" style="min-height:34px">Hapus</button></sc-if></td></tr></sc-for>
+<sc-if value="{{ l.isSer }}" hint-placeholder-val="{{ false }}">
+<div style="margin-top:12px"><label class="fl" for="{{l.sid}}">Nomor seri, satu per baris (maks 1000)</label><textarea id="{{l.sid}}" class="in mono {{l.serBad}}" value="{{l.serText}}" onInput="{{ l.onSer }}" style="min-height:110px"></textarea><div class="{{l.serCls}}">{{l.serMsg}}</div></div>
+</sc-if>
+</div>
+</sc-for>
+<div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="b" type="button" onClick="{{ submit }}" disabled="{{ cantSubmit }}">Catat penerimaan</button><span class="hint" style="margin:0">{{submitHint}}</span></div>
+<sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status" style="margin:0 16px 16px" data-g="B-17 · Sesuaikan" data-k="adj">Penerimaan <b class="mono">IR/2026/00057</b> tercatat. Stok bertambah per lot dan per serial.</div></sc-if>
+<div class="pad hint" style="border-top:1px solid var(--ln2)">Identitas baris yang sama dipakai di penyesuaian, hitung stok, dan transfer gudang.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ isS }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="tr-h">
+<div class="cardh"><h2 id="tr-h">Pelacakan per barang</h2><span class="hint" style="margin:0 0 0 auto">PUT /inventory/items/:id/tracking</span></div>
+<div class="tbox"><table class="t"><thead><tr><th>Barang</th><th>Pelacakan</th></tr></thead><tbody>
+<sc-for list="{{items}}" as="i" hint-placeholder-count="4"><tr><td>{{i.name}}<div class="mono" style="font-size:12px;color:var(--mu)">{{i.code}} · stok {{i.stock}}</div></td><td><div role="group" aria-label="Pelacakan {{i.name}}" style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{i.opts}}" as="o" hint-placeholder-count="3"><button class="chip" type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{o.label}}</button></sc-for></div></td></tr></sc-for>
 </tbody></table></div>
-<sc-if value="{{ ruleBad }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert" style="padding:0 16px">Batas tiap langkah harus lebih besar dari langkah sebelumnya.</div></sc-if>
-<div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="b g" type="button" onClick="{{ addRule }}">+ Langkah</button><button class="b" type="button" onClick="{{ saveRule }}" disabled="{{ ruleBad }}">Simpan aturan</button><sc-if value="{{ ruleSaved }}" hint-placeholder-val="{{ false }}"><span class="note ok" role="status">Aturan disimpan. Berlaku untuk permintaan baru.</span></sc-if></div>
+<sc-if value="{{ hasAsk }}" hint-placeholder-val="{{ false }}"><div class="note" role="alertdialog" aria-label="Konfirmasi ubah pelacakan" style="margin:0 16px 16px" data-g="B-16 · Sesuaikan" data-k="adj">{{askText}}<div style="display:flex;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ askOk }}">Ubah pelacakan</button><button class="b g" type="button" onClick="{{ askNo }}">Batal</button></div></div></sc-if>
+<div class="pad hint">Mengubah pelacakan barang yang masih punya stok berlaku untuk mutasi berikutnya. Stok lama tercatat tanpa lot atau serial.</div>
+</section>
+</sc-if>
+<sc-if value="{{ isL }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="lt-h" data-g="ADR-0140 · Baru" data-k="new">
+<div class="cardh"><h2 id="lt-h">Lot dan kedaluwarsa</h2><div role="group" aria-label="Saring" style="display:flex;gap:6px;margin-left:auto"><sc-for list="{{lotF}}" as="x" hint-placeholder-count="3"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div></div>
+<sc-if value="{{ noLots }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Tidak ada lot dengan saringan ini.</div></sc-if>
+<div class="tbox"><table class="t"><thead><tr><th>Lot</th><th>Barang</th><th>Gudang</th><th class="r">Stok</th><th class="r">Dipesan</th><th>Kedaluwarsa</th></tr></thead><tbody>
+<sc-for list="{{lots}}" as="l" hint-placeholder-count="5"><tr><td class="mono" style="font-weight:700">{{l.code}}</td><td>{{l.item}}</td><td>{{l.wh}}</td><td class="r">{{l.qty}}</td><td class="r">{{l.res}}</td><td><span class="st {{l.ec}}">{{l.et}}</span><div class="mono" style="font-size:12px;color:var(--mu)">{{l.exp}}</div></td></tr></sc-for>
+</tbody></table></div>
+<div class="pad hint">Lot yang sudah kedaluwarsa tidak bisa dipesan untuk order baru. Kolom Dipesan menunjukkan reservasi per lot.</div>
 </section>
 </sc-if>
 
@@ -377,7 +380,7 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab": "req", "f": "pending", "ruleSaved": false, "rules": [{"min": 50000000, "cap": "procurement.purchase_order.approve", "scope": "Badan hukum dokumen"}, {"min": 150000000, "cap": "procurement.purchase_order.approve_high", "scope": "Badan hukum dokumen"}], "sel": "r1", "confirm": "", "toast": "", "scope": "mine", "revAsk": "", "fFrom": "2026-12-01", "fTo": "2026-12-12", "fReason": "Cuti akhir tahun", "fTo2": "Rina D.", "fCap": "procurement.purchase_order.approve", "delToast": "", "reqs": [{"id": "r1", "no": "Draf PO · Sinar Jaya", "party": "CV Sinar Jaya", "subjectType": "procurement.purchase_order", "subjectId": "0193f2c1…a41e", "amount": 184500000, "reason": "Pelat baja untuk proyek Cikarang", "status": "pending", "requestedBy": "Dewi K.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "approved", "decidedBy": "Rina D.", "onBehalfOf": "Sari W.", "decidedAt": "28 Nov 14:10", "holders": ["Sari W."], "delegates": []}, {"n": 2, "cap": "procurement.purchase_order.approve_high", "why": "nominal di atas Rp 150 jt, langkah 2 aturan PO", "status": "pending", "decidedBy": null, "onBehalfOf": null, "decidedAt": null, "holders": ["Budi H."], "delegates": [{"delegator": "Budi H.", "delegate": "Hendra T.", "validTo": "30 Nov"}]}]}, {"id": "r2", "no": "Draf PO · Kemasan Jaya", "party": "CV Kemasan Jaya", "subjectType": "procurement.purchase_order", "subjectId": "0193f2d8…07bc", "amount": 72000000, "reason": "Kemasan karton Desember", "status": "pending", "requestedBy": "Hendra T.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "pending", "decidedBy": null, "onBehalfOf": null, "decidedAt": null, "holders": ["Hendra T.", "Sari W."], "delegates": []}]}, {"id": "r3", "no": "Draf PO · Baja Prima", "party": "PT Baja Prima", "subjectType": "procurement.purchase_order", "subjectId": "0193f1aa…92d0", "amount": 58800000, "reason": "Cat primer 30 kaleng", "status": "pending", "requestedBy": "Dewi K.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "pending", "decidedBy": null, "onBehalfOf": null, "decidedAt": null, "holders": ["Hendra T.", "Sari W."], "delegates": []}]}, {"id": "r4", "no": "Draf PO · Plasma Tek", "party": "PT Plasma Teknik", "subjectType": "procurement.purchase_order", "subjectId": "0193ef10…5c11", "amount": 240000000, "reason": "Mesin potong plasma", "status": "rejected", "requestedBy": "Agus P.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "approved", "decidedBy": "Sari W.", "onBehalfOf": null, "decidedAt": "25 Nov 10:02", "holders": [], "delegates": []}, {"n": 2, "cap": "procurement.purchase_order.approve_high", "why": "nominal di atas Rp 150 jt, langkah 2 aturan PO", "status": "rejected", "decidedBy": "Budi H.", "onBehalfOf": null, "decidedAt": "26 Nov 09:40", "holders": [], "delegates": []}]}, {"id": "r5", "no": "PO/2026/00352", "party": "CV Mitra Baut", "subjectType": "procurement.purchase_order", "subjectId": "0193ee02…3fa8", "amount": 64200000, "reason": "Baut M10, 300 dus", "status": "approved", "requestedBy": "Dewi K.", "steps": [{"n": 1, "cap": "procurement.purchase_order.approve", "why": "nominal di atas Rp 50 jt, pemegang capability di PT Maju Jaya", "status": "approved", "decidedBy": "Hendra T.", "onBehalfOf": null, "decidedAt": "24 Nov 16:20", "holders": [], "delegates": []}]}], "dels": [{"id": "d1", "from": "Budi H.", "to": "Hendra T.", "cap": "procurement.purchase_order.approve_high", "validFrom": "2026-11-25", "validTo": "2026-11-30", "reason": "Dinas luar negeri", "revokedAt": null}, {"id": "d2", "from": "Hendra T.", "to": "Sari W.", "cap": "procurement.purchase_order.approve", "validFrom": "2026-11-10", "validTo": "2026-11-14", "reason": "Cuti", "revokedAt": null}, {"id": "d3", "from": "Hendra T.", "to": "Rina D.", "cap": "procurement.purchase_order.approve", "validFrom": "2026-11-20", "validTo": "2026-12-20", "reason": "Sementara Sari cuti", "revokedAt": "22 Nov 09:00", "revokedBy": "Hendra T."}, {"id": "d4", "from": "Sari W.", "to": "Rina D.", "cap": "procurement.purchase_order.approve", "validFrom": "2026-11-27", "validTo": "2026-12-03", "reason": "Pelatihan", "revokedAt": null}]});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab": "t", "lf": "all", "ask": null, "q": "KA40-0001", "res": "KA40-0001", "searched": true, "done": false, "items": [{"id": "b101", "code": "BRG-101", "name": "Pelat baja 2 mm", "mode": "none", "stock": 120}, {"id": "b205", "code": "BRG-205", "name": "Cat primer 20 L", "mode": "lot", "stock": 52}, {"id": "ka40", "code": "KA-40", "name": "Kipas angin KA-40", "mode": "serial", "stock": 0}], "lines": {"b205": {"qty": "30", "lots": [{"code": "CP-2611-A", "qty": "20", "exp": "2027-11-30"}, {"code": "CP-2610-C", "qty": "10", "exp": "2026-11-20"}], "ser": ""}, "ka40": {"qty": "3", "lots": [], "ser": "KA40-1201\nKA40-1202\nKA40-1203"}}});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;
@@ -385,9 +388,9 @@ class Component extends DCLogic {
     const idr = (n) => n === null || n === undefined ? '' : 'IDR ' + Math.round(n).toLocaleString('id-ID');
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
-    const SPEC = [["GET /approvals/requests", ["subjectType, subjectId, amount, reason, status, requestedBy", "steps[]: stepNumber, approverCapability, status, decidedBy, onBehalfOf, decidedAt", "steps[].delegates[]: delegator, delegate, validTo"]], ["POST /approvals/requests/:id/decision", ["decision: approve | reject", "Ditolak server jika pengaju sama dengan pemutus (SoD)"]], ["GET /approvals/delegations?scope=mine|all", ["delegate, capability, validFrom, validTo, reason, revokedAt, revokedBy"]], ["POST /approvals/delegations", ["delegate, capability, validFrom, validTo, reason (maks 500)"]], ["POST /approvals/delegations/:id/revoke", ["Mengisi revokedAt dan revokedBy"]]];
-    const NEEDS = ["Nomor dan judul dokumen subjek di setiap permintaan (sekarang hanya subjectId).", "Mata uang nominal permintaan.", "Daftar pemegang capability, untuk pilihan \"Kepada\" dan \"Capability\" di form delegasi.", "Rute HTTP untuk mengatur kebijakan (ambang dan langkah).", "Alasan penentuan approver per langkah (B-21)."];
-    const BS = [["G-06", "ok", "Persetujuan bertingkat, pengaju tidak bisa memutuskan"], ["G-07", "ok", "Delegasi dengan masa berlaku dan pencabutan"], ["B-04", "adj", "Nomor dokumen dan pihak di setiap permintaan"], ["B-05", "adj", "Mata uang nominal permintaan"], ["B-06", "adj", "Daftar pemegang capability untuk delegasi"], ["B-07", "adj", "Rute HTTP untuk aturan langkah dan ambang"], ["B-21", "new", "Alasan penentuan approver per langkah"]];
+    const SPEC = [["PUT /inventory/items/:id/tracking", ["tracking: none | lot | serial"]], ["POST /inventory/receipts (juga adjustments, warehouses/:id/counts, transfers)", ["Baris: lots[] (code maks 64, quantity, expiry opsional) atau serials[] (maks 1000)"]], ["GET /documents/serial?serial=", ["itemId, serial, status (in_stock | issued | returned_to_supplier | missing), warehouseId", "delivery (none | shown | denied), deliveryNumber, deliveryDate, customerName"]]];
+    const NEEDS = ["Nama barang dan nama gudang di hasil lacak serial (sekarang itemId dan warehouseId).", "Aturan mengubah pelacakan saat barang masih punya stok.", "Nomor penerimaan di balasan POST /inventory/receipts, jika memang diberi nomor.", "Daftar lot, laporan kedaluwarsa, dan reservasi per lot (ADR-0140, masih usulan)."];
+    const BS = [["G-18", "ok", "Pelacakan lot dan serial, lacak satu serial"], ["B-15", "adj", "Nama barang dan gudang di hasil lacak"], ["B-16", "adj", "Aturan ubah pelacakan saat masih ada stok"], ["B-17", "adj", "Nomor penerimaan di balasan"], ["ADR-0140", "new", "Daftar lot, kedaluwarsa, dan reservasi per lot"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -407,90 +410,72 @@ class Component extends DCLogic {
     };
     const own = (() => {
 
-      const ME = 'Hendra T.';
-      const TYPE = { 'procurement.purchase_order': 'Pesanan pembelian', 'sales.order': 'Order penjualan', 'accounting.journal': 'Jurnal' };
       const empty = s.st === 'empty';
-      const reqsAll = empty ? [] : s.reqs;
-      const STR = { pending: ['wa', 'Menunggu'], approved: ['ok', 'Disetujui'], rejected: ['bad', 'Ditolak'] };
-      const list = reqsAll.filter((r) => s.f === 'all' || r.status === s.f);
-      const cur = (r) => r.steps.find((p) => p.status === 'pending');
-      const sel = list.find((r) => r.id === s.sel) || null;
-      const decide = (approve) => {
-        const rs = s.reqs.map((r) => {
-          if (r.id !== s.sel) return r;
-          const steps = r.steps.map((p) => Object.assign({}, p));
-          const p = steps.find((x) => x.status === 'pending');
-          const viaDel = p.delegates.length > 0;
-          p.status = approve ? 'approved' : 'rejected'; p.decidedBy = ME; p.onBehalfOf = viaDel ? p.delegates[0].delegator : null; p.decidedAt = '29 Nov 08:05';
-          const status = !approve ? 'rejected' : (steps.every((x) => x.status === 'approved') ? 'approved' : 'pending');
-          return Object.assign({}, r, { steps, status, decidedBy: status !== 'pending' ? ME : null });
-        });
-        const r = rs.find((x) => x.id === s.sel);
-        set({ reqs: rs, confirm: '', toast: approve ? (r.status === 'approved' ? 'Disetujui. Semua langkah selesai, dokumen bisa dilanjutkan.' : 'Langkah disetujui. Permintaan lanjut ke langkah berikutnya.') : 'Ditolak. Pengaju melihat status ini di daftarnya.' });
+      const ITEMS = s.items;
+      const W = { cik: 'Gudang Cikarang', sby: 'Gudang Surabaya' };
+      const SER = {
+        'KA40-0001': { item: 'Kipas angin KA-40', status: 'issued', wh: 'cik', delivery: 'shown', no: 'DO/2026/00981', date: '24 Nov 2026', cust: 'PT Abadi Sentosa' },
+        'KA40-0107': { item: 'Kipas angin KA-40', status: 'in_stock', wh: 'cik', delivery: 'none' },
+        'KA40-0222': { item: 'Kipas angin KA-40', status: 'issued', wh: 'sby', delivery: 'denied' },
+        'KA40-0999': { item: 'Kipas angin KA-40', status: 'missing', wh: 'sby', delivery: 'none' },
+        'KA40-0310': { item: 'Kipas angin KA-40', status: 'returned_to_supplier', wh: 'cik', delivery: 'none' }
       };
-      const selV = sel ? (() => {
-        const p = cur(sel);
-        const iHold = p && (p.holders.indexOf(ME) >= 0 || p.delegates.some((x) => x.delegate === ME));
-        const self = !!p && sel.requestedBy === ME;
-        return {
-          type: TYPE[sel.subjectType], no: sel.no, party: sel.party, sid: sel.subjectId, amount: idr(sel.amount), reason: sel.reason, by: sel.requestedBy === ME ? 'Anda' : sel.requestedBy,
-          stc: STR[sel.status][0], stt: STR[sel.status][1], self, capNow: p ? p.cap : '', nNow: p ? String(p.n) : '',
-          canDecide: !!p && !self && iHold,
-          asWho: p && p.delegates.some((x) => x.delegate === ME) ? 'Anda memutuskan atas nama ' + p.delegates[0].delegator + ' (delegasi berlaku sampai ' + p.delegates[0].validTo + ').' : 'Anda memegang ' + (p ? p.cap : '') + '.',
-          steps: sel.steps.map((x) => ({
-            n: String(x.n), cap: x.cap, stc: STR[x.status][0], stt: STR[x.status][1], why: x.why,
-            who: x.status === 'pending' ? 'Menunggu pemegang capability ini' : (x.status === 'approved' ? 'Disetujui ' : 'Ditolak ') + x.decidedBy + (x.onBehalfOf ? ' atas nama ' + x.onBehalfOf : '') + ' · ' + x.decidedAt,
-            hasDel: x.status === 'pending' && x.delegates.length > 0, del: x.delegates.map((d) => d.delegate + ' boleh memutuskan untuk ' + d.delegator + ' sampai ' + d.validTo).join('; ')
-          }))
-        };
-      })() : null;
-
-      const delsAll = empty ? [] : s.dels.filter((d) => s.scope === 'all' || d.from === ME || d.to === ME);
-      const reasonLen = (s.fReason || '').length;
-      const rangeBad = !!s.fFrom && !!s.fTo && s.fTo < s.fFrom;
+      const STL = { in_stock: ['ok', 'Di stok'], issued: ['mu', 'Sudah keluar'], returned_to_supplier: ['mu', 'Diretur ke pemasok'], missing: ['bad', 'Hilang'] };
+      const r = s.res ? SER[s.res] : null;
+      const tracked = empty ? [] : ITEMS.filter((i) => i.mode !== 'none');
+      const today = '2026-11-29';
+      const LOTS = [
+        { code: 'CP-2610-C', item: 'Cat primer 20 L', wh: 'cik', qty: 10, res: 0, exp: '20 Nov 2026', days: -9 },
+        { code: 'CP-2608-B', item: 'Cat primer 20 L', wh: 'sby', qty: 4, res: 4, exp: '15 Des 2026', days: 16 },
+        { code: 'CP-2609-A', item: 'Cat primer 20 L', wh: 'cik', qty: 18, res: 6, exp: '20 Jan 2027', days: 52 },
+        { code: 'CP-2611-A', item: 'Cat primer 20 L', wh: 'cik', qty: 20, res: 0, exp: '30 Nov 2027', days: 366 }
+      ];
+      const lotList = (empty ? [] : LOTS).filter((l) => s.lf === 'all' || (s.lf === 'gone' ? l.days < 0 : l.days >= 0 && l.days <= 60));
+      const lineV = tracked.map((it) => {
+        const ln = s.lines[it.id] || { qty: '', lots: [], ser: '' };
+        const up = (o) => set({ lines: Object.assign({}, s.lines, { [it.id]: Object.assign({}, ln, o) }), done: false });
+        const qty = /^[0-9]+$/.test(ln.qty) ? Number(ln.qty) : 0;
+        const lotSum = ln.lots.reduce((a, x) => a + (/^[0-9]+$/.test(x.qty) ? Number(x.qty) : 0), 0);
+        const sers = String(ln.ser || '').split('\n').map((x) => x.trim()).filter((x) => x);
+        const dup = sers.filter((x, i) => sers.indexOf(x) !== i);
+        const lotOk = it.mode !== 'lot' || (ln.lots.length > 0 && lotSum === qty && ln.lots.every((x) => x.code && x.code.length <= 64));
+        const serOk = it.mode !== 'serial' || (sers.length === qty && sers.length <= 1000 && dup.length === 0);
+        return { _ok: qty > 0 && lotOk && serOk,
+          name: it.name, mode: it.mode === 'lot' ? 'berlot' : 'berserial', qid: 'q-' + it.id, qty: ln.qty, onQty: (e) => up({ qty: e.target.value }),
+          isLot: it.mode === 'lot', isSer: it.mode === 'serial',
+          lots: ln.lots.map((x, i) => ({ cid: 'lc-' + it.id + i, nid: 'ln-' + it.id + i, eid: 'le-' + it.id + i, code: x.code, qty: x.qty, exp: x.exp, cBad: x.code.length > 64 ? 'bad' : '', expired: !!x.exp && x.exp < today,
+            onCode: (e) => up({ lots: ln.lots.map((y, j) => j === i ? Object.assign({}, y, { code: e.target.value }) : y) }),
+            onQty: (e) => up({ lots: ln.lots.map((y, j) => j === i ? Object.assign({}, y, { qty: e.target.value }) : y) }),
+            onExp: (e) => up({ lots: ln.lots.map((y, j) => j === i ? Object.assign({}, y, { exp: e.target.value }) : y) }),
+            remove: () => up({ lots: ln.lots.filter((_, j) => j !== i) }) })),
+          addLot: () => up({ lots: ln.lots.concat([{ code: '', qty: '', exp: '' }]) }),
+          sumText: 'Jumlah lot ' + lotSum + ' dari ' + qty + (lotSum === qty ? ' · cocok' : ' · harus sama dengan kuantitas'), sumCls: lotSum === qty ? 'hint' : 'err',
+          sid: 's-' + it.id, serText: ln.ser, onSer: (e) => up({ ser: e.target.value }),
+          serBad: serOk ? '' : 'bad', serCls: serOk ? 'hint' : 'err',
+          serMsg: dup.length ? 'Serial ganda: ' + dup.slice(0, 3).join(', ') : (sers.length > 1000 ? 'Lebih dari 1000 serial dalam satu baris.' : sers.length + ' serial dari ' + qty + (sers.length === qty ? ' · cocok' : ' · harus sama dengan kuantitas')) };
+      });
+      const allOk = lineV.length > 0 && lineV.every((l) => l._ok);
+      const MODES = [['none', 'Tanpa'], ['lot', 'Lot'], ['serial', 'Serial']];
       return {
-        tabReq: s.tab === 'req' ? 'true' : 'false', tabDel: s.tab === 'del' ? 'true' : 'false', tabRule: s.tab === 'rule' ? 'true' : 'false', isReq: s.tab === 'req', isDel: s.tab === 'del', isRule: s.tab === 'rule',
-        toReq: () => set({ tab: 'req' }), toDel: () => set({ tab: 'del' }), toRule: () => set({ tab: 'rule' }),
-        rules: s.rules.map((r, i) => ({ n: String(i + 1), tid: 'ru-' + i, min: Number(r.min).toLocaleString('id-ID'), cap: r.cap, scope: r.scope, canDel: i > 0, onMin: (e) => set({ rules: s.rules.map((x, j) => j === i ? Object.assign({}, x, { min: Number(e.target.value.replace(/\D/g, '') || 0) }) : x), ruleSaved: false }), remove: () => set({ rules: s.rules.filter((_, j) => j !== i), ruleSaved: false }) })),
-        ruleBad: s.rules.some((r, i) => i > 0 && r.min <= s.rules[i - 1].min),
-        addRule: () => set({ rules: s.rules.concat([{ min: s.rules[s.rules.length - 1].min * 2, cap: 'procurement.purchase_order.approve_board', scope: 'Seluruh badan hukum' }]), ruleSaved: false }),
-        saveRule: () => set({ ruleSaved: true }), ruleSaved: !!s.ruleSaved,
-        filters: [['pending', 'Menunggu'], ['approved', 'Disetujui'], ['rejected', 'Ditolak'], ['all', 'Semua']].map((x) => ({ label: x[1], on: s.f === x[0] ? 'true' : 'false', pick: () => set({ f: x[0] }) })),
-        noReq: list.length === 0, emptyReq: s.f === 'pending' ? 'Tidak ada permintaan yang menunggu.' : 'Tidak ada permintaan dengan status ini.',
-        reqs: list.map((r) => {
-          const done = r.steps.filter((p) => p.status === 'approved').length;
-          return { cls: s.sel === r.id ? 'on' : '', on: s.sel === r.id ? 'true' : 'false', pick: () => set({ sel: r.id, confirm: '', toast: '' }),
-            type: TYPE[r.subjectType], no: r.no, party: r.party, gNo: 'B-04 · Sesuaikan', gCur: 'B-05 · Sesuaikan', sid: r.subjectId, reason: r.reason, by: r.requestedBy === ME ? 'Anda' : r.requestedBy,
-            prog: done + ' dari ' + r.steps.length, amount: idr(r.amount), stc: STR[r.status][0], stt: STR[r.status][1] };
-        }),
-        hasSel: !!selV, sel: selV || { type: '', no: '', party: '', sid: '', amount: '', reason: '', by: '', stc: '', stt: '', self: false, capNow: '', nNow: '', canDecide: false, asWho: '', steps: [] },
-        noConfirm: !s.confirm, hasConfirm: !!s.confirm,
-        confirmText: s.confirm === 'approve' ? 'Setujui langkah ini? Keputusan tercatat dan tidak bisa diubah.' : 'Tolak permintaan ini? Seluruh permintaan berhenti dan tidak bisa diubah.',
-        confirmBtn: s.confirm === 'approve' ? 'Ya, setujui' : 'Ya, tolak',
-        askApprove: () => set({ confirm: 'approve', toast: '' }), askReject: () => set({ confirm: 'reject', toast: '' }), cancel: () => set({ confirm: '' }),
-        doDecide: () => decide(s.confirm === 'approve'),
-        hasToast: !!s.toast, toast: s.toast || '',
-
-        scMine: s.scope === 'mine' ? 'true' : 'false', scAll: s.scope === 'all' ? 'true' : 'false',
-        toMine: () => set({ scope: 'mine' }), toAll: () => set({ scope: 'all' }),
-        noDel: delsAll.length === 0,
-        dels: delsAll.map((d) => {
-          const st = d.revokedAt ? ['mu', 'Dicabut'] : (d.validTo < '2026-11-29' ? ['mu', 'Berakhir'] : (d.validFrom > '2026-11-29' ? ['wa', 'Terjadwal'] : ['ok', 'Aktif']));
-          return { from: d.from === ME ? 'Anda' : d.from, to: d.to === ME ? 'Anda' : d.to, cap: d.cap, range: d.validFrom + ' s.d. ' + d.validTo, reason: d.reason,
-            stc: st[0], stt: st[1], hasRev: !!d.revokedAt, rev: d.revokedAt ? 'oleh ' + d.revokedBy + ', ' + d.revokedAt : '',
-            canRevoke: !d.revokedAt && d.from === ME && st[1] !== 'Berakhir', revLabel: s.revAsk === d.id ? 'Yakin cabut?' : 'Cabut',
-            revoke: () => { if (s.revAsk !== d.id) { set({ revAsk: d.id }); return; } set({ revAsk: '', dels: s.dels.map((x) => x.id === d.id ? Object.assign({}, x, { revokedAt: '29 Nov 08:10', revokedBy: 'Anda' }) : x) }); } };
-        }),
-        people: ['Rina D.', 'Sari W.', 'Budi H.'].map((v) => ({ v })),
-        caps: ['procurement.purchase_order.approve', 'procurement.purchase_order.approve_high'].map((v) => ({ v })),
-        onTo: (e) => set({ fTo2: e.target.value }), onCap: (e) => set({ fCap: e.target.value }),
-        fFrom: s.fFrom, fTo: s.fTo, onFrom: (e) => set({ fFrom: e.target.value, delToast: '' }), onUntil: (e) => set({ fTo: e.target.value, delToast: '' }),
-        rangeBad, toBad: rangeBad ? 'bad' : '',
-        fReason: s.fReason, onReason: (e) => set({ fReason: e.target.value, delToast: '' }),
-        reasonCount: reasonLen + ' / 500', reasonCls: reasonLen > 500 ? 'err' : 'hint', reasonBad: reasonLen > 500 ? 'bad' : '',
-        cantCreate: rangeBad || reasonLen > 500 || !s.fFrom || !s.fTo,
-        create: () => set({ dels: s.dels.concat([{ id: 'd' + (s.dels.length + 1), from: ME, to: s.fTo2 || 'Rina D.', cap: s.fCap || 'procurement.purchase_order.approve', validFrom: s.fFrom, validTo: s.fTo, reason: s.fReason || '', revokedAt: null }]), delToast: 'Delegasi dibuat. Penerima melihat permintaan Anda di daftarnya selama masa berlaku.', scope: 'mine' }),
-        hasDelToast: !!s.delToast, delToast: s.delToast || ''
+        tabT: s.tab === 't' ? 'true' : 'false', tabR: s.tab === 'r' ? 'true' : 'false', tabS: s.tab === 's' ? 'true' : 'false',
+        isT: s.tab === 't', isR: s.tab === 'r', isS: s.tab === 's',
+        toT: () => set({ tab: 't' }), toR: () => set({ tab: 'r' }), toS: () => set({ tab: 's' }), toL: () => set({ tab: 'l' }),
+        tabL: s.tab === 'l' ? 'true' : 'false', isL: s.tab === 'l',
+        lotF: [['all', 'Semua'], ['soon', 'Kedaluwarsa 60 hari'], ['gone', 'Sudah lewat']].map((x) => ({ label: x[1], on: s.lf === x[0] ? 'true' : 'false', pick: () => set({ lf: x[0] }) })),
+        noLots: lotList.length === 0,
+        lots: lotList.map((l) => ({ code: l.code, item: l.item, wh: W[l.wh], qty: String(l.qty), res: String(l.res), exp: l.exp, ec: l.days < 0 ? 'bad' : (l.days <= 60 ? 'wa' : 'ok'), et: l.days < 0 ? 'Lewat ' + (-l.days) + ' hari' : (l.days <= 60 ? l.days + ' hari lagi' : 'Aman') })),
+        hasAsk: !!s.ask, askText: s.ask ? 'Barang ini masih punya stok ' + ITEMS.find((x) => x.id === s.ask.id).stock + '. Pelacakan baru berlaku untuk mutasi berikutnya; stok lama tetap tanpa lot atau serial. Lanjutkan?' : '',
+        askOk: () => { if (!s.ask) return; set({ items: ITEMS.map((x) => x.id === s.ask.id ? Object.assign({}, x, { mode: s.ask.mode }) : x), ask: null }); }, askNo: () => set({ ask: null }),
+        q: s.q, onQ: (e) => set({ q: e.target.value }), noQ: !String(s.q || '').trim(),
+        search: () => set({ res: String(s.q).trim().toUpperCase(), searched: true }),
+        examples: ['KA40-0001', 'KA40-0107', 'KA40-0222', 'KA40-0999', 'KA40-0555'].map((x) => ({ label: x, pick: () => set({ q: x, res: x, searched: true }) })),
+        hasRes: !!s.searched && !empty, notFound: !!s.searched && !r, found: !!r, shownQ: s.res || '',
+        res: r ? { serial: s.res, item: r.item, stc: STL[r.status][0], stt: STL[r.status][1], wh: W[r.wh],
+          del: r.delivery === 'shown' ? r.no + ' · ' + r.date + ' · ' + r.cust : (r.delivery === 'denied' ? 'Ada pengiriman, tetapi Anda tidak punya izin melihatnya.' : 'Belum pernah dikirim ke pelanggan.') } : { serial: '', item: '', stc: '', stt: '', wh: '', del: '' },
+        noItems: tracked.length === 0, lines: lineV, cantSubmit: !allOk,
+        submitHint: allOk ? 'Semua baris cocok.' : 'Kuantitas lot atau serial harus sama dengan kuantitas baris.',
+        submit: () => set({ done: true }), hasDone: !!s.done,
+        items: (empty ? [] : ITEMS).map((i) => ({ name: i.name, code: i.code, stock: String(i.stock), opts: MODES.map((m) => ({ label: m[1], on: i.mode === m[0] ? 'true' : 'false', pick: () => { if (i.mode === m[0]) return; if (i.stock > 0) { set({ ask: { id: i.id, mode: m[0] } }); return; } set({ items: ITEMS.map((x) => x.id === i.id ? Object.assign({}, x, { mode: m[0] }) : x) }); } })) }))
       };
 
     })();
