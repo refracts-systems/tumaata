@@ -1,7 +1,7 @@
 # Entry deployment
 
 This Compose profile is the executable self-hosted `entry + postgresql` path.
-It starts PostgreSQL 19, applies migrations, then starts the API and worker.
+It starts PostgreSQL 19.0, applies migrations, then starts the API and worker.
 TigerBeetle settings are intentionally absent.
 
 ```sh
@@ -15,6 +15,10 @@ This is a local/reference deployment artifact, not production HA evidence.
 It does not provide PostgreSQL failover, workload isolation, backup automation, TLS, secrets
 management, or a bounded staging cohort. Those remain requirements for the standard, scale, and
 enterprise profiles.
+
+The profile sets `PGDATA` to the existing named volume's mount path. If this deployment previously
+initialized a PostgreSQL prerelease cluster, take a logical backup with the old server and restore it
+into a fresh 19.0 cluster before switching the application connection.
 
 The runtime selectors are explicit:
 

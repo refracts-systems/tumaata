@@ -2,11 +2,12 @@ name: tumaata-entry
 
 services:
   postgres:
-    image: postgres:19
+    image: postgres:19.0
     environment:
       POSTGRES_DB: tumaata
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      PGDATA: /var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d tumaata"]
       interval: 2s

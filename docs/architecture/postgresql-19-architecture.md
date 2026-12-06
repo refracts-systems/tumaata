@@ -25,12 +25,13 @@
 
 ## Position
 
-PostgreSQL 19 is the development floor and the transactional core for the control plane and
-non-ledger domain state. The project may track beta and release-candidate builds during development
-but must move to PostgreSQL 19 GA before production deployment. The `framework/platform/postgres` adapter
-rejects connections whose `server_version_num` is below `190000` before running application work. The financial ledger profile
-uses TigerBeetle for accepted transfers and balances through the boundary in
-[`financial-ledger.md`](./financial-ledger.md).
+PostgreSQL 19.0 GA is the baseline for development, CI, release validation, and the reference
+deployment. PostgreSQL is the transactional core for the control plane and non-ledger domain state.
+The `framework/platform/postgres` adapter checks the version floor `server_version_num >= 190000`
+before running application work. Production activation also requires the
+[operational evidence](../roadmap/postgresql-19.md#production-ga-gate-postgres19production-ga).
+The financial ledger profile uses TigerBeetle for accepted transfers and balances through the
+boundary in [`financial-ledger.md`](./financial-ledger.md).
 
 ## Application Shape
 

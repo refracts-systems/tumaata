@@ -59,6 +59,8 @@ The following checks were performed on 6 December 2026 with synthetic files and 
 | OCR and search | OCRmyPDF 17.15.1 and Tesseract 5.5.2 with the English model recognized an Indonesian warehouse-receiving phrase in a synthetic image-only PDF. The original checksum stayed the same. Separately, PostgreSQL 19rc1 FTS with the `simple` configuration matched the receiving phrase and excluded an unrelated supplier-contract query. Accuracy on real Indonesian scans still needs measurement. |
 | Encryption and signing | age 1.4.0 encrypted the test file. Minisign 2.0.0 verified the ciphertext before decryption, and decryption restored the original bytes. Changing one byte caused signature verification to fail. |
 
+The same FTS phrase check passed on PostgreSQL 19.0 GA in a separate disposable database.
+
 **R2 validation is pending.** Cloudflare documents atomic create-only PUTs. Against a live R2 bucket, verify that a second write to an occupied revision key fails with HTTP 412, publishing B leaves A readable with its original digest, a presigned GET expires, and purging A preserves B. These are the Cloudflare target's acceptance checks. [R2 conditional operations](https://developers.cloudflare.com/r2/api/s3/api/)
 
 ## Pilot stages and acceptance criteria

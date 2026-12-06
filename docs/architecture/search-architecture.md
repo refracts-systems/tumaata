@@ -215,6 +215,11 @@ The database host must support extension installation and any required startup c
 For Cloudflare Workers, install the extension at the PostgreSQL origin and verify it through
 Hyperdrive.
 
+The [PGXN listing for `pg_search` 0.19.0](https://pgxn.org/dist/pg_search/0.19.0/) describes the
+extension release. Its [build targets](https://github.com/paradedb/paradedb/blob/v0.19.0/pg_search/Cargo.toml#L10-L16)
+are PostgreSQL 14–17. The [0.27.1 build targets](https://github.com/paradedb/paradedb/blob/v0.27.1/pg_search/Cargo.toml#L42-L82)
+cover PostgreSQL 15–18. PostgreSQL 19.0 compatibility therefore remains an adoption requirement.
+
 ### Stage 3: PostgreSQL-native vector or hybrid search
 
 Use `pgvector`, `pgvectorscale`, or another approved provider only after PostgreSQL 19

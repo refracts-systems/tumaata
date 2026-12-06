@@ -96,8 +96,9 @@ and correctly ordered indexing. [Typesense JOIN documentation](https://typesense
 
 ## Reproduce
 
-Use disposable PostgreSQL 19rc1, Typesense 30.2 and Meilisearch 1.56.1 instances. The script resets
-the benchmark indexes `tumaata_eval` and `tumaata_eval_customers`. Set `SEARCH_EVAL_PG`,
+Use disposable PostgreSQL 19.0, Typesense 30.2 and Meilisearch 1.56.1 instances. The measurements
+above describe the original run. The script resets the benchmark indexes `tumaata_eval` and
+`tumaata_eval_customers`. Set `SEARCH_EVAL_PG`,
 `SEARCH_EVAL_TYPESENSE`, `SEARCH_EVAL_MEILI` and the shared fixture key `SEARCH_EVAL_KEY`, then run
 `pnpm exec tsx tooling/search-evaluation/benchmark.ts` from the repository root. The
 [benchmark](../../../tooling/search-evaluation/benchmark.ts) prints phase timestamps and results.
