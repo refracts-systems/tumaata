@@ -44,6 +44,7 @@
 
 ## Reference Material
 
+- [Typesense and Meilisearch evaluation for Tumaata](./architecture/reference/search-engine-evaluation.md)
 - [`./architecture/reference/accidental-duplication.md`](./architecture/reference/accidental-duplication.md)
 - [`./architecture/reference/engineering-lineage.md`](./architecture/reference/engineering-lineage.md)
 - [`./architecture/reference/orthogonal-erp-design.md`](./architecture/reference/orthogonal-erp-design.md)
