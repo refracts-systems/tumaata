@@ -6,6 +6,10 @@ The primary visual reference for the web application
 - `mockups/DS-sistem-desain.dc.html.txt`: page 0 of the design canvas, the design system board:
   colors and their one job each, type, shapes, controls, patterns, and loading. Every screen uses
   only these values.
+- `mockups/DS-tema-gelap.dc.html.txt`: the dark theme "Sage senja", next to the design system on
+  page 0: one screen in light and dark, every token in both with its contrast, and the four
+  directions the maintainer compared on 6 December 2026. Its values are `color.dark` in
+  `tokens.json`. A high-contrast theme comes later.
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.

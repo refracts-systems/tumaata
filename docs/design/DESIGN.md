@@ -49,6 +49,11 @@ shows every value on one board.
   user now. Focus uses the same sage at 3px.
 - One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
   button.
+- Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),
+  surfaces are separated by a 1px line instead of a shadow, the primary button is light sage
+  `#B9D3C8` with dark text, and object-type chips keep their light colors while their dots get
+  lighter. Values are `color.dark` in [`tokens.json`](./tumaata/tokens.json). A high-contrast theme
+  comes later.
 - Controls and tabs are at least 44px tall.
 - Forms: Enter adds a line, Ctrl+S saves a draft, Ctrl+Enter confirms.
 
