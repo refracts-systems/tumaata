@@ -18,8 +18,15 @@ shows every value on one board.
 ## Frame
 
 - Shell: top bar, open-document tabs, and a spine rail on the left
-  ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)). Every item in
-  the top bar is its own white pill.
+  ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)).
+- The top bar has two white groups
+  ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
+  search and "+ Buat" on the left; on the right the scope as one phrase ("PT Abadi Sentosa ·
+  Jakarta · Des 2026"), notifications, and the account avatar. A 20px hairline separates items with
+  different jobs, and a middle dot joins one phrase. The period shows its state only when it is not
+  open: "Des 2026 · Ditutup".
+- "+ Buat" lists the current screen's document first, then the role's list, then "Lainnya lewat Ctrl
+  K". A document made from another starts on the source document's screen.
 - The spine holds flows and books only. What waits for a person is in "Perlu tindakan", the group is
   a scope in the top bar, and an exception is one branch line under the stage where someone acts
   ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)).

@@ -26,7 +26,8 @@ ADR-0159 adds the spine and open-document tabs to the shell. ADR-0160 adopts Sku
 loading and supersedes ADR-0080. ADR-0161 keeps the spine to flows and books and places all other
 work by how people reach it. ADR-0162 keeps one scope per tab and orders "Perlu tindakan" by
 ownership and urgency. ADR-0163 makes the tab row recoverable and keeps skeleton shapes in memory,
-within one scope.
+within one scope. ADR-0165 groups the top bar into a work group and a context group and leads the
+Create menu with the current screen's document.
 ADR-0113 removes the dnd-kit and Boneyard probes and pinned dependencies and the computed-style
 visual contract test; ADR-0079 keeps its provider target and import rules.
 ADR-0114 adopts Solid 2 stable and explicitly bounds the published Kobalte peer mismatch to tested

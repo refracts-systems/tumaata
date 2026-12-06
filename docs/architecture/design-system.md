@@ -27,8 +27,11 @@ Patterns live in `apps/web/src/ui/patterns/`: `MasterDetail`, `EntityWorkspace`,
 The shell ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)) has a
 skip link to `#main`, exactly one `main`, and three parts:
 
-- a top bar with the product name, the search and command field (Ctrl K), Create, the current
-  tab's scope and the period, notifications, and the account;
+- a top bar with the product name, then two groups
+  ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
+  the search and command field (Ctrl K) and Create, then the current tab's scope and the period,
+  notifications, and the account. Create keeps its label and place on every screen; its menu lists
+  the current screen's document first, then the role's list, and starts new documents only;
 - a row of open-document tabs under it, with "Perlu tindakan" first and each open document or work
   screen as a tab that can be closed; and
 - a spine on the left with the role home, its flows and their open counts, then search, the day
