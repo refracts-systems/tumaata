@@ -89,10 +89,10 @@ and correctly ordered indexing. [Typesense JOIN documentation](https://typesense
   persistent-volume restart, sustained outbox backlog, concurrent producers, backup/restore
   or live maintenance. The polling cursor was in memory for this test. A product integration
   would need persisted progress and current authorization through the owning domain.
-- The Tumaata repository uses Apache 2.0. The Typesense server repository identifies GPL-3.0.
-  Meilisearch distinguishes MIT/OpenLDAP Community code from Business Source License terms for
-  Enterprise code. The tested HTTP paths used no Enterprise features. Packaging and redistribution
-  were outside this test. [Tumaata license](../../../LICENSE) · [Typesense license](https://github.com/typesense/typesense) · [Meilisearch release licensing](https://github.com/meilisearch/meilisearch/blob/v1.56.1/README.md)
+- The Tumaata repository uses Apache 2.0. The Typesense server uses GPLv3. The Meilisearch v1.56.1
+  release labels Community code MIT and Enterprise code BUSL-1.1. The tested HTTP paths used
+  Community features. Bundled dependency licenses and redistribution were outside this test.
+  [Tumaata license](../../../LICENSE) · [Typesense 30.2 license](https://github.com/typesense/typesense/blob/v30.2/LICENSE.txt) · [Meilisearch v1.56.1 license](https://github.com/meilisearch/meilisearch/blob/v1.56.1/LICENSE)
 
 ## Reproduce
 

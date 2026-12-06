@@ -25,7 +25,7 @@ The application refers to a Tumaata version ID on either target. Provider-specif
 | Required | SeaweedFS or R2, selected by deployment | Store original files and derivatives. Browsers transfer files using short-lived URLs scoped to one operation and object. |
 | Required | PostgreSQL and Tumaata authorization | Own folders, names, classification, versions, integrity metadata, links, sharing, comments, status and audit. Check read, share, review and export permissions. |
 | Recommended | Tesseract and OCRmyPDF | Recognize text on scanned PDF pages. Keep the text and searchable PDF as derivatives of the source version. [OCRmyPDF](https://ocrmypdf.readthedocs.io/en/latest/introduction.html) |
-| Recommended | PostgreSQL full-text search (FTS) | Search permitted titles and text, with folder, name and status filters. Reconsider Meilisearch only if measured user needs justify changing the search architecture. |
+| Recommended | PostgreSQL full-text search (FTS) | Search permitted titles and text, with folder, name and status filters. See [search by deployment model](../architecture/search-architecture.md#search-by-deployment-model). |
 | Recommended | Minisign 2 | Sign final files and external exports. Recipients verify a detached signature with a trusted public key. [Minisign 2](https://github.com/jedisct1/minisign/releases/tag/2.0.0) |
 | Optional | age | Encrypt highly confidential files for named recipients before upload. [age](https://github.com/FiloSottile/age) |
 | Native | Version review, followed by Process Studio integration | The module owns the review decision. Process Studio can coordinate work across modules after engine activation. [Process Studio status](../architecture/architecture-spec-v4.md#process-studio-contract) |

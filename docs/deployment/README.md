@@ -158,11 +158,16 @@ source revision. Profiles below describe topology and maturity; a target describ
   [`deploy/entry/compose.yaml`](../../deploy/entry/compose.yaml). It carries the late Q1 2027
   readiness target through the production gates.
 - **Cloudflare Workers (planned):** the API and web application on Workers, reaching PostgreSQL
-  through a connection pool, with Cron Triggers draining the job table and outbox through the same
+  through Hyperdrive, with Cron Triggers draining the job table and outbox through the same
   run-once functions as the worker. Rendering and jobs that do not fit the Worker CPU limit run in
   a container beside it. Alchemy infrastructure as code declares the stack. PostgreSQL owns
   business state. R2 can also hold original internal-document files as described below. Other
   uses of Workers storage are limited to delivery state, caches and rebuildable files.
+
+Tumaata Managed is an operated offering of the Docker target. Tumaata runs the application and
+its infrastructure and handles backups, upgrades, and recovery. The search choices for
+self-hosted Docker, Workers, and Tumaata Managed are defined in
+[Search Architecture](../architecture/search-architecture.md#search-by-deployment-model).
 
 For the Internal Documents module, the self-hosted Docker target uses **SeaweedFS** and the
 Cloudflare Workers target uses **R2**. Each deployment writes to its selected store through the
