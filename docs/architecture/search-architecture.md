@@ -19,6 +19,8 @@
 > - Deployment notes: [`../deployment/README.md`](../deployment/README.md)
 > - Search ADR:
 >   [`../decisions/0027-adopt-postgresql-first-replaceable-search.md`](../decisions/0027-adopt-postgresql-first-replaceable-search.md)
+> - Search by deployment model:
+>   [ADR-0167](../decisions/0167-select-search-by-deployment-model.md)
 
 ## Position
 
@@ -186,13 +188,37 @@ Start with:
 
 This stage requires no dedicated search service deployment.
 
+### Search by deployment model
+
+All deployment models use PostgreSQL for exact lookups, structured filters, and authorization.
+PostgreSQL full-text search is the initial path for eligible document titles and OCR text.
+Use bounded prefix or trigram search for names where the workload justifies it.
+
+| Deployment model | Search path |
+| --- | --- |
+| Self-hosted Docker | PostgreSQL by default. Typesense is the optional provider for ranked, typo-tolerant cross-domain discovery after the adoption gates pass. Operators can pull the official image and run it as a separate service. |
+| Cloudflare Workers | PostgreSQL full-text search through Hyperdrive. Verify PostgreSQL 19 through Hyperdrive before releasing the target. |
+| Tumaata Managed | The operator runs the Docker deployment. PostgreSQL remains the default, with operator-managed Typesense available after the same adoption gates pass. |
+
+When Typesense is enabled, committed outbox events update its rebuildable projection. The API
+revalidates candidates through their owning domains before exposing results. Exact and
+domain-local PostgreSQL search stays available if Typesense is unavailable. Relevance and
+freshness may differ between the PostgreSQL and Typesense paths. See the
+[evaluation results](./reference/search-engine-evaluation.md) for the evidence and its limits.
+
 ### Stage 2: PostgreSQL-native BM25
 
-`pg_textsearch` is an experimental candidate, not a required dependency. It may be evaluated only
-after an exact release supports PostgreSQL 19 and passes the extension gates below.
+`pg_textsearch` and ParadeDB's `pg_search` are optional candidates. Before adoption, verify the exact
+release against PostgreSQL 19 and the extension gates below.
 
-The candidate must remain optional because it requires PostgreSQL extension installation and
-`shared_preload_libraries`, which may not be available in every deployment profile.
+The database host must support extension installation and any required startup configuration.
+For Cloudflare Workers, install the extension at the PostgreSQL origin and verify it through
+Hyperdrive.
+
+The [PGXN listing for `pg_search` 0.19.0](https://pgxn.org/dist/pg_search/0.19.0/) describes the
+extension release. Its [build targets](https://github.com/paradedb/paradedb/blob/v0.19.0/pg_search/Cargo.toml#L10-L16)
+are PostgreSQL 14–17. The [0.27.1 build targets](https://github.com/paradedb/paradedb/blob/v0.27.1/pg_search/Cargo.toml#L42-L82)
+cover PostgreSQL 15–18. PostgreSQL 19.0 compatibility therefore remains an adoption requirement.
 
 ### Stage 3: PostgreSQL-native vector or hybrid search
 
@@ -204,9 +230,9 @@ store embeddings, but domain writes do not depend on an embedding provider being
 
 ### Stage 4: replica or external search plane
 
-Move stale-tolerant search to a PostgreSQL replica when it provides sufficient isolation. Move to
-Elasticsearch, OpenSearch, or another external engine only when measured workload requires
-independent search scaling, richer search features, or stronger resource isolation.
+Move stale-tolerant search to a PostgreSQL replica when it provides sufficient isolation. Use the
+selected external provider only when a measured workload requires independent search scaling,
+richer search features, or stronger resource isolation.
 
 External search remains a rebuildable projection of committed PostgreSQL facts.
 

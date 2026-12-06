@@ -44,6 +44,7 @@
 
 ## Reference Material
 
+- [Typesense and Meilisearch evaluation for Tumaata](./architecture/reference/search-engine-evaluation.md)
 - [`./architecture/reference/accidental-duplication.md`](./architecture/reference/accidental-duplication.md)
 - [`./architecture/reference/engineering-lineage.md`](./architecture/reference/engineering-lineage.md)
 - [`./architecture/reference/orthogonal-erp-design.md`](./architecture/reference/orthogonal-erp-design.md)
@@ -64,6 +65,7 @@
 
 ## Proposals
 
+- [Tumaata Internal Documents](./proposals/internal-documents.md)
 - [`./proposals/solidjs-2-stable-migration.md`](./proposals/solidjs-2-stable-migration.md)
 - [`./proposals/boneyard-js-solid/README.md`](./proposals/boneyard-js-solid/README.md) (superseded by ADR-0160)
 - [`./proposals/erp-module-parity-plan.md`](./proposals/erp-module-parity-plan.md)

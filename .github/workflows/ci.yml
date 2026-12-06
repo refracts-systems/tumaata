@@ -103,7 +103,7 @@ jobs:
             browser: true
     services:
       postgres:
-        image: postgres:19rc1-bookworm
+        image: postgres:19.0-bookworm
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres

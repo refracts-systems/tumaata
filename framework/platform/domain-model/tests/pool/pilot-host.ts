@@ -14,7 +14,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
 /** The image of the database the cluster coordinates through: the PostgreSQL release under test. */
-export const POSTGRES_IMAGE = "postgres:19"
+export const POSTGRES_IMAGE = "postgres:19.0"
 export const GATEWAY_PORT = 34500
 export const SERVICE_PORT = 34501
 

@@ -54,6 +54,21 @@ grants, scopes, SoD policy, and authorization versions. Native PostgreSQL is the
 RelationshipEngine implementation (the SpiceDB option was withdrawn by ADR-0091); any later evaluator
 would be a rebuildable projection and cannot become a second authority.
 
+### Internal document versions
+
+For the Internal Documents module, the deployment's object store retains the uploaded original.
+PostgreSQL owns the accepted document version, its private reference to immutable bytes, length,
+SHA-256, permissions, review history, retention and audit. The original requires its own backup.
+Search text and OCR output are rebuildable from eligible originals.
+
+Store and verify the candidate bytes before publication. In one PostgreSQL transaction, check
+current permission and upload session state, bind that session to one verified version, and
+record audit and follow-up work. A retry with identical input returns the committed version.
+Different input for a finalized session conflicts. Coordinate orphan cleanup with finalization
+so cleanup cannot remove a live reference. A purge closes access and records durable deletion
+work together. After restore, reconcile live references and prior purges before serving files.
+A missing original is unavailable until recovered. [ADR-0166](../decisions/0166-evaluate-versioned-storage-for-internal-documents.md)
+
 ## State Classes
 
 Every runtime field or snapshot belongs to one class.
