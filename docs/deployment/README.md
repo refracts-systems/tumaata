@@ -149,6 +149,20 @@ transaction to a durable process, event, or compensation requires a superseding 
 operators must not make that semantic change through shard placement. New cross-shard work must stay
 explicit, and infrastructure must not pretend several shards form one local transaction.
 
+## Deployment Targets
+
+[ADR-0164](../decisions/0164-deploy-with-docker-and-cloudflare-workers.md) names two targets for one
+source revision. Profiles below describe topology and maturity; a target describes the host.
+
+- **Docker:** the `entry + postgresql` Compose profile in
+  [`deploy/entry/compose.yaml`](../../deploy/entry/compose.yaml). It carries the late Q1 2027
+  readiness target through the production gates.
+- **Cloudflare Workers (planned):** the API and web application on Workers, reaching PostgreSQL
+  through a connection pool, with Cron Triggers draining the job table and outbox through the same
+  run-once functions as the worker. Rendering and jobs that do not fit the Worker CPU limit run in
+  a container beside it. Alchemy infrastructure as code declares the stack. PostgreSQL remains the
+  only source of truth; Workers storage holds only rebuildable state.
+
 ## Deployment Profiles
 
 Deployment topology and financial authority are separate selectors. The runtime accepts:

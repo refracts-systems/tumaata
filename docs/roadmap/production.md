@@ -113,6 +113,17 @@ Register `standard`, `scale`, or `enterprise` only when each profile has committ
 selected subsystem dependencies, install/upgrade evidence, recovery evidence, and a reviewable
 manifest. Do not infer profile support from `roadmap.global-exit` or from a source tag.
 
+## Cloudflare Workers target (not registered)
+
+[ADR-0164](../decisions/0164-deploy-with-docker-and-cloudflare-workers.md) adds Cloudflare Workers
+as a second deployment target. It does not gate P0 to P2 or the late Q1 2027 readiness target,
+which the Docker `entry + postgresql` profile carries. Register it as a phase only when:
+
+- the API integration tests pass against a Workers build through its PostgreSQL connection;
+- the job and outbox tests pass when driven by the scheduled handler;
+- PostgreSQL 19 is verified through the chosen connection pool; and
+- an install and upgrade of the Alchemy stack is rehearsed and recorded as in P1.
+
 ## Measures
 
 | Measure                                      | Target before a supported-profile claim |
