@@ -69,7 +69,21 @@ explain a row and never compete in one score. A row finished by another event ch
 and keeps focus and order. A ratio such as "3 dari 240" needs the same scope, period, and cohort
 on both sides.
 
-The current tab and spine item carry `aria-current="page"`. Each module declares its navigation in
+The tab row recovers ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)):
+
+- "Perlu tindakan" cannot be closed, and one document opens in one tab whatever scope it came from;
+- closing the current tab goes to the tab it came from, then the tab used last, then "Perlu
+  tindakan", and Back and Forward follow the pages actually visited;
+- when the row does not fit, at 390px or under zoom, it shows the current tab and "Tab terbuka (n)",
+  and a thirteenth tab offers "Kelola tab" without closing any;
+- a tab with unacknowledged changes says so, and closing it tries to save first and stays open if
+  saving fails;
+- a document whose access is withdrawn shows "Dokumen tidak tersedia" with no old title or figure;
+  and
+- the scope last chosen is offered again in the next session; the row belongs to one window.
+
+The tabs are links in a `nav`, not an ARIA tablist: the current tab and spine item carry
+`aria-current="page"`, and each close button is named for its tab. Each module declares its navigation in
 its `*.workspace.ts` sidecar. While a screen loads the shell stays real; only `main` or the waiting
 region inside it becomes a skeleton ([`skeleton.md`](./skeleton.md)).
 

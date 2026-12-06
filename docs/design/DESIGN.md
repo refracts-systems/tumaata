@@ -26,6 +26,10 @@ shows every value on one board.
 - Each tab keeps its own scope, and the top bar shows the current tab's. A partial scope reads
   "Grup Maju · cakupan terbatas". Create from a group asks "Terbitkan di PT …?" before the form
   ([ADR-0162](../decisions/0162-keep-scope-per-tab-and-order-perlu-tindakan-by-ownership-and-urgency.md)).
+- "Perlu tindakan" is the first tab and cannot be closed. A row that does not fit shows the current
+  tab and "Tab terbuka (n)". A tab with unsaved changes says "Belum tersimpan", and a document whose
+  access is gone reads "Dokumen tidak tersedia" with no old title
+  ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)).
 - A screen opens with a breadcrumb in muted text, a title of 34px that says something about the
   user's own data ("Rp 1,2 miliar tertahan di tahap Ditagih"), and one 16px sentence under it. A
   title never describes the design.
@@ -70,7 +74,10 @@ shows every value on one board.
 - Skeletons follow Skullet: lay out the real content with the best data at hand, measure it, and
   draw a bar per text line and a block per box ([`skeleton.md`](../architecture/skeleton.md)). Never
   draw a skeleton by hand.
-- No skeleton for a background refetch, an empty result, or an error.
+- No skeleton for a background refetch, an empty result, or an error, and none for a read that
+  finishes within 120ms.
+- A skeleton never shows the shape or figures of another scope; a scope change clears the old
+  content first.
 
 ## Words
 
