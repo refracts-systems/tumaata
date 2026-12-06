@@ -221,7 +221,7 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 <div class="k7demo" role="group" aria-label="Keadaan layar, untuk peninjau">Keadaan <sc-for list="{{k7.views}}" as="s" hint-placeholder-count="2"><button class="k7s {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>
 <sc-if value="{{ k7.on }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
 </header>
-<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="E2-dokumen.dc.html" aria-current="page">SO/2026/00412</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup SO/2026/00412">×</a></div></nav>
+<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt on"><a href="E2-dokumen.dc.html" aria-current="page">SO/2026/00412</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup SO/2026/00412">×</a></div><div class="k7wt"><a href="E3-pantau-alur.dc.html">Pantau alur</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Pantau alur">×</a></div></nav>
 <input type="checkbox" id="k7rail" class="k7rt">
 
 <div class="k7body">
