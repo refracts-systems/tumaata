@@ -134,6 +134,14 @@ button.k7tb{border:0;cursor:pointer}
 .k7mkp{position:absolute;top:52px;right:0;z-index:20;width:340px;background:#fff;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);padding:14px}
 .k7mkp p{margin:0 0 6px;font:400 14px/1.45 'Inter',Arial,sans-serif;color:#4A4A52}
 .k7mkp p b{color:#1C1C1E}
+.k7mkp .mki{display:flex;width:100%;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#F7F7F9;margin-top:6px;color:#1C1C1E;font:600 14px 'Inter',Arial,sans-serif;text-align:left;cursor:pointer}
+.k7mkp label{display:block;margin-top:10px;font:500 13px 'Inter',Arial,sans-serif;color:#6B6B73}
+.k7mkp input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #E4E4E8;border-radius:10px;font:400 15px 'Inter',Arial,sans-serif;color:#1C1C1E;background:#fff}
+.k7mkp .iss{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding:10px 12px;border-radius:12px;background:#F7F7F9;font:600 15px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.k7mkp .iss button{border:0;background:none;min-height:44px;padding:0 4px;font:500 14px 'Inter',Arial,sans-serif;color:#4A4A52;text-decoration:underline;cursor:pointer}
+.k7mkp .row{display:flex;gap:8px;margin-top:12px}
+.k7mkp .pri{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 14px 'Inter',Arial,sans-serif;cursor:pointer}
+.k7mkp .sec{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#EFEFF2;color:#1C1C1E;font:600 14px 'Inter',Arial,sans-serif;cursor:pointer}
 .k7mkp a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:#F7F7F9;margin-top:6px;color:#1C1C1E;font:600 14px 'Inter',Arial,sans-serif;text-decoration:none}
 .k7mkp a:hover{background:#ECECEF}
 
@@ -240,7 +248,7 @@ textarea.in{font-family:'Inter',Arial,sans-serif}
 <header class="bar">
 <a class="brand" href="S7-W8-beranda-normal.dc.html">tumaata</a>
 <a class="cmd" href="E5-cari.dc.html"><span>Cari tempat, objek, atau beri perintah</span><span class="kbd">Ctrl K</span></a>
-<span class="k7mk"><button class="k7tb" type="button" aria-expanded="{{ mkOpen }}" onClick="{{ mkToggle }}">+ Buat</button><sc-if value="{{ mkShow }}" hint-placeholder-val="{{ false }}"><div class="k7mkp" role="group" aria-label="Pilih badan hukum penerbit"><p><b>Terbitkan di badan hukum mana?</b> Tab ini bercakupan grup, jadi badan hukum dipilih dulu. Setelah draf disimpan, badan hukum tidak bisa diganti.</p><sc-for list="{{mkList}}" as="m" hint-placeholder-count="3"><a href="E7-entri-padat.dc.html">{{m}}</a></sc-for></div></sc-if></span>
+<span class="k7mk"><button class="k7tb" type="button" aria-expanded="{{ mkOpen }}" onClick="{{ mkToggle }}">+ Buat</button><sc-if value="{{ mkShow }}" hint-placeholder-val="{{ false }}"><div class="k7mkp" role="group" aria-label="Pilih badan hukum penerbit"><p><b>Terbitkan di badan hukum mana?</b> Tab ini bercakupan grup, jadi badan hukum dipilih dulu. Setelah draf disimpan, badan hukum tidak bisa diganti.</p><sc-if value="{{ mkStep1 }}" hint-placeholder-val="{{ true }}"><sc-for list="{{mkList}}" as="m" hint-placeholder-count="3"><button class="mki" type="button" onClick="{{ m.pick }}">{{m.label}}</button></sc-for></sc-if><sc-if value="{{ mkStep2 }}" hint-placeholder-val="{{ false }}"><p><b>Draf pesanan penjualan baru</b> · belum bernomor</p><div class="iss"><span>{{mkIssL}}</span><button type="button" onClick="{{ mkBack }}">Ganti</button></div><label>Pelanggan<input type="text" placeholder="Nama pelanggan" autocomplete="off"></label><label>Nilai<input type="text" inputmode="numeric" placeholder="Rp" autocomplete="off"></label><div class="row"><button class="pri" type="button" onClick="{{ mkSave }}">Simpan draf</button><button class="sec" type="button" onClick="{{ mkCancel }}">Batal</button></div></sc-if><sc-if value="{{ mkStep3 }}" hint-placeholder-val="{{ false }}"><p role="status"><b>Draf tersimpan</b> · belum bernomor. {{mkDoneL}}</p><div class="row"><button class="sec" type="button" onClick="{{ mkCopy }}">Salin ke draf baru</button><button class="sec" type="button" onClick="{{ mkCancel }}">Tutup</button></div></sc-if></div></sc-if></span>
 <span class="k7scope" role="group" aria-label="Cakupan angka"><span class="k7sl">Cakupan</span><button type="button" aria-pressed="true">{{scopeName}}</button><button type="button" disabled title="Di mockup ini hanya cakupan grup yang digambar">PT Maju Jaya</button><button type="button" disabled title="Di mockup ini hanya cakupan grup yang digambar">Jakarta</button><span class="per">November 2026 · ditutup sebagian</span></span>
 <a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><span class="k7badge">3</span></a>
 <span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span>
@@ -394,8 +402,11 @@ class Component extends DCLogic {
     const base = {
       lim: !!s.lim, limPressed: s.lim ? 'true' : 'false', limToggle: () => set({ lim: !s.lim }),
       scopeName: s.lim ? 'Grup Maju · cakupan terbatas' : 'Grup Maju',
-      mkOpen: s.mk ? 'true' : 'false', mkShow: !!s.mk, mkToggle: () => set({ mk: !s.mk }),
-      mkList: (s.lim ? ['PT Maju Jaya', 'PT Maju Retail', 'Steelco Sdn Bhd'] : ['PT Maju Jaya', 'PT Maju Retail', 'Steelco Sdn Bhd', 'Maju SG Pte Ltd']).map((x) => 'Terbitkan di ' + x),
+      mkOpen: s.mk ? 'true' : 'false', mkShow: !!s.mk, mkToggle: () => set({ mk: !s.mk, mkPt: null, mkSaved: false }),
+      mkStep1: !s.mkPt, mkStep2: !!s.mkPt && !s.mkSaved, mkStep3: !!s.mkPt && !!s.mkSaved,
+      mkIssL: 'Penerbit: ' + (s.mkPt || ''), mkDoneL: 'Penerbit ' + (s.mkPt || '') + ' tidak bisa diganti lagi. Salah pilih? Salin ke draf baru.',
+      mkBack: () => set({ mkPt: null }), mkSave: () => set({ mkSaved: true }), mkCancel: () => set({ mk: false, mkPt: null, mkSaved: false }), mkCopy: () => set({ mkPt: null, mkSaved: false }),
+      mkList: (s.lim ? ['PT Maju Jaya', 'PT Maju Retail', 'Steelco Sdn Bhd'] : ['PT Maju Jaya', 'PT Maju Retail', 'Steelco Sdn Bhd', 'Maju SG Pte Ltd']).map((x) => ({ label: 'Terbitkan di ' + x, pick: () => set({ mkPt: x }) })),
       blk, blkSum: blk.filter((x) => x.c !== 'ok').length ? blk.filter((x) => x.c !== 'ok').length + ' dari ' + blk.length + ' belum selesai' : 'Siap diterbitkan',
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
       themeCls: s.dark ? 'dark' : '',

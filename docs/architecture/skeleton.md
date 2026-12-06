@@ -10,6 +10,7 @@
 > - Frontend architecture: [`./frontend.md`](./frontend.md)
 > - Design system: [`./design-system.md`](./design-system.md)
 > - Skeleton decision: [`../decisions/0160-adopt-skullet-for-skeleton-loading.md`](../decisions/0160-adopt-skullet-for-skeleton-loading.md)
+> - Scope and delay: [`../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md`](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)
 > - Native Solid 2 and Effect integration: [`../decisions/0072-prefer-native-solid-reactivity-for-effect-integration.md`](../decisions/0072-prefer-native-solid-reactivity-for-effect-integration.md)
 > - Mockups and the canvas adapter: [`../design/tumaata/README.md`](../design/tumaata/README.md)
 > - Skullet: <https://skullet.lochie.me>
@@ -52,7 +53,15 @@ and usable ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in
 | Failure | None; the error state shows |
 
 The skeleton takes its shape, in order, from: the data already on screen, the shape last shown
-under the same id, a remembered shape, then sample data the feature passes.
+under the same id, a remembered shape, then sample data the feature passes. Each source must belong
+to the current scope and the current user
+([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)); when none
+does, a sample is used.
+
+A region is marked busy as soon as a foreground read with no permitted content starts, but the
+skeleton is drawn only after 120ms, a starting value. A read that finishes sooner shows its result
+with no skeleton. When a view's scope, user, tenant, or permissions change, the old content is
+cleared before the first frame of the new view; it never stays on screen while the new read waits.
 
 ## 3. Ownership
 
@@ -65,7 +74,10 @@ This architecture follows [ADR-0072](../decisions/0072-prefer-native-solid-react
 | Skullet | measuring the laid-out content and drawing the skeleton layer |
 | tumaata UI | the public contract, semantics, accessibility, and theme values |
 
-Passing `loading={query.isPending}` is a projection of Query state, not a second loading store.
+`loading` is a projection of Query state, not a second loading store: it is true while a foreground
+read runs and the view has no permitted content for its current key. `query.isPending` alone is not
+enough: placeholder data reports success, and a refetch with data on screen is not a load. Query
+`placeholderData` and `keepPreviousData` are never taken from another scope or document.
 `Skeleton` never receives a `ManagedRuntime`, runs Effect programs, or reads a Query cache.
 
 ## 4. Public Solid contract
@@ -113,14 +125,22 @@ content stays within the motion tokens.
 
 - One polite status message announces loading for the region; individual bars are never announced.
 - The loading region carries `aria-busy="true"` and is `inert` so focus cannot enter stale controls.
+  Before the region turns `inert`, focus inside it moves to a stable control or heading outside it,
+  and returns only if that control still exists and the user has not moved focus meanwhile.
+- The status message lives outside the busy region, and several waiting regions share one message.
 - The layer is `aria-hidden="true"`.
 - Bars keep at least 3:1 contrast against their surface where they convey layout.
 - Layout must not shift when the skeleton is replaced by content.
 
 ## 8. Privacy
 
-Skullet remembers shapes in `localStorage`. Shapes are geometry, not text, but they reveal how many
-rows a view had. The application calls `forgetShapes()` on sign-out and on an entity switch.
+Shapes are geometry, not text, but they reveal how many rows a view had. They are kept in memory
+only, never in `localStorage` or any other store, keyed by tenant, user, scope, view, width bucket,
+and language. The store is bounded (64 shapes for ten minutes to begin with) and is emptied on
+sign-out, a permission change, and a tenant change. A shape holds rectangles only: no text, HTML,
+selector, or image URL. Skullet's own `localStorage` memory is turned off; if the adapter cannot
+turn it off, the adapter does not activate
+([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)).
 
 ## 9. Dependency rules
 
@@ -143,7 +163,10 @@ The adapter is activated only when these pass:
 - Solid typecheck and production build, with no React, Vue, or Svelte in the bundle or lockfile;
 - `Skeleton` tests for pending, ready, empty, error, and background refetch;
 - `aria-busy`, `inert`, `aria-hidden`, status announcement, zoom, and reduced-motion checks;
-- `forgetShapes()` on sign-out and entity switch; and
+- no shape in `localStorage`, and an empty shape store after sign-out or a permission change;
+- no text or figure of the previous scope in the DOM after a scope change, also when the old
+  response arrives last;
+- no skeleton for a read that finishes within the delay; and
 - unmount and interruption cleanup of observers and the layer.
 
 Until then, screens may use native or CSS-only loading states without claiming Skullet activation.

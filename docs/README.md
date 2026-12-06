@@ -70,6 +70,8 @@
 - [`./proposals/erp-chains-next-steps.md`](./proposals/erp-chains-next-steps.md)
 - [`./proposals/erp-handoff.md`](./proposals/erp-handoff.md)
 - [`./proposals/scope-sla-and-work.md`](./proposals/scope-sla-and-work.md)
+- [`./proposals/open-tabs-and-drafts.md`](./proposals/open-tabs-and-drafts.md)
+- [`./proposals/task-test-work-placement.md`](./proposals/task-test-work-placement.md)
 - [`./proposals/anti-slop-deferred-rules.md`](./proposals/anti-slop-deferred-rules.md)
 
 ## Roadmaps

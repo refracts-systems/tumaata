@@ -286,6 +286,8 @@ class Component extends DCLogic {
       { g: 'Objek', tag: 'PRC', code: 'PR/2026/00221', what: 'Permintaan 400 sak semen belum punya PO', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
       { g: 'Objek', tag: 'FIN', code: 'INV/2026/01093', what: 'Jatuh tempo besok, Rp 72 jt', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
       { g: 'Objek', tag: 'SAL', code: 'SO/2026/00412', what: 'PT Abadi Sentosa, Rp 412 jt', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
+      { g: 'Objek', tag: 'SAL', code: 'RET/2026/00031', what: 'Retur 2 unit KA-40 dari PT Abadi Sentosa, Rp 4,8 jt', hint: 'buka di Pantau alur', href: 'E3-pantau-alur.dc.html' },
+      { g: 'Objek', tag: 'INV', code: 'KA40-0001', what: 'Serial, dikirim ke PT Abadi Sentosa lewat DO/2026/00981', hint: 'riwayat serial', href: 'RLot.dc.html' },
       { g: 'Objek', tag: 'INV', code: 'SKU-0221', what: 'Stok 38 dari safety stock 120', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
       { g: 'Aksi', tag: 'Aksi', code: 'Buka Pantau alur', what: 'Lihat tumpukan Order ke kas', hint: 'layar', href: 'E3-pantau-alur.dc.html' },
       { g: 'Aksi', tag: 'Aksi', code: 'Rancang alur', what: 'Buka Atur alur, draf v3', hint: 'layar', href: 'E4-atur-alur.dc.html' },
