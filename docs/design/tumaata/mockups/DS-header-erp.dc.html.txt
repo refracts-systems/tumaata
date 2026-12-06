@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>DS header ERP</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F3F5;--surf:#FFFFFF;--tile:#F7F7F9;--track:#ECECEF;--hair:#EFEFF2;--line:#E4E4E8;--ctl:#D6D6DB;--field:#8E8E96;--inkSoft:#3A3A40;--ink:#1C1C1E;--body:#4A4A52;--muted:#6B6B73;--btn:#1C1C1E;--onBtn:#FFFFFF;--btnHover:#3A3A40;--btn2:#F3F3F5;--btn2Hover:#ECECEF;--sageA:#5A7A6F;--sageB:#3E574F;--focus:#3E574F;--selRow:#EEF2F0;--okBg:#E3ECE0;--okFg:#2F5233;--waitBg:#F5E7C4;--waitFg:#6E4E00;--badBg:#FFF4EF;--badFg:#B23B12;--infoBg:#EAF2FB;--infoFg:#2E5A87;--o2c:#6A8C80;--p2p:#E0693B;--stok:#7FA6D0;--buku:#A3A3AB;--calm:#C9D6D0;--dSal:#AE522C;--dPrc:#2E5A87;--dInv:#4A6E4D;--dFin:#7A2E3D;--dHrd:#62676D;--shSurf:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);--shCtl:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);--shOver:0 24px 48px -12px rgba(20,20,30,.22),0 6px 16px -6px rgba(20,20,30,.10);--scrim:rgba(28,28,30,.32)}
+.dk{--bg:#141416;--surf:#1E1E21;--tile:#26262A;--track:#2C2C31;--hair:#2A2A2F;--line:#34343A;--ctl:#4A4A52;--field:#7C7C86;--inkSoft:#DCDCE1;--ink:#F3F3F5;--body:#C8C8CF;--muted:#9C9CA5;--btn:#F3F3F5;--onBtn:#1C1C1E;--btnHover:#DCDCE1;--btn2:#2C2C31;--btn2Hover:#34343A;--sageA:#46645A;--sageB:#33493F;--focus:#9CC2B4;--selRow:#24302C;--okBg:#1D3A2C;--okFg:#93D3AA;--waitBg:#3A2F17;--waitFg:#E6BE6E;--badBg:#45221C;--badFg:#FFA08C;--infoBg:#1E3552;--infoFg:#9DC0E6;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#3A4A44;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #2A2A2F,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #34343A;--shOver:0 0 0 1px #34343A,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+.th{background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.page{max-width:1360px;margin:0 auto;padding:36px 32px 56px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.lead{margin:0;font-size:16px;line-height:1.5;color:#4A4A52;max-width:880px}
+.review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
+.review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.review button:hover{background:#F3F3F5}
+.review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.note b{color:#1C1C1E}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.notes li{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
+.notes b{color:#1C1C1E}
+/* screen frame */
+.scr{border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #E4E4E8,0 10px 28px rgba(20,20,30,.08);position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg)}
+.brand{font:700 17px 'Inter Tight',Arial,sans-serif;color:var(--ink);margin-right:6px}
+.pill{min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:var(--surf);color:var(--ink);border-radius:12px;font:500 14px 'Inter Tight',Arial,sans-serif;box-shadow:var(--shCtl)}
+.pill.cmd{flex:0 1 360px;color:var(--muted)}
+.pill .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sageB);color:#fff;display:grid;place-items:center;font:700 13px 'Inter Tight',sans-serif}
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:0 20px 8px;background:var(--bg);align-items:center}
+.tb{display:flex;align-items:center;border-radius:10px;min-width:0}
+.tb.on{background:var(--surf);box-shadow:var(--shCtl)}
+.tb a,.tb button.t{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none;border-radius:10px;border:0;background:transparent;white-space:nowrap;cursor:pointer}
+.tb a.x,.tb button.x{padding:0 10px;font-size:18px;color:var(--body);border:0;background:transparent;min-height:40px;cursor:pointer;border-radius:10px}
+.tb:not(.on) a:hover{background:var(--track)}
+.tb .st{font:600 12px 'Inter',Arial,sans-serif;border-radius:999px;padding:1px 8px}
+.st.unsaved{background:var(--waitBg);color:var(--waitFg)}
+.st.saving{background:var(--track);color:var(--body)}
+.st.other{background:var(--infoBg);color:var(--infoFg)}
+.st.gone{background:var(--track);color:var(--muted)}
+.body{display:flex;gap:20px;padding:0 20px 20px;background:var(--bg);align-items:flex-start}
+.spine{flex:0 0 88px;background:var(--surf);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shSurf);box-sizing:border-box}
+.spine a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:var(--ink);font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spine a.on{background:var(--bg);font-weight:700}
+.spine a span{font:700 12px 'Inter Tight',sans-serif}
+.spine .sep{height:1px;background:var(--hair);margin:6px 4px}
+.main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.surf{background:var(--surf);border-radius:20px;padding:20px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:12px}
+.surf h2{font-size:20px}.surf h3{font-size:17px}
+.cap{font-size:13px;color:var(--muted);line-height:1.4}
+.txt{font-size:15px;line-height:1.5;color:var(--body);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--btn);color:var(--onBtn)}.btn.p:hover{background:var(--btnHover)}
+.btn.s{background:var(--btn2);color:var(--ink)}.btn.s:hover{background:var(--btn2Hover)}
+.btn.t{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.btn.d{background:var(--badBg);color:var(--badFg)}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.ch.ok{background:var(--okBg);color:var(--okFg)}.ch.wait{background:var(--waitBg);color:var(--waitFg)}.ch.bad{background:var(--badBg);color:var(--badFg)}.ch.info{background:var(--infoBg);color:var(--infoFg)}.ch.nt{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tg{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.rw{background:var(--tile);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;color:var(--ink)}
+.sage{background:linear-gradient(180deg,var(--sageA),var(--sageB));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sage .in{background:var(--surf);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
+.warn b{color:var(--badFg)}
+table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.g th{text-align:left;font:600 13px 'Inter',Arial,sans-serif;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.g .r{text-align:right;font-variant-numeric:tabular-nums}
+.g tr.sel td{background:var(--selRow)}
+.g tfoot td{font-weight:700;background:var(--bg);border-top:1px solid var(--ctl);border-bottom:0}
+.cb{width:20px;height:20px;accent-color:var(--sageB);margin:0;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box}
+.fld .h{font-size:13px;color:var(--muted)}
+.dlg{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg>div{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
+.sr{position:absolute;left:-9999px}
+.small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+
+.page{gap:28px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:#4A4A52}
+.sl{display:inline-flex;align-items:center;min-height:30px;padding:4px 10px;border-radius:8px;font:500 13px/1.25 'Inter',sans-serif;white-space:nowrap}
+.sl.m{background:#fff;color:#1C1C1E;box-shadow:inset 0 0 0 1px #D9D9DE;font-weight:600}
+.sl.k{background:#E3ECE0;color:#2F4A36}
+.sl.c{background:#E3ECF7;color:#24476E}
+.sl.p{background:#EFEFF2;color:#4A4A52}
+.sl.n{background:#F6EEDF;color:#5E4518}
+.gap{flex:1;min-width:16px}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+.card .info{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(28,28,30,.04),0 6px 20px rgba(28,28,30,.05);padding:20px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:22px;margin:0}.card h2 small{font:500 14px 'Inter',sans-serif;color:#6B6B73;margin-left:8px}
+.row{display:flex;gap:10px;align-items:center}
+.rl{width:72px;flex:none;font-size:12px;color:#6B6B73}
+.bar{flex:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:#F7F7F9;border-radius:14px;padding:8px}
+.facts{display:grid;grid-template-columns:96px 1fr;gap:6px 12px;margin:0;font-size:14px;line-height:1.45;color:#3A3A40}
+.facts dt{color:#6B6B73;font-size:13px;padding-top:1px}.facts dd{margin:0}
+.why{margin:0;font-size:14px;line-height:1.5;color:#3A3A40;border-left:1px solid #EFEFF2;padding-left:20px}
+.why b{color:#1C1C1E}
+.src{font-size:12px;color:#6B6B73}
+.dec{background:#fff;border-radius:20px;padding:8px 20px 12px;box-shadow:0 1px 2px rgba(28,28,30,.04),0 6px 20px rgba(28,28,30,.05)}
+.dec table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5}
+.dec th{text-align:left;font:600 13px 'Inter Tight',sans-serif;color:#6B6B73;padding:12px 12px 8px}
+.dec td{vertical-align:top;padding:12px;border-top:1px solid #EFEFF2;color:#3A3A40}
+.dec td:first-child{font-weight:600;color:#1C1C1E;width:150px}
+.dec td.us{color:#1C1C1E}
+.rec{background:linear-gradient(180deg,#5A7A6F,#3E574F);color:#fff;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.rec h2{color:#fff;font-size:20px;margin:0}.rec p{margin:0;font-size:15px;line-height:1.5}
+.rec .bar{background:rgba(255,255,255,.12)}.rec .rl{color:#DCE7E2}
+</style>
+</helmet>
+<div class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Design system · header · pembanding</span><h1 style="font-size:34px">Header di enam sistem bisnis</h1><p class="lead">Di mana mereka menaruh cari, Buat, perusahaan, dan hal pribadi, dan apa yang tumaata ambil. Setiap header digambar ulang sebagai skema dari dokumentasi mereka, bukan tangkapan layar; letaknya bisa berbeda per versi dan pengaturan.</p></div>
+<div class="legend"><span>Warna slot:</span><span class="sl k">Kerja: cari, buat</span><span class="sl c">Konteks: perusahaan, peran</span><span class="sl p">Pribadi: notifikasi, bantuan, profil</span><span class="sl n">Navigasi modul dan halaman</span><span class="sl m">Merek</span></div>
+<div class="grid"><section class="card" aria-label="SAP Fiori"><h2>SAP Fiori<small>shell bar</small></h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl m">Logo · judul aplikasi</span><span class="sl k">Cari (terbuka)</span><span class="gap" aria-hidden="true"></span><span class="sl p">Notifikasi</span><span class="sl p">Bantuan</span><span class="sl p">Ganti produk</span><span class="sl p">Profil</span></div></div>
+<div class="row"><span class="rl">Halaman</span><div class="bar"><span class="sl n">Judul halaman</span><span class="gap" aria-hidden="true"></span><span class="sl c">Filter: company code</span><span class="sl k">Buat · tindakan halaman</span></div></div>
+<div class="info"><dl class="facts"><dt>Buat</dt><dd>Di header halaman atau toolbar aplikasi, bukan di shell bar.</dd><dt>Perusahaan</dt><dd>Tidak ada di shell bar; perusahaan dipilih di filter aplikasi.</dd></dl>
+<p class="why"><b>Keputusan dan alasannya.</b> Shell bar dipakai bersama oleh ratusan aplikasi, jadi isinya hanya yang berlaku di semua aplikasi. Panduannya tegas: tambahkan aksi hanya bila sering dipakai, jangan diulang di menu lain, Bantuan dan Profil wajib, dan kolom cari terbuka tetapi menciut pertama di layar sempit.</p></div>
+<span class="src">Sumber: Panduan resmi Fiori (Shell Bar, usage)</span></section>
+<section class="card" aria-label="Odoo"><h2>Odoo<small>navbar + panel kontrol</small></h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl m">Menu aplikasi</span><span class="sl n">Nama aplikasi · menu modul</span><span class="gap" aria-hidden="true"></span><span class="sl p">Aktivitas</span><span class="sl p">Pesan</span><span class="sl c">Perusahaan ▾ (centang beberapa)</span><span class="sl p">Avatar</span></div></div>
+<div class="row"><span class="rl">Panel</span><div class="bar"><span class="sl k">Baru</span><span class="sl n">Breadcrumb</span><span class="sl k">Cari · filter · kelompokkan</span><span class="gap" aria-hidden="true"></span><span class="sl n">Ganti tampilan</span></div></div>
+<div class="info"><dl class="facts"><dt>Buat</dt><dd>Tombol "Baru" di panel kontrol, milik daftar yang sedang dibuka.</dd><dt>Perusahaan</dt><dd>Pemilih perusahaan di kanan header, berlaku untuk seluruh sesi. Bisa mencentang beberapa perusahaan; yang disorot dipakai saat membuat record.</dd></dl>
+<p class="why"><b>Keputusan dan alasannya.</b> Header milik aplikasi yang sedang dibuka, jadi menu modul ada di sana, dan "Baru" duduk di samping daftar yang ia isi. Catatan kami: karena perusahaan berlaku per sesi, tab lain ikut berubah saat perusahaan diganti.</p></div>
+<span class="src">Sumber: Dokumentasi Odoo 17 dan 18 (Multi-company)</span></section>
+<section class="card" aria-label="Dynamics 365 Finance"><h2>Dynamics 365 Finance<small>bar navigasi + panel tindakan</small></h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl m">Peluncur · nama produk</span><span class="sl k">Cari halaman (Alt+G)</span><span class="gap" aria-hidden="true"></span><span class="sl c">Badan hukum: USMF</span><span class="sl p">Pusat tindakan</span><span class="sl p">Pengaturan</span><span class="sl p">Bantuan</span><span class="sl p">Profil</span></div></div>
+<div class="row"><span class="rl">Halaman</span><div class="bar"><span class="sl k">Baru</span><span class="sl k">Edit</span><span class="sl k">Hapus</span><span class="sl n">Tab tindakan</span><span class="gap" aria-hidden="true"></span><span class="sl k">Cari tindakan</span></div></div>
+<div class="info"><dl class="facts"><dt>Buat</dt><dd>"Baru" di panel tindakan setiap halaman.</dd><dt>Perusahaan</dt><dd>Pemilih badan hukum di bar navigasi; transaksi terikat ke badan hukum yang dipilih.</dd></dl>
+<p class="why"><b>Keputusan dan alasannya.</b> Header untuk berpindah: cari di sana hanya mencari halaman. Yang dikerjakan di halaman ada di panel tindakan, lengkap dengan cari tindakan sendiri. Badan hukum di header karena setiap transaksi membutuhkannya.</p></div>
+<span class="src">Sumber: Microsoft Learn (antarmuka finance and operations, action search)</span></section>
+<section class="card" aria-label="Business Central"><h2>Business Central<small>app bar + bar navigasi</small></h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl m">Peluncur · nama produk</span><span class="gap" aria-hidden="true"></span><span class="sl k">Tell me (Alt+Q)</span><span class="sl p">Notifikasi</span><span class="sl p">Pengaturan</span><span class="sl p">Bantuan</span></div></div>
+<div class="row"><span class="rl">Bar kedua</span><div class="bar"><span class="sl c">Nama perusahaan</span><span class="sl n">Menu peran: Pelanggan · Vendor · …</span><span class="gap" aria-hidden="true"></span><span class="sl k">+ Baru (di halaman)</span></div></div>
+<div class="info"><dl class="facts"><dt>Buat</dt><dd>"+ Baru" di bilah tindakan halaman.</dd><dt>Perusahaan</dt><dd>Nama perusahaan di bar navigasi di bawah app bar; perusahaan dan peran diganti lewat My Settings.</dd></dl>
+<p class="why"><b>Keputusan dan alasannya.</b> Bar atas mengikuti pola Microsoft 365 (peluncur, cari, pengaturan, bantuan). Bar kedua milik pusat peran: menunya berbeda per peran, dan nama perusahaan duduk di sana sebagai label, bukan pemilih.</p></div>
+<span class="src">Sumber: Microsoft Learn (Tell Me, Role Explorer)</span></section>
+<section class="card" aria-label="NetSuite"><h2>NetSuite<small>header tetap + tab pusat</small></h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl m">Logo</span><span class="sl k">Cari global (Alt+G)</span><span class="sl k">Buat baru ▾</span><span class="gap" aria-hidden="true"></span><span class="sl p">Bantuan</span><span class="sl c">Nama · peran · akun ▾</span></div></div>
+<div class="row"><span class="rl">Bar kedua</span><div class="bar"><span class="sl n">Tab pusat menurut peran: Aktivitas · Transaksi · Daftar · Laporan · …</span></div></div>
+<div class="info"><dl class="facts"><dt>Buat</dt><dd>Menu "Create New" di header, sama di setiap halaman. Isinya mengikuti peran dan izin, dan bisa diatur sendiri.</dd><dt>Perusahaan</dt><dd>Peran di menu kanan atas; peran menentukan pusat, dan pusat menentukan tab.</dd></dl>
+<p class="why"><b>Keputusan dan alasannya.</b> Satu tempat untuk membuat apa pun dari mana pun, dibatasi oleh peran. Cari global juga menemukan tindakan buat dan menu, dengan singkatan satu atau dua huruf.</p></div>
+<span class="src">Sumber: Bantuan Oracle NetSuite (Header and Menus, Create New Menu, Global Search)</span></section>
+<section class="card" aria-label="Xero"><h2>Xero<small>bar navigasi (akuntansi UKM)</small></h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl c">Nama organisasi ▾</span><span class="sl n">Menu modul</span><span class="gap" aria-hidden="true"></span><span class="sl k">Cari</span><span class="sl k">+ ▾</span><span class="sl p">Bantuan</span><span class="sl p">Profil</span></div></div>
+<div class="info"><dl class="facts"><dt>Buat</dt><dd>Ikon "+" di samping cari, sama di setiap layar. Setiap jenis dokumen di menunya punya pintasan keyboard.</dd><dt>Perusahaan</dt><dd>Nama organisasi di kiri, dengan daftar organisasi terakhir dan cari.</dd></dl>
+<p class="why"><b>Keputusan dan alasannya.</b> Untuk usaha kecil dengan satu organisasi per sesi: membuat tagihan atau faktur dari layar mana pun lebih penting daripada konteks halaman. Pengguna di forum produk meminta jenis lain ditambahkan ke "+" dan mengeluhkan bar yang ramai.</p></div>
+<span class="src">Sumber: Forum ide produk Xero (bukan dokumentasi resmi)</span></section></div>
+<div style="display:flex;flex-direction:column;gap:6px"><h2 style="font-size:24px;margin:0">Keputusan tumaata</h2><p class="lead" style="margin:0">Setiap baris: pola yang ditemukan, pilihan tumaata, dan alasannya.</p></div>
+<div class="dec"><table><thead><tr><th>Soal</th><th>Pola di sistem lain</th><th>tumaata</th><th>Kenapa</th></tr></thead><tbody>
+<tr><td>Letak "Buat"</td><td>Dua kubu. Header, sama di semua layar: NetSuite, Xero. Di halaman, milik daftar: Fiori, Odoo, D365, Business Central.</td><td class="us">"+ Buat" tetap di header. Isinya: dokumen halaman ini di atas, lalu daftar menurut peran seperti NetSuite, sisanya lewat Ctrl K. Dokumen turunan ("Buat faktur dari DO/…") tetap di halaman, seperti panel tindakan D365.</td><td>Header tetap sama di semua layar, tetapi pilihan pertama sudah cocok dengan pekerjaan. Turunan butuh sumbernya, jadi tempatnya di dekat sumber.</td></tr>
+<tr><td>Perusahaan dan cakupan</td><td>Pemilih global per sesi di header: Odoo, D365. Label di bar kedua: Business Central. Filter aplikasi: Fiori.</td><td class="us">Cakupan ada di header, tetapi milik tab (ADR-0162), dibaca satu kalimat: "PT Abadi Sentosa · Jakarta · Des 2026". Buat dari grup selalu bertanya PT dulu.</td><td>Pengguna grup membuka beberapa PT berdampingan. Pemilih per sesi diam-diam mengubah tab lain, dan dokumen bisa terbit di PT yang salah.</td></tr>
+<tr><td>Cari</td><td>Semua punya satu kolom global dengan pintasan (Alt+G, Alt+Q). D365 memisah cari halaman dan cari tindakan.</td><td class="us">Satu kolom "Cari atau perintah", terbuka, Ctrl K. Ia menemukan dokumen, halaman, dan perintah ("buat PO") sekaligus, seperti cari global NetSuite.</td><td>Satu tempat yang selalu sama lebih mudah dihafal daripada dua kolom cari dengan cakupan berbeda.</td></tr>
+<tr><td>Isi kanan</td><td>Fiori: hanya yang sering dipakai, jangan diulang. D365 dan Business Central: pengaturan dan bantuan di header.</td><td class="us">Kanan hanya cakupan, notifikasi, dan akun. Pengaturan ada di spine "Atur"; bantuan, peran, dan nama lengkap ada di menu akun dan Ctrl K.</td><td>Pengaturan bukan pekerjaan harian. Kelompok kanan tetap pendek, jadi cakupan tidak terdesak di layar sempit.</td></tr>
+<tr><td>Menu modul</td><td>Di header atau bar kedua: Odoo, Business Central, NetSuite, Xero.</td><td class="us">Tidak di header. Alur dan buku ada di spine kiri (ADR-0159); baris kedua adalah tab dokumen yang terbuka.</td><td>Header tidak berganti isi saat pindah modul, jadi bagian atas layar selalu tenang dan sama.</td></tr>
+<tr><td>Bentuk</td><td>Fiori: satu shell bar untuk semua aplikasi. Lainnya: bilah penuh selebar layar.</td><td class="us">C · Dua kelompok di atas latar halaman: kerja di kiri, konteks di kanan, pemisahnya titik tengah dan garis tipis.</td><td>Dua tugas, dua kotak. Ini yang paling dekat dengan prinsip Fiori (hanya yang global dan sering dipakai) tanpa menjadi satu bilah berat.</td></tr>
+</tbody></table></div>
+<div class="rec"><h2>Hasilnya: C · Dua kelompok, dengan "+ Buat" yang mengikuti halaman</h2>
+<div class="row"><span class="rl">Header</span><div class="bar"><span class="sl m">tumaata</span><span class="sl k">Cari atau perintah · Ctrl K</span><span class="sl k">+ Buat ▾</span><span class="gap" aria-hidden="true"></span><span class="sl c">PT Abadi Sentosa · Jakarta · Des 2026</span><span class="sl p">Notifikasi</span><span class="sl p">Akun</span></div></div>
+<div class="row"><span class="rl">Baris kedua</span><div class="bar"><span class="sl n">Perlu tindakan</span><span class="sl n">Tab dokumen yang terbuka …</span></div></div>
+<p>Dari NetSuite dan Xero: Buat ada di header, sama di semua layar. Dari Odoo, D365, dan Business Central: pilihan pertamanya milik halaman, dan turunan tetap di halaman. Dari Fiori: header hanya memuat yang global dan sering dipakai. Yang berbeda dari semuanya: cakupan milik tab, bukan milik sesi.</p></div>
+<span class="src">Sumber: sap.com/design-system/fiori-design-web (Shell Bar) · odoo.com/documentation (Multi-company) · learn.microsoft.com (finance and operations UI, action search; Business Central Tell Me, Role Explorer) · docs.oracle.com/en/cloud/saas/netsuite (Header and Menus, Create New Menu, Global Search) · productideas.xero.com. Diperiksa 6 Desember 2026.</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

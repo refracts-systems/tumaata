@@ -190,6 +190,7 @@ current system; ADRs preserve decision history.
 | [`0162`](./0162-keep-scope-per-tab-and-order-perlu-tindakan-by-ownership-and-urgency.md)              | Keep Scope per Tab and Order "Perlu tindakan" by Ownership and Urgency                           | Accepted   |
 | [`0163`](./0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)                             | Keep Open Tabs Recoverable and Skeletons Within Scope                                            | Accepted   |
 | [`0164`](./0164-deploy-with-docker-and-cloudflare-workers.md)                                         | Deploy with Docker and Cloudflare Workers                                                        | Accepted   |
+| [`0165`](./0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)                 | Group the Top Bar by Task and Lead Create with the Current Screen                                | Accepted   |
 
 <!-- adr-index:end -->
 
