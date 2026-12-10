@@ -18,7 +18,10 @@ The primary visual reference for the web application
     `S7-W11-beranda-ramai` (busy day), and `S7-W12-aplikasi-flow` (flow apps);
   - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (flow
     editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
-    and `E8-grid-data` (data grid).
+    `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
+    than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
+    and a result per row, run in the background), and `E11-pengaturan` (settings, opened from
+    "Atur").
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),
@@ -34,7 +37,9 @@ The primary visual reference for the web application
   ([ADR-0165](../../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
   `mockups/DS-header.dc.html.txt` draws the earlier bar and three alternatives on one screen, of which
   "C · Dua kelompok" was chosen, and `mockups/DS-header-erp.dc.html.txt` compares the top bars of six
-  business systems and what tumaata takes from them.
+  business systems and what tumaata takes from them. `mockups/DS-header-final.dc.html.txt`, under
+  them, is the reference for the chosen bar: its parts, sizes, context states, the Create menu,
+  1280px and 390px widths, and the reasons. Every screen mockup on pages 0 to 2 draws this bar.
 - The canvas also has a typography evidence page and one "Arsip" page that stacks every earlier
   version in labelled rows; neither is a reference for new work.
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards

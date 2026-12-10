@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>DS header final</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F3F5;--surf:#FFFFFF;--tile:#F7F7F9;--track:#ECECEF;--hair:#EFEFF2;--line:#E4E4E8;--ctl:#D6D6DB;--field:#8E8E96;--inkSoft:#3A3A40;--ink:#1C1C1E;--body:#4A4A52;--muted:#6B6B73;--btn:#1C1C1E;--onBtn:#FFFFFF;--btnHover:#3A3A40;--btn2:#F3F3F5;--btn2Hover:#ECECEF;--sageA:#5A7A6F;--sageB:#3E574F;--focus:#3E574F;--selRow:#EEF2F0;--okBg:#E3ECE0;--okFg:#2F5233;--waitBg:#F5E7C4;--waitFg:#6E4E00;--badBg:#FFF4EF;--badFg:#B23B12;--infoBg:#EAF2FB;--infoFg:#2E5A87;--o2c:#6A8C80;--p2p:#E0693B;--stok:#7FA6D0;--buku:#A3A3AB;--calm:#C9D6D0;--dSal:#AE522C;--dPrc:#2E5A87;--dInv:#4A6E4D;--dFin:#7A2E3D;--dHrd:#62676D;--shSurf:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);--shCtl:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);--shOver:0 24px 48px -12px rgba(20,20,30,.22),0 6px 16px -6px rgba(20,20,30,.10);--scrim:rgba(28,28,30,.32)}
+.dk{--bg:#141416;--surf:#1E1E21;--tile:#26262A;--track:#2C2C31;--hair:#2A2A2F;--line:#34343A;--ctl:#4A4A52;--field:#7C7C86;--inkSoft:#DCDCE1;--ink:#F3F3F5;--body:#C8C8CF;--muted:#9C9CA5;--btn:#F3F3F5;--onBtn:#1C1C1E;--btnHover:#DCDCE1;--btn2:#2C2C31;--btn2Hover:#34343A;--sageA:#46645A;--sageB:#33493F;--focus:#9CC2B4;--selRow:#24302C;--okBg:#1D3A2C;--okFg:#93D3AA;--waitBg:#3A2F17;--waitFg:#E6BE6E;--badBg:#45221C;--badFg:#FFA08C;--infoBg:#1E3552;--infoFg:#9DC0E6;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#3A4A44;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #2A2A2F,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #34343A;--shOver:0 0 0 1px #34343A,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+.th{background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.page{max-width:1360px;margin:0 auto;padding:36px 32px 56px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.lead{margin:0;font-size:16px;line-height:1.5;color:#4A4A52;max-width:880px}
+.review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
+.review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.review button:hover{background:#F3F3F5}
+.review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.note b{color:#1C1C1E}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.notes li{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
+.notes b{color:#1C1C1E}
+/* screen frame */
+.scr{border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #E4E4E8,0 10px 28px rgba(20,20,30,.08);position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg)}
+.brand{font:700 17px 'Inter Tight',Arial,sans-serif;color:var(--ink);margin-right:6px}
+.pill{min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:var(--surf);color:var(--ink);border-radius:12px;font:500 14px 'Inter Tight',Arial,sans-serif;box-shadow:var(--shCtl)}
+.pill.cmd{flex:0 1 360px;color:var(--muted)}
+.pill .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hg{display:flex;align-items:center;gap:2px;padding:4px;background:var(--surf);border-radius:14px;box-shadow:var(--shCtl);min-height:52px;box-sizing:border-box}
+.hg-w{flex:0 1 520px;min-width:0}
+.hg-c{margin-left:auto}
+.hgr{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.hf{flex:1;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--tile);border-radius:10px;color:var(--muted);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hf .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hb{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;color:var(--ink);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hb.ic{padding:0 10px}
+.hdot{margin:0 8px;color:var(--field)}
+.hm{color:var(--muted)}
+.hg .av{width:34px;height:34px;margin:0 4px 0 2px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sageB);color:#fff;display:grid;place-items:center;font:700 13px 'Inter Tight',sans-serif}
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:0 20px 8px;background:var(--bg);align-items:center}
+.tb{display:flex;align-items:center;border-radius:10px;min-width:0}
+.tb.on{background:var(--surf);box-shadow:var(--shCtl)}
+.tb a,.tb button.t{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none;border-radius:10px;border:0;background:transparent;white-space:nowrap;cursor:pointer}
+.tb a.x,.tb button.x{padding:0 10px;font-size:18px;color:var(--body);border:0;background:transparent;min-height:40px;cursor:pointer;border-radius:10px}
+.tb:not(.on) a:hover{background:var(--track)}
+.tb .st{font:600 12px 'Inter',Arial,sans-serif;border-radius:999px;padding:1px 8px}
+.st.unsaved{background:var(--waitBg);color:var(--waitFg)}
+.st.saving{background:var(--track);color:var(--body)}
+.st.other{background:var(--infoBg);color:var(--infoFg)}
+.st.gone{background:var(--track);color:var(--muted)}
+.body{display:flex;gap:20px;padding:0 20px 20px;background:var(--bg);align-items:flex-start}
+.spine{flex:0 0 88px;background:var(--surf);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shSurf);box-sizing:border-box}
+.spine a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:var(--ink);font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spine a.on{background:var(--bg);font-weight:700}
+.spine a span{font:700 12px 'Inter Tight',sans-serif}
+.spine .sep{height:1px;background:var(--hair);margin:6px 4px}
+.main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.surf{background:var(--surf);border-radius:20px;padding:20px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:12px}
+.surf h2{font-size:20px}.surf h3{font-size:17px}
+.cap{font-size:13px;color:var(--muted);line-height:1.4}
+.txt{font-size:15px;line-height:1.5;color:var(--body);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--btn);color:var(--onBtn)}.btn.p:hover{background:var(--btnHover)}
+.btn.s{background:var(--btn2);color:var(--ink)}.btn.s:hover{background:var(--btn2Hover)}
+.btn.t{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.btn.d{background:var(--badBg);color:var(--badFg)}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.ch.ok{background:var(--okBg);color:var(--okFg)}.ch.wait{background:var(--waitBg);color:var(--waitFg)}.ch.bad{background:var(--badBg);color:var(--badFg)}.ch.info{background:var(--infoBg);color:var(--infoFg)}.ch.nt{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tg{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.rw{background:var(--tile);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;color:var(--ink)}
+.sage{background:linear-gradient(180deg,var(--sageA),var(--sageB));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sage .in{background:var(--surf);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
+.warn b{color:var(--badFg)}
+table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.g th{text-align:left;font:600 13px 'Inter',Arial,sans-serif;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.g .r{text-align:right;font-variant-numeric:tabular-nums}
+.g tr.sel td{background:var(--selRow)}
+.g tfoot td{font-weight:700;background:var(--bg);border-top:1px solid var(--ctl);border-bottom:0}
+.cb{width:20px;height:20px;accent-color:var(--sageB);margin:0;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box}
+.fld .h{font-size:13px;color:var(--muted)}
+.dlg{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg>div{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
+.sr{position:absolute;left:-9999px}
+.small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+
+.dk.dk-sage{--bg:#111614;--surf:#18201D;--tile:#1F2925;--track:#26312C;--hair:#222C28;--line:#2D3833;--ctl:#42504A;--field:#74857D;--inkSoft:#DCE5E0;--ink:#EEF3F0;--body:#C3CFC9;--muted:#93A39B;--btn:#B9D3C8;--onBtn:#10201A;--btnHover:#A7C6B9;--btn2:#26312C;--btn2Hover:#2D3833;--sageA:#3F5F53;--sageB:#2E473E;--focus:#A9D1C2;--selRow:#22312B;--okBg:#1E3A2B;--okFg:#9FD8B2;--waitBg:#38301A;--waitFg:#E6C27A;--badBg:#43241E;--badFg:#FFA48F;--infoBg:#1E3350;--infoFg:#A2C4EA;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#2F3D37;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #222C28,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #2D3833;--shOver:0 0 0 1px #2D3833,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+.frame{border-radius:20px;overflow:hidden;background:var(--bg);box-shadow:0 0 0 1px #D6D6DB}
+.dk .hg{box-shadow:0 0 0 1px var(--line)}
+.top .brand{font:700 20px 'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
+.hq{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hb.ic{position:relative}
+.nb{position:absolute;top:7px;right:5px;min-width:16px;height:16px;border-radius:999px;background:var(--ink);color:var(--surf);font:700 11px 'Inter',sans-serif;font-style:normal;display:grid;place-items:center;padding:0 3px;box-sizing:border-box}
+.sc .sn{font-weight:600}
+.sc .sn.tr{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+.sc .st{font-weight:600;color:var(--ink)}
+.tabs .tb a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none}
+.tabs .tb a.x{padding:0 10px;font-size:18px;color:var(--body)}
+.pg{margin:0 20px 20px;background:var(--surf);border-radius:20px;padding:20px 22px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:6px}
+.pg .crumb{font-size:13px;color:var(--muted)}
+.pg h2{font:600 26px 'Inter Tight',sans-serif;color:var(--ink);letter-spacing:-.02em;margin:0}
+.pg p{margin:0;font-size:15px;color:var(--body)}
+.sec{display:flex;flex-direction:column;gap:12px}
+.sec>h2{font-size:24px;margin:0}
+.sec>p{margin:0;font-size:15px;color:#4A4A52;max-width:900px}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.part,.why,.state{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px rgba(20,20,30,.04),0 6px 20px rgba(20,20,30,.05);font-size:14px;line-height:1.5;color:#3A3A40}
+.part b,.why b,.state b{display:block;color:#1C1C1E;font:600 15px 'Inter Tight',sans-serif;margin-bottom:2px}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#1C1C1E;color:#fff;font:700 12px 'Inter Tight',sans-serif;margin-right:8px;vertical-align:1px}
+.spec{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-size:14px}
+.spec td{padding:10px 16px;border-top:1px solid #EFEFF2;color:#3A3A40}.spec tr:first-child td{border-top:0}
+.spec td:first-child{width:200px;font-weight:600;color:#1C1C1E}
+.states{display:grid;grid-template-columns:1fr;gap:10px}
+.state{display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:center}
+.state .frame{padding:8px 12px;display:flex;justify-content:flex-end}
+.mk{display:grid;grid-template-columns:auto 1fr;gap:24px;align-items:start}
+.menu{width:340px;background:var(--surf);border-radius:16px;box-shadow:var(--shOver);padding:8px;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
+.menu .mh{font:600 12px 'Inter Tight',sans-serif;color:var(--muted);padding:8px 10px 4px;letter-spacing:.02em}
+.menu .mi{min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-radius:10px;font:500 14px 'Inter',sans-serif}
+.menu .mi small{color:var(--muted);font-size:12px}
+.menu .mi.cur{background:var(--track);font-weight:600}
+.menu .hr{height:1px;background:var(--hair);margin:4px 6px}
+.menu .hint{font-size:12px;color:var(--muted);padding:6px 10px 8px}
+.mkn{font-size:14px;line-height:1.5;color:#3A3A40;display:flex;flex-direction:column;gap:8px}
+.mkn p{margin:0;background:#fff;border-radius:14px;padding:10px 14px}
+.widths{display:flex;flex-direction:column;gap:14px}
+.wl{font:600 13px 'Inter Tight',sans-serif;color:#6B6B73;margin-bottom:6px}
+.w1280{width:1280px}
+.w390{width:390px}
+.w390 .top{flex-wrap:wrap;padding:10px 12px;gap:8px}
+.w390 .hg-c{margin-left:auto}
+.w390 .hg-w{order:9;flex:1 1 100%}
+.w390 .sc .sn.tr{max-width:84px}
+.w390 .top .brand{font-size:17px;margin-right:0}
+.w390 .hg-c .hgr{display:none}
+.w390 .hg-c .hb{padding:0 8px}
+.w390 .hg-c .hdot{margin:0 5px}
+.whys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dont{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0;padding:0;list-style:none}
+.dont li{background:#FFF4EF;color:#7A2E12;border-radius:12px;padding:10px 14px;font-size:14px}
+.dont li::before{content:"Jangan · ";font-weight:700}
+.rec{background:linear-gradient(180deg,#5A7A6F,#3E574F);color:#fff;border-radius:20px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+.rec h2{color:#fff;font-size:20px;margin:0}.rec p{margin:0;font-size:15px;line-height:1.5}
+.src{font-size:12px;color:#6B6B73}
+</style>
+</helmet>
+<div class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Design system · header · final</span><h1 style="font-size:34px">Header final: dua kelompok</h1><p class="lead">Top bar yang dipakai semua layar mulai 6 Desember 2026 (ADR-0165). Isi dan urutannya tetap seperti ADR-0159; yang berubah adalah cara memisahkannya: satu kotak untuk mengerjakan, satu kotak untuk konteks.</p></div>
+<div class="review" role="group" aria-label="Tema">Tema <sc-for list="{{themeOpts}}" as="v" hint-placeholder-count="2"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.label}}</button></sc-for></div>
+<div class="frame th {{themeCls}}"><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf"><span class="hq">Cari atau perintah</span><span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb sc"><span class="sn">PT Abadi Sentosa · Jakarta</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Faktur penjualan</a><a href="#" class="x" aria-label="Tutup Faktur penjualan">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="pg"><span class="crumb">Penjualan · Faktur</span><h2>Rp 119,4 juta belum dibayar, Rp 72,4 juta lewat jatuh tempo</h2><p>4 faktur terbuka di PT Abadi Sentosa. Satu sudah lewat 26 hari.</p></div></div>
+
+<section class="sec"><h2>Bagian</h2><div class="parts"><div class="part"><b><span class="num">1</span>Nama produk</b>"tumaata", Inter Tight 20/700, langsung di latar halaman tanpa kotak. Membuka Perlu tindakan.</div><div class="part"><b><span class="num">2</span>Cari atau perintah</b>Ubin abu di dalam kelompok kerja, mengisi sisa lebar. Ctrl K. Menemukan dokumen, halaman, dan perintah ("buat PO").</div><div class="part"><b><span class="num">3</span>+ Buat</b>Tulisan dan letaknya sama di setiap layar. Menu: dokumen layar ini, lalu daftar peran, lalu Ctrl K.</div><div class="part"><b><span class="num">4</span>Cakupan dan periode</b>Satu kalimat bertitik milik tab yang aktif: entitas · lokasi · periode. Status periode hanya bila tidak biasa.</div><div class="part"><b><span class="num">5</span>Notifikasi</b>Lonceng dengan angka baru. Tanpa angka saat tidak ada yang baru; angka tidak pernah 0.</div><div class="part"><b><span class="num">6</span>Akun</b>Avatar saja. Nama, peran, bahasa, dan bantuan ada di menu akun dan di nama aksesibelnya.</div></div></section>
+
+<section class="sec"><h2>Ukuran</h2><table class="spec"><tbody><tr><td>Kelompok</td><td>Permukaan putih (gelap: surf + garis 1px), radius 14, padding 4, tinggi 52</td></tr><tr><td>Kontrol di dalam</td><td>Tinggi minimal 44, radius 10, padding 0 12; hover = track</td></tr><tr><td>Kolom cari</td><td>Ubin tile, radius 10, teks muted, Ctrl K dalam kotak garis</td></tr><tr><td>Pemisah tugas</td><td>Garis 1 × 20 px warna line, jarak 4 di kiri dan kanan</td></tr><tr><td>Pemisah frasa</td><td>Titik tengah, jarak 8, warna field</td></tr><tr><td>Antar kelompok</td><td>Kerja di kiri dengan lebar 440 sampai 680; konteks didorong ke kanan</td></tr><tr><td>Huruf</td><td>Inter Tight 14/500 untuk isi; nama entitas 600; periode muted</td></tr><tr><td>Avatar</td><td>34 px, sage gelap, inisial putih 13/700</td></tr></tbody></table></section>
+
+<section class="sec"><h2>Keadaan kelompok konteks</h2><div class="states"><div class="state"><div><b>Biasa</b>Satu PT, periode terbuka. Tidak ada kata "Terbuka".</div><div class="frame th {{themeCls}}"><div class="hg hg-c"><span class="hb sc"><span class="sn">PT Abadi Sentosa · Jakarta</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div><div class="state"><div><b>Grup</b>Tab bercakupan grup. "+ Buat" menanyakan PT penerbit dulu (ADR-0162).</div><div class="frame th {{themeCls}}"><div class="hg hg-c"><span class="hb sc"><span class="sn">Grup Maju</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div><div class="state"><div><b>Cakupan terbatas</b>Pengguna hanya melihat sebagian grup; kalimatnya menyebut itu.</div><div class="frame th {{themeCls}}"><div class="hg hg-c"><span class="hb sc"><span class="sn">Grup Maju · cakupan terbatas</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div><div class="state"><div><b>Periode ditutup</b>Status muncul karena tidak biasa. Tebal, bukan merah: ditutup bukan kegagalan.</div><div class="frame th {{themeCls}}"><div class="hg hg-c"><span class="hb sc"><span class="sn">PT Abadi Sentosa · Jakarta</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Nov 2026</span><span class="hdot" aria-hidden="true">·</span><b class="st">Ditutup</b></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div><div class="state"><div><b>Tanpa notifikasi baru</b>Lonceng tanpa angka.</div><div class="frame th {{themeCls}}"><div class="hg hg-c"><span class="hb sc"><span class="sn">PT Abadi Sentosa · Jakarta</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div></div></section>
+
+<section class="sec"><h2>Menu "+ Buat" di layar Faktur penjualan</h2><div class="mk">
+<div class="frame th {{themeCls}}" style="padding:12px"><div class="menu" role="group" aria-label="Buat baru"><span class="mh">BUAT BARU · STAF KEUANGAN</span><span class="mi cur">Faktur penjualan<small>layar ini · Enter</small></span><div class="hr"></div><span class="mi">Penerimaan kas<small>Order ke kas</small></span><span class="mi">Faktur pembelian<small>Beli ke bayar</small></span><span class="mi">Jurnal umum<small>Buku</small></span><span class="hint">Lainnya lewat Ctrl K, misalnya "buat PO".</span></div></div>
+<div class="mkn"><p><b>Pertama: dokumen layar ini.</b> Di daftar Faktur penjualan, Enter langsung membuat faktur baru. Di beranda yang tidak membahas satu dokumen, baris ini tidak ada.</p><p><b>Lalu: daftar pendek peran.</b> Sama dengan menu yang sekarang di S7 dan A1 sampai A7, tanpa baris yang sudah muncul di atas.</p><p><b>Hanya dokumen baru.</b> "Buat faktur dari DO/2026/00981" ada di halaman DO itu, karena turunan butuh sumbernya.</p><p><b>Cakupan grup.</b> Sebelum formulir, menu bertanya "Terbitkan di PT …?" (ADR-0162).</p></div>
+</div></section>
+
+<section class="sec"><h2>Lebar layar</h2><p>Yang dipotong lebih dulu adalah nama entitas, dengan nama lengkap di tooltip. Periode dan status yang tidak biasa tidak pernah dipotong.</p><div class="widths">
+<div><div class="wl">1280 px · nama entitas panjang dipotong</div><div class="frame th {{themeCls}} w1280"><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf"><span class="hq">Cari atau perintah</span><span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb sc"><span class="sn tr">PT Abadi Sentosa Logistik Nusantara · Surabaya</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div></div>
+<div><div class="wl">390 px · konteks di baris pertama, kerja di baris kedua</div><div class="frame th {{themeCls}} w390"><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf"><span class="hq">Cari atau perintah</span><span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb sc"><span class="sn tr">PT Abadi Sentosa · Jakarta</span><span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi, 2 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i class="nb">2</i></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div></div></div>
+</div></section>
+
+<section class="sec"><h2>Kenapa begini</h2><div class="whys"><div class="why"><b>Dua tugas, dua kotak</b>Header hanya punya dua pekerjaan: memulai sesuatu dan menunjukkan konteks. Lima kotak berbeda bentuk membuat mata membaca lima benda; dua kotak sebentuk terbaca sebagai dua.</div><div class="why"><b>Garis untuk tugas, titik untuk kalimat</b>Garis tipis memisahkan hal yang berbeda tugas. Titik tengah menyambung hal yang dibaca sebagai satu kalimat: "PT Abadi Sentosa · Jakarta · Des 2026".</div><div class="why"><b>"+ Buat" tetap, isinya ikut layar</b>Orang menghafal letak tombol, bukan tulisannya, jadi tombolnya tidak berubah. Pilihan pertama menu adalah dokumen layar ini, seperti "Baru" di Odoo dan Dynamics, tanpa memindahkan tombol ke halaman.</div><div class="why"><b>Cakupan milik tab, bukan sesi</b>Pengguna grup membuka beberapa PT berdampingan. Pemilih per sesi seperti di Odoo diam-diam mengubah tab lain; di sini header hanya menunjukkan cakupan tab yang aktif.</div><div class="why"><b>Hanya yang tidak biasa yang bersuara</b>Periode terbuka adalah keadaan biasa, jadi tidak ditulis. "Ditutup" dan "cakupan terbatas" ditulis karena mengubah apa yang boleh dilakukan.</div><div class="why"><b>Header tidak bertambah</b>Pengaturan ada di spine, bantuan di menu akun dan Ctrl K, menu modul di spine. Seperti panduan Fiori: hanya yang global dan sering dipakai.</div></div></section>
+
+<section class="sec"><h2>Yang tidak dilakukan</h2><ul class="dont"><li>Kotak sendiri untuk setiap item.</li><li>Nama dan peran pengguna sebagai teks di header.</li><li>Tulisan "+ Buat" yang berganti per layar ("+ Faktur", "+ PO").</li><li>Dokumen turunan ("Buat faktur dari DO/…") di menu "+ Buat"; tempatnya di halaman sumber.</li><li>Kata "Terbuka" untuk periode yang biasa, atau merah untuk periode yang ditutup.</li><li>Pengaturan, bantuan, atau menu modul sebagai tombol di header.</li></ul></section>
+
+<div class="rec"><h2>Sudah diterapkan di halaman 0, 1, dan 2</h2><p>Semua layar S7, E2 sampai E11, A1 sampai A7, dan L1 sampai L6, serta contoh layar di tema gelap, memakai header ini. Kontrol peninjau seperti "Keadaan" dan "Status backend" tetap di luar kedua kelompok karena bukan bagian dari aplikasi.</p></div>
+<span class="src">Keputusan: ADR-0165, mengubah ADR-0159 poin 1. Pembanding: board "0 · Header: empat alternatif" dan "0 · Header di enam sistem bisnis".</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const cur = this.state.theme || 'terang';
+    const themeOpts = [['terang', 'Terang'], ['gelap', 'Gelap']].map(([k, label]) => ({ label, on: cur === k ? 'true' : 'false', pick: () => this.setState({ theme: k }) }));
+    return { themeOpts, themeCls: cur === 'gelap' ? 'dk dk-sage' : '' };
+  }
+}
+</script>
+</body>
+</html>
