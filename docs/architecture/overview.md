@@ -47,7 +47,7 @@
 ```text
 Human and machine principals
   |
-OIDC/OAuth2 IdentityProvider (ZITADEL recommended)
+OIDC/OAuth2 IdentityProvider (ZITADEL, customer OIDC, or Clerk, by deployment model)
   |
 tumaata auth boundary -> validated Principal
   |
@@ -133,7 +133,7 @@ transaction, but Sales must not import or mutate Inventory tables directly.
 ## Identity and Authorization
 
 The configured IdentityProvider answers identity and authentication for human and machine
-principals; ZITADEL is recommended but not required. tumaata identity maps external subjects to
+principals. Each deployment model has one provider ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)). tumaata identity maps external subjects to
 internal `UserAccount` records, while tumaata Authorization owns tenant membership, roles,
 capabilities, grants, scopes, SoD, and final decision evidence. The precomputed permission matrix is
 the coarse gate; the replaceable RelationshipEngine uses native PostgreSQL; the SpiceDB option was

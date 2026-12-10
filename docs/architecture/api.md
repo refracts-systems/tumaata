@@ -61,8 +61,8 @@ collections, and other domain-specific input values.
 
 ## Authentication boundary
 
-The API accepts only an approved authentication assertion from the configured IdentityProvider,
-normally an OIDC/OAuth2 access token. ZITADEL is the recommended provider adapter, not a requirement.
+The API accepts only an OIDC/OAuth2 access token from the deployment's IdentityProvider: ZITADEL when
+self-hosted, the customer's provider on Workers, and Clerk on the managed offering ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)).
 The tumaata authentication adapter validates issuer, audience, signature, lifetime, and required
 subject semantics before constructing a Principal.
 

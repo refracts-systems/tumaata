@@ -194,6 +194,7 @@ current system; ADRs preserve decision history.
 | [`0166`](./0166-evaluate-versioned-storage-for-internal-documents.md)                                 | Use SeaweedFS and Cloudflare R2 for Internal Documents                                           | Accepted   |
 | [`0167`](./0167-select-search-by-deployment-model.md)                                                 | Select Search by Deployment Model                                                                | Accepted   |
 | [`0168`](./0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)                | Keep the Spine in the Employee Frame and Group It Past Seven Flows                               | Accepted   |
+| [`0169`](./0169-select-the-identity-provider-by-deployment-model.md)                                  | Select the Identity Provider by Deployment Model                                                 | Accepted   |
 
 <!-- adr-index:end -->
 

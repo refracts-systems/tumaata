@@ -100,7 +100,7 @@ principles.
 | Language           | TypeScript strict                                                     |
 | Application model  | Effect                                                                |
 | Runtime            | Node.js 24 LTS                                                        |
-| Identity / IAM     | Provider-neutral OIDC/OAuth2 `IdentityProvider`; ZITADEL recommended |
+| Identity / IAM     | OIDC/OAuth2 `IdentityProvider` per deployment model (ADR-0169)        |
 | Application AuthZ  | tumaata Authorization module with canonical PostgreSQL policy facts |
 | Relationship AuthZ | Native PostgreSQL `RelationshipEngine` (SpiceDB withdrawn, ADR-0091) |
 | HTTP               | Effect v4 `HttpApi` / `HttpRouter` with native `@effect/platform-node` |
@@ -392,7 +392,8 @@ extensions require PostgreSQL 19 compatibility and the production gates defined 
 ## Identity and Authorization Contract
 
 tumaata consumes a provider-neutral OIDC/OAuth2 `IdentityProvider` boundary for human and machine
-authentication. ZITADEL is the recommended adapter, not a required dependency. The tumaata
+authentication: ZITADEL when self-hosted, the customer's provider on Workers, and Clerk on the
+managed offering ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)). The tumaata
 authentication boundary validates the selected provider assertion and constructs an explicit
 principal; tumaata identity owns internal `UserAccount` and issuer-plus-subject mapping. Provider
 organizations, groups, roles, and claims do not grant ERP authority.

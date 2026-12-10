@@ -38,7 +38,9 @@ The authorization system must be:
 - fast on normal request paths;
 - independent of Redis as a source of truth.
 
-Authentication integrations may include OIDC, SAML, SCIM, LDAP, Active Directory, MFA, and passkeys.
+tumaata authenticates through OIDC only. SAML, LDAP, Active Directory, MFA, and passkeys live in the
+identity provider, and SCIM provisioning is an optional plugin
+([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)).
 Authentication does not replace authorization.
 
 Search rank, analytic metrics, projection membership, cached results, embeddings, and external

@@ -19,15 +19,27 @@
 >   [`../decisions/0021-define-p0-scope-and-identity-model.md`](../decisions/0021-define-p0-scope-and-identity-model.md)
 > - User-account lifecycle:
 >   [`../decisions/0030-user-account-lifecycle-and-tenant-membership.md`](../decisions/0030-user-account-lifecycle-and-tenant-membership.md)
+> - Provider by deployment model:
+>   [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)
 > - IdentityProvider boundary:
 >   [`../decisions/0058-define-provider-neutral-identity-and-authentication-boundary.md`](../decisions/0058-define-provider-neutral-identity-and-authentication-boundary.md)
 
 ## Position
 
 tumaata does not implement a second IAM product. tumaata consumes a configured provider-neutral
-**IdentityProvider** using OIDC/OAuth2 as the external identity contract. **ZITADEL is the recommended
-adapter, not a required dependency.** tumaata remains the owner of ERP account mapping, tenant
-membership, authorization, business policy, and audit evidence.
+**IdentityProvider** using OIDC/OAuth2 as the external identity contract. Each deployment model has
+one provider ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)):
+
+| Deployment model | Identity provider |
+| --- | --- |
+| Self-hosted Docker | ZITADEL, run by the operator |
+| tumaata on Workers in the customer's Cloudflare account | The customer's OIDC provider |
+| Tumaata-managed offering | Clerk, run by Tumaata |
+
+Every provider is reached through OIDC only; no provider SDK, session token, or organization model
+enters the web application, the API contract, or a domain. A SAML-only directory signs in through
+an OIDC broker: ZITADEL, Clerk, or the customer's own. tumaata remains the owner of ERP account
+mapping, tenant membership, authorization, business policy, and audit evidence.
 
 Authentication answers:
 
@@ -50,8 +62,8 @@ Configured IdentityProvider
   -> OIDC/OAuth2 assertion validation, provider session/credential operations,
      human and machine authentication
 
-Recommended ZITADEL adapter
-  -> one supported implementation of the IdentityProvider contract
+tumaata OIDC adapter
+  -> validates ZITADEL, customer-provider, and Clerk tokens against one contract
 
 tumaata identity
   -> internal UserAccount, external-subject mapping, account status,
@@ -124,7 +136,7 @@ never inferred from a token claim or hidden in a replacement user ID.
 
 ## Session and revocation
 
-The target external API profile is:
+The API profile is:
 
 ```text
 OIDC/OAuth2 assertion from the selected IdentityProvider
@@ -132,10 +144,25 @@ OIDC/OAuth2 assertion from the selected IdentityProvider
   -> validated tumaata Principal
 ```
 
-The selected external provider owns interactive session and credential lifecycle for that profile.
-tumaata must not create a second password, MFA, or independent long-lived credential authority. A
-local session record may exist during a migration or for an explicitly approved BFF/session profile,
-but it cannot override selected-provider revocation or become an alternate identity source.
+The selected provider owns interactive sessions and the credential lifecycle. tumaata has no local
+or BFF session profile and no password, MFA, or long-lived credential authority of its own. A
+deployment without a configured OIDC provider does not start.
+
+Three rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) complete the profile:
+
+- **Emergency issuer.** Each deployment also trusts one emergency OIDC issuer, apart from its
+  provider, that signs only the tenant's designated emergency accounts (at least two, held by named
+  people with hardware-key MFA). It is accepted only while the provider is unavailable or an
+  emergency window is open, and every use is audited and notified.
+- **Step-up.** A capability may require a fresh, strong sign-in: `auth_time` at most five minutes
+  old and multi-factor `amr` or `acr`. Otherwise the request fails with `StepUpRequired` and the
+  web application re-authenticates with `max_age` and `acr_values`. Payment approval and release,
+  party bank-account changes, period close and reopen, posted-document reversal, and changes to
+  roles, grants, or emergency accounts require it.
+- **Algorithms.** Each issuer has a configured algorithm allow-list; the token header never chooses
+  it, and `none`, `HS*`, and RSA keys under 2048 bits are rejected. ML-DSA-65 (RFC 9964) is the
+  target for every issuer, and an issuer's classical algorithms leave its list in the change that
+  adds ML-DSA. Every hop that carries a token or JWKS uses TLS 1.3 with hybrid `X25519MLKEM768`.
 
 Authentication caches are bounded and versioned. Revocation-sensitive commands and reads require
 current tumaata account status and membership; stale or unavailable revocation evidence fails closed.
@@ -186,6 +213,12 @@ owns:
 
 Provisioning is idempotent. A partial account/membership sequence remains inaccessible until the
 required tumaata membership is present. No provider group is silently promoted to ERP authority.
+
+Directory provisioning over SCIM 2.0 is an optional trusted server plugin, off by default
+([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)). It calls the
+provisioning commands above; a directory group grants a membership only through a tenant-kept
+mapping and never a capability. Without it, administrators manage accounts and memberships in
+tumaata, and the per-request status and membership check still denies a disabled account.
 
 ## Failure behavior
 
