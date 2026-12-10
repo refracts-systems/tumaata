@@ -45,6 +45,16 @@ and they expect accounts to be created and disabled from that directory, usually
 Building either into tumaata would make every deployment carry them, including a self-hosted
 installation that only signs in through ZITADEL.
 
+Three risks follow from failing closed on one external provider. When the provider is down, nobody
+can sign in, including the people who must close a period or release a payment. A token that is
+minutes or hours old authorizes a payment as readily as a fresh one. On the managed offering, Clerk
+holds identity data outside Tumaata's infrastructure and is priced per active user.
+
+Token signatures are the last piece. RFC 9964, published in May 2026, defines ML-DSA (FIPS 204)
+signatures for JOSE as ML-DSA-44, ML-DSA-65, and ML-DSA-87. As of this decision ZITADEL, Clerk, and
+Microsoft Entra ID still sign tokens with classical algorithms by default. The adapter accepts RS256
+only.
+
 ## Decision
 
 1. **One identity provider per deployment model.** Every deployment authenticates people and
@@ -90,6 +100,49 @@ installation that only signs in through ZITADEL.
 7. **The core carries no enterprise-only weight.** A deployment that uses ZITADEL or its own OIDC
    provider, with no SAML directory and no SCIM, configures the OIDC profile and nothing else.
 
+8. **An emergency issuer for each deployment.** Besides its provider, each deployment trusts one
+   emergency OIDC issuer that signs only designated emergency accounts:
+   - self-hosted: a separate ZITADEL instance or organization run by the operator;
+   - on Workers: an emergency issuer the customer names, held apart from its directory; and
+   - managed: a ZITADEL instance operated by Tumaata, apart from Clerk.
+
+   Each tenant designates at least two emergency accounts, held by named people with hardware-key
+   MFA. tumaata accepts the emergency issuer only for those accounts, while the normal provider is
+   unavailable or the tenant administrator has opened an emergency window. Every sign-in through it
+   writes an audit event and notifies the tenant's security contacts. tumaata still keeps no password
+   or session of its own.
+
+9. **Step-up for sensitive capabilities.** A capability declares whether it needs a fresh, strong
+   sign-in. For those capabilities, tumaata accepts a token only when `auth_time` is at most five
+   minutes old and `amr` or `acr` shows multi-factor authentication. Otherwise the request fails with
+   a typed `StepUpRequired` error, and the web application signs the person in again with
+   `max_age` and `acr_values` and repeats the request. The first such capabilities are approving and
+   releasing payments, changing a bank account of a party, closing or reopening a fiscal period,
+   reversing a posted document, and changing roles, grants, or emergency accounts.
+
+10. **Clerk holds identity only, and Tumaata keeps the way out.** On the managed offering, Clerk
+    holds sign-in data (name, email, credentials, and MFA factors) and no ERP data. A managed customer
+    whose law or contract forbids identity data with Clerk, such as under Indonesia's personal data
+    protection law or the GDPR, signs in through the Tumaata-operated ZITADEL issuer instead; one
+    deployment trusts both issuers, and each tenant names its issuer. Moving tenants from Clerk to
+    ZITADEL adds the new issuer and remaps each account's issuer and subject through provisioning, so
+    rising per-user cost never locks the offering in.
+
+11. **Post-quantum by default where it exists, ML-DSA for tokens.**
+    - **Transport now.** Every connection that carries a token or a JWKS uses TLS 1.3 with the hybrid
+      `X25519MLKEM768` key exchange: browser to edge, API to provider discovery and JWKS, and API to
+      PostgreSQL. This protects tokens in transit against recording today and decrypting later.
+    - **Signatures.** The adapter accepts ML-DSA-65 and ML-DSA-87 (RFC 9964) alongside classical
+      algorithms. Each issuer has an algorithm allow-list in configuration; the token header never
+      chooses the algorithm, and `none`, `HS*`, and RSA keys under 2048 bits are rejected.
+    - **Cut-over.** ML-DSA-65 is the target for every issuer. ZITADEL and the emergency issuer sign
+      with ML-DSA-65 as soon as the deployed ZITADEL release offers it. Clerk and customer issuers
+      move when their provider issues ML-DSA. Each issuer's allow-list drops its classical algorithms
+      in the same change that adds ML-DSA, so no issuer accepts both for longer than one key
+      rotation.
+    - **Size.** An ML-DSA-65 signature is 3,309 bytes. Tokens travel only in the `Authorization`
+      header and stay in memory in the browser, never in a cookie, so the size fits.
+
 ## Alternatives Considered
 
 - **ZITADEL on every model.** It does not run on Workers, and on the managed offering Tumaata would
@@ -101,6 +154,15 @@ installation that only signs in through ZITADEL.
   every broker named above already provides.
 - **SCIM in the core.** Every deployment would expose and secure a provisioning endpoint that most
   of them never use.
+- **A local break-glass password in tumaata.** It would recreate the second credential authority
+  this decision removes; an emergency issuer keeps every sign-in on OIDC and audited.
+- **Step-up for every request.** People would sign in again all day; freshness matters only where
+  one action moves money, closes books, or changes who may act.
+- **Wait for ML-DSA before changing anything.** Recorded traffic can be decrypted later, so hybrid
+  key exchange protects tokens now, while signatures only need to resist forgery at the time they
+  are checked.
+- **Hybrid ML-DSA and ECDSA token signatures.** `draft-ietf-jose-pq-composite-sigs` is still an
+  Internet-Draft; the adapter adds it only after it becomes an RFC and a provider issues it.
 - **Keep the transitional local profile for development.** It keeps a second credential authority in
   the code and in the default environment, and local development can run ZITADEL in Compose instead.
 
@@ -120,3 +182,11 @@ installation that only signs in through ZITADEL.
   conformance tests against the directories of its first customer.
 - A Workers customer configures its own provider before first sign-in; the deployment guide names
   the issuer, audience, client, and redirect settings it needs.
+- The adapter validates RS256 only today. It needs a per-issuer allow-list, ML-DSA-65 and ML-DSA-87
+  verification, a second trusted issuer for emergency accounts, and `auth_time`, `amr`, and `acr`
+  checks. The capability declaration needs a step-up flag, and the web application needs the
+  re-authentication flow for `StepUpRequired`.
+- Hybrid `X25519MLKEM768` needs a TLS library that offers it on each hop; each deployment checks its
+  edge, its Node.js or Workers runtime, and its PostgreSQL build, and records any hop that cannot yet
+  negotiate it.
+- Before a managed customer is onboarded, Tumaata records which issuer the tenant uses and why.

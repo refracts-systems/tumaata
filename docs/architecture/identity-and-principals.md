@@ -148,6 +148,22 @@ The selected provider owns interactive sessions and the credential lifecycle. tu
 or BFF session profile and no password, MFA, or long-lived credential authority of its own. A
 deployment without a configured OIDC provider does not start.
 
+Three rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) complete the profile:
+
+- **Emergency issuer.** Each deployment also trusts one emergency OIDC issuer, apart from its
+  provider, that signs only the tenant's designated emergency accounts (at least two, held by named
+  people with hardware-key MFA). It is accepted only while the provider is unavailable or an
+  emergency window is open, and every use is audited and notified.
+- **Step-up.** A capability may require a fresh, strong sign-in: `auth_time` at most five minutes
+  old and multi-factor `amr` or `acr`. Otherwise the request fails with `StepUpRequired` and the
+  web application re-authenticates with `max_age` and `acr_values`. Payment approval and release,
+  party bank-account changes, period close and reopen, posted-document reversal, and changes to
+  roles, grants, or emergency accounts require it.
+- **Algorithms.** Each issuer has a configured algorithm allow-list; the token header never chooses
+  it, and `none`, `HS*`, and RSA keys under 2048 bits are rejected. ML-DSA-65 (RFC 9964) is the
+  target for every issuer, and an issuer's classical algorithms leave its list in the change that
+  adds ML-DSA. Every hop that carries a token or JWKS uses TLS 1.3 with hybrid `X25519MLKEM768`.
+
 Authentication caches are bounded and versioned. Revocation-sensitive commands and reads require
 current tumaata account status and membership; stale or unavailable revocation evidence fails closed.
 Disabling a tumaata account denies new authorization and invalidates its tumaata access even when the

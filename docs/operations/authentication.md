@@ -38,7 +38,9 @@ Set `TUMAATA_AUTH_PROFILE=oidc` and configure:
 
 The current adapter accepts JWT access tokens signed with RS256 and validates issuer, audience,
 expiry, `nbf`, `iat`, signature, and the issuer+subject mapping. Opaque access tokens and other
-algorithms are intentionally outside this adapter contract. Invalid assertions, provider
+algorithms are outside the current adapter. [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) adds per-issuer
+allow-lists with ML-DSA-65 and ML-DSA-87, an emergency issuer, and step-up checks; until the adapter
+implements them, those are differences to close. Invalid assertions, provider
 unavailability, disabled accounts, and ambiguous mappings fail closed.
 
 ## Browser flow
