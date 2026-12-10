@@ -241,6 +241,15 @@ it.effect.skipIf(databaseUrl === undefined)(
             reason: "order",
           })
 
+          // created_at comes from the database clock, not the test clock. Set it to the test
+          // clock's day so the waiting threshold does not depend on the real date.
+          yield* Effect.promise(
+            () => client`
+              update approvals.approval_requests set created_at = '2026-09-03T03:00:00Z'
+              where id = ${waiting.id}
+            `,
+          )
+
           // ---- Calendar: Monday to Friday, and one listed holiday.
           const calendar = yield* situations.configureCalendar({
             ...scope,
