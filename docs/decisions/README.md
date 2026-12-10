@@ -193,6 +193,7 @@ current system; ADRs preserve decision history.
 | [`0165`](./0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)                 | Group the Top Bar by Task and Lead Create with the Current Screen                                | Accepted   |
 | [`0166`](./0166-evaluate-versioned-storage-for-internal-documents.md)                                 | Use SeaweedFS and Cloudflare R2 for Internal Documents                                           | Accepted   |
 | [`0167`](./0167-select-search-by-deployment-model.md)                                                 | Select Search by Deployment Model                                                                | Accepted   |
+| [`0168`](./0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)                | Keep the Spine in the Employee Frame and Group It Past Seven Flows                               | Accepted   |
 
 <!-- adr-index:end -->
 

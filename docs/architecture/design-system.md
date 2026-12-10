@@ -54,6 +54,34 @@ to pick the next piece of work. Everything else is placed by how people reach it
 
 The flow board highlights what is held, for how long, and with what effect, not the tallest stack.
 
+The spine belongs to the employee frame, not to a screen
+([ADR-0168](../decisions/0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)):
+
+- every workspace inside the frame shows it, including document, list, board, search, settings,
+  and extension screens, and its loading, empty, and error states; a screen that needs width, such
+  as dense entry, a wide grid, or flow settings, narrows it to the rail and never hides it;
+- surfaces outside the frame have none: a partner or customer portal with its own navigation, a
+  single-task device such as a point of sale, a shop-floor tablet, or a scanner, output such as a
+  print, PDF, share link, or email, and the pages before a workspace exists (sign-in, invitation,
+  tenant choice, and setup); and
+- a new screen asks, in order: is the person an employee with a role, does the screen live in a
+  tab of the frame, and is it reached from a flow or a book. Three yes answers give it the spine;
+  the spine item it marks current is the flow or book it was reached from.
+
+The spine stays readable as flows grow:
+
+- up to seven flows it is one flat list; past seven, up to five flows the person pins come first
+  and the rest group under their book (Penjualan, Pembelian, Operasi, Keuangan, then extension
+  books), each group with its count, collapsible, and kept open while it holds past-due work;
+- pins belong to the person, not the role, and start with the three flows they opened most in the
+  last 30 days;
+- every flow has a short name of two to four characters, unique in the tenant and different from
+  the fixed spine items, which the rail shows; flow settings refuse to publish a flow without one,
+  and a new version keeps it; a flow joins a spine when it is published and granted to the role,
+  not when its draft is made; and
+- a count above 999 is abbreviated, as in "1,2 rb", with the full number in its tooltip and
+  accessible name.
+
 Scope belongs to a tab ([ADR-0162](../decisions/0162-keep-scope-per-tab-and-order-perlu-tindakan-by-ownership-and-urgency.md)):
 
 - each list, board, and "Perlu tindakan" tab keeps one group, legal entity, or unit, and a new tab
