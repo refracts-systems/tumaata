@@ -18,7 +18,9 @@ The primary visual reference for the web application
     `S7-W11-beranda-ramai` (busy day), and `S7-W12-aplikasi-flow` (flow apps);
   - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (flow
     editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
-    and `E8-grid-data` (data grid).
+    `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
+    than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions with partial
+    results), and `E11-pengaturan` (settings).
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),

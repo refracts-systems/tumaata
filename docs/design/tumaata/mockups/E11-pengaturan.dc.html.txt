@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>E11 pengaturan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F3F5;--surf:#FFFFFF;--tile:#F7F7F9;--track:#ECECEF;--hair:#EFEFF2;--line:#E4E4E8;--ctl:#D6D6DB;--field:#8E8E96;--inkSoft:#3A3A40;--ink:#1C1C1E;--body:#4A4A52;--muted:#6B6B73;--btn:#1C1C1E;--onBtn:#FFFFFF;--btnHover:#3A3A40;--btn2:#F3F3F5;--btn2Hover:#ECECEF;--sageA:#5A7A6F;--sageB:#3E574F;--focus:#3E574F;--selRow:#EEF2F0;--okBg:#E3ECE0;--okFg:#2F5233;--waitBg:#F5E7C4;--waitFg:#6E4E00;--badBg:#FFF4EF;--badFg:#B23B12;--infoBg:#EAF2FB;--infoFg:#2E5A87;--o2c:#6A8C80;--p2p:#E0693B;--stok:#7FA6D0;--buku:#A3A3AB;--calm:#C9D6D0;--dSal:#AE522C;--dPrc:#2E5A87;--dInv:#4A6E4D;--dFin:#7A2E3D;--dHrd:#62676D;--shSurf:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);--shCtl:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);--shOver:0 24px 48px -12px rgba(20,20,30,.22),0 6px 16px -6px rgba(20,20,30,.10);--scrim:rgba(28,28,30,.32)}
+.dk{--bg:#141416;--surf:#1E1E21;--tile:#26262A;--track:#2C2C31;--hair:#2A2A2F;--line:#34343A;--ctl:#4A4A52;--field:#7C7C86;--inkSoft:#DCDCE1;--ink:#F3F3F5;--body:#C8C8CF;--muted:#9C9CA5;--btn:#F3F3F5;--onBtn:#1C1C1E;--btnHover:#DCDCE1;--btn2:#2C2C31;--btn2Hover:#34343A;--sageA:#46645A;--sageB:#33493F;--focus:#9CC2B4;--selRow:#24302C;--okBg:#1D3A2C;--okFg:#93D3AA;--waitBg:#3A2F17;--waitFg:#E6BE6E;--badBg:#45221C;--badFg:#FFA08C;--infoBg:#1E3552;--infoFg:#9DC0E6;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#3A4A44;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #2A2A2F,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #34343A;--shOver:0 0 0 1px #34343A,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+.th{background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.page{max-width:1360px;margin:0 auto;padding:36px 32px 56px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.lead{margin:0;font-size:16px;line-height:1.5;color:#4A4A52;max-width:880px}
+.review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
+.review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.review button:hover{background:#F3F3F5}
+.review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.note b{color:#1C1C1E}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.notes li{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
+.notes b{color:#1C1C1E}
+/* screen frame */
+.scr{border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #E4E4E8,0 10px 28px rgba(20,20,30,.08);position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg)}
+.brand{font:700 17px 'Inter Tight',Arial,sans-serif;color:var(--ink);margin-right:6px}
+.pill{min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:var(--surf);color:var(--ink);border-radius:12px;font:500 14px 'Inter Tight',Arial,sans-serif;box-shadow:var(--shCtl)}
+.pill.cmd{flex:0 1 360px;color:var(--muted)}
+.pill .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hg{display:flex;align-items:center;gap:2px;padding:4px;background:var(--surf);border-radius:14px;box-shadow:var(--shCtl);min-height:52px;box-sizing:border-box}
+.hg-w{flex:0 1 520px;min-width:0}
+.hg-c{margin-left:auto}
+.hgr{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.hf{flex:1;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--tile);border-radius:10px;color:var(--muted);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hf .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hb{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;color:var(--ink);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hb.ic{padding:0 10px}
+.hdot{margin:0 8px;color:var(--field)}
+.hm{color:var(--muted)}
+.hg .av{width:34px;height:34px;margin:0 4px 0 2px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sageB);color:#fff;display:grid;place-items:center;font:700 13px 'Inter Tight',sans-serif}
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:0 20px 8px;background:var(--bg);align-items:center}
+.tb{display:flex;align-items:center;border-radius:10px;min-width:0}
+.tb.on{background:var(--surf);box-shadow:var(--shCtl)}
+.tb a,.tb button.t{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none;border-radius:10px;border:0;background:transparent;white-space:nowrap;cursor:pointer}
+.tb a.x,.tb button.x{padding:0 10px;font-size:18px;color:var(--body);border:0;background:transparent;min-height:40px;cursor:pointer;border-radius:10px}
+.tb:not(.on) a:hover{background:var(--track)}
+.tb .st{font:600 12px 'Inter',Arial,sans-serif;border-radius:999px;padding:1px 8px}
+.st.unsaved{background:var(--waitBg);color:var(--waitFg)}
+.st.saving{background:var(--track);color:var(--body)}
+.st.other{background:var(--infoBg);color:var(--infoFg)}
+.st.gone{background:var(--track);color:var(--muted)}
+.body{display:flex;gap:20px;padding:0 20px 20px;background:var(--bg);align-items:flex-start}
+.spine{flex:0 0 88px;background:var(--surf);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shSurf);box-sizing:border-box}
+.spine a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:var(--ink);font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spine a.on{background:var(--bg);font-weight:700}
+.spine a span{font:700 12px 'Inter Tight',sans-serif}
+.spine .sep{height:1px;background:var(--hair);margin:6px 4px}
+.main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.surf{background:var(--surf);border-radius:20px;padding:20px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:12px}
+.surf h2{font-size:20px}.surf h3{font-size:17px}
+.cap{font-size:13px;color:var(--muted);line-height:1.4}
+.txt{font-size:15px;line-height:1.5;color:var(--body);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--btn);color:var(--onBtn)}.btn.p:hover{background:var(--btnHover)}
+.btn.s{background:var(--btn2);color:var(--ink)}.btn.s:hover{background:var(--btn2Hover)}
+.btn.t{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.btn.d{background:var(--badBg);color:var(--badFg)}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.ch.ok{background:var(--okBg);color:var(--okFg)}.ch.wait{background:var(--waitBg);color:var(--waitFg)}.ch.bad{background:var(--badBg);color:var(--badFg)}.ch.info{background:var(--infoBg);color:var(--infoFg)}.ch.nt{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tg{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.rw{background:var(--tile);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;color:var(--ink)}
+.sage{background:linear-gradient(180deg,var(--sageA),var(--sageB));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sage .in{background:var(--surf);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
+.warn b{color:var(--badFg)}
+table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.g th{text-align:left;font:600 13px 'Inter',Arial,sans-serif;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.g .r{text-align:right;font-variant-numeric:tabular-nums}
+.g tr.sel td{background:var(--selRow)}
+.g tfoot td{font-weight:700;background:var(--bg);border-top:1px solid var(--ctl);border-bottom:0}
+.cb{width:20px;height:20px;accent-color:var(--sageB);margin:0;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box}
+.fld .h{font-size:13px;color:var(--muted)}
+.dlg{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg>div{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
+.sr{position:absolute;left:-9999px}
+.small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+</style>
+</helmet>
+<div class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings</span><h1 style="font-size:34px">E11 · Pengaturan</h1><p class="lead">Pengaturan dibuka dari "Atur" di spine sebagai satu tab. Bagian di kiri, isi di kanan, satu bilah simpan yang menyebut apa yang berubah. Izin ditulis sebagai tindakan bisnis dengan cakupan, bukan centang CRUD.</p></div>
+<div class="review" role="group" aria-label="Bagian">Bagian<sc-for list="{{secOpts}}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.label}}</button></sc-for></div>
+<div class="scr th "><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf">Cari atau perintah<span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb">PT Abadi Sentosa · Jakarta<span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Pengaturan</a><a href="#" class="x" aria-label="Tutup Pengaturan">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="body"><nav class="spine" aria-label="Spine"><a href="#" class="">Tindak<span>4</span></a><a href="#" class="">O→K<span>234</span></a><a href="#" class="">B→B<span>58</span></a><a href="#" class="">Buku</a><div class="sep"></div><a href="#" class="">Cari</a><a href="#" class="on" aria-current="page">Atur</a></nav><main class="main"><div style="display:flex;gap:16px;align-items:flex-start"><nav class="surf nav" style="flex:0 0 240px;padding:10px;gap:2px" aria-label="Bagian pengaturan"><sc-if value="{{ is_perusahaan }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:700 15px 'Inter Tight';text-decoration:none">Perusahaan</a></sc-if><sc-if value="{{ not_perusahaan }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Perusahaan</a></sc-if><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Entitas dan unit</a><sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:700 15px 'Inter Tight';text-decoration:none">Pengguna</a></sc-if><sc-if value="{{ not_pengguna }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Pengguna</a></sc-if><sc-if value="{{ is_peran }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:700 15px 'Inter Tight';text-decoration:none">Peran dan izin</a></sc-if><sc-if value="{{ not_peran }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Peran dan izin</a></sc-if><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Penomoran dokumen</a><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Pajak</a><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Alur (E4)</a><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Integrasi</a></nav><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px"><sc-if value="{{ is_perusahaan }}" hint-placeholder-val="{{ false }}"><section class="surf"><h2>Perusahaan</h2><span class="cap">Berlaku untuk PT Abadi Sentosa. Entitas lain diatur dari cakupannya sendiri.</span>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="fld"><label for="s1">Nama legal</label><input id="s1" value="PT Abadi Sentosa"></div><div class="fld"><label for="s2">NPWP</label><input id="s2" value="01.234.567.8-901.000"></div><div class="fld"><label for="s3">Mata uang fungsional</label><input id="s3" value="IDR"><span class="h">Tidak bisa diubah setelah ada jurnal.</span></div><div class="fld"><label for="s4">Awal tahun buku</label><input id="s4" value="1 Januari"></div><div class="fld"><label for="s5">Alamat</label><input id="s5" value="Jl. Gatot Subroto 12, Jakarta"></div><div class="fld"><label for="s6">Zona waktu</label><select id="s6"><option>Asia/Jakarta (WIB)</option></select></div></div>
+<div style="position:sticky;bottom:12px;display:flex;align-items:center;gap:12px;background:var(--waitBg);color:var(--ink);border-radius:14px;padding:10px 12px 10px 18px"><b style="color:var(--waitFg)">Belum tersimpan</b><span>2 isian berubah: Alamat, Zona waktu</span><span style="flex:1"></span><button class="btn s">Batal</button><button class="btn p">Simpan</button></div>
+<p class="cap" style="margin:0">Terakhir diubah Hendra T., 3 Des 2026 14.20 · <a href="#" class="lnk" style="color:var(--ink)">Riwayat perubahan</a></p></section></sc-if><sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><section class="surf"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>Pengguna</h2><span class="cap">5 pengguna dalam cakupan PT Abadi Sentosa</span></div><button class="btn p">+ Undang pengguna</button></div>
+<table class="g"><thead><tr><th>Nama</th><th>Peran</th><th>Cakupan</th><th>Status</th><th></th></tr></thead><tbody><tr><td><b>Hendra Tanjung</b></td><td>Admin keuangan</td><td style="white-space:normal">Semua entitas</td><td><span class="ch ok">Aktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Sari Wulandari</b></td><td>Penagihan</td><td style="white-space:normal">PT Abadi Sentosa</td><td><span class="ch ok">Aktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Budi Prasetyo</b></td><td>Pembelian</td><td style="white-space:normal">PT Abadi Sentosa, Gudang Cikarang</td><td><span class="ch ok">Aktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Dewi Lestari</b></td><td>Penjualan</td><td style="white-space:normal">PT Abadi Sentosa</td><td><span class="ch wait">Undangan terkirim</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Agus Salim</b></td><td>Gudang</td><td style="white-space:normal">Gudang Cikarang</td><td><span class="ch nt">Nonaktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr></tbody></table>
+<p class="cap" style="margin:0">Menonaktifkan pengguna mencabut aksesnya sekarang; dokumen dan jejak auditnya tetap. Tidak ada penghapusan pengguna.</p></section></sc-if><sc-if value="{{ is_peran }}" hint-placeholder-val="{{ false }}"><section class="surf"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>Peran dan izin</h2><span class="cap">Izin adalah tindakan bisnis. Setiap izin berlaku dalam cakupan yang ditetapkan saat peran diberikan.</span></div><button class="btn s">+ Peran baru</button></div>
+<table class="g"><thead><tr><th>Tindakan</th><th style="text-align:center">Admin keuangan</th><th style="text-align:center">Penagihan</th><th style="text-align:center">Penjualan</th><th style="text-align:center">Pembelian</th></tr></thead><tbody><tr><td colspan="5" style="background:var(--tile);font:700 13px 'Inter Tight';color:var(--muted);height:32px">Penjualan</td></tr><tr><td>Buat dan ubah pesanan penjualan</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Konfirmasi pesanan melewati batas kredit</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Terbitkan faktur</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td colspan="5" style="background:var(--tile);font:700 13px 'Inter Tight';color:var(--muted);height:32px">Piutang</td></tr><tr><td>Kirim pengingat piutang</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Catat penerimaan kas</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Hapus buku piutang</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td colspan="5" style="background:var(--tile);font:700 13px 'Inter Tight';color:var(--muted);height:32px">Pembelian</td></tr><tr><td>Buat pesanan pembelian</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td></tr><tr><td>Setujui pesanan pembelian di atas Rp 50 juta</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr></tbody></table>
+<div class="rw"><span><b>Pemisahan tugas:</b> peran yang menerbitkan faktur tidak boleh juga menghapus buku piutang tanpa persetujuan kedua.</span><span class="ch wait">1 pelanggaran: Admin keuangan</span></div>
+<p class="cap" style="margin:0">Setiap perubahan izin tercatat di audit dengan siapa, kapan, dan sebelum-sesudah.</p></section></sc-if></div></div></main></div></div>
+<ul class="notes"><li><b>Simpan eksplisit.</b> Pengaturan berdampak luas, jadi tidak tersimpan otomatis; tab menunjukkan "Belum tersimpan" seperti dokumen.</li><li><b>Nilai yang terkunci</b> menyebut alasannya di bawah isian, bukan sekadar abu-abu.</li><li><b>Cakupan di depan.</b> Setiap bagian menyebut entitas yang terkena.</li><li><b>Izin</b> dikelompokkan per alur dan memakai nama tindakan; pelanggaran pemisahan tugas tampil di tempat, bukan di laporan terpisah.</li></ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const cur = this.state.sec || 'perusahaan';
+    const secOpts = [["perusahaan","Perusahaan"],["pengguna","Pengguna"],["peran","Peran dan izin"]].map(([k, label]) => ({ label, on: cur === k ? 'true' : 'false', pick: () => this.setState({ sec: k }) }));
+    return { secOpts, is_perusahaan: cur === 'perusahaan', is_pengguna: cur === 'pengguna', is_peran: cur === 'peran', not_perusahaan: cur !== 'perusahaan', not_pengguna: cur !== 'pengguna', not_peran: cur !== 'peran' };
+  }
+}
+</script>
+</body>
+</html>
