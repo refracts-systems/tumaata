@@ -5,7 +5,8 @@
 - Amends: None
 - Compatible with: ADR-0077, ADR-0142, ADR-0158
 - Supersedes: None
-- Amended by: ADR-0165 (point 1, the top bar has two surfaces grouped by task)
+- Amended by: ADR-0165 (point 1, the top bar has two surfaces grouped by task), ADR-0168 (where
+  the spine shows and how it holds many flows)
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`
 
