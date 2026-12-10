@@ -230,6 +230,70 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 .bar .hg .launch>span:first-child,.bar .hg .cmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .bar .hg .tb,.bar .hg .k7tb,.bar .hg .kbd{white-space:nowrap}
 @media (max-width:720px){.bar .hg-w,.bar .hg-c{flex:1 1 100%;max-width:none;margin-left:0!important}.bar .hg .ten{flex:1 1 auto;min-width:0}.bar .hg .ten-n{overflow:hidden;text-overflow:ellipsis}}
+
+/* E5 hibrida, 10 Des 2026: kata, salah ketik, makna, dan kalimat dalam satu kotak (ADR-0027, ADR-0167). */
+.qrow{position:relative}
+.qmode:empty{display:none}
+.q{border-radius:14px;border:1px solid #1C1C1E;padding-right:120px}
+.qmode{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 12px 'Inter Tight',sans-serif;color:#6B6B73;background:#F3F3F5;border-radius:8px;padding:5px 9px}
+.tries{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#6B6B73}
+.try{min-height:32px;padding:0 12px;border:1px solid #D6D6DB;border-radius:16px;background:#fff;font:500 13px 'Inter Tight',Arial,sans-serif;color:#1C1C1E}
+.try:hover{border-color:#1C1C1E}
+.try.on{background:#1C1C1E;color:#F3F3F5;border-color:#1C1C1E}
+.und{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding:10px 14px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.und .lb{font:600 13px 'Inter Tight',sans-serif;color:#6B6B73;margin-right:4px}
+.fc{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 4px 0 12px;border-radius:16px;background:#F3F3F5;font-size:13px;color:#1C1C1E}
+.fc i{font-style:normal;color:#6B6B73}
+.fc button{min-width:28px;min-height:28px;border:0;background:none;border-radius:14px;font-size:16px;color:#6B6B73}
+.fc button:hover{background:#E4E4E8;color:#1C1C1E}
+.fc.off{background:none;border:1px dashed #A3A3AB;padding-right:12px;color:#6B6B73;text-decoration:line-through}
+.facets{display:flex;flex-wrap:wrap;gap:4px;padding:10px 14px;border-bottom:1px solid #EFEFF2}
+.fa{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:none;font:500 14px 'Inter Tight',Arial,sans-serif;color:#4A4A52}
+.fa b{font-weight:600;color:#6B6B73;margin-left:4px}
+.fa:hover{background:#F3F3F5}
+.fa.on{background:#1C1C1E;color:#F3F3F5}.fa.on b{color:#C9C9CF}
+.res{align-items:flex-start}
+.rbody{flex:1 1 300px;min-width:0}
+.rtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.rwhat{font-size:15px;color:#4A4A52;margin-top:2px;line-height:1.45}
+.rwhat mark,.rcode mark{background:#F5E7C4;color:inherit;padding:0 1px;border-radius:2px}
+.rcode{font-size:16px;font-weight:600}
+.why{display:inline-flex;align-items:center;gap:6px;font:600 12px 'Inter Tight',sans-serif;padding:3px 9px;border-radius:10px;background:#F3F3F5;color:#4A4A52;white-space:nowrap}
+.why::before{content:"";width:6px;height:6px;border-radius:50%;background:#A3A3AB}
+.why.exact::before{background:#1C1C1E}
+.why.typo::before{background:#6E4E00}
+.why.makna::before{background:#4A6E4D}
+.why.isi::before{background:#2E5A87}
+.why.saring::before{background:#AE522C}
+.rhint{font:500 13px 'Inter Tight',sans-serif;color:#6B6B73;white-space:nowrap;align-self:center}
+.rfoot{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between;padding:12px 20px;font-size:13px;color:#6B6B73;background:#FAFAFB}
+.pgnote{margin-top:14px;padding:12px 16px;border-radius:12px;border:1px dashed #A3A3AB;font-size:14px;line-height:1.5;color:#4A4A52}
+.sugg{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px 20px;font-size:15px;color:#4A4A52;border-bottom:1px solid #EFEFF2}
+.ac{margin-top:6px;background:#fff;border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(20,20,30,.10)}
+.aci{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;font:400 15px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-align:left}
+.aci b{font-weight:600}.aci:hover{background:#F3F3F5}
+.acs{font-size:12px;color:#6B6B73}
+.home{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;padding:18px 20px}
+.home h3{margin:0 0 8px;font:600 13px 'Inter Tight',sans-serif;color:#6B6B73}
+.hl{display:flex;justify-content:space-between;width:100%;min-height:40px;align-items:center;padding:0 10px;border:0;border-radius:8px;background:none;font:400 15px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-align:left}
+.hl:hover{background:#F3F3F5}.hl span{font-size:12px;color:#6B6B73}
+.dym{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px;font-size:14px;color:#4A4A52;border-bottom:1px solid #EFEFF2;background:#FAFAFB}
+.dym button{border:0;background:none;padding:0;font:inherit;color:#2E5A87;text-decoration:underline;text-underline-offset:3px}
+.tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #EFEFF2}
+.tools .facets{padding:0;border:0}
+.srt{display:flex;align-items:center;gap:2px;font-size:13px;color:#6B6B73}
+.srt button{min-height:32px;padding:0 10px;border:0;border-radius:8px;background:none;font:500 13px 'Inter Tight',Arial,sans-serif;color:#4A4A52}
+.srt button:hover{background:#F3F3F5}.srt button.on{background:#ECECEF;color:#1C1C1E;font-weight:600}
+.fset{display:flex;flex-wrap:wrap;gap:8px 22px;padding:10px 20px 12px;border-bottom:1px solid #EFEFF2}
+.fg{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.fgl{font:600 12px 'Inter Tight',sans-serif;color:#6B6B73;margin-right:4px}
+.fv{min-height:30px;padding:0 10px;border:1px solid #E4E4E8;border-radius:15px;background:#fff;font:500 13px 'Inter Tight',Arial,sans-serif;color:#1C1C1E}
+.fv b{font-weight:500;color:#6B6B73;margin-left:5px}
+.fv:hover{border-color:#1C1C1E}.fv.on{background:#1C1C1E;border-color:#1C1C1E;color:#F3F3F5}.fv.on b{color:#C9C9CF}
+.res.sub{min-height:44px;padding:8px 20px 8px 102px;gap:12px;background:#FCFCFD}
+.res.sub .rcode{font-size:14px;font-weight:500}
+.subn{display:block;padding:0 20px 8px 102px;font-size:12px;color:#6B6B73;background:#FCFCFD;border-bottom:1px solid #EFEFF2}
+.aci:focus-visible,.hl:focus-visible,.dym button:focus-visible,.srt button:focus-visible,.fv:focus-visible,.try:focus-visible,.fa:focus-visible,.fc button:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 </style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
@@ -241,6 +305,7 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 <a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><span class="k7badge">3</span></a>
 <span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span></div>
 <div class="k7demo" role="group" aria-label="Keadaan hasil, untuk peninjau">Keadaan <sc-for list="{{views}}" as="s" hint-placeholder-count="4"><button class="st {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>
+<div class="k7demo" role="group" aria-label="Mesin cari penerapan ini, untuk peninjau">Mesin <sc-for list="{{engines}}" as="e" hint-placeholder-count="2"><button class="st {{e.cls}}" type="button" aria-pressed="{{ e.on }}" onClick="{{ e.pick }}">{{e.label}}</button></sc-for></div>
 </header>
 <nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt"><a href="E2-dokumen.dc.html">SO/2026/00412</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup SO/2026/00412">×</a></div><div class="k7wt on"><a href="E5-cari.dc.html" aria-current="page">Cari</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Cari">×</a></div></nav>
 <input type="checkbox" id="k7rail" class="k7rt">
@@ -258,13 +323,22 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 <a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Pantau alur"><span class="s">Pantau</span><span class="l">Pantau alur</span></a>
 <a class="k7rb" href="E4-atur-alur.dc.html" aria-label="Atur alur"><span class="s">Atur</span><span class="l">Atur alur</span></a>
 </nav>
-<main style="max-width:900px;margin:0;padding:40px 28px 32px">
+<main style="max-width:1080px;margin:0;padding:40px 28px 32px">
 <div class="eyebrow">Cari</div>
-<h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">Cari dokumen, pihak, atau beri perintah</h1>
-<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Ketik kode, nama, atau kalimat biasa. Setiap perintah tetap lewat izin Anda.</p>
+<h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">Cari dokumen, pihak, barang, atau beri perintah</h1>
+<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Ketik nomor, nama, atau kalimat biasa, salah ketik juga boleh. Hasil hanya yang boleh Anda lihat, dan setiap perintah tetap lewat izin Anda.</p>
 
+<div class="qrow">
 <label for="q" style="position:absolute;left:-9999px">Cari objek atau beri perintah</label>
-<input id="q" class="q" type="text" value="{{q}}" onInput="{{ onQ }}" placeholder="Ketik kode, nama, atau perintah" autocomplete="off">
+<input id="q" class="q" type="text" value="{{q}}" onInput="{{ onQ }}" placeholder="Ketik nomor, nama, atau kalimat" autocomplete="off">
+<span class="qmode">{{qmode}}</span>
+</div>
+<sc-if value="{{ ac.show }}" hint-placeholder-val="{{ false }}"><div class="ac" role="listbox" aria-label="Saran pencarian"><sc-for list="{{ac.items}}" as="a" hint-placeholder-count="3"><button class="aci" type="button" role="option" onClick="{{ a.pick }}"><span>{{a.pre}}<b>{{a.rest}}</b></span><span class="acs">{{a.src}}</span></button></sc-for></div></sc-if>
+<div class="tries" role="group" aria-label="Contoh pencarian"><span>Coba:</span><sc-for list="{{tries}}" as="t" hint-placeholder-count="5"><button class="try {{t.cls}}" type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{t.label}}</button></sc-for></div>
+
+<sc-if value="{{ und.show }}" hint-placeholder-val="{{ false }}">
+<div class="und" role="group" aria-label="Pencarian dipahami sebagai"><span class="lb">Dipahami sebagai</span><sc-for list="{{und.chips}}" as="c" hint-placeholder-count="4"><span class="fc {{c.cls}}"><i>{{c.k}}</i> {{c.v}}<sc-if value="{{ c.on }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Hapus saringan {{c.k}} {{c.v}}" onClick="{{ c.drop }}">×</button></sc-if></span></sc-for><sc-if value="{{ und.anyOff }}" hint-placeholder-val="{{ false }}"><button class="try" type="button" onClick="{{ und.restore }}">Pulihkan saringan</button></sc-if></div>
+</sc-if>
 
 <sc-if value="{{ cmd.show }}" hint-placeholder-val="{{ false }}">
 <div class="land" style="margin-top:14px;background:linear-gradient(180deg,#5A7A6F,#3E574F);color:#fff;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 32px rgba(62,87,79,.30);padding:16px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
@@ -274,77 +348,242 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 </div>
 </sc-if>
 
-<div style="background:#FFFFFF;border:1px solid #E4E4E8;margin-top:18px" aria-live="polite">
+<sc-if value="{{ pg.show }}" hint-placeholder-val="{{ false }}"><div class="pgnote">{{pg.text}}</div></sc-if>
+
+<div style="background:#FFFFFF;border-radius:16px;overflow:hidden;margin-top:18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)" aria-live="polite">
 <sc-if value="{{ v.loading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Mencari…</span></sc-if>
 <sc-if value="{{ v.error }}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:22px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div><b class="minc" style="font-size:20px;color:#B23B12">Pencarian gagal.</b><div style="font-size:15px;color:#6B6B73;margin-top:4px">Indeks tidak menjawab. Datamu tidak berubah.</div></div><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ v.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:28px 20px;font-size:17px;color:#6B6B73">Tidak ada yang cocok dengan "{{q}}". Coba nomor seperti PO/2026, nama vendor, atau kata kerja seperti buat dan tutup.</div></sc-if>
+<sc-if value="{{ home.show }}" hint-placeholder-val="{{ false }}"><div class="home"><div><h3>Pencarian terakhir Anda</h3><sc-for list="{{home.recent}}" as="r" hint-placeholder-count="3"><button class="hl" type="button" onClick="{{ r.pick }}">{{r.t}}</button></sc-for></div><div><h3>Sering dicari di perusahaan ini</h3><sc-for list="{{home.popular}}" as="p" hint-placeholder-count="5"><button class="hl" type="button" onClick="{{ p.pick }}">{{p.t}}<span>{{p.n}}</span></button></sc-for></div></div></sc-if>
+<sc-if value="{{ v.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:28px 20px;font-size:17px;color:#6B6B73">Tidak ada yang cocok dengan "{{q}}". Coba nomor seperti PO/2026, nama pihak, atau kalimat seperti "tagihan yang belum dibayar".</div></sc-if>
+<sc-if value="{{ v.sugg }}" hint-placeholder-val="{{ false }}"><div class="sugg"><span>Tidak ada yang persis "{{q}}". Maksud Anda</span><button class="try" type="button" onClick="{{ sugg.pick }}">{{sugg.label}}</button><span>?</span></div></sc-if>
 <sc-if value="{{ v.normal }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ dym.show }}" hint-placeholder-val="{{ false }}"><div class="dym" role="status">Menampilkan hasil untuk <b>{{dym.fixed}}</b>. <button type="button" onClick="{{ dym.exact }}">Cari persis "{{dym.typed}}"</button></div></sc-if>
+<div class="tools"><div class="facets" role="group" aria-label="Saring jenis hasil"><sc-for list="{{facets}}" as="f" hint-placeholder-count="4"><button class="fa {{f.cls}}" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}<b>{{f.n}}</b></button></sc-for></div>
+<div class="srt" role="group" aria-label="Urutkan hasil">Urutkan <sc-for list="{{sorts}}" as="o" hint-placeholder-count="3"><button class="{{o.cls}}" type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{o.label}}</button></sc-for></div></div>
+<sc-if value="{{ hasFg }}" hint-placeholder-val="{{ true }}"><div class="fset"><sc-for list="{{fgroups}}" as="fg" hint-placeholder-count="3"><div class="fg" role="group" aria-label="Saring {{fg.label}}"><span class="fgl">{{fg.label}}</span><sc-for list="{{fg.vals}}" as="fv" hint-placeholder-count="2"><button class="fv {{fv.cls}}" type="button" aria-pressed="{{ fv.on }}" onClick="{{ fv.pick }}">{{fv.v}}<b>{{fv.n}}</b></button></sc-for></div></sc-for></div></sc-if>
 <div data-skullet="{{ v.sk }}">
-<sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
-<div style="padding:12px 20px 6px;font-size:14px;font-weight:600;color:#6B6B73">{{g.name}}</div>
-<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
-<a class="res {{it.cls}}" href="{{it.href}}"><span class="tag" style="background:{{it.color}}">{{it.tag}}</span><span class="mono" style="font-size:15px;font-weight:500;flex:0 0 150px">{{it.code}}</span><span style="flex:1 1 260px;font-size:16px">{{it.what}}</span><span class="mono" style="font-size:13px;color:#6B6B73">{{it.hint}}</span></a>
-</sc-for>
+<sc-for list="{{items}}" as="it" hint-placeholder-count="5">
+<a class="res {{it.cls}}" href="{{it.href}}"><span class="tag" style="background:{{it.color}}">{{it.tag}}</span><span class="rbody"><span class="rtop"><span class="rcode mono">{{it.c1}}<mark>{{it.c2}}</mark>{{it.c3}}</span><span class="why {{it.wk}}">{{it.why}}</span></span><span class="rwhat" style="display:block">{{it.w1}}<mark>{{it.w2}}</mark>{{it.w3}}</span></span><span class="rhint">{{it.hint}}</span></a>
+<sc-if value="{{ it.hasSubs }}" hint-placeholder-val="{{ false }}"><sc-for list="{{it.subs}}" as="sb" hint-placeholder-count="1"><a class="res sub" href="{{sb.href}}"><span class="rbody"><span class="rtop"><span class="rcode mono">↳ {{sb.code}}</span><span class="why isi">{{sb.why}}</span></span><span class="rwhat" style="display:block">{{sb.w1}}<mark>{{sb.w2}}</mark>{{sb.w3}}</span></span></a></sc-for><span class="subn">{{it.subNote}}</span></sc-if>
 </sc-for>
 </div>
+<div class="rfoot"><span>{{foot.count}}</span><span>{{foot.engine}}</span></div>
 </sc-if>
 </div>
 
+<div class="mono" style="font-size:13px;color:#6B6B73;margin-top:20px;line-height:1.5">Hasil pencarian hanya petunjuk: saat dibuka, dokumen dibaca ulang dari sumbernya dan izin Anda dicek lagi. Angka, status, dan saldo tidak dicari lewat makna.</div>
 </main>
 </div>
-<footer style="max-width:900px;margin:0 auto;padding:0 28px 40px"><div class="mono" style="font-size:13px;color:#6B6B73">[DATA CONTOH] objek dan nominal di layar ini bukan data nyata. Coba ketik "buat PO vendor Sinar Jaya".</div></footer>
+<footer style="max-width:900px;margin:0 auto;padding:0 28px 40px"><div class="mono" style="font-size:13px;color:#6B6B73">[DATA CONTOH] objek dan nominal di layar ini bukan data nyata.</div></footer>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { q: 'PO', view: 'Normal', ran: false };
+    this.state = { q: 'tagihan sinar jaya bulan lalu belum dibayar', view: 'Normal', ran: false, engine: 'ts', facet: 'Semua', off: [], sel: {}, sort: 'cocok', exact: false };
   }
   renderVals() {
-    const { q, view, ran } = this.state;
+    const { q, view, ran, engine, facet, off, sel, sort, exact } = this.state;
+    const ts = engine === 'ts';
+    const set = (o) => this.setState(o);
+    const reset = { view: 'Normal', ran: false, facet: 'Semua', off: [], sel: {}, exact: false };
     const colors = { FIN: '#7A2E3D', PRC: '#2E5A87', INV: '#4A6E4D', SAL: '#AE522C', Aksi: '#1C1C1E', Org: '#62676D' };
-    const all = [
-      { g: 'Objek', tag: 'PRC', code: 'Draf PO · Sinar Jaya', what: 'Approval PO Rp 184,5 jt, Sinar Jaya', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
-      { g: 'Objek', tag: 'PRC', code: 'PR/2026/00221', what: 'Permintaan 400 sak semen belum punya PO', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
-      { g: 'Objek', tag: 'FIN', code: 'INV/2026/01093', what: 'Jatuh tempo besok, Rp 72 jt', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
-      { g: 'Objek', tag: 'SAL', code: 'SO/2026/00412', what: 'PT Abadi Sentosa, Rp 412 jt', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
-      { g: 'Objek', tag: 'SAL', code: 'RET/2026/00031', what: 'Retur 2 unit KA-40 dari PT Abadi Sentosa, Rp 4,8 jt', hint: 'buka di Pantau alur', href: 'E3-pantau-alur.dc.html' },
-      { g: 'Objek', tag: 'INV', code: 'KA40-0001', what: 'Serial, dikirim ke PT Abadi Sentosa lewat DO/2026/00981', hint: 'riwayat serial', href: 'L5-riwayat-serial.dc.html' },
-      { g: 'Objek', tag: 'INV', code: 'SKU-0221', what: 'Stok 38 dari safety stock 120', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
-      { g: 'Aksi', tag: 'Aksi', code: 'Buka Pantau alur', what: 'Lihat tumpukan Order ke kas', hint: 'layar', href: 'E3-pantau-alur.dc.html' },
-      { g: 'Aksi', tag: 'Aksi', code: 'Rancang alur', what: 'Buka Atur alur, draf v3', hint: 'layar', href: 'E4-atur-alur.dc.html' },
-      { g: 'Aksi', tag: 'Aksi', code: 'Tutup hari', what: 'Lihat ringkasan dan apa yang menunggu besok', hint: 'layar', href: 'E6-rekap-hari-ini.dc.html' },
-      { g: 'Pihak', tag: 'Org', code: 'Sinar Jaya', what: 'Vendor, 6 PO tahun ini', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' },
-      { g: 'Pihak', tag: 'Org', code: 'PT Abadi Sentosa', what: 'Pelanggan, 31 order tahun ini', hint: 'buka dokumen', href: 'E2-dokumen.dc.html' }
+    const JKT = 'PT Maju Jaya · Jakarta', SBY = 'PT Maju Jaya · Surabaya';
+    // st status, per period, pk party, be legal entity, tgl date, nilai amount, subs hits inside the same document (group_by)
+    const R = (o) => Object.assign({ pg: true, ex: [], hlc: '', hlw: '', st: '', per: '', pk: '', be: '', tgl: '', nilai: 0, subs: [], why: 'Kata', wk: '' }, o);
+    const S = (o) => Object.assign({ hlw: '' }, o);
+    const D = 'E2-dokumen.dc.html';
+    const PO371 = { g: 'Dokumen', tag: 'PRC', code: 'PO/2026/00371', what: 'Sinar Jaya, Rp 184,5 jt, menunggu approval', hint: 'buka dokumen', href: D, st: 'Menunggu approval', per: 'Desember 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-12-08', nilai: 184.5 };
+    const B518 = { g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00518', what: 'Sinar Jaya, Rp 46,2 jt, jatuh tempo 28 Nov, lewat 12 hari', hint: 'buka dokumen', href: D, st: 'Belum dibayar', per: 'November 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-11-14', nilai: 46.2 };
+    const SJ = { g: 'Pihak', tag: 'Org', code: 'Sinar Jaya', what: 'Pemasok material, 6 PO tahun ini, utang terbuka Rp 59 jt', hint: 'buka pihak', href: D, pk: 'Sinar Jaya' };
+    const SC = {
+      'po/2026/003': {
+        label: 'PO/2026/003', mode: 'nomor',
+        items: [
+          R(Object.assign({}, PO371, { why: 'Nomor', wk: 'exact', hlc: 'PO/2026/003' })),
+          R({ g: 'Dokumen', tag: 'PRC', code: 'PO/2026/00372', what: 'PT Baja Prima, Rp 58,8 jt, dikonfirmasi', hint: 'buka dokumen', href: D, why: 'Nomor', wk: 'exact', hlc: 'PO/2026/003', st: 'Dikonfirmasi', per: 'Desember 2026', pk: 'PT Baja Prima', be: SBY, tgl: '2026-12-02', nilai: 58.8 }),
+          R({ g: 'Dokumen', tag: 'PRC', code: 'PO/2026/00368', what: 'CV Kemasan Jaya, Rp 12,4 jt, diterima sebagian', hint: 'buka dokumen', href: D, why: 'Nomor', wk: 'exact', hlc: 'PO/2026/003', st: 'Diterima sebagian', per: 'November 2026', pk: 'CV Kemasan Jaya', be: JKT, tgl: '2026-11-21', nilai: 12.4 })
+        ]
+      },
+      'sinr jaya': {
+        label: 'sinr jaya', mode: 'kata', fix: 'sinar jaya',
+        items: [
+          R(Object.assign({}, SJ, { why: 'Salah ketik: sinr → sinar', wk: 'typo', hlc: 'Sinar Jaya', pg: false })),
+          R(Object.assign({}, PO371, { why: 'Salah ketik: sinr → sinar', wk: 'typo', hlw: 'Sinar Jaya', pg: false })),
+          R(Object.assign({}, B518, { why: 'Salah ketik: sinr → sinar', wk: 'typo', hlw: 'Sinar Jaya', pg: false, subs: [S({ code: 'Faktur pajak 010.004-26.88213.pdf', what: '"... PT Sinar Jaya Material, NPWP 01.234.567.8 ..."', hlw: 'Sinar Jaya', why: 'Isi lampiran' })] })),
+          R({ g: 'Pihak', tag: 'Org', code: 'Sinar Baru', what: 'Pelanggan, 14 order tahun ini', hint: 'buka pihak', href: D, why: 'Nama mirip', wk: 'typo', hlc: 'Sinar', pg: false, pk: 'Sinar Baru' })
+        ]
+      },
+      'semen yang belum dipesan': {
+        label: 'semen yang belum dipesan', mode: 'kalimat',
+        chips: [{ id: 'jenis', k: 'Jenis', v: 'Permintaan pembelian' }, { id: 'status', k: 'Status', v: 'belum ada PO' }],
+        items: [
+          R({ g: 'Dokumen', tag: 'PRC', code: 'PR/2026/00221', what: 'Permintaan 400 sak semen, belum punya PO', hint: 'buka dokumen', href: D, why: 'Kata dan makna', wk: 'makna', hlw: 'semen', st: 'Belum ada PO', per: 'Desember 2026', be: JKT, tgl: '2026-12-03', nilai: 28 }),
+          R({ g: 'Dokumen', tag: 'PRC', code: 'PR/2026/00230', what: 'Permintaan 120 zak Portland Type I, belum punya PO', hint: 'buka dokumen', href: D, why: 'Makna: zak Portland ≈ semen', wk: 'makna', hlw: 'zak Portland Type I', pg: false, st: 'Belum ada PO', per: 'Desember 2026', be: SBY, tgl: '2026-12-07', nilai: 8.4,
+            subs: [S({ code: 'Spesifikasi proyek Gudang B.pdf', what: '"... kebutuhan semen 1.200 sak untuk lantai kerja ..."', hlw: 'semen', why: 'Isi lampiran' })] }),
+          R({ g: 'Dokumen', tag: 'PRC', code: 'PR/2026/00214', what: 'Permintaan 60 sak semen putih, sudah jadi PO/2026/00366', hint: 'buka dokumen', href: D, hlw: 'semen', ex: ['status'], st: 'Sudah jadi PO', per: 'November 2026', be: JKT, tgl: '2026-11-18', nilai: 5.7 }),
+          R({ g: 'Barang', tag: 'INV', code: 'SKU-0221', what: 'Semen Portland 50 kg, stok 38, di bawah batas aman 120', hint: 'buka barang', href: D, why: 'Kata dan makna', wk: 'makna', hlw: 'Semen', ex: ['jenis'], be: JKT })
+        ]
+      },
+      'tagihan sinar jaya bulan lalu belum dibayar': {
+        label: 'tagihan sinar jaya bulan lalu belum dibayar', mode: 'kalimat',
+        chips: [{ id: 'jenis', k: 'Jenis', v: 'Tagihan pemasok' }, { id: 'pihak', k: 'Pihak', v: 'Sinar Jaya' }, { id: 'periode', k: 'Periode', v: 'November 2026' }, { id: 'status', k: 'Status', v: 'belum dibayar' }],
+        items: [
+          R(Object.assign({}, B518, { why: 'Sesuai saringan', wk: 'saring', hlw: 'Sinar Jaya' })),
+          R({ g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00503', what: 'Sinar Jaya, Rp 12,8 jt, jatuh tempo 15 Des', hint: 'buka dokumen', href: D, why: 'Sesuai saringan', wk: 'saring', hlw: 'Sinar Jaya', st: 'Belum dibayar', per: 'November 2026', pk: 'Sinar Jaya', be: SBY, tgl: '2026-11-25', nilai: 12.8 }),
+          R({ g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00462', what: 'Sinar Jaya, Rp 31,0 jt, lunas 20 Nov', hint: 'buka dokumen', href: D, why: 'Sesuai saringan', wk: 'saring', hlw: 'Sinar Jaya', ex: ['status'], st: 'Lunas', per: 'November 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-11-04', nilai: 31 }),
+          R({ g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00531', what: 'Sinar Jaya, Rp 8,4 jt, dicatat 2 Des', hint: 'buka dokumen', href: D, why: 'Sesuai saringan', wk: 'saring', hlw: 'Sinar Jaya', ex: ['periode'], st: 'Belum dibayar', per: 'Desember 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-12-02', nilai: 8.4 }),
+          R({ g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00497', what: 'Sinar Baru, Rp 5,1 jt, jatuh tempo 30 Nov', hint: 'buka dokumen', href: D, why: 'Sesuai saringan', wk: 'saring', ex: ['pihak'], st: 'Belum dibayar', per: 'November 2026', pk: 'Sinar Baru', be: JKT, tgl: '2026-11-16', nilai: 5.1 }),
+          R(Object.assign({}, SJ, { why: 'Nama', wk: 'exact', hlc: 'Sinar Jaya', ex: ['jenis'] }))
+        ]
+      },
+      'buat po sinar jaya': {
+        label: 'buat po sinar jaya', mode: 'perintah',
+        items: [
+          R({ g: 'Aksi', tag: 'Aksi', code: 'Buat PO', what: 'Pesanan pembelian baru untuk Sinar Jaya', hint: 'perintah', href: 'E7-entri-padat.dc.html', why: 'Perintah', wk: 'exact', hlc: 'Buat PO' }),
+          R({ g: 'Dokumen', tag: 'PRC', code: 'PR/2026/00221', what: 'Permintaan 400 sak semen, belum punya PO, pemasok usulan Sinar Jaya', hint: 'buka dokumen', href: D, why: 'Bisa jadi sumber PO', wk: 'saring', hlw: 'Sinar Jaya', st: 'Belum ada PO', per: 'Desember 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-12-03', nilai: 28 }),
+          R(Object.assign({}, SJ, { why: 'Nama', wk: 'exact', hlc: 'Sinar Jaya' }))
+        ]
+      }
+    };
+    const ALL = [
+      R(PO371),
+      R(B518),
+      R({ g: 'Dokumen', tag: 'PRC', code: 'PR/2026/00221', what: 'Permintaan 400 sak semen, belum punya PO', hint: 'buka dokumen', href: D, st: 'Belum ada PO', per: 'Desember 2026', be: JKT, tgl: '2026-12-03', nilai: 28 }),
+      R({ g: 'Dokumen', tag: 'FIN', code: 'INV/2026/01093', what: 'Faktur PT Abadi Sentosa, jatuh tempo besok, Rp 72 jt', hint: 'buka dokumen', href: D, st: 'Belum dibayar', per: 'November 2026', pk: 'PT Abadi Sentosa', be: JKT, tgl: '2026-11-11', nilai: 72 }),
+      R({ g: 'Dokumen', tag: 'SAL', code: 'SO/2026/00412', what: 'Sales order PT Abadi Sentosa, Rp 412 jt', hint: 'buka dokumen', href: D, st: 'Dikonfirmasi', per: 'Desember 2026', pk: 'PT Abadi Sentosa', be: JKT, tgl: '2026-12-01', nilai: 412 }),
+      R({ g: 'Dokumen', tag: 'SAL', code: 'RET/2026/00031', what: 'Retur 2 unit KA-40 dari PT Abadi Sentosa, Rp 4,8 jt', hint: 'buka di Pantau alur', href: 'E3-pantau-alur.dc.html', st: 'Diproses', per: 'Desember 2026', pk: 'PT Abadi Sentosa', be: SBY, tgl: '2026-12-06', nilai: 4.8 }),
+      R({ g: 'Barang', tag: 'INV', code: 'KA40-0001', what: 'Serial, dikirim ke PT Abadi Sentosa lewat DO/2026/00981', hint: 'riwayat serial', href: 'L5-riwayat-serial.dc.html', pk: 'PT Abadi Sentosa', be: SBY }),
+      R({ g: 'Barang', tag: 'INV', code: 'SKU-0221', what: 'Semen Portland 50 kg, stok 38, di bawah batas aman 120', hint: 'buka barang', href: D, be: JKT }),
+      R({ g: 'Aksi', tag: 'Aksi', code: 'Buka Pantau alur', what: 'Lihat tumpukan Order ke kas', hint: 'layar', href: 'E3-pantau-alur.dc.html' }),
+      R({ g: 'Aksi', tag: 'Aksi', code: 'Tutup hari', what: 'Lihat ringkasan dan apa yang menunggu besok', hint: 'layar', href: 'E6-rekap-hari-ini.dc.html' }),
+      R(SJ),
+      R({ g: 'Pihak', tag: 'Org', code: 'PT Abadi Sentosa', what: 'Pelanggan, 31 order tahun ini', hint: 'buka pihak', href: D, pk: 'PT Abadi Sentosa' })
     ];
+    const RECENT = ['BILL/2026/00518', 'sinar jaya', 'semen portland'];
+    const POPULAR = [['faktur jatuh tempo', 41], ['stok di bawah batas aman', 27], ['po menunggu approval', 22], ['semen portland', 15], ['sinar jaya', 12], ['sales order abadi sentosa', 9]];
+
     const needle = q.trim().toLowerCase();
-    const hit = all.filter((x) => needle === '' || (x.code + ' ' + x.what + ' ' + x.tag + ' ' + x.g).toLowerCase().includes(needle));
-    let first = true;
-    const groups = ['Objek', 'Aksi', 'Pihak'].map((n) => ({
-      name: n,
-      items: hit.filter((x) => x.g === n).map((x) => {
-        const cls = first ? 'first' : '';
-        first = false;
-        return { ...x, cls, color: colors[x.tag] };
-      })
-    })).filter((g) => g.items.length > 0);
+    const sc = SC[needle];
+    const lev = (a, b) => { const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i].concat(Array(n).fill(0))); for (let j = 1; j <= n; j++) d[0][j] = j; for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[m][n]; };
+    const VOCAB = Array.from(new Set(ALL.map((x) => (x.code + ' ' + x.what).toLowerCase()).join(' ').split(/[^a-z0-9/]+/).filter((w) => w.length > 3)));
+    const fixWord = (w) => { if (w.length < 4 || VOCAB.includes(w)) return w; let best = w, bd = 3; for (const v of VOCAB) { const d = lev(w, v); if (d < bd) { bd = d; best = v; } } return bd <= 2 ? best : w; };
+    const words = (t) => t.split(/\s+/).filter(Boolean);
+    const match = (t) => ALL.filter((x) => { const hay = (x.code + ' ' + x.what).toLowerCase(); return words(t).every((w) => hay.includes(w)); }).map((x) => {
+      const inCode = words(t).every((w) => x.code.toLowerCase().includes(w));
+      const at = (s) => { for (const w of [t].concat(words(t).sort((a, b) => b.length - a.length))) { const i = s.toLowerCase().indexOf(w); if (i >= 0) return s.slice(i, i + w.length); } return ''; };
+      return Object.assign({}, x, { why: inCode ? 'Nomor atau nama' : 'Kata', wk: inCode ? 'exact' : '', hlc: at(x.code), hlw: inCode ? '' : at(x.what) });
+    });
+
+    // Free typing: exact words first; with Typesense, a near-miss is corrected and said so (did you mean).
+    let base = [], corrected = '', suggestPg = '';
+    if (sc) base = sc.items;
+    else if (needle) {
+      base = match(needle);
+      if (base.length === 0) {
+        const fixed = needle.split(/\s+/).map(fixWord).join(' ');
+        if (fixed !== needle && match(fixed).length > 0) {
+          if (ts && !exact) { corrected = fixed; base = match(fixed).map((x) => Object.assign({}, x, { why: 'Salah ketik: ' + needle + ' → ' + fixed, wk: 'typo' })); }
+          else if (!ts) suggestPg = fixed;
+        }
+      }
+    }
+
+    const chipsOn = sc && sc.chips && ts;
+    const active = chipsOn ? sc.chips.filter((c) => !off.includes(c.id)).map((c) => c.id) : [];
+    let hit = base.filter((x) => ts ? !x.ex.some((id) => active.includes(id)) : x.pg);
+    if (!ts && sc && sc.chips) hit = base.filter((x) => x.pg).map((x) => Object.assign({}, x, { why: 'Kata', wk: '' }));
+    if (!ts) hit = hit.map((x) => x.wk === 'makna' ? Object.assign({}, x, { why: 'Kata', wk: '' }) : x);
+
+    // Facets: type tabs, then field facets counted over the other selections.
+    const FIELDS = [['st', 'Status'], ['per', 'Periode'], ['pk', 'Pihak'], ['be', 'Badan hukum']];
+    const byType = (xs) => xs.filter((x) => facet === 'Semua' || x.g === facet);
+    const byFields = (xs, skip) => xs.filter((x) => FIELDS.every(([f]) => f === skip || !sel[f] || x[f] === sel[f]));
+    const typeBase = byFields(hit, null);
+    const groups = ['Dokumen', 'Pihak', 'Barang', 'Aksi'];
+    const facets = [{ label: 'Semua', n: typeBase.length }].concat(groups.map((g) => ({ label: g, n: typeBase.filter((x) => x.g === g).length })).filter((f) => f.n > 0))
+      .map((f) => ({ label: f.label, n: String(f.n), on: facet === f.label ? 'true' : 'false', cls: facet === f.label ? 'on' : '', pick: () => set({ facet: f.label }) }));
+    const fgroups = FIELDS.map(([f, label]) => {
+      const pool = byFields(byType(hit), f);
+      const vals = Array.from(new Set(pool.map((x) => x[f]).filter(Boolean)));
+      return {
+        label, show: vals.length > 1 || !!sel[f],
+        vals: vals.map((v) => ({ v, n: String(pool.filter((x) => x[f] === v).length), on: sel[f] === v ? 'true' : 'false', cls: sel[f] === v ? 'on' : '', pick: () => set({ sel: Object.assign({}, sel, { [f]: sel[f] === v ? '' : v }) }) }))
+      };
+    }).filter((g) => g.show);
+
+    let shown = byFields(byType(hit), null);
+    if (sort === 'baru') shown = shown.slice().sort((a, b) => (b.tgl || '').localeCompare(a.tgl || ''));
+    if (sort === 'nilai') shown = shown.slice().sort((a, b) => b.nilai - a.nilai);
+    const split = (t, m) => { if (!m) return [t, '', '']; const i = t.toLowerCase().indexOf(m.toLowerCase()); return i < 0 ? [t, '', ''] : [t.slice(0, i), t.slice(i, i + m.length), t.slice(i + m.length)]; };
+    const items = shown.map((x, i) => {
+      const c = split(x.code, x.hlc); const w = split(x.what, x.hlw);
+      const subs = ts ? x.subs : x.subs.filter((sb) => sb.why === 'Isi lampiran');
+      return {
+        tag: x.tag, color: colors[x.tag], href: x.href, hint: x.hint, why: x.why, wk: x.wk, cls: i === 0 ? 'first' : '', c1: c[0], c2: c[1], c3: c[2], w1: w[0], w2: w[1], w3: w[2],
+        subs: subs.map((sb) => { const sw = split(sb.what, sb.hlw); return { code: sb.code, why: sb.why, href: x.href, w1: sw[0], w2: sw[1], w3: sw[2] }; }),
+        hasSubs: subs.length > 0, subNote: subs.length + ' cocok lagi di dalam dokumen ini'
+      };
+    });
+
+    // Suggestions while typing: recent and popular searches that start with what is typed.
+    const pool = RECENT.map((r) => [r, 'terakhir']).concat(POPULAR.map(([p, n]) => [p, n + ' kali minggu ini'])).concat(Object.keys(SC).map((k) => [SC[k].label, 'contoh']));
+    const seen = new Set();
+    const acItems = needle && !sc && needle.length >= 2 ? pool.filter(([t]) => { const k = t.toLowerCase(); if (seen.has(k) || !k.startsWith(needle) || k === needle) return false; seen.add(k); return true; }).slice(0, 5)
+      .map(([t, src]) => ({ pre: t.slice(0, needle.length), rest: t.slice(needle.length), src, pick: () => set(Object.assign({ q: t }, reset)) })) : [];
+
     const isCmd = /^buat po/.test(needle);
-    const normal = (view === 'Normal') && hit.length > 0;
+    const modeLabel = !needle ? '' : sc ? { nomor: 'nomor', kata: ts ? 'kata · salah ketik' : 'kata', kalimat: ts ? 'kalimat' : 'kata', perintah: 'perintah' }[sc.mode] : (corrected ? 'kata · salah ketik' : 'kata');
+    const pgText = !ts && sc && (sc.mode === 'kalimat' || sc.fix)
+      ? 'Penerapan ini memakai pencarian PostgreSQL saja. Kalimat dicari sebagai kata, tanpa saringan otomatis, tanpa pencocokan makna, dan tanpa toleransi salah ketik. Pencarian nomor dan nama tetap sama.'
+      : '';
+    const pgFix = !ts && sc && sc.fix ? sc.fix : suggestPg;
+    const sorts = [['cocok', 'Paling cocok'], ['baru', 'Terbaru'], ['nilai', 'Nilai terbesar']];
+
     return {
       q,
-      onQ: (e) => this.setState({ q: e.target.value, view: 'Normal', ran: false }),
-      groups,
+      onQ: (e) => set(Object.assign({ q: e.target.value }, reset)),
+      qmode: modeLabel,
+      ac: { show: acItems.length > 0, items: acItems },
+      home: {
+        show: !needle && view === 'Normal',
+        recent: RECENT.map((t) => ({ t, pick: () => set(Object.assign({ q: t }, reset)) })),
+        popular: POPULAR.map(([t, n]) => ({ t, n: n + '×', pick: () => set(Object.assign({ q: t }, reset)) }))
+      },
+      tries: Object.keys(SC).map((k) => ({ label: SC[k].label, on: needle === k ? 'true' : 'false', cls: needle === k ? 'on' : '', pick: () => set(Object.assign({ q: SC[k].label }, reset)) })),
+      und: {
+        show: !!chipsOn,
+        chips: chipsOn ? sc.chips.map((c) => { const isOff = off.includes(c.id); return { k: c.k, v: c.v, on: !isOff, cls: isOff ? 'off' : '', drop: () => set({ off: off.concat([c.id]), facet: 'Semua', sel: {} }) }; }) : [],
+        anyOff: off.length > 0,
+        restore: () => set({ off: [], sel: {} })
+      },
+      dym: { show: !!corrected, fixed: corrected, typed: q.trim(), exact: () => set({ exact: true }) },
+      pg: { show: !!pgText, text: pgText },
+      items, facets, fgroups, hasFg: fgroups.length > 0,
+      sorts: sorts.map(([id, label]) => ({ label, on: sort === id ? 'true' : 'false', cls: sort === id ? 'on' : '', pick: () => set({ sort: id }) })),
+      foot: {
+        count: shown.length + ' hasil · ' + sorts.find(([id]) => id === sort)[1].toLowerCase(),
+        engine: ts ? 'Typesense · satu multi-search ke 4 koleksi (dokumen, pihak, barang, aksi) · kata dan makna digabung · 24 md' : 'PostgreSQL · kata · 41 md'
+      },
+      sugg: { label: pgFix, pick: () => set(Object.assign({ q: pgFix }, reset)) },
       cmd: {
         show: isCmd,
-        title: 'Buat PO · vendor Sinar Jaya',
+        title: 'Buat PO · pemasok Sinar Jaya',
         detail: 'Dari permintaan PR/2026/00221, 400 sak semen. Masuk antrean approval sebelum dikirim.',
         ready: !ran, ran
       },
-      run: () => this.setState({ ran: true }),
-      v: { loading: view === 'Memuat', error: view === 'Gagal', empty: (view === 'Kosong') || (view === 'Normal' && hit.length === 0), normal: (view === 'Normal' || view === 'Memuat') && hit.length > 0, sk: view === 'Memuat' ? 'loading' : 'shown' },
-      retry: () => this.setState({ view: 'Normal' }),
-      views: ['Normal', 'Memuat', 'Kosong', 'Gagal'].map((s) => ({ label: s, on: view === s, cls: view === s ? 'on' : '', pick: () => this.setState({ view: s }) }))
+      run: () => set({ ran: true }),
+      v: {
+        loading: view === 'Memuat', error: view === 'Gagal',
+        sugg: view === 'Normal' && !!pgFix && hit.length === 0,
+        empty: (view === 'Kosong') || (view === 'Normal' && !!needle && hit.length === 0 && !pgFix),
+        normal: (view === 'Normal' || view === 'Memuat') && hit.length > 0,
+        sk: view === 'Memuat' ? 'loading' : 'shown'
+      },
+      retry: () => set({ view: 'Normal' }),
+      views: ['Normal', 'Memuat', 'Kosong', 'Gagal'].map((s) => ({ label: s, on: view === s, cls: view === s ? 'on' : '', pick: () => set({ view: s }) })),
+      engines: [['ts', 'Typesense'], ['pg', 'PostgreSQL saja']].map(([id, label]) => ({ label, on: engine === id ? 'true' : 'false', cls: engine === id ? 'on' : '', pick: () => set({ engine: id, facet: 'Semua', sel: {} }) }))
     };
   }
 }
