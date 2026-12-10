@@ -37,7 +37,8 @@ one provider ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deplo
 | Tumaata-managed offering | Clerk, run by Tumaata |
 
 Every provider is reached through OIDC only; no provider SDK, session token, or organization model
-enters the web application, the API contract, or a domain. tumaata remains the owner of ERP account
+enters the web application, the API contract, or a domain. A SAML-only directory signs in through
+an OIDC broker: ZITADEL, Clerk, or the customer's own. tumaata remains the owner of ERP account
 mapping, tenant membership, authorization, business policy, and audit evidence.
 
 Authentication answers:
@@ -196,6 +197,12 @@ owns:
 
 Provisioning is idempotent. A partial account/membership sequence remains inaccessible until the
 required tumaata membership is present. No provider group is silently promoted to ERP authority.
+
+Directory provisioning over SCIM 2.0 is an optional trusted server plugin, off by default
+([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)). It calls the
+provisioning commands above; a directory group grants a membership only through a tenant-kept
+mapping and never a capability. Without it, administrators manage accounts and memberships in
+tumaata, and the per-request status and membership check still denies a disabled account.
 
 ## Failure behavior
 

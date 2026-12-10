@@ -7,6 +7,7 @@
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/architecture/api.md`,
+  `docs/architecture/authorization.md`,
   `docs/architecture/architecture-spec-v4.md`, `docs/architecture/overview.md`,
   `docs/architecture/architecture-enforcement.md`, `docs/operations/authentication.md`,
   `docs/deployment/README.md`, `ARCHITECTURE.md`
@@ -39,6 +40,11 @@ The OIDC adapter in `erp/runtime/` validates RS256 JWT access tokens, issuer, au
 the issuer and subject mapping. The `transitional-local` profile signs a configured account in without
 a provider.
 
+Enterprise customers add two requests to a security review. Their directory may speak only SAML 2.0,
+and they expect accounts to be created and disabled from that directory, usually over SCIM 2.0.
+Building either into tumaata would make every deployment carry them, including a self-hosted
+installation that only signs in through ZITADEL.
+
 ## Decision
 
 1. **One identity provider per deployment model.** Every deployment authenticates people and
@@ -65,6 +71,25 @@ a provider.
    configuration, as ADR-0058 requires. Moving a customer between models changes the issuer, and the
    issuer and subject mapping is updated through provisioning; tumaata authorization does not change.
 
+5. **SAML stays in the identity provider.** tumaata speaks OIDC only. A customer whose directory
+   speaks only SAML 2.0 connects it to an OIDC broker, which signs the person in and issues the OIDC
+   token tumaata validates:
+   - self-hosted: ZITADEL, with the customer's directory as a SAML identity provider;
+   - on Workers: the customer's own broker, such as ZITADEL, or its directory's OIDC endpoint; and
+   - managed: Clerk, with the customer's directory as a SAML connection.
+
+6. **Directory provisioning is an optional extension.** SCIM 2.0 provisioning is a trusted server
+   plugin (`plugin-architecture.md`), off by default. It receives users and groups from the
+   customer's directory and calls the tumaata provisioning commands: map an external subject,
+   disable an account, and end a membership. A directory group grants a membership only through a
+   mapping the tenant administrator keeps in tumaata, and never a capability by itself. Without the
+   plugin, administrators manage accounts and memberships in tumaata, and the per-request check of
+   account status and membership still denies a disabled account. The plugin is built when a named
+   customer requires SCIM.
+
+7. **The core carries no enterprise-only weight.** A deployment that uses ZITADEL or its own OIDC
+   provider, with no SAML directory and no SCIM, configures the OIDC profile and nothing else.
+
 ## Alternatives Considered
 
 - **ZITADEL on every model.** It does not run on Workers, and on the managed offering Tumaata would
@@ -72,6 +97,10 @@ a provider.
 - **Clerk on every model.** Clerk is a hosted service, so a self-hosted installation would send its
   sign-in outside the operator's infrastructure, and a Workers customer could not use its own
   directory. ADR-0058 also rejects a single required provider.
+- **SAML in tumaata.** A second sign-in protocol with XML signature validation in the API, which
+  every broker named above already provides.
+- **SCIM in the core.** Every deployment would expose and secure a provisioning endpoint that most
+  of them never use.
 - **Keep the transitional local profile for development.** It keeps a second credential authority in
   the code and in the default environment, and local development can run ZITADEL in Compose instead.
 
@@ -85,5 +114,9 @@ a provider.
   the browser tests, is a difference to close.
 - The OIDC adapter needs conformance tests against ZITADEL, Clerk, and at least one customer
   directory provider, since ADR-0058 requires them for each supported adapter.
+- A customer with a SAML-only directory configures a SAML connection in ZITADEL or Clerk; tumaata
+  configuration does not change.
+- The SCIM plugin needs a provisioning contract in `identity`, idempotent by external subject, and
+  conformance tests against the directories of its first customer.
 - A Workers customer configures its own provider before first sign-in; the deployment guide names
   the issuer, audience, client, and redirect settings it needs.

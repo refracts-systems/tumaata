@@ -123,7 +123,8 @@ Each deployment model has one OIDC/OAuth2 identity provider
 | Tumaata-managed offering | Clerk | Tumaata |
 
 Every model runs `TUMAATA_AUTH_PROFILE=oidc` with a configured issuer, audience, client, and redirect.
-There is no local or BFF session profile; the `transitional-local` code and the entry Compose default
+A SAML-only directory connects to the provider as a SAML connection, and SCIM provisioning is an
+optional plugin. There is no local or BFF session profile; the `transitional-local` code and the entry Compose default
 are removed once the entry profile runs ZITADEL. Provider rules are in
 [`identity-and-principals.md`](../architecture/identity-and-principals.md).
 
