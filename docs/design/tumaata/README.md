@@ -34,7 +34,9 @@ The primary visual reference for the web application
   ([ADR-0165](../../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
   `mockups/DS-header.dc.html.txt` draws the earlier bar and three alternatives on one screen, of which
   "C · Dua kelompok" was chosen, and `mockups/DS-header-erp.dc.html.txt` compares the top bars of six
-  business systems and what tumaata takes from them.
+  business systems and what tumaata takes from them. `mockups/DS-header-final.dc.html.txt`, under
+  them, is the reference for the chosen bar: its parts, sizes, context states, the Create menu,
+  1280px and 390px widths, and the reasons. Every screen mockup on pages 0 to 2 draws this bar.
 - The canvas also has a typography evidence page and one "Arsip" page that stacks every earlier
   version in labelled rows; neither is a reference for new work.
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards

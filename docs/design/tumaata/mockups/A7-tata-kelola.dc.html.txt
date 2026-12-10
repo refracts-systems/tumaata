@@ -459,13 +459,36 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 .slabar{background:#ECECEF}
 .decg>*{background:#F7F7F9;border-radius:14px;padding:12px 14px}
 [class]::after{font-family:'Inter',Arial,sans-serif}
+
+/* ADR-0165 top bar: a work group and a context group */
+.bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
+.bar .hg-w{flex:1 1 440px;min-width:0;max-width:680px}
+.bar .hg-c{margin-left:auto!important}
+.bar .hgr{width:1px;height:20px;background:#E4E4E8;margin:0 4px;flex:none}
+.bar .hg .launch,.bar .hg .cmd{flex:1 1 auto!important;max-width:none!important;min-width:0!important;min-height:44px;background:#F7F7F9!important;box-shadow:none!important;border:0!important;border-radius:10px!important}
+.bar .hg .launch:hover,.bar .hg .cmd:hover{background:#F3F3F5!important}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
+.bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
+.bar .hg .ten-n{font:600 14px 'Inter Tight',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Inter Tight',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
+.bar .hg .per:not(.lock) .pst{display:none}
+.bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}
+.bar .hg .who{padding:0 5px!important;gap:0!important}
+.bar .hg .who>span:not(.ava){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar .hg .k7scope{box-shadow:none!important;background:transparent!important;margin:0!important;padding:0 4px!important}
+.bar .hg .mwrap{margin-left:0!important}
+.bar .hg .launch>span:first-child,.bar .hg .cmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .kbd{white-space:nowrap}
+@media (max-width:720px){.bar .hg-w,.bar .hg-c{flex:1 1 100%;max-width:none;margin-left:0!important}.bar .hg .ten{flex:1 1 auto;min-width:0}.bar .hg .ten-n{overflow:hidden;text-overflow:ellipsis}}
 </style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">
 <button class="brand" type="button" onClick="{{ goHome }}" aria-label="{{ui.brandAl}}">tumaata</button>
 <button class="mnav" type="button" aria-expanded="{{ mnavOpen }}" aria-controls="spine-nav" onClick="{{ toggleMnav }}">Alur</button>
-<button class="launch" type="button" aria-haspopup="dialog" onClick="{{ openPal }}"><span>{{ui.launch}}</span><span class="kbd">Ctrl K</span></button>
+<div class="hg hg-w"><button class="launch" type="button" aria-haspopup="dialog" onClick="{{ openPal }}"><span>{{ui.launch}}</span><span class="kbd">Ctrl K</span></button><span class="hgr" aria-hidden="true"></span>
 <div class="mwrap">
 <button class="tb" type="button" aria-expanded="{{ m.newOpen }}" onClick="{{ toggleNew }}">+ {{ui.create}}</button>
 <sc-if value="{{ m.isNew }}" hint-placeholder-val="{{ false }}">
@@ -476,8 +499,10 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 </div>
 </sc-if>
 </div>
-<div class="mwrap" style="margin-left:auto">
-<button class="ten" type="button" aria-expanded="{{ m.entOpen }}" aria-label="{{ui.entAl}}" onClick="{{ toggleEnt }}"><span class="ten-n">{{entName}}</span><span class="per {{perCls}}">{{perName}} · {{perState}}</span></button>
+</div>
+<div class="hg hg-c">
+<div class="mwrap">
+<button class="ten" type="button" aria-expanded="{{ m.entOpen }}" aria-label="{{ui.entAl}}" onClick="{{ toggleEnt }}"><span class="ten-n">{{entName}}</span><span class="per {{perCls}}">{{perName}}<span class="pst"> · {{perState}}</span></span></button>
 <sc-if value="{{ m.isEnt }}" hint-placeholder-val="{{ false }}">
 <div class="menu" role="region" aria-label="{{ui.entMenuAl}}">
 <div class="mh">{{ui.entity}}</div>
@@ -487,7 +512,7 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 </div>
 </sc-if>
 </div>
-<div class="mwrap">
+<span class="hgr" aria-hidden="true"></span><div class="mwrap">
 <button class="tb" type="button" aria-expanded="{{ m.notifOpen }}" aria-label="{{ui.notifAl}}" onClick="{{ toggleNotif }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><sc-if value="{{ hasNotif }}" hint-placeholder-val="{{ true }}"><span class="badge">{{notifN}}</span></sc-if></button>
 <sc-if value="{{ m.isNotif }}" hint-placeholder-val="{{ false }}">
 <div class="menu" role="region" aria-label="{{ui.notifH}}" style="min-width:360px">
@@ -508,6 +533,7 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 <button class="mi" type="button" onClick="{{ goSettings }}"><span>{{ui.settings}}</span><span class="mi-s">{{ui.settingsSub}}</span></button>
 </div>
 </sc-if>
+</div>
 </div>
 <button class="bsw" type="button" aria-pressed="{{ bs.pressed }}" onClick="{{ bs.toggle }}"><i class="bsd new" aria-hidden="true"></i>{{bs.btn}}</button>
 <div class="k7demo" role="group" aria-label="Keadaan layar, untuk peninjau">Keadaan <sc-for list="{{k7.views}}" as="s" hint-placeholder-count="2"><button class="k7s {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>

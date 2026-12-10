@@ -13,9 +13,9 @@ Lapisan CSS "Kontainer v2" adalah asal layar ini; lapisan "E · bahan S7" di akh
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&amp;family=IBM+Plex+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter Tight',Arial,sans-serif}
 button,label[for]{cursor:pointer}
@@ -231,23 +231,47 @@ main{font-variant-numeric:tabular-nums}
 .k7rt:focus-visible~.k7body .k7rbtn,.k7rb:focus-visible,.k7wt a:focus-visible,.k7tb:focus-visible,.bar .cmd:focus-visible,.bar .brand:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
 main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-.02em}
+.g tfoot td{position:sticky;bottom:0;z-index:2}
+.pn{color:#1C1C1E}.pn.due{color:#B23B12;font-weight:600}.pn.done{color:#8E8E96;font-size:13px}
+.rw.k-customer_invoice::before,.rw.k-customer_credit_note::before,.rw.k-supplier_bill::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.rw.k-customer_invoice::before{background:#AE522C}.rw.k-customer_credit_note::before{background:#B23B12;border-radius:2px}.rw.k-supplier_bill::before{background:#2E5A87}
+
+/* ADR-0165 top bar: a work group and a context group */
+.bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
+.bar .hg-w{flex:1 1 440px;min-width:0;max-width:680px}
+.bar .hg-c{margin-left:auto!important}
+.bar .hgr{width:1px;height:20px;background:#E4E4E8;margin:0 4px;flex:none}
+.bar .hg .launch,.bar .hg .cmd{flex:1 1 auto!important;max-width:none!important;min-width:0!important;min-height:44px;background:#F7F7F9!important;box-shadow:none!important;border:0!important;border-radius:10px!important}
+.bar .hg .launch:hover,.bar .hg .cmd:hover{background:#F3F3F5!important}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
+.bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
+.bar .hg .ten-n{font:600 14px 'Inter Tight',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Inter Tight',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
+.bar .hg .per:not(.lock) .pst{display:none}
+.bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}
+.bar .hg .who{padding:0 5px!important;gap:0!important}
+.bar .hg .who>span:not(.ava){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar .hg .k7scope{box-shadow:none!important;background:transparent!important;margin:0!important;padding:0 4px!important}
+.bar .hg .mwrap{margin-left:0!important}
+.bar .hg .launch>span:first-child,.bar .hg .cmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .kbd{white-space:nowrap}
+@media (max-width:720px){.bar .hg-w,.bar .hg-c{flex:1 1 100%;max-width:none;margin-left:0!important}.bar .hg .ten{flex:1 1 auto;min-width:0}.bar .hg .ten-n{overflow:hidden;text-overflow:ellipsis}}
 </style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
 <a class="brand" href="S7-W8-beranda-normal.dc.html">tumaata</a>
-<a class="cmd" href="E5-cari.dc.html"><span>Cari tempat, objek, atau beri perintah</span><span class="kbd">Ctrl K</span></a>
-<a class="k7tb" href="E7-entri-padat.dc.html">+ Buat</a>
-<span class="ten"><span class="ten-n">PT Maju Jaya · Jakarta</span><span class="per">November 2026 · terbuka</span></span>
+<div class="hg hg-w"><a class="cmd" href="E5-cari.dc.html"><span>Cari tempat, objek, atau beri perintah</span><span class="kbd">Ctrl K</span></a><span class="hgr" aria-hidden="true"></span>
+<a class="k7tb" href="E7-entri-padat.dc.html">+ Buat</a></div>
+<div class="hg hg-c"><span class="ten"><span class="ten-n">PT Maju Jaya · Jakarta</span><span class="per">November 2026</span></span><span class="hgr" aria-hidden="true"></span>
 <a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><span class="k7badge">3</span></a>
-<span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span>
+<span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span></div>
 <div class="k7demo" role="group" aria-label="Keadaan layar, untuk peninjau">Keadaan <sc-for list="{{k7.views}}" as="s" hint-placeholder-count="2"><button class="k7s {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>
 <sc-if value="{{ k7.on }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
 </header>
-<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt"><a href="E2-dokumen.dc.html">SO/2026/00412</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup SO/2026/00412">×</a></div><div class="k7wt on"><a href="E8-grid-data.dc.html" aria-current="page">Daftar dokumen</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Daftar dokumen">×</a></div></nav>
-<input type="checkbox" id="k7rail" class="k7rt">
-
-<div class="k7body">
+<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt"><a href="E2-dokumen.dc.html">SO/2026/00412</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup SO/2026/00412">×</a></div><div class="k7wt on"><a href="E8-grid-data.dc.html" aria-current="page">Daftar dokumen</a><a class="x" href="S7-W8-beranda-normal.dc.html" aria-label="Tutup Daftar dokumen">×</a></div></nav><div class="k7body">
 <nav class="k7spine" aria-label="Alur kerja">
 <label class="k7rbtn" for="k7rail"><span class="o" aria-hidden="true">»</span><span class="c" aria-hidden="true">«</span><span style="position:absolute;left:-9999px">Lebarkan atau ciutkan navigasi</span></label>
 <a class="k7rb" href="S7-W8-beranda-normal.dc.html" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
@@ -278,7 +302,7 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 <label for="gq" style="position:absolute;left:-9999px">Saring baris</label>
 <input id="gq" class="q" type="text" value="{{q}}" onInput="{{ onQ }}" placeholder="Saring: nomor, pihak, gudang" autocomplete="off">
 <sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button class="fc {{c.cls}}" type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{c.name}}</button></sc-for>
-<span style="margin-left:auto;display:flex;align-items:center;gap:10px"><span style="font-size:14px;color:#6B6B73">{{shown}}</span><button class="tg" type="button" aria-pressed="{{ cozyPressed }}" onClick="{{ toggleCozy }}">Baris lega</button></span>
+<span style="margin-left:auto;display:flex;align-items:center;gap:10px"><sc-if value="{{ hasViews }}" hint-placeholder-val="{{ true }}"><span role="group" aria-label="Kolom untuk tugas" style="display:flex;gap:4px;align-items:center"><span style="font-size:14px;color:#6B6B73">Kolom</span><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button class="tg" type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.name}}</button></sc-for></span></sc-if><span style="font-size:14px;color:#6B6B73">{{shown}}</span><button class="tg" type="button" aria-pressed="{{ cozyPressed }}" onClick="{{ toggleCozy }}">Baris lega</button></span>
 </div>
 
 <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
@@ -287,7 +311,7 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 <thead><tr><sc-for list="{{cols}}" as="c" hint-placeholder-count="6"><th class="{{c.align}}" aria-sort="{{c.sort}}"><button class="hb {{c.on}}" type="button" onClick="{{ c.pick }}"><span>{{c.label}}<sc-if value="{{ showF }}" hint-placeholder-val="{{ false }}"><span class="fn">{{c.field}}</span></sc-if></span><span aria-hidden="true">{{c.arrow}}</span></button></th></sc-for></tr></thead>
 <tbody>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
-<tr class="{{r.cls}}"><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="6"><td class="{{x.align}}"><sc-if value="{{ x.isKey }}" hint-placeholder-val="{{ false }}"><button class="rw {{x.keyCls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{x.v}}</button></sc-if><sc-if value="{{ x.isPill }}" hint-placeholder-val="{{ false }}"><span class="pill {{x.pc}}">{{x.v}}</span></sc-if><sc-if value="{{ x.isText }}" hint-placeholder-val="{{ true }}">{{x.v}}</sc-if></td></sc-for></tr>
+<tr class="{{r.cls}}"><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="6"><td class="{{x.align}}"><sc-if value="{{ x.isKey }}" hint-placeholder-val="{{ false }}"><button class="rw {{x.keyCls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{x.v}}</button></sc-if><sc-if value="{{ x.isPill }}" hint-placeholder-val="{{ false }}"><span class="pill {{x.pc}}">{{x.v}}</span></sc-if><sc-if value="{{ x.isPaid }}" hint-placeholder-val="{{ false }}"><span class="pn {{x.noteCls}}">{{x.note}}</span></sc-if><sc-if value="{{ x.isText }}" hint-placeholder-val="{{ true }}">{{x.v}}</sc-if></td></sc-for></tr>
 </sc-for>
 </tbody>
 <tfoot><tr><sc-for list="{{foot}}" as="f" hint-placeholder-count="6"><td class="{{f.align}}">{{f.v}}</td></sc-for></tr></tfoot>
@@ -317,6 +341,9 @@ Nomor mengikuti ADR-0095: diberikan saat dokumen terbit, tanpa lubang, per badan
 <div class="mono" style="font-size:13px;color:#6B6B73;margin-top:16px">[DATA CONTOH] pihak, nominal, tanggal, dan format nomor di layar ini karangan, bukan data nyata.</div>
 </main>
 </div>
+<input type="checkbox" id="k7rail" class="k7rt">
+
+
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
@@ -389,6 +416,36 @@ class Component extends DCLogic {
           { id: 'gr2', key: 'GR/2026/00377', po: 'PO/2026/00364', wh: 'Surabaya', date: '13 Nov 10:40', nl: 3, chain: [['PO/2026/00364', 'pesanan'], ['BILL/2026/00381', 'tagihan']] }
         ] }
     };
+    // [DATA CONTOH] 94 faktur, nota kredit, dan tagihan tambahan agar daftar ini berisi 100 baris.
+    (() => {
+      let seed = 7;
+      const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const P = ['PT Abadi Sentosa', 'CV Sinar Baru', 'PT Karya Teknik', 'CV Mitra Logam', 'Toko Makmur', 'PT Nusa Indah', 'CV Maju Jaya', 'PT Ilham Lestari', 'UD Sumber Rejeki', 'PT Cahaya Timur', 'CV Tiga Saudara', 'PT Graha Mandiri'];
+      const S = ['PT Baja Prima', 'CV Kemasan Jaya', 'PT Logam Utama', 'CV Plastik Sejahtera', 'PT Kimia Nusantara'];
+      let inv = 1099, cn = 1098, bill = 380;
+      for (let i = 0; i < 94; i++) {
+        const day = 24 - Math.floor(i / 4);
+        const date = day >= 1 ? day + ' Nov' : (31 + day) + ' Okt';
+        const k = rnd();
+        const kind = k < 0.7 ? 'customer_invoice' : k < 0.8 ? 'customer_credit_note' : 'supplier_bill';
+        const key = kind === 'customer_invoice' ? 'INV/2026/0' + String(inv--).padStart(4, '0') : kind === 'customer_credit_note' ? 'CN/2026/0' + String(cn--).padStart(4, '0') : 'BILL/2026/00' + String(bill--).padStart(3, '0');
+        const party = kind === 'supplier_bill' ? S[Math.floor(rnd() * S.length)] : P[Math.floor(rnd() * P.length)];
+        let sub = Math.round((2 + rnd() * rnd() * 380) * 100) * 10000;
+        if (kind === 'customer_credit_note') sub = -Math.round(sub / 10 / 10000) * 10000;
+        const tax = Math.round(sub * 0.11);
+        const total = sub + tax;
+        const o = rnd();
+        const open = kind === 'customer_credit_note' ? total : o < 0.55 ? 0 : o < 0.75 ? Math.round(total / 2 / 10000) * 10000 : total;
+        T.bil.rows.push({ id: key, key, kind, party, date, sub, tax, total, open, chain: [] });
+      }
+    })();
+    // Kolom faktur per tugas: Tagih (bawaan) dan Pajak. Jenis tidak jadi kolom karena awalan nomor (INV, CN, BILL) sudah menyebutnya.
+    T.bil.panelCols = T.bil.cols;
+    T.bil.views = [['tagih', 'Tagih'], ['pajak', 'Pajak']];
+    T.bil.cols = (s.view || 'tagih') === 'pajak'
+      ? [['key', 'Nomor', 'number', 'l'], ['party', 'Pihak', 'partyId', 'l'], ['date', 'Tanggal', 'invoiceDate', 'l'], ['sub', 'Subtotal (Rp)', 'subtotal', 'r'], ['tax', 'Pajak (Rp)', 'taxTotal', 'r'], ['total', 'Total (Rp)', 'total', 'r']]
+      : [['key', 'Nomor', 'number', 'l'], ['party', 'Pihak', 'partyId', 'l'], ['date', 'Tanggal', 'invoiceDate', 'l'], ['total', 'Total (Rp)', 'total', 'r'], ['open', 'Sisa (Rp)', 'openAmount', 'r', 'paid']];
+    T.bil.sum = ['sub', 'tax', 'total', 'open'];
     const ORDER = ['so', 'do', 'bil', 'pay', 'po', 'gr'];
     const t = T[s.type];
     const ql = s.q.trim().toLowerCase();
@@ -405,8 +462,10 @@ class Component extends DCLogic {
         const v = r[c[0]];
         const isKey = c[0] === 'key';
         const isPill = !isKey && c[4] === 'pill';
+        const isPaid = c[4] === 'paid';
+        const note = !isPaid ? '' : r.open === 0 ? 'Lunas' : rp(r.open);
         const num = c[3] === 'r';
-        return { align: num ? 'r' : '', isKey, isPill, isText: !isKey && !isPill, keyCls: isKey && v === null ? 'none' : '', pc: pillCls(v), v: isKey && v === null ? NONE : (num ? (c[0] === 'nl' ? String(v) : rp(v)) : (v || '')) };
+        return { align: num ? 'r' : '', isKey, isPill, isPaid, note, noteCls: r.open === 0 ? 'done' : r.total < 0 ? '' : 'due', isText: !isKey && !isPill && !isPaid, keyCls: isKey && v === null ? 'none' : (isKey && r.kind ? 'k-' + r.kind : ''), pc: pillCls(v), v: isKey && v === null ? NONE : (num ? (c[0] === 'nl' ? String(v) : rp(v)) : (v || '')) };
       })
     }));
     const foot = t.cols.map((c, i) => ({ align: c[3] === 'r' ? 'r' : '', v: i === 0 ? rows.length + ' baris' : (t.sum.indexOf(c[0]) >= 0 ? (c[0] === 'nl' ? String(rows.reduce((a, r) => a + r[c[0]], 0)) : rp(rows.reduce((a, r) => a + r[c[0]], 0))) : '') }));
@@ -419,7 +478,7 @@ class Component extends DCLogic {
       const st = T[selE.k];
       sel = {
         tag: st.tag, color: st.color, title: selE.r.key === null ? st.name + ' · ' + NONE : selE.r.key,
-        kv: st.cols.slice(1).map((c) => ({ label: c[1], field: c[2], v: c[3] === 'r' ? (c[0] === 'nl' ? String(selE.r[c[0]]) : rp(selE.r[c[0]])) : (selE.r[c[0]] || '·') })),
+        kv: (st.panelCols || st.cols).slice(1).map((c) => ({ label: c[1], field: c[2], v: c[3] === 'r' ? (c[0] === 'nl' ? String(selE.r[c[0]]) : rp(selE.r[c[0]])) : (selE.r[c[0]] || '·') })),
         chain: (selE.r.chain.length ? selE.r.chain : [['Belum ada', 'dokumen turunan']]).map((x) => {
           const target = Object.keys(all).find((id) => all[id].r.key === x[0]);
           return { code: x[0], rel: x[1], color: target ? T[all[target].k].color : '#A3A3AB', pick: () => { if (target) set({ type: all[target].k, sel: target, chip: 'all', q: '', sort: '' }); } };
@@ -433,6 +492,7 @@ class Component extends DCLogic {
       types: ORDER.map((k) => ({ name: T[k].name, color: T[k].color, count: String(T[k].rows.length), on: s.type === k ? 'true' : 'false', cls: s.type === k ? 'on' : '', pick: () => set({ type: k, chip: 'all', q: '', sort: '', sel: '' }) })),
       q: s.q, onQ: (e) => set({ q: e.target.value }),
       chips: t.chips.map((c) => ({ name: c[1], on: s.chip === c[0] ? 'true' : 'false', cls: s.chip === c[0] ? 'on' : '', pick: () => set({ chip: c[0] }) })),
+      hasViews: !!t.views, views: (t.views || []).map((v) => ({ name: v[1], on: (s.view || 'tagih') === v[0] ? 'true' : 'false', pick: () => set({ view: v[0], sort: '' }) })),
       shown: rows.length + ' dari ' + t.rows.length + ' baris',
       cols: t.cols.map((c) => ({ label: c[1], field: c[2], align: c[3] === 'r' ? 'r' : '', on: s.sort === c[0] ? 'on' : '', arrow: s.sort === c[0] ? (s.dir > 0 ? '↑' : '↓') : '', sort: s.sort === c[0] ? (s.dir > 0 ? 'ascending' : 'descending') : 'none', pick: () => set(s.sort === c[0] ? { dir: -s.dir } : { sort: c[0], dir: 1 }) })),
       rows: out, foot, empty: rows.length === 0,
