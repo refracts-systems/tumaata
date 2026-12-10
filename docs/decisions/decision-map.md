@@ -137,7 +137,7 @@ ADR-0030  UserAccount lifecycle and tenant membership
     |
     +--> ADR-0058 provider-neutral identity and authentication boundary
               +--> selected IdentityProvider owns provider identity, credentials, and sessions
-              +--> ZITADEL is recommended, not required
+              +--> ADR-0169 one provider per deployment model: ZITADEL, customer OIDC, Clerk
               +--> tumaata owns UserAccount mapping and tenant membership
               +--> provider claims never become ERP capabilities
 
@@ -216,7 +216,7 @@ portions of ADR-0050; ADR-0075 retains dependency ownership by application bound
 | [ADR-0069](./archive/0069-adopt-cartographic-enterprise-visual-grammar.md) | Superseded | ADR-0090 replaces the product visual identity |
 | [ADR-0070](./archive/0070-select-vgpu-and-defer-typegpu.md) | Superseded | ADR-0091 replaces the renderer selection |
 | [ADR-0071](./archive/0071-adopt-universal-cartographic-archetypes.md) | Superseded | ADR-0090 replaces the archetype vocabulary as product direction |
-| [ADR-0058](./0058-define-provider-neutral-identity-and-authentication-boundary.md) | Current identity boundary | OIDC/OAuth2 provider-neutral contract; ZITADEL recommended; tumaata owns account mapping, membership, and ERP authority |
+| [ADR-0058](./0058-define-provider-neutral-identity-and-authentication-boundary.md) | Current identity boundary | OIDC/OAuth2 provider-neutral contract; provider per deployment model in ADR-0169; tumaata owns account mapping, membership, and ERP authority |
 | [ADR-0059](./0059-define-replaceable-relationship-authorization-engine.md) | Amended authorization boundary | ADR-0091 keeps the native PostgreSQL relationship engine and withdraws the SpiceDB option |
 | [ADR-0064](./archive/0064-propose-gcp-financial-staging-platform.md) | Superseded | ADR-0091 replaces the staging platform proposal |
 | [ADR-0065](./archive/0065-propose-cloudflare-financial-edge-evidence-plane.md) | Superseded | ADR-0091 replaces the edge and evidence plane proposal |
@@ -263,7 +263,7 @@ The current architecture is summarized here for navigation; the canonical rule r
 - Persistence models, ORM hooks, provider types, and private repositories do not become public domain contracts.
 - External standards remain behind versioned adapters.
 - The selected IdentityProvider authenticates principals; it does not grant ERP authority.
-- ZITADEL is the recommended IdentityProvider adapter, not a required dependency.
+- The IdentityProvider follows the deployment model (ADR-0169): ZITADEL when self-hosted, the customer's OIDC provider on Workers, and Clerk on the managed offering. There is no local or BFF session profile.
 - tumaata Authorization owns capability, scope, relationship coordination, SoD, and decision evidence.
 - Native PostgreSQL is the RelationshipEngine; ADR-0091 withdraws the SpiceDB option.
 - Goods Receipt evidence belongs to Procurement; physical receipt movement belongs to Inventory.

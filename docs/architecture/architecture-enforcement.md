@@ -259,7 +259,7 @@ Public DTOs must be separate from persistence models.
 ## External Identity and Authorization Provider Boundary
 
 Configured identity and relationship providers are infrastructure adapters, not tumaata domains or
-sources of truth. ZITADEL is the recommended IdentityProvider adapter; the SpiceDB
+sources of truth. The IdentityProvider is selected per deployment model by ADR-0169; the SpiceDB
 RelationshipEngine option was withdrawn (ADR-0091). Provider-specific SDKs, tokens, claims, tuple formats, revisions,
 credentials, and topology remain inside designated adapters or composition roots. Public contracts
 expose only provider-neutral tumaata principals and authorization results.

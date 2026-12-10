@@ -5,6 +5,7 @@
 - Amends: ADR-0030 only for the authentication/session provider boundary
 - Compatible with: ADR-0014, ADR-0021, ADR-0006, ADR-0019
 - Supersedes: None
+- Amended by: ADR-0169 (one provider per deployment model; the transitional local profile is removed)
 - Superseded by: None
 
 > **Related documents**

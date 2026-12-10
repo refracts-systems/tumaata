@@ -32,7 +32,7 @@ The authoritative architecture specification is:
 - Query layer: Drizzle ORM + postgres.js
 - Frontend renderer: Vite + SolidJS 2.0; JSX compiler isolated to `apps/web`
 - Contracts: Effect Schema
-- Identity / IAM: provider-neutral OIDC/OAuth2 `IdentityProvider`; ZITADEL is recommended
+- Identity / IAM: provider-neutral OIDC/OAuth2 `IdentityProvider`; ZITADEL when self-hosted, the customer's provider on Workers, and Clerk on the managed offering
 - Application AuthZ: tumaata Authorization Kernel with canonical PostgreSQL policy facts
 - Relationship AuthZ: native PostgreSQL `RelationshipEngine` (SpiceDB option withdrawn, ADR-0091)
 - Reports: SQL and materialized views in PostgreSQL (target: analytic plane, ADR-0093)

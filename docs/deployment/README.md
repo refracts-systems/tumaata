@@ -111,6 +111,22 @@ by [`../architecture/search-architecture.md`](../architecture/search-architectur
 non-interference rules are owned by
 ../architecture/target/workload-isolation.md.
 
+## Identity Deployment
+
+Each deployment model has one OIDC/OAuth2 identity provider
+([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)):
+
+| Deployment model | Identity provider | Operated by |
+| --- | --- | --- |
+| Self-hosted Docker | ZITADEL | The operator, next to tumaata |
+| tumaata on Workers in the customer's Cloudflare account | The customer's OIDC provider | The customer |
+| Tumaata-managed offering | Clerk | Tumaata |
+
+Every model runs `TUMAATA_AUTH_PROFILE=oidc` with a configured issuer, audience, client, and redirect.
+There is no local or BFF session profile; the `transitional-local` code and the entry Compose default
+are removed once the entry profile runs ZITADEL. Provider rules are in
+[`identity-and-principals.md`](../architecture/identity-and-principals.md).
+
 ## Analytics Deployment
 
 Analytics begins with one measured, owner-approved PostgreSQL projection. An `entry` deployment may
