@@ -74,6 +74,10 @@ shows every value on one board.
   and one branch sees only the period in the scope phrase. A spine shows only the flows the tenant
   runs. A section with no rules, such as segregation of duties or delegation, is one line with an
   "Add …" link.
+- Each concept is checked on its own, from current data: a second legal entity, branch, or
+  warehouse shows scope; a first team shows Teams; a user from a directory shows the source column.
+  There is no size label, no user-count threshold, and no mode set from an onboarding answer.
+  Onboarding creates data, such as the first company and its branches, and that data decides.
 - What is hidden stays one step away: a link or "Pengaturan lanjutan", never a separate mode or a
   plan tier. Once data uses a concept, it appears for every user who can see that data.
 - A settings screen opens with the settings most tenants change and lists the rest under
