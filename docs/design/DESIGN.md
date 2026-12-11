@@ -40,6 +40,10 @@ shows every value on one board.
 - A screen opens with a breadcrumb in muted text, a title of 34px that says something about the
   user's own data ("Rp 1,2 miliar tertahan di tahap Ditagih"), and one 16px sentence under it. A
   title never describes the design.
+- A full-page editor for one task, such as the print template editor, shows no breadcrumb and no
+  back button: the tab already says where the user is. With no changes it offers "Selesai"; with
+  changes the save bar replaces it with "Batal", which asks before discarding, and the save action.
+  A label is dropped when the value names itself, such as a legal entity's name.
 - The page is light grey (`#F3F3F5`). Content sits on white surfaces with a 20px radius and a soft
   shadow; rows inside them have a 14px radius on a `#F7F7F9` tile. There are no ink frames, stripes,
   or boxed tables.
