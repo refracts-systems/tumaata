@@ -201,6 +201,7 @@ current system; ADRs preserve decision history.
 | [`0173`](./0173-let-tenants-configure-print-layouts.md)                                               | Let Tenants Configure Print Layouts                                                              | Accepted   |
 | [`0174`](./0174-narrow-approval-steps-with-resolvers.md)                                              | Narrow Approval Steps with Resolvers                                                             | Accepted   |
 | [`0175`](./0175-choose-among-print-layouts-by-closed-rules.md)                                        | Choose Among Print Layouts by Closed Rules                                                       | Proposed   |
+| [`0176`](./0176-let-custom-fields-reference-released-documents.md)                                    | Let Custom Fields Reference Released Documents                                                   | Proposed   |
 
 <!-- adr-index:end -->
 
