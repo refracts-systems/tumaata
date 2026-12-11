@@ -51,6 +51,25 @@ ADR-0109 decision 3 already requires for fields. Each needs its own ADR naming t
 definitions and its validation rules. Printed templates come first (ADR-0173): they are the most
 visible, and the browser print sheet can apply them before the PDF renderer is active.
 
+### Printed templates: what is left
+
+The foundation is built for the customer invoice
+([`BIL-PRINT-1`](../../erp/modules/billing/RULES.md#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with)):
+versioned layouts, options limited to what the manifest releases, and the version recorded on each
+posted invoice. A tenant chooses the released optional fields, the line columns and their order,
+header and footer text, and the paper size, but only through the API. In order, what is left:
+
+1. A settings screen for the invoice layout, once its mockup is accepted. Until then no tenant user
+   can change a layout without calling the API.
+2. Custom fields as print options, so a field a tenant defined under ADR-0109 can be chosen for the
+   printed document without code.
+3. The logo (needs an asset store) and the legal entity's address block.
+4. Further document types: the delivery note, and the purchase order once it has a print sheet.
+5. Document language (ADR-0144 decision 5).
+
+Free positioning of fields and a server PDF renderer are not on this list: ADR-0173 rules out free
+templates, and the renderer stays behind the ADR-0122 gates.
+
 The notification and webhook ADRs require, as a precondition, a catalog of each module's committed
 events: a tenant can only filter on an event that is published and documented.
 
