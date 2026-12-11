@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-12-11
 - Amends: ADR-0173 (decision 3: the closed settings; decision 4: what an issued document records)
-- Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0172
+- Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0155, ADR-0172
 - Supersedes: None
 - Superseded by: None
 - Changes: None
@@ -14,6 +14,7 @@
 > - Print layouts: [`./0173-let-tenants-configure-print-layouts.md`](./0173-let-tenants-configure-print-layouts.md)
 > - Rendering architecture: [`../architecture/document-rendering.md`](../architecture/document-rendering.md)
 > - Invoice print rule: [`BIL-PRINT-1`](../../erp/modules/billing/RULES.md#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with)
+> - Invoice delivery: [`./0155-stage-invoice-delivery-with-restore-reconciliation.md`](./0155-stage-invoice-delivery-with-restore-reconciliation.md)
 > - Proposal: [`../proposals/extension-gaps.md`](../proposals/extension-gaps.md)
 
 ## Context
@@ -29,6 +30,7 @@ print template") tested that list against tenants whose documents are not the us
 - A proforma invoice has its own title and a terms page, and is chosen by hand.
 - A shop prints on an 80 mm or 58 mm receipt roll; a contractor prints on continuous form.
 - A long project invoice groups its lines by installment and carries a subtotal from page to page.
+- A customer that pays from its inbox wants the invoice by email, not on paper.
 
 With one layout, these tenants would edit the active layout before each print. Every edit creates a
 version, so later documents silently print with whatever the last person chose.
@@ -92,9 +94,13 @@ document is printed is too late, because the tenant saved the layout days earlie
      - A status stamp.
      - A QR code.
    - **Brand:**
+     - A style from three: clean, a coloured title band, or ruled lines.
      - Logo size and alignment.
      - An accent colour.
      - A font from three families.
+
+   The editor offers a few named presets that set the style, font, accent, density, and logo
+   together. A preset is a starting point: choosing one sets the settings, and nothing records it.
 
    There is still no HTML, CSS, script, formula, or free binding, and no free positioning.
 
@@ -111,7 +117,19 @@ document is printed is too late, because the tenant saved the layout days earlie
    - **Verification QR code.** A verification code needs a public verification endpoint, which this
      decision does not create. That setting stays unreleased until an ADR creates the endpoint.
 
-6. **A layout must fit its paper before it can be saved.** On save, the layout is validated against
+6. **A layout names its output channels; the channel never changes the content.**
+   - **Channels.** A layout chooses its default channel from a closed list: print, email the PDF to
+     the party's billing contact, or both. When the owner records a party's preferred channel, it
+     wins over the layout's default.
+   - **Same document everywhere.** Every channel uses the same layout version and the same content.
+     A channel decides only where the document goes.
+   - **What is active now.** Print runs on the browser sheet today. PDF and email wait for the
+     renderer to pass the ADR-0122 gates and for invoice delivery under ADR-0155. Email sends
+     through that delivery path, with its idempotency and evidence, never straight from the editor.
+   - **Not a channel.** A regulated export, such as an e-invoice to a tax authority, is not a channel
+     of a layout (ADR-0173 decision 6).
+
+7. **A layout must fit its paper before it can be saved.** On save, the layout is validated against
    its paper and the owner's declared widest values: the largest amount, quantity, and code it
    accepts. The rules:
    - Every column is at least as wide as its widest value and the longest word of its header in
@@ -126,10 +144,27 @@ document is printed is too late, because the tenant saved the layout days earlie
    The editor shows such a page as impossible and disables saving. The renderer keeps its own
    overflow rejection (§ 10); the save check does not replace it.
 
-7. **Settings are released in slices.** Accepting this decision releases no setting by itself. A
+8. **Settings are released in slices.** Accepting this decision releases no setting by itself. A
    setting group is released for a document type only when the browser sheet applies it and a test
    covers it, in the order the owner chooses. Each new kind of setting, rule, or condition needs a
    change to this decision.
+
+9. **A full form designer comes later, for specialists, and edits the document AST.** A designer
+   in the style of Adobe LiveCycle Designer may follow once the renderer is active. It is not part
+   of this decision. If built, it is bound by these limits:
+   - **Its format is the AST.** It edits the document AST in
+     [`document-rendering.md`](../architecture/document-rendering.md) § 4: nodes such as Text,
+     Table, Repeat, Condition, QRCode, and Signature, with their pagination rules. It never edits
+     HTML or CSS.
+   - **It binds only released fields.** It reads only the fields an owner releases, as layouts do.
+   - **Its output is a template package.** A package is versioned, tested against sample documents,
+     reviewed, and rendered in the isolated renderer.
+   - **Its users are specialists.** Partners or the tenant's specialists use it, not every user, and
+     a capability of its own gates it.
+   - **Tenants pick its packages like layouts.** A package reaches tenants as one more layout to
+     select under decision 2.
+
+   Building it needs its own ADR, after the renderer passes the ADR-0122 gates.
 
 ## Alternatives Considered
 
@@ -142,7 +177,11 @@ document is printed is too late, because the tenant saved the layout days earlie
   payment code that pays nobody.
 - **Let content overflow and rely on the renderer:** the tenant would learn of the problem only when
   a customer's document fails to print.
-- **A free template designer:** rejected by ADR-0173.
+- **A free template designer for every user:** rejected by ADR-0173. Decision 9 keeps a designer
+  for specialists, on the AST, for later.
+- **Channel rules separate from layouts, as SAP output determination does:** more flexible, but a
+  second rule set beside decision 2. A channel on the layout, overridden by the party's preference,
+  covers print and email.
 
 ## Consequences
 
@@ -168,7 +207,7 @@ document is printed is too late, because the tenant saved the layout days earlie
   rule that selected it.
 - **The save check's estimate differs from the renderer.** Mitigation: the check is conservative,
   and the renderer still rejects overflow at render.
-- **The settings list keeps growing.** Mitigation: decision 7 requires a change to this decision for
+- **The settings list keeps growing.** Mitigation: decision 8 requires a change to this decision for
   every new kind.
 
 ## Validation
@@ -180,5 +219,7 @@ document is printed is too late, because the tenant saved the layout days earlie
 - A paid invoice prints the paid stamp and no payment QR code; a draft prints the draft stamp.
 - A layout whose columns do not fit its paper, or whose footer cannot fit an empty page, is refused
   on save with its reason.
+- An invoice whose customer prefers email goes out by email with the same layout version as its
+  printed copy, once email delivery is active.
 - The amount in words matches the total in Indonesian and English for zero, the teens, thousands,
   and billions.
