@@ -24,6 +24,10 @@
 >   [`../decisions/0058-define-provider-neutral-identity-and-authentication-boundary.md`](../decisions/0058-define-provider-neutral-identity-and-authentication-boundary.md)
 > - RelationshipEngine boundary:
 >   [`../decisions/0059-define-replaceable-relationship-authorization-engine.md`](../decisions/0059-define-replaceable-relationship-authorization-engine.md)
+> - Access-control models:
+>   [`../decisions/0170-combine-capability-roles-relationships-and-typed-policies.md`](../decisions/0170-combine-capability-roles-relationships-and-typed-policies.md)
+> - Teams as grant recipients:
+>   [`../decisions/0171-add-teams-as-recipients-of-role-grants.md`](../decisions/0171-add-teams-as-recipients-of-role-grants.md)
 
 ## Goals
 
@@ -89,6 +93,25 @@ tenant-scoped grants but does not delete the global `UserAccount`.
 
 Roles bundle capabilities but do not make the final decision. Scope is metadata on a grant or
 policy, not part of the role or capability identifier.
+
+## Access-control models
+
+tumaata combines four models ([ADR-0170](../decisions/0170-combine-capability-roles-relationships-and-typed-policies.md)):
+
+| Model                     | tumaata form                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| RBAC                      | Roles bundle business capabilities.                                                      |
+| Organizational attributes | Each grant carries one organizational scope (see [Scope](#scope)).                       |
+| ReBAC                     | The `RelationshipEngine` decides access to one object.                                   |
+| Typed policies            | Separation of Duties, approval steps and delegation, step-up, and domain business rules. |
+
+Business attributes such as amount, period, stock, and credit limit are checked by the owning
+domain, never by a tenant-defined attribute rule. tumaata keeps no per-object access lists: sharing
+one object is a relationship the owning domain records. Holding a capability never lets a person
+pass it on; creating a grant needs `authorization.role.assign`, and a principal cannot create or
+widen a grant for themselves. Approval delegation is the only transfer a holder makes. Tenants do
+not supply policy code such as Rego, Cedar, SQL, or scripts, and tumaata attaches no clearance or
+classification labels.
 
 ## Authorization decision order
 
@@ -179,6 +202,20 @@ business data. PostgreSQL composite keys and RLS remain an independent tenant bo
 
 Scopes are never encoded into role or capability IDs. Do not create role variants such as
 `FINANCE_MANAGER_PT_A_JAKARTA`; use one role plus explicit scoped grants.
+
+### Teams
+
+A grant names one recipient: a tenant membership or a team
+([ADR-0171](../decisions/0171-add-teams-as-recipients-of-role-grants.md)). A team is a flat,
+tenant-owned set of active memberships kept in Authorization; it is not a provider group, a party,
+or a scope. A person's effective grants are their own plus those of every team they belong to while
+both memberships are active. Team creation and membership changes are capabilities
+(`authorization.team.create`, `authorization.team_membership.add`,
+`authorization.team_membership.remove`); adding a member to a team that holds a step-up capability
+requires step-up, and nobody adds themselves. A mapped directory group may feed a team, except a
+team holding a step-up or SoD-listed capability. Separation of Duties and decision evidence stay per
+person, a team never decides an approval step, and team changes invalidate the affected members'
+matrix entries.
 
 ## Object-level Authorization
 
