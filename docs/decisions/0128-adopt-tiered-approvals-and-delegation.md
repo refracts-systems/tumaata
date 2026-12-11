@@ -5,6 +5,7 @@
 - Amends: ADR-0103 (its consequence that multi-step chains and delegation stay out)
 - Compatible with: ADR-0004, ADR-0006, ADR-0103, ADR-0125
 - Supersedes: None
+- Amended by: ADR-0174 (a step may name a resolver that narrows who may decide it)
 - Superseded by: None
 - Changes: None
 

@@ -1,10 +1,10 @@
 # Proposal: Close the Flexibility, Rule-Depth, and Approval-Routing Gaps
 
 > **Accepted on 11 December 2026, with the refinements below.** Nothing here is built, and nothing
-> here is a current rule until its ADR is accepted. Next: print layouts
-> ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md), proposed), then approval
-> resolvers ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md), proposed); work on
-> priority 1 and then priority 2 starts after both are accepted.
+> here is a current rule until its ADR is accepted. Print layouts
+> ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)) and approval resolvers
+> ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)) are accepted; their rules
+> live in the owner documents those ADRs name. Work on priority 1 and then priority 2 may start.
 >
 > **Related:** [`../architecture/plugin-architecture.md`](../architecture/plugin-architecture.md) ·
 > [`./erp-module-parity-plan.md`](./erp-module-parity-plan.md) ·
@@ -78,7 +78,7 @@ The proposal keeps approvals independent of any HR module:
   an option: activation is refused without a simulation of the same policy version.
 
 This changes ADR-0128 decision 3, which now treats `candidates` as display advice only;
-ADR-0174 proposes the change. The first resolver is `direct_manager`. Its fact is a manager on the
+ADR-0174 makes the change. The first resolver is `direct_manager`. Its fact is a manager on the
 tenant membership, owned by Identity, set by an administrator or mapped from a directory, and later
 written by `extensions/hr` through the same command, so the extension point has a used
 implementation before HR exists.

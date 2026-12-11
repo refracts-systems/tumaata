@@ -330,6 +330,19 @@ a rejection ends the request. The requester decides no step, and one person deci
 a request, in either case also through a delegation. A step scope is stored but not enforced and is
 refused at configuration until grants can be scoped.
 
+A step may also name a resolver, an Approvals extension point that answers which members may decide
+it for one request ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)). Resolvers
+narrow and capabilities decide: a member decides a resolved step only if they are in the answer, or
+are a delegate in force of someone in it, and hold the step's capability at decision time. The answer
+is frozen on the request step with the resolver's name at submission. If no member qualifies, the
+step fails closed as a "no approver resolved" exception, never falling back to all capability
+holders. The exception goes to holders of `approvals.policy.configure` and, if the policy names one,
+a team; a holder may re-run the resolver after the cause is fixed (audited), and the requester may
+withdraw and resubmit. The first resolver, `direct_manager`, returns the requester's manager from
+the tenant membership ([identity-and-principals.md](./identity-and-principals.md#provisioning-and-deprovisioning))
+and does not climb further. A policy with a resolver cannot be activated until a simulation of that
+exact version has replayed Approvals' own requests of the last 90 days; the activation records it.
+
 An approver may delegate one capability they hold to one other user for a range of days (UTC). The
 delegation is created and revoked, never edited or deleted; it is not transitive; and it works only
 while the delegator still holds the capability. A decision made through it records the delegate and

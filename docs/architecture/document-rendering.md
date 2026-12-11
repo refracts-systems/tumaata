@@ -79,7 +79,7 @@ catch-all generic document domain.
 | Business meaning, lifecycle, authorization, corrections | Owning domain such as Sales, Procurement, or Accounting                                  |
 | Issued-state transition and legal/business snapshot     | Owning domain                                                                            |
 | Document context and AST contracts                      | tumaata document-rendering capability, after owner contracts exist                        |
-| Template selection and immutable template versions      | A narrowly scoped configuration capability; ownership must be decided before persistence |
+| Print layouts and their immutable versions              | `framework/documents`, per tenant, legal entity, and document type; the document's owner releases the layout point and gates changes with its own capability ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)) |
 | Render job admission, retry, fencing, and orchestration | Runtime plus `framework/foundation/jobs`                                                 |
 | Concrete renderer adapters                              | `framework/platform/` or approved runtime adapters                                       |
 | Artifact bytes and retention                            | Storage adapter and deployment profile                                                   |
@@ -307,6 +307,14 @@ render_fingerprint
 
 Templates are declarative. They may bind to approved context fields and use the safe node/style DSL,
 but they may not execute arbitrary tenant code.
+
+A tenant changes a document's look only through a print layout
+([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)): closed settings (logo, header
+and footer text, address block, the owner's optional fields and line columns, paper size, document
+language) validated by an Effect Schema, with no HTML, CSS, script, formula, or binding to a field
+the owner did not release. When an owner issues a document, it records the active layout version
+with its issuance facts, and every later print of that document uses the recorded version. Output
+whose content a regulation fixes accepts no layout.
 
 Assets follow the same version boundary:
 
@@ -649,6 +657,11 @@ isolated worker for evaluation against disposable nonproduction databases. It do
 applying an evaluation migration to production, production invoice enqueueing or worker composition,
 a production PDF route, browser worker, template persistence model, or a production artifact-retention
 promise before the gates pass.
+
+[ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md) makes one exception to the
+template persistence gate: `framework/documents` may persist print layouts and their versions, which
+the browser print sheet applies. It adds no render job, artifact, or production PDF route. When the
+renderer is activated, it takes the recorded layout version as part of its input and fingerprint.
 
 Billing captures a version 2 snapshot for customer invoices from priced Sales orders during posting.
 [Billing's issuance rule](../../erp/modules/billing/RULES.md#bil-issue-1-a-priced-order-invoice-has-an-immutable-issuance-snapshot)

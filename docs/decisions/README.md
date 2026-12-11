@@ -198,8 +198,8 @@ current system; ADRs preserve decision history.
 | [`0170`](./0170-combine-capability-roles-relationships-and-typed-policies.md)                         | Combine Capability Roles, Relationships, and Typed Policies                                      | Accepted   |
 | [`0171`](./0171-add-teams-as-recipients-of-role-grants.md)                                            | Add Teams as Recipients of Role Grants                                                           | Accepted   |
 | [`0172`](./0172-keep-localizations-in-extensions.md)                                                  | Keep Localizations in Extensions                                                                 | Accepted   |
-| [`0173`](./0173-let-tenants-configure-print-layouts.md)                                               | Let Tenants Configure Print Layouts                                                              | Proposed   |
-| [`0174`](./0174-narrow-approval-steps-with-resolvers.md)                                              | Narrow Approval Steps with Resolvers                                                             | Proposed   |
+| [`0173`](./0173-let-tenants-configure-print-layouts.md)                                               | Let Tenants Configure Print Layouts                                                              | Accepted   |
+| [`0174`](./0174-narrow-approval-steps-with-resolvers.md)                                              | Narrow Approval Steps with Resolvers                                                             | Accepted   |
 
 <!-- adr-index:end -->
 

@@ -1,12 +1,12 @@
 # ADR-0174: Narrow Approval Steps with Resolvers
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Amends: ADR-0128 (decision 3: who may decide a step)
 - Compatible with: ADR-0006, ADR-0030, ADR-0103, ADR-0170, ADR-0171
 - Supersedes: None
 - Superseded by: None
-- Changes: None
+- Changes: `docs/architecture/authorization.md`, `docs/architecture/identity-and-principals.md`
 
 > **Related documents**
 >
@@ -28,7 +28,7 @@ employer), not who reports to whom, and the HR extension that would own employme
 nothing to read would be an extension point with no implementation, so this decision also names where
 the first resolver's fact lives.
 
-## Decision (proposed)
+## Decision
 
 1. **A step may name a resolver.** A resolver is an extension point owned by Approvals that answers,
    for one request, "which members may decide this step". A step without a resolver behaves exactly as
@@ -114,8 +114,3 @@ the first resolver's fact lives.
 - A manager without the step capability cannot decide it; their delegate in force can, if the
   delegation covers that capability.
 - A policy with a resolver cannot be activated without a recorded simulation of the same version.
-
-## On acceptance
-
-`authorization.md` § Approval steps and delegation and `identity-and-principals.md` are updated, and
-ADR-0128 gains an "Amended by: ADR-0174" line, in the same change that marks this decision Accepted.
