@@ -171,8 +171,17 @@ document is printed is too late, because the tenant saved the layout days earlie
      Table, Repeat, Condition, QRCode, and Signature, with their pagination rules. It never edits
      HTML or CSS.
    - **It binds only released fields.** It reads only the fields an owner releases, as layouts do.
-   - **Its output is a template package.** A package is versioned, tested against sample documents,
-     reviewed, and rendered in the isolated renderer.
+   - **Its output is a template package.** A package holds three parts:
+     - the layout, as an AST;
+     - the schema of the released fields it binds, with their types and the owner's release
+       version;
+     - sample documents that cover the cases it claims to handle.
+
+     The designer binds fields to that schema, never to tables or queries. A specialist can export
+     a package, edit it offline, and import it into another tenant or environment.
+   - **An import checks the package again.** The schema must still match what the owner releases,
+     every sample must fit its paper, and the package is reviewed before tenants can select it.
+     A package is versioned and rendered in the isolated renderer.
    - **Its layout flows.** Sections grow with their content and break across pages, as LiveCycle's
      flowed subforms do. Fixed positions are kept for parts with a fixed size, such as a stamp
      box on a preprinted form.
