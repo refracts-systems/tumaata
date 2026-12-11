@@ -73,6 +73,21 @@ it.effect(
             ]),
           "GET /billing/documents": (route) => fulfillJson(route, 200, [invoice]),
           [`GET /billing/documents/${invoiceId}`]: (route) => fulfillJson(route, 200, invoice),
+          [`GET /billing/documents/${invoiceId}/print`]: (route) =>
+            fulfillJson(route, 200, {
+              document: invoice,
+              layout: {
+                version: 1,
+                settings: {
+                  headerText: "Thank you for your business",
+                  footerText: null,
+                  fields: [],
+                  columns: ["description", "net_amount"],
+                  paperSize: "Letter",
+                },
+              },
+              issuance: null,
+            }),
           "GET /documents/chain": (route) => fulfillJson(route, 200, { legalEntityId, nodes: [] }),
         })
 
@@ -95,6 +110,13 @@ it.effect(
         assert.include(text, "PT Demo Trading")
         assert.include(text, "PT Pembeli")
         assert.include(text, "111.00")
+        assert.include(text, "Thank you for your business")
+
+        // The layout's paper size names the printed page.
+        assert.strictEqual(
+          await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("page")),
+          "letter",
+        )
 
         const pdf = await page.pdf()
         assert.strictEqual(pdf.subarray(0, 4).toString(), "%PDF")

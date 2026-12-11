@@ -88,6 +88,48 @@ export const getBillingDocument = Effect.fn("Frontend.Billing.getBillingDocument
   return yield* decodeResponse(BillingDocument, body)
 })
 
+/** A layout version's closed settings (ADR-0173); the sheet ignores options it does not know. */
+const PrintLayout = Schema.Struct({
+  version: Schema.Int,
+  settings: Schema.Struct({
+    headerText: Schema.NullOr(Schema.String),
+    footerText: Schema.NullOr(Schema.String),
+    fields: Schema.Array(Schema.String),
+    columns: Schema.Array(Schema.String),
+    paperSize: Schema.Literals(["A4", "Letter"]),
+  }),
+})
+
+const PrintAddress = Schema.Struct({
+  line1: Schema.String,
+  line2: Schema.NullOr(Schema.String),
+  city: Schema.String,
+  region: Schema.NullOr(Schema.String),
+  postalCode: Schema.NullOr(Schema.String),
+  countryCode: Schema.String,
+})
+
+/** What a document prints with besides itself: its issued layout and its issuance facts. */
+export const PrintFacts = Schema.Struct({
+  layout: Schema.NullOr(PrintLayout),
+  issuance: Schema.NullOr(
+    Schema.Struct({
+      dueDate: CalendarDate,
+      paymentTerms: Schema.NullOr(Schema.String),
+      billingAddress: Schema.NullOr(PrintAddress),
+    }),
+  ),
+})
+
+export type PrintFacts = Schema.Schema.Type<typeof PrintFacts>
+
+export const getPrintFacts = Effect.fn("Frontend.Billing.getPrintFacts")(function* (id: string) {
+  const decoded = yield* decodeInput(Uuid, id)
+  const body = yield* requestJson(routeWithId(`${documentsRoute}/:id/print`, decoded))
+
+  return yield* decodeResponse(PrintFacts, body)
+})
+
 /** Legal entities that accounting is configured for; billing documents belong to one of them. */
 export const listLegalEntities = Effect.fn("Frontend.Billing.listLegalEntities")(function* () {
   const body = yield* requestJson(accountingRoutes.listConfigurations)

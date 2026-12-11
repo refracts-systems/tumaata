@@ -10,8 +10,10 @@ import * as Path from "effect/Path"
 
 import { partial } from "../../../tests/support/partial.ts"
 import { BillingHttpHandlers } from "../../modules/billing/http.ts"
+import { PrintLayoutOptionNotReleased } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   BillingDocumentNotFound,
+  BillingInvoiceLayout,
   BillingService,
   type BillingDocumentType,
   type BillingServiceContract,
@@ -71,6 +73,27 @@ const payment: PaymentType = {
   allocations: [{ invoiceId, amount: "11.10" }],
 }
 
+const layoutVersion = {
+  id: "018f3000-0000-7000-8000-000000000008",
+  tenantId,
+  legalEntityId,
+  documentType: "billing.customer_invoice",
+  version: 1,
+  settings: {
+    headerText: "Thank you for your business",
+    footerText: null,
+    fields: ["due_date"],
+    columns: ["description", "net_amount"],
+    paperSize: "A4" as const,
+  },
+  createdBy: principal.userAccountId,
+  createdAt: "2026-12-11T00:00:00.000Z",
+}
+
+type InvoiceLayoutContract = typeof BillingInvoiceLayout.Service
+
+const noInvoiceLayout = Layer.succeed(BillingInvoiceLayout, partial<InvoiceLayoutContract>()({}))
+
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
@@ -127,6 +150,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
       const handlers = Layer.mergeAll(BillingHttpHandlers, SettlementHttpHandlers).pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(BillingService, billing)),
+        Layer.provide(noInvoiceLayout),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
       )
 
@@ -198,6 +222,98 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
       assert.strictEqual(received.tenantId, tenantId)
       assert.strictEqual(received.amount, "11.10")
     }),
+  )
+
+  it.effect(
+    "serves the invoice print layout and the printed document, and maps layout failures",
+    () =>
+      Effect.gen(function* () {
+        const saved: unknown[] = []
+
+        const billing = partial<BillingServiceContract>()({
+          getPrintedDocument: () =>
+            Effect.succeed({
+              document: invoice,
+              layout: layoutVersion,
+              issuance: { dueDate: "2026-11-23", paymentTerms: "Net 30", billingAddress: null },
+            }),
+        })
+
+        const invoiceLayout = partial<InvoiceLayoutContract>()({
+          getLayout: () =>
+            Effect.succeed({
+              released: { fields: ["due_date"], columns: ["description", "net_amount"] },
+              active: layoutVersion,
+            }),
+          saveLayout: (input: Parameters<InvoiceLayoutContract["saveLayout"]>[0]) =>
+            input.settings.columns.includes("discount")
+              ? Effect.fail(
+                  new PrintLayoutOptionNotReleased({
+                    tenantId,
+                    documentType: "billing.customer_invoice",
+                    option: "column",
+                    name: "discount",
+                  }),
+                )
+              : Effect.sync(() => {
+                  saved.push(input)
+
+                  return { ...layoutVersion, version: 2, settings: input.settings }
+                }),
+        })
+
+        const handlers = BillingHttpHandlers.pipe(
+          Layer.provide(bearer),
+          Layer.provide(Layer.succeed(BillingService, billing)),
+          Layer.provide(Layer.succeed(BillingInvoiceLayout, invoiceLayout)),
+        )
+
+        const client = yield* HttpApiTest.groups(TumaataApi, ["Billing"]).pipe(
+          Effect.provide(Layer.mergeAll(handlers, bearerClient, bearer)),
+        )
+
+        const headers = { "x-tenant-id": tenantId }
+
+        const printed = yield* client.Billing.getPrintedBillingDocument({
+          params: { id: invoiceId },
+          headers,
+        })
+
+        assert.strictEqual(printed.layout?.version, 1)
+        assert.strictEqual(printed.issuance?.paymentTerms, "Net 30")
+
+        const current = yield* client.Billing.getInvoicePrintLayout({
+          headers,
+          query: { legalEntityId },
+        })
+
+        assert.deepStrictEqual(current.released.columns, ["description", "net_amount"])
+
+        const settings = { ...layoutVersion.settings, paperSize: "Letter" as const }
+
+        const next = yield* client.Billing.saveInvoicePrintLayout({
+          headers,
+          payload: { legalEntityId, expectedVersion: 1, settings },
+        })
+
+        assert.strictEqual(next.version, 2)
+        assert.deepStrictEqual(saved, [
+          { principal, tenantId, legalEntityId, expectedVersion: 1, settings },
+        ])
+
+        const refused = yield* Effect.flip(
+          client.Billing.saveInvoicePrintLayout({
+            headers,
+            payload: {
+              legalEntityId,
+              expectedVersion: 1,
+              settings: { ...settings, columns: ["discount"] },
+            },
+          }),
+        )
+
+        assert.strictEqual(refused._tag, "ApiConflict")
+      }),
   )
 
   it.effect("forwards withholding and bank reconciliation commands and maps their failures", () =>

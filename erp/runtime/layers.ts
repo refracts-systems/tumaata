@@ -22,6 +22,7 @@ import { MessagingLive as MessagingServiceLayer } from "../../framework/modules/
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import { CustomFieldsLive, customFieldPointsOf } from "../../framework/modules/custom-fields/mod.ts"
+import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { ErpModules } from "./modules.gen.ts"
 import {
   PartyContactsLive,
@@ -55,7 +56,11 @@ import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
 import { ProductFieldsLive, ProductLive } from "../modules/product/mod.ts"
 import { TaxLive } from "../modules/tax/mod.ts"
-import { BillingCreditExposureLive, BillingLive } from "../modules/billing/mod.ts"
+import {
+  BillingCreditExposureLive,
+  BillingInvoiceLayoutLive,
+  BillingLive,
+} from "../modules/billing/mod.ts"
 import {
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
@@ -240,6 +245,30 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, CustomFieldServiceLive)),
   )
 
+  // The document types whose modules released a print layout in their manifests (ADR-0173).
+  const PrintLayoutPointsLive = printLayoutPointsOf(
+    ErpModules.flatMap((manifest) =>
+      (manifest.extensionPoints ?? []).flatMap((point) =>
+        point.kind === "print-layout" ? [point] : [],
+      ),
+    ),
+  )
+
+  const PrintLayoutServiceLive = PrintLayoutsLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, PrintLayoutPointsLive)),
+  )
+
+  const BillingInvoiceLayoutServiceLive = BillingInvoiceLayoutLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        PrintLayoutServiceLive,
+        PrintLayoutPointsLive,
+        PartyLive,
+      ),
+    ),
+  )
+
   const StockKeepingServiceLive = StockKeepingLive.pipe(
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, ProductServiceLive)),
   )
@@ -286,6 +315,7 @@ export const serviceLayers = (
         SalesDocumentServiceLive,
         PartyLive,
         ProductServiceLive,
+        BillingInvoiceLayoutServiceLive,
       ),
     ),
   )
@@ -393,6 +423,7 @@ export const serviceLayers = (
     SalesCustomerFieldsServiceLive,
     ProductFieldsServiceLive,
     BillingServiceLive,
+    BillingInvoiceLayoutServiceLive,
     SettlementServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,

@@ -17,6 +17,7 @@ import {
 import { tenants } from "./auth.ts"
 import { createdAt, id, json, money } from "./common.ts"
 import { legalEntities, parties } from "./party.ts"
+import { printLayoutVersions } from "./print-layouts.ts"
 
 export const billingSchema = pgSchema("billing")
 
@@ -51,6 +52,8 @@ export const invoices = billingSchema.table(
     sourceId: uuid("source_id"),
     creditedInvoiceId: uuid("credited_invoice_id"),
     supplierReference: text("supplier_reference"),
+    /** The print layout version active when a customer invoice was issued (ADR-0173). */
+    printLayoutVersionId: uuid("print_layout_version_id"),
     journalEntryId: uuid("journal_entry_id").notNull(),
     createdAt: createdAt(),
   },
@@ -91,6 +94,19 @@ export const invoices = billingSchema.table(
       foreignColumns: [parties.tenantId, parties.id],
       name: "invoices_party_fkey",
     }),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId, table.printLayoutVersionId],
+      foreignColumns: [
+        printLayoutVersions.tenantId,
+        printLayoutVersions.legalEntityId,
+        printLayoutVersions.id,
+      ],
+      name: "invoices_print_layout_version_fkey",
+    }),
+    check(
+      "invoices_print_layout_version_check",
+      sql`${table.printLayoutVersionId} is null or ${table.kind} = 'customer_invoice'`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.creditedInvoiceId],
       foreignColumns: [table.tenantId, table.id],

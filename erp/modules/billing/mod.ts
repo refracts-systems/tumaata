@@ -43,6 +43,7 @@ export {
   NumberLookupInput,
   OpenItem,
   PipelineFactsInput,
+  PrintedDocument,
   StageFacts,
 } from "./src/contract.ts"
 
@@ -108,5 +109,7 @@ export {
 } from "./src/render-queue.ts"
 
 export { BillingLive } from "./src/service.ts"
+
+export { BillingInvoiceLayout, BillingInvoiceLayoutLive } from "./src/print-layout.ts"
 
 export { BillingModule } from "./manifest.ts"

@@ -94,6 +94,29 @@ describe("module registry", () => {
     )
   })
 
+  it("accepts a print layout point and rejects one without a column or with a repeated option", () => {
+    const point = {
+      kind: "print-layout",
+      documentType: "billing.customer_invoice",
+      fields: ["due_date"],
+      columns: ["description", "quantity"],
+    } as const
+
+    const billing = (...extensionPoints: ModuleManifest["extensionPoints"] & {}) =>
+      defineModule({ ...empty, name: "billing", extensionPoints })
+
+    assert.deepStrictEqual(failuresOf([billing(point)]), [])
+    assert.deepStrictEqual(failuresOf([billing({ ...point, columns: [] })]), [
+      "billing releases print-layout for billing.customer_invoice without a column",
+    ])
+    assert.deepStrictEqual(failuresOf([billing({ ...point, fields: ["description"] })]), [
+      "billing releases print-layout for billing.customer_invoice with a repeated option",
+    ])
+    assert.deepStrictEqual(failuresOf([billing(point, point)]), [
+      "billing releases print-layout billing.customer_invoice twice",
+    ])
+  })
+
   it("rejects shared ownership and consumption without a dependency", () => {
     const failures = failuresOf([
       { ...empty, name: "a", schemas: ["shared"], http: ["Same"] },

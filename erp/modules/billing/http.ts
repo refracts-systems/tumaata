@@ -25,13 +25,20 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  PrintLayoutSettings,
+  PrintLayoutVersion,
+  ReleasedPrintOptions,
+} from "../../../framework/modules/print-layouts/mod.ts"
+import {
   BillingDocument,
   BillingDocumentNotFound,
+  BillingInvoiceLayout,
   BillingService,
   BillingSide,
   InvoiceRenderEvaluationService,
   InvoiceRenderArtifact,
   OpenItem,
+  PrintedDocument,
 } from "./mod.ts"
 
 export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
@@ -50,6 +57,31 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     params: { id: Uuid },
     headers: TenantHeaders,
     success: BillingDocument,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getPrintedBillingDocument", "/billing/documents/:id/print", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: PrintedDocument,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getInvoicePrintLayout", "/billing/print-layouts/customer-invoice", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid },
+    success: Schema.Struct({
+      released: ReleasedPrintOptions,
+      active: Schema.NullOr(PrintLayoutVersion),
+    }),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("saveInvoicePrintLayout", "/billing/print-layouts/customer-invoice", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      expectedVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+      settings: PrintLayoutSettings,
+    }),
+    success: PrintLayoutVersion.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listOpenItems", "/billing/open-items", {
@@ -127,6 +159,9 @@ export const BillingHttpErrors = apiErrorMapping({
   NothingToInvoice: "conflict",
   PartyRelationshipNotFound: "not_found",
   PostingRuleNotFound: "conflict",
+  PrintLayoutDocumentTypeNotReleased: "conflict",
+  PrintLayoutOptionNotReleased: "conflict",
+  PrintLayoutVersionConflict: "conflict",
   ProductNotFound: "not_found",
   PurchaseOrderInvalidState: "conflict",
   PurchaseOrderNotFound: "not_found",
@@ -226,6 +261,7 @@ export const BillingArtifactEvaluationHttpHandlers = HttpApiBuilder.group(
 export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing", (handlers) =>
   Effect.gen(function* () {
     const billing = yield* BillingService
+    const invoiceLayout = yield* BillingInvoiceLayout
 
     return handlers
       .handle(
@@ -249,6 +285,40 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
               tenantId: headers["x-tenant-id"],
               invoiceId: params.id,
             }),
+          )
+        }),
+      )
+      .handle(
+        "getPrintedBillingDocument",
+        Effect.fn("Http.Billing.getPrintedBillingDocument")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.getPrintedDocument({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              invoiceId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getInvoicePrintLayout",
+        Effect.fn("Http.Billing.getInvoicePrintLayout")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            invoiceLayout.getLayout({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "saveInvoicePrintLayout",
+        Effect.fn("Http.Billing.saveInvoicePrintLayout")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            invoiceLayout.saveLayout({ principal, tenantId: headers["x-tenant-id"], ...payload }),
           )
         }),
       )
