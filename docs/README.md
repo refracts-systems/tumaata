@@ -75,6 +75,7 @@
 - [`./proposals/open-tabs-and-drafts.md`](./proposals/open-tabs-and-drafts.md)
 - [`./proposals/task-test-work-placement.md`](./proposals/task-test-work-placement.md)
 - [`./proposals/anti-slop-deferred-rules.md`](./proposals/anti-slop-deferred-rules.md)
+- [`./proposals/extension-gaps.md`](./proposals/extension-gaps.md)
 
 ## Roadmaps
 
