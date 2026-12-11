@@ -1,12 +1,12 @@
 # ADR-0173: Let Tenants Configure Print Layouts
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Amends: None
 - Compatible with: ADR-0036, ADR-0109, ADR-0122, ADR-0144
 - Supersedes: None
 - Superseded by: None
-- Changes: None
+- Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**
 >
@@ -33,7 +33,7 @@ Two facts shape the decision:
   can apply today and the renderer can apply later. It does not need the render job, worker, or
   artifact store that the gates cover.
 
-## Decision (proposed)
+## Decision
 
 1. **An owner releases a print-layout point per document type**, as ADR-0109 does for custom fields.
    The module declares in its manifest that, for example, `billing.invoice` or
@@ -108,8 +108,3 @@ Two facts shape the decision:
 - A test prints an issued invoice, changes the layout, and prints it again with the same result.
 - A layout naming a field its owner did not release is refused on save.
 - A user without the owner's configure capability cannot change a layout.
-
-## On acceptance
-
-`document-rendering.md` § 2 (the template row) and § 15 (layout persistence before activation) are
-updated in the same change that marks this decision Accepted.

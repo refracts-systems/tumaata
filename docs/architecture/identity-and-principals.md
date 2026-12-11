@@ -17,6 +17,8 @@
 > - Integration surface: [`./integration-architecture.md`](./integration-architecture.md)
 > - Scope and identity model:
 >   [`../decisions/0021-define-p0-scope-and-identity-model.md`](../decisions/0021-define-p0-scope-and-identity-model.md)
+> - Approval resolvers and the membership manager:
+>   [ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)
 > - User-account lifecycle:
 >   [`../decisions/0030-user-account-lifecycle-and-tenant-membership.md`](../decisions/0030-user-account-lifecycle-and-tenant-membership.md)
 > - Provider by deployment model:
@@ -206,7 +208,7 @@ External-provider provisioning signals may create or update an external-subject 
 owns:
 
 - internal `UserAccount` status;
-- tenant membership and suspension;
+- tenant membership and suspension, and the membership's manager;
 - capability, role, grant, and scope assignment;
 - PartyRepresentation through the `party` owner;
 - removal and cross-tenant effects.
@@ -220,6 +222,15 @@ provisioning commands above; a directory group grants a membership, or a team me
 ([ADR-0171](../decisions/0171-add-teams-as-recipients-of-role-grants.md)), only through a
 tenant-kept mapping and never a capability. Without it, administrators manage accounts and memberships in
 tumaata, and the per-request status and membership check still denies a disabled account.
+
+A tenant membership may name one other membership in the same tenant as its manager
+([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)). Identity owns the fact. An
+administrator sets it with `identity.membership_manager.set`, or the directory plugin maps it from
+the directory's manager attribute through the tenant-kept mapping. A membership cannot name itself,
+the manager must be an active membership of the same tenant, and a directory value that points
+elsewhere leaves the field unset. The fact grants nothing: the Approvals `direct_manager` resolver
+reads it to narrow who may decide a step. A later HR extension sets it through Identity's public
+command instead of keeping a second one.
 
 ## Failure behavior
 
