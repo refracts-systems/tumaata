@@ -1,7 +1,10 @@
 # Proposal: Close the Flexibility, Rule-Depth, and Approval-Routing Gaps
 
-> **Status:** Proposal, 11 December 2026. Nothing here is built, and nothing here is a current rule.
-> Each item names the ADR it would need before work starts.
+> **Accepted on 11 December 2026, with the refinements below.** Nothing here is built, and nothing
+> here is a current rule until its ADR is accepted. Next: print layouts
+> ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md), proposed), then approval
+> resolvers ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md), proposed); work on
+> priority 1 and then priority 2 starts after both are accepted.
 >
 > **Related:** [`../architecture/plugin-architecture.md`](../architecture/plugin-architecture.md) ·
 > [`./erp-module-parity-plan.md`](./erp-module-parity-plan.md) ·
@@ -45,7 +48,11 @@ code-level extension point, in this order:
 
 Each kind validates on save, cannot change an owner's invariant, and has no formulas or scripts, as
 ADR-0109 decision 3 already requires for fields. Each needs its own ADR naming the owner of its
-definitions.
+definitions and its validation rules. Printed templates come first (ADR-0173): they are the most
+visible, and the browser print sheet can apply them before the PDF renderer is active.
+
+The notification and webhook ADRs require, as a precondition, a catalog of each module's committed
+events: a tenant can only filter on an event that is published and documented.
 
 ## Priority 2: Let a resolver narrow an approval step
 
@@ -65,18 +72,19 @@ The proposal keeps approvals independent of any HR module:
   exception to the policy owner with the reason "no approver resolved". It never falls back to all
   holders, because a silent fallback would let an approval pass that the tenant meant to route.
 - A step with no resolver behaves exactly as today.
+- The exception goes by default to the holders of `approvals.policy.configure`; a policy may also
+  name the team that receives it.
+- **A policy with a resolver is simulated before activation.** This is an acceptance criterion, not
+  an option: activation is refused without a simulation of the same policy version.
 
-This changes ADR-0128 decision 3, which now treats `candidates` as display advice only. The ADR is
-written when the first resolver exists, as the extraction rule requires. That resolver is the direct
-manager, supplied by `extensions/hr` (see below), by a directory attribute mapped through
-[`identity-and-principals.md`](../architecture/identity-and-principals.md), or entered by an
-administrator.
+This changes ADR-0128 decision 3, which now treats `candidates` as display advice only;
+ADR-0174 proposes the change. The first resolver is `direct_manager`. Its fact is a manager on the
+tenant membership, owned by Identity, set by an administrator or mapped from a directory, and later
+written by `extensions/hr` through the same command, so the extension point has a used
+implementation before HR exists.
 
-Two related items wait on other work:
+One related item waits on other work:
 
-- **Before activating a policy, run it against recent documents** and show how many would go to each
-  approver and how many would have none. This answers most requests for scripted rules by letting the
-  tenant see the effect first.
 - **Scoped steps** (a branch's purchase orders approved by that branch's manager) need scoped grants,
   which [ADR-0130](../decisions/0130-adopt-organization-units-and-read-only-consolidation.md) records
   do not exist yet.
@@ -106,7 +114,7 @@ proposal expects is:
 | Layer | Place | Owns |
 |---|---|---|
 | People | Core: Party role `employee`, Identity, teams (ADR-0171), organization units (ADR-0130) | Who a person is, and what they may do |
-| Employment | `extensions/hr` | Positions, direct manager, leave, attendance, employment terms |
+| Employment | `extensions/hr` | Positions, leave, attendance, employment terms; it sets the manager on the membership through Identity (ADR-0174) |
 | Payroll engine | `extensions/payroll` | Pay periods, pay components, payslips, the approved pay run |
 | Country payroll rules | `extensions/payroll_<country>`, or a partner adapter | Income tax on wages, social security contributions, statutory bonuses, year-end statements |
 
@@ -131,8 +139,6 @@ is a proposal, and the parity plan remains the owner of "later" and "not in the 
 
 ## Open questions
 
-1. Is the policy owner the right recipient of a "no approver resolved" exception, or the requester's
-   team?
-2. Which declarative kind does the pilot customer ask for first?
-3. Does the first payroll customer accept an integration, which would remove the payroll engine from
+1. Which declarative kind after printed templates does the pilot customer ask for first?
+2. Does the first payroll customer accept an integration, which would remove the payroll engine from
    the plan?
