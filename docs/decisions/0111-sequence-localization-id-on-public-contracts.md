@@ -5,6 +5,7 @@
 - Amends: None
 - Compatible with: ADR-0013, ADR-0016, ADR-0091, ADR-0109
 - Supersedes: None
+- Amended by: ADR-0172 (the module moves to `extensions/localization_id`)
 - Superseded by: None
 
 > **Related documents**

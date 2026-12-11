@@ -14,7 +14,7 @@ import {
   Uuid,
   apiErrorMapping,
   moduleApi,
-} from "../../../framework/modules/http/mod.ts"
+} from "../../framework/modules/http/mod.ts"
 import { LocalizationIdService, SetupResult } from "./mod.ts"
 
 export const LocalizationIdHttpGroup = HttpApiGroup.make("LocalizationId").add(

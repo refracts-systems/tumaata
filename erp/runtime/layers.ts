@@ -72,7 +72,7 @@ import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
   LocalizationIdLive,
-} from "../modules/localization_id/mod.ts"
+} from "../../extensions/localization_id/mod.ts"
 
 export const serviceLayers = (
   client: Sql,

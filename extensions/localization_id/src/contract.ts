@@ -2,10 +2,13 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
-import { Principal } from "../../../../framework/modules/auth/mod.ts"
-import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
-import type { AccountingLegalEntityNotFound, ChartTemplateNotFound } from "../../accounting/mod.ts"
+import type { DatabaseFailure } from "../../../framework/foundation/mod.ts"
+import { Principal } from "../../../framework/modules/auth/mod.ts"
+import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import type {
+  AccountingLegalEntityNotFound,
+  ChartTemplateNotFound,
+} from "../../../erp/modules/accounting/mod.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 

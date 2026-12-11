@@ -11,7 +11,7 @@ import {
 import {
   LocalizationIdCapabilities,
   LocalizationIdService,
-} from "../../erp/modules/localization_id/mod.ts"
+} from "../../extensions/localization_id/mod.ts"
 import {
   ExternalIdentifierInvalid,
   PartyCapabilities,
