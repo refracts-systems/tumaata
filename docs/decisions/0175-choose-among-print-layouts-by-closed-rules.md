@@ -54,6 +54,14 @@ document is printed is too late, because the tenant saved the layout days earlie
    customer, customer group, currency, party language, then the default. A rule has no
    combinations, comparisons, or formulas (ADR-0109 decision 3).
 
+   When Process Studio releases its pure decision tables
+   ([`process-studio.md`](../architecture/process-studio.md)), the choice of layout and channel
+   may move into one. The table takes typed facts (customer group, currency, party language, amount,
+   status) and returns a layout and a channel. It reads no other data, it has one hit policy, and
+   it is checked for gaps and overlaps and simulated against sample documents before it is
+   published. That move needs a change to this decision. No second rule engine is built for
+   printing.
+
 3. **An issued document records the resolved layout and its version.** This extends ADR-0173
    decision 4. When the owner issues a document, it resolves the rule and records the layout and
    its active version with the issuance facts. Every later print uses that record, even after the
@@ -149,9 +157,15 @@ document is printed is too late, because the tenant saved the layout days earlie
    covers it, in the order the owner chooses. Each new kind of setting, rule, or condition needs a
    change to this decision.
 
-9. **A full form designer comes later, for specialists, and edits the document AST.** A designer
-   in the style of Adobe LiveCycle Designer may follow once the renderer is active. It is not part
-   of this decision. If built, it is bound by these limits:
+9. **tumaata plans its own form designer for specialists, and it edits the document AST.** The
+   maintainer intends to provide a designer in the style of Adobe LiveCycle Designer as a
+   first-party tool, not one that waits for a partner to ask. It is not part of this decision. It
+   may ship as a desktop app or as a web app that draws its canvas with WebGPU; its own ADR chooses.
+   Either way it is bound by these limits:
+   - **Its layout is the renderer's layout.** The designer runs the same layout engine as the
+     renderer, for example compiled to WebAssembly, for line breaks, page breaks, and repeated
+     headers. The GPU or the desktop toolkit only paints the result. A designer with its own layout
+     would show pages the renderer does not print.
    - **Its format is the AST.** It edits the document AST in
      [`document-rendering.md`](../architecture/document-rendering.md) § 4: nodes such as Text,
      Table, Repeat, Condition, QRCode, and Signature, with their pagination rules. It never edits
@@ -159,12 +173,16 @@ document is printed is too late, because the tenant saved the layout days earlie
    - **It binds only released fields.** It reads only the fields an owner releases, as layouts do.
    - **Its output is a template package.** A package is versioned, tested against sample documents,
      reviewed, and rendered in the isolated renderer.
-   - **Its users are specialists.** Partners or the tenant's specialists use it, not every user, and
-     a capability of its own gates it.
+   - **Its layout flows.** Sections grow with their content and break across pages, as LiveCycle's
+     flowed subforms do. Fixed positions are kept for parts with a fixed size, such as a stamp
+     box on a preprinted form.
+   - **Its users are specialists.** Partners, tumaata's own team, or the tenant's specialists use it,
+     not every user, and a capability of its own gates it.
    - **Tenants pick its packages like layouts.** A package reaches tenants as one more layout to
      select under decision 2.
 
-   Building it needs its own ADR, after the renderer passes the ADR-0122 gates.
+   Its ADR chooses desktop or web and the canvas technology. The designer ships after the renderer
+   passes the ADR-0122 gates, because before that there is no layout engine for it to run.
 
 ## Alternatives Considered
 
@@ -177,8 +195,10 @@ document is printed is too late, because the tenant saved the layout days earlie
   payment code that pays nobody.
 - **Let content overflow and rely on the renderer:** the tenant would learn of the problem only when
   a customer's document fails to print.
-- **A free template designer for every user:** rejected by ADR-0173. Decision 9 keeps a designer
-  for specialists, on the AST, for later.
+- **A free template designer for every user:** rejected by ADR-0173. Decision 9 plans a
+  first-party designer for specialists that edits the AST and runs the renderer's layout engine.
+- **A rule engine for printing alone, as SAP BRF+ is used for output:** rejected. It would be a
+  second rule engine beside Process Studio's decision tables, which decision 2 adopts later.
 - **Channel rules separate from layouts, as SAP output determination does:** more flexible, but a
   second rule set beside decision 2. A channel on the layout, overridden by the party's preference,
   covers print and email.
