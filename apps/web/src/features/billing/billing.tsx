@@ -20,6 +20,7 @@ import {
   createBillingDocumentQuery,
   createBillingDocumentsQuery,
   createLegalEntitiesQuery,
+  createPrintFactsQuery,
 } from "./queries.ts"
 import { InvoiceOrderDialog } from "./invoice-order-dialog.tsx"
 import { SupplierBillDialog } from "./supplier-bill-dialog.tsx"
@@ -187,7 +188,12 @@ function DocumentDetail(props: {
           Print or save as PDF
         </Button>
       </div>
-      <PrintableDocument document={props.document} names={props.names} />
+      <Show
+        when={props.document.kind === "customer_invoice"}
+        fallback={<PrintableDocument document={props.document} names={props.names} />}
+      >
+        <CustomerInvoiceSheet document={props.document} names={props.names} />
+      </Show>
       <dl class={layout.detailList}>
         <div class={layout.detailItem}>
           <dt class={layout.detailTerm}>Status</dt>
@@ -301,6 +307,22 @@ function DocumentDetail(props: {
         documentId={props.document.id}
       />
     </section>
+  )
+}
+
+/** A customer invoice prints with the layout it was issued with and its issuance facts. */
+function CustomerInvoiceSheet(props: { document: BillingDocument; names: Names }) {
+  const scope = useContext(ApiRuntime)
+
+  const query = createPrintFactsQuery(
+    scope,
+    untrack(() => props.document.id),
+  )
+
+  return (
+    <QueryBoundary label="print layout" retry={() => reloaded(query.refetch())}>
+      <PrintableDocument document={props.document} names={props.names} facts={query.data} />
+    </QueryBoundary>
   )
 }
 

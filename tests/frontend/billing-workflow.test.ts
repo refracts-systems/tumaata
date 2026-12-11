@@ -64,6 +64,28 @@ const invoice = {
   ],
 }
 
+/** What the invoice prints with: a layout that drops three columns and shows the due date. */
+const printFacts = {
+  document: invoice,
+  layout: {
+    id: "01900000-0000-7000-8000-000000000033",
+    tenantId,
+    legalEntityId,
+    documentType: "billing.customer_invoice",
+    version: 1,
+    settings: {
+      headerText: "Thank you for your business",
+      footerText: "Pay to BCA 123",
+      fields: ["due_date"],
+      columns: ["description", "net_amount"],
+      paperSize: "Letter",
+    },
+    createdBy: "billing-admin",
+    createdAt: "2026-10-01T00:00:00.000Z",
+  },
+  issuance: { dueDate: "2026-11-23", paymentTerms: "Net 30", billingAddress: null },
+}
+
 const directory = [
   {
     party: { id: partyId, tenantId, kind: "organization", name: "PT Pembeli" },
@@ -110,6 +132,10 @@ it.effect(
 
           if (path === `/billing/documents/${invoiceId}`) return fulfillJson(route, 200, invoice)
 
+          if (path === `/billing/documents/${invoiceId}/print`) {
+            return fulfillJson(route, 200, printFacts)
+          }
+
           return fulfillJson(route, 404, { code: "unexpected_test_request" })
         })
 
@@ -149,6 +175,14 @@ it.effect(
         assert.equal(new URL(page.url()).pathname, `/billing/${invoiceId}`)
         await page.getByRole("cell", { name: "111.00" }).first().waitFor()
         await page.getByRole("rowheader", { name: "Widget", exact: true }).waitFor()
+
+        // The printed sheet follows the layout the invoice was issued with.
+        const sheet = page.locator("[data-print-sheet]")
+        await sheet.getByText("Thank you for your business").waitFor({ state: "attached" })
+        assert.equal(await sheet.getAttribute("data-print-paper"), "Letter")
+        assert.deepEqual(await sheet.locator("thead th").allTextContents(), ["Description", "Net"])
+        assert.include(await sheet.textContent(), "Due date2026-11-23")
+        assert.include(await sheet.textContent(), "Pay to BCA 123")
         assert.deepEqual(
           (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
           [],
@@ -210,6 +244,34 @@ it.effect(
 )
 
 it.effect(
+  "tells the user when the invoice's print layout cannot be loaded",
+  () =>
+    Effect.gen(function* () {
+      const { page, url } = yield* builtApp
+
+      yield* Effect.promise(async () => {
+        await mockRoutes(page, {
+          "GET /user-accounts": (route) => fulfillJson(route, 200, []),
+          "GET /parties": (route) => fulfillJson(route, 200, directory),
+          "GET /accounting/configurations": (route) => fulfillJson(route, 200, [configuration]),
+          "GET /billing/documents": (route) => fulfillJson(route, 200, [invoice]),
+          [`GET /billing/documents/${invoiceId}`]: (route) => fulfillJson(route, 200, invoice),
+          [`GET /billing/documents/${invoiceId}/print`]: (route) =>
+            fulfillJson(route, 403, forbiddenBody()),
+          "GET /documents/chain": (route) => fulfillJson(route, 200, { legalEntityId, nodes: [] }),
+        })
+        await openBilling(page, url)
+        await page.getByRole("link", { name: "INV-0001", exact: true }).click()
+        await page.getByRole("heading", { name: "Invoice INV-0001", exact: true }).waitFor()
+        await page.getByRole("alert").waitFor()
+        assert.include(await page.getByRole("alert").innerText(), "permission")
+        await page.getByRole("button", { name: "Try loading print layout again" }).waitFor()
+      })
+    }),
+  { timeout: 120_000 },
+)
+
+it.effect(
   "explains that billing needs a configured legal entity",
   () =>
     Effect.gen(function* () {
@@ -243,6 +305,8 @@ it.effect(
           "GET /billing/documents": (route) =>
             fulfillJson(route, 200, attempts < 2 ? [] : [invoice]),
           [`GET /billing/documents/${invoiceId}`]: (route) => fulfillJson(route, 200, invoice),
+          [`GET /billing/documents/${invoiceId}/print`]: (route) =>
+            fulfillJson(route, 200, { document: invoice, layout: null, issuance: null }),
           "GET /sales/customers": (route) =>
             fulfillJson(route, 200, [
               { id: customerId, tenantId, name: "PT Pembeli", email: "finance@pembeli.test" },
@@ -334,6 +398,10 @@ it.effect(
           if (path === "/billing/documents") return fulfillJson(route, 200, [document])
 
           if (path === `/billing/documents/${invoiceId}`) return fulfillJson(route, 200, document)
+
+          if (path === `/billing/documents/${invoiceId}/print`) {
+            return fulfillJson(route, 200, { document, layout: null, issuance: null })
+          }
 
           return fulfillJson(route, 404, { code: "unexpected_test_request" })
         })

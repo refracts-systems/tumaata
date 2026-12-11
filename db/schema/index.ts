@@ -45,6 +45,8 @@ export {
 
 export { externalSubjectMappings, identitySchema, userAccounts } from "./identity.ts"
 
+export { printLayoutsSchema, printLayoutVersions } from "./print-layouts.ts"
+
 export {
   externalConnectorGovernance,
   externalConnectorStatus,

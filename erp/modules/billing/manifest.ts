@@ -13,4 +13,12 @@ export const BillingModule = defineModule({
   consumes: [],
   http: ["Billing"],
   pages: ["/billing", "/billing/:id"],
+  extensionPoints: [
+    {
+      kind: "print-layout",
+      documentType: "billing.customer_invoice",
+      fields: ["due_date", "payment_terms", "billing_address"],
+      columns: ["description", "quantity", "unit_price", "net_amount", "tax_amount"],
+    },
+  ],
 })

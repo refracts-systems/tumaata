@@ -79,7 +79,7 @@ catch-all generic document domain.
 | Business meaning, lifecycle, authorization, corrections | Owning domain such as Sales, Procurement, or Accounting                                  |
 | Issued-state transition and legal/business snapshot     | Owning domain                                                                            |
 | Document context and AST contracts                      | tumaata document-rendering capability, after owner contracts exist                        |
-| Print layouts and their immutable versions              | `framework/documents`, per tenant, legal entity, and document type; the document's owner releases the layout point and gates changes with its own capability ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)) |
+| Print layouts and their immutable versions              | `framework/modules/print-layouts` (the documents capability's first persisted state; it joins `framework/documents` when that is created), per tenant, legal entity, and document type; the document's owner releases the layout point in its manifest and gates changes with its own capability ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)) |
 | Render job admission, retry, fencing, and orchestration | Runtime plus `framework/foundation/jobs`                                                 |
 | Concrete renderer adapters                              | `framework/platform/` or approved runtime adapters                                       |
 | Artifact bytes and retention                            | Storage adapter and deployment profile                                                   |
@@ -659,9 +659,12 @@ a production PDF route, browser worker, template persistence model, or a product
 promise before the gates pass.
 
 [ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md) makes one exception to the
-template persistence gate: `framework/documents` may persist print layouts and their versions, which
-the browser print sheet applies. It adds no render job, artifact, or production PDF route. When the
-renderer is activated, it takes the recorded layout version as part of its input and fingerprint.
+template persistence gate: `framework/modules/print-layouts` (schema `print_layouts`) may persist print
+layouts and their versions, which the browser print sheet applies. It adds no render job, artifact,
+or production PDF route. When the renderer is activated, it takes the recorded layout version as
+part of its input and fingerprint. The first released document type is `billing.customer_invoice`
+([`BIL-PRINT-1`](../../erp/modules/billing/RULES.md#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with));
+the logo, the legal entity's address block, and the document language are not implemented yet.
 
 Billing captures a version 2 snapshot for customer invoices from priced Sales orders during posting.
 [Billing's issuance rule](../../erp/modules/billing/RULES.md#bil-issue-1-a-priced-order-invoice-has-an-immutable-issuance-snapshot)

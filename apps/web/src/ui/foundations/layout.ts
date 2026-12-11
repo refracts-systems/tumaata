@@ -88,6 +88,8 @@ export const layout = {
   code: cn("font-mono text-xs tabular-nums"),
   muted: cn("text-muted"),
   numeric: cn("text-end tabular-nums figure-face"),
+  // Tenant text on a printed document keeps the line breaks it was typed with.
+  printText: cn("whitespace-pre-line"),
   // A date or document number in a cell that stays at the start.
   datum: cn("tabular-nums figure-face"),
   tableRowSelected: cn("row-selected"),

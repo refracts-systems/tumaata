@@ -13,6 +13,7 @@ import {
 } from "../../../../db/schema/billing.ts"
 import {
   Database,
+  DatabaseFailure,
   addDays,
   createDocumentSnapshot,
   isDatabaseConstraint,
@@ -59,6 +60,7 @@ import {
   NetSalesInput,
   NumberLookupInput,
   PipelineFactsInput,
+  type PrintedDocument,
   sideOf,
 } from "./contract.ts"
 import {
@@ -74,7 +76,8 @@ import {
   SettlementExceedsOpenAmount,
 } from "./errors.ts"
 import { makeBillingDocumentLoader } from "./document-store.ts"
-import { InvoiceDocumentPayload } from "./document.ts"
+import { InvoiceDocumentPayload, InvoiceDocumentSnapshot } from "./document.ts"
+import { BillingInvoiceLayout } from "./print-layout.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -231,6 +234,7 @@ export const makeBillingService = Effect.gen(function* () {
   const purchasing = yield* PurchaseDocumentService
   const approvals = yield* ApprovalService
   const messaging = yield* MessagingService
+  const invoiceLayout = yield* BillingInvoiceLayout
   const loadDocument = yield* makeBillingDocumentLoader
 
   const existing = (tenantId: string, invoiceId: string) =>
@@ -383,6 +387,12 @@ export const makeBillingService = Effect.gen(function* () {
               }),
             }).pipe(Effect.catchTag("DocumentHashFailure", Effect.die))
 
+      // A customer invoice keeps the layout it was issued with, so a reprint is the same (BIL-PRINT-1).
+      const printLayoutVersionId =
+        draft.kind === "customer_invoice"
+          ? yield* invoiceLayout.activeVersionId(draft.tenantId, draft.legalEntityId)
+          : null
+
       const journal = yield* ledger.postDocumentEntry({
         principal: draft.principal,
         tenantId: draft.tenantId,
@@ -415,6 +425,7 @@ export const makeBillingService = Effect.gen(function* () {
           sourceId: draft.sourceId,
           creditedInvoiceId: draft.creditedInvoiceId,
           supplierReference: draft.supplierReference,
+          printLayoutVersionId,
           journalEntryId: journal.id,
         })
         await tx.insert(invoiceLines).values(postedLines)
@@ -997,6 +1008,65 @@ export const makeBillingService = Effect.gen(function* () {
     return yield* loadDocument(decoded.tenantId, decoded.invoiceId)
   })
 
+  const getPrintedDocument = Effect.fn("BillingService.getPrintedDocument")(function* (
+    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
+  ) {
+    const decoded = yield* authorized(
+      GetBillingDocumentInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    const document = yield* loadDocument(decoded.tenantId, decoded.invoiceId)
+
+    const [row] = yield* database.query(
+      (db) =>
+        db
+          .select({
+            snapshot: invoices.issuedSnapshot,
+            printLayoutVersionId: invoices.printLayoutVersionId,
+          })
+          .from(invoices)
+          .where(and(eq(invoices.tenantId, decoded.tenantId), eq(invoices.id, decoded.invoiceId))),
+      "billing.document.print_facts",
+    )
+
+    const layout =
+      row?.printLayoutVersionId == null
+        ? null
+        : yield* invoiceLayout
+            .layoutVersion({
+              principal: decoded.principal,
+              tenantId: decoded.tenantId,
+              versionId: row.printLayoutVersionId,
+            })
+            .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
+
+    const snapshot =
+      row?.snapshot == null
+        ? null
+        : yield* Schema.decodeUnknownEffect(InvoiceDocumentSnapshot)(row.snapshot).pipe(
+            Effect.mapError(
+              (cause) =>
+                new DatabaseFailure({ operation: "billing.issued_snapshot.decode", cause }),
+            ),
+          )
+
+    const terms = snapshot?.payload.originalTerms
+
+    return {
+      document,
+      layout,
+      issuance:
+        snapshot === null || terms === undefined
+          ? null
+          : {
+              dueDate: terms.dueDate,
+              paymentTerms: terms.name,
+              billingAddress: snapshot.payload.billingAddress ?? null,
+            },
+    } satisfies PrintedDocument
+  })
+
   const listDocuments = Effect.fn("BillingService.listDocuments")(function* (
     input: Schema.Codec.Encoded<typeof ListBillingDocumentsInput>,
   ) {
@@ -1412,6 +1482,7 @@ export const makeBillingService = Effect.gen(function* () {
     creditInvoice,
     applySettlement,
     getDocument,
+    getPrintedDocument,
     listDocuments,
     listOpenItems,
     getPipelineFacts,

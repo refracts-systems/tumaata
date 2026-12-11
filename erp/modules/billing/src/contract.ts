@@ -15,6 +15,7 @@ import {
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import { PrintLayoutVersion } from "../../../../framework/modules/print-layouts/mod.ts"
 import type { DocumentCurrencyMismatch, PostEntryFailure } from "../../accounting/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
 import type {
@@ -22,7 +23,7 @@ import type {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "../../sales/mod.ts"
-import type { PartyRelationshipNotFound } from "../../party/mod.ts"
+import { DocumentBillingAddress, type PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { PurchaseOrderInvalidState, PurchaseOrderNotFound } from "../../procurement/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import type * as BillingErrors from "./errors.ts"
@@ -149,6 +150,24 @@ export const ApplySettlementInput = Schema.Struct({
 })
 
 export const GetBillingDocumentInput = Schema.Struct({ ...ScopedInput, invoiceId: Uuid })
+
+/**
+ * A document as it prints: the print layout version it was issued with, or null for the built-in
+ * sheet, and the facts its issuance snapshot fixed (ADR-0173). Only customer invoices have either.
+ */
+export const PrintedDocument = Schema.Struct({
+  document: BillingDocument,
+  layout: Schema.NullOr(PrintLayoutVersion),
+  issuance: Schema.NullOr(
+    Schema.Struct({
+      dueDate: CalendarDate,
+      paymentTerms: Schema.NullOr(Schema.String),
+      billingAddress: Schema.NullOr(DocumentBillingAddress),
+    }),
+  ),
+})
+
+export type PrintedDocument = Schema.Schema.Type<typeof PrintedDocument>
 
 export const ListOpenItemsInput = Schema.Struct({
   ...ScopedInput,
@@ -394,6 +413,10 @@ export interface BillingService {
   readonly getDocument: (
     input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
   ) => Effect.Effect<BillingDocument, BillingErrors.BillingDocumentNotFound | CommonFailure>
+  /** The document with the layout version and issuance facts it prints with. */
+  readonly getPrintedDocument: (
+    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
+  ) => Effect.Effect<PrintedDocument, BillingErrors.BillingDocumentNotFound | CommonFailure>
   readonly listDocuments: (
     input: Schema.Codec.Encoded<typeof ListBillingDocumentsInput>,
   ) => Effect.Effect<ReadonlyArray<BillingDocument>, CommonFailure>

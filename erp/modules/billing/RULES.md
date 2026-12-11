@@ -68,6 +68,17 @@ Replay returns the same invoice for the same order and date. Reusing the invoice
 different order or date conflicts. Orders recorded without currency retain legacy posting.
 See [ADR-0154](../../../docs/decisions/0154-capture-invoice-facts-at-issuance.md).
 
+### `BIL-PRINT-1` A customer invoice prints with the layout it was issued with
+
+Billing releases a print layout for `billing.customer_invoice` (ADR-0173): optional fields
+`due_date`, `payment_terms` and `billing_address`, and the line columns. Saving a layout
+(`billing.print_layout.configure`) creates the next immutable version for the legal entity; a save
+from an older version, or naming anything Billing did not release, is refused. Posting a customer
+invoice records the active version, and every later print of it uses that version; an invoice
+issued before any layout, and every other billing document, prints with the built-in sheet.
+Reading a layout needs `billing.document.read`; both reading and saving also look up the legal
+entity through Party, so the caller needs `party.read` too.
+
 ### `BIL-SET-1` A settlement never takes more than the open amount
 
 `applySettlement` (`billing.settlement.apply`) lowers a document's open amount by the settled amount

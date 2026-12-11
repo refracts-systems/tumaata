@@ -6,13 +6,19 @@ import { makeAuthorizationTestLayer } from "../../framework/modules/authorizatio
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import { CustomFieldsLive, customFieldPointsOf } from "../../framework/modules/custom-fields/mod.ts"
+import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { makePostgresDatabase } from "../../framework/platform/mod.ts"
 import {
   AccountingFiscalCalendarLive,
   GeneralLedgerLive,
 } from "../../erp/modules/accounting/mod.ts"
 import { StockKeepingLive } from "../../erp/modules/inventory/mod.ts"
-import { BillingCreditExposureLive, BillingLive } from "../../erp/modules/billing/mod.ts"
+import {
+  BillingCreditExposureLive,
+  BillingInvoiceLayoutLive,
+  BillingLive,
+  BillingModule,
+} from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
 import { SituationsLive, WorkingCalendarLive } from "../../erp/modules/situations/mod.ts"
@@ -132,9 +138,22 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     ),
   )
 
+  const printLayoutPoints = printLayoutPointsOf(
+    (BillingModule.extensionPoints ?? []).filter((point) => point.kind === "print-layout"),
+  )
+
+  const printLayouts = PrintLayoutsLive.pipe(
+    Layer.provide(Layer.merge(platform, printLayoutPoints)),
+  )
+
+  const invoiceLayout = BillingInvoiceLayoutLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party)),
+  )
+
   const billing = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        invoiceLayout,
         platform,
         ledger,
         numbering,
@@ -214,5 +233,7 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     customFields,
     salesCustomerFields,
     productFields,
+    printLayouts,
+    invoiceLayout,
   )
 }

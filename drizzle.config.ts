@@ -38,6 +38,7 @@ export default defineConfig({
     "situations",
     "communication",
     "custom_fields",
+    "print_layouts",
     "product",
     "tax",
     "onboarding",

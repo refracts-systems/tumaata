@@ -139,6 +139,10 @@ it.effect(
           [`GET /billing/documents/${invoiceId}`]: (route) => fulfillJson(route, 200, invoice),
           [`GET /billing/documents/${secondInvoiceId}`]: (route) =>
             fulfillJson(route, 200, secondInvoice),
+          [`GET /billing/documents/${invoiceId}/print`]: (route) =>
+            fulfillJson(route, 200, { document: invoice, layout: null, issuance: null }),
+          [`GET /billing/documents/${secondInvoiceId}/print`]: (route) =>
+            fulfillJson(route, 200, { document: secondInvoice, layout: null, issuance: null }),
           "GET /documents/chain": (route) => {
             const query = new URL(route.request().url()).searchParams
 
@@ -189,9 +193,15 @@ it.effect(
         assert.include(await items.nth(4).innerText(), "RCV/2026/00001")
         assert.equal(await flow.getByRole("link", { name: "RCV/2026/00001" }).count(), 0)
 
-        // Another document in the same workspace shows its own flow, not the previous one.
+        // Another document in the same workspace shows its own flow and loads its own print
+        // layout, not the previous one's.
+        const secondPrint = page.waitForRequest((request) =>
+          request.url().endsWith(`/billing/documents/${secondInvoiceId}/print`),
+        )
+
         await page.getByRole("link", { name: "INV-0002", exact: true }).click()
         await page.getByRole("heading", { name: "Invoice INV-0002", exact: true }).waitFor()
+        await secondPrint
         await page.getByRole("list", { name: "Documents in this flow" }).waitFor()
         assert.equal(await flow.getByRole("listitem").count(), 1)
         assert.include(await flow.locator('[aria-current="true"]').innerText(), "INV-0002")

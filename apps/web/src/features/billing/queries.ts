@@ -9,10 +9,12 @@ import { createServerQuery, serverQueryKey } from "../../shared/server-query.ts"
 import {
   type BillingDocument,
   type OrderMatching,
+  type PrintFacts,
   type RecordedPayment,
   billPurchaseOrder,
   getBillingDocument,
   getOrderMatching,
+  getPrintFacts,
   invoiceSalesOrder,
   listBillingDocuments,
   listConfirmedOrders,
@@ -51,6 +53,16 @@ export function createBillingDocumentQuery(scope: ApiScope, id: string) {
     key: [...billingKey, "document", id],
     cache: "detail",
     load: ({ signal }) => runRequest(scope, getBillingDocument(id), signal),
+  })
+}
+
+/** The layout and issuance facts a customer invoice prints with. */
+export function createPrintFactsQuery(scope: ApiScope, id: string) {
+  return createServerQuery<PrintFacts, RequestFailure>({
+    tenantId: scope.tenantId,
+    key: [...billingKey, "print", id],
+    cache: "detail",
+    load: ({ signal }) => runRequest(scope, getPrintFacts(id), signal),
   })
 }
 

@@ -6,4 +6,5 @@ export const BillingCapabilities = {
   documentRead: "billing.document.read",
   settlementApply: "billing.settlement.apply",
   importedArtifactImport: "billing.imported_artifact.import",
+  printLayoutConfigure: "billing.print_layout.configure",
 } as const

@@ -242,5 +242,23 @@
       inset-block-start: 0;
       width: 100%;
     }
+
+    /* The paper size a tenant's print layout chose (ADR-0173). A named page applies to boxes in
+       the flow, and the sheet is positioned, so the body takes it. */
+    body:has([data-print-paper="A4"]) {
+      page: a4;
+    }
+
+    body:has([data-print-paper="Letter"]) {
+      page: letter;
+    }
   }
+}
+
+@page a4 {
+  size: A4;
+}
+
+@page letter {
+  size: letter;
 }

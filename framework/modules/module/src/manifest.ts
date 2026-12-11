@@ -22,15 +22,30 @@ export interface ModuleManifest {
   readonly http: ReadonlyArray<string>
   /** Web route paths that render this module's workspace. */
   readonly pages: ReadonlyArray<string>
-  /** Extension points this module releases on its own documents (ADR-0094, ADR-0109). */
+  /** Extension points this module releases on its own documents (ADR-0094, ADR-0109, ADR-0173). */
   readonly extensionPoints?: ReadonlyArray<ExtensionPoint>
 }
 
+export type ExtensionPoint = CustomFieldsPoint | PrintLayoutPoint
+
 /** A document type, owned by the module, that accepts tenant-defined custom fields. */
-export interface ExtensionPoint {
+export interface CustomFieldsPoint {
   readonly kind: "custom-fields"
   /** `<module>.<document>`, for example `sales.customer`. */
   readonly documentType: string
+}
+
+/**
+ * A document type, owned by the module, whose printed form accepts a tenant's print layout
+ * (ADR-0173). A layout may show only the optional fields and line columns listed here.
+ */
+export interface PrintLayoutPoint {
+  readonly kind: "print-layout"
+  /** `<module>.<document>`, for example `billing.customer_invoice`. */
+  readonly documentType: string
+  readonly fields: ReadonlyArray<string>
+  /** At least one; a layout chooses which appear and in what order. */
+  readonly columns: ReadonlyArray<string>
 }
 
 export const defineModule = <const Manifest extends ModuleManifest>(manifest: Manifest): Manifest =>
@@ -116,12 +131,43 @@ const namespaceFailures = ({ name, capabilities, actions, events }: ModuleManife
   ]
 }
 
-const extensionPointFailures = ({ name, extensionPoints = [] }: ModuleManifest) =>
-  extensionPoints
-    .filter((point) => !point.documentType.startsWith(modulePrefix(name)))
-    .map(
-      (point) => `${name} releases ${point.kind} for ${point.documentType}, which it does not own`,
-    )
+const optionName = /^[a-z][a-z0-9_]{0,39}$/
+
+const printLayoutFailures = (name: string, point: PrintLayoutPoint) => {
+  const options = [...point.fields, ...point.columns]
+
+  return [
+    ...(point.columns.length === 0
+      ? [`${name} releases print-layout for ${point.documentType} without a column`]
+      : []),
+    ...options.flatMap((option) =>
+      optionName.test(option)
+        ? []
+        : [`${name} print-layout option ${JSON.stringify(option)} is not a valid name`],
+    ),
+    ...(new Set(options).size === options.length
+      ? []
+      : [`${name} releases print-layout for ${point.documentType} with a repeated option`]),
+  ]
+}
+
+const extensionPointFailures = ({ name, extensionPoints = [] }: ModuleManifest) => {
+  const seen = new Set<string>()
+
+  return extensionPoints.flatMap((point) => {
+    const key = `${point.kind} ${point.documentType}`
+    const repeated = seen.has(key)
+    seen.add(key)
+
+    return [
+      ...(point.documentType.startsWith(modulePrefix(name))
+        ? []
+        : [`${name} releases ${point.kind} for ${point.documentType}, which it does not own`]),
+      ...(repeated ? [`${name} releases ${key} twice`] : []),
+      ...(point.kind === "print-layout" ? printLayoutFailures(name, point) : []),
+    ]
+  })
+}
 
 const consumptionFailures = ({ name, dependsOn, consumes }: ModuleManifest, modules: Modules) =>
   consumes
