@@ -49,6 +49,8 @@ shows every value on one board.
 
 - Inter Tight for titles, the top bar, and tabs. Inter for all other text, data, and buttons. Numbers
   use tabular numerals. There is no monospaced or serif face.
+- Tables: a column header is 12px semibold muted in sentence case, never uppercase; a cell is 14px.
+  A field inside a row keeps the 15px body size. The board DS-skala-tipe (page 0) shows the scale.
 - Ink `#1C1C1E`, body `#4A4A52`, muted `#6B6B73`. Colour carries meaning, not decoration.
 - Red (`#B23B12` on white or `#FFF4EF`) marks only what is late or failed. A status color always
   comes with a word or a glyph.
