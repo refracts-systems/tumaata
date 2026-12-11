@@ -1,4 +1,4 @@
-import type { ChartTemplate } from "../../accounting/mod.ts"
+import type { ChartTemplate } from "../../../erp/modules/accounting/mod.ts"
 
 /** The id the Indonesian trading chart is applied by. */
 export const indonesiaTradingTemplateId = "indonesia_trading"

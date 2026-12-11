@@ -11,11 +11,6 @@ import { InsightsHttpGroup, InsightsHttpHandlers } from "../modules/insights/htt
 import { InsightsModule } from "../modules/insights/mod.ts"
 import { InventoryHttpGroup, InventoryHttpHandlers } from "../modules/inventory/http.ts"
 import { InventoryModule } from "../modules/inventory/mod.ts"
-import {
-  LocalizationIdHttpGroup,
-  LocalizationIdHttpHandlers,
-} from "../modules/localization_id/http.ts"
-import { LocalizationIdModule } from "../modules/localization_id/mod.ts"
 import { OnboardingHttpGroup, OnboardingHttpHandlers } from "../modules/onboarding/http.ts"
 import { OnboardingModule } from "../modules/onboarding/mod.ts"
 import { PartyHttpGroup, PartyHttpHandlers } from "../modules/party/http.ts"
@@ -36,6 +31,11 @@ import { TaxHttpGroup, TaxHttpHandlers } from "../modules/tax/http.ts"
 import { TaxModule } from "../modules/tax/mod.ts"
 import { HelpdeskHttpGroup, HelpdeskHttpHandlers } from "../../extensions/helpdesk/http.ts"
 import { HelpdeskModule } from "../../extensions/helpdesk/mod.ts"
+import {
+  LocalizationIdHttpGroup,
+  LocalizationIdHttpHandlers,
+} from "../../extensions/localization_id/http.ts"
+import { LocalizationIdModule } from "../../extensions/localization_id/mod.ts"
 
 /** The installed ERP modules and extensions. */
 export const ErpModules: ReadonlyArray<ModuleManifest> = [
@@ -45,7 +45,6 @@ export const ErpModules: ReadonlyArray<ModuleManifest> = [
   DocumentsModule,
   InsightsModule,
   InventoryModule,
-  LocalizationIdModule,
   OnboardingModule,
   PartyModule,
   ProcessModule,
@@ -56,6 +55,7 @@ export const ErpModules: ReadonlyArray<ModuleManifest> = [
   SituationsModule,
   TaxModule,
   HelpdeskModule,
+  LocalizationIdModule,
 ]
 
 /** HttpApi groups the runtime composes into TumaataApi. */
@@ -65,7 +65,6 @@ export const ErpHttpGroups = [
   DocumentsHttpGroup,
   InsightsHttpGroup,
   InventoryHttpGroup,
-  LocalizationIdHttpGroup,
   OnboardingHttpGroup,
   PartyHttpGroup,
   ProcessHttpGroup,
@@ -76,6 +75,7 @@ export const ErpHttpGroups = [
   SituationsHttpGroup,
   TaxHttpGroup,
   HelpdeskHttpGroup,
+  LocalizationIdHttpGroup,
 ] as const
 
 /** Handler layers for ErpHttpGroups. */
@@ -85,7 +85,6 @@ export const ErpHttpHandlers = [
   DocumentsHttpHandlers,
   InsightsHttpHandlers,
   InventoryHttpHandlers,
-  LocalizationIdHttpHandlers,
   OnboardingHttpHandlers,
   PartyHttpHandlers,
   ProcessHttpHandlers,
@@ -96,4 +95,5 @@ export const ErpHttpHandlers = [
   SituationsHttpHandlers,
   TaxHttpHandlers,
   HelpdeskHttpHandlers,
+  LocalizationIdHttpHandlers,
 ] as const

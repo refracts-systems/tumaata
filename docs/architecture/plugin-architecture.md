@@ -200,7 +200,9 @@ codes, evidence formats, reporting formats, and authority integrations belong to
 localization boundaries.
 
 A localization may be a core module released with tumaata or a trusted server plugin installed by
-an operator. Both use public domain contracts or explicit contributor contracts and must not mutate
+an operator. In the repository each localization is an extension named `extensions/localization_<country>`
+([ADR-0172](../decisions/0172-keep-localizations-in-extensions.md)); `localization_id` is released with
+tumaata. Both use public domain contracts or explicit contributor contracts and must not mutate
 another module's tables, redefine its invariants, or patch jurisdiction-specific behavior into
 shared primitives.
 

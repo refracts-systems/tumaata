@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest"
 
-import { PostingRole } from "../../accounting/mod.ts"
+import { PostingRole } from "../../../erp/modules/accounting/mod.ts"
 import { indonesiaTrading, identifierRejection, nikRejection, npwpRejection } from "../mod.ts"
 
 describe("Indonesian taxpayer identifiers", () => {

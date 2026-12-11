@@ -299,7 +299,7 @@ Existing pieces to evaluate first include the
 which compares exact mapped balances,
 [the scoped internal P0 backfill](../../../erp/runtime/migrator/p0-backfill.ts),
 which checks mapping coverage for its narrow purpose, and
-[Indonesia Stage A setup](../../../erp/modules/localization_id/src/layers.ts),
+[Indonesia Stage A setup](../../../extensions/localization_id/src/layers.ts),
 which uses owner services. The
 [PostgreSQL migrator](../../../erp/runtime/migrator/mod.ts) updates schema, independently of
 customer import. None of these pieces establishes the proposed operator experience by itself.

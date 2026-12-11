@@ -23,7 +23,7 @@ import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
   LocalizationIdLive,
-} from "../../erp/modules/localization_id/mod.ts"
+} from "../../extensions/localization_id/mod.ts"
 import { PartyContactsLive, PartyLive } from "../../erp/modules/party/mod.ts"
 import { OrderToCashLive, ProcessJobEnqueuerLive } from "../../erp/modules/process/mod.ts"
 import {

@@ -5,10 +5,10 @@ import * as Schema from "effect/Schema"
 import {
   AuthorizationService,
   scopedCommand,
-} from "../../../../framework/modules/authorization/mod.ts"
-import { ChartTemplateRegistry, GeneralLedgerService } from "../../accounting/mod.ts"
-import { IdentifierSchemes } from "../../party/mod.ts"
-import { TaxService } from "../../tax/mod.ts"
+} from "../../../framework/modules/authorization/mod.ts"
+import { ChartTemplateRegistry, GeneralLedgerService } from "../../../erp/modules/accounting/mod.ts"
+import { IdentifierSchemes } from "../../../erp/modules/party/mod.ts"
+import { TaxService } from "../../../erp/modules/tax/mod.ts"
 import { LocalizationIdCapabilities } from "./capabilities.ts"
 import { indonesiaTrading, indonesiaTradingTemplateId } from "./chart.ts"
 import { LocalizationIdService, SetupInput } from "./contract.ts"
