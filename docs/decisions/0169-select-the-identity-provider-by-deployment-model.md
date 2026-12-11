@@ -5,6 +5,7 @@
 - Amends: ADR-0058 (the recommended adapter and the transitional local profile)
 - Compatible with: ADR-0030, ADR-0164, ADR-0167
 - Supersedes: None
+- Amended by: ADR-0171 (a mapped directory group may also add a team membership)
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/architecture/api.md`,
   `docs/architecture/authorization.md`,

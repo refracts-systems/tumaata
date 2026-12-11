@@ -216,8 +216,9 @@ required tumaata membership is present. No provider group is silently promoted t
 
 Directory provisioning over SCIM 2.0 is an optional trusted server plugin, off by default
 ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)). It calls the
-provisioning commands above; a directory group grants a membership only through a tenant-kept
-mapping and never a capability. Without it, administrators manage accounts and memberships in
+provisioning commands above; a directory group grants a membership, or a team membership
+([ADR-0171](../decisions/0171-add-teams-as-recipients-of-role-grants.md)), only through a
+tenant-kept mapping and never a capability. Without it, administrators manage accounts and memberships in
 tumaata, and the per-request status and membership check still denies a disabled account.
 
 ## Failure behavior

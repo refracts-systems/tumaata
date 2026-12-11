@@ -195,6 +195,8 @@ current system; ADRs preserve decision history.
 | [`0167`](./0167-select-search-by-deployment-model.md)                                                 | Select Search by Deployment Model                                                                | Accepted   |
 | [`0168`](./0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)                | Keep the Spine in the Employee Frame and Group It Past Seven Flows                               | Accepted   |
 | [`0169`](./0169-select-the-identity-provider-by-deployment-model.md)                                  | Select the Identity Provider by Deployment Model                                                 | Accepted   |
+| [`0170`](./0170-combine-capability-roles-relationships-and-typed-policies.md)                         | Combine Capability Roles, Relationships, and Typed Policies                                      | Accepted   |
+| [`0171`](./0171-add-teams-as-recipients-of-role-grants.md)                                            | Add Teams as Recipients of Role Grants                                                           | Accepted   |
 
 <!-- adr-index:end -->
 

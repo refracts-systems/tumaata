@@ -149,6 +149,12 @@ ADR-0006  Scoped capability authorization
               +--> tumaata/PostgreSQL remains canonical AuthZ authority
               +--> permission matrix remains the coarse gate
               +--> domain policy and SoD remain outside the engine
+    +--> ADR-0170 RBAC capabilities, organizational scope, ReBAC, and typed policies
+              +--> no per-object ACLs, no discretionary sharing, no tenant policy code
+              +--> nobody creates or widens a grant for themselves
+    +--> ADR-0171 teams as grant recipients
+              +--> flat, tenant-owned; SoD and approvals stay per person
+              +--> a directory group may feed a team without step-up or SoD capabilities
 
 ADR-0024 / ADR-0058 / ADR-0059 / ADR-0063
     |
@@ -266,6 +272,7 @@ The current architecture is summarized here for navigation; the canonical rule r
 - The IdentityProvider follows the deployment model (ADR-0169): ZITADEL when self-hosted, the customer's OIDC provider on Workers, and Clerk on the managed offering. There is no local or BFF session profile.
 - tumaata Authorization owns capability, scope, relationship coordination, SoD, and decision evidence.
 - Native PostgreSQL is the RelationshipEngine; ADR-0091 withdraws the SpiceDB option.
+- Access control combines capability roles, organizational scope, relationships, and typed policies (ADR-0170); a grant goes to a membership or a flat team (ADR-0171).
 - Goods Receipt evidence belongs to Procurement; physical receipt movement belongs to Inventory.
 - The logical database contract hides PostgreSQL placement; physical data topology remains infrastructure, not domain semantics.
 - Foundation contains generic contracts, modules contain business capabilities, platform contains concrete adapters, and runtime contains composition roots.
