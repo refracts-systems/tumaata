@@ -2,7 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-12-11
-- Amends: ADR-0109 (decision 3: the closed kinds)
+- Amends: ADR-0109 (decision 3: the closed kinds; consequences: values are not filtered)
 - Compatible with: ADR-0015, ADR-0091, ADR-0094, ADR-0173, ADR-0175
 - Supersedes: None
 - Superseded by: None
@@ -14,6 +14,7 @@
 > - Custom fields: [`./0109-release-custom-fields-as-an-extension-point.md`](./0109-release-custom-fields-as-an-extension-point.md)
 > - Print layouts: [`./0175-choose-among-print-layouts-by-closed-rules.md`](./0175-choose-among-print-layouts-by-closed-rules.md)
 > - Extension points: [`../architecture/plugin-architecture.md`](../architecture/plugin-architecture.md)
+> - Scopes: [`../architecture/authorization.md`](../architecture/authorization.md)
 > - Proposal: [`../proposals/extension-gaps.md`](../proposals/extension-gaps.md)
 
 ## Context
@@ -92,13 +93,28 @@ and does not run tenant queries, so it needs the same reach with a different sha
    `product.product`. Both already record whether a document is active. Other owners add targets
    when a tenant needs them, as they do for custom-field points.
 
-### Not decided here
+10. **Candidates follow the referencing document's scope, never another field.** A target declares
+    which scope keys it understands from the closed list in
+    [`authorization.md`](../architecture/authorization.md): tenant, legal entity, branch, and
+    warehouse. When a referencing document carries one of those keys, the
+    framework passes it to search and resolve, and both return only documents in that scope. A
+    write outside the scope fails like an unknown id. A definition cannot make one field's
+    candidates depend on another custom field's value: that is logic between fields, which ADR-0109
+    rules out. A document whose own scope is a legal entity already narrows a branch reference to
+    that legal entity's branches.
 
-- A reference whose candidates depend on another field's value, such as a branch of the chosen legal
-  entity.
-- A field that holds several references.
-- Searching or filtering documents by a custom field value, which ADR-0109 also leaves out.
-- Narrowing candidates by scope other than the tenant, such as legal entity or branch.
+11. **A reference field may hold several documents.** A `reference` definition may set `many`. Its
+    value is an ordered list of at most 20 distinct ids of the same target. Each id is checked as in
+    decision 3, and a write replaces the whole list. A choice field stays single.
+
+12. **Owner lists filter by choice, reference, and boolean fields, by exact value only.** An owner
+    may let its list query filter documents by one or more of these fields: a choice by code, a
+    reference by id, and a boolean by true or false. The framework keeps an index on tenant,
+    document type, field key, and value for these three kinds. A filter is an equality, never a
+    range, a pattern, or full text. Text, number, and date fields are not filterable, and no custom
+    field enters search projections
+    ([`search-architecture.md`](../architecture/search-architecture.md)). The owner decides whether
+    its list offers these filters, and its read capability applies as for the list itself.
 
 ## Alternatives Considered
 
@@ -111,6 +127,10 @@ and does not run tenant queries, so it needs the same reach with a different sha
   owner's authorization. Decision 6 gives the same result through the owner.
 - **A separate kind for a module's code list:** rejected. It would be the same contract as a
   reference under another name.
+- **A candidate filter bound to another field, as in dependent dropdowns:** rejected. It is logic
+  between fields. Decision 10 narrows by the document's own scope instead.
+- **Range, pattern, or full-text filters on custom values:** rejected for now. They need per-kind
+  indexes and search projections; decision 12 covers the lookups tenants ask for.
 - **Store the label in a choice value, as today:** rejected for new options. A renamed option would
   change every old value.
 
@@ -123,12 +143,15 @@ and does not run tenant queries, so it needs the same reach with a different sha
   document type can take fields, and any referenceable type can be their target.
 - A print layout can show the current name of a related document, frozen at issue.
 - Agents read one description per document type and get errors that say how to fix the value.
+- A list can be narrowed to, for example, customers of one account manager or products with one code.
 
 ### Negative
 
 - Reading values costs one resolve call per target type, in addition to ADR-0109's query by document
   id.
-- Each target owner implements and tests resolve and search.
+- Each target owner implements and tests resolve and search, including the scope keys it declares.
+- The index in decision 12 grows with every filterable value; text, number, and date values stay
+  unindexed.
 - A value whose target is later deleted keeps its id with no label. Owners should deactivate rather
   than delete referenceable documents.
 
@@ -143,4 +166,8 @@ and does not run tenant queries, so it needs the same reach with a different sha
 - A caller without the target's read capability sees the value as set, with no label.
 - Retiring a choice option keeps old values valid and rejects new writes of that code.
 - Renaming an option or a target leaves a reprint of an issued document unchanged.
+- A reference outside the referencing document's legal entity or branch fails like an unknown id.
+- A `many` reference rejects a 21st id, a repeated id, and an id of another target type.
+- An owner list filtered by a choice code, a reference id, or a boolean returns only matching
+  documents in the caller's scope; a filter on a text, number, or date field is refused.
 - No module imports a target module to resolve a reference: `boundary:lint` passes.
