@@ -52,6 +52,8 @@ shows every value on one board.
 - Tables: a column header is 12px semibold muted in sentence case, never uppercase; a cell is 14px.
   A field inside a row keeps the 15px body size. The board DS-skala-tipe (page 0) shows the scale.
 - Ink `#1C1C1E`, body `#4A4A52`, muted `#6B6B73`. Colour carries meaning, not decoration.
+- An object-type or flow color always comes with its name or code, so no one has to learn the
+  colors.
 - Red (`#B23B12` on white or `#FFF4EF`) marks only what is late or failed. A status color always
   comes with a word or a glyph.
 - One sage card (`#5A7A6F` to `#3E574F`, white text) per screen holds the one thing that needs the
@@ -65,6 +67,19 @@ shows every value on one board.
   comes later.
 - Controls and tabs are at least 44px tall.
 - Forms: Enter adds a line, Ctrl+S saves a draft, Ctrl+Enter confirms.
+
+## Show by tenant shape
+
+- A screen shows a concept only when the tenant's own data uses it. A tenant with one legal entity
+  and one branch sees only the period in the scope phrase. A spine shows only the flows the tenant
+  runs. A section with no rules, such as segregation of duties or delegation, is one line with an
+  "Add …" link.
+- What is hidden stays one step away: a link or "Pengaturan lanjutan", never a separate mode or a
+  plan tier. Once data uses a concept, it appears for every user who can see that data.
+- A settings screen opens with the settings most tenants change and lists the rest under
+  "Pengaturan lanjutan", with a count of those in use ("3 dipakai"). E11c is the model.
+- A new kind of setting starts under "Pengaturan lanjutan". It moves up only when most tenants
+  change it.
 
 ## Time and state
 
