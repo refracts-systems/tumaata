@@ -103,9 +103,14 @@ authority, and optional-provider activation without its own gates.
 
 - `deploy/profiles/entry.json` names the selected profile capabilities and owners;
 - `tooling/production/profile-evaluate.ts` validates the manifest;
-- `docs/operations/production-profile-evidence.json` records review and approval; and
+- `docs/operations/production-profile-evidence.json` records review and approval;
 - the profile remains explicit about its limits: the current Compose artifact is not production HA
-  evidence until this gate passes.
+  evidence until this gate passes;
+- `deploy/entry/compose.yaml` runs ZITADEL and starts tumaata with `TUMAATA_AUTH_PROFILE=oidc`
+  ([ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md)); and
+- the `transitional-local` profile is removed from `erp/runtime/config.ts`, `erp/runtime/api/`,
+  `.env.schema`, the entry Compose profile, and the browser test fixtures, which use a test OIDC
+  issuer instead.
 
 ## Conditional profiles (not registered)
 
