@@ -74,17 +74,17 @@ amounts, status, tax meaning, posting, settlement, and corrections.
 ADR-0036 remains in force: tumaata does not create a universal mutable `documents` table or a
 catch-all generic document domain.
 
-| Concern                                                 | Owner                                                                                    |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Business meaning, lifecycle, authorization, corrections | Owning domain such as Sales, Procurement, or Accounting                                  |
-| Issued-state transition and legal/business snapshot     | Owning domain                                                                            |
-| Document context and AST contracts                      | tumaata document-rendering capability, after owner contracts exist                        |
+| Concern                                                 | Owner                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Business meaning, lifecycle, authorization, corrections | Owning domain such as Sales, Procurement, or Accounting                                                                                                                                                                                                                                                                                                                 |
+| Issued-state transition and legal/business snapshot     | Owning domain                                                                                                                                                                                                                                                                                                                                                           |
+| Document context and AST contracts                      | tumaata document-rendering capability, after owner contracts exist                                                                                                                                                                                                                                                                                                      |
 | Print layouts and their immutable versions              | `framework/modules/print-layouts` (the documents capability's first persisted state; it joins `framework/documents` when that is created), per tenant, legal entity, and document type; the document's owner releases the layout point in its manifest and gates changes with its own capability ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)) |
-| Render job admission, retry, fencing, and orchestration | Runtime plus `framework/foundation/jobs`                                                 |
-| Concrete renderer adapters                              | `framework/platform/` or approved runtime adapters                                       |
-| Artifact bytes and retention                            | Storage adapter and deployment profile                                                   |
-| Preview/designer UI                                     | `apps/web`; never authoritative                                                          |
-| External email, archive, or delivery protocols          | `framework/modules/integrations` through public contracts                                |
+| Render job admission, retry, fencing, and orchestration | Runtime plus `framework/foundation/jobs`                                                                                                                                                                                                                                                                                                                                |
+| Concrete renderer adapters                              | `framework/platform/` or approved runtime adapters                                                                                                                                                                                                                                                                                                                      |
+| Artifact bytes and retention                            | Storage adapter and deployment profile                                                                                                                                                                                                                                                                                                                                  |
+| Preview/designer UI                                     | `apps/web`; never authoritative                                                                                                                                                                                                                                                                                                                                         |
+| External email, archive, or delivery protocols          | `framework/modules/integrations` through public contracts                                                                                                                                                                                                                                                                                                               |
 
 The rendering capability owns an output projection and its operational metadata. It must not mutate
 Sales, Procurement, Accounting, Inventory, Billing, or Tax facts directly. A future template registry
@@ -315,6 +315,26 @@ language) validated by an Effect Schema, with no HTML, CSS, script, formula, or 
 the owner did not release. When an owner issues a document, it records the active layout version
 with its issuance facts, and every later print of that document uses the recorded version. Output
 whose content a regulation fixes accepts no layout.
+
+A document type may have up to eight named layouts per legal entity, one of them the default
+([ADR-0175](../decisions/0175-choose-among-print-layouts-by-closed-rules.md)):
+
+- Every other layout has one selection rule from a closed list that its owner releases: a specific
+  customer, a customer group, a document currency, a party language, or "chosen when printing".
+  Rules resolve in that order, then the default. Two layouts never share a rule, and a rule kind is
+  released only when its owner records the fact it reads.
+- An issued document records the resolved layout and its version. A layout chosen when printing an
+  issued document uses that layout's version active at issue.
+- The closed settings also cover paper (including receipt rolls and continuous form), language and
+  number formats, line grouping, footers, copies, brand style, and presets. Stamps, conditional
+  notes, and QR content come from the owner's facts, never from typed text.
+- A layout names its channel: print, email to the party's billing contact, or both. The channel
+  never changes the content. Email waits for this renderer and ADR-0155 delivery.
+- A layout is refused on save when its columns or fixed blocks do not fit its paper, measured
+  against the owner's declared widest values. The renderer keeps its own overflow rejection
+  (§ 10).
+- Settings are released per document type only when the browser sheet applies them and a test
+  covers them.
 
 Assets follow the same version boundary:
 

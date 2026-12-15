@@ -1,12 +1,12 @@
 # ADR-0176: Let Custom Fields Reference Released Documents
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Amends: ADR-0109 (decision 3: the closed kinds; consequences: values are not filtered)
 - Compatible with: ADR-0015, ADR-0091, ADR-0094, ADR-0173, ADR-0175
 - Supersedes: None
 - Superseded by: None
-- Changes: None
+- Changes: `docs/architecture/plugin-architecture.md`
 
 > **Related documents**
 >
@@ -90,11 +90,14 @@ and does not run tenant queries, so it needs the same reach with a different sha
    documents that a print layout shows (ADR-0175).
 
 9. **The first targets are Party and Product.** Party releases `party.party`, and Product releases
-   `product.product`. Both already record whether a document is active. Other owners add targets
-   when a tenant needs them, as they do for custom-field points.
+   `product.product`. A product is active when its `active` flag is set. A party has no flag of its
+   own: it is active for a referencing document when it has an active relationship in that
+   document's legal entity, and for a document without a legal entity when any of its
+   relationships is active. Other owners add targets when a tenant needs them, as they do for
+   custom-field points.
 
 10. **Candidates follow the referencing document's scope, never another field.** A target declares
-    which scope keys it understands from the closed list in
+    which scope keys it understands, from four of the scopes in
     [`authorization.md`](../architecture/authorization.md): tenant, legal entity, branch, and
     warehouse. When a referencing document carries one of those keys, the
     framework passes it to search and resolve, and both return only documents in that scope. A
@@ -115,6 +118,12 @@ and does not run tenant queries, so it needs the same reach with a different sha
     field enters search projections
     ([`search-architecture.md`](../architecture/search-architecture.md)). The owner decides whether
     its list offers these filters, and its read capability applies as for the list itself.
+
+    The values stay in the custom-fields schema, which an owner never joins. The custom-fields
+    service answers a filter with the ids of matching documents in the caller's tenant, at most
+    1,000 per call, and says when there are more. The owner applies those ids to its own query.
+    When the answer is cut off, the owner tells the caller to narrow the list instead of paging
+    through a partial result.
 
 ## Alternatives Considered
 
@@ -167,6 +176,9 @@ and does not run tenant queries, so it needs the same reach with a different sha
 - Retiring a choice option keeps old values valid and rejects new writes of that code.
 - Renaming an option or a target leaves a reprint of an issued document unchanged.
 - A reference outside the referencing document's legal entity or branch fails like an unknown id.
+- A party with no active relationship in the document's legal entity cannot be set as a new
+  reference value.
+- A filter that matches more than 1,000 documents tells the caller to narrow the list.
 - A `many` reference rejects a 21st id, a repeated id, and an id of another target type.
 - An owner list filtered by a choice code, a reference id, or a boolean returns only matching
   documents in the caller's scope; a filter on a text, number, or date field is refused.

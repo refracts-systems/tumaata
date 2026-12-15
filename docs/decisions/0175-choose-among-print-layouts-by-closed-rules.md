@@ -1,12 +1,12 @@
 # ADR-0175: Choose Among Print Layouts by Closed Rules
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Amends: ADR-0173 (decision 3: the closed settings; decision 4: what an issued document records)
 - Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0155, ADR-0172
 - Supersedes: None
 - Superseded by: None
-- Changes: None
+- Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**
 >
@@ -53,6 +53,10 @@ document is printed is too late, because the tenant saved the layout days earlie
    rule, and a save that would make them share one is refused. Rules resolve in a fixed order:
    customer, customer group, currency, party language, then the default. A rule has no
    combinations, comparisons, or formulas (ADR-0109 decision 3).
+
+   A rule kind is released only when the owner records the fact it reads. A specific customer, a
+   document currency, and "chosen when printing" can be released now. Party records no customer
+   group or language yet, so those two kinds wait until an owner records them.
 
    When Process Studio releases its pure decision tables
    ([`process-studio.md`](../architecture/process-studio.md)), the choice of layout and channel
@@ -128,7 +132,8 @@ document is printed is too late, because the tenant saved the layout days earlie
 6. **A layout names its output channels; the channel never changes the content.**
    - **Channels.** A layout chooses its default channel from a closed list: print, email the PDF to
      the party's billing contact, or both. When the owner records a party's preferred channel, it
-     wins over the layout's default.
+     wins over the layout's default. No owner records one yet; until one does, the layout's channel
+     applies.
    - **Same document everywhere.** Every channel uses the same layout version and the same content.
      A channel decides only where the document goes.
    - **What is active now.** Print runs on the browser sheet today. PDF and email wait for the
@@ -179,6 +184,7 @@ document is printed is too late, because the tenant saved the layout days earlie
 
      The designer binds fields to that schema, never to tables or queries. A specialist can export
      a package, edit it offline, and import it into another tenant or environment.
+
    - **An import checks the package again.** The schema must still match what the owner releases,
      every sample must fit its paper, and the package is reviewed before tenants can select it.
      A package is versioned and rendered in the isolated renderer.
