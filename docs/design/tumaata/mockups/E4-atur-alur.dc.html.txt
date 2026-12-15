@@ -227,6 +227,52 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 .bar .hg .launch>span:first-child,.bar .hg .cmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .bar .hg .tb,.bar .hg .k7tb,.bar .hg .kbd{white-space:nowrap}
 @media (max-width:720px){.bar .hg-w,.bar .hg-c{flex:1 1 100%;max-width:none;margin-left:0!important}.bar .hg .ten{flex:1 1 auto;min-width:0}.bar .hg .ten-n{overflow:hidden;text-overflow:ellipsis}}
+.spn{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start;background:#FFFFFF;border-radius:16px;padding:18px 22px;margin-bottom:18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.spn h2{margin:0;font:600 18px 'Inter Tight',Arial,sans-serif;flex:1 1 100%}
+.spn .f{display:flex;flex-direction:column;gap:6px;min-width:0}
+.spn label,.spn .k{font:600 12px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.spn input{font:700 18px 'Inter Tight',Arial,sans-serif;width:120px;min-height:44px;padding:0 12px;border:1px solid #D6D6DB;border-radius:10px;background:#fff;color:#1C1C1E}
+.spn input.bad{border-color:#B23B12;box-shadow:0 0 0 1px #B23B12}
+.spn input:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.spn .v{font-size:15px;font-weight:600}
+.spn .msg{font-size:14px;line-height:1.45;max-width:340px}
+.spn .try{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:#6B6B73}
+.spn .try button{min-height:32px;padding:0 10px;border:0;border-radius:8px;background:#F3F3F5;font:600 13px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;cursor:pointer}
+.spn .try button:hover{background:#ECECEF}
+.spn .prev{display:flex;flex-direction:column;align-items:center;justify-content:center;width:72px;min-height:52px;border-radius:10px;background:#1C1C1E;color:#fff;font:700 13px 'Inter Tight',Arial,sans-serif}
+.spn .prev small{font:600 11px 'Inter',Arial,sans-serif;opacity:.8}
+.spn .rule{flex:1 1 100%;font-size:14px;line-height:1.5;color:#4A4A52}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang, satu lembar putih, header tanpa kotak */
+body{background:#E9E9EC!important}
+.bar{background:#E9E9EC!important;padding:10px 16px 6px 0!important;gap:8px!important}
+.bar>.brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.bar .hg{background:transparent!important;box-shadow:none!important;padding:0!important;gap:6px!important}
+.bar .hgr{display:none!important}
+.bar .hg .cmd,.bar .hg .launch{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8!important}
+.bar .hg .cmd:hover,.bar .hg .launch:hover{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #C9C9D0!important}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:rgba(20,20,30,.06)!important}
+.k7tabs{background:#E9E9EC!important;padding:0 16px 0 104px!important;gap:4px!important;align-items:flex-end}
+.k7wt.on{background:#FFFFFF!important;box-shadow:none!important;border-radius:12px 12px 0 0!important;position:relative}
+.k7wt.on::before,.k7wt.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.k7wt.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,#FFFFFF 12px)}
+.k7wt.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,#FFFFFF 12px)}
+.k7wt a{min-height:44px}
+.k7wt:not(.on) a:hover{background:rgba(20,20,30,.06)}
+.k7body{background:#E9E9EC;padding:0 16px 16px 0;align-items:stretch!important}
+.k7spine{flex:0 0 104px!important;margin:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:6px 8px 16px 16px!important}
+.k7rt:checked~.k7body .k7spine{flex-basis:248px!important}
+body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
+.k7rbtn{background:transparent!important}
+.k7rbtn:hover,.k7rb:hover{background:rgba(20,20,30,.06)!important}
+.k7rb.on,.k7rb.on:hover{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8}
+.k7sep{background:#D6D6DB!important}
+.k7body>main{background:#FFFFFF;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05);max-width:none!important}
+.k7body>main section[style*="background:#FFFFFF"]{box-shadow:none!important;border:1px solid #EBEBEF!important}
+.bar>.k7demo{margin-left:16px}
+.k7body>main{padding-left:24px!important;padding-right:24px!important}
+
 </style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
@@ -265,6 +311,17 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 <button class="b g" type="button" onClick="{{ toggleCfo }}">{{cfoLabel}}</button>
 <button class="b g" type="button" onClick="{{ toggleCut }}">{{cutLabel}}</button>
 </div>
+
+<section class="spn" aria-labelledby="spn-h">
+<h2 id="spn-h">Tampil di spine</h2>
+<div class="f"><label for="spn-short">Nama pendek</label><input id="spn-short" class="{{sp.cls}}" type="text" value="{{sp.val}}" onInput="{{ sp.onInput }}" aria-describedby="spn-msg" aria-invalid="{{ sp.bad }}" autocomplete="off" maxlength="6"></div>
+<div class="f"><span class="k">Di rel</span><span class="prev" aria-hidden="true">{{sp.show}}<small>234</small></span></div>
+<div class="f"><span class="k">Buku</span><span class="v">Penjualan</span></div>
+<div class="f"><span class="k">Peran yang melihatnya</span><span class="v">Sales, Staf AR, Direktur Keuangan</span></div>
+<div class="f" style="flex:1 1 300px"><span class="k">Pemeriksaan</span><span id="spn-msg" class="msg" style="color:{{sp.color}}" aria-live="polite">{{sp.msg}}</span>
+<div class="try">Coba: <sc-for list="{{sp.tries}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.pick }}">{{t.label}}</button></sc-for></div></div>
+<p class="rule">Nama pendek wajib, 2 sampai 4 karakter, unik di tenant, dan tidak sama dengan item tetap spine. Naik versi tidak mengubahnya. Alur muncul di spine setelah dipublikasikan dan diberi ke peran, bukan saat drafnya dibuat. Peran yang punya lebih dari tujuh alur melihatnya di kelompok Penjualan, kecuali ia menyematkannya.</p>
+</section>
 
 <div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #E4E4E8;background:#FFFFFF">
 <div style="flex:0 0 940px;max-width:100%;overflow-x:auto;border-right:1px solid #E4E4E8">
@@ -307,10 +364,21 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sel: 'appr', cfo: false, linked: true };
+    this.state = { sel: 'appr', cfo: false, linked: true, short: 'O→K' };
   }
   renderVals() {
-    const { sel, cfo, linked } = this.state;
+    const { sel, cfo, linked, short } = this.state;
+    const TAKEN = { 'B→B': 'Beli ke bayar', 'BUKU': 'Pembukuan', 'PRD': 'Produksi', 'KLM': 'Klaim garansi' };
+    const FIXED = ['CARI', 'ATUR'];
+    const sv = (short || '').trim();
+    const len = Array.from(sv).length;
+    const up = sv.toUpperCase();
+    let spOk = false; let spMsg;
+    if (!len) spMsg = 'Nama pendek wajib. Tanpa itu alur tidak bisa dipublikasikan.';
+    else if (len < 2 || len > 4) spMsg = 'Harus 2 sampai 4 karakter, supaya terbaca di rel 88 px. Sekarang ' + len + '.';
+    else if (TAKEN[up]) spMsg = sv + ' sudah dipakai alur ' + TAKEN[up] + '. Pilih nama lain.';
+    else if (FIXED.indexOf(up) >= 0) spMsg = sv + ' sama dengan item tetap spine. Pilih nama lain.';
+    else { spOk = true; spMsg = 'Bisa dipakai: unik di tenant ini dan muat di rel.'; }
     const col = { cmd: '#2E5A87', cond: '#6E4E00', appr: '#B23B12', human: '#62676D' };
     const all = [
       { id: 'so', kind: 'Perintah', t: 'cmd', title: 'Sales Order', x: 30, y: 20, rule: 'Sales order dibuat dari penawaran yang sudah disetujui pelanggan.', contract: 'SalesOrder.create' },
@@ -326,13 +394,18 @@ class Component extends DCLogic {
       pick: () => this.setState({ sel: n.id })
     }));
     const cur = all.find((n) => n.id === sel) || all[3];
-    const ok = linked;
+    const ok = linked && spOk;
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       nodes, cfo, linked,
       pick: { title: cur.title, rule: cur.rule, contract: cur.contract },
       vshort: ok ? 'Validasi lolos' : 'Validasi gagal',
-      vlong: ok ? 'Lolos: semua cabang berakhir di status final.' : 'Gagal: cabang Review Manual berhenti tanpa status final. Alur belum bisa dipublikasikan.',
+      vlong: ok ? 'Lolos: semua cabang berakhir di status final, dan nama pendek sah.' : !linked ? 'Gagal: cabang Review Manual berhenti tanpa status final. Alur belum bisa dipublikasikan.' : 'Gagal: nama pendek di spine belum sah. Alur belum bisa dipublikasikan.',
+      sp: {
+        val: short, show: spOk ? sv : '?', bad: spOk ? 'false' : 'true', cls: spOk ? '' : 'bad', msg: spMsg, color: spOk ? '#2F5233' : '#B23B12',
+        onInput: (e) => this.setState({ short: e.target.value }),
+        tries: ['O→K', 'B→B', 'Order', 'OK'].map((v) => ({ label: v, pick: () => this.setState({ short: v }) }))
+      },
       vcolor: ok ? '#2F5233' : '#B23B12',
       vbg: ok ? '#2F5233' : '#B23B12',
       cfoLabel: cfo ? 'Hapus approval CFO' : 'Tambahkan approval CFO',
