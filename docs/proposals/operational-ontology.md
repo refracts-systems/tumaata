@@ -97,20 +97,28 @@ names:
 - its **actions**, by reference to existing `DomainActionCatalogEntry` ids and versions;
 - its **authority**: `native` for a tumaata module, or `external` with the system's name.
 
-The catalog is generated from manifests, like the module registry. One endpoint describes the
-catalog as JSON Schema for people, Process Studio, and AI adapters. The architecture tests fail
-when a manifest names an action, event, or schema the module does not release.
+No new registry is added. The process module's catalog registry
+(`erp/modules/process/src/catalog-registry.ts`) already collects every released action and event;
+it gains object-type and link entries, checked the same way. One endpoint describes the catalog as
+JSON Schema for people, Process Studio, and AI adapters. The architecture tests fail when a manifest
+names an action, event, or schema the module does not release.
 
 ### Step 2: One action gateway and one `action_run` record
 
 A single gateway invokes any released action by id and version. It adds nothing an owner command
-lacks. It makes every invocation look the same:
+lacks. It makes every invocation look the same.
 
-- It decodes the input with the action's schema and rejects unknown versions.
-- It calls the owner's public command, which checks current authorization, scope, relationship,
+The gateway lives in the process module, which already resolves released actions and calls owner
+commands for Order-to-Cash. It cannot live in `framework/`, because the framework never imports
+`erp`. `action_run` lives in the process module's schema, recorded in `db/ownership.toml`.
+
+The gateway:
+
+- decodes the input with the action's schema and rejects unknown versions.
+- calls the owner's public command, which checks current authorization, scope, relationship,
   policy, and SoD as it does today. The gateway never checks on the owner's behalf.
-- It requires the idempotency key the catalog entry declares.
-- It writes one `action_run` row per invocation in the framework schema:
+- requires an idempotency key when the catalog entry's idempotency is `required`;
+- writes one `action_run` row per invocation:
 
 ```text
 action_run (id uuidv7, tenant_id, action_id, action_version,
@@ -129,19 +137,20 @@ The web app and Process Studio move to the gateway one action at a time. Owner H
 
 ### Step 3: An object read model, as candidates
 
-A projection keeps one row per object and per link, fed by owner events through the outbox:
+No second projection is added. [`search-architecture.md`](../architecture/search-architecture.md)
+already defines a tenant-scoped, cross-domain search projection fed by committed owner events. It
+records the source domain, entity type, identifier, contract version, and source version. That
+projection serves as the object read model. The new part is link rows beside it:
 
 ```text
-object_index (tenant_id, object_type, object_id, scope keys, title, props jsonb,
-              source_event_id, data_as_of)
-link_index   (tenant_id, link_type, from_id, to_id, source_event_id)
+search link (tenant_id, link_type, from_ref, to_ref, source_event_id, data_as_of)
 ```
 
 It serves "show me this job with its equipment, purchases, receipts, and invoices" in one read.
 Its rows are candidates. They are never proof of current state or of authorization, as
 [`search-architecture.md`](../architecture/search-architecture.md) already requires. Every read
-filters by the caller's scope, and every action re-reads from the owner. It runs on PostgreSQL and
-does not depend on the inactive analytic plane (ADR-0093).
+filters by the caller's scope, and every action re-reads from the owner. It runs on PostgreSQL, under the
+search architecture's rules for revocation, deletion, and staleness, and does not depend on the inactive analytic plane (ADR-0093).
 
 ### Step 4: External authority, one object type at a time
 
@@ -229,5 +238,7 @@ Company-specific work is supported through closed kinds that compose, not throug
   already calls, or the actions an AI adapter would draft first?
 - Does `action_run` replace parts of existing audit trails, or sit beside them until one owner
   document defines the audit model?
+- Should the gateway live in the process module, as above, or be bound at a composition root from
+  handlers each module registers through its manifest?
 - Which owner document would hold the ontology rules: a new `architecture/ontology.md`, or
   sections of `architecture-spec-v4.md` and `process-studio.md`?
