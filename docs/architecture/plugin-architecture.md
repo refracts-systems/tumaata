@@ -94,6 +94,22 @@ Uses metadata or a typed DSL for:
 
 It cannot execute arbitrary code or modify core invariants.
 
+Custom fields ([ADR-0109](../decisions/0109-release-custom-fields-as-an-extension-point.md),
+[ADR-0176](../decisions/0176-let-custom-fields-reference-released-documents.md)) have six closed
+kinds: text, number, date, boolean, choice, and reference.
+
+- A choice option has a code, a label, and a retired flag. The stored value is the code, and options
+  are retired, never deleted.
+- A reference names one document type whose owner declares the `reference` extension point and
+  provides resolve, search, and a read capability. The framework calls targets through a registry
+  built at the composition root, so a referencing module never imports a target. A write must name
+  an active document in the referencing document's scope. A reference may hold up to 20 ids.
+- A label is shown only to a caller with the target's read capability, and an issued document
+  freezes the labels it renders.
+- An owner may filter its lists by choice, reference, and boolean values, by exact value only. The
+  custom-fields service returns matching document ids, at most 1,000 per call; owners never join
+  the custom-fields schema, and no custom field enters a search projection.
+
 ## Trust Levels
 
 ```text
