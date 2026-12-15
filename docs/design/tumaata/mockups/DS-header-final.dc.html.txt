@@ -225,7 +225,7 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 
 <section class="sec"><h2>Yang tidak dilakukan</h2><ul class="dont"><li>Kotak sendiri untuk setiap item, atau kotak untuk tiap kelompok.</li><li>Nama dan peran pengguna sebagai teks di header.</li><li>Tulisan "+ Buat" yang berganti per layar ("+ Faktur", "+ PO").</li><li>Dokumen turunan ("Buat faktur dari DO/…") di menu "+ Buat"; tempatnya di halaman sumber.</li><li>Kata "Terbuka" untuk periode yang biasa, atau merah untuk periode yang ditutup.</li><li>Pengaturan, bantuan, atau menu modul sebagai tombol di header.</li></ul></section>
 
-<div class="rec"><h2>Diterapkan</h2><p>Halaman 0 dan halaman 1 (S7, E2 sampai E13) sudah memakai header dan bingkai ini. Layar A dan L di halaman 2 masih memakai dua kelompok putih dan digambar ulang berikutnya. Kontrol peninjau seperti "Keadaan" dan "Status backend" tetap di luar header karena bukan bagian dari aplikasi.</p></div>
+<div class="rec"><h2>Diterapkan</h2><p>Halaman 0, halaman 1 (S7, E2 sampai E13), dan halaman 2 (A1 sampai A7, L1 sampai L6) memakai header dan bingkai ini. A6 memakai bentuknya sendiri karena portal mitra adalah produk terpisah. Kontrol peninjau seperti "Keadaan" dan "Status backend" tetap di luar header karena bukan bagian dari aplikasi.</p></div>
 <span class="src">Keputusan: ADR-0165, mengubah ADR-0159 poin 1; ADR-0177 mengganti poin 1 dan 2 ADR-0165. Pembanding: board "0 · Header: empat alternatif" dan "0 · Header di enam sistem bisnis".</span>
 </div>
 </x-dc>
