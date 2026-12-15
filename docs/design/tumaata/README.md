@@ -45,9 +45,10 @@ The primary visual reference for the web application
   `mockups/DS-lapisan.dc.html.txt` compares three layerings of one screen, of which "2 · Dua
   lapisan" was chosen, and `mockups/DS-header-lapisan.dc.html.txt` redraws the top bar on that
   frame, of which "B · Header bagian dari bingkai" was chosen. The boards on pages 0 to 2 are
-  drawn on this frame, except A6, the partner portal, which keeps its own form. These two boards
-  are the reference for the frame and the bar; `DS-header-final` stays the reference for the
-  Create menu and the context states.
+  drawn on this frame, except A6, the partner portal, which keeps its own form. The choices are
+  drawn in `DS-sistem-desain` (the three layers) and `DS-header-final` (the bar), which are the
+  reference; these two boards are decision background. Page 0 lists its reference boards in its top
+  row and its background boards in its bottom row, each with a note giving its status and owner.
 - The canvas also has a typography evidence page and one "Arsip" page that stacks every earlier
   version in labelled rows; neither is a reference for new work.
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
