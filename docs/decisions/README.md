@@ -202,6 +202,7 @@ current system; ADRs preserve decision history.
 | [`0174`](./0174-narrow-approval-steps-with-resolvers.md)                                              | Narrow Approval Steps with Resolvers                                                             | Accepted   |
 | [`0175`](./0175-choose-among-print-layouts-by-closed-rules.md)                                        | Choose Among Print Layouts by Closed Rules                                                       | Accepted   |
 | [`0176`](./0176-let-custom-fields-reference-released-documents.md)                                    | Let Custom Fields Reference Released Documents                                                   | Accepted   |
+| [`0177`](./0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)                             | Draw the Frame as One Plane and the Work as One Sheet                                            | Accepted   |
 
 <!-- adr-index:end -->
 

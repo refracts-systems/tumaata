@@ -28,7 +28,9 @@ The shell ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-
 skip link to `#main`, exactly one `main`, and three parts:
 
 - a top bar with the product name, then two groups
-  ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
+  ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)),
+  separated by space rather than surfaces
+  ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)):
   the search and command field (Ctrl K) and Create, then the current tab's scope and the period,
   notifications, and the account. Create keeps its label and place on every screen; its menu lists
   the current screen's document first, then the role's list, and starts new documents only;
@@ -37,6 +39,10 @@ skip link to `#main`, exactly one `main`, and three parts:
 - a spine on the left with the role home, its flows and their open counts, then search, the day
   recap, the flow board, and flow settings. It shows as an 88px rail and widens to full labels; on a
   phone it sits behind one toggle.
+
+The three parts form one frame plane with no surfaces or shadow, and the current tab's page is one
+sheet that the active tab joins; only floating layers (palette, dialogs, menus, pickers, toasts)
+cast a shadow (ADR-0177).
 
 The spine lists flows and books only
 ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)). A flow belongs in
