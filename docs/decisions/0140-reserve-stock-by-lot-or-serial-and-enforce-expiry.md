@@ -1,12 +1,12 @@
 # ADR-0140: Reserve Stock by Lot or Serial and Enforce Expiry
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 - Amends: ADR-0131 (point 8, reservations hold a quantity and expiry is not enforced)
 - Compatible with: ADR-0101, ADR-0137
 - Supersedes: None
 - Superseded by: None
-- Changes: None
+- Changes: `erp/modules/inventory/RULES.md`
 
 > **Related documents**
 >
@@ -21,16 +21,19 @@ serial is held, so a second delivery can take the one a first order expected, an
 reservation of a tracked item now fails with `TrackedIdentityRequired` (ADR-0137). Expiry is stored
 and never checked, so expired stock can be delivered.
 
-## Decision (proposed)
+## Decision
 
 1. **A reservation of a tracked item may name lots with quantities, or serials**, stored with it. A
    named lot or serial is not available to another reservation or movement. A reservation without
    identity stays a quantity hold.
 2. **Fulfilment takes the reserved identity.** A reservation that named identity moves it; one that did
    not takes identity at fulfilment.
-3. **An expired lot cannot be delivered or reserved.** A lot whose expiry date is before the movement's
-   business date fails with a new `LotExpired` error. Counts, adjustments, transfers, and purchase
-   returns may still move expired stock, so it can be removed.
+3. **An expired lot cannot be delivered or reserved.** A lot whose expiry date is before the business
+   date fails with a new `LotExpired` error. Inventory movements and reservations carry no date of
+   their own, so the caller passes it: a delivery uses its delivery date, and a reservation uses the
+   current date in the tenant's default timezone. The expiry date itself is still deliverable.
+   Counts, adjustments, transfers, and purchase returns may still move expired stock, so it can be
+   removed.
 4. **No automatic picking.** The caller names lots; first-expired-first-out stays out.
 
 ## Alternatives Considered
@@ -39,11 +42,17 @@ and never checked, so expired stock can be delivered.
 - **Warn instead of refuse for expiry.** Rejected as the default because a warning is not a control;
   the owner may choose it.
 
-## Questions for the owner
+## Owner decisions (2026-12-17)
 
-1. Refuse expired lots (proposed) or warn?
-2. Is a lot's expiry date inclusive, so it can still be delivered on that day (proposed: yes)?
-3. Should reservations by identity be required for tracked items, or optional (proposed)?
+The owner accepted the recommendations:
+
+1. An expired lot is refused, not warned about.
+2. The expiry date is inclusive: a lot can still be delivered on that day.
+3. Reserving by identity is optional for a tracked item.
+
+This is a decision; nothing is built yet. `inventory/RULES.md` keeps describing current behavior and
+names this record where the behavior will change. The rules and their tests arrive with the
+implementation.
 
 ## Validation
 
