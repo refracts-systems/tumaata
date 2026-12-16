@@ -686,6 +686,10 @@ The append-only attempt log is `communication.delivery_attempts`, reached throug
 The frozen invoice preview and queued-delivery state are persisted separately for evaluation; they have
 no production route or active delivery worker.
 
+**Decided, not yet built:** situation escalations sent by e-mail through the outbox, one message per
+escalation, recipient, and level, at most five attempts within 24 hours, with the provider behind a
+port ([ADR-0141](../decisions/0141-send-situation-escalations-by-email.md)).
+
 Future durable implementation must add the smallest owner-local persistence boundary, transactional
 outbox integration through `framework/modules/messaging`, bounded jobs, idempotent delivery attempts, provider
 adapters, webhook normalization, retention, and operational evidence in separate decisions.
