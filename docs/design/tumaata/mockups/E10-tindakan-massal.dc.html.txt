@@ -85,7 +85,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
 .warn b{color:var(--badFg)}
 table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
-.g th{text-align:left;font:600 13px 'Inter',Arial,sans-serif;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g th{text-align:left;font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
 .g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
 .g .r{text-align:right;font-variant-numeric:tabular-nums}
 .g tr.sel td{background:var(--selRow)}
@@ -103,6 +103,41 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 .opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
 .sr{position:absolute;left:-9999px}
 .small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang tanpa kotak, satu lembar putih, bayangan hanya untuk yang melayang */
+.th{--frame:#E9E9EC}
+.th.dk{--frame:var(--bg)}
+.scr.th,.frame.th,.th .top,.th .tabs,.th .body{background:var(--frame)}
+.th .top{gap:8px;padding:10px 16px 6px 0}
+.th .top .brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.th .hg{background:transparent;box-shadow:none;padding:0;gap:6px;min-height:44px}
+.th .hgr{display:none}
+.th .hf{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);min-height:44px}
+.th .hb{min-height:44px}
+.th .hb:hover{background:rgba(20,20,30,.06)}
+.th.dk .hb:hover{background:rgba(255,255,255,.07)}
+.th .tabs{padding:0 16px 0 104px;gap:4px;align-items:flex-end}
+.th .tb.on{background:var(--surf);box-shadow:none;border-radius:12px 12px 0 0;position:relative}
+.th .tb.on::before,.th .tb.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.th .tb.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb a,.th .tb button.t,.th .tb a.x,.th .tb button.x{min-height:44px}
+.th .body{gap:0;padding:0 16px 16px 0;align-items:stretch}
+.th .spine{flex:0 0 104px;background:transparent;box-shadow:none;border-radius:0;padding:6px 8px 16px 16px}
+.th .spine a.on{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.th .main{background:var(--surf);border-radius:16px;padding:16px;gap:0;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk .main{box-shadow:0 0 0 1px var(--hair)}
+.th .main>*+*{margin-top:16px}
+.th .main .surf{background:transparent;box-shadow:none;border-radius:0;padding:16px 4px 4px}
+.th .main>.surf{border-top:1px solid var(--hair)}
+.th .main>.surf:first-child{border-top:0;padding-top:4px}
+.th>.pg{margin:0 16px 16px 104px;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk>.pg{box-shadow:0 0 0 1px var(--hair)}
+.th.w390 .top{padding:10px 12px 6px}
+.th.w390 .top .brand{flex:0 0 auto;padding-left:0;margin-right:0}
+.th.w390 .tabs{padding:0 12px}
+.th.w390>.pg{margin:0 8px 8px}
 </style>
 </helmet>
 <div class="page">

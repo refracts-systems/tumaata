@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>E11 pengaturan</title>
+<title>E11 pengaturan dan akses</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -22,6 +22,12 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
 .review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
 .review button:hover{background:#F3F3F5}
+.kecil .u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 120px 110px}
+.kecil .u5>:nth-child(4),.kecil .bulk .scp{display:none}
+.lj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 16px;border-radius:14px;background:#F7F7F9}
+.lj b{font:600 15px 'Inter Tight',Arial,sans-serif;color:var(--ink)}
+.lj .cap{grid-column:1}
+.lj .btn{grid-row:1 / span 2;grid-column:2}
 .review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
 .review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
@@ -85,7 +91,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
 .warn b{color:var(--badFg)}
 table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
-.g th{text-align:left;font:600 13px 'Inter',Arial,sans-serif;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g th{text-align:left;font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
 .g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
 .g .r{text-align:right;font-variant-numeric:tabular-nums}
 .g tr.sel td{background:var(--selRow)}
@@ -103,35 +109,550 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 .opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
 .sr{position:absolute;left:-9999px}
 .small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+
+.snav{flex:0 0 240px;padding:10px;gap:2px}
+.snav .gh{font:600 12px/16px 'Inter',Arial,sans-serif;color:var(--muted);padding:10px 12px 4px;letter-spacing:.01em}
+.snav button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 15px 'Inter Tight',Arial,sans-serif;text-align:left;cursor:pointer}
+.snav button:hover{background:var(--track)}
+.snav button[aria-current="page"]{background:var(--bg);font-weight:700}
+.snav button .n{margin-left:auto;font:600 12px 'Inter',Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.snav button:focus-visible,.gb:focus-visible,.fc:focus-visible,.lk:focus-visible,.rl:focus-visible,.dlg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hd h2{font-size:20px}
+.kp{display:flex;flex-wrap:wrap;gap:8px}
+.kp span{background:var(--tile);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--body)}
+.kp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srch{flex:1 1 280px;min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);background:var(--surf);box-sizing:border-box}
+.fc{min-height:36px;padding:0 12px;border:1px solid var(--ctl);border-radius:999px;background:var(--surf);font:600 13px 'Inter Tight',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.fc[aria-pressed="true"]{background:var(--ink);color:var(--surf);border-color:var(--ink)}
+.gt{display:flex;flex-direction:column;font-size:14px;color:var(--ink)}
+.gt .gr{display:grid;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.gt .gr.h{min-height:38px;background:var(--bg);border-bottom:1px solid var(--ctl);font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);border-radius:10px 10px 0 0}
+.gt .gr.on{background:var(--selRow)}
+.gt .sub{display:block;font-size:12px;color:var(--muted)}
+.gt .r{text-align:right;font-variant-numeric:tabular-nums}
+.u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 130px 120px 110px}
+.lk{border:0;background:none;padding:0;font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:var(--surf);border-radius:14px;padding:8px 8px 8px 16px}
+.bulk .btn{min-height:36px;padding:0 12px;font-size:14px}
+.bulk .btn.s{background:#3A3A40;color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.idc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.idc div{background:var(--tile);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.idc .k{font-size:12px;color:var(--muted)}
+.idc .v{font-size:14px;font-weight:600;word-break:break-all}
+.g6{grid-template-columns:minmax(110px,1fr) minmax(140px,1.2fr) 100px minmax(130px,1.1fr) minmax(140px,1.1fr) 120px}
+.tm{grid-template-columns:minmax(150px,1.1fr) 70px minmax(220px,1.6fr) minmax(170px,1.2fr) 150px}
+.why{display:flex;flex-direction:column;gap:6px}
+.why .st{display:flex;gap:10px;align-items:flex-start;background:var(--tile);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.why .ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px 'Inter Tight',sans-serif}
+.why .ic.y{background:var(--okBg);color:var(--okFg)}.why .ic.n{background:var(--badBg);color:var(--badFg)}.why .ic.w{background:var(--waitBg);color:var(--waitFg)}
+.verd{border-radius:14px;padding:12px 14px;font-size:15px;font-weight:600}
+.verd.y{background:var(--okBg);color:var(--okFg)}.verd.n{background:var(--badBg);color:var(--badFg)}
+.rlist{display:flex;flex-direction:column;gap:4px}
+.rlist .srch{flex:none;margin-bottom:6px}
+.rl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.rl:hover{background:var(--track)}
+.rl[aria-pressed="true"]{background:var(--selRow)}
+.rl b{font-size:15px}.rl span{font-size:12px;color:var(--muted)}
+.tree{display:flex;flex-direction:column;gap:10px}
+.tree .bk{background:var(--tile);border-radius:14px;padding:6px 6px 8px}
+.tree .bh{display:flex;align-items:center;gap:8px;padding:6px 8px;font:700 13px 'Inter Tight',Arial,sans-serif;color:var(--muted)}
+.tree .bh .n{margin-left:auto;font-weight:600}
+.cap2{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:10px;background:var(--surf);margin-top:4px;font-size:14px}
+.cap2 code{font:500 12px ui-monospace,Consolas,monospace;color:var(--muted)}
+.cap2 .sp{flex:1}
+.tg2{font:700 11px 'Inter Tight',sans-serif;border-radius:6px;padding:2px 6px}
+.tg2.su{background:var(--infoBg);color:var(--infoFg)}.tg2.sd{background:var(--waitBg);color:var(--waitFg)}
+.diff{display:flex;gap:10px;align-items:center;background:var(--infoBg);color:var(--infoFg);border-radius:12px;padding:10px 12px;font-size:14px}
+.cmp{grid-template-columns:minmax(220px,2fr) repeat(3,minmax(90px,1fr))}
+.cmp .c{text-align:center}
+.pol{grid-template-columns:minmax(170px,1.2fr) minmax(140px,1fr) minmax(190px,1.2fr) minmax(190px,1.2fr) minmax(110px,.8fr)}
+.dlx{grid-template-columns:minmax(130px,1fr) minmax(200px,1.4fr) minmax(120px,1fr) 130px 120px}
+.gt code{font:500 12px ui-monospace,Consolas,monospace;color:var(--body)}
+.bk2{background:var(--tile);border-radius:14px;padding:10px 10px 8px}
+.sod{grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) 130px 170px}
+.bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sageB)}
+.svc{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 130px 120px}
+.idp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.idp div{border-radius:14px;padding:12px 14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--body)}
+.idp div.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--surf)}
+.idp b{font-size:15px;color:var(--ink)}
+.alg{grid-template-columns:110px minmax(160px,1.2fr) 150px minmax(180px,1.4fr)}
+.hop{grid-template-columns:minmax(180px,1.3fr) 170px 130px}
+.adr{display:inline-flex;align-items:center;gap:6px;background:var(--tile);border-radius:999px;padding:3px 10px;font:600 12px 'Inter Tight',Arial,sans-serif;color:var(--body)}
+.dlg h3{font-size:20px}
+.cbx{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--field);background:var(--surf);padding:0;cursor:pointer;display:grid;place-items:center}
+.cbx[aria-checked="true"]{background:var(--sageB);border-color:var(--sageB)}
+.cbx[aria-checked="true"]::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cbx:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mv[aria-disabled="true"]{color:var(--ctl);cursor:default}
+.ta{min-height:76px;padding:10px 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px/1.4 'Inter',Arial,sans-serif;color:var(--ink);resize:vertical;box-sizing:border-box}
+.plc{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.plcb{display:flex;flex-direction:column;gap:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;color:var(--ink)}
+.thumb{position:static;padding:14px}
+.thumb .sheet{max-width:260px;padding:16px 14px;gap:8px;font-size:7px;line-height:1.4}
+.thumb .sheet .ttl{font-size:11px}
+.thumb .sheet .ln{gap:4px;padding:3px 0}
+.sheetwrap{background:var(--track);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
+.sheet{width:100%;max-width:500px;box-sizing:border-box;background:#fff;color:#1C1C1E;box-shadow:0 1px 3px rgba(20,20,30,.12),0 8px 24px rgba(20,20,30,.08);padding:30px 28px;display:flex;flex-direction:column;gap:14px;font:400 11px/1.45 'Inter',Arial,sans-serif}
+.sheet.a4{aspect-ratio:210/297}.sheet.letter{aspect-ratio:216/279}
+.sheet .sh1{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sheet .ttl{font:700 18px 'Inter Tight',Arial,sans-serif}
+.sheet .meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.sheet .meta .k{color:#6B6B73}
+.sheet .ln{display:grid;gap:8px;border-bottom:1px solid #EFEFF2;padding:6px 0;align-items:start}
+.sheet .ln.h{font-weight:600;color:#6B6B73;border-bottom-color:#D6D6DB}
+.sheet .r{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .tot{display:flex;justify-content:flex-end;gap:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sheet .ft{margin-top:auto;border-top:1px solid #EFEFF2;padding-top:8px;color:#4A4A52;white-space:pre-line}
+.sheet .new{background:#FFF1C9;border-radius:3px;box-shadow:0 0 0 2px #FFF1C9}
+.pvx .gr{grid-template-columns:64px 96px minmax(130px,1fr) minmax(200px,2fr) 120px 90px}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang tanpa kotak, satu lembar putih, bayangan hanya untuk yang melayang */
+.th{--frame:#E9E9EC}
+.th.dk{--frame:var(--bg)}
+.scr.th,.frame.th,.th .top,.th .tabs,.th .body{background:var(--frame)}
+.th .top{gap:8px;padding:10px 16px 6px 0}
+.th .top .brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.th .hg{background:transparent;box-shadow:none;padding:0;gap:6px;min-height:44px}
+.th .hgr{display:none}
+.th .hf{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);min-height:44px}
+.th .hb{min-height:44px}
+.th .hb:hover{background:rgba(20,20,30,.06)}
+.th.dk .hb:hover{background:rgba(255,255,255,.07)}
+.th .tabs{padding:0 16px 0 104px;gap:4px;align-items:flex-end}
+.th .tb.on{background:var(--surf);box-shadow:none;border-radius:12px 12px 0 0;position:relative}
+.th .tb.on::before,.th .tb.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.th .tb.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb a,.th .tb button.t,.th .tb a.x,.th .tb button.x{min-height:44px}
+.th .body{gap:0;padding:0 16px 16px 0;align-items:stretch}
+.th .spine{flex:0 0 104px;background:transparent;box-shadow:none;border-radius:0;padding:6px 8px 16px 16px}
+.th .spine a.on{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.th .main{background:var(--surf);border-radius:16px;padding:16px;gap:0;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk .main{box-shadow:0 0 0 1px var(--hair)}
+.th .main>*+*{margin-top:16px}
+.th .main .surf{background:transparent;box-shadow:none;border-radius:0;padding:16px 4px 4px}
+.th .main>.surf{border-top:1px solid var(--hair)}
+.th .main>.surf:first-child{border-top:0;padding-top:4px}
+.th>.pg{margin:0 16px 16px 104px;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk>.pg{box-shadow:0 0 0 1px var(--hair)}
+.th.w390 .top{padding:10px 12px 6px}
+.th.w390 .top .brand{flex:0 0 auto;padding-left:0;margin-right:0}
+.th.w390 .tabs{padding:0 12px}
+.th.w390>.pg{margin:0 8px 8px}
 </style>
 </helmet>
 <div class="page">
-<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings</span><h1 style="font-size:34px">E11 · Pengaturan</h1><p class="lead">Pengaturan dibuka dari "Atur" di spine sebagai satu tab. Bagian di kiri, isi di kanan, satu bilah simpan yang menyebut apa yang berubah. Izin ditulis sebagai tindakan bisnis dengan cakupan, bukan centang CRUD.</p></div>
-<div class="review" role="group" aria-label="Bagian">Bagian<sc-for list="{{secOpts}}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.label}}</button></sc-for></div>
-<div class="scr th "><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf">Cari atau perintah<span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb">PT Abadi Sentosa · Jakarta<span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Pengaturan</a><a href="#" class="x" aria-label="Tutup Pengaturan">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="body"><nav class="spine" aria-label="Spine"><a href="#" class="">Tindak<span>4</span></a><a href="#" class="">O→K<span>234</span></a><a href="#" class="">B→B<span>58</span></a><a href="#" class="">Buku</a><div class="sep"></div><a href="#" class="">Cari</a><a href="#" class="on" aria-current="page">Atur</a></nav><main class="main"><div style="display:flex;gap:16px;align-items:flex-start"><nav class="surf nav" style="flex:0 0 240px;padding:10px;gap:2px" aria-label="Bagian pengaturan"><sc-if value="{{ is_perusahaan }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:700 15px 'Inter Tight';text-decoration:none">Perusahaan</a></sc-if><sc-if value="{{ not_perusahaan }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Perusahaan</a></sc-if><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Entitas dan unit</a><sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:700 15px 'Inter Tight';text-decoration:none">Pengguna</a></sc-if><sc-if value="{{ not_pengguna }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Pengguna</a></sc-if><sc-if value="{{ is_peran }}" hint-placeholder-val="{{ false }}"><a href="#" aria-current="page" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;background:var(--bg);color:var(--ink);font:700 15px 'Inter Tight';text-decoration:none">Peran dan izin</a></sc-if><sc-if value="{{ not_peran }}" hint-placeholder-val="{{ true }}"><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Peran dan izin</a></sc-if><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Penomoran dokumen</a><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Pajak</a><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Alur (E4)</a><a href="#" style="display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight';text-decoration:none">Integrasi</a></nav><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px"><sc-if value="{{ is_perusahaan }}" hint-placeholder-val="{{ false }}"><section class="surf"><h2>Perusahaan</h2><span class="cap">Berlaku untuk PT Abadi Sentosa. Entitas lain diatur dari cakupannya sendiri.</span>
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings · ADR-0169, ADR-0170, ADR-0171, ADR-0173, ADR-0174</span><h1 style="font-size:34px">E11 · Pengaturan</h1><p class="lead">Pengaturan dibuka dari menu akun sebagai satu tab; spine tetap ada tanpa item aktif, karena layar ini tidak dibuka dari alur atau buku. Bagian Akses dirancang untuk ratusan pengguna dan peran kustom: daftar dengan filter dan aksi massal, pemberian peran per orang, peran dari templat, kebijakan terpisah dari peran, dan tinjauan berkala. Bagian Identitas mengikuti ADR-0169. Konsep hanya tampil bila data tenant memakainya (DESIGN.md, Show by tenant shape): board dibuka sebagai usaha kecil; pilih Grup untuk melihat semua bagian Akses.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><div class="review" role="group" aria-label="Bentuk tenant, untuk peninjau">Bentuk tenant<sc-for list="{{shapeOpts}}" as="v" hint-placeholder-count="2"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.label}}</button></sc-for></div><div class="review" role="group" aria-label="Model deploy, untuk peninjau">Model deploy<sc-for list="{{modelOpts}}" as="v" hint-placeholder-count="3"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.label}}</button></sc-for></div></div>
+<div class="scr th "><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf">Cari atau perintah<span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb"><sc-if value="{{ multiScope }}" hint-placeholder-val="{{ false }}">PT Abadi Sentosa · Jakarta<span class="hdot" aria-hidden="true">·</span></sc-if><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Pengaturan</a><a href="#" class="x" aria-label="Tutup Pengaturan">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="body"><nav class="spine" aria-label="Spine"><a href="#" class="">Tindak<span>4</span></a><a href="#" class="">O→K<span>234</span></a><a href="#" class="">B→B<span>58</span></a><a href="#" class="">Buku</a><div class="sep"></div><a href="#" class="">Cari</a><a href="#" class="">Atur</a></nav><main class="main"><div style="display:flex;gap:16px;align-items:flex-start"><nav class="surf snav" aria-label="Bagian pengaturan"><sc-for list="{{navGroups}}" as="g" hint-placeholder-count="3"><div class="gh">{{g.name}}</div><sc-for list="{{g.items}}" as="i" hint-placeholder-count="4"><button type="button" aria-current="{{ i.cur }}" onClick="{{ i.pick }}">{{i.label}}<span class="n">{{i.n}}</span></button></sc-for></sc-for></nav><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ is_perusahaan }}" hint-placeholder-val="{{ false }}"><section class="surf"><h2>Perusahaan</h2><span class="cap">Berlaku untuk PT Abadi Sentosa. Entitas lain diatur dari cakupannya sendiri.</span>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="fld"><label for="s1">Nama legal</label><input id="s1" value="PT Abadi Sentosa"></div><div class="fld"><label for="s2">NPWP</label><input id="s2" value="01.234.567.8-901.000"></div><div class="fld"><label for="s3">Mata uang fungsional</label><input id="s3" value="IDR"><span class="h">Tidak bisa diubah setelah ada jurnal.</span></div><div class="fld"><label for="s4">Awal tahun buku</label><input id="s4" value="1 Januari"></div><div class="fld"><label for="s5">Alamat</label><input id="s5" value="Jl. Gatot Subroto 12, Jakarta"></div><div class="fld"><label for="s6">Zona waktu</label><select id="s6"><option>Asia/Jakarta (WIB)</option></select></div></div>
 <div style="position:sticky;bottom:12px;display:flex;align-items:center;gap:12px;background:var(--waitBg);color:var(--ink);border-radius:14px;padding:10px 12px 10px 18px"><b style="color:var(--waitFg)">Belum tersimpan</b><span>2 isian berubah: Alamat, Zona waktu</span><span style="flex:1"></span><button class="btn s">Batal</button><button class="btn p">Simpan</button></div>
-<p class="cap" style="margin:0">Terakhir diubah Hendra T., 3 Des 2026 14.20 · <a href="#" class="lnk" style="color:var(--ink)">Riwayat perubahan</a></p></section></sc-if><sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><section class="surf"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>Pengguna</h2><span class="cap">5 pengguna dalam cakupan PT Abadi Sentosa</span></div><button class="btn p">+ Undang pengguna</button></div>
-<table class="g"><thead><tr><th>Nama</th><th>Peran</th><th>Cakupan</th><th>Status</th><th></th></tr></thead><tbody><tr><td><b>Hendra Tanjung</b></td><td>Admin keuangan</td><td style="white-space:normal">Semua entitas</td><td><span class="ch ok">Aktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Sari Wulandari</b></td><td>Penagihan</td><td style="white-space:normal">PT Abadi Sentosa</td><td><span class="ch ok">Aktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Budi Prasetyo</b></td><td>Pembelian</td><td style="white-space:normal">PT Abadi Sentosa, Gudang Cikarang</td><td><span class="ch ok">Aktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Dewi Lestari</b></td><td>Penjualan</td><td style="white-space:normal">PT Abadi Sentosa</td><td><span class="ch wait">Undangan terkirim</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr><tr><td><b>Agus Salim</b></td><td>Gudang</td><td style="white-space:normal">Gudang Cikarang</td><td><span class="ch nt">Nonaktif</span></td><td class="r"><a href="#" class="lnk" style="color:var(--ink)">Ubah</a></td></tr></tbody></table>
-<p class="cap" style="margin:0">Menonaktifkan pengguna mencabut aksesnya sekarang; dokumen dan jejak auditnya tetap. Tidak ada penghapusan pengguna.</p></section></sc-if><sc-if value="{{ is_peran }}" hint-placeholder-val="{{ false }}"><section class="surf"><div style="display:flex;justify-content:space-between;align-items:center"><div><h2>Peran dan izin</h2><span class="cap">Izin adalah tindakan bisnis. Setiap izin berlaku dalam cakupan yang ditetapkan saat peran diberikan.</span></div><button class="btn s">+ Peran baru</button></div>
-<table class="g"><thead><tr><th>Tindakan</th><th style="text-align:center">Admin keuangan</th><th style="text-align:center">Penagihan</th><th style="text-align:center">Penjualan</th><th style="text-align:center">Pembelian</th></tr></thead><tbody><tr><td colspan="5" style="background:var(--tile);font:700 13px 'Inter Tight';color:var(--muted);height:32px">Penjualan</td></tr><tr><td>Buat dan ubah pesanan penjualan</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Konfirmasi pesanan melewati batas kredit</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Terbitkan faktur</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td colspan="5" style="background:var(--tile);font:700 13px 'Inter Tight';color:var(--muted);height:32px">Piutang</td></tr><tr><td>Kirim pengingat piutang</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Catat penerimaan kas</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td>Hapus buku piutang</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr><tr><td colspan="5" style="background:var(--tile);font:700 13px 'Inter Tight';color:var(--muted);height:32px">Pembelian</td></tr><tr><td>Buat pesanan pembelian</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td></tr><tr><td>Setujui pesanan pembelian di atas Rp 50 juta</td><td style="text-align:center"><span class="ch ok" aria-label="Diizinkan">Ya</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td><td style="text-align:center"><span class="cap" aria-label="Tidak diizinkan">—</span></td></tr></tbody></table>
-<div class="rw"><span><b>Pemisahan tugas:</b> peran yang menerbitkan faktur tidak boleh juga menghapus buku piutang tanpa persetujuan kedua.</span><span class="ch wait">1 pelanggaran: Admin keuangan</span></div>
-<p class="cap" style="margin:0">Setiap perubahan izin tercatat di audit dengan siapa, kapan, dan sebelum-sesudah.</p></section></sc-if></div></div></main></div></div>
-<ul class="notes"><li><b>Simpan eksplisit.</b> Pengaturan berdampak luas, jadi tidak tersimpan otomatis; tab menunjukkan "Belum tersimpan" seperti dokumen.</li><li><b>Nilai yang terkunci</b> menyebut alasannya di bawah isian, bukan sekadar abu-abu.</li><li><b>Cakupan di depan.</b> Setiap bagian menyebut entitas yang terkena.</li><li><b>Izin</b> dikelompokkan per alur dan memakai nama tindakan; pelanggaran pemisahan tugas tampil di tempat, bukan di laporan terpisah.</li></ul>
+<p class="cap" style="margin:0">Terakhir diubah Hendra T., 3 Des 2026 14.20 · <a href="#" class="lnk" style="color:var(--ink)">Riwayat perubahan</a></p></section></sc-if>
+<sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><section class="surf {{shapeCls}}">
+<div class="hd"><div><h2>Pengguna</h2><span class="cap">{{uCap}}</span></div><div class="btns"><button class="btn s" type="button">Ekspor</button><button class="btn p" type="button">+ Undang pengguna</button></div></div>
+<div class="kp"><sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><span><b>{{k.n}}</b> {{k.t}}</span></sc-for></div>
+<div class="fl"><input class="srch" type="search" aria-label="Cari pengguna" placeholder="Cari nama, email, atau kode karyawan" value="{{uq}}" onInput="{{ onUq }}"><sc-for list="{{uFilters}}" as="f" hint-placeholder-count="5"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}"><div class="bulk" role="region" aria-label="Aksi massal"><b>{{selCount}} dipilih</b><span style="flex:1"></span><button class="btn s" type="button">Beri peran</button><button class="btn s scp" type="button">Ubah cakupan</button><button class="btn s" type="button">Nonaktifkan</button><span class="cap" style="color:#C8C8CF">Dijalankan sebagai tindakan massal (E10)</span></div></sc-if>
+<div class="gt" role="table" aria-label="Pengguna"><div class="gr h u5" role="row"><span role="columnheader"><span class="sr">Pilih</span></span><span role="columnheader">Nama</span><span role="columnheader">Pemberian peran</span><span role="columnheader">Sumber</span><span role="columnheader">Masuk terakhir</span><span role="columnheader">Status</span></div>
+<sc-for list="{{urows}}" as="u" hint-placeholder-count="6"><div class="gr u5 {{u.cls}}" role="row"><span role="cell"><button class="cbx" type="button" role="checkbox" aria-label="Pilih {{u.name}}" aria-checked="{{ u.ck }}" onClick="{{ u.toggle }}"></button></span><span role="cell"><sc-if value="{{ u.link }}" hint-placeholder-val="{{ false }}"><button class="lk" type="button" onClick="{{ u.open }}">{{u.name}}</button></sc-if><sc-if value="{{ u.plain }}" hint-placeholder-val="{{ true }}"><b>{{u.name}}</b></sc-if><span class="sub">{{u.title}}</span></span><span role="cell">{{u.grants}}<span class="sub">{{u.scopes}}</span></span><span role="cell">{{u.src}}</span><span role="cell" class="num">{{u.last}}</span><span role="cell"><span class="ch {{u.stc}}">{{u.st}}</span></span></div></sc-for>
+</div>
+<div class="fl" style="justify-content:space-between"><span class="cap">{{uShown}}</span><span class="cap">Baris dimuat bertahap saat menggulir · urutan: nama</span></div>
+<p class="cap" style="margin:0">{{uNote}}</p>
+</section></sc-if><sc-if value="{{ is_detail }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><button class="lk" type="button" onClick="{{ backUsers }}">← Pengguna</button><h2 style="margin-top:6px">Budi Prasetyo</h2><span class="cap">Staf Pembelian · NIK 20871 · budi.prasetyo@abadi.co.id</span></div><div class="btns"><button class="btn s" type="button">Nonaktifkan</button><button class="btn p" type="button">+ Beri peran</button></div></div>
+<div class="idc"><div><span class="k">Masuk lewat</span><span class="v">{{idpName}}</span></div><div><span class="k">Issuer</span><span class="v">{{idpIssuer}}</span></div><div><span class="k">Subject</span><span class="v">2873190446217</span></div><div><span class="k">Sumber akun</span><span class="v">SCIM · direktori perusahaan</span></div><div><span class="k">Manajer langsung</span><span class="v">Joko Santoso · dari direktori</span></div><div><span class="k">MFA terakhir</span><span class="v">Kunci keamanan · 08.12 hari ini</span></div></div>
+<h3>Pemberian peran</h3>
+<div class="gt" role="table" aria-label="Pemberian peran"><div class="gr h g6" role="row"><span role="columnheader">Peran</span><span role="columnheader">Cakupan</span><span role="columnheader">Berlaku sampai</span><span role="columnheader">Alasan</span><span role="columnheader">Lewat</span><span role="columnheader">Diberikan</span></div>
+<sc-for list="{{grants}}" as="g" hint-placeholder-count="4"><div class="gr g6" role="row"><span role="cell"><b>{{g.role}}</b></span><span role="cell">{{g.scope}}</span><span role="cell" class="num">{{g.until}}</span><span role="cell">{{g.why}}</span><span role="cell">{{g.via}}</span><span role="cell">{{g.by}}</span></div></sc-for></div>
+<p class="cap" style="margin:0">Pemberian lewat tim berakhir saat keluar dari tim. Tidak ada yang bisa memberi peran atau menambah dirinya ke tim (ADR-0170, ADR-0171).</p>
+<h3>Spine Budi</h3>
+<div class="fl"><sc-for list="{{spineB}}" as="p" hint-placeholder-count="6"><span class="kp"><span><b>{{p.a}}</b> {{p.n}}</span></span></sc-for><span class="cap">Gabungan alur dari 3 pemberian: B→B dari Pembelian, Stok dari Gudang. Berubah begitu pemberian berubah.</span></div>
+<h3>Kenapa bisa, kenapa tidak</h3>
+<div class="fl"><sc-for list="{{whyOpts}}" as="w" hint-placeholder-count="4"><button class="fc" type="button" aria-pressed="{{ w.on }}" onClick="{{ w.pick }}">{{w.label}}</button></sc-for></div>
+<div class="verd {{why.cls}}" aria-live="polite">{{why.verdict}}</div>
+<div class="why"><sc-for list="{{why.steps}}" as="s" hint-placeholder-count="5"><div class="st"><span class="ic {{s.c}}" aria-hidden="true">{{s.i}}</span><span>{{s.t}}</span></div></sc-for></div>
+<p class="cap" style="margin:0">Urutan pemeriksaan sama dengan yang dijalankan API: akun, keanggotaan, izin dalam cakupan, pemisahan tugas, lalu step-up untuk izin sensitif (ADR-0169).</p>
+</section></sc-if><sc-if value="{{ is_lanjut }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Akses lanjutan</h2><span class="cap">Belum dipakai usaha ini, jadi tidak tampil di menu. Begitu salah satunya dipakai, bagiannya muncul untuk semua yang boleh melihatnya.</span></div></div>
+<sc-for list="{{lanjut}}" as="l" hint-placeholder-count="5"><div class="lj"><b>{{l.t}}</b><span class="cap">{{l.d}}</span><button class="btn s" type="button" onClick="{{ l.pick }}" style="min-height:44px">{{l.b}}</button></div></sc-for>
+<p class="cap" style="margin:0">Di mockup ini, tombol membuka contoh tenant grup yang sudah memakai bagian itu.</p>
+</section></sc-if><sc-if value="{{ is_peran }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Peran</h2><span class="cap">Peran merakit izin yang sudah ada. Izin baru hanya datang dari modul atau ekstensi. Cakupan ditetapkan saat peran diberikan.</span></div><div class="btns"><sc-for list="{{roleModes}}" as="m" hint-placeholder-count="2"><button class="fc" type="button" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}">{{m.label}}</button></sc-for><button class="btn p" type="button">+ Peran dari templat</button></div></div>
+<sc-if value="{{ roleEdit }}" hint-placeholder-val="{{ true }}">
+<div style="display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start">
+<div class="rlist" role="group" aria-label="Daftar peran"><input class="srch" type="search" aria-label="Cari peran" placeholder="Cari 38 peran"><sc-for list="{{roles}}" as="r" hint-placeholder-count="7"><button class="rl" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}"><b>{{r.name}}</b><span class="num">{{r.holders}}</span><span>{{r.src}}</span><span class="num">{{r.caps}}</span></button></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="hd"><div><h3>{{role.name}}</h3><span class="cap">{{role.meta}}</span></div><div class="btns"><button class="btn s" type="button">Duplikat</button><button class="btn p" type="button" onClick="{{ askSave }}">Simpan</button></div></div>
+<sc-if value="{{ role.hasDiff }}" hint-placeholder-val="{{ false }}"><div class="diff"><b>Templat {{role.tpl}}</b><span>{{role.diff}}</span><span style="flex:1"></span><button class="btn s" type="button" style="min-height:36px">Tinjau perbedaan</button></div></sc-if>
+<div class="bk2"><div class="hd"><h3 style="font-size:15px">Alur yang diberikan</h3><span class="cap">Alur masuk ke spine pemegang peran saat dipublikasikan di E4 dan diberikan ke peran ini. Langkah Human Task hanya bisa diambil pemegang izinnya.</span></div><sc-for list="{{flows}}" as="f" hint-placeholder-count="2"><div class="cap2"><span class="adr">{{f.short}}</span><span><b>{{f.name}}</b><br><code>{{f.steps}}</code></span><span class="sp"></span><button class="lk" type="button">Buka di E4</button></div></sc-for><sc-if value="{{ noFlows }}" hint-placeholder-val="{{ false }}"><div class="cap2"><span class="cap">Tidak ada alur. Peran ini hanya membaca buku.</span></div></sc-if></div>
+<div class="fl"><input class="srch" type="search" aria-label="Cari izin" placeholder="Cari 214 izin, misalnya faktur atau pembayaran"><sc-for list="{{capFilters}}" as="f" hint-placeholder-count="3"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
+<div class="tree"><sc-for list="{{books}}" as="b" hint-placeholder-count="3"><div class="bk"><div class="bh">{{b.name}}<span class="n">{{b.count}}</span></div><sc-for list="{{b.caps}}" as="c" hint-placeholder-count="3"><div class="cap2"><button class="cbx" type="button" role="checkbox" aria-label="{{c.label}}" aria-checked="{{ c.ck }}" onClick="{{ c.toggle }}"></button><span>{{c.label}}<br><code>{{c.id}}</code></span><span class="sp"></span><sc-if value="{{ c.su }}" hint-placeholder-val="{{ false }}"><span class="tg2 su">Step-up</span></sc-if><sc-if value="{{ c.sd }}" hint-placeholder-val="{{ false }}"><span class="tg2 sd">SoD</span></sc-if></div></sc-for></div></sc-for></div>
+<p class="cap" style="margin:0">{{capNote}}</p>
+</div></div></sc-if>
+<sc-if value="{{ roleCmp }}" hint-placeholder-val="{{ false }}">
+<span class="cap">Bandingkan sampai tiga peran. Matriks hanya untuk perbandingan; peran diubah di editornya.</span>
+<div class="gt" role="table" aria-label="Perbandingan peran"><div class="gr h cmp" role="row"><span role="columnheader">Izin</span><span role="columnheader" class="c">Admin keuangan</span><span role="columnheader" class="c">Penagihan</span><span role="columnheader" class="c">Pembelian</span></div>
+<sc-for list="{{cmpRows}}" as="c" hint-placeholder-count="6"><div class="gr cmp" role="row"><span role="cell">{{c.label}}</span><span role="cell" class="c">{{c.a}}</span><span role="cell" class="c">{{c.b}}</span><span role="cell" class="c">{{c.c}}</span></div></sc-for></div>
+<div class="fl"><span class="cap">Hanya perbedaan · 9 dari 214 izin</span></div>
+</sc-if>
+</section></sc-if><sc-if value="{{ is_tim }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Tim</h2><span class="cap">Tim menerima pemberian peran sekaligus untuk anggotanya. Tim datar, milik tenant, dan bukan cakupan: pemberiannya tetap menyebut cabang, gudang, atau entitas. <span class="adr">ADR-0171</span></span></div><button class="btn p" type="button">+ Tim</button></div>
+<div class="kp"><span><b>24</b> tim</span><span><b>611</b> orang menerima peran lewat tim</span><span><b>1.140</b> pemberian pribadi digantikan <b>63</b> pemberian tim</span></div>
+<div class="gt" role="table" aria-label="Tim"><div class="gr h tm" role="row"><span role="columnheader">Tim</span><span role="columnheader" class="r">Anggota</span><span role="columnheader">Pemberian peran</span><span role="columnheader">Anggota diatur dari</span><span role="columnheader">Status</span></div>
+<sc-for list="{{teams}}" as="t" hint-placeholder-count="5"><div class="gr tm" role="row"><span role="cell"><b>{{t.name}}</b><span class="sub">pemilik: {{t.owner}}</span></span><span role="cell" class="r">{{t.n}}</span><span role="cell">{{t.grants}}</span><span role="cell">{{t.src}}</span><span role="cell"><span class="ch {{t.stc}}">{{t.st}}</span></span></div></sc-for></div>
+<div class="two"><div class="rw" style="flex-direction:column;align-items:flex-start;gap:4px"><b>Aturan tim</b><span class="cap">Tim tidak berisi tim lain. Tidak ada yang menambah dirinya. Menambah anggota ke tim berizin step-up meminta step-up. Tim tidak pernah menyetujui: langkah persetujuan diputus satu orang.</span></div><div class="rw" style="flex-direction:column;align-items:flex-start;gap:4px"><b>Pemisahan tugas tetap per orang</b><span class="cap">Pelanggaran dari gabungan pemberian pribadi dan pemberian tim tetap terhitung. Bukti keputusan mencatat tim asal pemberian.</span></div></div>
+</section></sc-if><sc-if value="{{ is_kebijakan }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Kebijakan</h2><span class="cap">Batas nilai, delegasi, dan pemisahan tugas dipisah dari peran. Peran menyebut apa yang boleh; kebijakan menyebut kapan perlu orang kedua. <span class="adr">ADR-0128</span> <span class="adr">ADR-0174</span></span></div><button class="btn p" type="button">+ Aturan</button></div>
+<h3>Langkah persetujuan</h3><span class="cap">Setiap langkah: rentang nilai, izin penyetuju, cakupan opsional, dan resolver opsional. Permintaan menyalin langkahnya saat diajukan; pengaju tidak memutus langkah mana pun, dan satu orang hanya satu langkah. Kotak masuknya di L2.</span>
+<div class="gt" role="table" aria-label="Batas persetujuan"><div class="gr h pol" role="row"><span role="columnheader">Dokumen dan langkah</span><span role="columnheader">Rentang</span><span role="columnheader">Izin penyetuju</span><span role="columnheader">Siapa yang memutus</span><span role="columnheader">Cakupan langkah</span></div>
+<sc-for list="{{pols}}" as="p" hint-placeholder-count="4"><div class="gr pol" role="row"><span role="cell">{{p.doc}}</span><span role="cell">{{p.range}}</span><span role="cell"><code>{{p.cap}}</code></span><span role="cell">{{p.who}}<span class="sub">{{p.whoSub}}</span></span><span role="cell">{{p.scope}}<sc-if value="{{ p.enf }}" hint-placeholder-val="{{ false }}"> <span class="ch wait">Belum ditegakkan</span></sc-if></span></div></sc-for></div>
+<div class="rw" style="align-items:flex-start;flex-direction:column;gap:6px"><span><b>Resolver menyempitkan, izin tetap memutuskan.</b> Penyetuju langkah beresolver harus ada di jawaban resolver (atau delegasinya yang berlaku) dan memegang izin langkah itu saat memutus. Jawabannya dibekukan saat pengajuan, jadi pergantian manajer tidak memindahkan permintaan yang sedang berjalan.</span><span class="cap">Tanpa penyetuju yang memenuhi syarat, permintaan menjadi pengecualian "tidak ada penyetuju" untuk pemegang <code>approvals.policy.configure</code> atau tim yang ditunjuk kebijakan; tidak pernah jatuh ke semua pemegang izin. Mereka bisa menjalankan ulang resolver setelah sebabnya diperbaiki, dan tercatat di audit.</span></div>
+<div class="rw"><span><b>Simulasi sebelum aktif.</b> Pesanan pembelian versi 4 memakai resolver, jadi baru bisa diaktifkan setelah versi itu disimulasikan atas permintaan 90 hari terakhir: 1.126 permintaan, 1.081 punya penyetuju, 45 tanpa penyetuju karena pengaju belum punya manajer.</span><button class="btn s" type="button" style="min-height:36px">Jalankan ulang</button></div>
+<p class="cap" style="margin:0">Cakupan per langkah belum bisa diatur: ADR-0128 menolaknya saat konfigurasi sampai pemberian bercakupan siap. Batas per mata uang entitas, seperti SGD untuk entitas Singapura, menunggu keputusan itu.</p>
+<h3>Delegasi</h3><span class="cap">Penyetuju menyerahkan satu izin miliknya ke satu orang untuk rentang hari. Dibuat dan dicabut, tidak diubah; tidak berantai; berhenti jika pemberi kehilangan izinnya. Keputusannya tercatat "atas nama". Ini bukan pemberian peran.</span>
+<div class="gt" role="table" aria-label="Delegasi"><div class="gr h dlx" role="row"><span role="columnheader">Pemberi</span><span role="columnheader">Izin</span><span role="columnheader">Penerima</span><span role="columnheader">Tanggal (UTC)</span><span role="columnheader">Status</span></div>
+<sc-for list="{{dels}}" as="d" hint-placeholder-count="3"><div class="gr dlx" role="row"><span role="cell"><b>{{d.from}}</b></span><span role="cell"><code>{{d.cap}}</code></span><span role="cell">{{d.to}}</span><span role="cell">{{d.when}}</span><span role="cell"><span class="ch {{d.stc}}">{{d.st}}</span></span></div></sc-for></div>
+<h3>Pemisahan tugas</h3>
+<div class="gt" role="table" aria-label="Pelanggaran pemisahan tugas"><div class="gr h sod" role="row"><span role="columnheader">Orang</span><span role="columnheader">Gabungan yang bertentangan</span><span role="columnheader">Asal</span><span role="columnheader">Status</span></div>
+<sc-for list="{{sods}}" as="s" hint-placeholder-count="4"><div class="gr sod" role="row"><span role="cell"><b>{{s.who}}</b><span class="sub">{{s.scope}}</span></span><span role="cell">{{s.pair}}</span><span role="cell">{{s.src}}</span><span role="cell"><span class="ch {{s.stc}}">{{s.st}}</span></span></div></sc-for></div>
+<p class="cap" style="margin:0">Pelanggaran dihitung per orang, karena konflik sering muncul dari dua peran yang masing-masing aman. Pengecualian butuh penyetuju dan tanggal berakhir, dan masuk laporan auditor.</p>
+</section></sc-if><sc-if value="{{ is_tinjauan }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Tinjauan akses</h2><span class="cap">Setiap atasan menyetujui ulang akses timnya. Yang tidak disetujui sampai tenggat dicabut, bukan dibiarkan.</span></div><button class="btn p" type="button">+ Kampanye</button></div>
+<div class="two"><div class="rw" style="flex-direction:column;align-items:stretch;gap:8px"><b>Tinjauan Q4 2026 · tenggat 20 Des</b><div class="bar"><i style="width:83%"></i></div><span class="cap">624 dari 752 pengguna ditinjau · 61 atasan · 9 atasan belum mulai</span></div>
+<div class="rw" style="flex-direction:column;align-items:stretch;gap:8px"><b>Perlu dilihat sekarang</b><span class="cap">14 akun tidak masuk lebih dari 90 hari · 6 akses sementara habis minggu ini · 3 pemberian peran sensitif menunggu persetujuan</span></div></div>
+<div class="gt" role="table" aria-label="Atasan dan kemajuan"><div class="gr h svc" role="row"><span role="columnheader">Atasan</span><span role="columnheader">Tim</span><span role="columnheader" class="r">Ditinjau</span><span role="columnheader">Status</span></div>
+<sc-for list="{{revs}}" as="r" hint-placeholder-count="4"><div class="gr svc" role="row"><span role="cell"><b>{{r.who}}</b></span><span role="cell">{{r.team}}</span><span role="cell" class="r">{{r.done}}</span><span role="cell"><span class="ch {{r.stc}}">{{r.st}}</span></span></div></sc-for></div>
+</section></sc-if><sc-if value="{{ is_khusus }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Akun khusus</h2><span class="cap">Akun mesin dan akun darurat. Keduanya masuk lewat OIDC dan tercatat di audit; tidak ada kata sandi di tumaata.</span></div></div>
+<h3>Akun layanan</h3>
+<div class="gt" role="table" aria-label="Akun layanan"><div class="gr h svc" role="row"><span role="columnheader">Nama</span><span role="columnheader">Izin</span><span role="columnheader">Masuk terakhir</span><span role="columnheader">Status</span></div>
+<sc-for list="{{svcs}}" as="s" hint-placeholder-count="3"><div class="gr svc" role="row"><span role="cell"><b>{{s.name}}</b><span class="sub">{{s.how}}</span></span><span role="cell">{{s.caps}}</span><span role="cell">{{s.last}}</span><span role="cell"><span class="ch ok">Aktif</span></span></div></sc-for></div>
+<h3>Akun darurat</h3>
+<div class="rw" style="align-items:flex-start;flex-direction:column;gap:6px"><span>Issuer darurat: <b>{{emIssuer}}</b> · hanya untuk akun di bawah, dan hanya saat penyedia utama tidak tersedia atau jendela darurat dibuka.</span><span class="cap">Setiap pemakaian tercatat di audit dan dikirim ke kontak keamanan: Hendra Tanjung, Rina Kusuma.</span></div>
+<div class="gt" role="table" aria-label="Akun darurat"><div class="gr h svc" role="row"><span role="columnheader">Pemegang</span><span role="columnheader">Faktor</span><span role="columnheader">Dipakai terakhir</span><span role="columnheader">Status</span></div>
+<div class="gr svc" role="row"><span role="cell"><b>Darurat 1 · Hendra Tanjung</b></span><span role="cell">Kunci keamanan hardware</span><span role="cell">Belum pernah</span><span role="cell"><span class="ch nt">Siaga</span></span></div>
+<div class="gr svc" role="row"><span role="cell"><b>Darurat 2 · Rina Kusuma</b></span><span role="cell">Kunci keamanan hardware</span><span role="cell">Uji 1 Des 2026</span><span role="cell"><span class="ch nt">Siaga</span></span></div></div>
+<div class="btns"><button class="btn s" type="button" onClick="{{ askWindow }}">Buka jendela darurat</button><span class="cap">Membuka jendela meminta step-up, tercatat di audit, dan memberi tahu kontak keamanan.</span></div>
+</section></sc-if><sc-if value="{{ is_identitas }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Identitas dan masuk</h2><span class="cap">Satu penyedia OIDC per model deploy. tumaata tidak menyimpan kata sandi atau sesi sendiri, dan deploy tanpa penyedia OIDC tidak mau berjalan. <span class="adr">ADR-0169</span></span></div></div>
+<div class="idp"><sc-for list="{{models}}" as="m" hint-placeholder-count="3"><div class="{{m.cls}}"><span class="cap">{{m.model}}</span><b>{{m.idp}}</b><span>{{m.who}}</span></div></sc-for></div>
+<div class="idc"><div><span class="k">Issuer tenant ini</span><span class="v">{{idpIssuer}}</span><span class="k">{{tenantIss}}</span></div><div><span class="k">Audience</span><span class="v">tumaata-api</span></div><div><span class="k">Klien</span><span class="v">tumaata-web · PKCE</span></div><div><span class="k">Status</span><span class="v">Terhubung · JWKS diperbarui 09.40</span></div></div>
+<div class="two">
+<div style="display:flex;flex-direction:column;gap:8px"><h3>Direktori perusahaan</h3><div class="rw"><span><b>SAML</b> · {{samlText}}</span></div><div class="rw"><span><b>SCIM</b> · plugin opsional, aktif untuk tenant ini (dibangun saat pelanggan bernama memintanya; tanpa plugin, akun dan keanggotaan diatur di sini). Grup direktori dipetakan ke keanggotaan dan ke 2 tim, dan atribut manager ke manajer langsung (ADR-0174). Grup tidak pernah memberi izin langsung, dan tim yang berisi izin step-up atau SoD tidak bisa diisi dari direktori (ADR-0171).</span><button class="btn s" type="button" style="min-height:36px">Pemetaan</button></div></div>
+<div style="display:flex;flex-direction:column;gap:8px"><h3>Step-up</h3><div class="rw"><span>Masuk ulang dengan MFA, paling lama <b>5 menit</b>, untuk izin bertanda Step-up: menyetujui dan merilis pembayaran, mengubah rekening bank mitra, menutup atau membuka ulang periode, membalik dokumen yang sudah diposting, dan mengubah peran, pemberian, atau akun darurat. Gagal: <code>StepUpRequired</code>, lalu web meminta masuk ulang dan mengulang permintaan.</span></div></div>
+</div>
+<h3>Tanda tangan token</h3>
+<div class="gt" role="table" aria-label="Algoritma per issuer"><div class="gr h alg" role="row"><span role="columnheader">Issuer</span><span role="columnheader">Diterima sekarang</span><span role="columnheader">Target</span><span role="columnheader">Status</span></div>
+<sc-for list="{{algs}}" as="a" hint-placeholder-count="2"><div class="gr alg" role="row"><span role="cell"><b>{{a.iss}}</b></span><span role="cell">{{a.now}}</span><span role="cell">ML-DSA-65</span><span role="cell"><span class="ch {{a.stc}}">{{a.st}}</span></span></div></sc-for></div>
+<h3>Transport</h3>
+<div class="gt" role="table" aria-label="Pertukaran kunci per jalur"><div class="gr h hop" role="row"><span role="columnheader">Jalur</span><span role="columnheader">Pertukaran kunci</span><span role="columnheader">Status</span></div>
+<sc-for list="{{hops}}" as="h" hint-placeholder-count="3"><div class="gr hop" role="row"><span role="cell">{{h.hop}}</span><span role="cell">{{h.kex}}</span><span role="cell"><span class="ch {{h.stc}}">{{h.st}}</span></span></div></sc-for></div>
+<p class="cap" style="margin:0">Header token tidak pernah memilih algoritma: setiap issuer punya daftar sendiri. Algoritma klasik keluar dari daftar pada perubahan yang sama yang menambahkan ML-DSA.</p>
+</section></sc-if><sc-if value="{{ is_cetak }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Templat cetak</h2><span class="cap">Pengaturan tertutup untuk lembar cetak, per badan hukum dan jenis dokumen. Setiap simpan membuat versi baru yang tidak bisa diubah, dan faktur yang sudah diposting selalu dicetak dengan versi saat diposting. Di sini hanya ringkasan; templat diubah di editor halaman penuh. <span class="adr">ADR-0173</span> <span class="adr">ADR-0175 · usulan</span></span></div></div>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:end"><div class="fld"><label for="pl-le">Badan hukum</label><select id="pl-le"><option>PT Abadi Sentosa</option><option>PT Abadi Logistik</option></select></div>
+<div class="fld"><span id="pl-dt" style="font-weight:600;font-size:14px">Jenis dokumen</span><div class="btns" role="group" aria-labelledby="pl-dt"><sc-for list="{{plDocs}}" as="d" hint-placeholder-count="2"><button class="fc" type="button" aria-pressed="{{ d.on }}" onClick="{{ d.pick }}" style="min-height:44px;padding:0 16px">{{d.label}}</button></sc-for></div></div></div>
+<sc-if value="{{ plPo }}" hint-placeholder-val="{{ false }}"><div class="rw"><span><b>Pesanan pembelian belum punya titik cetak.</b> Procurement belum merilis layout untuk pesanan pembelian, jadi lembarnya tetap lembar bawaan. Setelah dirilis, pesanan yang masih draf mencetak versi aktif, dan pesanan yang sudah dikirim mencetak versinya sendiri.</span><span class="ch wait">Belum dirilis</span></div></sc-if>
+<sc-if value="{{ plInv }}" hint-placeholder-val="{{ true }}"><div class="plc">
+<div class="sheetwrap thumb" role="figure" aria-label="Lembar faktur versi aktif, {{plActive}}"><div class="sheet a4">
+<div class="sh1"><div><div class="ttl">Faktur</div><div>PT Abadi Sentosa</div><div>Jl. Gatot Subroto 12, Jakarta</div></div><div style="text-align:right"><div class="{{plHeadCls}}">{{plHead}}</div><div><b>INV/2026/00997</b></div><div>11 Des 2026</div></div></div>
+<div class="meta"><span class="k">Pelanggan</span><span>CV Mitra Utama</span><sc-for list="{{plMeta}}" as="m" hint-placeholder-count="3"><span class="k {{m.cls}}">{{m.k}}</span><span class="{{m.cls}}">{{m.v}}</span></sc-for></div>
+<div role="table" aria-label="Baris faktur"><div class="ln h" role="row" style="{{plGrid}}"><sc-for list="{{plHeadCols}}" as="c" hint-placeholder-count="5"><span role="columnheader" class="{{c.cls}}">{{c.label}}</span></sc-for></div><sc-for list="{{plLines}}" as="l" hint-placeholder-count="2"><div class="ln" role="row" style="{{plGrid}}"><sc-for list="{{l.cells}}" as="c" hint-placeholder-count="5"><span role="cell" class="{{c.cls}}">{{c.v}}</span></sc-for></div></sc-for></div>
+<div class="tot"><span>Total</span><span>Rp 21.423.000</span></div>
+<div class="{{plFootCls}}">{{plFoot}}</div>
+</div></div>
+<div class="plcb"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span class="ch ok">Aktif {{plActive}}</span><span class="cap">{{plActiveWho}} · {{plActiveWhen}} · {{plActiveCount}} faktur diposting</span></div>
+<dl class="kv"><sc-for list="{{plKv}}" as="kv" hint-placeholder-count="9"><dt>{{kv.k}}</dt><dd>{{kv.v}}</dd></sc-for></dl>
+<div class="btns"><a class="btn p" href="E11c-templat-cetak-langsung.dc.html" style="min-height:44px">Ubah templat</a><a class="btn s" href="E2-dokumen.dc.html" style="min-height:44px">Lihat di faktur terakhir</a></div>
+<span class="cap">Ubah templat membuka editor di halaman penuh, dengan templat lain sebagai tab bila sudah ada. Gaya siap pakai dan kanal output juga diatur di sana. Simpan di sana membuat versi baru templat itu; faktur yang sudah diposting tetap mencetak templat dan versinya sendiri.</span></div>
+</div></sc-if>
+<h3>Versi</h3><span class="cap">Versi tidak pernah diubah atau dihapus. Yang aktif dipakai faktur yang diposting berikutnya; faktur yang sudah diposting tetap mencetak versinya sendiri. Faktur yang diposting sebelum versi 1 mencetak lembar bawaan.</span>
+<div class="gt pvx" role="table" aria-label="Versi templat faktur pelanggan"><div class="gr h" role="row"><span role="columnheader">Versi</span><span role="columnheader">Status</span><span role="columnheader">Disimpan</span><span role="columnheader">Perubahan</span><span role="columnheader" class="r">Faktur diposting</span><span role="columnheader">Lihat</span></div>
+<sc-for list="{{plVers}}" as="v" hint-placeholder-count="3"><div class="gr" role="row"><span role="cell"><b>{{v.n}}</b></span><span role="cell"><span class="ch {{v.stc}}">{{v.st}}</span></span><span role="cell">{{v.who}}<span class="sub">{{v.when}}</span></span><span role="cell">{{v.what}}</span><span role="cell" class="r">{{v.count}}</span><span role="cell"><a href="#" class="lnk" style="color:var(--ink)">Pratinjau</a></span></div></sc-for></div>
+<div class="two"><div class="rw" style="align-items:flex-start"><span><b>Dua orang menyimpan bersamaan.</b> Simpan yang kedua ditolak karena dibuat dari versi yang sudah lewat, lalu layar memuat versi terbaru. Tidak ada yang tertimpa diam-diam.</span></div>
+<div class="rw" style="align-items:flex-start"><span><b>Siapa yang boleh.</b> Mengubah butuh <code>billing.print_layout.configure</code>. Membaca butuh <code>billing.document.read</code> dan <code>party.read</code>, karena nama dan alamat badan hukum diambil dari Party.</span></div></div>
+</sc-if></section></sc-if>
+</div></div></main></div><sc-if value="{{ dlg }}" hint-placeholder-val="{{ false }}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="su-h"><div><h3 id="su-h">Konfirmasi identitas</h3><p class="txt">{{dlgText}}</p><div class="rw"><span>Masuk ulang lewat <b>{{idpName}}</b> dengan kunci keamanan. Sesi yang ada tidak cukup karena MFA terakhir lebih dari 5 menit lalu.</span></div><div class="btns" style="justify-content:flex-end"><button class="btn s" type="button" onClick="{{ closeDlg }}">Batal</button><button class="btn p" type="button" onClick="{{ closeDlg }}">Lanjut ke {{idpShort}}</button></div></div></div></sc-if></div>
+<ul class="notes"><li><b>Tampil sesuai bentuk tenant.</b> Board dibuka sebagai "Usaha kecil": satu badan hukum dan enam pengguna; pilih "Grup" untuk tenant 752 pengguna. Frasa cakupan hanya menampilkan periode; menu Akses tinggal Pengguna, Peran, dan "Akses lanjutan · 0 dipakai"; kolom Sumber, aksi Ubah cakupan, dan tanda SoD hilang. Cakupan, tim, kebijakan, tinjauan, dan akun khusus tetap satu langkah di Akses lanjutan, dan muncul begitu dipakai (DESIGN.md, Show by tenant shape).</li><li><b>Skala.</b> 752 pengguna tidak dibaca sebagai satu tabel: filter dan jumlah lebih dulu, lalu aksi massal lewat E10.</li><li><b>Pemberian, bukan peran tunggal.</b> Satu orang bisa punya banyak peran di banyak cakupan, masing-masing dengan alasan dan tanggal berakhir.</li><li><b>Peran kustom dari templat.</b> Tenant merakit izin yang ada; perubahan templat tampil sebagai perbedaan untuk ditinjau.</li><li><b>Kebijakan mengikuti ADR-0128.</b> Langkah persetujuan memakai izin penyetuju, delegasi milik Persetujuan (L2), pemisahan tugas dihitung per orang.</li><li><b>Resolver (ADR-0174).</b> Langkah bisa disempitkan ke manajer langsung pengaju; jawaban dibekukan saat pengajuan, kosong berarti pengecualian, dan kebijakan beresolver disimulasikan dulu sebelum aktif. Manajer adalah fakta keanggotaan milik Identitas.</li><li><b>Tim (ADR-0171).</b> Pemberian peran untuk banyak orang sekaligus; tim datar, bukan cakupan, dan SoD tetap per orang.</li><li><b>Model akses (ADR-0170).</b> RBAC capability, cakupan, ReBAC, kebijakan bertipe; tanpa ACL, tanpa berbagi sendiri, tanpa memberi diri sendiri.</li><li><b>Tersambung ke E4.</b> Peran menampilkan alur yang diberikan; detail pengguna menampilkan spine yang dihasilkan.</li><li><b>Identitas mengikuti model deploy</b> (ADR-0169): ZITADEL, OIDC pelanggan, atau Clerk (tenant yang dilarang memakai Clerk masuk lewat ZITADEL Tumaata); tanpa profil lokal, SAML lewat broker, SCIM sebagai plugin, issuer darurat, step-up, dan ML-DSA sebagai target tanda tangan.</li></ul>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2080}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = {};
+    this.state = { shape: 'kecil', plDoc: 'inv', sec: 'pengguna', model: 'self', uf: 'semua', uq: '', sel: {}, why: 'po', rmode: 'edit', role: 'pembelian', cf: 'semua', caps: {}, dlg: '' };
+  }
+  plVals(s) {
+    const LF = { due_date: 'Jatuh tempo', payment_terms: 'Syarat pembayaran', billing_address: 'Alamat penagihan' };
+    const LC = { description: 'Deskripsi', quantity: 'Jumlah', unit_price: 'Harga satuan', net_amount: 'Neto', tax_amount: 'Pajak' };
+    const ACTIVE = { f: ['due_date', 'payment_terms'], c: ['description', 'quantity', 'unit_price', 'net_amount', 'tax_amount'], paper: 'A4', head: 'NPWP 01.234.567.8-901.000', foot: 'Pembayaran ke BCA 123-456-7890 a.n. PT Abadi Sentosa.\nSertakan nomor faktur di berita transfer.' };
+    const vers = [
+      { n: 3, who: 'Hendra T.', when: '2 Des 2026 10.12', what: 'Syarat pembayaran ditampilkan', count: '184' },
+      { n: 2, who: 'Rina S.', when: '14 Nov 2026 16.40', what: 'Kaki: rekening BCA dan berita transfer', count: '312' },
+      { n: 1, who: 'Rina S.', when: '3 Nov 2026 09.05', what: 'Versi pertama: jatuh tempo, lima kolom, A4', count: '96' },
+    ];
+    const RIGHT = { quantity: 1, unit_price: 1, net_amount: 1, tax_amount: 1 };
+    const FR = { description: '2.2fr', quantity: '.6fr', unit_price: '1fr', net_amount: '1fr', tax_amount: '1fr' };
+    const LINES = [
+      { description: 'Jasa instalasi panel listrik', quantity: '1', unit_price: '12.500.000', net_amount: '12.500.000', tax_amount: '1.375.000' },
+      { description: 'Kabel NYM 3×2,5 mm (roll)', quantity: '8', unit_price: '850.000', net_amount: '6.800.000', tax_amount: '748.000' },
+    ];
+    const META = { due_date: '10 Jan 2027', payment_terms: 'Net 30', billing_address: 'Jl. Pemuda 88, Semarang' };
+    const cls = (k) => (RIGHT[k] ? 'r' : '');
+    return {
+      plDocs: [['inv', 'Faktur pelanggan'], ['po', 'Pesanan pembelian']].map(([k, label]) => ({ label, on: s.plDoc === k ? 'true' : 'false', pick: () => this.setState({ plDoc: k }) })),
+      plInv: s.plDoc === 'inv', plPo: s.plDoc === 'po',
+      plActive: 'v' + vers[0].n, plActiveWho: vers[0].who, plActiveWhen: vers[0].when, plActiveCount: vers[0].count,
+      plKv: [
+        ['Templat', 'Standar, dipakai untuk semua faktur. Templat untuk pelanggan, grup, atau mata uang tertentu bisa ditambah di editor · usulan'],
+        ['Gaya', 'Bersih · hitam · Sans'],
+        ['Kanal', 'Cetak · ikut pilihan pelanggan. Email PDF menunggu renderer · usulan'],
+        ['Kertas', ACTIVE.paper === 'A4' ? 'A4 · 210 × 297 mm' : 'Letter · 216 × 279 mm'],
+        ['Field', ACTIVE.f.map((k) => LF[k]).join(', ')],
+        ['Kolom baris', ACTIVE.c.map((k) => LC[k]).join(', ')],
+        ['Teks kepala', ACTIVE.head],
+        ['Kaki', '1 kolom teks'],
+        ['Catatan', 'Tidak ada'],
+      ].map(([k, v]) => ({ k, v })),
+      plHead: ACTIVE.head, plFoot: ACTIVE.foot, plHeadCls: '', plFootCls: 'ft',
+      plMeta: ACTIVE.f.map((k) => ({ k: LF[k], v: META[k], cls: '' })),
+      plGrid: 'grid-template-columns:' + ACTIVE.c.map((k) => FR[k]).join(' '),
+      plHeadCols: ACTIVE.c.map((k) => ({ label: LC[k], cls: cls(k) })),
+      plLines: LINES.map((l) => ({ cells: ACTIVE.c.map((k) => ({ v: l[k], cls: cls(k) })) })),
+      plVers: vers.map((v, i) => ({ n: 'v' + v.n, who: v.who, when: v.when, what: v.what, count: v.count, st: i === 0 ? 'Aktif' : 'Lama', stc: i === 0 ? 'ok' : 'nt' })),
+    };
   }
   renderVals() {
-    const cur = this.state.sec || 'perusahaan';
-    const secOpts = [["perusahaan","Perusahaan"],["pengguna","Pengguna"],["peran","Peran dan izin"]].map(([k, label]) => ({ label, on: cur === k ? 'true' : 'false', pick: () => this.setState({ sec: k }) }));
-    return { secOpts, is_perusahaan: cur === 'perusahaan', is_pengguna: cur === 'pengguna', is_peran: cur === 'peran', not_perusahaan: cur !== 'perusahaan', not_pengguna: cur !== 'pengguna', not_peran: cur !== 'peran' };
+    const s = this.state;
+    const set = (o) => () => this.setState(o);
+    const MODELS = {
+      self: { label: 'Self-hosted', idp: 'ZITADEL', short: 'ZITADEL', iss: 'https://id.abadi.co.id', em: 'https://darurat.id.abadi.co.id', saml: 'direktori Microsoft Entra ID terhubung ke ZITADEL sebagai penyedia SAML; tumaata tetap menerima OIDC.', now: 'RS256 · ES256', st: 'Menunggu rilis ZITADEL dengan ML-DSA', stc: 'wait', tenant: 'ZITADEL milik operator' },
+      cf: { label: 'Workers pelanggan', idp: 'OIDC pelanggan', short: 'Microsoft Entra ID', iss: 'https://login.microsoftonline.com/4f1c…/v2.0', em: 'https://darurat.abadi.co.id (dipilih pelanggan)', saml: 'broker milik pelanggan; tumaata tetap menerima OIDC.', now: 'RS256', st: 'Menunggu penyedia pelanggan', stc: 'wait', tenant: 'Issuer pilihan pelanggan' },
+      managed: { label: 'Dikelola Tumaata', idp: 'Clerk', short: 'Clerk', iss: 'https://clerk.tumaata.app', em: 'https://darurat.id.tumaata.app (ZITADEL Tumaata)', saml: 'koneksi SAML di Clerk; tumaata tetap menerima OIDC.', now: 'RS256', st: 'Menunggu Clerk', stc: 'wait', tenant: 'Clerk atau ZITADEL Tumaata, dipilih per tenant' },
+    };
+    const M = MODELS[s.model];
+    const modelOpts = Object.entries(MODELS).map(([k, m]) => ({ label: m.label, on: s.model === k ? 'true' : 'false', pick: set({ model: k }) }));
+    const models = [
+      { k: 'self', model: 'Self-hosted Docker', idp: 'ZITADEL', who: 'Dijalankan operator di samping tumaata' },
+      { k: 'cf', model: 'Workers di akun Cloudflare pelanggan', idp: 'OIDC pelanggan', who: 'ZITADEL, Entra ID, Google Workspace, atau Okta milik pelanggan' },
+      { k: 'managed', model: 'Dikelola Tumaata', idp: 'Clerk', who: 'Hanya data identitas; tenant yang dilarang memakai Clerk masuk lewat ZITADEL Tumaata' },
+    ].map((m) => ({ ...m, cls: m.k === s.model ? 'on' : '' }));
+
+    const SMALL = s.shape === 'kecil';
+    const shapeOpts = [['grup', 'Grup, 752 pengguna'], ['kecil', 'Usaha kecil, 6 pengguna']].map(([k, label]) => ({ label, on: s.shape === k ? 'true' : 'false', pick: set({ shape: k, sec: k === 'kecil' && ['entitas', 'tim', 'kebijakan', 'tinjauan', 'khusus', 'detail'].includes(s.sec) ? 'pengguna' : s.sec === 'lanjut' ? 'pengguna' : s.sec, sel: {}, uf: 'semua', uq: '' }) }));
+    const NAV_GRUP = [
+      { name: 'Organisasi', items: [['perusahaan', 'Perusahaan', ''], ['entitas', 'Entitas dan unit', '4 · 46']] },
+      { name: 'Akses', items: [['pengguna', 'Pengguna', '752'], ['peran', 'Peran', '38'], ['tim', 'Tim', '24'], ['kebijakan', 'Kebijakan', '3'], ['tinjauan', 'Tinjauan akses', '83%'], ['khusus', 'Akun khusus', '5']] },
+      { name: 'Keamanan', items: [['identitas', 'Identitas dan masuk', '']] },
+      { name: 'Dokumen', items: [['nomor', 'Penomoran dokumen', ''], ['cetak', 'Templat cetak', ''], ['pajak', 'Pajak', ''], ['alur', 'Alur (E4)', ''], ['integrasi', 'Integrasi', '']] },
+    ];
+    const NAV = SMALL ? [
+      { name: 'Organisasi', items: [['perusahaan', 'Perusahaan', '']] },
+      { name: 'Akses', items: [['pengguna', 'Pengguna', '6'], ['peran', 'Peran', '4'], ['lanjut', 'Akses lanjutan', '0 dipakai']] },
+      NAV_GRUP[2], NAV_GRUP[3],
+    ] : NAV_GRUP;
+    const curSec = s.sec === 'detail' ? 'pengguna' : s.sec;
+    const navGroups = NAV.map((g) => ({ name: g.name, items: g.items.map(([k, label, n]) => ({ label, n, cur: curSec === k ? 'page' : 'false', pick: set({ sec: ['perusahaan', 'pengguna', 'peran', 'tim', 'kebijakan', 'tinjauan', 'khusus', 'identitas', 'cetak', 'lanjut'].includes(k) ? k : s.sec }) })) }));
+
+    const USERS = [
+      ['Agus Salim', 'Staf Gudang', 'Gudang', 'Gudang Cikarang', 'Undangan', 'Belum pernah', 'Undangan terkirim', 'wait', 'undangan'],
+      ['Andi Wijaya', 'Kasir cabang', 'Kasir · lewat Tim Kasir Region 1', 'Cabang Bekasi 2', 'SCIM', '08.02', 'Aktif', 'ok', 'aktif'],
+      ['Budi Prasetyo', 'Staf Pembelian', 'Pembelian, Gudang · 3 pemberian', '2 entitas, Gudang Cikarang', 'SCIM', '08.12', 'Aktif', 'ok', 'aktif'],
+      ['Citra Lestari', 'Manajer Regional 1', 'Manajer cabang · 8 pemberian', '8 cabang Region 1', 'SCIM', 'Kemarin', 'Aktif', 'ok', 'aktif'],
+      ['Dewi Anggraini', 'Konsultan audit', 'Auditor · sementara', 'Semua entitas, baca saja', 'Undangan', '2 Des', 'Habis 14 Des', 'wait', 'sementara'],
+      ['Eko Saputra', 'Staf Penjualan', 'Penjualan', 'Cabang Bogor', 'SCIM', '12 Agu', 'Tidak masuk 120 hari', 'bad', 'diam'],
+      ['Hendra Tanjung', 'Admin keuangan', 'Admin keuangan · 4 pemberian', '4 entitas, satu pemberian per entitas', 'SCIM', '09.31', 'Aktif', 'ok', 'aktif'],
+      ['Rina Kusuma', 'Kepala TI', 'Admin akses', 'Seluruh tenant', 'SCIM', '09.05', 'Aktif', 'ok', 'aktif'],
+      ['Sari Wulandari', 'Penagihan', 'Penagihan', 'PT Abadi Sentosa', 'SCIM', '07.58', 'Aktif', 'ok', 'aktif'],
+      ['Yusuf Hidayat', 'Staf Gudang', 'Gudang', 'Gudang Surabaya', 'SCIM', '3 Nov', 'Nonaktif', 'nt', 'nonaktif'],
+    ];
+    const USERS_K = [
+      ['Ani Rahayu', 'Pemilik', 'Admin keuangan', '', 'Undangan', '09.10', 'Aktif', 'ok', 'aktif'],
+      ['Bayu Pratama', 'Pembelian', 'Pembelian', '', 'Undangan', '08.40', 'Aktif', 'ok', 'aktif'],
+      ['Dina Marlina', 'Kasir', 'Penagihan', '', 'Undangan', '08.05', 'Aktif', 'ok', 'aktif'],
+      ['Fajar Nugroho', 'Gudang', 'Gudang', '', 'Undangan', 'Kemarin', 'Aktif', 'ok', 'aktif'],
+      ['Lina Kartika', 'Akuntan', 'Admin keuangan', '', 'Undangan', '2 Des', 'Aktif', 'ok', 'aktif'],
+      ['Rudi Hartono', 'Penjualan', 'Penagihan', '', 'Undangan', 'Belum pernah', 'Undangan terkirim', 'wait', 'undangan'],
+    ];
+    const FIL_K = [['semua', 'Semua 6'], ['aktif', 'Aktif 5'], ['undangan', 'Undangan 1']];
+    const FIL = [['semua', 'Semua 752'], ['aktif', 'Aktif 711'], ['undangan', 'Undangan 23'], ['diam', 'Tidak masuk 90 hari 14'], ['sementara', 'Akses sementara 6'], ['nonaktif', 'Nonaktif 18']];
+    const uFilters = (SMALL ? FIL_K : FIL).map(([k, label]) => ({ label, on: s.uf === k ? 'true' : 'false', pick: set({ uf: k }) }));
+    const q = (s.uq || '').toLowerCase();
+    const shown = (SMALL ? USERS_K : USERS).filter((u) => (s.uf === 'semua' || u[8] === s.uf) && (!q || u[0].toLowerCase().includes(q)));
+    const urows = shown.map((u) => ({
+      name: u[0], title: u[1], grants: u[2], scopes: u[3], src: u[4], last: u[5], st: u[6], stc: u[7],
+      ck: s.sel[u[0]] ? 'true' : 'false', cls: s.sel[u[0]] ? 'on' : '',
+      toggle: () => this.setState({ sel: { ...s.sel, [u[0]]: !s.sel[u[0]] } }),
+      open: set({ sec: 'detail' }), link: !SMALL, plain: SMALL,
+    }));
+    const selCount = Object.values(s.sel).filter(Boolean).length;
+    const total = SMALL ? { semua: 6, aktif: 5, undangan: 1 }[s.uf] : { semua: 752, aktif: 711, undangan: 23, diam: 14, sementara: 6, nonaktif: 18 }[s.uf];
+    const uShown = q ? `${shown.length} cocok untuk "${s.uq}"` : `Menampilkan ${shown.length} dari ${total}`;
+
+    const grants = [
+      { role: 'Pembelian', scope: 'PT Abadi Sentosa', until: 'Tetap', why: 'Jabatan', via: 'Tim Pembelian PT AS', by: 'Hendra T. · 2 Jan 2026' },
+      { role: 'Pembelian', scope: 'PT Abadi Logistik', until: 'Tetap', why: 'Membantu pembelian anak usaha', via: 'Langsung', by: 'Hendra T. · 4 Mar 2026' },
+      { role: 'Gudang', scope: 'Gudang Cikarang', until: '31 Des 2026', why: 'Membantu stok opname akhir tahun', via: 'Langsung', by: 'Citra L. · 1 Des 2026' },
+    ];
+    const WHY = {
+      po: { label: 'Buat pesanan pembelian di PT Abadi Sentosa', cls: 'y', verdict: 'Bisa', steps: [['y', '✓', 'Akun aktif, masuk lewat ISSUER.'], ['y', '✓', 'Anggota tenant Abadi.'], ['y', '✓', 'Izin purchasing.order.create ada di peran Pembelian, diberikan untuk PT Abadi Sentosa.'], ['y', '✓', 'Tidak ada aturan pemisahan tugas untuk membuat pesanan.']] },
+      ap: { label: 'Setujui pesanan pembelian buatannya sendiri', cls: 'n', verdict: 'Tidak bisa: pembuat tidak boleh menyetujui', steps: [['y', '✓', 'Akun aktif dan anggota tenant.'], ['y', '✓', 'Izin purchasing.order.approve ada di peran Pembelian.'], ['n', '×', 'Kebijakan: pesanan di atas Rp 50 juta perlu Manajer pembelian, dan pembuat tidak boleh menyetujui dokumennya sendiri.']] },
+      pay: { label: 'Rilis pembayaran pemasok', cls: 'n', verdict: 'Tidak bisa: izinnya tidak ada', steps: [['y', '✓', 'Akun aktif dan anggota tenant.'], ['n', '×', 'Tidak satu pun dari 3 pemberian berisi treasury.payment.release.'], ['w', '!', 'Izin ini bertanda Step-up: pemegangnya pun harus masuk ulang dengan MFA dalam 5 menit terakhir.']] },
+      sby: { label: 'Terima barang di Gudang Surabaya', cls: 'n', verdict: 'Tidak bisa: di luar cakupan', steps: [['y', '✓', 'Akun aktif dan anggota tenant.'], ['y', '✓', 'Izin inventory.receipt.post ada di peran Gudang.'], ['n', '×', 'Peran Gudang diberikan untuk Gudang Cikarang saja, bukan Gudang Surabaya.']] },
+    };
+    const whyOpts = Object.entries(WHY).map(([k, w]) => ({ label: w.label, on: s.why === k ? 'true' : 'false', pick: set({ why: k }) }));
+    const W = WHY[s.why];
+    const why = { cls: W.cls, verdict: W.verdict, steps: W.steps.map(([c, i, t]) => ({ c, i, t: t.replace('ISSUER', M.idp) })) };
+
+    const ROLES = [
+      ['pembelian', 'Pembelian', 64, 'Templat tumaata v3', 18],
+      ['penagihan', 'Penagihan', 41, 'Templat tumaata v3', 12],
+      ['kasir', 'Kasir cabang', 312, 'Kustom · dari Penjualan', 9],
+      ['mgrcabang', 'Manajer cabang', 46, 'Kustom · dari Penjualan', 27],
+      ['gudang', 'Gudang', 88, 'Templat tumaata v2', 15],
+      ['adminkeu', 'Admin keuangan', 6, 'Kustom', 61],
+      ['auditor', 'Auditor', 4, 'Templat tumaata v3 · baca saja', 140],
+    ];
+    const FLOWS = {
+      pembelian: [['B→B', 'Beli sampai bayar', 'v7 · langkah Buat PO, Setujui PO, Catat tagihan']],
+      penagihan: [['O→K', 'Order sampai kas', 'v12 · langkah Terbitkan faktur, Tagih']],
+      kasir: [['Kas', 'Kas cabang', 'v3 · langkah Buka kas, Tutup kas']],
+      mgrcabang: [['O→K', 'Order sampai kas', 'v12 · langkah Setujui retur'], ['Kas', 'Kas cabang', 'v3 · langkah Selisih kas']],
+      gudang: [['B→B', 'Beli sampai bayar', 'v7 · langkah Terima barang'], ['Stok', 'Stok opname', 'v2 · semua langkah']],
+      adminkeu: [['O→K', 'Order sampai kas', 'v12 · langkah keuangan'], ['B→B', 'Beli sampai bayar', 'v7 · langkah bayar'], ['Tutup', 'Tutup buku', 'v4 · semua langkah']],
+      auditor: [],
+    };
+    const ROLES_K = [['pembelian', 'Pembelian', 1, 'Templat tumaata v3', 18], ['penagihan', 'Penagihan', 2, 'Templat tumaata v3', 12], ['gudang', 'Gudang', 1, 'Templat tumaata v2', 15], ['adminkeu', 'Admin keuangan', 2, 'Templat tumaata v3', 61]];
+    const ROLE_SET = SMALL ? ROLES_K : ROLES;
+    const roles = ROLE_SET.map(([k, name, h, src, c]) => ({ name, holders: `${h} orang`, src, caps: `${c} izin`, on: s.role === k ? 'true' : 'false', pick: set({ role: k }) }));
+    const R = ROLE_SET.find((r) => r[0] === s.role) || ROLE_SET[0];
+    const custom = R[3].startsWith('Kustom');
+    const role = {
+      name: R[1],
+      meta: `${R[2]} orang memegang peran ini · ${R[4]} izin · ${R[3]} · pemilik: ${SMALL ? 'Ani Rahayu' : 'Rina Kusuma'}`,
+      hasDiff: !custom && R[3].includes('v2'),
+      tpl: 'Gudang v3',
+      diff: '+2 izin baru (stok opname per lokasi), 1 izin dipecah. Peran ini tetap v2 sampai ditinjau.',
+    };
+    const GIVEN = {
+      pembelian: ['purchasing.order.create', 'purchasing.order.approve', 'purchasing.bill.record'],
+      penagihan: [],
+      kasir: [],
+      mgrcabang: ['inventory.receipt.post'],
+      gudang: ['inventory.receipt.post', 'inventory.adjustment.post'],
+      adminkeu: ['purchasing.order.approve', 'purchasing.bill.record', 'treasury.payment.release', 'party.bank_account.change'],
+      auditor: [],
+    }[s.role];
+    const BOOKS = [
+      { name: 'Pembelian', caps: [['Buat dan ubah pesanan pembelian', 'purchasing.order.create', 0, 0, 0], ['Setujui pesanan pembelian', 'purchasing.order.approve', 0, 0, 1], ['Catat tagihan pemasok', 'purchasing.bill.record', 0, 0, 1]] },
+      { name: 'Persediaan', caps: [['Terima barang', 'inventory.receipt.post', 0, 0, 0], ['Sesuaikan stok', 'inventory.adjustment.post', 0, 0, 1]] },
+      { name: 'Kas dan bank', caps: [['Rilis pembayaran pemasok', 'treasury.payment.release', 0, 1, 1], ['Ubah rekening bank mitra', 'party.bank_account.change', 0, 1, 0]] },
+      { name: 'Akses', caps: [['Beri dan cabut peran', 'authorization.role.assign', 0, 1, 1]] },
+    ];
+    const CF = [['semua', 'Semua'], ['diberi', 'Hanya yang diberikan'], ['sensitif', 'Step-up atau SoD']];
+    const capFilters = CF.map(([k, label]) => ({ label, on: s.cf === k ? 'true' : 'false', pick: set({ cf: k }) }));
+    const flows = (FLOWS[s.role] || []).map(([short, name, steps]) => ({ short, name, steps }));
+    const books = BOOKS.map((b) => {
+      const caps = b.caps.map(([label, id, def, su, sd]) => {
+        const key = s.role + ':' + id;
+        const on = key in s.caps ? s.caps[key] : GIVEN.includes(id);
+        return { label, id, on, ck: on ? 'true' : 'false', su: !!su, sd: !!sd && !SMALL, toggle: () => this.setState({ caps: { ...s.caps, [key]: !on } }) };
+      }).filter((c) => s.cf === 'semua' || (s.cf === 'diberi' ? c.on : c.su || (c.sd && !SMALL)));
+      return { name: b.name, caps, count: `${caps.filter((c) => c.on).length} dari ${b.caps.length}` };
+    }).filter((b) => b.caps.length);
+    const roleModes = [['edit', 'Editor'], ['cmp', 'Bandingkan']].map(([k, label]) => ({ label, on: s.rmode === k ? 'true' : 'false', pick: set({ rmode: k }) }));
+    const Y = 'Ya', N = '—';
+    const cmpRows = [
+      ['Konfirmasi pesanan melewati batas kredit', Y, N, N], ['Terbitkan faktur', Y, Y, N], ['Hapus buku piutang', Y, N, N],
+      ['Setujui pesanan pembelian', Y, N, Y], ['Rilis pembayaran pemasok', Y, N, N], ['Catat tagihan pemasok', Y, N, Y],
+    ].map(([label, a, b, c]) => ({ label, a, b, c }));
+
+    const pols = [
+      { doc: 'Pesanan pembelian · langkah 1', range: 'di atas Rp 50 jt s.d. Rp 500 jt', cap: 'purchasing.order.approve', who: 'Manajer langsung pengaju', whoSub: 'resolver direct_manager · menunggu simulasi', scope: '—', enf: false },
+      { doc: 'Pesanan pembelian · langkah 2', range: 'di atas Rp 500 jt', cap: 'purchasing.order.approve_high', who: 'Semua pemegang izin', whoSub: 'tanpa resolver', scope: '—', enf: false },
+      { doc: 'Pembayaran pemasok · langkah 1', range: 'semua nilai', cap: 'treasury.payment.release', who: 'Semua pemegang izin', whoSub: 'tanpa resolver', scope: '—', enf: false },
+      { doc: 'Penghapusan piutang · langkah 1', range: 'semua nilai', cap: 'receivables.writeoff.approve', who: 'Semua pemegang izin', whoSub: 'tanpa resolver', scope: '—', enf: false },
+    ];
+    const dels = [
+      { from: 'Hendra Tanjung', cap: 'purchasing.order.approve_high', to: 'Rina Kusuma', when: '15–28 Des 2026', st: 'Terjadwal', stc: 'info' },
+      { from: 'Citra Lestari', cap: 'sales.return.approve', to: 'Andi Wijaya', when: '1–12 Des 2026', st: 'Berlaku', stc: 'ok' },
+      { from: 'Joko Santoso', cap: 'inventory.adjustment.approve', to: 'Budi Prasetyo', when: '3–5 Des 2026', st: 'Dicabut 4 Des', stc: 'nt' },
+    ];
+    const sods = [
+      { who: 'Hendra Tanjung', scope: '4 entitas', pair: 'Terbitkan faktur + Hapus buku piutang', src: 'Peran Admin keuangan', st: 'Pengecualian s.d. 31 Jan', stc: 'wait' },
+      { who: 'Budi Prasetyo', scope: 'PT Abadi Sentosa', pair: 'Catat tagihan pemasok + Terima barang', src: 'Pembelian + Gudang', st: 'Pelanggaran baru', stc: 'bad' },
+      { who: 'Citra Lestari', scope: '8 cabang Region 1', pair: 'Buat retur penjualan + Setujui retur', src: 'Manajer cabang', st: 'Diblokir saat eksekusi', stc: 'nt' },
+    ];
+    const revs = [
+      { who: 'Citra Lestari', team: '8 cabang Region 1 · 74 orang', done: '74/74', st: 'Selesai', stc: 'ok' },
+      { who: 'Hendra Tanjung', team: 'Keuangan · 22 orang', done: '19/22', st: 'Berjalan', stc: 'info' },
+      { who: 'Joko Santoso', team: 'Gudang Surabaya · 31 orang', done: '0/31', st: 'Belum mulai', stc: 'bad' },
+    ];
+    const teams = [
+      { name: 'Kasir Region 1', owner: 'Citra Lestari', n: '64', grants: 'Kasir di 8 cabang · 8 pemberian', src: 'Grup direktori "Store-R1"', st: 'Diisi direktori', stc: 'info' },
+      { name: 'Pembelian PT AS', owner: 'Hendra Tanjung', n: '12', grants: 'Pembelian di PT Abadi Sentosa', src: 'Diatur di tumaata', st: 'Berisi izin SoD', stc: 'wait' },
+      { name: 'Admin keuangan', owner: 'Rina Kusuma', n: '3', grants: 'Admin keuangan di 4 entitas · 4 pemberian', src: 'Diatur di tumaata', st: 'Berisi izin step-up', stc: 'wait' },
+      { name: 'Gudang Surabaya', owner: 'Joko Santoso', n: '31', grants: 'Gudang di Gudang Surabaya', src: 'Grup direktori "WH-SBY"', st: 'Diisi direktori', stc: 'info' },
+      { name: 'Auditor eksternal Q4', owner: 'Rina Kusuma', n: '2', grants: 'Auditor, baca saja, seluruh tenant · habis 14 Des', src: 'Diatur di tumaata', st: 'Sementara', stc: 'nt' },
+    ];
+    const svcs = [
+      { name: 'Integrasi marketplace', how: 'Client credentials · ZITADEL', caps: 'sales.order.create di PT Abadi Sentosa', last: '2 menit lalu' },
+      { name: 'Ekspor ke pajak', how: 'Client credentials · ZITADEL', caps: 'tax.efaktur.export di 4 entitas', last: 'Tadi malam' },
+      { name: 'SCIM direktori perusahaan', how: 'Plugin SCIM · token direktori', caps: 'Buat, nonaktifkan, dan ubah keanggotaan', last: '5 menit lalu' },
+    ];
+    const algs = [
+      { iss: M.idp, now: M.now, st: M.st, stc: M.stc },
+      { iss: 'Issuer darurat', now: s.model === 'cf' ? 'ES256' : 'RS256', st: s.model === 'cf' ? 'Menunggu penyedia pelanggan' : 'ML-DSA-65 saat rilis ZITADEL tersedia', stc: 'wait' },
+    ];
+    const hops = [
+      { hop: 'Browser ke edge', kex: 'X25519MLKEM768', st: 'Aktif', stc: 'ok' },
+      { hop: 'API ke discovery dan JWKS ' + M.short, kex: 'X25519MLKEM768', st: s.model === 'self' ? 'Aktif' : 'Klasik di sisi penyedia', stc: s.model === 'self' ? 'ok' : 'wait' },
+      { hop: 'API ke PostgreSQL', kex: 'X25519MLKEM768', st: 'Aktif', stc: 'ok' },
+    ];
+
+    const DLG = {
+      peran: 'Menyimpan peran mengubah izin untuk ' + R[2] + ' orang. Izin peran dan pemberian bertanda Step-up.',
+      darurat: 'Membuka jendela darurat mengizinkan akun darurat masuk lewat issuer darurat. Tindakan ini bertanda Step-up dan dikirim ke kontak keamanan.',
+    };
+
+    const LANJUT = [
+      ['Cakupan per cabang atau gudang', 'Semua pengguna memegang peran untuk seluruh usaha. Cakupan muncul saat ada badan hukum, cabang, atau gudang kedua.', 'Tambah cabang', 'entitas'],
+      ['Tim', 'Beri peran ke sekelompok orang sekaligus, misalnya semua kasir.', 'Buat tim', 'tim'],
+      ['Kebijakan', 'Pemisahan tugas, delegasi, dan siapa yang menyetujui. Tanpa kebijakan, setiap pemegang izin bisa menyetujui.', 'Tambah aturan', 'kebijakan'],
+      ['Tinjauan akses', 'Tinjauan berkala siapa memegang peran apa.', 'Jadwalkan tinjauan', 'tinjauan'],
+      ['Akun khusus', 'Akun layanan untuk integrasi dan akun darurat.', 'Tambah akun', 'khusus'],
+    ];
+    const lanjut = LANJUT.map(([t, d, b, k]) => ({ t, d, b, pick: set({ shape: 'grup', sec: k === 'entitas' ? 'pengguna' : k }) }));
+    const kpis = (SMALL ? [[6, 'pengguna'], [5, 'aktif'], [1, 'undangan']] : [[752, 'pengguna'], [711, 'aktif'], [23, 'undangan'], [18, 'nonaktif'], [14, 'tidak masuk 90 hari'], [6, 'akses sementara habis minggu ini']]).map(([n, t]) => ({ n, t }));
+    const is = (k) => s.sec === k;
+    return {
+      capNote: 'Step-up: izin ini meminta masuk ulang dengan MFA paling lama 5 menit sebelumnya (ADR-0169).' + (SMALL ? '' : ' SoD: izin ini masuk aturan pemisahan tugas di Kebijakan.'),
+      shapeOpts, multiScope: !SMALL, shapeCls: SMALL ? 'kecil' : '', is_lanjut: is('lanjut'), lanjut, kpis,
+      uCap: SMALL ? 'PT Abadi Sentosa · satu badan hukum, satu lokasi' : 'Tenant Abadi · 4 entitas legal, 46 cabang dan gudang',
+      uNote: SMALL ? 'Menonaktifkan mencabut akses saat itu juga. Usaha ini belum memakai cakupan, tim, direktori SCIM, atau kebijakan, jadi kolom dan menunya tidak tampil; semuanya ada di Akses lanjutan.' : 'Menonaktifkan mencabut akses saat itu juga, karena setiap permintaan memeriksa ulang status akun dan keanggotaan (ADR-0058). Belum ada tingkat grup atau region di atas entitas dan cabang (ADR-0021, subtree belum dikirim): "4 entitas" berarti 4 pemberian. Tidak ada penghapusan pengguna. Pengguna dari SCIM diubah di direktori asalnya; isian identitasnya terkunci di sini.',
+      navGroups, modelOpts, models,
+      is_perusahaan: is('perusahaan'), is_pengguna: is('pengguna'), is_detail: is('detail'), is_peran: is('peran'), is_tim: is('tim'), teams, is_kebijakan: is('kebijakan'), is_tinjauan: is('tinjauan'), is_khusus: is('khusus'), is_identitas: is('identitas'), is_cetak: is('cetak'), ...this.plVals(s),
+      uq: s.uq, onUq: (e) => this.setState({ uq: e.target.value }), uFilters, urows, uShown, hasSel: selCount > 0, selCount,
+      backUsers: set({ sec: 'pengguna' }), grants, whyOpts, why,
+      idpName: M.idp, idpShort: M.short, idpIssuer: M.iss, tenantIss: M.tenant, emIssuer: M.em, samlText: 'jika direktori hanya bicara SAML: ' + M.saml,
+      roleModes, roleEdit: s.rmode === 'edit', roleCmp: s.rmode === 'cmp', roles, role, capFilters, books, cmpRows,
+      askSave: set({ dlg: 'peran' }), askWindow: set({ dlg: 'darurat' }), closeDlg: set({ dlg: '' }), dlg: !!s.dlg, dlgText: DLG[s.dlg] || '',
+      flows, noFlows: !(FLOWS[s.role] || []).length, dels, spineB: [['Tindak', '4'], ['B→B', '58'], ['Stok', '3'], ['Buku', ''], ['Cari', ''], ['Atur', '']].map(([a, n]) => ({ a, n })),
+      pols, sods, revs, svcs, algs, hops,
+    };
   }
 }
+
 </script>
 </body>
 </html>

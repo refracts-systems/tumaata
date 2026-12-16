@@ -5,6 +5,7 @@
 - Amends: ADR-0159 (point 1, each top-bar item is its own white surface)
 - Compatible with: ADR-0158, ADR-0161, ADR-0162
 - Supersedes: None
+- Amended by: ADR-0177 (points 1 and 2, the bar has no group surfaces and a gap replaces the rule)
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`,
   `docs/design/tumaata/README.md`

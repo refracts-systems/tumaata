@@ -19,12 +19,23 @@ shows every value on one board.
 
 - Shell: top bar, open-document tabs, and a spine rail on the left
   ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)).
-- The top bar has two white groups
-  ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
-  search and "+ Buat" on the left; on the right the scope as one phrase ("PT Abadi Sentosa ·
-  Jakarta · Des 2026"), notifications, and the account avatar. A 20px hairline separates items with
-  different jobs, and a middle dot joins one phrase. The period shows its state only when it is not
-  open: "Des 2026 · Ditutup".
+- Three layers
+  ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)): the
+  frame (top bar, tabs, spine) is one plane in `#E9E9EC` with no surfaces and no shadow; the current
+  tab's page is one white sheet with a 16px radius; only what floats over them (palette, dialogs,
+  menus, pickers, toasts) casts a clear shadow. The active tab joins the sheet with concave corners,
+  the current spine item is white, and a screen's own section list is a column inside the sheet
+  behind a hairline.
+- The top bar
+  ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md),
+  ADR-0177) has no group surfaces. "tumaata" stands in the spine's column, so search, tabs, and the
+  sheet share one left edge. Search is the only white control on the frame; "+ Buat", the scope as
+  one phrase ("PT Abadi Sentosa · Jakarta · Des 2026"), notifications, and the account avatar are
+  quiet buttons with a background only on hover, focus, or an open menu. A wide gap separates work
+  on the left from context on the right, and a middle dot joins one phrase. The period shows its
+  state only when it is not open: "Des 2026 · Ditutup". The entity name truncates first; the period
+  and its state never do. On a phone the bar has two rows: context, then "Alur", search, and
+  "+ Buat".
 - "+ Buat" lists the current screen's document first, then the role's list, then "Lainnya lewat Ctrl
   K". A document made from another starts on the source document's screen.
 - The spine holds flows and books only. What waits for a person is in "Perlu tindakan", the group is
@@ -40,10 +51,11 @@ shows every value on one board.
 - A screen opens with a breadcrumb in muted text, a title of 34px that says something about the
   user's own data ("Rp 1,2 miliar tertahan di tahap Ditagih"), and one 16px sentence under it. A
   title never describes the design.
-- The page is light grey (`#F3F3F5`). Content sits on white surfaces with a 20px radius and a soft
-  shadow; rows inside them have a 14px radius on a `#F7F7F9` tile. There are no ink frames, stripes,
-  or boxed tables.
-- Sections inside a surface are separated by space or a `#EFEFF2` hairline.
+- Content sits on the white sheet; rows inside it have a 14px radius on a `#F7F7F9` tile. There
+  are no ink frames, stripes, or boxed tables. Pages outside the frame, such as the design canvas
+  boards and portals, keep the light grey page (`#F3F3F5`) with white 20px surfaces.
+- Sections inside the sheet are separated by space or a `#EFEFF2` hairline, not by more white
+  surfaces.
 
 ## Rules
 
@@ -61,7 +73,8 @@ shows every value on one board.
 - One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
   button.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),
-  surfaces are separated by a 1px line instead of a shadow, the primary button is light sage
+  surfaces are separated by a 1px line instead of a shadow, the frame is the page color and the sheet
+  the surface color, the primary button is light sage
   `#B9D3C8` with dark text, and object-type chips keep their light colors while their dots get
   lighter. Values are `color.dark` in [`tokens.json`](./tumaata/tokens.json). A high-contrast theme
   comes later.
