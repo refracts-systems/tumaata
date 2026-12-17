@@ -22,6 +22,9 @@ import {
   StockReservationNotFound,
   StockUnavailable,
   TrackedIdentityRequired,
+  type LotExpired,
+  type TrackedIdentityInvalid,
+  type TrackedIdentityUnavailable,
 } from "../../inventory/mod.ts"
 import {
   EventEnvelope,
@@ -367,6 +370,10 @@ type OrderConfirmationFailure =
   | StockReservationIdempotencyConflict
   | StockReservationLegalEntityMismatch
   | StockUnavailable
+  | LotExpired
+  | TrackedIdentityInvalid
+  | TrackedIdentityRequired
+  | TrackedIdentityUnavailable
   | WorkflowAlreadyCompleted
   | WorkflowAlreadyInProgress
   | WorkflowIdempotencyConflict
@@ -392,7 +399,10 @@ type OrderLifecycleFailure =
   | StockReservationInvalidState
   | StockReservationNotFound
   | StockUnavailable
+  | LotExpired
+  | TrackedIdentityInvalid
   | TrackedIdentityRequired
+  | TrackedIdentityUnavailable
   | WorkflowAlreadyInProgress
   | WorkflowIdempotencyConflict
   | WorkflowOutcomeUnknown

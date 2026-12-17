@@ -141,7 +141,10 @@ const unavailableIdentity = (itemId: string, identity: string): IdentityProblem 
   identity,
 })
 
-/** Serials to issue are in stock in the warehouse; serials to receive are not in stock anywhere. */
+/**
+ * Serials to issue are in stock in the warehouse and held by no reservation (ADR-0140); serials to
+ * receive are not in stock anywhere. The units are locked so two commands cannot both take one.
+ */
 const serialAvailability = async (
   tx: DrizzleTransaction,
   tenantId: string,
@@ -160,6 +163,7 @@ const serialAvailability = async (
         inArray(serialUnits.serial, [...serials]),
       ),
     )
+    .for("update")
 
   const byCode = new Map(found.map((unit) => [unit.serial, unit]))
 
@@ -168,13 +172,16 @@ const serialAvailability = async (
 
     return line.quantity > 0n
       ? unit !== undefined && unit.status === "in_stock"
-      : unit === undefined || unit.status !== "in_stock" || unit.warehouseId !== warehouseId
+      : unit === undefined ||
+          unit.status !== "in_stock" ||
+          unit.warehouseId !== warehouseId ||
+          unit.reservationId !== null
   })
 
   return misfit === undefined ? undefined : unavailableIdentity(line.itemId, misfit)
 }
 
-/** Each lot to issue holds enough in the warehouse, read under the balance lock. */
+/** Each lot to issue holds enough not reserved in the warehouse, read under the balance lock. */
 const lotAvailability = async (
   tx: DrizzleTransaction,
   tenantId: string,
@@ -184,7 +191,7 @@ const lotAvailability = async (
   for (const lot of line.identity?.lots ?? []) {
     const held = (
       await tx
-        .select({ onHand: lotBalances.onHand })
+        .select({ onHand: lotBalances.onHand, reserved: lotBalances.reserved })
         .from(lotBalances)
         .innerJoin(
           lots,
@@ -201,7 +208,7 @@ const lotAvailability = async (
         .for("update")
     )[0]
 
-    if (held === undefined || BigInt(held.onHand) < BigInt(lot.quantity)) {
+    if (held === undefined || BigInt(held.onHand) - BigInt(held.reserved) < BigInt(lot.quantity)) {
       return unavailableIdentity(line.itemId, lot.code)
     }
   }
@@ -211,8 +218,8 @@ const lotAvailability = async (
 
 /**
  * Whether the stock is there to move by identity, under the balance locks the move holds: serials
- * to issue are in stock in the warehouse, serials to receive are not in stock anywhere, and each
- * lot to issue holds enough here.
+ * to issue are in stock in the warehouse and not reserved, serials to receive are not in stock
+ * anywhere, and each lot to issue holds enough here that no reservation holds.
  */
 export const availabilityProblem = async (
   tx: DrizzleTransaction,
@@ -325,6 +332,7 @@ const writeSerials = async (tx: DrizzleTransaction, written: Written) => {
           issuedSourceType: source.type,
           issuedSourceId: source.id,
           issuedAt: now,
+          reservationId: null,
           updatedAt: now,
         })
         .where(
@@ -398,6 +406,119 @@ export const recordedIdentityKeys = async (
   for (const row of serialRows) add(row.itemId, `serial:${row.serial}`)
 
   return new Map([...keys].map(([itemId, found]) => [itemId, found.toSorted().join("|")]))
+}
+
+/** A lot named, and the expiry that makes it undeliverable on the business date. */
+export type ExpiredLot = { readonly code: string; readonly expiryDate: string }
+
+/**
+ * The first named lot whose expiry date is before the business date (ADR-0140). The expiry date
+ * itself is still in date, and a lot without an expiry never expires.
+ */
+export const expiredLot = async (
+  tx: DrizzleTransaction,
+  tenantId: string,
+  itemId: string,
+  identity: StockIdentity | undefined,
+  businessDate: string,
+): Promise<ExpiredLot | undefined> => {
+  const codes = (identity?.lots ?? []).map((lot) => lot.code)
+
+  if (codes.length === 0) return undefined
+
+  const rows = await tx
+    .select({ code: lots.code, expiryDate: lots.expiryDate })
+    .from(lots)
+    .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), inArray(lots.code, codes)))
+
+  const expired = rows
+    .filter((row) => row.expiryDate !== null && row.expiryDate < businessDate)
+    .toSorted((left, right) => left.code.localeCompare(right.code))[0]
+
+  return expired === undefined ? undefined : { code: expired.code, expiryDate: expired.expiryDate! }
+}
+
+type Held = {
+  readonly tenantId: string
+  readonly warehouseId: string
+  readonly itemId: string
+  readonly reservationId: string
+  readonly identity: StockIdentity
+}
+
+const lotIdOf = async (tx: DrizzleTransaction, tenantId: string, itemId: string, code: string) =>
+  (
+    await tx
+      .select({ id: lots.id })
+      .from(lots)
+      .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), eq(lots.code, code)))
+  )[0]!.id
+
+/**
+ * Holds the named lots and serials for a reservation (ADR-0140), after `availabilityProblem` found
+ * them free under its locks: each lot's reserved quantity grows, and each serial names the
+ * reservation. The database keeps a lot's reserved within its stock and a held serial in stock.
+ */
+export const holdIdentity = async (tx: DrizzleTransaction, held: Held) => {
+  for (const lot of held.identity.lots ?? []) {
+    const lotId = await lotIdOf(tx, held.tenantId, held.itemId, lot.code)
+
+    await tx
+      .update(lotBalances)
+      .set({ reserved: sql`${lotBalances.reserved} + ${lot.quantity}`, updatedAt: new Date() })
+      .where(
+        and(
+          eq(lotBalances.tenantId, held.tenantId),
+          eq(lotBalances.warehouseId, held.warehouseId),
+          eq(lotBalances.lotId, lotId),
+        ),
+      )
+  }
+
+  const serials = held.identity.serials ?? []
+
+  if (serials.length > 0) {
+    await tx
+      .update(serialUnits)
+      .set({ reservationId: held.reservationId, updatedAt: new Date() })
+      .where(
+        and(
+          eq(serialUnits.tenantId, held.tenantId),
+          eq(serialUnits.itemId, held.itemId),
+          inArray(serialUnits.serial, [...serials]),
+        ),
+      )
+  }
+}
+
+/** Frees what a reservation held, when it is released or before its fulfilment moves it. */
+export const freeIdentity = async (tx: DrizzleTransaction, held: Held) => {
+  for (const lot of held.identity.lots ?? []) {
+    const lotId = await lotIdOf(tx, held.tenantId, held.itemId, lot.code)
+
+    await tx
+      .update(lotBalances)
+      .set({ reserved: sql`${lotBalances.reserved} - ${lot.quantity}`, updatedAt: new Date() })
+      .where(
+        and(
+          eq(lotBalances.tenantId, held.tenantId),
+          eq(lotBalances.warehouseId, held.warehouseId),
+          eq(lotBalances.lotId, lotId),
+        ),
+      )
+  }
+
+  if ((held.identity.serials ?? []).length > 0) {
+    await tx
+      .update(serialUnits)
+      .set({ reservationId: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(serialUnits.tenantId, held.tenantId),
+          eq(serialUnits.reservationId, held.reservationId),
+        ),
+      )
+  }
 }
 
 /**

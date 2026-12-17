@@ -125,6 +125,7 @@ export {
 
 export {
   ItemTrackingLocked,
+  LotExpired,
   TrackedIdentityInvalid,
   TrackedIdentityRequired,
   TrackedIdentityUnavailable,

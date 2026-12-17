@@ -18,6 +18,7 @@ import type { EventIdempotencyConflict } from "../../../../framework/modules/mes
 import type { PostEntryFailure } from "../../accounting/mod.ts"
 import type {
   InventoryReferenceNotFound,
+  LotExpired,
   StockUnavailable,
   StockValuationUnavailable,
   TrackedIdentityInvalid,
@@ -297,6 +298,8 @@ export interface PurchaseDocumentService {
     | ProcurementErrors.PurchaseReturnExceedsReceipt
     | PartyRelationshipNotFound
     | StockFailure
+    // Inventory's issue can refuse an expired lot, but only for a delivery: a return names no date.
+    | LotExpired
     | CommonFailure
   >
 }

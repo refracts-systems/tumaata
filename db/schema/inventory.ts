@@ -232,17 +232,24 @@ export const reservations = inventorySchema.table(
     quantity: bigint("quantity", { mode: "string" }).notNull(),
     idempotencyKey: text("idempotency_key"),
     status: reservationStatus("status").notNull().default("active"),
+    /** The lots or serials a reservation of a tracked item holds (ADR-0140); null for a quantity. */
+    identity: jsonb("identity"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     unique("reservations_tenant_idempotency_key").on(table.tenantId, table.idempotencyKey),
+    unique("reservations_tenant_id_id_key").on(table.tenantId, table.id),
     foreignKey({
       columns: [table.tenantId, table.warehouseId, table.itemId],
       foreignColumns: [stockBalances.tenantId, stockBalances.warehouseId, stockBalances.itemId],
       name: "reservations_balance_fkey",
     }),
     check("reservations_quantity_check", sql`${table.quantity} > 0`),
+    check(
+      "reservations_identity_check",
+      sql`${table.identity} is null or jsonb_typeof(${table.identity}) = 'object'`,
+    ),
   ],
 )
 
@@ -439,7 +446,7 @@ export const openingStockPositions = inventorySchema.table(
   ],
 )
 
-/** A lot of a tracked item: a code unique per item, with an expiry that is stored, not enforced. */
+/** A lot of a tracked item: a code unique per item, with an expiry that delivery and reserving check. */
 export const lots = inventorySchema.table(
   "lots",
   {
@@ -465,7 +472,10 @@ export const lots = inventorySchema.table(
   ],
 )
 
-/** What a warehouse holds of one lot; the item's balance is the sum over its lots. */
+/**
+ * What a warehouse holds of one lot, and how much of it reservations hold (ADR-0140); the item's
+ * balance is the sum over its lots.
+ */
 export const lotBalances = inventorySchema.table(
   "lot_balances",
   {
@@ -473,11 +483,16 @@ export const lotBalances = inventorySchema.table(
     warehouseId: uuid("warehouse_id").notNull(),
     lotId: uuid("lot_id").notNull(),
     onHand: bigint("on_hand", { mode: "string" }).notNull().default("0"),
+    reserved: bigint("reserved", { mode: "string" }).notNull().default("0"),
     updatedAt: updatedAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.warehouseId, table.lotId] }),
     check("lot_balances_on_hand_check", sql`${table.onHand} >= 0`),
+    check(
+      "lot_balances_reserved_check",
+      sql`${table.reserved} >= 0 and ${table.reserved} <= ${table.onHand}`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.warehouseId],
       foreignColumns: [warehouses.tenantId, warehouses.id],
@@ -532,6 +547,8 @@ export const serialUnits = inventorySchema.table(
     issuedSourceType: text("issued_source_type"),
     issuedSourceId: uuid("issued_source_id"),
     issuedAt: timestamp("issued_at", { withTimezone: true }),
+    /** The reservation holding this unit (ADR-0140); only a unit in stock can be held. */
+    reservationId: uuid("reservation_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -551,5 +568,14 @@ export const serialUnits = inventorySchema.table(
       foreignColumns: [items.tenantId, items.id],
       name: "serial_units_item_fkey",
     }),
+    foreignKey({
+      columns: [table.tenantId, table.reservationId],
+      foreignColumns: [reservations.tenantId, reservations.id],
+      name: "serial_units_reservation_fkey",
+    }),
+    check(
+      "serial_units_reservation_check",
+      sql`${table.reservationId} is null or ${table.status} = 'in_stock'`,
+    ),
   ],
 )

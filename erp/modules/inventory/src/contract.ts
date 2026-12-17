@@ -2,7 +2,7 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
+import { CalendarDate, type DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { StockIdentity } from "./stock-identity.ts"
@@ -13,6 +13,7 @@ import type {
   InventoryUnitOfMeasureMismatch,
   InventoryWarehouseLegalEntityMismatch,
   ItemAlreadyExists,
+  LotExpired,
   StockCorrectionIdempotencyConflict,
   StockReservationIdempotencyConflict,
   StockReservationInvalidState,
@@ -136,6 +137,8 @@ export const StockReservation = Schema.Struct({
   quantity: Quantity,
   idempotencyKey: Schema.NullOr(TrimmedNonEmptyString),
   status: StockReservationStatus,
+  /** The lots or serials it holds (ADR-0140); null when it holds only a quantity. */
+  identity: Schema.NullOr(StockIdentity),
 })
 
 export const StockTransferStatus = Schema.Literals(["draft", "confirmed", "completed"])
@@ -306,21 +309,43 @@ export const AdjustStockInput = Schema.Struct({
   idempotencyKey: NonEmptyString,
 })
 
+/** Lots are checked for expiry against a business date the caller gives (ADR-0140). */
+const lotsNeedBusinessDate = Schema.makeFilter(
+  (input: {
+    readonly identity?: StockIdentity | undefined
+    readonly businessDate?: string | undefined
+  }) => input.identity?.lots === undefined || input.businessDate !== undefined,
+  { expected: "a business date when lots are named" },
+)
+
 export const ReserveStockInput = Schema.Struct({
   ...ScopedInput,
   warehouseId: Uuid,
   itemId: Uuid,
   quantity: Quantity,
+  /** The lots or serials of a tracked item to hold; omitted, the reservation holds a quantity. */
+  identity: Schema.optionalKey(StockIdentity),
+  /** The tenant's current date, against which named lots are checked for expiry. */
+  businessDate: Schema.optionalKey(CalendarDate),
   legalEntityId: Schema.optionalKey(Uuid),
   idempotencyKey: Schema.optionalKey(Schema.String.check(Schema.isPattern(/\S/))),
-})
+}).check(lotsNeedBusinessDate)
 
 export const ReleaseReservationInput = Schema.Struct({
   ...ScopedInput,
   reservationId: Uuid,
 })
 
-export const FulfillReservationInput = ReleaseReservationInput
+/**
+ * A reservation that named identity moves it; one of a tracked item that did not takes its lots or
+ * serials here. Lots moved are checked for expiry against the business date, which a lot needs.
+ */
+export const FulfillReservationInput = Schema.Struct({
+  ...ScopedInput,
+  reservationId: Uuid,
+  identity: Schema.optionalKey(StockIdentity),
+  businessDate: Schema.optionalKey(CalendarDate),
+})
 
 export const CreateStockTransferInput = Schema.Struct({
   ...ScopedInput,
@@ -404,9 +429,13 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof ReserveStockInput>,
   ) => Effect.Effect<
     StockReservation,
+    | LotExpired
     | StockReservationIdempotencyConflict
     | StockReservationLegalEntityMismatch
     | StockUnavailable
+    | TrackedIdentityInvalid
+    | TrackedIdentityRequired
+    | TrackedIdentityUnavailable
     | CommonFailure
   >
   readonly releaseReservation: (
@@ -419,10 +448,13 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof FulfillReservationInput>,
   ) => Effect.Effect<
     StockReservation,
+    | LotExpired
     | StockReservationInvalidState
     | StockReservationNotFound
     | StockUnavailable
+    | TrackedIdentityInvalid
     | TrackedIdentityRequired
+    | TrackedIdentityUnavailable
     | CommonFailure
   >
   readonly createTransfer: (

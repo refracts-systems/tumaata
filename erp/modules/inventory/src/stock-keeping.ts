@@ -37,6 +37,7 @@ import {
 } from "./opening-stock-rules.ts"
 import {
   InventoryReferenceNotFound,
+  LotExpired,
   OpeningStockAlreadyLoaded,
   OpeningStockConflict,
   OpeningStockInTransitNotCarried,
@@ -65,6 +66,7 @@ import {
 } from "./stock-keeping-contract.ts"
 import {
   availabilityProblem,
+  expiredLot,
   countDifference,
   identityFailure,
   type IdentityProblem,
@@ -966,6 +968,40 @@ export const makeStockKeepingService = Effect.gen(function* () {
       IssueValuedStockInput,
       InventoryCapabilities.stockIssue,
     )(input)
+
+    const deliveredOn = decoded.deliveredOn
+
+    // A delivery refuses a lot that expired before its date, before anything is written
+    // (ADR-0140). A lot's expiry is fixed when the lot is first received.
+    if (deliveredOn !== undefined) {
+      const expired = yield* database.transaction(async (tx) => {
+        for (const line of decoded.lines) {
+          const lot = await expiredLot(
+            tx,
+            decoded.tenantId,
+            line.itemId,
+            line.identity,
+            deliveredOn,
+          )
+
+          if (lot !== undefined) return { itemId: line.itemId, lot }
+        }
+
+        return undefined
+      }, "inventory.lot.expiry")
+
+      if (expired !== undefined) {
+        return yield* Effect.fail(
+          new LotExpired({
+            tenantId: decoded.tenantId,
+            itemId: expired.itemId,
+            lot: expired.lot.code,
+            expiryDate: expired.lot.expiryDate,
+            businessDate: deliveredOn,
+          }),
+        )
+      }
+    }
 
     return yield* move({
       ...decoded,

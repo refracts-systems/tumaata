@@ -132,13 +132,9 @@ the warehouse, or a serial received while already in stock fails with `TrackedId
 before anything is written. An untracked item takes no identity. A serial is unique per item, always
 one unit, and is `in_stock`, `issued`, or `returned_to_supplier` (a purchase return); stock per lot
 sums to the item's balance. Valuation is unchanged. A movement of a tracked item written any other
-way (a quantity-only receipt or reservation fulfilment) is refused by the database
-(`tracked_item_requires_identity`). Expiry is stored, not enforced.
-
-**Decided, not yet built:** reservations that name lots or serials, and refusing to deliver or reserve
-an expired lot with `LotExpired`
-([ADR-0140](../../../docs/decisions/0140-reserve-stock-by-lot-or-serial-and-enforce-expiry.md)).
-Until they are built, the rules above apply.
+way (a quantity-only receipt, or a reservation fulfilment that names no identity) is refused by the
+database (`tracked_item_requires_identity`). Lots and serials held by a reservation are not
+available to any of these commands (`INV-TRK-5`), and expiry is checked only where `INV-TRK-6` says.
 
 ### `INV-TRK-2` A tracked transfer line names its identity and moves at confirm
 
@@ -169,3 +165,31 @@ lot held and not listed counted zero. A serial item's line lists the serials fou
 written: an item can have one loss and one gain in a count, each valued at moving average. A serial
 held and not found becomes `missing`; a serial found that is neither held there nor `missing` fails with
 `TrackedIdentityUnavailable`. Identity is omitted only when nothing was counted.
+
+### `INV-TRK-5` A reservation may hold named lots or serials
+
+Why: [ADR-0140](../../../docs/decisions/0140-reserve-stock-by-lot-or-serial-and-enforce-expiry.md).
+A reservation of a tracked item may name lots with quantities adding up to it, or as many serials as
+units; without identity it holds a quantity, as before. Named stock must be free in the warehouse:
+for a lot, what it holds minus what reservations hold; a serial in stock there and held by no
+reservation. Otherwise reserving fails with `TrackedIdentityInvalid` or `TrackedIdentityUnavailable`
+and nothing is written. Held lots and serials are not available to another reservation, a valued
+issue, a transfer, an adjustment, or a count, which fail with `TrackedIdentityUnavailable`; the
+database keeps a lot's reserved quantity within its stock and a held serial in stock. A retry with
+the same idempotency key must name the same lots or serials (`INV-STOCK-3`). Release frees them.
+Fulfilment moves exactly what was held, and naming anything else fails with `TrackedIdentityInvalid`;
+a quantity hold of a tracked item names its lots or serials at fulfilment, free in the warehouse, or
+fails with `TrackedIdentityRequired`. The HTTP fulfil route takes no body, so it fulfils only
+untracked stock and reservations that hold serials.
+
+### `INV-TRK-6` An expired lot is not delivered or reserved
+
+Why: [ADR-0140](../../../docs/decisions/0140-reserve-stock-by-lot-or-serial-and-enforce-expiry.md).
+A lot whose expiry date is before the business date fails with `LotExpired` before anything is
+written; on its expiry date it is still in date, and a lot without an expiry never expires. Movements
+carry no date of their own, so the caller gives it: a valued issue checks it when given
+`deliveredOn` (Order-to-Cash passes the delivery date), and reserving or fulfilling lots needs a
+`businessDate`, the tenant's current date. The HTTP route takes it from the client and does not
+derive it from the tenant's timezone. Treating fulfilment as a delivery dated by that business
+date is this module's reading of the ADR. Issues without `deliveredOn` (returns to suppliers),
+adjustments, counts, and transfers may move expired stock, so it can be removed.

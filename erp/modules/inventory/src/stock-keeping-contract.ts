@@ -22,6 +22,7 @@ import { StockIdentity, TrackingCode } from "./stock-identity.ts"
 import { revaluationApproved } from "./opening-stock-rules.ts"
 import type {
   InventoryReferenceNotFound,
+  LotExpired,
   OpeningStockAlreadyLoaded,
   OpeningStockConflict,
   OpeningStockInTransitNotCarried,
@@ -112,6 +113,11 @@ export const IssueValuedStockInput = Schema.Struct({
   warehouseId: Uuid,
   postingDate: CalendarDate,
   source: StockSource,
+  /**
+   * The date of a delivery to a customer: a lot that expired before it is refused (ADR-0140).
+   * Returns to suppliers and other issues omit it and may move expired stock.
+   */
+  deliveredOn: Schema.optionalKey(CalendarDate),
   /** The account role debited for the issued cost. */
   counterRole: Schema.Literals([
     "cost_of_goods_sold",
@@ -291,7 +297,7 @@ export interface StockKeepingService {
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>
   readonly issueValued: (
     input: Schema.Codec.Encoded<typeof IssueValuedStockInput>,
-  ) => Effect.Effect<ValuedStockMovement, MovementFailure>
+  ) => Effect.Effect<ValuedStockMovement, MovementFailure | LotExpired>
   readonly countStock: (
     input: Schema.Codec.Encoded<typeof CountStockInput>,
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>

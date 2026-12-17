@@ -51,6 +51,7 @@ import {
   StockTransferSameWarehouse,
   StockTransferWarehouseNotFound,
   StockUnavailable,
+  TrackedIdentityInvalid,
   WarehouseAlreadyExists,
 } from "./errors.ts"
 import { InventoryStockCorrectedEvent } from "./events.ts"
@@ -66,6 +67,9 @@ import {
   warehouseInLegalEntity,
 } from "./stock-rules.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
+
+const untracked = (tenantId: string, itemId: string) =>
+  new TrackedIdentityInvalid({ tenantId, itemId, reason: "the item is not tracked" })
 
 const referenceFailure = (tenantId: string, warehouseId: string, itemId: string) =>
   new InventoryReferenceNotFound({ tenantId, warehouseId, itemId })
@@ -97,6 +101,23 @@ export const makeInventoryMemoryLayer = () =>
         tenantId: string,
         capability: CapabilityType,
       ) => authorization.authorize({ principal, tenantId, capability })
+
+      const reservationRefusal = (decoded: (typeof ReserveStockInput)["Type"]) => {
+        // The memory store holds no lots or serials: every item is untracked here.
+        if (decoded.identity !== undefined) return untracked(decoded.tenantId, decoded.itemId)
+
+        if (decoded.legalEntityId === undefined) return undefined
+        const warehouse = storedWarehouses.get(decoded.warehouseId)
+
+        return warehouse?.tenantId === decoded.tenantId &&
+          warehouseInLegalEntity(warehouse.legalEntityId, decoded.legalEntityId)
+          ? undefined
+          : new StockReservationLegalEntityMismatch({
+              tenantId: decoded.tenantId,
+              warehouseId: decoded.warehouseId,
+              legalEntityId: decoded.legalEntityId,
+            })
+      }
 
       const service: InventoryService = {
         listWarehouses: (input) =>
@@ -475,22 +496,9 @@ export const makeInventoryMemoryLayer = () =>
               InventoryCapabilities.stockReserve,
             )
 
-            if (decoded.legalEntityId !== undefined) {
-              const warehouse = storedWarehouses.get(decoded.warehouseId)
+            const refused = reservationRefusal(decoded)
 
-              if (
-                warehouse?.tenantId !== decoded.tenantId ||
-                !warehouseInLegalEntity(warehouse.legalEntityId, decoded.legalEntityId)
-              ) {
-                return yield* Effect.fail(
-                  new StockReservationLegalEntityMismatch({
-                    tenantId: decoded.tenantId,
-                    warehouseId: decoded.warehouseId,
-                    legalEntityId: decoded.legalEntityId,
-                  }),
-                )
-              }
-            }
+            if (refused !== undefined) return yield* Effect.fail(refused)
 
             const normalizedIdempotencyKey = decoded.idempotencyKey?.trim()
 
@@ -546,6 +554,7 @@ export const makeInventoryMemoryLayer = () =>
               quantity: decoded.quantity,
               idempotencyKey: normalizedIdempotencyKey ?? null,
               status: "active",
+              identity: null,
             }
 
             storedReservations.set(reservation.id, reservation)
@@ -644,6 +653,10 @@ export const makeInventoryMemoryLayer = () =>
                   reservationId: decoded.reservationId,
                 }),
               )
+            }
+
+            if (decoded.identity !== undefined) {
+              return yield* Effect.fail(untracked(decoded.tenantId, reservation.itemId))
             }
 
             const closing = decideReservationClose(reservation.status, "fulfill")
