@@ -42,20 +42,20 @@ yet verified.
 
 "Exists" means a contract and an HTTP route exist. Nothing here was exercised on a running server.
 
-| Block                                       | Source                                                       | Gap                                                                                                                   |
-| ------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| Needs action: approvals                     | `GET /approvals/requests`, decision route                    | No document number or party on a request. A decision cannot be undone, so the mockup's "undo decision" has no backend |
-| Needs action and "situations with no owner" | `GET /situations`, `POST /situations/assign`                 | No document number or party; no "ignore" action                                                                       |
-| Watch flows                                 | `GET /documents/pipeline`                                    | Counts and oldest date only; no value per stage                                                                       |
-| Insight cards                               | `GET /insights/kpis`                                         | Six fixed KPIs. DSO, margin by branch, and stock-out forecast in the mockup have no source                            |
-| Notifications                               | `GET /situations/inbox`                                      | Situation events only                                                                                                 |
-| Follow a flow                               | `/situations/follows`                                        | A followed flow is a situation type, not a business flow such as Order to cash                                        |
-| Team card and queue                         | `GET /situations` by owner                                   | No team or reporting line, so who is in the team is unknown                                                           |
-| Entity and period                           | Legal entity query in the web app; `GET /accounting/periods` | Not checked whether every block accepts both                                                                          |
-| Ctrl K: find a document                     | `GET /documents/lookup`                                      | Exact number only                                                                                                     |
-| Pinned, followed activity, document tabs    | None found                                                   | Document tabs can be client state; the other two need a decision                                                      |
-| Per-case AI suggestion with an action       | None                                                         | No backend. Fixed rules decided in ADR-0178, not built; model suggestions proposed in ADR-0145. Not drawn             |
-| Send reminder to customers                  | Communication service only                                   | Not mounted in the runtime or HTTP                                                                                    |
+| Block                                       | Source                                                       | Gap                                                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Needs action: approvals                     | `GET /approvals/requests`, decision route                    | No document number or party on a request. A decision cannot be undone, so the mockup's "undo decision" has no backend   |
+| Needs action and "situations with no owner" | `GET /situations`, `POST /situations/assign`                 | No document number or party; no "ignore" action                                                                         |
+| Watch flows                                 | `GET /documents/pipeline`                                    | Counts and oldest date only; no value per stage                                                                         |
+| Insight cards                               | `GET /insights/kpis`                                         | Six fixed KPIs. DSO, margin by branch, and stock-out forecast in the mockup have no source                              |
+| Notifications                               | `GET /situations/inbox`                                      | Situation events only                                                                                                   |
+| Follow a flow                               | `/situations/follows`                                        | A followed flow is a situation type, not a business flow such as Order to cash                                          |
+| Team card and queue                         | `GET /situations` by owner                                   | No team or reporting line, so who is in the team is unknown                                                             |
+| Entity and period                           | Legal entity query in the web app; `GET /accounting/periods` | Not checked whether every block accepts both                                                                            |
+| Ctrl K: find a document                     | `GET /documents/lookup`                                      | Exact number only                                                                                                       |
+| Pinned, followed activity, document tabs    | None found                                                   | Document tabs can be client state; the other two need a decision                                                        |
+| Per-case suggestion with an action          | `POST /situations/next-steps`, `POST /situations/assign`     | Fixed rules (ADR-0178): one screen to open per type, no person named. Model suggestions proposed in ADR-0145. Not drawn |
+| Send reminder to customers                  | Communication service only                                   | Not mounted in the runtime or HTTP                                                                                      |
 
 ## Decisions needed before stage 3
 

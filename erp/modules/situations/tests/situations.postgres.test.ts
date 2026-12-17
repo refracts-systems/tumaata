@@ -34,6 +34,7 @@ const watcher = person("sit-watcher")
 const owner = person("sit-owner")
 const supervisor = person("sit-supervisor")
 const outsider = person("sit-outsider")
+const clerk = person("sit-clerk")
 
 const at = (date: string) => TestClock.setTime(Date.parse(`${date}T03:00:00.000Z`))
 
@@ -78,6 +79,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...grant(watcher, [SituationsCapabilities.situationRead]),
           ...grant(owner, [SituationsCapabilities.flowOwn, SituationsCapabilities.situationRead]),
           ...grant(supervisor, [SituationsCapabilities.flowSupervise]),
+          ...grant(clerk, [SituationsCapabilities.situationRead, BillingCapabilities.documentRead]),
         ]
 
         yield* Effect.gen(function* () {
@@ -344,6 +346,69 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           assert.deepStrictEqual(yield* told(owner), [])
+
+          // ---- Each open situation has one fixed next step on its own subject (ADR-0178).
+          const allThree = [receivable.id, mismatch.id, approval.id]
+
+          const suggested = (who: ReturnType<typeof person>) =>
+            situations
+              .suggestNextSteps({ principal: who, tenantId, situationIds: allThree })
+              .pipe(
+                Effect.map((steps) =>
+                  steps
+                    .map((step) => `${step.basis.type}:${step.target.type}:${step.target.id}`)
+                    .toSorted(),
+                ),
+              )
+
+          const before = yield* open()
+
+          assert.deepStrictEqual(
+            yield* suggested(ops),
+            [
+              `approval_waiting:approvals.request:${waiting.id}`,
+              `bill_mismatch:billing.supplier_bill_variance:${mismatch.subjectId}`,
+              `receivable_overdue:billing.document:${receivable.subjectId}`,
+            ].toSorted(),
+          )
+
+          // Suggesting is advice: no situation changed.
+          assert.deepStrictEqual(yield* open(), before)
+
+          // Only what the caller may read: a billing clerk sees the two billing steps, a reader of
+          // situations alone sees none, and someone who cannot read situations is refused.
+          assert.deepStrictEqual(
+            yield* suggested(clerk),
+            [
+              `bill_mismatch:billing.supplier_bill_variance:${mismatch.subjectId}`,
+              `receivable_overdue:billing.document:${receivable.subjectId}`,
+            ].toSorted(),
+          )
+
+          assert.deepStrictEqual(yield* suggested(watcher), [])
+          assert.strictEqual(
+            (yield* Effect.flip(suggested(supervisor)))._tag,
+            "AuthorizationDenied",
+          )
+
+          // An unknown id gets no suggestion rather than an error.
+          assert.deepStrictEqual(
+            yield* situations.suggestNextSteps({ ...scope, situationIds: [uuidv7()] }),
+            [],
+          )
+
+          // "Take it" is the assign command, and needs its permission.
+          assert.strictEqual(
+            (yield* Effect.flip(
+              situations.assign({
+                principal: clerk,
+                tenantId,
+                situationIds: [receivable.id],
+                ownerId: owner.userAccountId,
+              }),
+            ))._tag,
+            "AuthorizationDenied",
+          )
 
           // ---- Each open situation has its escalation run scheduled at its due time (ADR-0129).
           const runs = yield* Effect.promise(

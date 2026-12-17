@@ -12,6 +12,57 @@ export const SituationTypes = ["receivable_overdue", "bill_mismatch", "approval_
 
 export type SituationType = (typeof SituationTypes)[number]
 
+/**
+ * The one next step a person is offered for a situation (ADR-0178): the screen to open, the
+ * capability needed to read what it opens, and the message code the client translates.
+ */
+export type NextStepRule = {
+  readonly targetType: string
+  readonly readCapability: "billing.document.read" | "approvals.request.read"
+  readonly messageCode: NextStepMessageCode
+}
+
+/** The message codes of next steps; the client holds their text in each language (ADR-0144). */
+export const NextStepMessageCodes = [
+  "situations.next_step.open_overdue_invoice",
+  "situations.next_step.open_bill_variance",
+  "situations.next_step.open_waiting_request",
+] as const
+
+export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
+
+/** Each situation type names its next step, or null for none, when the type is added. */
+export const NextSteps = {
+  receivable_overdue: {
+    targetType: "billing.document",
+    readCapability: "billing.document.read",
+    messageCode: "situations.next_step.open_overdue_invoice",
+  },
+  bill_mismatch: {
+    targetType: "billing.supplier_bill_variance",
+    readCapability: "billing.document.read",
+    messageCode: "situations.next_step.open_bill_variance",
+  },
+  approval_waiting: {
+    targetType: "approvals.request",
+    readCapability: "approvals.request.read",
+    messageCode: "situations.next_step.open_waiting_request",
+  },
+} as const satisfies Record<SituationType, NextStepRule | null>
+
+/**
+ * The next step for one situation: it opens the situation's own subject, since each detector
+ * names the document (or request) that the step's screen shows. Null when the type has none.
+ */
+export const nextStepOf = (
+  situation: { readonly type: SituationType; readonly subjectId: string },
+  rules: Record<SituationType, NextStepRule | null> = NextSteps,
+) => {
+  const rule = rules[situation.type]
+
+  return rule === null ? null : { ...rule, targetId: situation.subjectId }
+}
+
 /** One to 30 days past due is medium, beyond that high. */
 export const receivableSeverity = (daysOverdue: number): Severity =>
   daysOverdue > 30 ? "high" : "medium"
