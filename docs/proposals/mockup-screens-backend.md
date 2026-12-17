@@ -98,8 +98,8 @@ serials as units, and Inventory validates and stores them; valuation stays movin
 `GET /documents/serial?serial=` returns, for each item with that serial, its state, the delivery that
 issued it, and the customer (marked `denied` when Sales would not show it). The opening load takes the lots or serials of a tracked line (a retry must name the same ones), and
 `PUT /inventory/items/:id/tracking` sets an item's mode. Transfers of tracked items name their lots or serials
-and move at confirm, and adjustments and counts name them too (ADR-0137). Not built: reservations by
-identity, and enforced expiry.
+and move at confirm, and adjustments and counts name them too (ADR-0137). Reservations may hold named
+lots or serials, and an expired lot is refused at delivery and reservation (ADR-0140).
 
 ## E5 Cari: search over objects
 

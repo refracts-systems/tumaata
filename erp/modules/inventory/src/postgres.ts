@@ -42,6 +42,7 @@ import {
   ReleaseReservationInput,
   ReserveStockInput,
   StockCorrection,
+  StockReservation,
   StockTransfer,
   StockTransferLine,
   StockTransferStatus,
@@ -63,6 +64,7 @@ import {
   StockTransferNotFound,
   StockTransferSameWarehouse,
   StockTransferWarehouseNotFound,
+  LotExpired,
   StockUnavailable,
   TrackedIdentityRequired,
   WarehouseAlreadyExists,
@@ -73,6 +75,10 @@ import type { StockIdentity } from "./stock-identity.ts"
 import {
   adjustmentProblem,
   availabilityProblem,
+  type ExpiredLot,
+  expiredLot,
+  freeIdentity,
+  holdIdentity,
   identityFailure,
   identityKey,
   identityMismatch,
@@ -80,6 +86,7 @@ import {
   moveIdentityBetween,
   trackingOf,
   writeAdjustmentIdentity,
+  writeIdentity,
 } from "./tracking.ts"
 import { InventoryStockCorrectedEvent, StockCorrectedEventPayload } from "./events.ts"
 import {
@@ -203,7 +210,34 @@ const reservationSelection = {
   quantity: reservations.quantity,
   idempotencyKey: reservations.idempotencyKey,
   status: reservations.status,
+  identity: reservations.identity,
 }
+
+type ReservationRow = Schema.Schema.Type<typeof StockReservation>
+
+const toReservation = (row: {
+  readonly id: string
+  readonly tenantId: string
+  readonly warehouseId: string
+  readonly itemId: string
+  readonly quantity: string
+  readonly idempotencyKey: string | null
+  readonly status: ReservationRow["status"]
+  readonly identity: unknown
+}): ReservationRow => ({
+  ...row,
+  // SAFETY: the column is written only from a validated StockIdentity.
+  identity: (row.identity ?? null) as StockIdentity | null,
+})
+
+const lotExpired = (tenantId: string, itemId: string, expired: ExpiredLot, businessDate: string) =>
+  new LotExpired({
+    tenantId,
+    itemId,
+    lot: expired.code,
+    expiryDate: expired.expiryDate,
+    businessDate,
+  })
 
 const transferSelection = {
   id: stockTransfers.id,
@@ -493,60 +527,149 @@ export const CreateTransferOutcome = Data.taggedEnum<CreateTransferOutcome>()
 
 export type FulfillReservationOutcome = Data.TaggedEnum<{
   NotFound: {}
-  IdentityProblem: { readonly problem: RequiredIdentity }
+  IdentityProblem: { readonly problem: IdentityProblem }
+  Expired: { readonly itemId: string; readonly expired: ExpiredLot }
   Existing: {
-    readonly reservation: {
-      id: string
-      tenantId: string
-      warehouseId: string
-      itemId: string
-      quantity: string
-      idempotencyKey: string | null
-      status: "active" | "released" | "fulfilled"
-    }
+    readonly reservation: ReservationRow
   }
   InvalidState: { readonly status: "active" | "released" | "fulfilled" }
   Unavailable: { readonly warehouseId: string; readonly itemId: string; readonly requested: string }
   Fulfilled: {
-    readonly reservation: {
-      id: string
-      tenantId: string
-      warehouseId: string
-      itemId: string
-      quantity: string
-      idempotencyKey: string | null
-      status: "active" | "released" | "fulfilled"
-    }
+    readonly reservation: ReservationRow
   }
 }>
 
 export const FulfillReservationOutcome = Data.taggedEnum<FulfillReservationOutcome>()
 
+/**
+ * Why a reservation cannot be fulfilled by identity (ADR-0140): an untracked item takes none; a
+ * reservation that named lots or serials moves exactly those; one that did not needs them now, free
+ * in the warehouse. Lots moved need the business date and must not have expired before it.
+ */
+type FulfilmentArgs = {
+  readonly tenantId: string
+  readonly warehouseId: string
+  readonly itemId: string
+  readonly tracking: "none" | "lot" | "serial"
+  readonly units: bigint
+  readonly held: StockIdentity | undefined
+  readonly given: StockIdentity | undefined
+  readonly businessDate: string | undefined
+}
+
+/** Why the identity given at fulfilment cannot be used, before anything is read. */
+const givenIdentityConflict = ({ tracking, held, given }: FulfilmentArgs) => {
+  if (tracking === "none") return given === undefined ? undefined : "the item is not tracked"
+
+  return held !== undefined && given !== undefined && identityKey(held) !== identityKey(given)
+    ? "the reservation already holds its lots or serials"
+    : undefined
+}
+
+/** A reservation that held no identity takes the given one, which must be free in the warehouse. */
+const unheldIdentityProblem = async (tx: DrizzleTransaction, args: FulfilmentArgs) => {
+  if (args.held !== undefined) return undefined
+
+  return (
+    identityMismatch(args.itemId, args.tracking, args.units, args.given) ??
+    (await availabilityProblem(tx, args.tenantId, args.warehouseId, args.tracking, {
+      itemId: args.itemId,
+      quantity: -args.units,
+      identity: args.given,
+    }))
+  )
+}
+
+const fulfilmentProblem = async (
+  tx: DrizzleTransaction,
+  args: FulfilmentArgs,
+): Promise<FulfillReservationOutcome | undefined> => {
+  const { tenantId, itemId } = args
+
+  const invalid = (reason: string) =>
+    FulfillReservationOutcome.IdentityProblem({ problem: { kind: "invalid", itemId, reason } })
+
+  const conflict = givenIdentityConflict(args)
+
+  if (conflict !== undefined) return invalid(conflict)
+
+  if (args.tracking === "none") return undefined
+  const problem = await unheldIdentityProblem(tx, args)
+
+  if (problem !== undefined) return FulfillReservationOutcome.IdentityProblem({ problem })
+
+  if (args.tracking !== "lot") return undefined
+
+  if (args.businessDate === undefined) return invalid("moving a lot needs the business date")
+  const lot = args.held ?? args.given
+  const expired = await expiredLot(tx, tenantId, itemId, lot, args.businessDate)
+
+  return expired === undefined ? undefined : FulfillReservationOutcome.Expired({ itemId, expired })
+}
+
+/** Writes a fulfilment's issue, freeing what the reservation held and moving the identity. */
+const issueReserved = async (
+  tx: DrizzleTransaction,
+  args: {
+    readonly tenantId: string
+    readonly warehouseId: string
+    readonly itemId: string
+    readonly reservationId: string
+    readonly tracking: "none" | "lot" | "serial"
+    readonly units: bigint
+    readonly held: StockIdentity | undefined
+    readonly identity: StockIdentity | undefined
+  },
+) => {
+  const { tenantId, warehouseId, itemId, reservationId, tracking, units, held, identity } = args
+
+  if (held !== undefined) {
+    await freeIdentity(tx, { tenantId, warehouseId, itemId, reservationId, identity: held })
+  }
+
+  const issue = (moved: StockIdentity | null) =>
+    tx
+      .insert(movements)
+      .values({
+        tenantId,
+        warehouseId,
+        itemId,
+        quantity: String(-units),
+        kind: "issue",
+        referenceId: reservationId,
+        identity: moved,
+      })
+      .returning({ id: movements.id })
+
+  if (tracking === "none") {
+    await issue(null)
+
+    return
+  }
+
+  // The identity was checked before, so the guard may let tracked stock move.
+  await tx.execute(sql`select set_config('tumaata.tracked_identity', 'on', true)`)
+  const [movement] = await issue(identity ?? null)
+
+  await writeIdentity(tx, {
+    tenantId,
+    warehouseId,
+    source: { type: "inventory.reservation", id: reservationId },
+    movementId: movement!.id,
+    line: { itemId, quantity: -units, identity },
+    tracking,
+  })
+}
+
 export type ReleaseReservationOutcome = Data.TaggedEnum<{
   NotFound: {}
   Existing: {
-    readonly reservation: {
-      id: string
-      tenantId: string
-      warehouseId: string
-      itemId: string
-      quantity: string
-      idempotencyKey: string | null
-      status: "active" | "released" | "fulfilled"
-    }
+    readonly reservation: ReservationRow
   }
   InvalidState: { readonly status: "active" | "released" | "fulfilled" }
   Unavailable: { readonly warehouseId: string; readonly itemId: string; readonly requested: string }
   Released: {
-    readonly reservation: {
-      id: string
-      tenantId: string
-      warehouseId: string
-      itemId: string
-      quantity: string
-      idempotencyKey: string | null
-      status: "active" | "released" | "fulfilled"
-    }
+    readonly reservation: ReservationRow
   }
 }>
 
@@ -555,32 +678,44 @@ export const ReleaseReservationOutcome = Data.taggedEnum<ReleaseReservationOutco
 export type ReserveStockOutcome = Data.TaggedEnum<{
   LegalEntityMismatch: {}
   IdempotencyConflict: {}
+  IdentityProblem: { readonly problem: IdentityProblem }
+  Expired: { readonly expired: ExpiredLot }
   Existing: {
-    readonly reservation: {
-      id: string
-      tenantId: string
-      warehouseId: string
-      itemId: string
-      quantity: string
-      idempotencyKey: string | null
-      status: "active" | "released" | "fulfilled"
-    }
+    readonly reservation: ReservationRow
   }
   Unavailable: {}
   Created: {
-    readonly reservation: {
-      id: string
-      tenantId: string
-      warehouseId: string
-      itemId: string
-      quantity: string
-      idempotencyKey: string | null
-      status: "active" | "released" | "fulfilled"
-    }
+    readonly reservation: ReservationRow
   }
 }>
 
 export const ReserveStockOutcome = Data.taggedEnum<ReserveStockOutcome>()
+
+/** Why the lots or serials a reservation names cannot be held: misfit, not free, or expired. */
+const reservedIdentityProblem = async (
+  tx: DrizzleTransaction,
+  decoded: Schema.Schema.Type<typeof ReserveStockInput>,
+): Promise<ReserveStockOutcome | undefined> => {
+  const { tenantId, warehouseId, itemId, identity } = decoded
+
+  if (identity === undefined) return undefined
+  const tracking = await trackingOfItem(tx, tenantId, itemId)
+  const units = BigInt(decoded.quantity)
+
+  const problem =
+    identityMismatch(itemId, tracking, units, identity) ??
+    (await availabilityProblem(tx, tenantId, warehouseId, tracking, {
+      itemId,
+      quantity: -units,
+      identity,
+    }))
+
+  if (problem !== undefined) return ReserveStockOutcome.IdentityProblem({ problem })
+  // SAFETY: the input schema requires a business date whenever lots are named.
+  const expired = await expiredLot(tx, tenantId, itemId, identity, decoded.businessDate!)
+
+  return expired === undefined ? undefined : ReserveStockOutcome.Expired({ expired })
+}
 
 export type AdjustStockOutcome = Data.TaggedEnum<{
   IdempotencyConflict: {}
@@ -718,29 +853,31 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
           capability: InventoryCapabilities.stockRead,
         })
 
-        return yield* database.query(
-          (db) =>
-            db
-              .select(reservationSelection)
-              .from(reservations)
-              .where(
-                and(
-                  eq(reservations.tenantId, decoded.tenantId),
-                  decoded.warehouseId === undefined
-                    ? undefined
-                    : eq(reservations.warehouseId, decoded.warehouseId),
-                  decoded.itemId === undefined
-                    ? undefined
-                    : eq(reservations.itemId, decoded.itemId),
-                  decoded.status === undefined
-                    ? undefined
-                    : eq(reservations.status, decoded.status),
-                ),
-              )
-              .orderBy(asc(reservations.id))
-              .limit(decoded.limit ?? 200),
-          "inventory.stock.reservation.list",
-        )
+        return yield* database
+          .query(
+            (db) =>
+              db
+                .select(reservationSelection)
+                .from(reservations)
+                .where(
+                  and(
+                    eq(reservations.tenantId, decoded.tenantId),
+                    decoded.warehouseId === undefined
+                      ? undefined
+                      : eq(reservations.warehouseId, decoded.warehouseId),
+                    decoded.itemId === undefined
+                      ? undefined
+                      : eq(reservations.itemId, decoded.itemId),
+                    decoded.status === undefined
+                      ? undefined
+                      : eq(reservations.status, decoded.status),
+                  ),
+                )
+                .orderBy(asc(reservations.id))
+                .limit(decoded.limit ?? 200),
+            "inventory.stock.reservation.list",
+          )
+          .pipe(Effect.map((rows) => rows.map(toReservation)))
       }),
     listStockTransfers: (input) =>
       Effect.gen(function* () {
@@ -1349,6 +1486,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
         })
         const normalizedIdempotencyKey = decoded.idempotencyKey?.trim()
 
+        /** A retry is the same request: same stock, quantity, and lots or serials. */
+        const sameRequest = (existing: ReservationRow) =>
+          existing.warehouseId === decoded.warehouseId &&
+          existing.itemId === decoded.itemId &&
+          existing.quantity === decoded.quantity &&
+          identityKey(existing.identity ?? undefined) === identityKey(decoded.identity)
+
         const reservation = yield* database
           .transaction(async (tx) => {
             if (decoded.legalEntityId !== undefined) {
@@ -1370,15 +1514,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
 
             if (normalizedIdempotencyKey !== undefined) {
               const existingRows = await tx
-                .select({
-                  id: reservations.id,
-                  tenantId: reservations.tenantId,
-                  warehouseId: reservations.warehouseId,
-                  itemId: reservations.itemId,
-                  quantity: reservations.quantity,
-                  idempotencyKey: reservations.idempotencyKey,
-                  status: reservations.status,
-                })
+                .select(reservationSelection)
                 .from(reservations)
                 .where(
                   and(
@@ -1391,17 +1527,31 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               const existing = existingRows[0]
 
               if (existing !== undefined) {
-                if (
-                  existing.warehouseId !== decoded.warehouseId ||
-                  existing.itemId !== decoded.itemId ||
-                  existing.quantity !== decoded.quantity
-                ) {
-                  return ReserveStockOutcome.IdempotencyConflict()
-                }
+                const recorded = toReservation(existing)
 
-                return ReserveStockOutcome.Existing({ reservation: existing })
+                return sameRequest(recorded)
+                  ? ReserveStockOutcome.Existing({ reservation: recorded })
+                  : ReserveStockOutcome.IdempotencyConflict()
               }
             }
+
+            // The balance is locked before the lots and serials, as every other movement locks.
+            await tx
+              .select({ itemId: stockBalances.itemId })
+              .from(stockBalances)
+              .where(
+                and(
+                  eq(stockBalances.tenantId, decoded.tenantId),
+                  eq(stockBalances.warehouseId, decoded.warehouseId),
+                  eq(stockBalances.itemId, decoded.itemId),
+                ),
+              )
+              .for("update")
+
+            const identity = decoded.identity
+            const refused = await reservedIdentityProblem(tx, decoded)
+
+            if (refused !== undefined) return refused
 
             const updated = await tx
               .update(stockBalances)
@@ -1429,18 +1579,22 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 itemId: decoded.itemId,
                 quantity: decoded.quantity,
                 idempotencyKey: normalizedIdempotencyKey ?? null,
+                identity: identity ?? null,
               })
-              .returning({
-                id: reservations.id,
-                tenantId: reservations.tenantId,
-                warehouseId: reservations.warehouseId,
-                itemId: reservations.itemId,
-                quantity: reservations.quantity,
-                idempotencyKey: reservations.idempotencyKey,
-                status: reservations.status,
-              })
+              .returning(reservationSelection)
 
-            const row = rows[0]!
+            const row = toReservation(rows[0]!)
+
+            if (identity !== undefined) {
+              await holdIdentity(tx, {
+                tenantId: decoded.tenantId,
+                warehouseId: decoded.warehouseId,
+                itemId: decoded.itemId,
+                reservationId: row.id,
+                identity,
+              })
+            }
+
             await tx.insert(movements).values({
               tenantId: decoded.tenantId,
               warehouseId: decoded.warehouseId,
@@ -1476,12 +1630,9 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 )
                 .pipe(
                   Effect.map((rows) => {
-                    const existing = rows[0]
+                    const existing = rows[0] === undefined ? undefined : toReservation(rows[0])
 
-                    return existing !== undefined &&
-                      existing.warehouseId === decoded.warehouseId &&
-                      existing.itemId === decoded.itemId &&
-                      existing.quantity === decoded.quantity
+                    return existing !== undefined && sameRequest(existing)
                       ? ReserveStockOutcome.Existing({ reservation: existing })
                       : ReserveStockOutcome.IdempotencyConflict()
                   }),
@@ -1505,6 +1656,21 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               tenantId: decoded.tenantId,
               idempotencyKey: normalizedIdempotencyKey!,
             }),
+          )
+        }
+
+        if (ReserveStockOutcome.$is("IdentityProblem")(reservation)) {
+          return yield* Effect.fail(identityFailure(decoded.tenantId, reservation.problem))
+        }
+
+        if (ReserveStockOutcome.$is("Expired")(reservation)) {
+          return yield* Effect.fail(
+            lotExpired(
+              decoded.tenantId,
+              decoded.itemId,
+              reservation.expired,
+              decoded.businessDate!,
+            ),
           )
         }
 
@@ -1534,7 +1700,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
         })
 
         const result = yield* database.transaction(async (tx) => {
-          const [reservation] = await tx
+          const [locked] = await tx
             .select(reservationSelection)
             .from(reservations)
             .where(
@@ -1545,8 +1711,9 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             )
             .for("update")
 
-          if (reservation === undefined) return ReleaseReservationOutcome.NotFound()
+          if (locked === undefined) return ReleaseReservationOutcome.NotFound()
 
+          const reservation = toReservation(locked)
           const closing = decideReservationClose(reservation.status, "release")
 
           if (ReservationCloseDecision.$is("Existing")(closing)) {
@@ -1583,6 +1750,17 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             })
           }
 
+          // The lots and serials it named are free for others again (ADR-0140).
+          if (reservation.identity !== null) {
+            await freeIdentity(tx, {
+              tenantId: decoded.tenantId,
+              warehouseId: reservation.warehouseId,
+              itemId: reservation.itemId,
+              reservationId: reservation.id,
+              identity: reservation.identity,
+            })
+          }
+
           const [released] = await tx
             .update(reservations)
             .set({ status: "released", updatedAt: timestamp })
@@ -1598,7 +1776,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             referenceId: reservation.id,
           })
 
-          return ReleaseReservationOutcome.Released({ reservation: released! })
+          return ReleaseReservationOutcome.Released({ reservation: toReservation(released!) })
         }, "inventory.stock.release")
 
         if (ReleaseReservationOutcome.$is("NotFound")(result)) {
@@ -1644,7 +1822,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
         })
 
         const result = yield* database.transaction(async (tx) => {
-          const [reservation] = await tx
+          const [locked] = await tx
             .select(reservationSelection)
             .from(reservations)
             .where(
@@ -1655,8 +1833,9 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             )
             .for("update")
 
-          if (reservation === undefined) return FulfillReservationOutcome.NotFound()
+          if (locked === undefined) return FulfillReservationOutcome.NotFound()
 
+          const reservation = toReservation(locked)
           const closing = decideReservationClose(reservation.status, "fulfill")
 
           if (ReservationCloseDecision.$is("Existing")(closing)) {
@@ -1667,9 +1846,25 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             return FulfillReservationOutcome.InvalidState({ status: closing.status })
           }
 
-          const problem = await quantityOnlyProblem(tx, decoded.tenantId, reservation.itemId)
+          const tracking = await trackingOfItem(tx, decoded.tenantId, reservation.itemId)
+          const units = BigInt(reservation.quantity)
+          const held = reservation.identity ?? undefined
 
-          if (problem !== undefined) return FulfillReservationOutcome.IdentityProblem({ problem })
+          // A reservation that named identity moves it; one that did not takes it here (ADR-0140).
+          const identity = held ?? decoded.identity
+
+          const plan = await fulfilmentProblem(tx, {
+            tenantId: decoded.tenantId,
+            warehouseId: reservation.warehouseId,
+            itemId: reservation.itemId,
+            tracking,
+            units,
+            held,
+            given: decoded.identity,
+            businessDate: decoded.businessDate,
+          })
+
+          if (plan !== undefined) return plan
 
           const timestamp = now()
 
@@ -1705,16 +1900,18 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             .where(eq(reservations.id, reservation.id))
             .returning(reservationSelection)
 
-          await tx.insert(movements).values({
+          await issueReserved(tx, {
             tenantId: decoded.tenantId,
             warehouseId: reservation.warehouseId,
             itemId: reservation.itemId,
-            quantity: String(-BigInt(reservation.quantity)),
-            kind: "issue",
-            referenceId: reservation.id,
+            reservationId: reservation.id,
+            tracking,
+            units,
+            held,
+            identity,
           })
 
-          return FulfillReservationOutcome.Fulfilled({ reservation: fulfilled! })
+          return FulfillReservationOutcome.Fulfilled({ reservation: toReservation(fulfilled!) })
         }, "inventory.stock.fulfill")
 
         if (FulfillReservationOutcome.$is("NotFound")(result)) {
@@ -1727,7 +1924,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
         }
 
         if (FulfillReservationOutcome.$is("IdentityProblem")(result)) {
-          return yield* Effect.fail(identityRequired(decoded.tenantId, result.problem))
+          return yield* Effect.fail(identityFailure(decoded.tenantId, result.problem))
+        }
+
+        if (FulfillReservationOutcome.$is("Expired")(result)) {
+          return yield* Effect.fail(
+            lotExpired(decoded.tenantId, result.itemId, result.expired, decoded.businessDate!),
+          )
         }
 
         if (FulfillReservationOutcome.$is("InvalidState")(result)) {

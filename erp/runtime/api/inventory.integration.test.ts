@@ -56,6 +56,7 @@ const reservation = {
   quantity: "2",
   idempotencyKey: "reserve-1",
   status: "active" as const,
+  identity: null,
 }
 
 const transfer = {

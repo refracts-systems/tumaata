@@ -46,7 +46,10 @@ import {
   StockReservationLegalEntityMismatch,
   StockReservationNotFound,
   StockUnavailable,
+  type LotExpired,
+  type TrackedIdentityInvalid,
   type TrackedIdentityRequired,
+  type TrackedIdentityUnavailable,
 } from "../../inventory/mod.ts"
 import {
   EventIdempotencyConflict,
@@ -135,6 +138,10 @@ type OrderConfirmationFailure =
   | StockReservationIdempotencyConflict
   | StockReservationLegalEntityMismatch
   | StockUnavailable
+  | LotExpired
+  | TrackedIdentityInvalid
+  | TrackedIdentityRequired
+  | TrackedIdentityUnavailable
   | WorkflowAlreadyCompleted
   | WorkflowAlreadyInProgress
   | WorkflowIdempotencyConflict
@@ -160,7 +167,10 @@ type OrderLifecycleFailure =
   | StockReservationInvalidState
   | StockReservationNotFound
   | StockUnavailable
+  | LotExpired
+  | TrackedIdentityInvalid
   | TrackedIdentityRequired
+  | TrackedIdentityUnavailable
   | WorkflowAlreadyInProgress
   | WorkflowIdempotencyConflict
   | WorkflowOutcomeUnknown

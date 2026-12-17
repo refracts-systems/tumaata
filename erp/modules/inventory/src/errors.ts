@@ -239,6 +239,18 @@ export class TrackedIdentityUnavailable extends Schema.TaggedError<TrackedIdenti
   { tenantId: Uuid, itemId: Uuid, identity: Schema.String },
 ) {}
 
+/**
+ * A lot whose expiry date is before the business date cannot be delivered or reserved (ADR-0140);
+ * on its expiry date it still can.
+ */
+export class LotExpired extends Schema.TaggedError<LotExpired>()("LotExpired", {
+  tenantId: Uuid,
+  itemId: Uuid,
+  lot: Schema.String,
+  expiryDate: Schema.String,
+  businessDate: Schema.String,
+}) {}
+
 /** An item with stock or a movement keeps its tracking mode. */
 export class ItemTrackingLocked extends Schema.TaggedError<ItemTrackingLocked>()(
   "ItemTrackingLocked",

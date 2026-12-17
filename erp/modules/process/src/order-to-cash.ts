@@ -15,6 +15,7 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
 import type { PostEntryFailure } from "../../accounting/mod.ts"
 import {
   type InventoryReferenceNotFound,
+  type LotExpired,
   StockIdentity,
   StockKeepingService,
   type StockUnavailable,
@@ -71,6 +72,7 @@ export type DeliverOrderFailure =
   | DeliveryExceedsOrder
   | ProductNotFound
   | InventoryReferenceNotFound
+  | LotExpired
   | StockUnavailable
   | StockValuationUnavailable
   | TrackedIdentityInvalid
@@ -145,6 +147,8 @@ export const makeOrderToCashService = Effect.gen(function* () {
                 ...scope,
                 warehouseId: delivery.warehouseId,
                 postingDate: delivery.deliveryDate,
+                // A lot that expired before the delivery date is not delivered (ADR-0140).
+                deliveredOn: delivery.deliveryDate,
                 source: { type: "sales.delivery", id: delivery.id },
                 counterRole: "cost_of_goods_sold",
                 lines: stockLines,
