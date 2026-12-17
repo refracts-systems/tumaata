@@ -6,6 +6,8 @@ import {
   firstEscalationDue,
   mismatchSeverity,
   nextEscalation,
+  nextStepOf,
+  NextSteps,
   receivableSeverity,
 } from "../src/rules.ts"
 import { SituationsModule } from "../mod.ts"
@@ -98,5 +100,29 @@ describe("situations module", () => {
 
     // After the supervisor there is nothing further to escalate to.
     assert.deepStrictEqual(nextEscalation(1, due, calendar), { level: 2, due: null })
+  })
+
+  it("gives each situation type one fixed next step on the situation's own subject", () => {
+    const subjectId = "0199a000-0000-7000-8000-000000000001"
+
+    assert.deepStrictEqual(nextStepOf({ type: "receivable_overdue", subjectId }), {
+      targetType: "billing.document",
+      readCapability: "billing.document.read",
+      messageCode: "situations.next_step.open_overdue_invoice",
+      targetId: subjectId,
+    })
+
+    const mismatch = nextStepOf({ type: "bill_mismatch", subjectId })
+    assert.strictEqual(mismatch?.targetType, "billing.supplier_bill_variance")
+    assert.strictEqual(mismatch?.readCapability, "billing.document.read")
+
+    const approval = nextStepOf({ type: "approval_waiting", subjectId })
+    assert.strictEqual(approval?.targetType, "approvals.request")
+    assert.strictEqual(approval?.readCapability, "approvals.request.read")
+
+    // A type that names no next step gets no suggestion.
+    assert.isNull(
+      nextStepOf({ type: "bill_mismatch", subjectId }, { ...NextSteps, bill_mismatch: null }),
+    )
   })
 })

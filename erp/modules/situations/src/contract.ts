@@ -20,6 +20,7 @@ import type {
   OwnerNotEligible,
   SituationNotFound,
 } from "./errors.ts"
+import { NextStepMessageCodes } from "./rules.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
@@ -110,6 +111,32 @@ export const AssignSituationsInput = Schema.Struct({
   situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
   ownerId: Schema.String.check(Schema.isPattern(/\S/)),
 })
+
+/** The open situations to suggest a next step for, such as those a home screen shows. */
+export const SuggestNextStepsInput = Schema.Struct({
+  ...ScopedInput,
+  situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+})
+
+/**
+ * Advice for one open situation, by fixed rules (ADR-0178): the screen to open and why. It is
+ * never a fact and grants nothing; the owner of the target authorizes again when it is opened.
+ * The client translates the message code; the basis is its parameters.
+ */
+export const NextStep = Schema.Struct({
+  situationId: Uuid,
+  messageCode: Schema.Literals(NextStepMessageCodes),
+  target: Schema.Struct({ type: Schema.String, id: Uuid }),
+  basis: Schema.Struct({
+    type: SituationType,
+    subjectType: Schema.String,
+    subjectId: Uuid,
+    severity: Severity,
+    detectedAt: InstantString,
+  }),
+})
+
+export type NextStep = Schema.Schema.Type<typeof NextStep>
 
 export const ConfigureCalendarInput = Schema.Struct({
   ...ScopedInput,
@@ -205,6 +232,14 @@ export interface SituationsService {
   readonly list: (
     input: Schema.Codec.Encoded<typeof ListSituationsInput>,
   ) => Effect.Effect<ReadonlyArray<Situation>, CommonFailure>
+  /**
+   * The fixed next step of each listed open situation the caller may read, with its subject.
+   * A situation without one, resolved, unknown, or whose subject the caller cannot read is left
+   * out. Writes nothing; taking a situation is `assign`.
+   */
+  readonly suggestNextSteps: (
+    input: Schema.Codec.Encoded<typeof SuggestNextStepsInput>,
+  ) => Effect.Effect<ReadonlyArray<NextStep>, CommonFailure>
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignSituationsInput>,
   ) => Effect.Effect<ReadonlyArray<Situation>, SituationNotFound | OwnerNotEligible | CommonFailure>

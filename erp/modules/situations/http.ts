@@ -15,7 +15,7 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
-import { Follow, InboxItem, Situation, SituationsService, SituationType } from "./mod.ts"
+import { Follow, InboxItem, NextStep, Situation, SituationsService, SituationType } from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
   Schema.check(Schema.isInt()),
@@ -45,6 +45,17 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
         ownerId: Schema.String.check(Schema.isPattern(/\S/)),
       }),
       success: Schema.Array(Situation),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    // A read: the ids go in the body because a home screen asks for up to 100 at once.
+    HttpApiEndpoint.post("suggestSituationNextSteps", "/situations/next-steps", {
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+      }),
+      success: Schema.Array(NextStep),
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -129,6 +140,20 @@ export const SituationsHttpHandlers = HttpApiBuilder.group(
 
             return yield* SituationsHttpErrors.apiEffect(
               situations.assign({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "suggestSituationNextSteps",
+          Effect.fn("Http.Situations.suggestNextSteps")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SituationsHttpErrors.apiEffect(
+              situations.suggestNextSteps({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
             )
           }),
         )

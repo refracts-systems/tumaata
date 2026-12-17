@@ -16,16 +16,19 @@ export {
   ListInboxInput,
   ListSituationsInput,
   MarkReadInput,
+  NextStep,
   Severity,
   Situation,
   SituationsService,
   SituationType,
+  SuggestNextStepsInput,
   UnfollowInput,
 } from "./src/contract.ts"
 
 export type {
   Follow as FollowType,
   InboxItem as InboxItemType,
+  NextStep as NextStepType,
   Situation as SituationType_,
   SituationsService as SituationsServiceContract,
 } from "./src/contract.ts"

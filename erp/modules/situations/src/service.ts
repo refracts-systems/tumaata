@@ -45,8 +45,10 @@ import {
   ListInboxInput,
   ListSituationsInput,
   MarkReadInput,
+  type NextStep,
   type Situation,
   SituationsService,
+  SuggestNextStepsInput,
   UnfollowInput,
 } from "./contract.ts"
 import {
@@ -62,6 +64,8 @@ import {
   firstEscalationDue,
   mismatchSeverity,
   nextEscalation,
+  nextStepOf,
+  type NextStepRule,
   receivableSeverity,
   type Severity,
   type SituationType,
@@ -707,6 +711,68 @@ export const makeSituationsService = Effect.gen(function* () {
     return rows.map(toSituation)
   })
 
+  const suggestNextSteps = Effect.fn("SituationsService.suggestNextSteps")(function* (
+    input: Schema.Codec.Encoded<typeof SuggestNextStepsInput>,
+  ) {
+    const decoded = yield* authorized(
+      SuggestNextStepsInput,
+      SituationsCapabilities.situationRead,
+    )(input)
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(situations)
+          .where(
+            and(
+              eq(situations.tenantId, decoded.tenantId),
+              inArray(situations.id, [...new Set(decoded.situationIds)]),
+              isNull(situations.resolvedAt),
+            ),
+          )
+          .orderBy(desc(situations.detectedAt), desc(situations.id)),
+      "situations.next_steps",
+    )
+
+    // Seeing a suggestion needs the right to read its subject; a denial leaves it out.
+    const mayRead = new Map<string, boolean>()
+
+    const canRead = (capability: NextStepRule["readCapability"]) =>
+      mayRead.has(capability)
+        ? Effect.succeed(mayRead.get(capability)!)
+        : authorization
+            .authorize({ principal: decoded.principal, tenantId: decoded.tenantId, capability })
+            .pipe(
+              Effect.as(true),
+              Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
+              Effect.tap((allowed) => Effect.sync(() => mayRead.set(capability, allowed))),
+            )
+
+    const steps: Array<NextStep> = []
+
+    for (const situation of rows.map(toSituation)) {
+      const step = nextStepOf(situation)
+
+      if (step === null || !(yield* canRead(step.readCapability))) continue
+
+      steps.push({
+        situationId: situation.id,
+        messageCode: step.messageCode,
+        target: { type: step.targetType, id: step.targetId },
+        basis: {
+          type: situation.type,
+          subjectType: situation.subjectType,
+          subjectId: situation.subjectId,
+          severity: situation.severity,
+          detectedAt: situation.detectedAt,
+        },
+      })
+    }
+
+    return steps
+  })
+
   const assign = Effect.fn("SituationsService.assign")(function* (
     input: Schema.Codec.Encoded<typeof AssignSituationsInput>,
   ) {
@@ -1045,6 +1111,7 @@ export const makeSituationsService = Effect.gen(function* () {
     advanceEscalations,
     advanceSituation,
     list,
+    suggestNextSteps,
     assign,
     configureCalendar,
     getCalendar,
