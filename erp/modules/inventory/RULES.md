@@ -135,6 +135,11 @@ sums to the item's balance. Valuation is unchanged. A movement of a tracked item
 way (a quantity-only receipt or reservation fulfilment) is refused by the database
 (`tracked_item_requires_identity`). Expiry is stored, not enforced.
 
+**Decided, not yet built:** reservations that name lots or serials, and refusing to deliver or reserve
+an expired lot with `LotExpired`
+([ADR-0140](../../../docs/decisions/0140-reserve-stock-by-lot-or-serial-and-enforce-expiry.md)).
+Until they are built, the rules above apply.
+
 ### `INV-TRK-2` A tracked transfer line names its identity and moves at confirm
 
 Why: [ADR-0137](../../../docs/decisions/0137-move-tracked-stock-through-transfers-counts-and-adjustments.md).
