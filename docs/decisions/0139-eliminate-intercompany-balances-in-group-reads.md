@@ -1,6 +1,6 @@
 # ADR-0139: Eliminate Intercompany Balances in Group Reads
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-29
 - Amends: ADR-0130 (point 5, elimination deferred)
 - Compatible with: ADR-0042, ADR-0091
@@ -20,14 +20,15 @@ eliminated. A group that trades with itself therefore overstates sales, receivab
 record says that a customer or supplier of one entity is another entity of the same group, and the
 translation uses one rate per figure with no translation-adjustment account.
 
-## Decision (proposed)
+## Decision
 
 1. **A counterparty can name the legal entity it stands for.** `party` records, for a party that is also
    a legal entity of the tenant, that link; nothing is inferred from names.
 2. **Elimination is a read-side step, never a posting.** In a group read over a unit, amounts whose
-   owner and counterparty are both under the unit are subtracted from net sales, receivables, payables,
-   and the profit and loss and balance sheet lines that Accounting marks as intercompany roles. No
-   ledger entry changes.
+   owner and counterparty are both under the unit are subtracted from net sales, receivables, and
+   payables. No ledger entry changes. Profit and loss and balance sheet lines wait until Accounting
+   marks intercompany roles, which it does not yet do; until then those lines are not eliminated and
+   the read says so.
 3. **Each owner returns its intercompany part.** Billing and Settlement expose, per figure, the part
    whose counterparty is a legal entity under the unit; `insights` never reads their tables.
 4. **A mismatch is shown, not hidden.** If one side's intercompany amount differs from the other's
@@ -42,11 +43,18 @@ translation uses one rate per figure with no translation-adjustment account.
 - **Match documents one to one across entities.** More exact, but needs a shared document reference
   that does not exist.
 
-## Questions for the owner
+## Owner decisions (2026-12-17)
 
-1. Is read-side elimination enough, or are audited elimination journals required?
-2. Should a difference be eliminated at the smaller side (proposed) or left uneliminated?
-3. Is a translation-adjustment account needed in the same change?
+The owner accepted the proposals:
+
+1. Read-side elimination is enough for the first version; no elimination journals.
+2. A difference is eliminated at the smaller side and shown as a difference line.
+3. No translation-adjustment account in this change.
+4. The first version eliminates net sales, receivables, and payables only (decision 2).
+
+This is a decision; nothing is built yet. Group reads still return `intercompanyEliminated: false`
+until the implementation. No owner document covers consolidation yet, so this record is the
+reference.
 
 ## Validation
 
