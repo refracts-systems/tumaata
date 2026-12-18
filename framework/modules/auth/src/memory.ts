@@ -11,6 +11,7 @@ import {
   SessionUserAccountNotFound,
   TenantAlreadyExists,
 } from "./errors.ts"
+import { tenantDate } from "./tenant-date.ts"
 
 export const makeMemoryAuthLayer = (
   validUserAccountIds?: ReadonlySet<string>,
@@ -35,6 +36,14 @@ export const makeMemoryAuthLayer = (
         return Effect.succeed(
           [...storedTenants.values()].find((tenant) => tenant.slug === normalized),
         )
+      })
+
+      const currentTenantDate = Effect.fn("auth.currentTenantDate")(function* (tenantId: string) {
+        const tenant = storedTenants.get(tenantId)
+
+        if (tenant === undefined) return undefined
+
+        return yield* tenantDate(tenant, clock.currentTimeMillisUnsafe())
       })
 
       const createTenant = Effect.fn("auth.createTenant")(function* (
@@ -124,6 +133,7 @@ export const makeMemoryAuthLayer = (
 
       return {
         findTenantBySlug,
+        currentTenantDate,
         createTenant,
         issueSession,
         authenticate,

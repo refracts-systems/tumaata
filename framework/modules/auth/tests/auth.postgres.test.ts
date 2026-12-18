@@ -12,6 +12,7 @@ import {
   InvalidSessionToken,
   makeAuthService,
   SessionUserAccountDisabled,
+  TenantTimeZoneUnknown,
 } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -65,6 +66,48 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
         }),
       ),
+    ),
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "gives today's date in a stored tenant time zone and refuses an unknown one",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const database = makePostgresDatabase(client)
+
+        const userAccounts = yield* makeUserAccountService.pipe(
+          Effect.provideService(Database, database),
+        )
+
+        const auth = yield* makeAuthService.pipe(
+          Effect.provideService(Database, database),
+          Effect.provide(WebCryptoLive),
+          Effect.provideService(UserAccountService, userAccounts),
+          Effect.provideService(IdentityProvider, {
+            authenticate: () => Effect.fail(new InvalidExternalAssertion({})),
+          }),
+        )
+
+        const jakarta = yield* auth.createTenant({ slug: "jakarta", timezone: "Asia/Jakarta" })
+
+        const [legacy] = yield* Effect.promise(
+          () =>
+            client<{ id: string }[]>`
+              insert into auth.tenants (slug, timezone) values ('legacy', 'Mars/Olympus_Mons')
+              returning id
+            `,
+        )
+
+        yield* TestClock.setTime(Date.parse("2027-01-10T18:00:00.000Z"))
+        assert.strictEqual(yield* auth.currentTenantDate(jakarta.id), "2027-01-11")
+        assert.isUndefined(yield* auth.currentTenantDate("01890000-0000-7000-8000-000000000000"))
+        assert.instanceOf(
+          yield* Effect.flip(auth.currentTenantDate(legacy!.id)),
+          TenantTimeZoneUnknown,
+        )
+      }),
     ),
 )
 

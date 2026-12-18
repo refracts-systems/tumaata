@@ -25,6 +25,7 @@ import {
   SessionUserAccountNotFound,
 } from "./errors.ts"
 import { makePostgresAuthStore } from "./postgres.ts"
+import { tenantDate } from "./tenant-date.ts"
 
 const encodeToken = (bytes: Uint8Array) =>
   btoa(String.fromCharCode(...bytes))
@@ -62,6 +63,15 @@ export const makeAuthService = Effect.gen(function* () {
           tenant === undefined ? undefined : ({ ...tenant } satisfies Tenant),
         ),
       )
+  })
+
+  const currentTenantDate = Effect.fn("auth.currentTenantDate")(function* (tenantId: string) {
+    const tenant = yield* store.findTenantById(tenantId)
+
+    if (tenant === undefined) return undefined
+    const now = yield* Clock.currentTimeMillis
+
+    return yield* tenantDate(tenant, now)
   })
 
   const createTenant = Effect.fn("auth.createTenant")(function* (
@@ -201,6 +211,7 @@ export const makeAuthService = Effect.gen(function* () {
 
   return {
     findTenantBySlug,
+    currentTenantDate,
     createTenant,
     issueSession,
     authenticate,

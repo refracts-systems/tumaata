@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
+import * as TestClock from "effect/testing/TestClock"
 
 import {
   AuthService,
@@ -29,6 +30,24 @@ describe("auth contract", () => {
         assert.instanceOf(
           yield* Effect.flip(auth.createTenant({ slug: "acme" })),
           TenantAlreadyExists,
+        )
+      }),
+    ),
+  )
+
+  it.effect("gives today's date in the tenant's default time zone", () =>
+    withAuth(
+      Effect.gen(function* () {
+        const auth = yield* AuthService
+        const jakarta = yield* auth.createTenant({ slug: "jakarta", timezone: "Asia/Jakarta" })
+        const utc = yield* auth.createTenant({ slug: "utc" })
+        yield* TestClock.setTime(Date.parse("2027-01-10T18:00:00.000Z"))
+        assert.strictEqual(yield* auth.currentTenantDate(jakarta.id), "2027-01-11")
+        assert.strictEqual(yield* auth.currentTenantDate(utc.id), "2027-01-10")
+        assert.isUndefined(yield* auth.currentTenantDate("missing-tenant"))
+        assert.instanceOf(
+          yield* Effect.flip(auth.createTenant({ slug: "mars", timezone: "Mars/Olympus_Mons" })),
+          Schema.SchemaError,
         )
       }),
     ),
