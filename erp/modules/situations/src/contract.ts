@@ -18,6 +18,7 @@ import type {
   FollowNotAllowed,
   FollowNotFound,
   OwnerNotEligible,
+  SituationAlreadyOwned,
   SituationNotFound,
 } from "./errors.ts"
 import { NextStepMessageCodes } from "./rules.ts"
@@ -110,6 +111,8 @@ export const AssignSituationsInput = Schema.Struct({
   ...ScopedInput,
   situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
   ownerId: Schema.String.check(Schema.isPattern(/\S/)),
+  /** Moves a situation away from its present owner. Without it, one that someone else owns fails. */
+  reassign: Schema.optionalKey(Schema.Boolean),
 })
 
 /** The open situations to suggest a next step for, such as those a home screen shows. */
@@ -242,7 +245,10 @@ export interface SituationsService {
   ) => Effect.Effect<ReadonlyArray<NextStep>, CommonFailure>
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignSituationsInput>,
-  ) => Effect.Effect<ReadonlyArray<Situation>, SituationNotFound | OwnerNotEligible | CommonFailure>
+  ) => Effect.Effect<
+    ReadonlyArray<Situation>,
+    SituationNotFound | SituationAlreadyOwned | OwnerNotEligible | CommonFailure
+  >
   readonly configureCalendar: (
     input: Schema.Codec.Encoded<typeof ConfigureCalendarInput>,
   ) => Effect.Effect<Schema.Schema.Type<typeof Calendar>, CalendarInvalid | CommonFailure>

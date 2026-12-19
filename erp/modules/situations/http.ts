@@ -43,6 +43,7 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
       payload: Schema.Struct({
         situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
         ownerId: Schema.String.check(Schema.isPattern(/\S/)),
+        reassign: Schema.optionalKey(Schema.Boolean),
       }),
       success: Schema.Array(Situation),
       error: ApiErrors,
@@ -112,6 +113,7 @@ export const SituationsHttpErrors = apiErrorMapping({
   FollowNotAllowed: "forbidden",
   FollowNotFound: "not_found",
   OwnerNotEligible: "conflict",
+  SituationAlreadyOwned: "conflict",
   SituationNotFound: "not_found",
 })
 

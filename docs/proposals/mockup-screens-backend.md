@@ -59,7 +59,8 @@ from what was received (Billing), and an approval pending past 2 working days (A
 opens, updates, and resolves them idempotently; `advanceEscalations` raises an untaken one to the
 flow owner after 2 working days (1 when high) and to the supervisor 2 later, over a per-legal-entity
 working calendar. Escalation notifies and never assigns. Following a flow or a subject is read-only
-and feeds an in-app inbox; `assign` takes up to 100 situations to one flow owner, all or nothing.
+and feeds an in-app inbox; `assign` takes up to 100 situations to one flow owner, all or nothing,
+and refuses one that someone else owns unless the request sets `reassign`.
 A separate process (`pnpm run situations-worker`) runs them as jobs on the job table (ADR-0129): one
 detector job per type and legal entity per window, which schedules its next window, and one escalation
 job per step of a situation, scheduled at its working-day due time. It runs as a service account
