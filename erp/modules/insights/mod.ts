@@ -4,6 +4,7 @@ export {
   GroupStatements,
   GroupStatementsInput,
   InsightsService,
+  IntercompanyLine,
   Kpi,
   Kpis,
   KpisInput,

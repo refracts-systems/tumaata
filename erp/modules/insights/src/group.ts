@@ -2,6 +2,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import { ExchangeRateService, GeneralLedgerService } from "../../accounting/mod.ts"
+import { BillingService, type CounterpartyTradeType } from "../../billing/mod.ts"
 import { OrgUnitService } from "../../party/mod.ts"
 import { consolidate, type EntityFigures } from "./consolidation.ts"
 import {
@@ -12,11 +13,35 @@ import {
   GroupStatementsInput,
   type Kpis,
   type CommonFailure,
+  type IntercompanyLine,
 } from "./contract.ts"
+import { eliminate, less } from "./elimination.ts"
+import { periodDates } from "./period.ts"
 
 type Principal = Schema.Schema.Type<typeof GroupKpisInput>["principal"]
 
 type Scope = { readonly principal: Principal; readonly tenantId: string }
+
+/** What an owner answered for one figure: its value, or why there is none. */
+export type Answer<A> =
+  | { readonly status: "ok"; readonly value: A }
+  | { readonly status: "denied" | "unavailable"; readonly value: null }
+
+/** A figure now and a period earlier. */
+export type Pair<A> = { readonly current: Answer<A>; readonly previous: Answer<A> }
+
+/** The overdue amount of one side, in total and by party. */
+export type Overdue = {
+  readonly total: string
+  readonly byParty: ReadonlyMap<string, string>
+}
+
+/** The KPIs of a legal entity, with the overdue amounts by party a group read eliminates from. */
+export type EntityRead = {
+  readonly kpis: Kpis
+  readonly receivable: Pair<Overdue>
+  readonly payable: Pair<Overdue>
+}
 
 const kpiKeys = [
   "netSales",
@@ -38,6 +63,12 @@ const statementKeys = [
   "totalLiabilitiesAndEquity",
 ] as const
 
+/** The figures each kind of intercompany line is eliminated from (ADR-0139 decision 2). */
+const eliminatedFrom = {
+  trade: ["netSales"],
+  overdue: ["receivableOverdue", "payableOverdue"],
+} as const
+
 const pick = (kpi: { readonly status: string; readonly value: string | null }) =>
   kpi.status === "ok" ? kpi.value : null
 
@@ -55,19 +86,21 @@ const figuresOf = (kpis: Kpis, previous: boolean) =>
 /**
  * Group reads over a unit's legal entities, in the group currency (ADR-0130). Each entity is read
  * with the same owners and capabilities as a single-entity read; an entity that cannot be read or
- * translated is left out of the totals and marked, never counted as zero.
+ * translated is left out of the totals and marked, never counted as zero. What the entities recorded
+ * with each other is eliminated beside the totals, never posted (ADR-0139).
  */
 export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(function* (
-  kpisOf: (input: {
+  readEntity: (input: {
     readonly principal: Principal
     readonly tenantId: string
     readonly legalEntityId: string
     readonly period: string
-  }) => Effect.Effect<Kpis, CommonFailure>,
+  }) => Effect.Effect<EntityRead, CommonFailure>,
 ) {
   const units = yield* OrgUnitService
   const exchange = yield* ExchangeRateService
   const ledger = yield* GeneralLedgerService
+  const billing = yield* BillingService
 
   /** The rate from an entity's currency to the group's on a day: "1" within one currency. */
   const rateOf = (scope: Scope, from: string | null, to: string, asOf: string) =>
@@ -118,22 +151,110 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     legalEntityId: string,
     currency: string | null,
     kpis: Kpis | null,
+    dates: ReturnType<typeof periodDates>,
   ) {
-    const to = kpis?.to ?? ""
-
     return {
       current: {
         legalEntityId,
         currency,
-        rate: yield* rateOf(scope, currency, groupCurrency, to),
+        rate: yield* rateOf(scope, currency, groupCurrency, dates.to),
         figures: kpis === null ? {} : figuresOf(kpis, false),
       } satisfies EntityFigures,
       previous: {
         legalEntityId,
         currency,
-        rate: yield* rateOf(scope, currency, groupCurrency, previousEnd(to)),
+        rate: yield* rateOf(scope, currency, groupCurrency, dates.previousTo),
         figures: kpis === null ? {} : figuresOf(kpis, true),
       } satisfies EntityFigures,
+    }
+  })
+
+  /** What each entity sold to and bought from the unit's parties in a period; null when denied. */
+  const tradeOf = (
+    scope: Scope,
+    legalEntityId: string,
+    partyIds: ReadonlyArray<string>,
+    from: string,
+    to: string,
+  ) =>
+    billing.counterpartyTrade({ ...scope, legalEntityId, partyIds, from, to }).pipe(
+      Effect.map((rows): ReadonlyArray<CounterpartyTradeType> | null => rows),
+      Effect.catchTag("AuthorizationDenied", () => Effect.succeed(null)),
+    )
+
+  /** The intercompany lines of one period, and what they take from each figure (ADR-0139). */
+  const intercompanyOf = Effect.fn("InsightsService.intercompanyOf")(function* (
+    scope: Scope,
+    entities: ReadonlyArray<EntityFigures>,
+    reads: ReadonlyArray<EntityRead | null>,
+    entityOfParty: ReadonlyMap<string, string>,
+    dates: ReturnType<typeof periodDates>,
+    previous: boolean,
+  ) {
+    const trade = yield* Effect.forEach(entities, (entity) =>
+      tradeOf(
+        scope,
+        entity.legalEntityId,
+        [...entityOfParty.keys()],
+        previous ? dates.previousFrom : dates.from,
+        previous ? dates.previousTo : dates.to,
+      ),
+    )
+
+    /** One side of every entity, keyed by the other legal entity instead of its party. */
+    const sides = (amountsOf: (index: number) => Iterable<readonly [string, string]> | null) =>
+      entities.map((entity, index) => {
+        const amounts = amountsOf(index)
+
+        return {
+          legalEntityId: entity.legalEntityId,
+          rate: entity.rate,
+          amounts:
+            amounts === null
+              ? null
+              : new Map(
+                  [...amounts].flatMap(([partyId, value]) => {
+                    const other = entityOfParty.get(partyId)
+
+                    return other === undefined ? [] : [[other, value] as const]
+                  }),
+                ),
+        }
+      })
+
+    const overdue = (side: "receivable" | "payable") =>
+      sides(
+        (index) => reads[index]?.[side][previous ? "previous" : "current"].value?.byParty ?? null,
+      )
+
+    const compared = {
+      trade: eliminate(
+        sides((index) => trade[index]?.map((row) => [row.partyId, row.netSales]) ?? null),
+        sides((index) => trade[index]?.map((row) => [row.partyId, row.netPurchases]) ?? null),
+      ),
+      overdue: eliminate(overdue("receivable"), overdue("payable")),
+    }
+
+    const kinds = ["trade", "overdue"] as const
+
+    const byFigure = new Map<string, ReturnType<typeof eliminate>>(
+      kinds.flatMap((kind) => eliminatedFrom[kind].map((key) => [key, compared[kind]])),
+    )
+
+    return {
+      lines: kinds.flatMap((kind) =>
+        compared[kind].lines.map((line): IntercompanyLine => ({ kind, previous, ...line })),
+      ),
+      consolidate: (totals: Readonly<Record<string, string>>) =>
+        Object.fromEntries(
+          Object.entries(totals).map(([key, total]) => [
+            key,
+            less(total, byFigure.get(key)?.eliminated ?? "0.00"),
+          ]),
+        ),
+      complete: Object.fromEntries(
+        kpiKeys.map((key) => [key, byFigure.get(key)?.complete ?? false]),
+      ),
     }
   })
 
@@ -143,16 +264,15 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     const decoded = yield* Schema.decodeUnknownEffect(GroupKpisInput)(input)
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
     const { unit, currencies } = yield* resolve(scope, decoded.unitId)
+    const dates = periodDates(decoded.period)
 
     const read = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId) =>
-      kpisOf({ ...scope, legalEntityId, period: decoded.period }).pipe(
-        Effect.map((kpis): Kpis | null => kpis),
+      readEntity({ ...scope, legalEntityId, period: decoded.period }).pipe(
+        Effect.map((entity): EntityRead | null => entity),
         // An entity this caller may not read at all is left out and marked.
-        Effect.catchTag("AuthorizationDenied", () => Effect.succeed<Kpis | null>(null)),
+        Effect.catchTag("AuthorizationDenied", () => Effect.succeed<EntityRead | null>(null)),
       ),
     )
-
-    const first = read.find((kpis) => kpis !== null)
 
     const pairs = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId, index) =>
       entityPair(
@@ -160,7 +280,8 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
         unit.currency,
         legalEntityId,
         currencies.get(legalEntityId) ?? null,
-        read[index] ?? null,
+        read[index]?.kpis ?? null,
+        dates,
       ),
     )
 
@@ -170,14 +291,19 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     const now = consolidate(current, kpiKeys)
     const before = consolidate(previous, kpiKeys)
 
-    const periodDates = first === undefined ? { from: "", to: "", previousPeriod: "" } : first
+    const entityOfParty = new Map(
+      unit.parties.map(({ partyId, legalEntityId }) => [partyId, legalEntityId]),
+    )
+
+    const intercompany = yield* intercompanyOf(scope, current, read, entityOfParty, dates, false)
+    const earlier = yield* intercompanyOf(scope, previous, read, entityOfParty, dates, true)
 
     return {
       unitId: decoded.unitId,
       period: decoded.period,
-      from: periodDates.from,
-      to: periodDates.to,
-      previousPeriod: first?.previousPeriod ?? "",
+      from: dates.from,
+      to: dates.to,
+      previousPeriod: dates.previousPeriod,
       groupCurrency: unit.currency,
       entities: now.entities.map((entity, index) =>
         toEntity(
@@ -189,7 +315,12 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       ),
       totals: { ...now.totals, ...prefixed(before.totals) },
       complete: { ...now.complete, ...prefixed(before.complete) },
-      intercompanyEliminated: false,
+      consolidated: {
+        ...intercompany.consolidate(now.totals),
+        ...prefixed(earlier.consolidate(before.totals)),
+      },
+      intercompanyEliminated: { ...intercompany.complete, ...prefixed(earlier.complete) },
+      intercompany: [...intercompany.lines, ...earlier.lines],
     } satisfies GroupKpis
   })
 
@@ -273,11 +404,3 @@ const statusOf = (
 
   return entity.currency === null || entity.rate === null ? "unavailable" : "ok"
 }
-
-/** The last day of the month before the one a date is in. */
-const previousEnd = (day: string) =>
-  day === ""
-    ? ""
-    : new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, 0))
-        .toISOString()
-        .slice(0, 10)

@@ -50,7 +50,9 @@ const groupKpis: GroupKpis = {
   entities: [],
   totals: {},
   complete: {},
-  intercompanyEliminated: false,
+  consolidated: {},
+  intercompanyEliminated: {},
+  intercompany: [],
 }
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(

@@ -85,11 +85,13 @@ owns a hand-entered exchange-rate table (the latest rate on or before the day). 
 /insights/kpis?unitId=&period=` (also `/insights/group/kpis`; exactly one of `legalEntityId` and `unitId`)
 and `GET /insights/group/statements?unitId=&from=&to=` return,
 for every entity at or under the unit, its figures, its rate, and the figures in the group currency,
-plus the totals, which totals leave an entity out, and a flag that intercompany balances are not
-eliminated. Each entity is read with the same owners and capabilities as a single-entity read; one
+plus the totals and which totals leave an entity out. The KPIs also return the totals after intercompany
+net sales and overdue receivables and payables are eliminated, the lines behind that with any
+difference, and per figure whether it was eliminated (ADR-0139); the statements are not eliminated and
+say so. Each entity is read with the same owners and capabilities as a single-entity read; one
 that is denied or has no rate is marked, never counted as zero. Units are managed over `GET/POST /org-units`, `POST /org-units/:id/move`, and `POST
 /org-units/:id/legal-entities`; rates over `PUT/GET /accounting/exchange-rates` (the same capabilities as
-the service commands). Not built: intercompany elimination and a translation adjustment.
+the service commands). Not built: a translation adjustment.
 
 **Lots and serials (gap G-18, ADR-0131).** An item is `none`, `lot`, or `serial` tracked, set when it is
 registered and locked once it has stock or a movement. Valued receipts, deliveries, and purchase
