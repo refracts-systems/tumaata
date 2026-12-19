@@ -50,11 +50,13 @@ The owner accepted the recommendations:
 2. The expiry date is inclusive: a lot can still be delivered on that day.
 3. Reserving by identity is optional for a tracked item.
 
-This is a decision; nothing is built yet. `inventory/RULES.md` keeps describing current behavior and
-names this record where the behavior will change. The rules and their tests arrive with the
-implementation.
-
 ## Validation
 
 - A reserved serial cannot be delivered, transferred, or reserved by another command.
 - A delivery of an expired lot fails before anything is written; an adjustment removes it.
+
+## Implementation status
+
+Implemented as of 2026-12-19, in the Inventory and Process services and the HTTP API. Current behavior
+is in [`inventory/RULES.md`](../../erp/modules/inventory/RULES.md), `INV-TRK-5` and `INV-TRK-6`. The
+web application cannot name lots or serials yet; this record does not decide that screen.
