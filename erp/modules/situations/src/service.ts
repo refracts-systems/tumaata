@@ -24,11 +24,11 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
-import { ProcessSituationJobTypes } from "../../process/mod.ts"
+import { ProcessCommunicationJobTypes, ProcessSituationJobTypes } from "../../process/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
 import { subtractWorkingDays } from "./calendar.ts"
 import { calendarOf, type CalendarRow, type LoadedCalendar } from "./calendar-store.ts"
-import { SituationsCapabilities } from "./capabilities.ts"
+import { escalationCapability, SituationsCapabilities } from "./capabilities.ts"
 import {
   AdvanceInput,
   AdvanceSituationInput,
@@ -269,6 +269,8 @@ export const makeSituationsService = Effect.gen(function* () {
       { tenantId: row.tenantId, consumerId, eventId },
       deliver(row, kind, eventId, extraRecipients),
     )
+
+    return eventId
   })
 
   const holdersOf = (tenantId: string, capability: string) =>
@@ -586,12 +588,19 @@ export const makeSituationsService = Effect.gen(function* () {
     // Someone else moved it first: nothing to publish, and the run stays a no-op.
     if (raised === undefined) return false
 
-    const holders = yield* holdersOf(
-      row.tenantId,
-      step.level === 1 ? SituationsCapabilities.flowOwn : SituationsCapabilities.flowSupervise,
-    )
+    const holders = yield* holdersOf(row.tenantId, escalationCapability(step.level))
+    const eventId = yield* publish(principalId, raised, "escalated", at, holders)
 
-    yield* publish(principalId, raised, "escalated", at, holders)
+    // Wakes the e-mail consumer of the event. It resolves recipients and sends after this commits,
+    // so a provider never takes part in the escalation (ADR-0141).
+    yield* jobs.enqueue({
+      tenantId: row.tenantId,
+      jobType: ProcessCommunicationJobTypes.escalationNotify,
+      idempotencyKey: eventId,
+      priority: 0,
+      payload: { eventId },
+      correlationId: row.id,
+    })
     yield* scheduleEscalation(raised)
 
     return true

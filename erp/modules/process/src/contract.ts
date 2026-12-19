@@ -108,6 +108,8 @@ export const ProcessDocumentJobTypes = {
 
 export const ProcessCommunicationJobTypes = {
   invoiceSend: "communication.invoice.send",
+  escalationNotify: "communication.escalation.notify",
+  escalationSend: "communication.escalation.send",
 } as const
 
 /** Detection jobs and escalation workflow runs of Situations (ADR-0129). */
@@ -124,6 +126,8 @@ export const ProcessJobType = Schema.Literals([
   ProcessFinancialJobTypes.reconcile,
   ProcessDocumentJobTypes.invoiceRender,
   ProcessCommunicationJobTypes.invoiceSend,
+  ProcessCommunicationJobTypes.escalationNotify,
+  ProcessCommunicationJobTypes.escalationSend,
   ProcessSituationJobTypes.detect,
   ProcessSituationJobTypes.escalate,
 ])

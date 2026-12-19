@@ -255,3 +255,66 @@ export const deliveryAttempts = communicationSchema.table(
     ),
   ],
 )
+
+/** One e-mail per escalation level and recipient of a situation, frozen when it is queued. */
+export const escalationMessages = communicationSchema.table(
+  "escalation_messages",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    eventId: uuid("event_id").notNull(),
+    situationId: uuid("situation_id").notNull(),
+    escalationLevel: integer("escalation_level").notNull(),
+    recipientId: text("recipient_id").notNull(),
+    /** The identity address when the message was queued; null only when the recipient is skipped. */
+    recipientAddress: text("recipient_address"),
+    artifactId: uuid("artifact_id").notNull(),
+    subject: text("subject").notNull(),
+    html: text("html").notNull(),
+    text: text("text").notNull(),
+    escalatedAt: timestamp("escalated_at", { withTimezone: true }).notNull(),
+    status: text("status").notNull(),
+    /** Why the message was skipped, failed, or waits for reconciliation. */
+    reason: text("reason"),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    attemptId: uuid("attempt_id"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("escalation_messages_recipient_key").on(
+      table.tenantId,
+      table.situationId,
+      table.escalationLevel,
+      table.recipientId,
+    ),
+    index("escalation_messages_status_idx").on(table.tenantId, table.status, table.id),
+    check("escalation_messages_level_check", sql`${table.escalationLevel} in (1, 2)`),
+    check("escalation_messages_recipient_check", sql`${table.recipientId} ~ '[^[:space:]]'`),
+    check(
+      "escalation_messages_content_check",
+      sql`${table.subject} ~ '[^[:space:]]' and ${table.html} ~ '[^[:space:]]' and ${table.text} ~ '[^[:space:]]'`,
+    ),
+    check("escalation_messages_attempt_count_check", sql`${table.attemptCount} between 0 and 5`),
+    check(
+      "escalation_messages_status_check",
+      sql`${table.status} in ('queued', 'sending', 'accepted', 'skipped', 'failed', 'reconciling')`,
+    ),
+    check(
+      "escalation_messages_address_check",
+      sql`(${table.status} = 'skipped') = (${table.recipientAddress} is null)`,
+    ),
+    check(
+      "escalation_messages_reason_check",
+      sql`(${table.status} in ('skipped', 'failed', 'reconciling')) = (${table.reason} is not null)`,
+    ),
+    check(
+      "escalation_messages_attempt_check",
+      sql`(${table.attemptCount} = 0) = (${table.attemptId} is null) and
+      (${table.attemptId} is null) = (${table.startedAt} is null) and
+      (${table.status} not in ('sending', 'accepted', 'reconciling') or ${table.attemptCount} > 0)`,
+    ),
+  ],
+)

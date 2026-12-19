@@ -9,3 +9,7 @@ export const SituationsCapabilities = {
   flowSupervise: "situations.flow.supervise",
   calendarConfigure: "situations.calendar.configure",
 } as const
+
+/** Whose holders are told of an escalation: the flow owner first, then the supervisor (ADR-0129). */
+export const escalationCapability = (level: number) =>
+  level === 1 ? SituationsCapabilities.flowOwn : SituationsCapabilities.flowSupervise

@@ -1,4 +1,6 @@
-export { SituationsCapabilities } from "./src/capabilities.ts"
+export { escalationCapability, SituationsCapabilities } from "./src/capabilities.ts"
+
+export { SituationEscalatedEvent, SituationEventPayload } from "./src/events.ts"
 
 export {
   AdvanceInput,
