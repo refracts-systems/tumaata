@@ -428,16 +428,33 @@ situation to the people it escalates to. Followers are told in the application o
 | Unknown, or the worker was lost mid-attempt | `reconciling`  | An operator; never resent, because it may have arrived |
 
 The 24 hours run from the escalation, so a worker that was away longer sends nothing stale and
-records `deadline-passed`. `EscalationEmailService.list` shows the messages with their reasons and
-attempts to holders of both `communication.communication.read` and `situations.situation.read`; the
-worker needs `communication.communication.send`.
+records `deadline-passed`. The worker needs `communication.communication.send`.
+
+`GET /communication/escalation-emails` shows the messages with their reasons, attempts, and
+resolutions, never the address or the content, to holders of both
+`communication.communication.read` and `situations.situation.read`. `waiting=true` keeps those an
+operator still has to decide on.
+
+An operator decides once on each `failed` or `reconciling` message through
+`POST /communication/escalation-emails/:id/resolution`, with `communication.communication.send` and
+`situations.situation.read`:
+
+| Resolution  | Meaning                                                     | Allowed for             |
+| ----------- | ----------------------------------------------------------- | ----------------------- |
+| `delivered` | It did arrive, for example according to the provider's log  | `reconciling`           |
+| `informed`  | The recipient was told another way                          | `failed`, `reconciling` |
+| `closed`    | Nothing more is needed, for example because someone took it | `failed`, `reconciling` |
+
+The decision is kept with the person and the time in `communication.escalation_resolutions` and never
+changes; repeating it returns it, and a different one is refused. It sends nothing, and the message
+keeps its status and attempts.
 
 Limits today: no provider adapter or worker entry point is composed, so no e-mail leaves a deployment
 and each escalation leaves one pending notify job. A worker activated later turns escalations older
 than a day into `deadline-passed` messages and sends only the recent ones. Also,
 the provider port cannot look up an earlier submission, so an unknown outcome is not reconciled
-automatically, and no command records an operator's resolution; no route exposes `list`; and the text
-is Indonesian only, because no user language is stored yet (ADR-0144).
+automatically; no screen shows the messages, only the routes above; and the text is Indonesian only,
+because no user language is stored yet (ADR-0144).
 
 ## 7. Idempotency and retry
 
@@ -708,12 +725,12 @@ addresses, invoice numbers, and communication IDs are not metric labels.
 
 The implementation provides renderer/provider-neutral foundation contracts, a memory-only Procurement
 purchase-order confirmation policy, a PostgreSQL attempt log, durable situation escalation e-mail
-behind an injected provider (§6.4), an evaluation-only durable invoice preview, and an isolated SMTP
-invoice adapter ([ADR-0149](../decisions/0149-evaluate-smtp-invoice-transport.md)). It does not add:
+behind an injected provider with operator routes (§6.4), an evaluation-only durable invoice preview,
+and an isolated SMTP invoice adapter ([ADR-0149](../decisions/0149-evaluate-smtp-invoice-transport.md)). It does not add:
 
 - a generic `chatter_messages` table;
 - a production SMTP/SES/provider configuration;
-- a composed production email worker or delivery route;
+- a composed production email worker, or a route that sends;
 - campaign/marketing behavior;
 - a global Activity Timeline table;
 - arbitrary HTML/JavaScript execution;

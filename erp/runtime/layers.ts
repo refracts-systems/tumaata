@@ -69,6 +69,7 @@ import {
 import { DocumentsLive } from "../modules/documents/mod.ts"
 import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
 import { SituationsLive, WorkingCalendarLive } from "../modules/situations/mod.ts"
+import { CommunicationAttemptLogLive, EscalationEmailLive } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive } from "../modules/accounting/mod.ts"
 import { OrgUnitsLive } from "../modules/party/mod.ts"
@@ -370,6 +371,20 @@ export const serviceLayers = (
     ),
   )
 
+  // Read and resolved over HTTP; no worker or provider is composed, so nothing is sent (ADR-0141).
+  const EscalationEmailServiceLive = EscalationEmailLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        MessagingLive,
+        ProcessJobEnqueuerLive,
+        ProcessLive,
+        IdentityLive,
+        CommunicationAttemptLogLive.pipe(Layer.provide(DatabaseLive)),
+      ),
+    ),
+  )
+
   const InsightsServiceLive = InsightsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -427,6 +442,7 @@ export const serviceLayers = (
     SettlementServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,
+    EscalationEmailServiceLive,
     HelpdeskServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,

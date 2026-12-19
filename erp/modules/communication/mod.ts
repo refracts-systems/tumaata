@@ -29,6 +29,8 @@ export {
   CommunicationNotFound,
   CommunicationPreviewStale,
   CommunicationStateFailure,
+  EscalationAlreadyResolved,
+  EscalationNotWaiting,
   UnsupportedCommunicationEvent,
 } from "./src/errors.ts"
 
@@ -81,10 +83,14 @@ export {
 export {
   EscalationAttemptInput,
   EscalationEmail,
+  EscalationEmailPage,
   EscalationEmailStatus,
   EscalationFinishInput,
   EscalationNotifyInput,
+  EscalationResolution,
+  EscalationResolutionKind,
   ListEscalationEmailsInput,
+  ResolveEscalationEmailInput,
 } from "./src/escalation-contract.ts"
 
 export { EscalationEmailLive, EscalationEmailService } from "./src/escalation-service.ts"
