@@ -1,6 +1,7 @@
 # ADR-0141: Send Situation Escalations by E-mail
 
 - Status: Accepted
+- Implementation: Partial
 - Date: 2026-11-29
 - Amends: ADR-0129 (escalation notifies in the application only)
 - Compatible with: ADR-0083, ADR-0138

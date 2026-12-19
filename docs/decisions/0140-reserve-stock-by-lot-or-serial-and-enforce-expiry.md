@@ -1,6 +1,7 @@
 # ADR-0140: Reserve Stock by Lot or Serial and Enforce Expiry
 
 - Status: Accepted
+- Implementation: Implemented
 - Date: 2026-11-29
 - Amends: ADR-0131 (point 8, reservations hold a quantity and expiry is not enforced)
 - Compatible with: ADR-0101, ADR-0137

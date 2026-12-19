@@ -1,6 +1,7 @@
 # ADR-NNNN: Decision Title
 
 - Status: Proposed
+- Implementation: Not built
 - Date: YYYY-MM-DD
 - Amends: None
 - Compatible with: None
