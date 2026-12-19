@@ -239,6 +239,23 @@ export const NetSales = Schema.Struct({
 
 export type NetSales = Schema.Schema.Type<typeof NetSales>
 
+export const CounterpartyTradeInput = Schema.Struct({
+  ...NetSalesInput.fields,
+  partyIds: Schema.Array(Uuid),
+})
+
+/**
+ * What a legal entity sold to and bought from one party in a period, before tax: invoices less
+ * credit notes, and supplier bills less supplier credit notes, by document date.
+ */
+export const CounterpartyTrade = Schema.Struct({
+  partyId: Uuid,
+  netSales: SignedAmount,
+  netPurchases: SignedAmount,
+})
+
+export type CounterpartyTrade = Schema.Schema.Type<typeof CounterpartyTrade>
+
 /** How many documents are at a stage, and the invoice date of the oldest. */
 export const StageFacts = Schema.Struct({
   count: Schema.Int,
@@ -439,6 +456,10 @@ export interface BillingService {
   readonly netSales: (
     input: Schema.Codec.Encoded<typeof NetSalesInput>,
   ) => Effect.Effect<NetSales, CommonFailure>
+  /** The part of sales and purchases with the given parties; a party without documents has no row. */
+  readonly counterpartyTrade: (
+    input: Schema.Codec.Encoded<typeof CounterpartyTradeInput>,
+  ) => Effect.Effect<ReadonlyArray<CounterpartyTrade>, CommonFailure>
   /** What the given order or purchase order lines have been billed so far. */
   readonly billedQuantities: (
     input: Schema.Codec.Encoded<typeof BilledQuantitiesInput>,

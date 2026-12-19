@@ -12,19 +12,11 @@ import { BillingService } from "../../billing/mod.ts"
 import { SalesDocumentService } from "../../sales/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
 import { InsightsService, type Kpis, KpisInput } from "./contract.ts"
-import { makeGroupReads } from "./group.ts"
+import { type Answer, type EntityRead, makeGroupReads, type Overdue, type Pair } from "./group.ts"
 import { periodDates } from "./period.ts"
 
 const minor = (value: string) => requireSignedMajorToMinor(value, 2)
 const major = (value: bigint) => formatSignedMinor(value, 2)
-
-/** What an owner answered for one figure: its value, or why there is none. */
-type Answer<A> =
-  | { readonly status: "ok"; readonly value: A }
-  | { readonly status: "denied" | "unavailable"; readonly value: null }
-
-/** A figure now and a period earlier. */
-type Pair<A> = { readonly current: Answer<A>; readonly previous: Answer<A> }
 
 type Owner = "AuthorizationDenied" | "PostingRuleNotFound"
 
@@ -62,6 +54,27 @@ const answerer = (denials: Array<AuthorizationDenied>) => {
   return pair
 }
 
+const overdueOf = (buckets: {
+  readonly days1To30: string
+  readonly days31To60: string
+  readonly days61To90: string
+  readonly over90: string
+}) =>
+  major(
+    [buckets.days1To30, buckets.days31To60, buckets.days61To90, buckets.over90].reduce(
+      (sum, bucket) => sum + minor(bucket),
+      0n,
+    ),
+  )
+
+const totalOf = (answer: Answer<Overdue>): Answer<string> =>
+  answer.status === "ok" ? { status: "ok", value: answer.value.total } : answer
+
+const totalsOf = (figures: Pair<Overdue>): Pair<string> => ({
+  current: totalOf(figures.current),
+  previous: totalOf(figures.previous),
+})
+
 const amount = (figures: Pair<string>) => ({
   status: figures.current.status,
   value: figures.current.value,
@@ -82,7 +95,7 @@ export const makeInsightsService = Effect.gen(function* () {
   const salesDocuments = yield* SalesDocumentService
   const settlement = yield* SettlementService
 
-  const kpisOf = Effect.fn("InsightsService.kpis")(function* (
+  const readEntity = Effect.fn("InsightsService.readEntity")(function* (
     input: Schema.Codec.Encoded<typeof KpisInput>,
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(KpisInput)(input)
@@ -104,20 +117,12 @@ export const makeInsightsService = Effect.gen(function* () {
     const lastDay = (current: boolean) => (current ? dates.to : dates.previousTo)
 
     const overdue = (side: "receivable" | "payable", asOf: string) =>
-      settlement
-        .aging({ ...scope, side, asOf })
-        .pipe(
-          Effect.map((report) =>
-            major(
-              [
-                report.totals.days1To30,
-                report.totals.days31To60,
-                report.totals.days61To90,
-                report.totals.over90,
-              ].reduce((sum, bucket) => sum + minor(bucket), 0n),
-            ),
-          ),
-        )
+      settlement.aging({ ...scope, side, asOf }).pipe(
+        Effect.map((report): Overdue => ({
+          total: overdueOf(report.totals),
+          byParty: new Map(report.rows.map((row) => [row.partyId, overdueOf(row)])),
+        })),
+      )
 
     const netSales = (current: boolean) =>
       billing
@@ -152,22 +157,30 @@ export const makeInsightsService = Effect.gen(function* () {
       return yield* Effect.fail(denials[0]!)
     }
 
-    return {
+    const kpis = {
       legalEntityId: decoded.legalEntityId,
       period: decoded.period,
       from: dates.from,
       to: dates.to,
       previousPeriod: dates.previousPeriod,
       netSales: amount(sales),
-      receivableOverdue: amount(receivable),
-      payableOverdue: amount(payable),
+      receivableOverdue: amount(totalsOf(receivable)),
+      payableOverdue: amount(totalsOf(payable)),
       cash: amount(cash),
       confirmedUndelivered: undeliveredOf(toDeliver),
       inventoryValue: amount(stock),
     } satisfies Kpis
+
+    return { kpis, receivable, payable } satisfies EntityRead
   })
 
-  const group = yield* makeGroupReads(kpisOf)
+  const kpisOf = Effect.fn("InsightsService.kpis")(function* (
+    input: Schema.Codec.Encoded<typeof KpisInput>,
+  ) {
+    return (yield* readEntity(input)).kpis
+  })
+
+  const group = yield* makeGroupReads(readEntity)
 
   return { kpis: kpisOf, ...group } satisfies InsightsService
 })

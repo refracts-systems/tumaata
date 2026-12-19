@@ -52,12 +52,25 @@ The owner accepted the proposals:
 3. No translation-adjustment account in this change.
 4. The first version eliminates net sales, receivables, and payables only (decision 2).
 
-This is a decision; nothing is built yet. Group reads still return `intercompanyEliminated: false`
-until the implementation. No owner document covers consolidation yet, so this record is the
-reference.
-
 ## Validation
 
 - A group with two entities trading with each other reports neither sale nor balance twice, and the
   difference line is zero when both sides agree.
 - A unit that holds only one side eliminates nothing.
+
+## Implementation status
+
+Implemented as of 2026-12-19, in the Insights, Billing, and Party services and the HTTP API. No owner
+document covers consolidation yet, so this record is the reference. No web screen shows it.
+
+- **The link (decision 1) is the one Party already had:** the organization party of a legal entity,
+  unique per tenant. The context above says no record existed; that was not accurate. A document is
+  intercompany when its customer or supplier is that party. A second party record for the same company
+  is not linked, so its amounts are not eliminated; the owner accepted this on 2026-12-19.
+- **Receivables and payables (decision 2) are the overdue figures,** the only ones the group KPIs have.
+  Each side ages by its own payment terms, so a difference can be only a matter of due dates.
+- **Net sales (decision 4) are compared with the buyer's supplier bills less credit notes** in the same
+  period, before tax. Each pair of entities is compared on its own, and a pair with a side that is
+  denied or has no rate eliminates nothing and is marked.
+- **The combined totals stay** beside the consolidated ones (ADR-0161 decision 3).
+- **Profit and loss and balance sheet lines are not eliminated** and the read says so, as decided.

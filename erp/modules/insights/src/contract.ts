@@ -119,9 +119,31 @@ const GroupTotals = {
   totals: Schema.Record(Schema.String, SignedAmount),
   /** Per figure, whether every entity contributed; false means the total leaves some out. */
   complete: Schema.Record(Schema.String, Schema.Boolean),
-  /** Intercompany balances are not eliminated in this version (ADR-0130). */
-  intercompanyEliminated: Schema.Literal(false),
 }
+
+/**
+ * What two legal entities of a unit recorded with each other, in the group currency (ADR-0139).
+ * `trade` compares the seller's net sales with the buyer's net purchases and is eliminated from
+ * `netSales`; `overdue` compares the seller's overdue receivable with the buyer's overdue payable and
+ * is eliminated from both. The smaller side is eliminated. Each side ages by its own payment terms,
+ * so an `overdue` difference can be only a matter of due dates; a difference can also come from
+ * rates, because no translation adjustment exists.
+ */
+export const IntercompanyLine = Schema.Struct({
+  kind: Schema.Literals(["trade", "overdue"]),
+  /** Whether the line belongs to the previous month's figures. */
+  previous: Schema.Boolean,
+  sellerId: Uuid,
+  buyerId: Uuid,
+  /** Null when the side could not be read or translated; nothing is eliminated then. */
+  sellerAmount: Schema.NullOr(SignedAmount),
+  buyerAmount: Schema.NullOr(SignedAmount),
+  eliminated: SignedAmount,
+  /** The seller's amount less the buyer's. */
+  difference: Schema.NullOr(SignedAmount),
+})
+
+export type IntercompanyLine = Schema.Schema.Type<typeof IntercompanyLine>
 
 export const GroupKpisInput = Schema.Struct({
   principal: Principal,
@@ -141,6 +163,15 @@ export const GroupKpis = Schema.Struct({
   to: CalendarDate,
   previousPeriod: Period,
   ...GroupTotals,
+  /** `totals` less what was eliminated; `totals` stays the combined figure before elimination. */
+  consolidated: Schema.Record(Schema.String, SignedAmount),
+  /**
+   * Per figure, whether intercompany amounts are eliminated from `consolidated` for every pair of
+   * entities. False for a figure that is never eliminated (cash, inventory value, undelivered
+   * orders) and when an entity could not be read or translated.
+   */
+  intercompanyEliminated: Schema.Record(Schema.String, Schema.Boolean),
+  intercompany: Schema.Array(IntercompanyLine),
 })
 
 export type GroupKpis = Schema.Schema.Type<typeof GroupKpis>
@@ -163,6 +194,8 @@ export const GroupStatements = Schema.Struct({
   from: CalendarDate,
   to: CalendarDate,
   ...GroupTotals,
+  /** Not eliminated until Accounting marks intercompany roles (ADR-0139 decision 2). */
+  intercompanyEliminated: Schema.Literal(false),
 })
 
 export type GroupStatements = Schema.Schema.Type<typeof GroupStatements>

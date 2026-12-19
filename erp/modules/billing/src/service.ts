@@ -46,6 +46,7 @@ import {
   BillMismatchInput,
   BillPurchaseOrderInput,
   BillVarianceSubject,
+  CounterpartyTradeInput,
   type BillingDocument,
   BillingService,
   CreditInvoiceInput,
@@ -1171,6 +1172,55 @@ export const makeBillingService = Effect.gen(function* () {
     }
   })
 
+  const counterpartyTrade = Effect.fn("BillingService.counterpartyTrade")(function* (
+    input: Schema.Codec.Encoded<typeof CounterpartyTradeInput>,
+  ) {
+    const decoded = yield* authorized(
+      CounterpartyTradeInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    if (decoded.partyIds.length === 0) return []
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            partyId: invoices.partyId,
+            kind: invoices.kind,
+            subtotal: sum(invoices.subtotal),
+          })
+          .from(invoices)
+          .where(
+            and(
+              eq(invoices.tenantId, decoded.tenantId),
+              eq(invoices.legalEntityId, decoded.legalEntityId),
+              inArray(invoices.partyId, [...new Set(decoded.partyIds)]),
+              gte(invoices.invoiceDate, decoded.from),
+              lte(invoices.invoiceDate, decoded.to),
+            ),
+          )
+          .groupBy(invoices.partyId, invoices.kind)
+          .orderBy(asc(invoices.partyId)),
+      "billing.counterparty_trade",
+    )
+
+    const trade = new Map<string, { receivable: bigint; payable: bigint }>()
+
+    for (const row of rows) {
+      const amounts = trade.get(row.partyId) ?? { receivable: 0n, payable: 0n }
+      const subtotal = row.subtotal === null ? 0n : minor(row.subtotal)
+      amounts[sideOf(row.kind)] += isCreditNote(row.kind) ? -subtotal : subtotal
+      trade.set(row.partyId, amounts)
+    }
+
+    return [...trade].map(([partyId, amounts]) => ({
+      partyId,
+      netSales: major(amounts.receivable),
+      netPurchases: major(amounts.payable),
+    }))
+  })
+
   const listBillMismatches = Effect.fn("BillingService.listBillMismatches")(function* (
     input: Schema.Codec.Encoded<typeof BillMismatchInput>,
   ) {
@@ -1488,6 +1538,7 @@ export const makeBillingService = Effect.gen(function* () {
     getPipelineFacts,
     listBillMismatches,
     netSales,
+    counterpartyTrade,
     findByNumber,
     billedQuantities: billedQuantitiesOf,
     importArtifact,

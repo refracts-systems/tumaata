@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { orgUnitMembers, orgUnits } from "../../../../db/schema/party.ts"
+import { legalEntities, orgUnitMembers, orgUnits } from "../../../../db/schema/party.ts"
 import {
   Database,
   type DatabaseFailure,
@@ -64,6 +64,11 @@ export const ResolvedUnit = Schema.Struct({
   unitId: Uuid,
   currency: Schema.String,
   legalEntityIds: Schema.Array(Uuid),
+  /**
+   * The party each of those legal entities is, so a document naming that party as customer or
+   * supplier is known to be intercompany (ADR-0139). Nothing is inferred from names.
+   */
+  parties: Schema.Array(Schema.Struct({ legalEntityId: Uuid, partyId: Uuid })),
 })
 
 export type ResolvedUnit = Schema.Schema.Type<typeof ResolvedUnit>
@@ -285,8 +290,18 @@ export const makeOrgUnitService = Effect.gen(function* () {
     const rows = yield* database.query(
       (db) =>
         db
-          .select({ legalEntityId: orgUnitMembers.legalEntityId })
+          .select({
+            legalEntityId: orgUnitMembers.legalEntityId,
+            partyId: legalEntities.organizationPartyId,
+          })
           .from(orgUnitMembers)
+          .innerJoin(
+            legalEntities,
+            and(
+              eq(legalEntities.tenantId, orgUnitMembers.tenantId),
+              eq(legalEntities.id, orgUnitMembers.legalEntityId),
+            ),
+          )
           .innerJoin(
             orgUnits,
             and(
@@ -308,6 +323,7 @@ export const makeOrgUnitService = Effect.gen(function* () {
       unitId: decoded.unitId,
       currency: unit.currency,
       legalEntityIds: rows.map((row) => row.legalEntityId),
+      parties: rows,
     } satisfies ResolvedUnit
   })
 
