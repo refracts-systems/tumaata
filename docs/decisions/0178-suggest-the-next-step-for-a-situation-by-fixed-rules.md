@@ -61,8 +61,6 @@ The situation types today are `receivable_overdue`, `bill_mismatch`, and `approv
 - The S7 suggestion block can be built from Situations data alone.
 - A suggestion names no person to assign to, because there is no team or reporting line yet. The
   mockup's "Assign to a named person" waits for team data or ADR-0145.
-- This is a decision; nothing is built yet. Situations has no `RULES.md`, so this record is the
-  reference until it gets one.
 
 ## Validation
 
@@ -70,3 +68,17 @@ The situation types today are `receivable_overdue`, `bill_mismatch`, and `approv
 - A person without read access to the subject sees no suggestion.
 - "Take it" assigns through the Situations `assign` command and fails without its permission.
 - Following the next step changes nothing until the owning command is confirmed.
+
+## Implementation status
+
+Partially implemented as of 2026-12-19: the Situations service and HTTP API are built, the web screen
+is not. Situations has no `RULES.md`, so this record is the reference until it gets one.
+
+- [x] One fixed next step per situation type, kept in code (decision 1)
+- [x] Suggestions that write nothing (decision 2)
+- [x] "Take it" through the existing `assign` command (decision 3)
+- [x] The basis, shown only to a person who may read the situation and its subject (decision 4)
+- [x] A message code with parameters from the server (decision 5)
+- [ ] The text of each message code in Indonesian and English in the web application (decision 5)
+- [x] No suggestion for a type without a next step or a person without access (decision 6)
+- [ ] The suggestion block on the role home, left out when there is no suggestion (decision 6)
