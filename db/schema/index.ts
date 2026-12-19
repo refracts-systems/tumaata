@@ -229,6 +229,7 @@ export {
 export {
   communicationSchema,
   deliveryAttempts,
+  escalationMessages,
   invoiceDeliveries,
   invoiceMessages,
   invoicePreflightResumes,

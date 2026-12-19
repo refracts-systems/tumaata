@@ -1,6 +1,6 @@
 # tumaata Communication Platform Architecture
 
-> **Status:** Canonical target architecture; evaluation-only invoice preview and memory-only Procurement slice
+> **Status:** Canonical target architecture; durable situation escalation e-mail without an active provider, evaluation-only invoice preview, and memory-only Procurement slice
 >
 > **Owns:** Communication intent, recipient/context/template boundaries, channel message contracts,
 > immutable communication artifacts, delivery-attempt semantics, and timeline projection rules.
@@ -193,10 +193,9 @@ templates, recipients, or providers. An explicit `RequestCommunication` command 
 directly through its own authorized, idempotent command transaction. The worker, renderer, or provider
 must never be called synchronously from the business transaction.
 
-The current implementation includes only a memory-only Procurement purchase-order confirmation
-policy/delivery slice. No communication outbox table, worker, or provider dependency is added by this
-slice. When persistence is introduced, it must use the existing Messaging/PgQue/job semantics, not a
-fourth workload class or an unbounded promise fan-out.
+Situation escalations follow this path durably (§6.4). The Procurement purchase-order confirmation
+policy/delivery slice is still memory-only and has no worker. New durable communication must use the
+existing Messaging/PgQue/job semantics, not a fourth workload class or an unbounded promise fan-out.
 
 ## 6. Logical communication and delivery attempts
 
@@ -401,6 +400,44 @@ together under a current fence. An expired lease cannot establish whether SMTP a
 whether an old sender can still transmit. Reconcile and establish quiescence before retry; unresolved
 outcomes require authorized recovery, with a separately identified and justified risk-accepted resend.
 Deployment retention and operational recovery must be decided before production activation.
+
+### 6.4 Situation escalation e-mail
+
+[ADR-0141](../decisions/0141-send-situation-escalations-by-email.md) sends each escalation of a
+situation to the people it escalates to. Followers are told in the application only.
+
+1. Situations appends `situations.situation.escalated` and a `communication.escalation.notify` job in
+   the escalation's transaction. Nothing about recipients or providers is read there, so neither can
+   fail an escalation.
+2. The consumer records its receipt and one row per recipient in `communication.escalation_messages`
+   in one transaction. Recipients are the holders, at that moment, of the capability Situations names
+   for the level (`escalationCapability`). A row is unique per tenant, situation, level, and
+   recipient, and freezes the content and the address Identity holds. A recipient with no account, a
+   disabled account, or an address outside the SMTP mailbox profile is stored as `skipped` with the
+   reason.
+3. Every attempt is its own `communication.escalation.send` job. The attempt is committed under the
+   Process fence before the provider is called, and its outcome, its log entry, and the next job are
+   committed together afterwards.
+
+| Outcome of an attempt                       | Message status | Next                                                   |
+| ------------------------------------------- | -------------- | ------------------------------------------------------ |
+| Accepted                                    | `accepted`     | Nothing                                                |
+| Temporary failure or rate limit             | `queued`       | Retry after about 5 minutes, 30 minutes, 2 and 8 hours |
+| The same, with no attempt or time left      | `failed`       | An operator; five attempts, within 24 hours            |
+| Permanent refusal                           | `failed`       | An operator; never retried                             |
+| Unknown, or the worker was lost mid-attempt | `reconciling`  | An operator; never resent, because it may have arrived |
+
+The 24 hours run from the escalation, so a worker that was away longer sends nothing stale and
+records `deadline-passed`. `EscalationEmailService.list` shows the messages with their reasons and
+attempts to holders of both `communication.communication.read` and `situations.situation.read`; the
+worker needs `communication.communication.send`.
+
+Limits today: no provider adapter or worker entry point is composed, so no e-mail leaves a deployment
+and each escalation leaves one pending notify job. A worker activated later turns escalations older
+than a day into `deadline-passed` messages and sends only the recent ones. Also,
+the provider port cannot look up an earlier submission, so an unknown outcome is not reconciled
+automatically, and no command records an operator's resolution; no route exposes `list`; and the text
+is Indonesian only, because no user language is stored yet (ADR-0144).
 
 ## 7. Idempotency and retry
 
@@ -670,12 +707,13 @@ addresses, invoice numbers, and communication IDs are not metric labels.
 ## 17. Current implementation boundary
 
 The implementation provides renderer/provider-neutral foundation contracts, a memory-only Procurement
-purchase-order confirmation policy, a PostgreSQL attempt log, an evaluation-only durable invoice
-preview, and an isolated SMTP invoice adapter ([ADR-0149](../decisions/0149-evaluate-smtp-invoice-transport.md)). It does not add:
+purchase-order confirmation policy, a PostgreSQL attempt log, durable situation escalation e-mail
+behind an injected provider (§6.4), an evaluation-only durable invoice preview, and an isolated SMTP
+invoice adapter ([ADR-0149](../decisions/0149-evaluate-smtp-invoice-transport.md)). It does not add:
 
 - a generic `chatter_messages` table;
 - a production SMTP/SES/provider configuration;
-- a production email worker or delivery route;
+- a composed production email worker or delivery route;
 - campaign/marketing behavior;
 - a global Activity Timeline table;
 - arbitrary HTML/JavaScript execution;
@@ -685,10 +723,6 @@ The append-only attempt log is `communication.delivery_attempts`, reached throug
 `CommunicationAttemptLog` port ([ADR-0138](../decisions/0138-persist-the-communication-delivery-attempt-log.md)).
 The frozen invoice preview and queued-delivery state are persisted separately for evaluation; they have
 no production route or active delivery worker.
-
-**Decided, not yet built:** situation escalations sent by e-mail through the outbox, one message per
-escalation, recipient, and level, at most five attempts within 24 hours, with the provider behind a
-port ([ADR-0141](../decisions/0141-send-situation-escalations-by-email.md)).
 
 Future durable implementation must add the smallest owner-local persistence boundary, transactional
 outbox integration through `framework/modules/messaging`, bounded jobs, idempotent delivery attempts, provider

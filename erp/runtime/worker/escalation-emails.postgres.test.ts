@@ -1,0 +1,537 @@
+import { assert, it } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
+import type { Sql } from "postgres"
+
+import {
+  CommunicationTransportFailure,
+  type EmailSubmission,
+  EmailTransport,
+  uuidv7,
+} from "../../../framework/foundation/mod.ts"
+import {
+  IdentityEventPublisherLive,
+  IdentityLive,
+} from "../../../framework/modules/identity/mod.ts"
+import { runMigrations } from "../../../framework/platform/mod.ts"
+import { seedErpFixture } from "../../../tests/support/erp-fixture.ts"
+import { erpChainLayers } from "../../../tests/support/erp-layers.ts"
+import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
+import { postgresConstraint } from "../../../tests/support/postgres-error.ts"
+import { unusedService } from "../../../tests/support/unused-service.ts"
+import { AccountingService, type AccountingServiceContract } from "../../modules/accounting/mod.ts"
+import {
+  CommunicationAttemptLogLive,
+  CommunicationCapabilities,
+  EscalationEmailLive,
+  EscalationEmailService,
+} from "../../modules/communication/mod.ts"
+import {
+  ProcessCommunicationJobTypes,
+  ProcessLive,
+  ProcessService,
+} from "../../modules/process/mod.ts"
+import { SituationsCapabilities, SituationsService } from "../../modules/situations/mod.ts"
+import { IdentityAccountAuthorizerLive } from "../adapters/identity-account-authorizer.ts"
+import { runEscalationEmailsOnce } from "./escalation-emails.ts"
+
+const databaseUrl = process.env["DATABASE_URL"]
+const worker = { userAccountId: "escalation-worker", sessionId: "escalation-worker-session" }
+const sender = { senderId: "tumaata", address: "erp@example.com" }
+
+type Reply = "accepted" | "temporary" | "permanent" | "unknown" | "mismatched"
+
+type ReplySetting = { now: Reply }
+
+/** A provider that answers as told and remembers what it was asked to send. */
+const makeProvider = (reply: ReplySetting) => {
+  const sent: Array<EmailSubmission> = []
+
+  const layer = Layer.succeed(EmailTransport, {
+    send: (input) => {
+      sent.push(input)
+
+      if (reply.now !== "accepted" && reply.now !== "mismatched") {
+        return Effect.fail(
+          new CommunicationTransportFailure({
+            providerId: "fake",
+            kind: reply.now,
+            reason: "told to fail",
+            cause: null,
+          }),
+        )
+      }
+
+      return Effect.succeed({
+        communicationId: input.message.communicationId,
+        attemptId: reply.now === "mismatched" ? uuidv7() : input.attemptId,
+        providerId: "fake",
+        status: "accepted" as const,
+        providerMessageId: "fake-1",
+        observedAt: "2026-12-19T00:00:00.000Z",
+      })
+    },
+  })
+
+  return { sent, layer }
+}
+
+const rows = <Row extends object>(query: PromiseLike<ReadonlyArray<Row>>) =>
+  Effect.promise(async () => await query)
+
+const addAccount = (client: Sql, email: string, disabled = false) =>
+  rows(client<{ id: string }[]>`
+    insert into identity.user_accounts (email, status, disabled_at)
+    values (${email}, ${disabled ? "disabled" : "active"}, case when ${disabled} then now() end)
+    returning id
+  `).pipe(Effect.map(([account]) => account!.id))
+
+/** A tenant with one flow owner who has an address, and a provider that replies as told. */
+const withScenario = <A, E>(
+  use: (scenario: Effect.Success<ReturnType<typeof makeScenario>>) => Effect.Effect<A, E>,
+) =>
+  withTemporaryDatabase(databaseUrl!, (client) =>
+    Effect.gen(function* () {
+      yield* runMigrations(client)
+
+      return yield* use(yield* makeScenario(client))
+    }),
+  )
+
+const makeScenario = (client: Sql) =>
+  Effect.gen(function* () {
+    const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+
+    const people = {
+      owner: yield* addAccount(client, "owner@example.com"),
+      disabled: yield* addAccount(client, "disabled@example.com", true),
+      unreachable: yield* addAccount(client, "no-mailbox"),
+      supervisor: yield* addAccount(client, "supervisor@example.com"),
+      withoutAccount: "imported-user",
+    }
+
+    const grant = (userAccountId: string, capability: string) => ({
+      userAccountId,
+      tenantId,
+      capability,
+    })
+
+    const chain = erpChainLayers(client, [
+      grant(worker.userAccountId, SituationsCapabilities.situationDetect),
+      grant(worker.userAccountId, SituationsCapabilities.situationRead),
+      grant(worker.userAccountId, CommunicationCapabilities.communicationSend),
+      grant(worker.userAccountId, CommunicationCapabilities.communicationRead),
+      grant(people.owner, SituationsCapabilities.flowOwn),
+      grant(people.disabled, SituationsCapabilities.flowOwn),
+      grant(people.unreachable, SituationsCapabilities.flowOwn),
+      grant(people.withoutAccount, SituationsCapabilities.flowOwn),
+      grant(people.supervisor, SituationsCapabilities.flowSupervise),
+      grant(people.supervisor, CommunicationCapabilities.communicationRead),
+    ])
+
+    const accounting = Layer.succeed(
+      AccountingService,
+      unusedService<AccountingServiceContract>("accounting"),
+    )
+
+    const process = ProcessLive.pipe(Layer.provide(Layer.merge(chain, accounting)))
+
+    const identity = IdentityLive.pipe(
+      Layer.provide(
+        Layer.mergeAll(chain, IdentityAccountAuthorizerLive, IdentityEventPublisherLive).pipe(
+          Layer.provideMerge(chain),
+        ),
+      ),
+    )
+
+    const attempts = CommunicationAttemptLogLive.pipe(Layer.provide(chain))
+
+    const emails = EscalationEmailLive.pipe(
+      Layer.provide(Layer.mergeAll(chain, process, identity, attempts)),
+    )
+
+    const reply: ReplySetting = { now: "accepted" }
+    const provider = makeProvider(reply)
+    const runtime = Layer.mergeAll(chain, process, emails, provider.layer)
+
+    const [situation] = yield* rows(client<{ id: string }[]>`
+      insert into situations.situations
+        (tenant_id, legal_entity_id, type, subject_type, subject_id, severity, escalation_due_at)
+      values (${tenantId}, ${legalEntityId}, 'receivable_overdue', 'billing.document', ${uuidv7()},
+        'high', now() - interval '10 days')
+      returning id
+    `)
+
+    const situationId = situation!.id
+    const scope = { principal: worker, tenantId }
+
+    return {
+      client,
+      people,
+      reply,
+      sent: provider.sent,
+      scope,
+      situationId,
+      runtime,
+      escalate: (level: number, at?: Date) =>
+        Effect.gen(function* () {
+          const situations = yield* SituationsService
+          const step = { ...scope, situationId, level }
+
+          return yield* situations.advanceSituation(
+            at === undefined ? step : { ...step, at: at.toISOString() },
+          )
+        }).pipe(Effect.provide(runtime)),
+      pass: runEscalationEmailsOnce({ ...scope, workerId: "escalation-test", sender }).pipe(
+        Effect.provide(runtime),
+      ),
+      list: Effect.gen(function* () {
+        return yield* (yield* EscalationEmailService).list({ ...scope, situationId })
+      }).pipe(Effect.provide(runtime)),
+      /** Brings the next attempt forward, as the passing of its backoff would. */
+      makeDue: () =>
+        rows(client`
+        update process.jobs set scheduled_at = now() - interval '1 minute'
+        where job_type = 'communication.escalation.send' and status = 'pending' returning id
+      `),
+    }
+  })
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "sends one message per recipient and level once, and shows who was skipped",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        const { people, sent } = scenario
+
+        // The sweep and the consumer each run twice.
+        assert.isTrue((yield* scenario.escalate(0)).escalated)
+        assert.isFalse((yield* scenario.escalate(0)).escalated)
+        yield* scenario.pass
+        yield* scenario.pass
+
+        // The event is delivered again under a new job, as an at-least-once consumer must expect.
+        yield* rows(scenario.client`
+          insert into process.jobs
+            (tenant_id, job_type, idempotency_key, payload, correlation_id)
+          select tenant_id, job_type, 'redelivery', payload, correlation_id from process.jobs
+          where job_type = 'communication.escalation.notify' returning id
+        `)
+        assert.strictEqual((yield* scenario.pass).ran, 1)
+
+        assert.deepStrictEqual(
+          sent.map((submission) => submission.message.to),
+          [[{ address: "owner@example.com" }]],
+        )
+        assert.strictEqual(
+          sent[0]!.message.subject,
+          "Situasi belum ditangani: Piutang lewat jatuh tempo",
+        )
+
+        const first = yield* scenario.list
+
+        assert.deepStrictEqual(
+          Object.fromEntries(
+            first.map((email) => [email.recipientId, [email.status, email.reason]]),
+          ),
+          {
+            [people.owner]: ["accepted", null],
+            [people.disabled]: ["skipped", "account-disabled"],
+            [people.unreachable]: ["skipped", "address-invalid"],
+            [people.withoutAccount]: ["skipped", "no-account"],
+          },
+        )
+
+        // The next level is another message, to the supervisor only.
+        assert.isTrue((yield* scenario.escalate(1)).escalated)
+        yield* scenario.pass
+
+        assert.deepStrictEqual(
+          sent.slice(1).map((submission) => submission.message.to),
+          [[{ address: "supervisor@example.com" }]],
+        )
+      }),
+    ),
+  60_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "keeps the escalation when the provider fails and retries at most five times",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        scenario.reply.now = "temporary"
+        yield* scenario.escalate(0)
+        yield* scenario.pass
+
+        const [situation] = yield* rows(scenario.client<{ escalation_level: number }[]>`
+          select escalation_level from situations.situations
+        `)
+
+        assert.strictEqual(situation!.escalation_level, 1)
+
+        const owned = scenario.list.pipe(
+          Effect.map((emails) =>
+            emails.find((email) => email.recipientId === scenario.people.owner)!,
+          ),
+        )
+
+        const waiting = yield* owned
+        assert.strictEqual(waiting.status, "queued")
+        assert.deepStrictEqual(
+          waiting.attempts.map((attempt) => [attempt.status, attempt.failureCode]),
+          [["failed", "temporary"]],
+        )
+
+        // The backoff holds the second attempt until it is due.
+        yield* scenario.pass
+        assert.strictEqual(scenario.sent.length, 1)
+
+        for (let attempt = 2; attempt <= 5; attempt += 1) {
+          assert.strictEqual((yield* scenario.makeDue()).length, 1)
+          yield* scenario.pass
+          assert.strictEqual(scenario.sent.length, attempt)
+        }
+
+        assert.strictEqual((yield* scenario.makeDue()).length, 0)
+
+        const exhausted = yield* owned
+        assert.deepStrictEqual(
+          [exhausted.status, exhausted.reason, exhausted.attempts.length],
+          ["failed", "attempts-exhausted", 5],
+        )
+
+        // Every attempt is the same message under its own identity.
+        assert.strictEqual(new Set(scenario.sent.map((email) => email.message.text)).size, 1)
+        assert.strictEqual(new Set(scenario.sent.map((email) => email.attemptId)).size, 5)
+      }),
+    ),
+  60_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "recovers on a later attempt, and never resends a refused or unconfirmed message",
+  () =>
+    Effect.forEach(
+      [
+        { reply: "permanent", status: "failed", reason: "permanent" },
+        { reply: "unknown", status: "reconciling", reason: "provider-unknown" },
+        { reply: "mismatched", status: "reconciling", reason: "provider-unknown" },
+        { reply: "temporary", status: "accepted", reason: null },
+      ] as const,
+      (expected) =>
+        withScenario((scenario) =>
+          Effect.gen(function* () {
+            scenario.reply.now = expected.reply
+            yield* scenario.escalate(0)
+            yield* scenario.pass
+            scenario.reply.now = "accepted"
+            yield* scenario.makeDue()
+            yield* scenario.pass
+
+            const email = (yield* scenario.list).find(
+              (found) => found.recipientId === scenario.people.owner,
+            )!
+
+            assert.deepStrictEqual([email.status, email.reason], [expected.status, expected.reason])
+            assert.strictEqual(scenario.sent.length, expected.reply === "temporary" ? 2 : 1)
+          }),
+        ),
+      { discard: true },
+    ),
+  120_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "sends nothing a day after the escalation",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        yield* scenario.escalate(0, new Date(Date.now() - 25 * 60 * 60 * 1_000))
+        yield* scenario.pass
+
+        const email = (yield* scenario.list).find(
+          (found) => found.recipientId === scenario.people.owner,
+        )!
+
+        assert.strictEqual(scenario.sent.length, 0)
+        assert.deepStrictEqual([email.status, email.reason], ["failed", "deadline-passed"])
+      }),
+    ),
+  60_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "treats the attempt of a lost worker as unknown and refuses its late outcome",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        yield* scenario.escalate(0)
+
+        const emails = yield* EscalationEmailService
+        const process = yield* ProcessService
+
+        const [event] = yield* rows(scenario.client<{ id: string }[]>`
+          select id from messaging.event_outbox where event_type = 'situations.situation.escalated'
+        `)
+
+        yield* emails.notify({ ...scenario.scope, eventId: event!.id })
+
+        const job = (yield* process.claimJob({
+          tenantId: scenario.scope.tenantId,
+          workerId: "lost-worker",
+          jobType: ProcessCommunicationJobTypes.escalationSend,
+        }))!
+
+        const lease = {
+          ...scenario.scope,
+          workerId: "lost-worker",
+          jobId: job.jobId,
+          leaseToken: job.leaseToken!,
+          leaseGeneration: job.leaseGeneration,
+        }
+
+        const submission = (yield* emails.start({ ...lease, sender }))!
+
+        yield* rows(scenario.client`
+          update process.jobs set lease_until = now() - interval '1 minute'
+          where id = ${job.jobId} returning id
+        `)
+        yield* scenario.pass
+
+        const late = yield* emails
+          .finish({
+            ...lease,
+            attemptId: submission.attemptId,
+            outcome: { kind: "accepted", providerId: "fake", providerMessageId: null },
+          })
+          .pipe(Effect.flip)
+
+        assert.strictEqual(late._tag, "ProcessJobLeaseLost")
+        assert.strictEqual(scenario.sent.length, 0)
+
+        const email = (yield* scenario.list).find(
+          (found) => found.recipientId === scenario.people.owner,
+        )!
+
+        assert.deepStrictEqual(
+          [email.status, email.reason, email.attempts.map((attempt) => attempt.status)],
+          ["reconciling", "lease-expired", ["unknown"]],
+        )
+      }).pipe(Effect.provide(scenario.runtime)),
+    ),
+  60_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "refuses an event that is not an escalation, and a worker without the send capability",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        const emails = yield* EscalationEmailService
+
+        const missing = yield* emails
+          .notify({ ...scenario.scope, eventId: uuidv7() })
+          .pipe(Effect.flip)
+
+        assert.strictEqual(missing._tag, "UnsupportedCommunicationEvent")
+
+        yield* scenario.escalate(0)
+
+        const stranger = { userAccountId: "stranger", sessionId: "stranger-session" }
+
+        const denied = yield* runEscalationEmailsOnce({
+          ...scenario.scope,
+          principal: stranger,
+          workerId: "stranger",
+          sender,
+        }).pipe(Effect.flip)
+
+        assert.strictEqual(denied._tag, "AuthorizationDenied")
+
+        // Reading communications alone does not show situations and who answers for them.
+        const unread = yield* emails
+          .list({
+            ...scenario.scope,
+            principal: { userAccountId: scenario.people.supervisor, sessionId: "supervisor" },
+          })
+          .pipe(Effect.flip)
+
+        assert.strictEqual(unread._tag, "AuthorizationDenied")
+
+        // The refused worker claimed nothing, so the job still waits for one that may send.
+        const jobs = yield* rows(scenario.client<{ attempts: number }[]>`
+          select attempts from process.jobs where job_type = 'communication.escalation.notify'
+        `)
+
+        assert.deepStrictEqual(
+          jobs.map((job) => job.attempts),
+          [0],
+        )
+      }).pipe(Effect.provide(scenario.runtime)),
+    ),
+  60_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "has the database refuse a changed, reopened, duplicated, or deleted message",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        const { client } = scenario
+        scenario.reply.now = "temporary"
+        yield* scenario.escalate(0)
+        yield* scenario.pass
+
+        const violated = (query: PromiseLike<unknown>) =>
+          Effect.tryPromise({ try: async () => await query, catch: postgresConstraint }).pipe(
+            Effect.flip,
+          )
+
+        // A queued message may not start an attempt more than a day after the escalation.
+        assert.strictEqual(
+          yield* violated(client`
+            update communication.escalation_messages
+            set status = 'sending', attempt_count = attempt_count + 1, attempt_id = uuidv7(),
+              started_at = escalated_at + interval '25 hours'
+            where status = 'queued'
+          `),
+          "escalation_messages_transition",
+        )
+
+        scenario.reply.now = "accepted"
+        yield* scenario.makeDue()
+        yield* scenario.pass
+
+        assert.strictEqual(
+          yield* violated(client`update communication.escalation_messages set subject = 'x'`),
+          "escalation_messages_identity",
+        )
+        assert.strictEqual(
+          yield* violated(client`
+            update communication.escalation_messages
+            set status = 'sending', attempt_count = attempt_count + 1, attempt_id = uuidv7(),
+              started_at = now()
+            where status = 'accepted'
+          `),
+          "escalation_messages_transition",
+        )
+        assert.strictEqual(
+          yield* violated(client`delete from communication.escalation_messages`),
+          "escalation_messages_immutable",
+        )
+        assert.strictEqual(
+          yield* violated(client`
+            insert into communication.escalation_messages (tenant_id, event_id, situation_id,
+              escalation_level, recipient_id, recipient_address, artifact_id, subject, html, text,
+              escalated_at, status)
+            select tenant_id, event_id, situation_id, escalation_level, recipient_id,
+              recipient_address, artifact_id, subject, html, text, escalated_at, 'queued'
+            from communication.escalation_messages where status = 'accepted'
+          `),
+          "escalation_messages_recipient_key",
+        )
+      }),
+    ),
+  60_000,
+)

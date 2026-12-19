@@ -78,4 +78,15 @@ export {
   makeInvoicePreflightResumeEvidence,
 } from "./src/invoice-execution.ts"
 
+export {
+  EscalationAttemptInput,
+  EscalationEmail,
+  EscalationEmailStatus,
+  EscalationFinishInput,
+  EscalationNotifyInput,
+  ListEscalationEmailsInput,
+} from "./src/escalation-contract.ts"
+
+export { EscalationEmailLive, EscalationEmailService } from "./src/escalation-service.ts"
+
 export { CommunicationModule } from "./manifest.ts"

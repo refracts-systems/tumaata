@@ -40,3 +40,20 @@ Create an ADR when a decision:
 - changes authorization or a trust boundary;
 - changes the extension model;
 - is likely to be questioned again.
+
+## ADR Implementation Status
+
+An ADR's status describes the decision, not the code. Progress is recorded separately, so the
+decision stays stable while it is built.
+
+- The status stays `Accepted` before, during, and after implementation, unless the decision itself
+  is superseded or deprecated. There is no `Implemented` status.
+- The change that builds all or part of an accepted ADR updates its `## Implementation status`
+  section in the same pull request, adding the section if it is missing. Replace text that is no
+  longer true, such as "nothing is built yet".
+- Say whether the ADR is not built, partially implemented, or implemented, and as of which date.
+  While it is partial, list the parts, checked or unchecked, with the decision each belongs to.
+  Never call an ADR implemented while a decided part is missing.
+- Keep it short: current behavior belongs in the owner document, which the section links, and tasks
+  belong in the roadmap.
+- Nothing else in an accepted ADR changes this way. A different decision needs a new ADR.
