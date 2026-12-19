@@ -179,8 +179,8 @@ database keeps a lot's reserved quantity within its stock and a held serial in s
 the same idempotency key must name the same lots or serials (`INV-STOCK-3`). Release frees them.
 Fulfilment moves exactly what was held, and naming anything else fails with `TrackedIdentityInvalid`;
 a quantity hold of a tracked item names its lots or serials at fulfilment, free in the warehouse, or
-fails with `TrackedIdentityRequired`. The HTTP fulfil route takes no body, so it fulfils only
-untracked stock and reservations that hold serials.
+fails with `TrackedIdentityRequired`. The HTTP fulfil route takes that identity in an optional body;
+an empty body names none.
 
 ### `INV-TRK-6` An expired lot is not delivered or reserved
 
@@ -189,7 +189,7 @@ A lot whose expiry date is before the business date fails with `LotExpired` befo
 written; on its expiry date it is still in date, and a lot without an expiry never expires. Movements
 carry no date of their own, so the caller gives it: a valued issue checks it when given
 `deliveredOn` (Order-to-Cash passes the delivery date), and reserving or fulfilling lots needs a
-`businessDate`, the tenant's current date. The HTTP route takes it from the client and does not
-derive it from the tenant's timezone. Treating fulfilment as a delivery dated by that business
+`businessDate`, the tenant's current date. The HTTP reserve and fulfil routes take no date from the
+client: they use today in the tenant's default time zone, which `auth` owns. Treating fulfilment as a delivery dated by that business
 date is this module's reading of the ADR. Issues without `deliveredOn` (returns to suppliers),
 adjustments, counts, and transfers may move expired stock, so it can be removed.

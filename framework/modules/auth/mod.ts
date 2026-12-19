@@ -26,6 +26,7 @@ export {
   SessionUserAccountDisabled,
   SessionUserAccountNotFound,
   TenantAlreadyExists,
+  TenantTimeZoneUnknown,
 } from "./src/errors.ts"
 
 export { AuthLive, makeAuthTestLayer } from "./src/layers.ts"

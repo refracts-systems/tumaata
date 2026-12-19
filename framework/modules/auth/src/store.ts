@@ -18,6 +18,12 @@ export interface AuthStore {
     { readonly id: string; readonly slug: string; readonly timezone: string } | undefined,
     DatabaseFailure
   >
+  readonly findTenantById: (
+    tenantId: string,
+  ) => Effect.Effect<
+    { readonly id: string; readonly slug: string; readonly timezone: string } | undefined,
+    DatabaseFailure
+  >
   readonly createTenant: (
     slug: string,
     timezone: string,

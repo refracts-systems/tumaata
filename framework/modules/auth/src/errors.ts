@@ -7,6 +7,15 @@ export class TenantAlreadyExists extends Schema.TaggedError<TenantAlreadyExists>
   },
 ) {}
 
+/** The tenant's stored default time zone is not one this runtime knows. */
+export class TenantTimeZoneUnknown extends Schema.TaggedError<TenantTimeZoneUnknown>()(
+  "TenantTimeZoneUnknown",
+  {
+    tenantId: Schema.String,
+    timezone: Schema.String,
+  },
+) {}
+
 export class SessionUserAccountNotFound extends Schema.TaggedError<SessionUserAccountNotFound>()(
   "SessionUserAccountNotFound",
   {

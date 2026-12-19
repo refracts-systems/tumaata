@@ -2,12 +2,19 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as FileSystem from "effect/FileSystem"
 import { Etag, HttpPlatform } from "effect/http"
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
 import * as HttpApiTest from "effect/http-api/HttpApiTest"
 import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as HttpRouter from "effect/http/HttpRouter"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
+import {
+  AuthService,
+  type AuthServiceContract,
+  TenantTimeZoneUnknown,
+} from "../../../framework/modules/auth/mod.ts"
 import type { InventoryService as InventoryServiceContract } from "../../modules/inventory/mod.ts"
 import {
   InventoryService,
@@ -16,8 +23,12 @@ import {
 } from "../../modules/inventory/mod.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import { unusedService } from "../../../tests/support/unused-service.ts"
-import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
-import { InventoryHttpHandlers as InventoryHandlers } from "../../modules/inventory/http.ts"
+import { ApiServiceUnavailable, BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
+import { moduleApi } from "../../../framework/modules/http/mod.ts"
+import {
+  InventoryHttpGroup,
+  InventoryHttpHandlers as InventoryHandlers,
+} from "../../modules/inventory/http.ts"
 
 const tenantId = "018f1000-0000-7000-8000-000000000001"
 const warehouseId = "018f1000-0000-7000-8000-000000000002"
@@ -105,6 +116,11 @@ const inventoryService: InventoryServiceContract = {
   completeTransfer: unused,
 }
 
+const tenantToday = Layer.succeed(
+  AuthService,
+  partial<AuthServiceContract>()({ currentTenantDate: () => Effect.succeed("2027-01-11") }),
+)
+
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
@@ -122,6 +138,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
 
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(tenantToday),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(
@@ -203,6 +220,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
 
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(tenantToday),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(Layer.succeed(StockKeepingService, stock)),
       )
@@ -221,6 +239,197 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       )
 
       assert.deepStrictEqual(calls, [{ principal, tenantId, itemId, tracking: "lot" }])
+    }),
+  )
+
+  // [INV-TRK-5] [INV-TRK-6] ADR-0140: the routes take fulfilment identity and use the tenant's date.
+  it.effect("reserves and fulfils with the tenant's date", () =>
+    Effect.gen(function* () {
+      const reserves: Array<Parameters<InventoryServiceContract["reserveStock"]>[0]> = []
+      const fulfils: Array<Parameters<InventoryServiceContract["fulfillReservation"]>[0]> = []
+
+      const inventory: InventoryServiceContract = {
+        ...inventoryService,
+        reserveStock: (input) =>
+          Effect.sync(() => {
+            reserves.push(input)
+
+            return reservation
+          }),
+        fulfillReservation: (input) =>
+          Effect.sync(() => {
+            fulfils.push(input)
+
+            return { ...reservation, status: "fulfilled" as const }
+          }),
+      }
+
+      const bearer = Layer.succeed(BearerAuth, {
+        bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
+      })
+
+      const bearerClient = HttpApiMiddleware.layerClient(BearerAuth, ({ request, next }) =>
+        next(HttpClientRequest.bearerToken(request, "inventory-token")),
+      )
+
+      const handlers = InventoryHandlers.pipe(
+        Layer.provide(bearer),
+        Layer.provide(tenantToday),
+        Layer.provide(Layer.succeed(InventoryService, inventory)),
+        Layer.provide(
+          Layer.succeed(
+            StockKeepingService,
+            unusedService<StockKeepingServiceContract>("stock keeping"),
+          ),
+        ),
+      )
+
+      const client = yield* HttpApiTest.groups(TumaataApi, ["Inventory"]).pipe(
+        Effect.provide(Layer.mergeAll(handlers, bearerClient, bearer)),
+      )
+
+      const headers = { "x-tenant-id": tenantId }
+      const lots = { lots: [{ code: "L1", quantity: "2" }] }
+
+      yield* client.Inventory.reserveStock({
+        headers,
+        payload: { warehouseId, itemId, quantity: "2", identity: lots },
+      })
+      yield* client.Inventory.fulfillReservation({
+        params: { id: reservationId },
+        headers,
+        payload: undefined,
+      })
+      yield* client.Inventory.fulfillReservation({
+        params: { id: reservationId },
+        headers,
+        payload: { identity: lots },
+      })
+
+      assert.deepStrictEqual(reserves, [
+        {
+          principal,
+          tenantId,
+          warehouseId,
+          itemId,
+          quantity: "2",
+          identity: lots,
+          businessDate: "2027-01-11",
+        },
+      ])
+      assert.deepStrictEqual(fulfils, [
+        { principal, tenantId, reservationId, businessDate: "2027-01-11" },
+        { principal, tenantId, reservationId, identity: lots, businessDate: "2027-01-11" },
+      ])
+    }),
+  )
+
+  it.effect("fulfils from a request without a body, as the web client sends it", () => {
+    const fulfils: Array<Parameters<InventoryServiceContract["fulfillReservation"]>[0]> = []
+
+    const inventory: InventoryServiceContract = {
+      ...inventoryService,
+      fulfillReservation: (input) =>
+        Effect.sync(() => {
+          fulfils.push(input)
+
+          return { ...reservation, status: "fulfilled" as const }
+        }),
+    }
+
+    const handlers = InventoryHandlers.pipe(
+      Layer.provide(
+        Layer.succeed(BearerAuth, {
+          bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
+        }),
+      ),
+      Layer.provide(tenantToday),
+      Layer.provide(Layer.succeed(InventoryService, inventory)),
+      Layer.provide(
+        Layer.succeed(
+          StockKeepingService,
+          unusedService<StockKeepingServiceContract>("stock keeping"),
+        ),
+      ),
+    )
+
+    return Effect.acquireUseRelease(
+      Effect.sync(() =>
+        HttpRouter.toWebHandler(
+          HttpApiBuilder.layer(moduleApi(InventoryHttpGroup)).pipe(
+            Layer.provide(handlers),
+            Layer.provide(TestHttpServices),
+          ),
+          { disableLogger: true },
+        ),
+      ),
+      ({ handler }) =>
+        Effect.gen(function* () {
+          const response = yield* Effect.promise(() =>
+            handler(
+              new Request(`http://localhost/inventory/reservations/${reservationId}/fulfill`, {
+                method: "POST",
+                headers: {
+                  authorization: "Bearer inventory-token",
+                  "content-type": "application/json",
+                  "x-tenant-id": tenantId,
+                },
+              }),
+            ),
+          )
+
+          assert.strictEqual(response.status, 200)
+          assert.deepStrictEqual(fulfils, [
+            { principal, tenantId, reservationId, businessDate: "2027-01-11" },
+          ])
+        }),
+      ({ dispose }) => Effect.promise(dispose),
+    )
+  })
+
+  it.effect("answers service unavailable when the tenant's time zone is unknown", () =>
+    Effect.gen(function* () {
+      const bearer = Layer.succeed(BearerAuth, {
+        bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
+      })
+
+      const bearerClient = HttpApiMiddleware.layerClient(BearerAuth, ({ request, next }) =>
+        next(HttpClientRequest.bearerToken(request, "inventory-token")),
+      )
+
+      const unknownZone = Layer.succeed(
+        AuthService,
+        partial<AuthServiceContract>()({
+          currentTenantDate: (id: string) =>
+            Effect.fail(new TenantTimeZoneUnknown({ tenantId: id, timezone: "Mars/Olympus_Mons" })),
+        }),
+      )
+
+      const handlers = InventoryHandlers.pipe(
+        Layer.provide(bearer),
+        Layer.provide(unknownZone),
+        Layer.provide(Layer.succeed(InventoryService, inventoryService)),
+        Layer.provide(
+          Layer.succeed(
+            StockKeepingService,
+            unusedService<StockKeepingServiceContract>("stock keeping"),
+          ),
+        ),
+      )
+
+      const client = yield* HttpApiTest.groups(TumaataApi, ["Inventory"]).pipe(
+        Effect.provide(Layer.mergeAll(handlers, bearerClient, bearer)),
+      )
+
+      assert.instanceOf(
+        yield* Effect.flip(
+          client.Inventory.reserveStock({
+            headers: { "x-tenant-id": tenantId },
+            payload: { warehouseId, itemId, quantity: "2" },
+          }),
+        ),
+        ApiServiceUnavailable,
+      )
     }),
   )
 })

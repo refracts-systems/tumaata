@@ -19,7 +19,12 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
-import { CalendarDate, FinancialMajorAmount } from "../../../framework/foundation/mod.ts"
+import { AuthService } from "../../../framework/modules/auth/mod.ts"
+import {
+  CalendarDate,
+  FinancialMajorAmount,
+  omitUndefined,
+} from "../../../framework/foundation/mod.ts"
 import {
   InventoryService,
   Item,
@@ -191,7 +196,6 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       itemId: Uuid,
       quantity: NonEmptyString,
       identity: Schema.optionalKey(StockIdentity),
-      businessDate: Schema.optionalKey(CalendarDate),
       legalEntityId: Schema.optionalKey(Uuid),
       idempotencyKey: Schema.optionalKey(ShortString),
     }),
@@ -207,6 +211,8 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
   HttpApiEndpoint.post("fulfillReservation", "/inventory/reservations/:id/fulfill", {
     params: { id: Uuid },
     headers: tenantHeaders,
+    // An empty body names no identity. HttpApi accepts one only when `Undefined` is its own member.
+    payload: [Schema.Struct({ identity: Schema.optionalKey(StockIdentity) }), Schema.Undefined],
     success: StockReservation,
     error: errors,
   }).middleware(BearerAuth),
@@ -285,6 +291,7 @@ export const InventoryHttpErrors = apiErrorMapping({
   ProductNotFound: "not_found",
   StockNotStockable: "conflict",
   StockValuationUnavailable: "conflict",
+  TenantTimeZoneUnknown: "service_unavailable",
   AccountingLegalEntityNotFound: "conflict",
   AccountingPeriodNotOpen: "conflict",
   AccountNotFound: "conflict",
@@ -325,6 +332,12 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
     Effect.gen(function* () {
       const inventory = yield* InventoryService
       const stockKeeping = yield* StockKeepingService
+      const auth = yield* AuthService
+
+      const businessDate = (tenantId: string) =>
+        auth
+          .currentTenantDate(tenantId)
+          .pipe(Effect.map((date) => omitUndefined({ businessDate: date })))
 
       return handlers
         .handle(
@@ -509,9 +522,14 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
           "reserveStock",
           Effect.fn("Http.Inventory.reserveStock")(function* ({ headers, payload }) {
             const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
 
             return yield* coreApiEffect(
-              inventory.reserveStock({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+              businessDate(tenantId).pipe(
+                Effect.flatMap((date) =>
+                  inventory.reserveStock({ principal, tenantId, ...payload, ...date }),
+                ),
+              ),
             )
           }),
         )
@@ -531,15 +549,22 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
         )
         .handle(
           "fulfillReservation",
-          Effect.fn("Http.Inventory.fulfillReservation")(function* ({ headers, params }) {
+          Effect.fn("Http.Inventory.fulfillReservation")(function* ({ headers, params, payload }) {
             const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
 
             return yield* coreApiEffect(
-              inventory.fulfillReservation({
-                principal,
-                tenantId: headers["x-tenant-id"],
-                reservationId: params.id,
-              }),
+              businessDate(tenantId).pipe(
+                Effect.flatMap((date) =>
+                  inventory.fulfillReservation({
+                    principal,
+                    tenantId,
+                    reservationId: params.id,
+                    ...payload,
+                    ...date,
+                  }),
+                ),
+              ),
             )
           }),
         )

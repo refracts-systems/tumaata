@@ -31,3 +31,36 @@ export const daysBetween = (from: CalendarDate, to: CalendarDate): number =>
 /** The calendar date `days` days after `date`. */
 export const addDays = (date: CalendarDate, days: number): CalendarDate =>
   new Date(Date.parse(`${date}T00:00:00.000Z`) + days * 86_400_000).toISOString().slice(0, 10)
+
+const calendarDateFormat = (timeZone: string): Intl.DateTimeFormat | undefined => {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+  } catch {
+    return undefined
+  }
+}
+
+/** Whether `value` names a time zone this runtime knows, such as `Asia/Jakarta` or `UTC`. */
+export const isTimeZone = (value: string): boolean => calendarDateFormat(value) !== undefined
+
+/** An IANA time zone name this runtime knows. */
+export const TimeZone = Schema.String.check(
+  Schema.makeFilter((value) => isTimeZone(value.trim()), { expected: "a known IANA time zone" }),
+)
+
+/** The calendar date at `epochMillis` in `timeZone`, or `undefined` when the zone is unknown. */
+export const calendarDateIn = (timeZone: string, epochMillis: number): CalendarDate | undefined => {
+  const parts = calendarDateFormat(timeZone)?.formatToParts(epochMillis)
+
+  if (parts === undefined) return undefined
+
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((candidate) => candidate.type === type)?.value
+
+  return `${part("year")}-${part("month")}-${part("day")}`
+}

@@ -2,6 +2,8 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
+import { TimeZone } from "../../../foundation/mod.ts"
+
 export { ExternalIdentity, IdentityProvider } from "./provider.ts"
 
 export type {
@@ -10,12 +12,11 @@ export type {
 } from "./provider.ts"
 
 const PositiveSeconds = Schema.Int.check(Schema.isGreaterThan(0))
-const NonBlankString = Schema.String.check(Schema.isPattern(/\S/))
 const Uuid = Schema.String.check(Schema.isUUID())
 
 export const CreateTenantInput = Schema.Struct({
   slug: Schema.String,
-  timezone: Schema.optionalKey(NonBlankString),
+  timezone: Schema.optionalKey(TimeZone),
 })
 
 export const IssueSessionInput = Schema.Struct({
@@ -58,6 +59,14 @@ export interface AuthService {
   readonly findTenantBySlug: (
     slug: string,
   ) => Effect.Effect<Tenant | undefined, import("../../../foundation/mod.ts").DatabaseFailure>
+  /** Today's date in the tenant's default time zone, or `undefined` when the tenant does not exist. */
+  readonly currentTenantDate: (
+    tenantId: string,
+  ) => Effect.Effect<
+    import("../../../foundation/mod.ts").CalendarDate | undefined,
+    | import("./errors.ts").TenantTimeZoneUnknown
+    | import("../../../foundation/mod.ts").DatabaseFailure
+  >
   readonly createTenant: (
     input: Schema.Codec.Encoded<typeof CreateTenantInput>,
   ) => Effect.Effect<

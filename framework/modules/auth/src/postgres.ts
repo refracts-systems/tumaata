@@ -46,6 +46,18 @@ export const makePostgresAuthStore = Effect.gen(function* () {
       )
       .pipe(Effect.map((rows) => (rows[0] === undefined ? undefined : rows[0])))
 
+  const findTenantById: AuthStore["findTenantById"] = (tenantId) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select({ id: tenants.id, slug: tenants.slug, timezone: tenants.timezone })
+            .from(tenants)
+            .where(eq(tenants.id, tenantId)),
+        "tenant.find-by-id",
+      )
+      .pipe(Effect.map((rows) => rows[0]))
+
   const createTenant: AuthStore["createTenant"] = (slug, timezone) =>
     database
       .query(
@@ -116,6 +128,7 @@ export const makePostgresAuthStore = Effect.gen(function* () {
 
   return {
     findTenantBySlug,
+    findTenantById,
     createTenant,
     createSession,
     findActiveSession,
