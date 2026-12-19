@@ -22,6 +22,7 @@ const AccessRoute = lazy(() => import("./access-route.tsx"))
 const AccountsRoute = lazy(() => import("./accounts-route.tsx"))
 const ApprovalsRoute = lazy(() => import("./approvals-route.tsx"))
 const Dermaga = lazy(() => import("../features/approvals/dermaga.tsx"))
+const OpenSituations = lazy(() => import("../features/situations/open-situations.tsx"))
 
 const workspaceDirectory: readonly Readonly<{
   href: string
@@ -72,6 +73,9 @@ function HomeRoute() {
               }
             >
               <Dermaga />
+              <Show when={session.user()} keyed>
+                {(user) => <OpenSituations userId={user.id} />}
+              </Show>
             </Loading>
           )}
         </ConnectedSessionRoute>

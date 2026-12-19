@@ -1,7 +1,7 @@
 # ADR-0178: Suggest the Next Step for a Situation by Fixed Rules
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
 - Date: 2026-12-17
 - Amends: None
 - Compatible with: ADR-0063, ADR-0129, ADR-0144, ADR-0145
@@ -72,14 +72,16 @@ The situation types today are `receivable_overdue`, `bill_mismatch`, and `approv
 
 ## Implementation status
 
-Partially implemented as of 2026-12-19: the Situations service and HTTP API are built, the web screen
-is not. Situations has no `RULES.md`, so this record is the reference until it gets one.
+Implemented as of 2026-12-19: the Situations service and HTTP API, and the block on the role home in
+`apps/web/src/features/situations`. The application is English only until the language choice of
+ADR-0144 is built, so the Indonesian text exists but is not shown yet. Situations has no `RULES.md`,
+so this record is the reference until it gets one.
 
 - [x] One fixed next step per situation type, kept in code (decision 1)
 - [x] Suggestions that write nothing (decision 2)
 - [x] "Take it" through the existing `assign` command (decision 3)
 - [x] The basis, shown only to a person who may read the situation and its subject (decision 4)
 - [x] A message code with parameters from the server (decision 5)
-- [ ] The text of each message code in Indonesian and English in the web application (decision 5)
+- [x] The text of each message code in Indonesian and English in the web application (decision 5)
 - [x] No suggestion for a type without a next step or a person without access (decision 6)
-- [ ] The suggestion block on the role home, left out when there is no suggestion (decision 6)
+- [x] The suggestion block on the role home, left out when there is no suggestion (decision 6)

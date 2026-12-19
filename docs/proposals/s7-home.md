@@ -54,7 +54,7 @@ yet verified.
 | Entity and period                           | Legal entity query in the web app; `GET /accounting/periods` | Not checked whether every block accepts both                                                                            |
 | Ctrl K: find a document                     | `GET /documents/lookup`                                      | Exact number only                                                                                                       |
 | Pinned, followed activity, document tabs    | None found                                                   | Document tabs can be client state; the other two need a decision                                                        |
-| Per-case suggestion with an action          | `POST /situations/next-steps`, `POST /situations/assign`     | Fixed rules (ADR-0178): one screen to open per type, no person named. Model suggestions proposed in ADR-0145. Not drawn |
+| Per-case suggestion with an action          | `POST /situations/next-steps`, `POST /situations/assign`     | Fixed rules (ADR-0178): one screen to open per type, no person named. Model suggestions proposed in ADR-0145. Drawn; dismiss and undo have no backend |
 | Send reminder to customers                  | Communication service only                                   | Not mounted in the runtime or HTTP                                                                                      |
 
 ## Decisions needed before stage 3
