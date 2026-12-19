@@ -48,12 +48,17 @@ decision stays stable while it is built.
 
 - The status stays `Accepted` before, during, and after implementation, unless the decision itself
   is superseded or deprecated. There is no `Implemented` status.
-- The change that builds all or part of an accepted ADR updates its `## Implementation status`
-  section in the same pull request, adding the section if it is missing. Replace text that is no
-  longer true, such as "nothing is built yet".
-- Say whether the ADR is not built, partially implemented, or implemented, and as of which date.
-  While it is partial, list the parts, checked or unchecked, with the decision each belongs to.
-  Never call an ADR implemented while a decided part is missing.
+- The `Implementation` header says how far it is built: `Not built`, `Partial`, or `Implemented`, with
+  an optional detail in parentheses. The `## Implementation status` section explains it, and the ADR
+  index shows it. The codegen test rejects another value, or a section without the header.
+- The change that builds all or part of an accepted ADR updates the header and the section in the same
+  pull request, adding them if they are missing. Replace text that is no longer true, such as
+  "nothing is built yet".
+- Record progress only after comparing the ADR with the code. An ADR without the header is unchecked;
+  do not fill it in by guessing.
+- The section gives the date of the comparison. While the ADR is partial, it lists the parts, checked
+  or unchecked, with the decision each belongs to. Never call an ADR implemented while a decided part
+  is missing.
 - Keep it short: current behavior belongs in the owner document, which the section links, and tasks
   belong in the roadmap.
 - Nothing else in an accepted ADR changes this way. A different decision needs a new ADR.

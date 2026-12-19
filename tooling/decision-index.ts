@@ -10,6 +10,9 @@ const end = "<!-- adr-index:end -->"
 /** ADRs from this number on must name the owner documents they change (ADR-0123). */
 const firstWithChanges = 123
 
+/** How far an ADR is built, apart from its status; a detail may follow in parentheses. */
+const implementationHeader = /^(Not built|Partial|Implemented)(?: \(.+\))?$/
+
 export type DecisionRecord = {
   readonly id: string
   /** Path relative to docs/decisions. */
@@ -17,6 +20,9 @@ export type DecisionRecord = {
   readonly title: string
   readonly status: string
   readonly changes: string | undefined
+  /** The Implementation header as written; undefined when progress was never recorded. */
+  readonly implementation: string | undefined
+  readonly hasImplementationSection: boolean
 }
 
 const header = (text: string, key: string) =>
@@ -36,7 +42,15 @@ export const parseDecision = (path: string, text: string): DecisionRecord => {
     )
   }
 
-  return { id, path, title: heading[2]!.trim(), status, changes: header(text, "Changes") }
+  return {
+    id,
+    path,
+    title: heading[2]!.trim(),
+    status,
+    changes: header(text, "Changes"),
+    implementation: header(text, "Implementation"),
+    hasImplementationSection: /^## Implementation status$/m.test(text),
+  }
 }
 
 /** Owner documents named in a Changes header that do not exist. */
@@ -59,12 +73,28 @@ const missingChanges = async (record: DecisionRecord) => {
   return missing
 }
 
+const implementationFailure = (record: DecisionRecord) => {
+  if (record.implementation === undefined) {
+    return record.hasImplementationSection
+      ? "has an Implementation status section but no Implementation header"
+      : undefined
+  }
+
+  return implementationHeader.test(record.implementation)
+    ? undefined
+    : "needs an Implementation header of Not built, Partial, or Implemented"
+}
+
 export const decisionFailures = async (records: readonly DecisionRecord[]) => {
   const failures: string[] = []
 
   for (const record of records) {
-    if (Number(record.id) < firstWithChanges) continue
     const where = `${decisionRoot}/${record.path}`
+    const implementation = implementationFailure(record)
+
+    if (implementation !== undefined) failures.push(`${where} ${implementation}`)
+
+    if (Number(record.id) < firstWithChanges) continue
 
     if (record.changes === undefined) {
       failures.push(`${where} has no Changes header`)
@@ -103,10 +133,11 @@ export const renderDecisionIndex = (readme: string, records: readonly DecisionRe
   if (from < 0 || to < from) throw new Error(`${decisionIndexTarget} lacks the ADR index markers`)
 
   const rows = [
-    "| ADR | Decision | Status |",
-    "| --- | --- | --- |",
+    "| ADR | Decision | Status | Implementation |",
+    "| --- | --- | --- | --- |",
     ...records.map(
-      ({ id, path, title, status }) => `| [\`${id}\`](./${path}) | ${cell(title)} | ${status} |`,
+      ({ id, path, title, status, implementation }) =>
+        `| [\`${id}\`](./${path}) | ${cell(title)} | ${status} | ${implementation?.match(implementationHeader)?.[1] ?? ""} |`,
     ),
   ]
 

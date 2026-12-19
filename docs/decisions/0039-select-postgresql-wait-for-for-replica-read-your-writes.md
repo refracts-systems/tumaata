@@ -4,7 +4,7 @@
 - Date: 2026-08-14
 - Supersedes: None
 - Superseded by: None
-- Implementation: Route-scoped procurement pilot behind opt-in configuration
+- Implementation: Partial (route-scoped procurement pilot behind opt-in configuration)
 - Production activation: Gated on PostgreSQL 19 GA and route-scoped validation
 
 > **Related documents**

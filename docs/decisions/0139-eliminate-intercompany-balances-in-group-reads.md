@@ -1,6 +1,7 @@
 # ADR-0139: Eliminate Intercompany Balances in Group Reads
 
 - Status: Accepted
+- Implementation: Implemented
 - Date: 2026-11-29
 - Amends: ADR-0130 (point 5, elimination deferred)
 - Compatible with: ADR-0042, ADR-0091

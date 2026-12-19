@@ -1,6 +1,7 @@
 # ADR-0178: Suggest the Next Step for a Situation by Fixed Rules
 
 - Status: Accepted
+- Implementation: Partial
 - Date: 2026-12-17
 - Amends: None
 - Compatible with: ADR-0063, ADR-0129, ADR-0144, ADR-0145

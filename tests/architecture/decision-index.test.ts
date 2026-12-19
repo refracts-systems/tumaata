@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 
 import {
   decisionFailures,
+  type DecisionRecord,
   parseDecision,
   renderDecisionIndex,
 } from "../../tooling/decision-index.ts"
@@ -10,19 +11,32 @@ import {
 const adr = (id: string, extra = "") =>
   `# ADR-${id}: Pick One Owner\n\n- Status: Accepted (amended by ADR-0999)\n- Date: 2026-11-20\n${extra}`
 
+const record = (id: string, extra: Partial<DecisionRecord> = {}): DecisionRecord => ({
+  id,
+  path: `${id}-a.md`,
+  title: "A",
+  status: "Accepted",
+  changes: "None",
+  implementation: undefined,
+  hasImplementationSection: false,
+  ...extra,
+})
+
 describe("ADR index", () => {
   it("reads the title, the first word of the status, and a wrapped Changes header", () => {
-    const record = parseDecision(
+    const parsed = parseDecision(
       "archive/0124-pick-one-owner.md",
       adr("0124", "- Changes: `AGENTS.md`,\n  `docs/README.md`\n"),
     )
 
-    assert.deepStrictEqual(record, {
+    assert.deepStrictEqual(parsed, {
       id: "0124",
       path: "archive/0124-pick-one-owner.md",
       title: "Pick One Owner",
       status: "Accepted",
       changes: "`AGENTS.md`, `docs/README.md`",
+      implementation: undefined,
+      hasImplementationSection: false,
     })
   })
 
@@ -40,10 +54,12 @@ describe("ADR index", () => {
     ].join("\n")
 
     const rendered = renderDecisionIndex(readme, [
-      { id: "0001", path: "0001-a.md", title: "A | B", status: "Accepted", changes: undefined },
+      record("0001", { title: "A | B" }),
+      record("0002", { implementation: "Partial (pilot only)" }),
     ])
 
-    assert.include(rendered, "| [`0001`](./0001-a.md) | A \\| B | Accepted |")
+    assert.include(rendered, "| [`0001`](./0001-a.md) | A \\| B | Accepted |  |")
+    assert.include(rendered, "| [`0002`](./0002-a.md) | A | Accepted | Partial |")
     assert.notInclude(rendered, "stale")
     assert.isTrue(rendered.startsWith("intro\n") && rendered.endsWith("outro"))
   })
@@ -52,21 +68,38 @@ describe("ADR index", () => {
     Effect.gen(function* () {
       const failures = yield* Effect.promise(() =>
         decisionFailures([
-          { id: "0122", path: "0122-a.md", title: "A", status: "Accepted", changes: undefined },
-          { id: "0124", path: "0124-b.md", title: "B", status: "Proposed", changes: undefined },
-          {
-            id: "0125",
-            path: "0125-c.md",
-            title: "C",
-            status: "Proposed",
-            changes: "`AGENTS.md`, `docs/missing.md`",
-          },
+          record("0122", { changes: undefined }),
+          record("0124", { changes: undefined }),
+          record("0125", { changes: "`AGENTS.md`, `docs/missing.md`" }),
         ]),
       )
 
       assert.deepStrictEqual(failures, [
-        "docs/decisions/0124-b.md has no Changes header",
-        "docs/decisions/0125-c.md names docs/missing.md in Changes, which does not exist",
+        "docs/decisions/0124-a.md has no Changes header",
+        "docs/decisions/0125-a.md names docs/missing.md in Changes, which does not exist",
+      ])
+    }),
+  )
+
+  it.effect("accepts only known progress, and requires the header beside the section", () =>
+    Effect.gen(function* () {
+      const progress = (id: string, implementation: string | undefined, section = true) =>
+        record(id, { implementation, hasImplementationSection: section })
+
+      const failures = yield* Effect.promise(() =>
+        decisionFailures([
+          progress("0001", "Not built"),
+          progress("0002", "Partial (pilot only)"),
+          progress("0003", "Implemented"),
+          progress("0004", undefined, false),
+          progress("0005", undefined),
+          progress("0006", "In progress"),
+        ]),
+      )
+
+      assert.deepStrictEqual(failures, [
+        "docs/decisions/0005-a.md has an Implementation status section but no Implementation header",
+        "docs/decisions/0006-a.md needs an Implementation header of Not built, Partial, or Implemented",
       ])
     }),
   )

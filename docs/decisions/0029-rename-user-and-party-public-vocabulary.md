@@ -1,6 +1,7 @@
 # ADR-0029: Rename User and Party Public Vocabulary
 
 - Status: Accepted
+- Implementation: Implemented
 - Date: 2026-08-06
 - Supersedes: None
 - Superseded by: None
