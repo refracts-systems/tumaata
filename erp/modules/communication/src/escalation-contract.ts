@@ -35,6 +35,18 @@ const Reason = Schema.Literals([
 
 export type EscalationReason = Schema.Schema.Type<typeof Reason>
 
+/**
+ * delivered: an unconfirmed message did arrive. informed: the recipient was told another way.
+ * closed: nothing more is needed, for example because the situation was taken.
+ */
+export const EscalationResolutionKind = Schema.Literals(["delivered", "informed", "closed"])
+
+export const EscalationResolution = Schema.Struct({
+  resolution: EscalationResolutionKind,
+  resolvedBy: Schema.String,
+  resolvedAt: InstantString,
+})
+
 export const EscalationEmail = Schema.Struct({
   communicationId: Uuid,
   tenantId: Uuid,
@@ -45,6 +57,13 @@ export const EscalationEmail = Schema.Struct({
   reason: Schema.NullOr(Reason),
   escalatedAt: InstantString,
   attempts: Schema.Array(DeliveryAttempt),
+  /** Set once an operator decided what became of a failed or unconfirmed message. */
+  resolution: Schema.NullOr(EscalationResolution),
+})
+
+export const EscalationEmailPage = Schema.Struct({
+  emails: Schema.Array(EscalationEmail),
+  nextCursor: Schema.NullOr(Uuid),
 })
 
 export type EscalationEmail = Schema.Schema.Type<typeof EscalationEmail>
@@ -80,4 +99,15 @@ export const ListEscalationEmailsInput = Schema.Struct({
   tenantId: Uuid,
   situationId: Schema.optionalKey(Uuid),
   status: Schema.optionalKey(EscalationEmailStatus),
+  /** Only the messages that wait for an operator: failed or unconfirmed, and not yet resolved. */
+  waiting: Schema.optionalKey(Schema.Boolean),
+  cursor: Schema.optionalKey(Uuid),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
+})
+
+export const ResolveEscalationEmailInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  communicationId: Uuid,
+  resolution: EscalationResolutionKind,
 })

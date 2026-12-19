@@ -284,6 +284,7 @@ export const escalationMessages = communicationSchema.table(
     createdAt: createdAt(),
   },
   (table) => [
+    unique("escalation_messages_tenant_key").on(table.tenantId, table.id),
     unique("escalation_messages_recipient_key").on(
       table.tenantId,
       table.situationId,
@@ -315,6 +316,36 @@ export const escalationMessages = communicationSchema.table(
       sql`(${table.attemptCount} = 0) = (${table.attemptId} is null) and
       (${table.attemptId} is null) = (${table.startedAt} is null) and
       (${table.status} not in ('sending', 'accepted', 'reconciling') or ${table.attemptCount} > 0)`,
+    ),
+  ],
+)
+
+/** What an operator decided about a message that could not be sent or confirmed; one per message. */
+export const escalationResolutions = communicationSchema.table(
+  "escalation_resolutions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    messageId: uuid("message_id").notNull(),
+    resolution: text("resolution").notNull(),
+    resolvedBy: text("resolved_by").notNull(),
+    sessionId: text("session_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("escalation_resolutions_message_key").on(table.tenantId, table.messageId),
+    foreignKey({
+      columns: [table.tenantId, table.messageId],
+      foreignColumns: [escalationMessages.tenantId, escalationMessages.id],
+      name: "escalation_resolutions_message_fkey",
+    }),
+    check(
+      "escalation_resolutions_value_check",
+      sql`${table.resolution} in ('delivered', 'informed', 'closed')`,
+    ),
+    check(
+      "escalation_resolutions_actor_check",
+      sql`${table.resolvedBy} ~ '[^[:space:]]' and ${table.sessionId} ~ '[^[:space:]]'`,
     ),
   ],
 )

@@ -56,11 +56,13 @@ Partially implemented as of 2026-12-19. No e-mail leaves a deployment yet. Curre
 - [x] Escalation event and consumer job in the escalation's transaction (decision 1)
 - [x] One message per situation, level, and recipient, with logged attempts (decision 2)
 - [x] At most five attempts within 24 hours; an unknown attempt is never resent (decision 3)
-- [ ] Reconciling an unknown attempt, and recording an operator's resolution (decision 3)
+- [x] Recording an operator's resolution of a failed or unknown attempt (decision 3)
+- [ ] Reconciling an unknown attempt automatically; the provider port has no lookup yet, so an
+      operator decides (decision 3)
 - [x] Sending through the provider port (decision 4)
 - [ ] A provider adapter and worker entry point, chosen per deployment (decision 4)
 - [x] Addresses from identity, with skipped recipients recorded (decision 5)
-- [ ] A route or screen that shows skipped and failed messages (decision 5)
+- [x] A route that shows skipped and failed messages; no screen yet (decision 5)
 
 ## Validation
 

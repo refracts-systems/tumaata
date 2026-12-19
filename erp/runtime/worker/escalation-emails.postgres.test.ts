@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Result from "effect/Result"
 import type { Sql } from "postgres"
 
 import {
@@ -108,6 +109,8 @@ const makeScenario = (client: Sql) =>
       unreachable: yield* addAccount(client, "no-mailbox"),
       supervisor: yield* addAccount(client, "supervisor@example.com"),
       withoutAccount: "imported-user",
+      sender: "sends-only",
+      reader: "reads-only",
     }
 
     const grant = (userAccountId: string, capability: string) => ({
@@ -127,6 +130,9 @@ const makeScenario = (client: Sql) =>
       grant(people.withoutAccount, SituationsCapabilities.flowOwn),
       grant(people.supervisor, SituationsCapabilities.flowSupervise),
       grant(people.supervisor, CommunicationCapabilities.communicationRead),
+      grant(people.supervisor, SituationsCapabilities.situationRead),
+      grant(people.sender, CommunicationCapabilities.communicationSend),
+      grant(people.reader, CommunicationCapabilities.communicationRead),
     ])
 
     const accounting = Layer.succeed(
@@ -186,7 +192,7 @@ const makeScenario = (client: Sql) =>
         Effect.provide(runtime),
       ),
       list: Effect.gen(function* () {
-        return yield* (yield* EscalationEmailService).list({ ...scope, situationId })
+        return (yield* (yield* EscalationEmailService).list({ ...scope, situationId })).emails
       }).pipe(Effect.provide(runtime)),
       /** Brings the next attempt forward, as the passing of its backoff would. */
       makeDue: () =>
@@ -453,7 +459,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const unread = yield* emails
           .list({
             ...scenario.scope,
-            principal: { userAccountId: scenario.people.supervisor, sessionId: "supervisor" },
+            principal: { userAccountId: scenario.people.reader, sessionId: "reader" },
           })
           .pipe(Effect.flip)
 
@@ -467,6 +473,153 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(
           jobs.map((job) => job.attempts),
           [0],
+        )
+      }).pipe(Effect.provide(scenario.runtime)),
+    ),
+  60_000,
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "records one decision for a message that waits for an operator, and sends nothing for it",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        const { client, people, scope } = scenario
+        const emails = yield* EscalationEmailService
+
+        const waiting = emails
+          .list({ ...scope, waiting: true })
+          .pipe(Effect.map((page) => page.emails))
+
+        // Level one is not confirmed by the provider; level two is refused by it.
+        scenario.reply.now = "unknown"
+        yield* scenario.escalate(0)
+        yield* scenario.pass
+        scenario.reply.now = "permanent"
+        yield* scenario.escalate(1)
+        yield* scenario.pass
+
+        const [unconfirmed, refused] = yield* waiting
+        assert.deepStrictEqual(
+          [unconfirmed, refused].map((email) => [email!.recipientId, email!.status]),
+          [
+            [people.owner, "reconciling"],
+            [people.supervisor, "failed"],
+          ],
+        )
+
+        // A refused message cannot have arrived, and a skipped one was never waiting.
+        const skipped = (yield* emails.list({ ...scope, status: "skipped" })).emails[0]!
+
+        for (const [email, resolution] of [
+          [refused!, "delivered"],
+          [skipped, "closed"],
+        ] as const) {
+          const { communicationId } = email
+
+          assert.strictEqual(
+            (yield* Effect.flip(emails.resolve({ ...scope, communicationId, resolution })))._tag,
+            "EscalationNotWaiting",
+          )
+
+          const insert = Effect.tryPromise({
+            try: async () =>
+              await client`
+              insert into communication.escalation_resolutions
+                (tenant_id, message_id, resolution, resolved_by, session_id)
+              values (${scope.tenantId}, ${communicationId}, ${resolution}, 'a', 'b')
+            `,
+            catch: postgresConstraint,
+          })
+
+          assert.strictEqual(yield* Effect.flip(insert), "escalation_resolutions_waiting")
+        }
+
+        assert.strictEqual(
+          (yield* Effect.flip(
+            emails.resolve({ ...scope, communicationId: uuidv7(), resolution: "closed" }),
+          ))._tag,
+          "CommunicationNotFound",
+        )
+
+        // Two operators at once: one decision stands, and the other learns of it.
+        const { communicationId } = unconfirmed!
+
+        const decisions = yield* Effect.all(
+          (["delivered", "informed"] as const).map((resolution) =>
+            Effect.result(emails.resolve({ ...scope, communicationId, resolution })),
+          ),
+          { concurrency: "unbounded" },
+        )
+
+        assert.deepStrictEqual(
+          decisions.filter(Result.isFailure).map((lost) => lost.failure._tag),
+          ["EscalationAlreadyResolved"],
+        )
+
+        const [decision] = decisions.filter(Result.isSuccess).map((won) => won.success)
+        assert.strictEqual(decision!.resolvedBy, scope.principal.userAccountId)
+
+        // Repeating the decision returns it, and it is recorded once.
+        assert.deepStrictEqual(
+          yield* emails.resolve({ ...scope, communicationId, resolution: decision!.resolution }),
+          decision,
+        )
+
+        // The message keeps its status and attempt, leaves the waiting list, and is not sent again.
+        const resolved = (yield* scenario.list).find(
+          (email) => email.communicationId === communicationId,
+        )!
+
+        assert.deepStrictEqual(
+          [resolved.status, resolved.attempts.length, resolved.resolution],
+          ["reconciling", 1, decision],
+        )
+        assert.deepStrictEqual(
+          (yield* waiting).map((email) => email.communicationId),
+          [refused!.communicationId],
+        )
+        yield* scenario.makeDue()
+        yield* scenario.pass
+        assert.strictEqual(scenario.sent.length, 2)
+
+        for (const change of [
+          client`update communication.escalation_resolutions set resolution = 'closed'`,
+          client`delete from communication.escalation_resolutions`,
+        ]) {
+          assert.strictEqual(
+            yield* Effect.flip(
+              Effect.tryPromise({ try: async () => await change, catch: postgresConstraint }),
+            ),
+            "escalation_resolutions_immutable",
+          )
+        }
+
+        // Deciding needs the right to send and the right to read situations; each alone is refused.
+        for (const userAccountId of [people.supervisor, people.sender]) {
+          assert.strictEqual(
+            (yield* Effect.flip(
+              emails.resolve({
+                tenantId: scope.tenantId,
+                principal: { userAccountId, sessionId: "operator" },
+                communicationId: refused!.communicationId,
+                resolution: "informed",
+              }),
+            ))._tag,
+            "AuthorizationDenied",
+          )
+        }
+
+        // Pages follow each other without a gap or a repeat.
+        const all = yield* scenario.list
+        const first = yield* emails.list({ ...scope, limit: 2 })
+        const rest = yield* emails.list({ ...scope, cursor: first.nextCursor! })
+        assert.strictEqual(first.emails.length, 2)
+        assert.strictEqual(rest.nextCursor, null)
+
+        assert.deepStrictEqual(
+          [...first.emails, ...rest.emails].map((email) => email.communicationId),
+          all.map((email) => email.communicationId),
         )
       }).pipe(Effect.provide(scenario.runtime)),
     ),

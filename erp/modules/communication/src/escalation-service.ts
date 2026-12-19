@@ -1,11 +1,11 @@
-import { and, asc, eq, sql } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Random from "effect/Random"
 import * as Schema from "effect/Schema"
 
-import { escalationMessages } from "../../../../db/schema/communication.ts"
+import { escalationMessages, escalationResolutions } from "../../../../db/schema/communication.ts"
 import {
   communicationCorrelationHeader,
   Database,
@@ -40,7 +40,13 @@ import {
 } from "../../situations/mod.ts"
 import { CommunicationAttemptLog } from "./attempt-log.ts"
 import { CommunicationCapabilities } from "./capabilities.ts"
-import { CommunicationStateFailure, UnsupportedCommunicationEvent } from "./errors.ts"
+import {
+  CommunicationNotFound,
+  CommunicationStateFailure,
+  EscalationAlreadyResolved,
+  EscalationNotWaiting,
+  UnsupportedCommunicationEvent,
+} from "./errors.ts"
 import {
   EscalationAttemptInput,
   EscalationEmail,
@@ -48,6 +54,8 @@ import {
   EscalationNotifyInput,
   type EscalationOutcome,
   type EscalationReason,
+  EscalationResolution,
+  ResolveEscalationEmailInput,
   ListEscalationEmailsInput,
 } from "./escalation-contract.ts"
 import { escalationEmail } from "./escalation-email.ts"
@@ -62,6 +70,8 @@ const SendPayload = Schema.Struct({ communicationId: Uuid, attempt: Schema.Int }
 const EscalatedPayload = Schema.Struct({ ...SituationEventPayload.fields, type: SituationType })
 
 type Row = typeof escalationMessages.$inferSelect
+
+type ResolutionRow = typeof escalationResolutions.$inferSelect
 
 type Outcome = Schema.Schema.Type<typeof EscalationOutcome>
 
@@ -89,6 +99,23 @@ const settledBy = {
   permanent: { status: "failed", reason: "permanent" },
   unknown: { status: "reconciling", reason: "provider-unknown" },
 } as const satisfies Record<string, Settled>
+
+/** The statuses nothing moves a message out of, and that leave its delivery to an operator. */
+const waitingStatuses = ["failed", "reconciling"] as const
+
+const resolutionOf = (row: ResolutionRow) => ({
+  resolution: row.resolution,
+  resolvedBy: row.resolvedBy,
+  resolvedAt: row.createdAt.toISOString(),
+})
+
+const undecodable = (cause: Schema.SchemaError) =>
+  new DatabaseFailure({ operation: "communication.escalation.decode", cause })
+
+const decodeResolution = (row: ResolutionRow) =>
+  Schema.decodeUnknownEffect(EscalationResolution)(resolutionOf(row)).pipe(
+    Effect.mapError(undecodable),
+  )
 
 const submissionOf = (
   row: Row,
@@ -437,6 +464,16 @@ export const makeEscalationEmailService = Effect.gen(function* () {
     )
   })
 
+  /** A message names a situation and who answers for it, which Situations decides who may read. */
+  const mayReadSituations = (
+    scope: Pick<typeof ListEscalationEmailsInput.Type, "principal" | "tenantId">,
+  ) =>
+    authorization.authorize({
+      principal: scope.principal,
+      tenantId: scope.tenantId,
+      capability: SituationsCapabilities.situationRead,
+    })
+
   /** What became of escalation e-mails, skipped and unresolved ones included, oldest first. */
   const list = Effect.fn("EscalationEmailService.list")(function* (
     input: Schema.Codec.Encoded<typeof ListEscalationEmailsInput>,
@@ -446,20 +483,22 @@ export const makeEscalationEmailService = Effect.gen(function* () {
       CommunicationCapabilities.communicationRead,
     )(input)
 
-    // A message names a situation and who answers for it, which Situations decides who may read.
-    yield* authorization.authorize({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      capability: SituationsCapabilities.situationRead,
-    })
+    yield* mayReadSituations(decoded)
 
-    const { situationId, status } = decoded
+    const { situationId, status, waiting, cursor, limit = 50 } = decoded
 
     const rows = yield* database.query(
       (db) =>
         db
-          .select()
+          .select({ message: escalationMessages, resolution: escalationResolutions })
           .from(escalationMessages)
+          .leftJoin(
+            escalationResolutions,
+            and(
+              eq(escalationResolutions.tenantId, escalationMessages.tenantId),
+              eq(escalationResolutions.messageId, escalationMessages.id),
+            ),
+          )
           .where(
             and(
               eq(escalationMessages.tenantId, decoded.tenantId),
@@ -467,37 +506,131 @@ export const makeEscalationEmailService = Effect.gen(function* () {
                 ? undefined
                 : eq(escalationMessages.situationId, situationId),
               status === undefined ? undefined : eq(escalationMessages.status, status),
+              waiting === true
+                ? and(
+                    inArray(escalationMessages.status, waitingStatuses),
+                    isNull(escalationResolutions.id),
+                  )
+                : undefined,
+              cursor === undefined ? undefined : gt(escalationMessages.id, cursor),
             ),
           )
           .orderBy(asc(escalationMessages.id))
-          .limit(200),
+          .limit(limit + 1),
       "communication.escalation.list",
     )
 
-    return yield* Effect.forEach(rows, (row) =>
+    const page = rows.slice(0, limit)
+
+    const emails = yield* Effect.forEach(page, ({ message, resolution }) =>
       Effect.gen(function* () {
-        const log = yield* attempts.list(row.tenantId, row.id)
+        const log = yield* attempts.list(message.tenantId, message.id)
 
         return yield* Schema.decodeUnknownEffect(EscalationEmail)({
-          communicationId: row.id,
-          tenantId: row.tenantId,
-          situationId: row.situationId,
-          escalationLevel: row.escalationLevel,
-          recipientId: row.recipientId,
-          status: row.status,
-          reason: row.reason,
-          escalatedAt: row.escalatedAt.toISOString(),
+          communicationId: message.id,
+          tenantId: message.tenantId,
+          situationId: message.situationId,
+          escalationLevel: message.escalationLevel,
+          recipientId: message.recipientId,
+          status: message.status,
+          reason: message.reason,
+          escalatedAt: message.escalatedAt.toISOString(),
           attempts: log,
-        }).pipe(
-          Effect.mapError(
-            (cause) => new DatabaseFailure({ operation: "communication.escalation.decode", cause }),
-          ),
-        )
+          resolution: resolution === null ? null : resolutionOf(resolution),
+        }).pipe(Effect.mapError(undecodable))
       }),
+    )
+
+    return { emails, nextCursor: rows.length > limit ? (page.at(-1)?.message.id ?? null) : null }
+  })
+
+  /**
+   * Records what an operator found or did about a message that was not sent or not confirmed. It
+   * sends nothing, and the message keeps its status and attempts.
+   */
+  const resolve = Effect.fn("EscalationEmailService.resolve")(function* (
+    input: Schema.Codec.Encoded<typeof ResolveEscalationEmailInput>,
+  ) {
+    const decoded = yield* authorized(
+      ResolveEscalationEmailInput,
+      CommunicationCapabilities.communicationSend,
+    )(input)
+
+    yield* mayReadSituations(decoded)
+
+    const { tenantId, communicationId, resolution } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        // The lock makes a second operator wait and then see the first one's decision.
+        const [message] = yield* database.query(
+          (db) =>
+            db
+              .select({ status: escalationMessages.status })
+              .from(escalationMessages)
+              .where(
+                and(
+                  eq(escalationMessages.tenantId, tenantId),
+                  eq(escalationMessages.id, communicationId),
+                ),
+              )
+              .for("update"),
+          "communication.escalation.resolve_lock",
+        )
+
+        if (message === undefined) {
+          return yield* Effect.fail(new CommunicationNotFound({ communicationId }))
+        }
+
+        const [recorded] = yield* database.query(
+          (db) =>
+            db
+              .select()
+              .from(escalationResolutions)
+              .where(
+                and(
+                  eq(escalationResolutions.tenantId, tenantId),
+                  eq(escalationResolutions.messageId, communicationId),
+                ),
+              ),
+          "communication.escalation.resolution",
+        )
+
+        if (recorded !== undefined) {
+          return recorded.resolution === resolution
+            ? yield* decodeResolution(recorded)
+            : yield* Effect.fail(new EscalationAlreadyResolved({ communicationId }))
+        }
+
+        // Only an unconfirmed message can turn out to have arrived; a failed one was never taken.
+        const decidable =
+          message.status === "reconciling" ||
+          (message.status === "failed" && resolution !== "delivered")
+
+        if (!decidable) return yield* Effect.fail(new EscalationNotWaiting({ communicationId }))
+
+        const inserted = yield* database.query(
+          (db) =>
+            db
+              .insert(escalationResolutions)
+              .values({
+                tenantId,
+                messageId: communicationId,
+                resolution,
+                resolvedBy: decoded.principal.userAccountId,
+                sessionId: decoded.principal.sessionId,
+              })
+              .returning(),
+          "communication.escalation.resolve",
+        )
+
+        return yield* decodeResolution(inserted[0]!)
+      }),
+      "communication.escalation.resolve_transaction",
     )
   })
 
-  return { notify, start, finish, list }
+  return { notify, start, finish, list, resolve }
 })
 
 export type EscalationEmailService = Effect.Success<typeof makeEscalationEmailService>

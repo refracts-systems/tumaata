@@ -4,6 +4,7 @@ import { AccountingHttpGroup, AccountingHttpHandlers } from "../modules/accounti
 import { AccountingModule } from "../modules/accounting/mod.ts"
 import { BillingHttpGroup, BillingHttpHandlers } from "../modules/billing/http.ts"
 import { BillingModule } from "../modules/billing/mod.ts"
+import { CommunicationHttpGroup, CommunicationHttpHandlers } from "../modules/communication/http.ts"
 import { CommunicationModule } from "../modules/communication/mod.ts"
 import { DocumentsHttpGroup, DocumentsHttpHandlers } from "../modules/documents/http.ts"
 import { DocumentsModule } from "../modules/documents/mod.ts"
@@ -62,6 +63,7 @@ export const ErpModules: ReadonlyArray<ModuleManifest> = [
 export const ErpHttpGroups = [
   AccountingHttpGroup,
   BillingHttpGroup,
+  CommunicationHttpGroup,
   DocumentsHttpGroup,
   InsightsHttpGroup,
   InventoryHttpGroup,
@@ -82,6 +84,7 @@ export const ErpHttpGroups = [
 export const ErpHttpHandlers = [
   AccountingHttpHandlers,
   BillingHttpHandlers,
+  CommunicationHttpHandlers,
   DocumentsHttpHandlers,
   InsightsHttpHandlers,
   InventoryHttpHandlers,

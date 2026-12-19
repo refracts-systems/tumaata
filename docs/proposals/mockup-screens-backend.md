@@ -65,7 +65,8 @@ A separate process (`pnpm run situations-worker`) runs them as jobs on the job t
 detector job per type and legal entity per window, which schedules its next window, and one escalation
 job per step of a situation, scheduled at its working-day due time. It runs as a service account
 (`SITUATIONS_SWEEP_USER_ID`) that holds the detect capability, for every legal entity with accounting
-configured or those in `SITUATIONS_LEGAL_ENTITY_IDS`. Not built: e-mail.
+configured or those in `SITUATIONS_LEGAL_ENTITY_IDS`. E-mail is queued
+and recorded but not sent until a deployment adds a provider and a worker (ADR-0141).
 
 **KPI read (gap G-04).** `GET /insights/kpis?legalEntityId=&period=YYYY-MM` returns six figures
 beside the same figure for the previous month, joined by the `insights` module (read-only, no data

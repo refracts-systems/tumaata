@@ -1,4 +1,3 @@
-// Evaluation-only contract; this group is not registered in the production manifest.
 import * as Effect from "effect/Effect"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
@@ -22,6 +21,11 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  EscalationEmail,
+  EscalationEmailService,
+  EscalationEmailStatus,
+  EscalationResolution,
+  EscalationResolutionKind,
   InvoiceCommunicationEvaluationService,
   InvoiceCommunicationPreview,
   InvoiceDelivery,
@@ -110,6 +114,48 @@ const NoStoreDelivery = HttpApiSchema.WithHeaders(
 
 const NoStoreAttempts = HttpApiSchema.WithHeaders(Schema.Array(Attempt), noStore)
 
+const EscalationView = Schema.Struct({
+  communicationId: Uuid,
+  situationId: Uuid,
+  escalationLevel: EscalationEmail.fields.escalationLevel,
+  recipientId: EscalationEmail.fields.recipientId,
+  status: EscalationEmailStatus,
+  reason: EscalationEmail.fields.reason,
+  escalatedAt: EscalationEmail.fields.escalatedAt,
+  attempts: Schema.Array(Attempt),
+  resolution: EscalationEmail.fields.resolution,
+})
+
+/** What became of situation escalation e-mails, and an operator's decision on those that failed. */
+export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
+  HttpApiEndpoint.get("listEscalationEmails", "/communication/escalation-emails", {
+    headers: TenantHeaders,
+    query: {
+      ...pageQuery,
+      situationId: Schema.optionalKey(Uuid),
+      status: Schema.optionalKey(EscalationEmailStatus),
+      waiting: Schema.optionalKey(Schema.Literals(["true", "false"])),
+    },
+    success: HttpApiSchema.WithHeaders(
+      Schema.Struct({ emails: Schema.Array(EscalationView), nextCursor: Schema.NullOr(Uuid) }),
+      noStore,
+    ),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post(
+    "resolveEscalationEmail",
+    "/communication/escalation-emails/:id/resolution",
+    {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ resolution: EscalationResolutionKind }),
+      success: HttpApiSchema.WithHeaders(EscalationResolution, noStore),
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
+)
+
+/** Evaluation only: this group is not registered in the production manifest. */
 export const CommunicationEvaluationHttpGroup = HttpApiGroup.make("CommunicationEvaluation").add(
   HttpApiEndpoint.post("prepare", "/communication/invoice-previews", {
     headers: TenantHeaders,
@@ -196,6 +242,15 @@ export const CommunicationEvaluationHttpGroup = HttpApiGroup.make("Communication
 
 export const CommunicationEvaluationHttpApi = moduleApi(CommunicationEvaluationHttpGroup)
 
+const CommunicationHttpApi = moduleApi(CommunicationHttpGroup)
+
+const escalationErrors = apiErrorMapping({
+  ...BaseApiErrorPolicy,
+  CommunicationNotFound: "not_found",
+  EscalationAlreadyResolved: "conflict",
+  EscalationNotWaiting: "conflict",
+})
+
 const errors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   CommunicationNotFound: "not_found",
@@ -248,6 +303,73 @@ const observationView = (observation: Schema.Schema.Type<typeof InvoiceRecoveryO
 })
 
 const headers = { "cache-control": "no-store" } as const
+
+const escalationView = (email: EscalationEmail) => ({
+  communicationId: email.communicationId,
+  situationId: email.situationId,
+  escalationLevel: email.escalationLevel,
+  recipientId: email.recipientId,
+  status: email.status,
+  reason: email.reason,
+  escalatedAt: email.escalatedAt,
+  attempts: email.attempts.map(attemptView),
+  resolution: email.resolution,
+})
+
+export const CommunicationHttpHandlers = HttpApiBuilder.group(
+  CommunicationHttpApi,
+  "Communication",
+  (handlers) =>
+    Effect.gen(function* () {
+      const escalations = yield* EscalationEmailService
+
+      return handlers
+        .handle(
+          "listEscalationEmails",
+          Effect.fn("Http.Communication.list")(function* ({
+            headers: requestHeaders,
+            query: { waiting, ...query },
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const page = yield* escalationErrors.apiEffect(
+              escalations.list({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                ...query,
+                waiting: waiting === "true",
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({
+              body: { emails: page.emails.map(escalationView), nextCursor: page.nextCursor },
+              headers,
+            })
+          }),
+        )
+        .handle(
+          "resolveEscalationEmail",
+          Effect.fn("Http.Communication.resolve")(function* ({
+            headers: requestHeaders,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const resolution = yield* escalationErrors.apiEffect(
+              escalations.resolve({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                communicationId: params.id,
+                ...payload,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({ body: resolution, headers })
+          }),
+        )
+    }),
+)
 
 export const CommunicationEvaluationHttpHandlers = HttpApiBuilder.group(
   CommunicationEvaluationHttpApi,

@@ -1,0 +1,167 @@
+import { assert, it } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { Etag, HttpPlatform } from "effect/http"
+import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
+import * as HttpApiTest from "effect/http-api/HttpApiTest"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+
+import { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import { partial } from "../../../tests/support/partial.ts"
+import {
+  CommunicationNotFound,
+  EscalationAlreadyResolved,
+  type EscalationEmail,
+  EscalationEmailService,
+  EscalationNotWaiting,
+} from "../../modules/communication/mod.ts"
+import { CommunicationHttpHandlers } from "../../modules/communication/http.ts"
+import {
+  ApiConflict,
+  ApiForbidden,
+  ApiNotFound,
+  BearerAuth,
+  CurrentPrincipal,
+  TumaataApi,
+} from "./api.ts"
+
+const tenantId = "018f5000-0000-7000-8000-000000000001"
+const communicationId = "018f5000-0000-7000-8000-000000000002"
+const situationId = "018f5000-0000-7000-8000-000000000003"
+const attemptId = "018f5000-0000-7000-8000-000000000004"
+const at = "2026-12-19T03:00:00.000Z"
+const principal = { userAccountId: "operator", sessionId: "operator-session" }
+
+const email: EscalationEmail = {
+  communicationId,
+  tenantId,
+  situationId,
+  escalationLevel: 1,
+  recipientId: "owner",
+  status: "reconciling",
+  reason: "provider-unknown",
+  escalatedAt: at,
+  attempts: [
+    {
+      attemptId,
+      communicationId,
+      tenantId,
+      attemptNumber: 1,
+      providerId: "private-provider",
+      status: "unknown",
+      providerMessageId: null,
+      providerEvidenceId: null,
+      failureCode: "provider-unknown",
+      startedAt: at,
+      completedAt: at,
+    },
+  ],
+  resolution: null,
+}
+
+const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
+  Layer.provideMerge(FileSystem.layerNoop({})),
+)
+
+it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
+  it.effect("lists what waits for an operator and maps each refusal of a decision", () =>
+    Effect.gen(function* () {
+      const observed: unknown[] = []
+
+      const bearer = Layer.succeed(BearerAuth, {
+        bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
+      })
+
+      const bearerClient = HttpApiMiddleware.layerClient(
+        BearerAuth,
+        ({ request: outgoing, next }) =>
+          next(HttpClientRequest.bearerToken(outgoing, "operator-token")),
+      )
+
+      const refusals = [
+        new EscalationAlreadyResolved({ communicationId }),
+        new EscalationNotWaiting({ communicationId }),
+        new CommunicationNotFound({ communicationId }),
+        new AuthorizationDenied({ tenantId, capability: "communication.communication.send" }),
+      ]
+
+      const resolution = { resolution: "informed", resolvedBy: "operator", resolvedAt: at } as const
+
+      const emails = partial<EscalationEmailService>()({
+        list: (input: Parameters<EscalationEmailService["list"]>[0]) =>
+          Effect.sync(() => {
+            observed.push(input)
+
+            return { emails: [email], nextCursor: communicationId }
+          }),
+        resolve: (input: Parameters<EscalationEmailService["resolve"]>[0]) =>
+          Effect.suspend(() => {
+            observed.push(input)
+            const refusal = refusals.shift()
+
+            return refusal === undefined ? Effect.succeed(resolution) : Effect.fail(refusal)
+          }),
+      })
+
+      const handlers = CommunicationHttpHandlers.pipe(
+        Layer.provide(bearer),
+        Layer.provide(Layer.succeed(EscalationEmailService, emails)),
+      )
+
+      const client = yield* HttpApiTest.groups(TumaataApi, ["Communication"]).pipe(
+        Effect.provide(Layer.mergeAll(handlers, bearerClient, bearer)),
+      )
+
+      const headers = { "x-tenant-id": tenantId }
+
+      const page = yield* client.Communication.listEscalationEmails({
+        headers,
+        query: { waiting: "true", limit: 10 },
+      })
+
+      assert.strictEqual(page.headers["cache-control"], "no-store")
+      assert.strictEqual(page.body.nextCursor, communicationId)
+      assert.deepStrictEqual(page.body.emails, [
+        {
+          communicationId,
+          situationId,
+          escalationLevel: 1,
+          recipientId: "owner",
+          status: "reconciling",
+          reason: "provider-unknown",
+          escalatedAt: at,
+          attempts: [
+            {
+              attemptId,
+              smtpMessageId: null,
+              status: "unknown",
+              startedAt: at,
+              completedAt: at,
+              failureCode: "provider-unknown",
+            },
+          ],
+          resolution: null,
+        },
+      ])
+
+      const decide = client.Communication.resolveEscalationEmail({
+        headers,
+        params: { id: communicationId },
+        payload: { resolution: "informed" },
+      })
+
+      assert.instanceOf(yield* Effect.flip(decide), ApiConflict)
+      assert.instanceOf(yield* Effect.flip(decide), ApiConflict)
+      assert.instanceOf(yield* Effect.flip(decide), ApiNotFound)
+      assert.instanceOf(yield* Effect.flip(decide), ApiForbidden)
+      assert.deepStrictEqual((yield* decide).body, resolution)
+
+      assert.deepStrictEqual(observed.slice(0, 2), [
+        { principal, tenantId, waiting: true, limit: 10 },
+        { principal, tenantId, communicationId, resolution: "informed" },
+      ])
+    }),
+  )
+})
