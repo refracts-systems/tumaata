@@ -56,6 +56,7 @@ import {
   FollowNotAllowed,
   FollowNotFound,
   OwnerNotEligible,
+  SituationAlreadyOwned,
   SituationNotFound,
 } from "./errors.ts"
 import { SituationEscalatedEvent, SituationOpenedEvent, SituationResolvedEvent } from "./events.ts"
@@ -815,6 +816,8 @@ export const makeSituationsService = Effect.gen(function* () {
                   isNull(situations.resolvedAt),
                 ),
               )
+              // One lock order, so two bulk assignments cannot deadlock.
+              .orderBy(asc(situations.id))
               .for("update"),
           "situations.assign.lock",
         )
@@ -824,6 +827,15 @@ export const makeSituationsService = Effect.gen(function* () {
         if (missing !== undefined) {
           return yield* Effect.fail(
             new SituationNotFound({ tenantId: decoded.tenantId, situationId: missing }),
+          )
+        }
+
+        // Read under the lock: of two people who take it at once, the second is told.
+        const owned = found.find((row) => row.ownerId !== null && row.ownerId !== decoded.ownerId)
+
+        if (owned !== undefined && decoded.reassign !== true) {
+          return yield* Effect.fail(
+            new SituationAlreadyOwned({ tenantId: decoded.tenantId, situationId: owned.id }),
           )
         }
 

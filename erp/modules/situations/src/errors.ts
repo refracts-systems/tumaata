@@ -7,6 +7,12 @@ export class SituationNotFound extends Schema.TaggedError<SituationNotFound>()(
   { tenantId: Uuid, situationId: Uuid },
 ) {}
 
+/** Someone else owns the situation, and the request did not ask to reassign it. */
+export class SituationAlreadyOwned extends Schema.TaggedError<SituationAlreadyOwned>()(
+  "SituationAlreadyOwned",
+  { tenantId: Uuid, situationId: Uuid },
+) {}
+
 /** The person a situation is assigned to does not hold the flow-owner capability. */
 export class OwnerNotEligible extends Schema.TaggedError<OwnerNotEligible>()("OwnerNotEligible", {
   tenantId: Uuid,

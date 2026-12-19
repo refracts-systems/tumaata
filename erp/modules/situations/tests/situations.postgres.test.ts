@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Result from "effect/Result"
 import * as TestClock from "effect/testing/TestClock"
 
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
@@ -507,6 +508,54 @@ it.effect.skipIf(databaseUrl === undefined)(
             owner.userAccountId,
             null,
           ])
+
+          // Someone else's situation is not taken over silently, and the free one beside it stays free.
+          const takenOver = yield* Effect.flip(
+            situations.assign({
+              ...scope,
+              situationIds: [receivable.id, mismatch.id],
+              ownerId: ops.userAccountId,
+            }),
+          )
+
+          assert.strictEqual(takenOver._tag, "SituationAlreadyOwned")
+          assert.strictEqual((yield* open()).get("bill_mismatch")!.ownerId, owner.userAccountId)
+          assert.strictEqual((yield* open()).get("receivable_overdue")!.ownerId, null)
+
+          // Of two people who take it at the same time, one gets it and the other is told.
+          const race = yield* Effect.all(
+            [owner, ops].map((who) =>
+              Effect.result(
+                situations.assign({
+                  ...scope,
+                  situationIds: [receivable.id],
+                  ownerId: who.userAccountId,
+                }),
+              ),
+            ),
+            { concurrency: "unbounded" },
+          )
+
+          const winner = race.findIndex(Result.isSuccess)
+
+          assert.deepStrictEqual(
+            race.filter(Result.isFailure).map((lost) => lost.failure._tag),
+            ["SituationAlreadyOwned"],
+          )
+          assert.strictEqual(
+            (yield* open()).get("receivable_overdue")!.ownerId,
+            [owner, ops][winner]!.userAccountId,
+          )
+
+          // Handing it over has to be asked for.
+          const handedOver = yield* situations.assign({
+            ...scope,
+            situationIds: [receivable.id],
+            ownerId: [owner, ops][1 - winner]!.userAccountId,
+            reassign: true,
+          })
+
+          assert.strictEqual(handedOver[0]!.ownerId, [owner, ops][1 - winner]!.userAccountId)
 
           // Repeating it changes nothing, and a taken situation no longer escalates.
           const repeated = yield* situations.assign({

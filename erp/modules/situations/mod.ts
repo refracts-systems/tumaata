@@ -40,6 +40,7 @@ export {
   FollowNotAllowed,
   FollowNotFound,
   OwnerNotEligible,
+  SituationAlreadyOwned,
   SituationNotFound,
 } from "./src/errors.ts"
 

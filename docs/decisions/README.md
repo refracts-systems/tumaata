@@ -208,7 +208,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0175`](./0175-choose-among-print-layouts-by-closed-rules.md)                                        | Choose Among Print Layouts by Closed Rules                                                       | Accepted   |                |
 | [`0176`](./0176-let-custom-fields-reference-released-documents.md)                                    | Let Custom Fields Reference Released Documents                                                   | Accepted   |                |
 | [`0177`](./0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)                             | Draw the Frame as One Plane and the Work as One Sheet                                            | Accepted   |                |
-| [`0178`](./0178-suggest-the-next-step-for-a-situation-by-fixed-rules.md)                              | Suggest the Next Step for a Situation by Fixed Rules                                             | Accepted   | Partial        |
+| [`0178`](./0178-suggest-the-next-step-for-a-situation-by-fixed-rules.md)                              | Suggest the Next Step for a Situation by Fixed Rules                                             | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 
