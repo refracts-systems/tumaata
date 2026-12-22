@@ -372,8 +372,9 @@ Phases 4–6 are implemented, with every decision recorded as an Accepted ADR:
 | 5     | D1 ([ADR-0097](../decisions/0097-move-product-identity-to-a-product-module.md)), D5 ([ADR-0098](../decisions/0098-adopt-a-neutral-tax-module.md)), D7 ([ADR-0099](../decisions/0099-make-sales-customers-party-roles.md)), D4 ([ADR-0101](../decisions/0101-coordinate-sales-delivery-with-inventory.md)), D2 ([ADR-0102](../decisions/0102-split-billing-and-settlement.md)) | Product, tax, customers as Party roles, price lists, quotation lifecycle, deliveries, invoices, credit notes, receipts, aging, statements                                                                                                         | `tests/chains/order-to-cash.postgres.test.ts`                  |
 | 6     | D3 ([ADR-0100](../decisions/0100-adopt-moving-average-inventory-valuation.md)), D10 ([ADR-0103](../decisions/0103-adopt-threshold-approvals-with-separation-of-duties.md)), [ADR-0104](../decisions/0104-adopt-valued-procure-to-pay-documents.md)                                                                                                                            | Moving-average valuation, stock count, approvals, supplier prices, PO release, valued receipts, returns, three-way-matched bills, outgoing payments, payables aging                                                                               | `tests/chains/procure-to-pay.postgres.test.ts`                 |
 
-Not yet done from these phases: invoice PDF and email, extension points (custom fields), screens
-beyond the product and tax masters, and credit-limit checks.
+Not yet done from these phases: production invoice PDF and email, and the setup a person needs to run
+Order-to-Cash through the API or the web app. Both are tracked in
+[next steps](./erp-chains-next-steps.md) section 4 (F2, F8).
 
 ### 8.2 Post-pilot waves (default order)
 
