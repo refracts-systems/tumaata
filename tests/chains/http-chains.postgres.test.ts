@@ -1,0 +1,315 @@
+import { assert, it } from "@effect/vitest"
+import * as Effect from "effect/Effect"
+import * as FileSystem from "effect/FileSystem"
+import { Etag, HttpPlatform } from "effect/http"
+import * as HttpApiClient from "effect/http-api/HttpApiClient"
+import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
+import * as FetchHttpClient from "effect/http/FetchHttpClient"
+import * as HttpClientRequest from "effect/http/HttpClientRequest"
+import * as HttpRouter from "effect/http/HttpRouter"
+import * as Layer from "effect/Layer"
+import * as Path from "effect/Path"
+
+import { uuidv7 } from "../../framework/foundation/mod.ts"
+import { AuthService } from "../../framework/modules/auth/mod.ts"
+import { AuthorizationService } from "../../framework/modules/authorization/mod.ts"
+import { ApiConflict, ApiForbidden, BearerAuth } from "../../framework/modules/http/mod.ts"
+import { UserAccountService } from "../../framework/modules/identity/mod.ts"
+import { runMigrations } from "../../framework/platform/mod.ts"
+import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
+import { BillingCapabilities } from "../../erp/modules/billing/mod.ts"
+import { InventoryCapabilities } from "../../erp/modules/inventory/mod.ts"
+import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
+import { ProcurementCapabilities } from "../../erp/modules/procurement/mod.ts"
+import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
+import { SalesCapabilities } from "../../erp/modules/sales/mod.ts"
+import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
+import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
+import { TumaataApi } from "../../erp/runtime/api/api.ts"
+import { makeApiRoutes, serviceLayers } from "../../erp/runtime/api/mod.ts"
+import type { TumaataRuntimeConfiguration } from "../../erp/runtime/config.ts"
+import { seedErpFixture } from "../support/erp-fixture.ts"
+import { withTemporaryDatabase } from "../support/postgres-database.ts"
+
+const databaseUrl = process.env["DATABASE_URL"]
+
+const configuration: TumaataRuntimeConfiguration = {
+  deploymentProfile: "entry",
+  authentication: { profile: "transitional-local" },
+}
+
+const HttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
+  Layer.provideMerge(FileSystem.layerNoop({})),
+)
+
+const capabilities = [
+  ...Object.values(AccountingCapabilities),
+  ...Object.values(BillingCapabilities),
+  ...Object.values(InventoryCapabilities),
+  ...Object.values(PartyCapabilities),
+  ...Object.values(ProcurementCapabilities),
+  ...Object.values(ProductCapabilities),
+  ...Object.values(SalesCapabilities).filter(
+    (capability) => capability !== SalesCapabilities.customerCreate,
+  ),
+  ...Object.values(SettlementCapabilities),
+  ...Object.values(TaxCapabilities),
+]
+
+// [SAL-CUST-2]
+it.live.skipIf(databaseUrl === undefined)(
+  "buys, stocks, sells and collects through the API with no step outside it",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (database) =>
+      Effect.gen(function* () {
+        yield* runMigrations(database)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(database)
+
+        const account = yield* Effect.gen(function* () {
+          const users = yield* UserAccountService
+          const authorization = yield* AuthorizationService
+          const auth = yield* AuthService
+          const user = yield* users.create({ email: `chain-${uuidv7()}@example.test` })
+          yield* authorization.addMember({ userAccountId: user.id, tenantId })
+
+          for (const capability of capabilities) {
+            yield* authorization.grant({ userAccountId: user.id, tenantId, capability })
+          }
+
+          const { token } = yield* auth.issueSession({ userAccountId: user.id, ttlSeconds: 600 })
+
+          return {
+            token,
+            allowCustomerCreate: authorization.grant({
+              userAccountId: user.id,
+              tenantId,
+              capability: SalesCapabilities.customerCreate,
+            }),
+          }
+        }).pipe(Effect.provide(serviceLayers(database, configuration)))
+
+        const { handler } = yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            HttpRouter.toWebHandler(
+              makeApiRoutes(database, configuration).pipe(Layer.provide(HttpServices)),
+              { disableLogger: true },
+            ),
+          ),
+          ({ dispose }) => Effect.promise(dispose),
+        )
+
+        const bearerClient = HttpApiMiddleware.layerClient(BearerAuth, ({ request, next }) =>
+          next(HttpClientRequest.bearerToken(request, account.token)),
+        )
+
+        const api = yield* HttpApiClient.make(TumaataApi, { baseUrl: "http://localhost" }).pipe(
+          Effect.provide(Layer.merge(FetchHttpClient.layer, bearerClient)),
+          Effect.provideService(FetchHttpClient.Fetch, (input, init) =>
+            handler(new Request(input, init)),
+          ),
+        )
+
+        const headers = { "x-tenant-id": tenantId }
+        const date = "2026-10-05"
+
+        // Setup: chart, warehouse, stockable product, a supplier and a customer.
+        yield* api.Accounting.applyChartTemplate({
+          headers,
+          payload: { template: "neutral_trading", legalEntityId },
+        })
+
+        const warehouse = yield* api.Inventory.createWarehouse({
+          headers,
+          payload: { legalEntityId, name: "Main" },
+        })
+
+        const product = yield* api.Product.createProduct({
+          headers,
+          payload: { code: "WIDGET", name: "Widget", type: "stockable" },
+        })
+
+        yield* api.Inventory.registerProductItem({ headers, payload: { productId: product.id } })
+
+        const trader = Effect.fn("Test.trader")(function* (
+          name: string,
+          kind: "supplier" | "customer",
+        ) {
+          const party = yield* api.Parties.create({
+            headers,
+            payload: { kind: "organization", name },
+          })
+
+          yield* api.Parties.assignRole({
+            headers,
+            params: { id: party.id },
+            payload: { role: kind },
+          })
+
+          const relationship = yield* api.Parties.createRelationship({
+            headers,
+            params: { id: party.id },
+            payload: { legalEntityId, kind },
+          })
+
+          return { partyId: party.id, relationshipId: relationship.id }
+        })
+
+        const vendor = yield* trader("PT Pemasok", "supplier")
+        const buyer = yield* trader("PT Pembeli", "customer")
+
+        // Procure-to-Pay: order, receipt, bill, payment.
+        const supplier = yield* api.Procurement.createSupplierAccount({
+          headers,
+          payload: { supplierRelationshipId: vendor.relationshipId },
+        })
+
+        const draft = yield* api.Procurement.draftPurchaseOrder({
+          headers,
+          payload: {
+            supplierAccountId: supplier.id,
+            lines: [{ productId: product.id, quantity: "100", unitPrice: "6.00" }],
+          },
+        })
+
+        const purchase = { headers, params: { id: draft.purchaseOrderId } }
+
+        const released = yield* api.Procurement.releasePurchaseOrder({
+          ...purchase,
+          payload: { idempotencyKey: "release" },
+        })
+
+        const { purchaseOrderLineId } = released.lines[0]!
+
+        yield* api.Procurement.receiveValued({
+          ...purchase,
+          payload: {
+            warehouseId: warehouse.id,
+            receiptDate: date,
+            lines: [{ purchaseOrderLineId, quantity: "100" }],
+          },
+        })
+
+        const bill = yield* api.Billing.billPurchaseOrder({
+          headers,
+          payload: {
+            purchaseOrderId: draft.purchaseOrderId,
+            billDate: date,
+            supplierReference: "SUP-1",
+            lines: [{ purchaseOrderLineId, quantity: "100", unitPrice: "6.00" }],
+          },
+        })
+
+        assert.strictEqual(bill.total, "600.00")
+        yield* api.Settlement.makePayment({
+          headers,
+          payload: {
+            legalEntityId,
+            partyId: vendor.partyId,
+            paymentDate: date,
+            amount: bill.total,
+            allocations: [{ invoiceId: bill.id, amount: bill.total }],
+          },
+        })
+
+        // The customer role: denied without the capability, refused for a supplier relationship.
+        const createCustomer = (partyRelationshipId: string) =>
+          api.Sales.createPartyCustomer({
+            headers,
+            payload: { partyRelationshipId, email: "Finance@Pembeli.test" },
+          })
+
+        assert.instanceOf(yield* Effect.flip(createCustomer(buyer.relationshipId)), ApiForbidden)
+        yield* account.allowCustomerCreate
+
+        const refused = yield* Effect.flip(createCustomer(vendor.relationshipId))
+        assert.instanceOf(refused, ApiConflict)
+        assert.strictEqual(refused.code, "CustomerPartyRoleInvalid")
+
+        const customer = yield* createCustomer(buyer.relationshipId)
+        assert.strictEqual(customer.name, "PT Pembeli")
+        assert.strictEqual(customer.email, "finance@pembeli.test")
+        assert.strictEqual(customer.legalEntityId, legalEntityId)
+        assert.deepStrictEqual(yield* createCustomer(buyer.relationshipId), customer)
+
+        yield* api.Parties.addAddress({
+          headers,
+          params: { id: buyer.partyId },
+          payload: {
+            purpose: "billing",
+            primary: true,
+            line1: "Jl. Contoh 1",
+            city: "Jakarta",
+            countryCode: "ID",
+          },
+        })
+
+        // Order-to-Cash: quotation, order, delivery, invoice, receipt.
+        const quotation = yield* api.Sales.draftQuotation({
+          headers,
+          payload: {
+            customerId: customer.id,
+            validUntil: "2099-12-31",
+            currency: "IDR",
+            lines: [{ productId: product.id, quantity: "10", listPrice: "10.00" }],
+          },
+        })
+
+        const quoted = { headers, params: { id: quotation.id } }
+        yield* api.Sales.sendQuotation(quoted)
+        yield* api.Sales.acceptQuotation(quoted)
+        const { orderId } = yield* api.Sales.convertQuotation(quoted)
+        const sale = { headers, params: { id: orderId } }
+
+        yield* api.Sales.confirmOrder({
+          ...sale,
+          payload: { commandId: "confirm", correlationId: "chain", idempotencyKey: "confirm" },
+        })
+
+        const fulfillment = yield* api.Sales.getOrderFulfillment(sale)
+
+        yield* api.Process.deliverOrder({
+          headers,
+          payload: {
+            orderId,
+            warehouseId: warehouse.id,
+            deliveryDate: date,
+            lines: [{ orderLineId: fulfillment.lines[0]!.orderLineId, quantity: "10" }],
+          },
+        })
+
+        const invoice = yield* api.Billing.invoiceSalesOrder({
+          headers,
+          payload: { orderId, invoiceDate: date },
+        })
+
+        assert.strictEqual(invoice.total, "100.00")
+        yield* api.Settlement.receivePayment({
+          headers,
+          payload: {
+            legalEntityId,
+            partyId: buyer.partyId,
+            paymentDate: date,
+            amount: invoice.total,
+            allocations: [{ invoiceId: invoice.id, amount: invoice.total }],
+          },
+        })
+
+        // Nothing is left open, and the stock left is worth what was paid for it.
+        for (const side of ["payable", "receivable"] as const) {
+          const aging = yield* api.Settlement.agingReport({
+            headers,
+            query: { legalEntityId, side, asOf: date },
+          })
+
+          assert.strictEqual(aging.totals.total, "0.00")
+        }
+
+        const valuation = yield* api.Inventory.stockValuation({
+          headers,
+          params: { id: legalEntityId },
+        })
+
+        assert.strictEqual(valuation.totalValue, "540.00")
+      }).pipe(Effect.scoped),
+    ),
+)

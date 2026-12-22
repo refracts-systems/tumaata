@@ -83,11 +83,12 @@ Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
 
 ### `SAL-CUST-2` A document customer is a Party customer role with a legal entity
 
-`createPartyCustomer` (`sales.customer.create`) accepts only an active Party relationship of kind
-`customer`, otherwise `CustomerPartyRoleInvalid`; it takes the name, party, relationship, and legal
-entity from Party and returns the existing customer for a relationship that already has one. A
-legacy customer without a party role and legal entity cannot be quoted, priced, delivered to, or
-have an order confirmed (`CustomerLegalEntityRequired`; `SAL-NUM-1`).
+`createPartyCustomer` (`sales.customer.create`, `POST /sales/party-customers`) accepts only an
+active Party relationship of kind `customer`, otherwise `CustomerPartyRoleInvalid`; it takes the
+name, party, relationship, and legal entity from Party and returns the existing customer for a
+relationship that already has one. A legacy customer without a party role and legal entity cannot be
+quoted, priced, delivered to, or have an order confirmed (`CustomerLegalEntityRequired`;
+`SAL-NUM-1`).
 Why: [ADR-0099](../../../docs/decisions/0099-make-sales-customers-party-roles.md).
 
 ### `SAL-PRICE-1` Prices come from tenant price lists
