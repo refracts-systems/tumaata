@@ -1,6 +1,7 @@
 # Proposal: ERP Build-out Handoff
 
-> **Status:** Working note, written 2026-11-03 at the end of a long agent-assisted build-out. It is a
+> **Status:** Working note, written 2026-11-03 at the end of a long agent-assisted build-out. Sections
+> 3, 5 and 6 were checked against `main` on 2026-12-22; dated evidence under B2 is history. It is a
 > proposal until each backlog item gets its own branch.
 >
 > **Owns:** A tool-neutral snapshot for any engineer or coding agent who continues the ERP build-out
@@ -44,17 +45,19 @@ code are English.
 | --- | --- | --- |
 | Module kernel: manifests, generated registry and routes, `tumaata new module` | Done ([ADR-0094](../decisions/0094-adopt-module-manifest-registry-and-generator.md)) | `erp/runtime/api/mod.test.ts`, drift tests |
 | Ledger, gapless numbering, posting rules, fiscal calendar | Done (ADR-0095, 0096) | `erp/modules/accounting/tests`, `tests/chains/fiscal-calendar.postgres.test.ts` |
-| Order-to-Cash: product, tax, customers as Party roles, quotation, delivery, invoice, credit note, receipt, aging, statement | Done (ADR-0097–0102) | `tests/chains/order-to-cash.postgres.test.ts` |
-| Procure-to-Pay: supplier prices, approvals, valued receipts, returns, three-way-matched bills, payments, moving-average valuation | Done (ADR-0100, 0103, 0104) | `tests/chains/procure-to-pay.postgres.test.ts` |
-| Documents module: read a document chain across modules | Built; [ADR-0107](../decisions/0107-read-document-chains-through-a-documents-module.md) is still **Proposed** | module tests |
+| Order-to-Cash: product, tax, customers as Party roles, quotation, delivery, invoice, credit note, receipt, aging, statement | Done as services (ADR-0097–0102). Over HTTP the chain stops at the customer: no route creates the Party customer that quotations and orders need (B10) | `tests/chains/order-to-cash.postgres.test.ts` |
+| Procure-to-Pay: supplier prices, approvals, valued receipts, returns, three-way-matched bills, payments, moving-average valuation | Done (ADR-0100, 0103, 0104). The main path, without an approval, a return or a price variance, also ran over HTTP on 2026-12-22; the web app lacks setup screens for it (B10) | `tests/chains/procure-to-pay.postgres.test.ts` |
+| Documents module: read a document chain across modules | Done ([ADR-0107](../decisions/0107-read-document-chains-through-a-documents-module.md)) | module tests, both chain tests |
 | Credit limit: gate on order confirmation, customer lock, counts open invoices and confirmed-not-invoiced orders | Done ([ADR-0108](../decisions/0108-gate-order-confirmation-on-customer-credit-limit.md)) | `tests/chains/concurrent-commands.postgres.test.ts` (fails without the lock) |
 | Custom fields as an owner extension point (Product, Sales customer; web edits the customer's) | Done ([ADR-0109](../decisions/0109-release-custom-fields-as-an-extension-point.md)) | `tests/chains/custom-fields.postgres.test.ts` |
 | `localization_id` Stage A: Indonesian chart, PPN codes, NPWP/NIK checks, one setup command | Done ([ADR-0111](../decisions/0111-sequence-localization-id-on-public-contracts.md)) | `tests/chains/localization-id.postgres.test.ts` |
 | CSV import of parties: stage, validate, rehearse, apply through owner commands, resume without duplicates | Built for Party records. The Data imports workspace lets operators stage a file, review a simulation and row errors, and apply or resume a batch. See [ADR-0115](../decisions/0115-stage-and-apply-csv-imports-in-an-onboarding-module.md) for import semantics and the remaining pilot retention decision. | `erp/modules/onboarding/tests`, `tests/frontend/onboarding-workflow.test.ts` |
-| Bank statement import (one CSV profile), manual matching to payment cash, and withholding on receipts | Built in Settlement, API only; no web screen, and the payment screens send no bank account yet, so only API receipts naming one can be matched (see [ADR-0116](../decisions/0116-import-bank-statements-and-record-receipt-withholding.md)) | `tests/chains/bank-reconciliation.postgres.test.ts` |
-| Retained imported documents (an invoice PDF the incumbent issued) | Built in Billing as `billing.imported_artifacts`: immutable bytes, one per tenant, source system and reference, service level only (no HTTP route or screen); Communication's `documentArtifactId` is not checked against it (proposed in [ADR-0120](../decisions/0120-retain-imported-documents-and-record-historical-dispatch-outcomes.md)) | `tests/chains/imported-artifact.postgres.test.ts` |
-| Web screens | Sales, billing, settlement (payments), product, tax, approvals, identity, authorization, inventory, procurement, process studio, documents | `tests/frontend/*.test.ts` |
-| Invoice PDF | The browser prints a billing document; no stored artifact, no email | n/a |
+| Bank statement import (one CSV profile), manual matching to payment cash, and withholding on receipts | Built in Settlement, with a bank reconciliation screen in the web app; a payment can be matched when it names its cash account, which the payment dialog can send (see [ADR-0116](../decisions/0116-import-bank-statements-and-record-receipt-withholding.md)) | `tests/chains/bank-reconciliation.postgres.test.ts` |
+| Retained imported documents (an invoice PDF the incumbent issued) | Built in Billing as `billing.imported_artifacts`: immutable bytes, one per tenant, source system and reference, service level only (no HTTP route or screen); Communication's `documentArtifactId` is not checked against it ([ADR-0120](../decisions/0120-retain-imported-documents-and-record-historical-dispatch-outcomes.md)) | `tests/chains/imported-artifact.postgres.test.ts` |
+| Lot and serial tracking, reservation by lot or serial, expiry | Done ([ADR-0131](../decisions/0131-adopt-lot-and-serial-tracking.md), [ADR-0137](../decisions/0137-move-tracked-stock-through-transfers-counts-and-adjustments.md), [ADR-0140](../decisions/0140-reserve-stock-by-lot-or-serial-and-enforce-expiry.md)) | `tests/chains/lot-serial-tracking.postgres.test.ts` |
+| Organization units, read-only consolidation, intercompany elimination in group reads | Done ([ADR-0130](../decisions/0130-adopt-organization-units-and-read-only-consolidation.md), [ADR-0139](../decisions/0139-eliminate-intercompany-balances-in-group-reads.md)) | `tests/chains/org-units-consolidation.postgres.test.ts`, `tests/chains/intercompany-elimination.postgres.test.ts` |
+| Web screens | Sales, billing, settlement (payments, bank reconciliation), product, tax, approvals, identity, authorization, inventory, procurement, parties, accounting, data imports, situations, process studio, documents | `tests/frontend/*.test.ts`, which mock the API and so do not prove a chain |
+| Invoice PDF and email | The browser prints a billing document. Rendering to a stored artifact and sending by email exist for evaluation only and stay off until their gates pass (B2) | [Roadmap](../roadmap/README.md), communication section |
 
 ## 4. The big design in one page
 
@@ -85,15 +88,16 @@ Each item gets its own branch from `main`. Items marked **needs owner** wait for
 
 | # | Item | Why / scope | Start from |
 | --- | --- | --- | --- |
-| B1 | Accept or revise ADR-0107 (documents module) | Code exists, ADR is still Proposed | **needs owner** |
+| B10 | Let a person run Order-to-Cash without a script | `createPartyCustomer` has no HTTP route, and `POST /sales/customers` creates a customer without a legal entity, which quotation, confirmation, delivery and invoice refuse with `CustomerLegalEntityRequired`. Add the route with a PostgreSQL-backed HTTP test of both chains, then the setup screens. Details: F8 | [`erp-chains-next-steps.md`](./erp-chains-next-steps.md) section 4, rule `SAL-CUST-2` |
+| B1 | ADR-0107 (documents module) | Done: Accepted | n/a |
 | B2 | Invoice artifacts and email (F2) | Stored immutable PDF via `pdfnative`, then manual "Send" over SMTP; automatic send later as a per-tenant setting, off by default. Rendering stays a job. The existing `pdfnative` adapter is for evaluation only; production activation requires all eight gates | ADR-0110, [`document-rendering.md`](../architecture/document-rendering.md) section 12 |
 | B3 | `localization_id` Stage B | PPh 23 and PPh 4(2) withholding on supplier bills (needs a Billing extension point for withheld amounts); Coretax e-Faktur export as a versioned adapter run by a job; dated tax rates are done (Tax periods, [ADR-0119](../decisions/0119-date-tax-rates-with-periods-on-the-tax-code.md)); a record linking a nota retur or replacement faktur to the original faktur of an issued invoice is not defined by ADR-0111 and needs an owner decision first | ADR-0111 |
 | B4 | Custom fields leftovers | Retire a field and purge values; embed values in the base DTO under a `custom` key (owner's choice) | ADR-0109 |
 | B5 | Pilot readiness | Party CSV import and its web workspace are built (ADR-0115), bank statement import with manual reconciliation (ADR-0116), and Accounting's opening journal, clearing verifier, profit and loss and balance sheet (ADR-0117). Opening stock now posts against migration clearing in the load's transaction (ADR-0121). Open: products and other masters, and the Billing and Settlement loads against migration clearing | Parity plan Phase 8, ADR-0115, ADR-0116, ADR-0117, ADR-0121 |
-| B6 | Tests the risk list names | Two transactions settling one invoice at once; `TRUNCATE` is not blocked by any trigger; multi-currency, several legal entities per tenant, concurrent postings across entities | [`erp-chains-next-steps.md`](./erp-chains-next-steps.md) section 5 |
+| B6 | Tests the risk list names | `TRUNCATE` is blocked on newer evidence and message tables but not on journals, invoices, or payments; multi-currency; concurrent postings across legal entities. Two payments settling one invoice at once are covered by `tests/chains/concurrent-commands.postgres.test.ts` | [`erp-chains-next-steps.md`](./erp-chains-next-steps.md) section 5 |
 | B7 | Module kernel leftovers | Apply a generated migration to a live database in CI; sidebar navigation for generated modules | ADR-0094 |
 | B8 | Stale documents | `architecture-spec-v4.md` still shows the pre-restructure `modules/` tree; restored target-design documents name old paths | Parity plan section 10.2 |
-| B9 | Waves 9 to 12 | Finance depth (multi-currency, revaluation), supply-chain depth (lots, bins, replenishment), process engine and CRM, operational modules. Default order only; pilot evidence may change it | Parity plan section 8.2 |
+| B9 | Waves 9 to 12 | Finance depth (multi-currency, revaluation), supply-chain depth (bins, replenishment; lots and serials are done), process engine and CRM, operational modules. Default order only; pilot evidence may change it | Parity plan section 8.2 |
 
 Deliberately **not** planned: model inheritance and view patching, arbitrary fields on other modules'
 tables, SAP condition technique, payroll in the flagship, a BI platform. Reasons are in parity plan
@@ -107,7 +111,8 @@ tests and `pnpm run document:benchmark` provide partial evidence, not production
 benchmark measures a transactional table and explicit page break, but skips the separate
 `pagination-table` fixture because it requests the broader `paged-media` capability.
 
-Gate evidence reviewed on 2026-11-04 on `codex/invoice-rendering-readiness` (not yet merged):
+Gate evidence reviewed on 2026-11-04 on `codex/invoice-rendering-readiness` (merged in #65 on
+2026-11-20). The [roadmap](../roadmap/README.md) tracks the gates still open:
 
 | Gate | Evidence and remaining work |
 | --- | --- |
@@ -183,7 +188,8 @@ four high and one moderate advisory for the inherited `seroval` dependency, incl
 in time, not a production security approval; review both dependencies and distribution notices before
 activation. The listed fixes require `seroval` >=1.6.10, while the pinned `solid-js` and
 `@solidjs/web` 2.0.0-rc.6 packages declare `~1.5.4`; an override would cross the upstream
-compatibility range and needs its own compatibility and security review.
+compatibility range and needs its own compatibility and security review. On 2026-12-22, with Solid
+2.0.0 and `seroval` 1.8.1 in the lockfile, `pnpm audit --prod` reported no known vulnerabilities.
 
 1. Build and measure the staged job, Billing-owned artifact implementation and worker under
    [ADR-0122](../decisions/0122-stage-invoice-rendering-before-activation.md), using disposable
@@ -243,8 +249,8 @@ adapter, not a protected production worker. Production storage sizing, timeout/r
 operational owners, alert thresholds and retention policy remain unselected.
 
 Open owner questions that still affect scope (parity plan section 11): whether supplier bills should
-live in Billing or Procurement (the code puts them in Billing, per D2); whether the first pilots need
-lots and expiry dates in month one; which operational module a pilot is most likely to ask for.
+live in Billing or Procurement (the code puts them in Billing, per D2); which operational module a
+pilot is most likely to ask for.
 
 ## 6. Owner decisions already made (do not reopen without a new ADR)
 
@@ -253,8 +259,9 @@ lots and expiry dates in month one; which operational module a pilot is most lik
 - Email transport is SMTP first; sending is a manual action first, automatic as a tenant setting later.
 - Custom fields (ADR-0109) were approved and built before localization Stage A.
 - The credit limit counts confirmed-not-invoiced orders and runs under a customer lock (ADR-0108).
-- ADRs 0108 to 0111 are Accepted. New decisions are written as ADRs; accepted ones are superseded,
-  never edited.
+- ADRs 0107 to 0111 are Accepted. New decisions are written as ADRs; the decision in an accepted one
+  is superseded, never rewritten. Its implementation status is updated by the change that builds it
+  ([rule](../development/documentation-workflow.md#adr-implementation-status)).
 
 ## 7. How the work was run
 
