@@ -20,10 +20,10 @@ import { requestBodyLimitLayer } from "./request-limits.ts"
 
 export { serviceLayers } from "../layers.ts"
 
-export const makeApiLayer = (
+/** Every route with its live services, not bound to a server. */
+export const makeApiRoutes = (
   client: Sql,
   configuration: TumaataRuntimeConfiguration,
-  port = 8000,
   replicaClient?: Sql,
 ) => {
   if (configuration.postgresReadYourWrites !== undefined && replicaClient === undefined) {
@@ -44,12 +44,19 @@ export const makeApiLayer = (
     Layer.provide(HttpApiScalar.layer(TumaataApi)),
   )
 
-  return Layer.mergeAll(apiLayer, requestBodyLimitLayer).pipe(
+  return Layer.mergeAll(apiLayer, requestBodyLimitLayer).pipe(Layer.provide(services))
+}
+
+export const makeApiLayer = (
+  client: Sql,
+  configuration: TumaataRuntimeConfiguration,
+  port = 8000,
+  replicaClient?: Sql,
+) =>
+  makeApiRoutes(client, configuration, replicaClient).pipe(
     HttpRouter.serve,
     Layer.provide(NodeHttpServer.layer(createNodeServer, { port })),
-    Layer.provide(services),
   )
-}
 
 export const startApi = (url: string, port = 8000) =>
   Effect.scoped(

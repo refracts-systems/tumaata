@@ -37,6 +37,7 @@ import {
   DiscountPercent,
   DraftQuotationInput,
   OrderFulfillment,
+  PartyCustomer,
   Quotation,
   QuotationStatus,
   SalesDocumentService,
@@ -49,6 +50,7 @@ import {
 } from "./mod.ts"
 
 const CreatedCustomer = Customer.pipe(HttpApiSchema.status(201))
+const CreatedPartyCustomer = PartyCustomer.pipe(HttpApiSchema.status(201))
 const CreatedOrder = SalesOrder.pipe(HttpApiSchema.status(201))
 const CreatedSalesQuotation = SalesQuotation.pipe(HttpApiSchema.status(201))
 
@@ -85,6 +87,12 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     payload: Schema.Struct({ name: ShortString, email: Email }),
     success: CreatedCustomer,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("createPartyCustomer", "/sales/party-customers", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({ partyRelationshipId: Uuid, email: Email }),
+    success: CreatedPartyCustomer,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listQuotations", "/sales/quotations", {
@@ -259,8 +267,11 @@ export const SalesHttpErrors = apiErrorMapping({
   CustomerAlreadyExists: "conflict",
   CustomerLegalEntityRequired: "conflict",
   CustomerNotFound: "not_found",
+  CustomerPartyRoleInvalid: "conflict",
   DeliveryExceedsOrder: "conflict",
   OrderLineNotFound: "not_found",
+  PartyNotFound: "not_found",
+  PartyRelationshipNotFound: "not_found",
   ProductPriceNotFound: "not_found",
   SalesPriceCurrencyConflict: "conflict",
   SalesPriceCurrencyRequired: "invalid_request",
@@ -318,6 +329,20 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
 
           return yield* coreApiEffect(
             sales.createCustomer({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "createPartyCustomer",
+        Effect.fn("Http.Sales.createPartyCustomer")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.createPartyCustomer({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
           )
         }),
       )
