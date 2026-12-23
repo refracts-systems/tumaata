@@ -27,9 +27,13 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import {
   CustomFieldDefinition,
+  ChangeOptionsPayload,
+  CustomFieldFiltersParameter,
   CustomFieldKey,
-  CustomFieldKind,
   CustomFieldValues,
+  DefineFieldPayload,
+  ReferencedDocument,
+  ReferenceLabels,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
   CreatePriceListInput,
@@ -63,19 +67,13 @@ const CreatedPartyCustomer = PartyCustomer.pipe(HttpApiSchema.status(201))
 const CreatedOrder = SalesOrder.pipe(HttpApiSchema.status(201))
 const CreatedSalesQuotation = SalesQuotation.pipe(HttpApiSchema.status(201))
 
-const CustomFieldPayload = Schema.Struct({
-  key: CustomFieldKey,
-  label: ShortString,
-  kind: CustomFieldKind,
-  required: Schema.optionalKey(Schema.Boolean),
-  choices: Schema.optionalKey(BoundedArray(ShortString).check(Schema.isMinLength(1))),
-})
-
 export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.get("listCustomers", "/sales/customers", {
     headers: tenantHeaders,
     query: {
       search: Schema.optionalKey(ShortString),
+      /** Exact values of custom fields, as a JSON object by field key. */
+      fields: Schema.optionalKey(CustomFieldFiltersParameter),
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
           Schema.check(Schema.isInt()),
@@ -207,10 +205,38 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("defineSalesCustomField", "/sales/custom-fields", {
     headers: tenantHeaders,
-    payload: CustomFieldPayload,
+    payload: DefineFieldPayload,
     success: CustomFieldDefinition.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeCustomerFieldOptions", "/sales/custom-fields/:key/options", {
+    params: { key: CustomFieldKey },
+    headers: tenantHeaders,
+    payload: ChangeOptionsPayload,
+    success: CustomFieldDefinition,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get(
+    "getCustomerFieldReferences",
+    "/sales/customers/:id/custom-fields/references",
+    {
+      params: { id: Uuid },
+      headers: tenantHeaders,
+      success: ReferenceLabels,
+      error: errors,
+    },
+  ).middleware(BearerAuth),
+  HttpApiEndpoint.get(
+    "searchCustomerFieldCandidates",
+    "/sales/customers/:id/custom-fields/:key/candidates",
+    {
+      params: { id: Uuid, key: CustomFieldKey },
+      headers: tenantHeaders,
+      query: { search: Schema.String.check(Schema.isMaxLength(200)) },
+      success: Schema.Array(ReferencedDocument),
+      error: errors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("getCustomerCustomFields", "/sales/customers/:id/custom-fields", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -360,7 +386,9 @@ export const SalesHttpErrors = apiErrorMapping({
   CreditLimitExceeded: "conflict",
   CustomFieldAlreadyDefined: "conflict",
   CustomFieldDocumentTypeNotReleased: "conflict",
+  CustomFieldFilterTooBroad: "conflict",
   CustomFieldNotDefined: "conflict",
+  CustomFieldReferenceNotReleased: "conflict",
   CustomFieldRequired: "conflict",
   CustomFieldValueInvalid: "conflict",
   SalesOrderInvalidState: "conflict",
@@ -388,7 +416,21 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
           const principal = yield* CurrentPrincipal
 
           return yield* coreApiEffect(
-            sales.listCustomers({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            Effect.gen(function* () {
+              const { fields: filters, ...listed } = query
+              const scope = { principal, tenantId: headers["x-tenant-id"] }
+
+              const ids =
+                filters === undefined
+                  ? undefined
+                  : yield* customerFields.filterDocuments({ ...scope, filters })
+
+              return yield* sales.listCustomers({
+                ...scope,
+                ...listed,
+                ...(ids === undefined ? undefined : { ids }),
+              })
+            }),
           )
         }),
       )
@@ -560,6 +602,59 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
 
           return yield* coreApiEffect(
             customerFields.defineField({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "changeCustomerFieldOptions",
+        Effect.fn("Http.Sales.changeCustomerFieldOptions")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            customerFields.changeOptions({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              key: params.key,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getCustomerFieldReferences",
+        Effect.fn("Http.Sales.getCustomerFieldReferences")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            customerFields.getReferences({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              documentId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "searchCustomerFieldCandidates",
+        Effect.fn("Http.Sales.searchCustomerFieldCandidates")(function* ({
+          headers,
+          params,
+          query,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            customerFields.searchCandidates({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              documentId: params.id,
+              key: params.key,
+              ...query,
+            }),
           )
         }),
       )

@@ -122,6 +122,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
           .where(
             and(
               eq(customers.tenantId, decoded.tenantId),
+              decoded.ids === undefined ? undefined : inArray(customers.id, [...decoded.ids]),
               search === undefined
                 ? undefined
                 : or(ilike(customers.name, search), ilike(customers.email, search)),

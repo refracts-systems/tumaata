@@ -8,9 +8,13 @@ import * as Schema from "effect/Schema"
 
 import {
   CustomFieldDefinition,
+  ChangeOptionsPayload,
+  CustomFieldFiltersParameter,
   CustomFieldKey,
-  CustomFieldKind,
   CustomFieldValues,
+  DefineFieldPayload,
+  ReferencedDocument,
+  ReferenceLabels,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
   ApiErrors,
@@ -18,7 +22,6 @@ import {
   BearerAuth,
   CurrentPrincipal,
   apiErrorMapping,
-  BoundedArray,
   moduleApi,
   ReadLimit,
   ShortString,
@@ -27,19 +30,13 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import { Product, ProductFields, ProductService, ProductType, UnitOfMeasure } from "./mod.ts"
 
-const CustomFieldPayload = Schema.Struct({
-  key: CustomFieldKey,
-  label: ShortString,
-  kind: CustomFieldKind,
-  required: Schema.optionalKey(Schema.Boolean),
-  choices: Schema.optionalKey(BoundedArray(ShortString).check(Schema.isMinLength(1))),
-})
-
 export const ProductHttpGroup = HttpApiGroup.make("Product").add(
   HttpApiEndpoint.get("listProducts", "/product/products", {
     headers: TenantHeaders,
     query: {
       search: Schema.optionalKey(ShortString),
+      /** Exact values of custom fields, as a JSON object by field key. */
+      fields: Schema.optionalKey(CustomFieldFiltersParameter),
       category: Schema.optionalKey(ShortString),
       afterCode: Schema.optionalKey(ShortString),
       type: Schema.optionalKey(ProductType),
@@ -78,10 +75,38 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("defineProductCustomField", "/product/custom-fields", {
     headers: TenantHeaders,
-    payload: CustomFieldPayload,
+    payload: DefineFieldPayload,
     success: CustomFieldDefinition.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeProductFieldOptions", "/product/custom-fields/:key/options", {
+    params: { key: CustomFieldKey },
+    headers: TenantHeaders,
+    payload: ChangeOptionsPayload,
+    success: CustomFieldDefinition,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get(
+    "getProductFieldReferences",
+    "/product/products/:id/custom-fields/references",
+    {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: ReferenceLabels,
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
+  HttpApiEndpoint.get(
+    "searchProductFieldCandidates",
+    "/product/products/:id/custom-fields/:key/candidates",
+    {
+      params: { id: Uuid, key: CustomFieldKey },
+      headers: TenantHeaders,
+      query: { search: Schema.String.check(Schema.isMaxLength(200)) },
+      success: Schema.Array(ReferencedDocument),
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("getProductCustomFields", "/product/products/:id/custom-fields", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -104,7 +129,9 @@ export const ProductHttpErrors = apiErrorMapping({
   ProductAlreadyExists: "conflict",
   CustomFieldAlreadyDefined: "conflict",
   CustomFieldDocumentTypeNotReleased: "conflict",
+  CustomFieldFilterTooBroad: "conflict",
   CustomFieldNotDefined: "conflict",
+  CustomFieldReferenceNotReleased: "conflict",
   CustomFieldRequired: "conflict",
   CustomFieldValueInvalid: "conflict",
   ProductNotFound: "not_found",
@@ -122,7 +149,21 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
           const principal = yield* CurrentPrincipal
 
           return yield* ProductHttpErrors.apiEffect(
-            service.listProducts({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            Effect.gen(function* () {
+              const { fields: filters, ...listed } = query
+              const scope = { principal, tenantId: headers["x-tenant-id"] }
+
+              const ids =
+                filters === undefined
+                  ? undefined
+                  : yield* fields.filterDocuments({ ...scope, filters })
+
+              return yield* service.listProducts({
+                ...scope,
+                ...listed,
+                ...(ids === undefined ? undefined : { ids }),
+              })
+            }),
           )
         }),
       )
@@ -177,6 +218,59 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
 
           return yield* ProductHttpErrors.apiEffect(
             fields.defineField({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "changeProductFieldOptions",
+        Effect.fn("Http.Product.changeProductFieldOptions")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            fields.changeOptions({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              key: params.key,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getProductFieldReferences",
+        Effect.fn("Http.Product.getProductFieldReferences")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            fields.getReferences({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              documentId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "searchProductFieldCandidates",
+        Effect.fn("Http.Product.searchProductFieldCandidates")(function* ({
+          headers,
+          params,
+          query,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            fields.searchCandidates({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              documentId: params.id,
+              key: params.key,
+              ...query,
+            }),
           )
         }),
       )

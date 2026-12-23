@@ -17,7 +17,7 @@ const selection = {
   active: products.active,
 }
 
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`)
+export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`)
 
 export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(function* () {
   const database = yield* Database
@@ -36,6 +36,7 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
               command.category === undefined ? undefined : eq(products.category, command.category),
               command.afterCode === undefined ? undefined : gt(products.code, command.afterCode),
               command.type === undefined ? undefined : eq(products.type, command.type),
+              command.ids === undefined ? undefined : inArray(products.id, [...command.ids]),
               pattern === undefined
                 ? undefined
                 : or(ilike(products.code, pattern), ilike(products.name, pattern)),

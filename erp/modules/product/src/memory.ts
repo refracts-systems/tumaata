@@ -18,6 +18,7 @@ export const makeProductMemoryStore = (): ProductStore => {
         return records
           .filter((record) => record.tenantId === command.tenantId)
           .filter((record) => command.type === undefined || record.type === command.type)
+          .filter((record) => command.ids?.includes(record.id) ?? true)
           .filter(
             (record) => command.category === undefined || record.category === command.category,
           )

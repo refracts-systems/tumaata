@@ -25,8 +25,20 @@ export class CustomFieldValueInvalid extends Schema.TaggedError<CustomFieldValue
   { tenantId: Uuid, documentType: Schema.String, key: Schema.String, expected: Schema.String },
 ) {}
 
+/** More documents match than a list can be narrowed to; the caller adds another filter. */
+export class CustomFieldFilterTooBroad extends Schema.TaggedError<CustomFieldFilterTooBroad>()(
+  "CustomFieldFilterTooBroad",
+  { tenantId: Uuid, documentType: Schema.String, limit: Schema.Int },
+) {}
+
 /** A required field would be left without a value. */
 export class CustomFieldRequired extends Schema.TaggedError<CustomFieldRequired>()(
   "CustomFieldRequired",
   { tenantId: Uuid, documentType: Schema.String, key: Schema.String },
+) {}
+
+/** No module lets custom fields reference this document type. */
+export class CustomFieldReferenceNotReleased extends Schema.TaggedError<CustomFieldReferenceNotReleased>()(
+  "CustomFieldReferenceNotReleased",
+  { tenantId: Uuid, documentType: Schema.String, referenceTarget: Schema.String },
 ) {}

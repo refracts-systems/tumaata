@@ -26,7 +26,7 @@ export const ProductFieldsLive = ownerCustomFieldsLayer(
       configure: ProductCapabilities.customFieldConfigure,
       read: ProductCapabilities.productRead,
       write: ProductCapabilities.productCreate,
-      exists: (tenantId: string, productId: string) =>
+      scopeOf: (tenantId: string, productId: string) =>
         database
           .query(
             (db) =>
@@ -41,7 +41,7 @@ export const ProductFieldsLive = ownerCustomFieldsLayer(
             Effect.flatMap((rows) =>
               rows.length === 0
                 ? Effect.fail(new ProductNotFound({ tenantId, productId }))
-                : Effect.void,
+                : Effect.succeed({ legalEntityId: null }),
             ),
           ),
     }

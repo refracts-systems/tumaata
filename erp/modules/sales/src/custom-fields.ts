@@ -28,22 +28,22 @@ export const SalesCustomerFieldsLive = ownerCustomFieldsLayer(
       configure: SalesCapabilities.customFieldConfigure,
       read: SalesCapabilities.customerRead,
       write: SalesCapabilities.customerCreate,
-      exists: (tenantId: string, customerId: string) =>
+      scopeOf: (tenantId: string, customerId: string) =>
         database
           .query(
             (db) =>
               db
-                .select({ id: customers.id })
+                .select({ legalEntityId: customers.legalEntityId })
                 .from(customers)
                 .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)))
                 .limit(1),
             "sales.customer.exists",
           )
           .pipe(
-            Effect.flatMap((rows) =>
-              rows.length === 0
+            Effect.flatMap(([customer]) =>
+              customer === undefined
                 ? Effect.fail(new CustomerNotFound({ tenantId, customerId }))
-                : Effect.void,
+                : Effect.succeed(customer),
             ),
           ),
     }

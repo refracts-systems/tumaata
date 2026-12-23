@@ -22,11 +22,18 @@ export interface ModuleManifest {
   readonly http: ReadonlyArray<string>
   /** Web route paths that render this module's workspace. */
   readonly pages: ReadonlyArray<string>
-  /** Extension points this module releases on its own documents (ADR-0094, ADR-0109, ADR-0173). */
+  /** Extension points this module releases on its own documents (ADR-0094, ADR-0109, ADR-0173, ADR-0176). */
   readonly extensionPoints?: ReadonlyArray<ExtensionPoint>
 }
 
-export type ExtensionPoint = CustomFieldsPoint | PrintLayoutPoint
+export type ExtensionPoint = CustomFieldsPoint | PrintLayoutPoint | ReferencePoint
+
+/** A document type, owned by the module, that custom fields may name (ADR-0176). */
+export interface ReferencePoint {
+  readonly kind: "reference"
+  /** `<module>.<document>`, for example `party.party`. */
+  readonly documentType: string
+}
 
 /** A document type, owned by the module, that accepts tenant-defined custom fields. */
 export interface CustomFieldsPoint {

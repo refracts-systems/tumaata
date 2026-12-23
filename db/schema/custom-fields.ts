@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   foreignKey,
+  index,
   integer,
   jsonb,
   pgSchema,
@@ -23,7 +24,15 @@ export const customFieldKind = customFieldsSchema.enum("custom_field_kind", [
   "date",
   "boolean",
   "choice",
+  "reference",
 ])
+
+/** A choice option (ADR-0176): values store the code; a retired option takes no new values. */
+export interface CustomFieldOption {
+  readonly code: string
+  readonly label: string
+  readonly retired: boolean
+}
 
 /** A field a tenant added to one document type that its owner released for custom fields (ADR-0109). */
 export const customFieldDefinitions = customFieldsSchema.table(
@@ -36,8 +45,12 @@ export const customFieldDefinitions = customFieldsSchema.table(
     label: text("label").notNull(),
     kind: customFieldKind("kind").notNull(),
     required: boolean("required").notNull().default(false),
-    /** The allowed values of a `choice` field; null for every other kind. */
-    choices: jsonb("choices").$type<string[]>(),
+    /** The options of a `choice` field; null for every other kind. */
+    choices: jsonb("choices").$type<CustomFieldOption[]>(),
+    /** The released document type a `reference` field points at; null for every other kind. */
+    referenceTarget: text("reference_target"),
+    /** Whether a `reference` field holds a list of documents. */
+    many: boolean("many").notNull().default(false),
     position: integer("position").notNull().default(0),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -54,6 +67,12 @@ export const customFieldDefinitions = customFieldsSchema.table(
     check(
       "custom_field_definitions_choices_check",
       sql`(${table.kind} = 'choice') = (${table.choices} is not null and jsonb_typeof(${table.choices}) = 'array' and jsonb_array_length(${table.choices}) > 0)`,
+    ),
+    // Compared as text: a new enum value cannot be used in the transaction that adds it.
+    check(
+      "custom_field_definitions_reference_check",
+      sql`(${table.kind}::text = 'reference') = (${table.referenceTarget} is not null)
+        and (not ${table.many} or ${table.referenceTarget} is not null)`,
     ),
     foreignKey({
       columns: [table.tenantId],
@@ -72,10 +91,15 @@ export const customFieldValues = customFieldsSchema.table(
     documentId: uuid("document_id").notNull(),
     key: text("key").notNull(),
     value: jsonb("value").$type<JsonValue>().notNull(),
+    /** Set for the kinds an owner's list can filter by: choice, reference, and boolean (ADR-0176). */
+    filterable: boolean("filterable").notNull().default(false),
     updatedAt: updatedAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.documentType, table.documentId, table.key] }),
+    index("custom_field_values_filter_idx")
+      .on(table.tenantId, table.documentType, table.key, table.value)
+      .where(sql`${table.filterable}`),
     foreignKey({
       columns: [table.tenantId, table.documentType, table.key],
       foreignColumns: [

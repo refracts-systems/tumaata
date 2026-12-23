@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Partial
 - Amends: ADR-0109 (decision 3: the closed kinds; consequences: values are not filtered)
 - Compatible with: ADR-0015, ADR-0091, ADR-0094, ADR-0173, ADR-0175
 - Supersedes: None
@@ -183,3 +184,22 @@ and does not run tenant queries, so it needs the same reach with a different sha
 - An owner list filtered by a choice code, a reference id, or a boolean returns only matching
   documents in the caller's scope; a filter on a text, number, or date field is refused.
 - No module imports a target module to resolve a reference: `boundary:lint` passes.
+
+## Implementation status
+
+Partially implemented as of 2026-12-23. The current contract is in
+[`plugin-architecture.md`](../architecture/plugin-architecture.md).
+
+- [x] The `reference` extension point and kind, checked on write, for one or up to 20 documents
+      (decisions 1, 2, 3, and 11)
+- [x] Labels only with the target's read capability, and a candidate search (decision 4)
+- [x] Choice options with a code, a label, and a retired flag (decision 5)
+- [ ] A module's own code list as a target: no module releases one yet (decision 6)
+- [x] One description of the fields for people and agents (decision 7)
+- [ ] That description as a JSON Schema document (decision 7)
+- [ ] Frozen labels on an issued document: no print layout shows a custom field yet (decision 8)
+- [x] `party.party` and `product.product` as targets (decision 9)
+- [x] Candidates in the scope of the referencing document. Legal entity is the only scope key a
+      target uses (decision 10)
+- [x] Customer and product lists filter by exact choice, reference, and boolean values
+      (decision 12)

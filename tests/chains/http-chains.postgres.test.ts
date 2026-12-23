@@ -417,6 +417,51 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.strictEqual((yield* api.Sales.listPriceLists({ headers }))[0]?.priceCount, 1)
         assert.deepStrictEqual(yield* api.Product.listProductCategories({ headers }), [])
         assert.instanceOf(yield* Effect.flip(assignPriceList(customer.id, unknownId)), ApiNotFound)
+
+        // ADR-0176: a customer's field names a product, and the customer list filters by it.
+        yield* api.Sales.defineSalesCustomField({
+          headers,
+          payload: {
+            key: "usual",
+            label: "Usual product",
+            kind: "reference",
+            referenceTarget: "product.product",
+            many: true,
+          },
+        })
+        yield* api.Sales.setCustomerCustomFields({
+          headers,
+          params: { id: customer.id },
+          payload: { values: { usual: [product.id] } },
+        })
+
+        const customersWith = (usual: string) =>
+          api.Sales.listCustomers({ headers, query: { fields: { usual } } }).pipe(
+            Effect.map((found) => found.map(({ id }) => id)),
+          )
+
+        assert.deepStrictEqual(yield* customersWith(product.id), [customer.id])
+        assert.deepStrictEqual(yield* customersWith(unknownId), [])
+
+        const candidates = yield* api.Sales.searchCustomerFieldCandidates({
+          headers,
+          params: { id: customer.id, key: "usual" },
+          query: { search: "" },
+        })
+
+        assert.include(
+          candidates.map(({ id }) => id),
+          product.id,
+        )
+
+        const referenced = yield* api.Sales.getCustomerFieldReferences({
+          headers,
+          params: { id: customer.id },
+        })
+
+        assert.deepStrictEqual(referenced, {
+          usual: [{ id: product.id, label: `${product.code} ${product.name}`, active: true }],
+        })
         assert.strictEqual(
           (yield* assignPriceList(customer.id, priceList.id)).priceListId,
           priceList.id,

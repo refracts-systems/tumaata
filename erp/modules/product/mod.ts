@@ -25,3 +25,5 @@ export { makeProductService, makeProductTestLayer, ProductLive } from "./src/lay
 export { ProductModule } from "./manifest.ts"
 
 export { ProductFields, ProductFieldsLive } from "./src/custom-fields.ts"
+
+export { productReferenceTarget } from "./src/reference-target.ts"

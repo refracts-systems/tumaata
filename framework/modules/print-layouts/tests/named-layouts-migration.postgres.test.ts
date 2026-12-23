@@ -1,7 +1,7 @@
 import { assert, it } from "@effect/vitest"
-import { readMigrationFiles } from "drizzle-orm/migrator"
 import * as Effect from "effect/Effect"
 
+import { migrationSteps } from "../../../../tests/support/migration-steps.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -12,15 +12,8 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        const migrations = readMigrationFiles({ migrationsFolder: "db/migrations" })
-        const named = migrations.findIndex(({ name }) => name.endsWith("_named_print_layouts"))
-
-        const run = (statement: string) =>
-          Effect.promise(async () => await client.unsafe(statement))
-
-        const apply = (part: typeof migrations) => run(part.flatMap(({ sql }) => sql).join(";\n"))
-
-        yield* apply(migrations.slice(0, named))
+        const { run, before, fromHere } = migrationSteps(client, "named_print_layouts")
+        yield* before
 
         yield* run(`
           insert into auth.tenants (id, slug)
@@ -35,7 +28,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             ('018f3000-0000-7000-8000-000000000003', 1)
           ) as saved (legal_entity, version)`)
 
-        yield* apply(migrations.slice(named))
+        yield* fromHere
 
         const rows = yield* Effect.promise(
           async () =>

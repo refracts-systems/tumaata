@@ -5,7 +5,11 @@ import { Database } from "../../framework/foundation/mod.ts"
 import { makeAuthorizationTestLayer } from "../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
-import { CustomFieldsLive, customFieldPointsOf } from "../../framework/modules/custom-fields/mod.ts"
+import {
+  customFieldPointsOf,
+  customFieldReferencesOf,
+  CustomFieldsLive,
+} from "../../framework/modules/custom-fields/mod.ts"
 import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { makePostgresDatabase } from "../../framework/platform/mod.ts"
 import {
@@ -30,7 +34,7 @@ import {
   IndonesianIdentifierSchemesLive,
   LocalizationIdLive,
 } from "../../extensions/localization_id/mod.ts"
-import { PartyContactsLive, PartyLive } from "../../erp/modules/party/mod.ts"
+import { partyReferenceTarget, PartyContactsLive, PartyLive } from "../../erp/modules/party/mod.ts"
 import {
   OrderToCashLive,
   ProcessJobEnqueuerLive,
@@ -41,7 +45,11 @@ import {
   ReceivableTermsReaderLive,
   SettlementLive,
 } from "../../erp/modules/settlement/mod.ts"
-import { ProductFieldsLive, ProductLive } from "../../erp/modules/product/mod.ts"
+import {
+  productReferenceTarget,
+  ProductFieldsLive,
+  ProductLive,
+} from "../../erp/modules/product/mod.ts"
 import { ProcurementLive, PurchaseDocumentsLive } from "../../erp/modules/procurement/mod.ts"
 import { InventoryLive } from "../../erp/modules/inventory/mod.ts"
 import {
@@ -86,17 +94,29 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
 
   const product = ProductLive.pipe(Layer.provide(platform))
 
+  const customFieldReferences = customFieldReferencesOf(
+    ["party.party", "product.product"],
+    [partyReferenceTarget, productReferenceTarget],
+  ).pipe(Layer.provide(database))
+
   const customFields = CustomFieldsLive.pipe(
     Layer.provide(
-      Layer.merge(platform, customFieldPointsOf(["sales.customer", "product.product"])),
+      Layer.mergeAll(
+        platform,
+        customFieldReferences,
+        customFieldPointsOf(["sales.customer", "product.product"]),
+      ),
     ),
   )
 
   const salesCustomerFields = SalesCustomerFieldsLive.pipe(
-    Layer.provide(Layer.merge(platform, customFields)),
+    Layer.provide(Layer.mergeAll(platform, customFields, customFieldReferences)),
   )
 
-  const productFields = ProductFieldsLive.pipe(Layer.provide(Layer.merge(platform, customFields)))
+  const productFields = ProductFieldsLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, customFields, customFieldReferences)),
+  )
+
   const stock = StockKeepingLive.pipe(Layer.provide(Layer.mergeAll(platform, ledger, product)))
 
   const messaging = Layer.effect(MessagingService, makeMessagingService).pipe(
