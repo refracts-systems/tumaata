@@ -22,6 +22,12 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { AuthService, type AuthServiceContract } from "../../../../framework/modules/auth/mod.ts"
 import { validateModuleRegistry } from "../../../../framework/modules/module/mod.ts"
+import { AccountingModule } from "../../accounting/mod.ts"
+import {
+  BillingModule,
+  BillingOpeningService,
+  type BillingOpeningServiceContract,
+} from "../../billing/mod.ts"
 import {
   makePartyContactsTestLayer,
   makePartyTestLayer,
@@ -142,6 +148,11 @@ const layerWith = (
     unusedService<SettlementServiceContract>("settlement"),
   )
 
+  const opening = Layer.succeed(
+    BillingOpeningService,
+    unusedService<BillingOpeningServiceContract>("opening"),
+  )
+
   return makeOnboardingTestLayer().pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -151,6 +162,7 @@ const layerWith = (
         sales,
         contacts,
         settlement,
+        opening,
         authorization,
         XlsxReaderLive,
       ),
@@ -197,6 +209,8 @@ describe("onboarding module", () => {
     // The dependencies of Inventory are left out here; the architecture test reads the whole registry.
     assert.deepStrictEqual(
       validateModuleRegistry([
+        AccountingModule,
+        BillingModule,
         InventoryModule,
         PartyModule,
         ProductModule,

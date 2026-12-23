@@ -33,6 +33,8 @@ import {
   ReleasedPrintOptions,
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
+  BillingOpeningService,
+  OpeningItem,
   BillingDocument,
   BillingDocumentNotFound,
   BillingInvoiceLayout,
@@ -142,6 +144,12 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: Schema.Array(OpenItem),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("loadOpeningItem", "/billing/opening-items", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({ invoiceId: Uuid, ...OpeningItem.fields }),
+    success: BillingDocument.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("invoiceSalesOrder", "/billing/invoices", {
     headers: TenantHeaders,
     payload: Schema.Struct({
@@ -198,6 +206,9 @@ export const BillingHttpErrors = apiErrorMapping({
   BillExceedsReceipt: "conflict",
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",
+  DocumentNotIssuedHere: "conflict",
+  OpeningItemAlreadyLoaded: "conflict",
+  OpeningItemConflict: "conflict",
   EventIdempotencyConflict: "conflict",
   CustomerLegalEntityRequired: "conflict",
   FinancialEngineActivated: "conflict",
@@ -311,8 +322,19 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
   Effect.gen(function* () {
     const billing = yield* BillingService
     const invoiceLayout = yield* BillingInvoiceLayout
+    const opening = yield* BillingOpeningService
 
     return handlers
+      .handle(
+        "loadOpeningItem",
+        Effect.fn("Http.Billing.loadOpeningItem")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            opening.loadItem({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
       .handle(
         "listBillingDocuments",
         Effect.fn("Http.Billing.listBillingDocuments")(function* ({ headers, query }) {

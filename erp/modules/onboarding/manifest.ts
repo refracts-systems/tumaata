@@ -4,7 +4,7 @@ import { OnboardingCapabilities } from "./src/capabilities.ts"
 export const OnboardingModule = defineModule({
   name: "onboarding",
   layer: "erp",
-  dependsOn: ["inventory", "party", "product", "sales", "settlement"],
+  dependsOn: ["accounting", "billing", "inventory", "party", "product", "sales", "settlement"],
   schemas: ["onboarding"],
   capabilities: OnboardingCapabilities,
   actions: [],

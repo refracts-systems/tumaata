@@ -10,8 +10,15 @@ import {
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import type {
+  AccountingLegalEntityNotFound,
+  DocumentCurrencyMismatch,
+  PostEntryFailure,
+} from "../../accounting/mod.ts"
+import type { OpeningItemAlreadyLoaded, OpeningItemConflict } from "../../billing/mod.ts"
 import type { StockNotStockable } from "../../inventory/mod.ts"
 import type {
+  LegalEntityNotFound,
   PartyNotFound,
   PartyPrimaryAddressExists,
   PartyRoleAlreadyAssigned,
@@ -56,6 +63,7 @@ export const ImportObjectKind = Schema.Literals([
   "address",
   "payment_term",
   "party_term",
+  "open_item",
 ])
 
 export const ImportBatchStatus = Schema.Literals(["staged", "rehearsed", "applied"])
@@ -97,6 +105,13 @@ export const ImportRowErrorCode = Schema.Literals([
   "term_unknown",
   "term_taken",
   "term_duplicate",
+  "legal_entity_unknown",
+  "document_kind_invalid",
+  "document_duplicate",
+  "document_taken",
+  "currency_invalid",
+  "currency_mismatch",
+  "amount_invalid",
   "cell_not_text",
   "source_record_changed",
 ])
@@ -249,7 +264,10 @@ export interface OnboardingService {
    */
   readonly rehearse: (
     input: Schema.Codec.Encoded<typeof RehearseImportInput>,
-  ) => Effect.Effect<ImportBatchSummary, ImportBatchNotFound | PriceListNotFound | Failure>
+  ) => Effect.Effect<
+    ImportBatchSummary,
+    ImportBatchNotFound | PriceListNotFound | AccountingLegalEntityNotFound | Failure
+  >
   /** Applies pending rows through owner commands, one transaction per record. Calling it again resumes. */
   readonly apply: (
     input: Schema.Codec.Encoded<typeof ApplyImportInput>,
@@ -274,6 +292,11 @@ export interface OnboardingService {
     | PaymentTermNotFound
     | PaymentTermPartyNotFound
     | EventIdempotencyConflict
+    | OpeningItemAlreadyLoaded
+    | OpeningItemConflict
+    | DocumentCurrencyMismatch
+    | LegalEntityNotFound
+    | PostEntryFailure
     | Failure
   >
 }

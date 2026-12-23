@@ -1,11 +1,11 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { CalendarDate, majorToMinor, minorToMajor } from "../../../../framework/foundation/mod.ts"
+import { CalendarDate } from "../../../../framework/foundation/mod.ts"
 import type { ProductServiceContract } from "../../product/mod.ts"
 import type { ProductPriceType, SalesDocumentServiceContract } from "../../sales/mod.ts"
 import type { ImportRowError } from "./contract.ts"
-import { codeErrors, type FileLayout, rowError } from "./import-file.ts"
+import { codeErrors, type FileLayout, normalizedAmount, rowError } from "./import-file.ts"
 import { decodeRows, type ImportScope, planEach } from "./import-plan.ts"
 import type { StoredImportRow } from "./store.ts"
 
@@ -13,7 +13,6 @@ import type { StoredImportRow } from "./store.ts"
 export const PriceMappingRevision = "price-csv-v1"
 
 const MaxListNameLength = 256
-const AmountPattern = /^\d{1,18}(\.\d{1,2})?$/
 
 export const PriceRowFields = Schema.Struct({
   priceList: Schema.String,
@@ -49,16 +48,6 @@ const listErrors = (name: string) => {
         ),
       ]
     : []
-}
-
-/** Two decimals, so `100` and `100.00` are the same content. */
-const normalizedAmount = (value: string) => {
-  if (!AmountPattern.test(value)) return undefined
-
-  const minor = majorToMinor(value, 2)
-  const major = minor.ok ? minorToMajor(minor.value, 2) : minor
-
-  return major.ok ? major.value : undefined
 }
 
 /**

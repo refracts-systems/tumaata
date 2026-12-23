@@ -11,6 +11,7 @@ import {
   primaryKey,
   text,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -52,6 +53,8 @@ export const invoices = billingSchema.table(
     sourceId: uuid("source_id"),
     creditedInvoiceId: uuid("credited_invoice_id"),
     supplierReference: text("supplier_reference"),
+    /** Set for a document of the previous system, open at the cutover on this date (ADR-0117). */
+    openedOn: date("opened_on", { mode: "string" }),
     /** The print layout version active when a customer invoice was issued (ADR-0173). */
     printLayoutVersionId: uuid("print_layout_version_id"),
     journalEntryId: uuid("journal_entry_id").notNull(),
@@ -61,7 +64,7 @@ export const invoices = billingSchema.table(
     unique("invoices_tenant_id_id_key").on(table.tenantId, table.id),
     check(
       "invoices_issued_snapshot_check",
-      sql`(${table.issuedSnapshot} is null and ${table.dueDate} is null) or
+      sql`${table.openedOn} is not null or (${table.issuedSnapshot} is null and ${table.dueDate} is null) or
         (${table.issuedSnapshot} is not null and ${table.dueDate} is not null
           and ${table.kind} = 'customer_invoice' and ${table.dueDate} >= ${table.invoiceDate}
           and (${table.issuedSnapshot}->>'schemaVersion' = '2'
@@ -75,11 +78,20 @@ export const invoices = billingSchema.table(
       table.number,
       table.kind,
     ),
-    unique("invoices_legal_entity_kind_number_key").on(
-      table.tenantId,
-      table.legalEntityId,
-      table.kind,
-      table.number,
+    uniqueIndex("invoices_legal_entity_kind_number_key")
+      .on(table.tenantId, table.legalEntityId, table.kind, table.number)
+      .where(sql`${table.openedOn} is null`),
+    // Numbers of the previous system: suppliers share them, and they may look like tumaata's own.
+    uniqueIndex("invoices_opening_item_key")
+      .on(table.tenantId, table.legalEntityId, table.kind, table.partyId, table.number)
+      .where(sql`${table.openedOn} is not null`),
+    check(
+      "invoices_opening_item_check",
+      sql`${table.openedOn} is null or (${table.invoiceDate} <= ${table.openedOn} and
+        ${table.issuedSnapshot} is null and ${table.creditedInvoiceId} is null and
+        ${table.sourceId} is null and ${table.taxTotal} = 0 and ${table.total} > 0 and
+        (${table.dueDate} is null) = (${table.kind} in ('customer_credit_note', 'supplier_credit_note')) and
+        (${table.dueDate} is null or ${table.dueDate} >= ${table.invoiceDate}))`,
     ),
     index("invoices_open_items_idx").on(table.tenantId, table.legalEntityId, table.partyId),
     index("invoices_source_idx").on(table.tenantId, table.sourceType, table.sourceId),
@@ -120,7 +132,7 @@ export const invoices = billingSchema.table(
     ),
     check(
       "invoices_credit_reference_check",
-      sql`(${table.kind} in ('customer_credit_note', 'supplier_credit_note')) = (${table.creditedInvoiceId} is not null)`,
+      sql`${table.openedOn} is not null or (${table.kind} in ('customer_credit_note', 'supplier_credit_note')) = (${table.creditedInvoiceId} is not null)`,
     ),
     check(
       "invoices_source_check",

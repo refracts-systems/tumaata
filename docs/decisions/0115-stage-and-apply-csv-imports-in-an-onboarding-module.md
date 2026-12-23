@@ -1,7 +1,7 @@
 # ADR-0115: Stage and Apply CSV Imports in an Onboarding Module
 
 - Status: Accepted
-- Implementation: Implemented (with products, prices, addresses, and payment terms as further object kinds)
+- Implementation: Implemented (with products, prices, addresses, payment terms, and open items as further object kinds)
 - Date: 2026-11-19
 - Amends: None
 - Compatible with: ADR-0014, ADR-0015, ADR-0051, ADR-0091, ADR-0094
@@ -29,7 +29,7 @@ staging, identity map, and per-record apply:
   `inventory.item.create`.
 - The rehearsal also reads the catalog: a new row whose code a product already has is blocking
   (`code_taken`). Linking such a row to the existing product is not supported.
-- The module therefore also depends on `product`, `inventory`, `sales`, and `settlement` (decision 1 named `party`
+- The module therefore also depends on `accounting`, `billing`, `product`, `inventory`, `sales`, and `settlement` (decision 1 named `party`
   alone, for the first slice).
 
 Prices of a price list are a third object kind, for the first load of a list:
@@ -64,12 +64,25 @@ which the same source instance imported it, because parties have no code and nam
 - Known limits: a party entered by hand or imported from another source instance cannot be named, and a
   secondary address that a person already entered is added again.
 
+Open receivables and payables of the previous system are one more kind, for the cutover (ADR-0117):
+
+- `open-item-csv-v1` reads `source_id`, `legal_entity` (its exact name), `party_source_id`, `kind`
+  (`customer_invoice`, `customer_credit_note`, `supplier_bill`, or `supplier_credit_note`), `number`,
+  `document_date`, `due_date` (empty for a credit note), `currency`, `open_amount` (what is still open),
+  and `opened_on`, the cutover date.
+- Apply runs Billing's `loadItem`, one journal per row. The operator needs `party.read`,
+  `billing.opening_item.load`, and `accounting.document_journal.post`, also to rehearse.
+- The rehearsal reports an unknown legal entity or party, another currency than the ledger's, and a
+  document that was already loaded. It does not check that the accounting period is open: apply then stops
+  at the first row, and runs on once the period is open.
+
 Apply checks new rows of every kind against the owners again before it creates anything. A row that fails
 is named, and the batch needs a new rehearsal.
 
 A new rehearsal checks again the rows refused for what the owners held (`code_taken`,
 `price_list_unknown`, `product_unknown`, `price_taken`, `date_passed`, `party_unknown`,
-`primary_taken`, `term_unknown`, `term_taken`), so the operator can fix the cause
+`primary_taken`, `term_unknown`, `term_taken`, `legal_entity_unknown`, `document_taken`,
+`currency_mismatch`), so the operator can fix the cause
 and keep the batch.
 
 Files are read as [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md) decides:
