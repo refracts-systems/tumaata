@@ -5,6 +5,8 @@ import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import { PartyKind, PartyRole, type PartyService } from "../../party/mod.ts"
 import type { ImportRowError } from "./contract.ts"
 import { type FileLayout, rowError } from "./import-file.ts"
+import { decodeRows, type ImportScope, planEach } from "./import-plan.ts"
+import type { StoredImportRow } from "./store.ts"
 
 /** The only mapping revision so far: fixed headers, named by the code that reads them. */
 export const PartyMappingRevision = "party-csv-v1"
@@ -57,7 +59,7 @@ export const PartyLayout: FileLayout<PartyRowFields> = {
 }
 
 /** Creates the Party through its owner commands: `create`, then `assignRole` when a role is mapped. */
-export const applyPartyRow = Effect.fn("Onboarding.applyPartyRow")(function* (
+const applyPartyRow = Effect.fn("Onboarding.applyPartyRow")(function* (
   party: PartyService,
   principal: Schema.Codec.Encoded<typeof Principal>,
   tenantId: string,
@@ -70,4 +72,15 @@ export const applyPartyRow = Effect.fn("Onboarding.applyPartyRow")(function* (
   }
 
   return created.id
+})
+
+/** Creates every Party: nothing the owner holds can refuse one. */
+export const planParties = Effect.fn("Onboarding.planParties")(function* (
+  party: PartyService,
+  { principal, tenantId }: ImportScope,
+  stored: ReadonlyArray<StoredImportRow>,
+) {
+  return planEach(yield* decodeRows(PartyRowFields, stored), (fields) =>
+    applyPartyRow(party, principal, tenantId, fields),
+  )
 })

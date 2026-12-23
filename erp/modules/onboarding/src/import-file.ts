@@ -7,6 +7,8 @@ import { sha256HexOfText } from "./checksum.ts"
 import { ImportFileInvalid } from "./errors.ts"
 
 const MaxSourceIdLength = 200
+const MaxCodeLength = 64
+const MaxTextLength = 256
 
 export interface StagedRowDraft {
   readonly rowNumber: number
@@ -23,6 +25,32 @@ export const rowError = (
   code: ImportRowError["code"],
   message: string,
 ): ImportRowError => ({ field, code, message })
+
+export const codeErrors = (column: string, label: string, code: string) => {
+  if (code === "") return [rowError(column, "code_blank", `The ${label} is required.`)]
+
+  return code.length > MaxCodeLength
+    ? [rowError(column, "code_too_long", `The ${label} is longer than ${MaxCodeLength}.`)]
+    : []
+}
+
+export const optionalTextErrors = (
+  column: string,
+  label: string,
+  cell: (column: string) => string,
+) =>
+  cell(column).length > MaxTextLength
+    ? [rowError(column, "text_too_long", `The ${label} is longer than ${MaxTextLength}.`)]
+    : []
+
+export const requiredTextErrors = (
+  column: string,
+  label: string,
+  cell: (column: string) => string,
+) =>
+  cell(column) === ""
+    ? [rowError(column, "text_blank", `The ${label} is required.`)]
+    : optionalTextErrors(column, label, cell)
 
 /** The columns of one object kind and how a row of them becomes the owner command's fields. */
 export interface FileLayout<Fields extends Readonly<Record<string, string | null>>> {

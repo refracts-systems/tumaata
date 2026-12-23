@@ -58,6 +58,7 @@ import {
   type OverdueReceivable,
   AssignPartyTermInput,
   ChangePaymentTermInput,
+  ListPartyTermsInput,
   ListPaymentTermsInput,
   BankReconciliationInput,
   CreatePaymentTermInput,
@@ -85,6 +86,7 @@ import {
   InvalidBankStatement,
   InvalidWithholding,
   PaymentNotFound,
+  PartyTermAlreadyAssigned,
   PaymentTermAlreadyExists,
   PaymentTermNotFound,
   PaymentTermPartyNotFound,
@@ -616,27 +618,29 @@ export const makeSettlementService = Effect.gen(function* () {
       SettlementCapabilities.paymentTermConfigure,
     )(input)
 
-    yield* database
-      .query(
-        (db) =>
-          db
-            .insert(partyPaymentTerms)
-            .values({
-              tenantId: decoded.tenantId,
-              partyId: decoded.partyId,
-              side: decoded.side,
-              paymentTermId: decoded.paymentTermId,
-            })
-            .onConflictDoUpdate({
-              target: [
-                partyPaymentTerms.tenantId,
-                partyPaymentTerms.partyId,
-                partyPaymentTerms.side,
-              ],
-              set: { paymentTermId: decoded.paymentTermId, updatedAt: new Date() },
-            }),
-        "settlement.party_term.assign",
-      )
+    const { tenantId, partyId, side, paymentTermId } = decoded
+
+    const rows = yield* database
+      .query((db) => {
+        const insert = db
+          .insert(partyPaymentTerms)
+          .values({ tenantId, partyId, side, paymentTermId })
+
+        const target = [
+          partyPaymentTerms.tenantId,
+          partyPaymentTerms.partyId,
+          partyPaymentTerms.side,
+        ]
+
+        return (
+          decoded.onlyIfNone === true
+            ? insert.onConflictDoNothing({ target })
+            : insert.onConflictDoUpdate({
+                target,
+                set: { paymentTermId, updatedAt: new Date() },
+              })
+        ).returning({ id: partyPaymentTerms.id })
+      }, "settlement.party_term.assign")
       .pipe(
         Effect.mapError((error) => {
           if (isDatabaseConstraint(error, "party_payment_terms_term_fkey", "23503")) {
@@ -656,6 +660,41 @@ export const makeSettlementService = Effect.gen(function* () {
           return error
         }),
       )
+
+    if (rows[0] === undefined) {
+      return yield* Effect.fail(new PartyTermAlreadyAssigned({ tenantId, partyId, side }))
+    }
+
+    return rows[0]
+  })
+
+  const listPartyTerms = Effect.fn("SettlementService.listPartyTerms")(function* (
+    input: Schema.Codec.Encoded<typeof ListPartyTermsInput>,
+  ) {
+    const { tenantId, partyIds } = yield* authorized(
+      ListPartyTermsInput,
+      SettlementCapabilities.paymentTermRead,
+    )(input)
+
+    if (partyIds.length === 0) return []
+
+    return yield* database.query(
+      (db) =>
+        db
+          .select({
+            partyId: partyPaymentTerms.partyId,
+            side: partyPaymentTerms.side,
+            paymentTermId: partyPaymentTerms.paymentTermId,
+          })
+          .from(partyPaymentTerms)
+          .where(
+            and(
+              eq(partyPaymentTerms.tenantId, tenantId),
+              inArray(partyPaymentTerms.partyId, [...partyIds]),
+            ),
+          ),
+      "settlement.party_term.list",
+    )
   })
 
   const unallocatedPayments = (
@@ -1530,6 +1569,7 @@ export const makeSettlementService = Effect.gen(function* () {
     listPaymentTerms,
     changePaymentTerm,
     assignPartyTerm,
+    listPartyTerms,
     receivePayment,
     makePayment,
     allocatePayment,

@@ -56,6 +56,10 @@ export const paymentTerms = settlementSchema.table(
 export const partyPaymentTerms = settlementSchema.table(
   "party_payment_terms",
   {
+    /** Names the assignment for imports; a changed term keeps it. */
+    id: uuid("id")
+      .notNull()
+      .default(sql`uuidv7()`),
     tenantId: uuid("tenant_id").notNull(),
     partyId: uuid("party_id").notNull(),
     side: settlementSide("side").notNull(),
@@ -65,6 +69,7 @@ export const partyPaymentTerms = settlementSchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.partyId, table.side] }),
+    unique("party_payment_terms_tenant_id_id_key").on(table.tenantId, table.id),
     foreignKey({
       columns: [table.tenantId, table.partyId],
       foreignColumns: [parties.tenantId, parties.id],

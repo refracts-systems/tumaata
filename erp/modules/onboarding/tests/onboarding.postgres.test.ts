@@ -20,9 +20,11 @@ import {
   type ProductServiceContract,
 } from "../../product/mod.ts"
 import { SalesDocumentService, type SalesDocumentServiceContract } from "../../sales/mod.ts"
+import { SettlementService, type SettlementServiceContract } from "../../settlement/mod.ts"
 import { XlsxReaderLive } from "../../../runtime/spreadsheet/xlsx-reader.ts"
 import { unusedService } from "../../../../tests/support/unused-service.ts"
 import {
+  makePartyContactsTestLayer,
   makePartyService,
   PartyCapabilities,
   PartyEventPublisher,
@@ -130,7 +132,19 @@ const withServices = <A, E>(
             SalesDocumentService,
             unusedService<SalesDocumentServiceContract>("sales"),
           ),
-          Effect.provide(Layer.merge(catalog, XlsxReaderLive)),
+          Effect.provideService(
+            SettlementService,
+            unusedService<SettlementServiceContract>("settlement"),
+          ),
+          Effect.provide(
+            Layer.mergeAll(
+              catalog,
+              XlsxReaderLive,
+              makePartyContactsTestLayer().pipe(
+                Layer.provide(Layer.succeed(AuthorizationService, authorization)),
+              ),
+            ),
+          ),
         )
 
         const products = yield* ProductService.pipe(Effect.provide(catalog))

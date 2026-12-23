@@ -122,6 +122,12 @@ export type PartyFailure =
 
 export type { PartyRelationshipKind, PartyRepresentationKind, PartyRole }
 
+/** The party already has a primary address for the purpose, and the caller asked to keep it. */
+export class PartyPrimaryAddressExists extends Schema.TaggedError<PartyPrimaryAddressExists>()(
+  "PartyPrimaryAddressExists",
+  { tenantId: Uuid, partyId: Uuid, purpose: Schema.String },
+) {}
+
 export class PartyBankAccountAlreadyExists extends Schema.TaggedError<PartyBankAccountAlreadyExists>()(
   "PartyBankAccountAlreadyExists",
   { tenantId: Uuid, partyId: Uuid, bankName: Schema.String, accountNumber: Schema.String },

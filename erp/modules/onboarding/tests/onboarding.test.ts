@@ -23,6 +23,7 @@ import {
 import { AuthService, type AuthServiceContract } from "../../../../framework/modules/auth/mod.ts"
 import { validateModuleRegistry } from "../../../../framework/modules/module/mod.ts"
 import {
+  makePartyContactsTestLayer,
   makePartyTestLayer,
   PartyCapabilities,
   PartyModule,
@@ -37,7 +38,6 @@ import {
 } from "../../inventory/mod.ts"
 import {
   makeProductTestLayer,
-  ProductAlreadyExists,
   ProductCapabilities,
   ProductModule,
   ProductService,
@@ -47,6 +47,11 @@ import {
   type SalesDocumentServiceContract,
   SalesModule,
 } from "../../sales/mod.ts"
+import {
+  SettlementModule,
+  SettlementService,
+  type SettlementServiceContract,
+} from "../../settlement/mod.ts"
 import { unusedService } from "../../../../tests/support/unused-service.ts"
 import { partial } from "../../../../tests/support/partial.ts"
 import {
@@ -58,7 +63,10 @@ import {
   OnboardingCapabilities,
   OnboardingModule,
   OnboardingService,
+  AddressMappingRevision,
   PartyMappingRevision,
+  PartyTermMappingRevision,
+  PaymentTermMappingRevision,
   PriceMappingRevision,
   ProductMappingRevision,
   UnsupportedMappingRevision,
@@ -127,9 +135,25 @@ const layerWith = (
     unusedService<SalesDocumentServiceContract>("sales"),
   )
 
+  const contacts = makePartyContactsTestLayer().pipe(Layer.provide(authorization))
+
+  const settlement = Layer.succeed(
+    SettlementService,
+    unusedService<SettlementServiceContract>("settlement"),
+  )
+
   return makeOnboardingTestLayer().pipe(
     Layer.provideMerge(
-      Layer.mergeAll(decorated, products, stock, sales, authorization, XlsxReaderLive),
+      Layer.mergeAll(
+        decorated,
+        products,
+        stock,
+        sales,
+        contacts,
+        settlement,
+        authorization,
+        XlsxReaderLive,
+      ),
     ),
   )
 }
@@ -177,6 +201,7 @@ describe("onboarding module", () => {
         PartyModule,
         ProductModule,
         SalesModule,
+        SettlementModule,
         OnboardingModule,
       ]).filter((problem) => problem.startsWith("onboarding")),
       [],
@@ -498,14 +523,28 @@ describe("onboarding module", () => {
           ImportBatchHasBlockingErrors,
         )
 
-        // A code taken after the simulation stops the apply; a new simulation then names the row.
-        const { batch: raced } = yield* stageProducts("P-3,LATE,Import,service,,,")
+        // A code taken after the simulation stops the apply, which names the row and creates nothing.
+        const { batch: raced } = yield* stageProducts(
+          "P-0,EARLY,Import,service,,,",
+          "P-3,LATE,Import,service,,,",
+        )
+
         yield* onboarding.rehearse({ ...ref, batchId: raced.id })
         yield* addByHand("LATE")
 
         assert.instanceOf(
           yield* Effect.flip(onboarding.apply({ ...ref, batchId: raced.id })),
-          ProductAlreadyExists,
+          ImportBatchHasBlockingErrors,
+        )
+        assert.deepStrictEqual(
+          (yield* onboarding.listRows({ ...ref, batchId: raced.id, status: "invalid" })).map(
+            (row) => [row.rowNumber, row.errors.map((error) => error.code)],
+          ),
+          [[2, ["code_taken"]]],
+        )
+        assert.notInclude(
+          (yield* products.listProducts(ref)).map((product) => product.code),
+          "EARLY",
         )
 
         const again = yield* onboarding.rehearse({ ...ref, batchId: raced.id })
@@ -576,6 +615,102 @@ describe("onboarding module", () => {
             [10, ["price_duplicate"]],
             [11, ["price_duplicate"]],
             [13, ["text_too_long"]],
+          ],
+        )
+      }).pipe(Effect.provide(granted())),
+    )
+  })
+
+  describe("addresses and payment terms", () => {
+    const invalidRows = (
+      objectKind: "address" | "payment_term" | "party_term",
+      mappingRevision: string,
+      lines: ReadonlyArray<string>,
+    ) =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+
+        const { summary } = yield* onboarding.stage({
+          ...stageInput(lines.join("\n")),
+          objectKind,
+          mappingRevision,
+        })
+
+        const rows = yield* onboarding.listRows({
+          ...ref,
+          batchId: summary.batch.id,
+          status: "invalid",
+        })
+
+        return rows.map((row) => [row.rowNumber, row.errors.map((error) => error.code)])
+      })
+
+    it.effect("reports each unusable address, and two primary ones for a purpose", () =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(
+          yield* invalidRows("address", AddressMappingRevision, [
+            "source_id,party_source_id,purpose,line1,line2,city,postal_code,country_code,primary",
+            "A-1,C-1,Billing,Jl. Satu 1,,Jakarta,10110,id,",
+            "A-2,C-1,billing,Jl. Dua 2,,Jakarta,,ID,no",
+            "A-3,C-1,shipping,Jl. Tiga 3,,Jakarta,,ID,yes",
+            "A-4,,office,,,,,Indonesia,maybe",
+            `A-5,C-2,billing,Jl. Lima 5,${"L".repeat(257)},Bogor,,ID,`,
+            "A-6,C-3,billing,Jl. Enam 6,,Depok,,ID,",
+            "A-7,C-3,BILLING,Jl. Tujuh 7,,Depok,,ID,YES",
+          ]),
+          [
+            [
+              4,
+              [
+                "text_blank",
+                "purpose_invalid",
+                "text_blank",
+                "text_blank",
+                "country_invalid",
+                "primary_invalid",
+              ],
+            ],
+            [5, ["text_too_long"]],
+            [6, ["address_duplicate"]],
+            [7, ["address_duplicate"]],
+          ],
+        )
+      }).pipe(Effect.provide(granted())),
+    )
+
+    it.effect("reports each unusable payment term and assignment", () =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(
+          yield* invalidRows("payment_term", PaymentTermMappingRevision, [
+            "source_id,code,name,net_days",
+            "T-1,net30,30 hari,030",
+            "T-2,,,30",
+            "T-3,X,Long,3651",
+            "T-4,Y,Half,7.5",
+            "T-5,cod,Tunai,0",
+            "T-6,COD,Tunai,0",
+          ]),
+          [
+            [2, ["code_blank", "text_blank"]],
+            [3, ["days_invalid"]],
+            [4, ["days_invalid"]],
+            [5, ["code_duplicate"]],
+            [6, ["code_duplicate"]],
+          ],
+        )
+        assert.deepStrictEqual(
+          yield* invalidRows("party_term", PartyTermMappingRevision, [
+            "source_id,party_source_id,side,payment_term",
+            "PT-1,C-1,receivable,NET30",
+            "PT-2,C-1,payable,NET30",
+            "PT-3,,customer,",
+            "PT-4,C-2,receivable,NET30",
+            "PT-5,C-2,Receivable,COD",
+          ]),
+          [
+            [3, ["text_blank", "side_invalid", "code_blank"]],
+            [4, ["term_duplicate"]],
+            [5, ["term_duplicate"]],
           ],
         )
       }).pipe(Effect.provide(granted())),

@@ -9,9 +9,15 @@ import {
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { StockKeepingService } from "../../inventory/mod.ts"
-import { PartyService } from "../../party/mod.ts"
-import { ProductService } from "../../product/mod.ts"
+import { PartyContactService, PartyPrimaryAddressExists, PartyService } from "../../party/mod.ts"
+import { ProductAlreadyExists, ProductService } from "../../product/mod.ts"
 import { SalesDocumentService } from "../../sales/mod.ts"
+import {
+  PartyTermAlreadyAssigned,
+  PaymentTermAlreadyExists,
+  SettlementService,
+} from "../../settlement/mod.ts"
+import { AddressLayout, AddressMappingRevision, planAddresses } from "./address-import.ts"
 import { OnboardingCapabilities } from "./capabilities.ts"
 import {
   ApplyImportInput,
@@ -40,21 +46,17 @@ import {
   UnsupportedMappingRevision,
 } from "./errors.ts"
 import { readImportFile } from "./import-file.ts"
-import { applyPartyRow, PartyLayout, PartyMappingRevision, PartyRowFields } from "./party-import.ts"
+import { PartyLayout, PartyMappingRevision, planParties } from "./party-import.ts"
+import { planPrices, PriceLayout, PriceMappingRevision } from "./price-import.ts"
+import { planProducts, ProductLayout, ProductMappingRevision } from "./product-import.ts"
 import {
-  PriceLayout,
-  PriceMappingRevision,
-  PriceRowFields,
-  type ResolvedPrice,
-  resolvePriceRows,
-} from "./price-import.ts"
-import {
-  applyProductRow,
-  productCodeTaken,
-  ProductLayout,
-  ProductMappingRevision,
-  ProductRowFields,
-} from "./product-import.ts"
+  PartyTermLayout,
+  PartyTermMappingRevision,
+  PaymentTermLayout,
+  PaymentTermMappingRevision,
+  planPartyTerms,
+  planPaymentTerms,
+} from "./term-import.ts"
 import type { OnboardingStore, StoredImportRow } from "./store.ts"
 
 const sourceRecordChanged: ImportRowError = {
@@ -71,6 +73,10 @@ const ownerStateErrors: ReadonlySet<ImportRowError["code"]> = new Set([
   "product_unknown",
   "price_taken",
   "date_passed",
+  "party_unknown",
+  "primary_taken",
+  "term_unknown",
+  "term_taken",
 ])
 
 /** Every layout has this column, so it tells the header apart. */
@@ -82,6 +88,9 @@ const mappingRevisions = {
   party: PartyMappingRevision,
   product: ProductMappingRevision,
   price: PriceMappingRevision,
+  address: AddressMappingRevision,
+  payment_term: PaymentTermMappingRevision,
+  party_term: PartyTermMappingRevision,
 } as const satisfies Record<ImportObjectKind, string>
 
 const readRows = (
@@ -96,6 +105,12 @@ const readRows = (
       return readImportFile(tenantId, records, ProductLayout)
     case "price":
       return readImportFile(tenantId, records, PriceLayout)
+    case "address":
+      return readImportFile(tenantId, records, AddressLayout)
+    case "payment_term":
+      return readImportFile(tenantId, records, PaymentTermLayout)
+    case "party_term":
+      return readImportFile(tenantId, records, PartyTermLayout)
   }
 }
 
@@ -118,6 +133,8 @@ export const makeOnboardingServiceFromStore = <R>(
     const products = yield* ProductService
     const stock = yield* StockKeepingService
     const sales = yield* SalesDocumentService
+    const contacts = yield* PartyContactService
+    const settlement = yield* SettlementService
     const spreadsheets = yield* SpreadsheetReader
     const databaseOption = yield* Effect.serviceOption(Database)
     const authorized = scopedCommand(authorization)
@@ -155,49 +172,6 @@ export const makeOnboardingServiceFromStore = <R>(
       return { records, checksum: yield* sha256Hex(xlsx) }
     })
 
-    /** Runs the owner commands that create one record, and returns its native id. */
-    const createRecord = Effect.fn("OnboardingService.createRecord")(function* (
-      { objectKind, tenantId }: ImportBatch,
-      principal: Schema.Schema.Type<typeof ApplyImportInput>["principal"],
-      today: string,
-      row: StoredImportRow,
-      prices: ReadonlyMap<number, ResolvedPrice>,
-    ) {
-      switch (objectKind) {
-        case "party":
-          return yield* applyPartyRow(
-            party,
-            principal,
-            tenantId,
-            yield* Schema.decodeUnknownEffect(PartyRowFields)(row.fields),
-          )
-        case "product":
-          return yield* applyProductRow(
-            products,
-            stock,
-            principal,
-            tenantId,
-            yield* Schema.decodeUnknownEffect(ProductRowFields)(row.fields),
-          )
-        case "price": {
-          const price = prices.get(row.rowNumber)
-
-          // Identities are never removed, so a row without one was resolved before this apply.
-          if (price === undefined) return yield* Effect.die("the price row was not resolved")
-
-          const started = yield* sales.setPrice({
-            principal,
-            tenantId,
-            today,
-            ...price,
-            expectedPrice: null,
-          })
-
-          return started.id
-        }
-      }
-    })
-
     /** The rows whose source record no import has created yet. */
     const withoutIdentity = Effect.fn("OnboardingService.withoutIdentity")(function* (
       batch: ImportBatch,
@@ -215,48 +189,37 @@ export const makeOnboardingServiceFromStore = <R>(
       return rows.filter((row) => !mapped.has(row.sourceId))
     })
 
-    const resolvePrices = Effect.fn("OnboardingService.resolvePrices")(function* (
+    /** What to do with new rows: the owner commands of each, or why the owner would refuse it. */
+    const plan = Effect.fn("OnboardingService.plan")(function* (
+      batch: ImportBatch,
       { principal, tenantId, today }: Schema.Schema.Type<typeof RehearseImportInput>,
       rows: ReadonlyArray<StoredImportRow>,
     ) {
-      const read = yield* Effect.forEach(rows, ({ rowNumber, fields }) =>
-        Schema.decodeUnknownEffect(PriceRowFields)(fields).pipe(
-          Effect.map((price) => ({ rowNumber, fields: price })),
-        ),
-      )
+      const scope = { principal, tenantId, today }
 
-      return yield* resolvePriceRows(sales, products, { principal, tenantId, today }, read)
-    })
+      const findParties = (sourceIds: ReadonlyArray<string>) =>
+        onboardingStore
+          .findIdentities(tenantId, batch.sourceInstance, "party", [...new Set(sourceIds)])
+          .pipe(
+            Effect.map(
+              (found) => new Map(found.map(({ sourceId, nativeId }) => [sourceId, nativeId])),
+            ),
+          )
 
-    /** The new rows the owner would refuse, as far as its reads can tell. */
-    const refusedByOwner = Effect.fn("OnboardingService.refusedByOwner")(function* (
-      { objectKind }: ImportBatch,
-      input: Schema.Schema.Type<typeof RehearseImportInput>,
-      rows: ReadonlyArray<StoredImportRow>,
-    ) {
-      if (objectKind === "party") return []
-
-      if (objectKind === "price") return (yield* resolvePrices(input, rows)).refused
-
-      const { principal, tenantId } = input
-
-      const coded = yield* Effect.forEach(rows, (row) =>
-        Schema.decodeUnknownEffect(ProductRowFields)(row.fields).pipe(
-          Effect.map(({ code }) => ({ rowNumber: row.rowNumber, code })),
-        ),
-      )
-
-      const found = yield* products.findByCodes({
-        principal,
-        tenantId,
-        codes: coded.map(({ code }) => code),
-      })
-
-      const taken = new Set(found.map(({ code }) => code))
-
-      return coded.flatMap(({ rowNumber, code }) =>
-        taken.has(code) ? [{ rowNumber, errors: [productCodeTaken] }] : [],
-      )
+      switch (batch.objectKind) {
+        case "party":
+          return yield* planParties(party, scope, rows)
+        case "product":
+          return yield* planProducts(products, stock, scope, rows)
+        case "price":
+          return yield* planPrices(sales, products, scope, rows)
+        case "address":
+          return yield* planAddresses(contacts, findParties, scope, rows)
+        case "payment_term":
+          return yield* planPaymentTerms(settlement, scope, rows)
+        case "party_term":
+          return yield* planPartyTerms(settlement, findParties, scope, rows)
+      }
     })
 
     const summarize = Effect.fn("OnboardingService.summarize")(function* (batch: ImportBatch) {
@@ -365,7 +328,7 @@ export const makeOnboardingServiceFromStore = <R>(
         (row) => mapped.get(row.sourceId)?.contentHash !== row.contentHash,
       )
 
-      const refused = yield* refusedByOwner(
+      const { refused } = yield* plan(
         batch,
         decoded,
         pending.filter((row) => !mapped.has(row.sourceId)),
@@ -414,7 +377,7 @@ export const makeOnboardingServiceFromStore = <R>(
       input: Schema.Codec.Encoded<typeof ApplyImportInput>,
     ) {
       const decoded = yield* authorized(ApplyImportInput, OnboardingCapabilities.importApply)(input)
-      const { principal, tenantId, batchId, today } = decoded
+      const { tenantId, batchId } = decoded
       const batch = yield* onboardingStore.getBatch(tenantId, batchId)
 
       if (batch.status === "staged") {
@@ -431,12 +394,13 @@ export const makeOnboardingServiceFromStore = <R>(
 
       const pending = yield* allRows(tenantId, batchId, "pending")
 
-      const { resolved, refused } =
-        batch.objectKind === "price"
-          ? yield* resolvePrices(decoded, yield* withoutIdentity(batch, pending))
-          : { resolved: new Map<number, ResolvedPrice>(), refused: [] }
+      const { creates, refused } = yield* plan(
+        batch,
+        decoded,
+        yield* withoutIdentity(batch, pending),
+      )
 
-      // Prices changed since the rehearsal: name the rows and create nothing.
+      // The owners changed since the rehearsal: name the rows and create nothing.
       if (refused.length > 0) {
         yield* onboardingStore.markRowsInvalid(tenantId, batchId, refused)
 
@@ -467,7 +431,12 @@ export const makeOnboardingServiceFromStore = <R>(
           }
 
           if (existing === undefined) {
-            const nativeId = yield* createRecord(batch, principal, today, row, resolved)
+            const create = creates.get(row.rowNumber)
+
+            // Identities are never removed, so a row without one was planned before this apply.
+            if (create === undefined) return yield* Effect.die("the row was not planned")
+
+            const nativeId = yield* create
             yield* onboardingStore.recordApplied({ ...record, nativeId, newIdentity: true })
 
             return "created" as const
@@ -495,13 +464,18 @@ export const makeOnboardingServiceFromStore = <R>(
           ? databaseOption.value.withTransaction(applyOnce(row), "onboarding.import_row.apply")
           : applyOnce(row)
 
-      // A concurrent import may map the source record first. The rolled-back attempt is rerun once,
-      // and the rerun links to the record that won.
+      // A concurrent import may create the source record first, which the map or the owner refuses. The
+      // rolled-back attempt is rerun once, and the rerun links to the record that won.
       const applyRow = (row: StoredImportRow) =>
         inTransaction(row).pipe(
           Effect.retry({
             times: 1,
-            while: (error) => error instanceof SourceIdentityAlreadyMapped,
+            while: (error) =>
+              error instanceof SourceIdentityAlreadyMapped ||
+              error instanceof ProductAlreadyExists ||
+              error instanceof PartyPrimaryAddressExists ||
+              error instanceof PartyTermAlreadyAssigned ||
+              error instanceof PaymentTermAlreadyExists,
           }),
           Effect.catchTag("SourceIdentityAlreadyMapped", () =>
             Effect.fail(

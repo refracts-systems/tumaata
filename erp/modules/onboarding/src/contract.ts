@@ -11,7 +11,11 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type { StockNotStockable } from "../../inventory/mod.ts"
-import type { PartyNotFound, PartyRoleAlreadyAssigned } from "../../party/mod.ts"
+import type {
+  PartyNotFound,
+  PartyPrimaryAddressExists,
+  PartyRoleAlreadyAssigned,
+} from "../../party/mod.ts"
 import type { ProductAlreadyExists, ProductNotFound } from "../../product/mod.ts"
 import type {
   PriceChanged,
@@ -19,6 +23,12 @@ import type {
   PriceListNotFound,
   ProductPriceNotFound,
 } from "../../sales/mod.ts"
+import type {
+  PartyTermAlreadyAssigned,
+  PaymentTermAlreadyExists,
+  PaymentTermNotFound,
+  PaymentTermPartyNotFound,
+} from "../../settlement/mod.ts"
 import type {
   ImportBatchHasBlockingErrors,
   ImportBatchNotFound,
@@ -39,7 +49,15 @@ export const CsvContent = Schema.String.check(Schema.isMaxLength(MaxCsvCharacter
 /** The most records one batch may hold, so one apply call stays bounded. */
 export const MaxImportRows = 2_000
 
-export const ImportObjectKind = Schema.Literals(["party", "product", "price"])
+export const ImportObjectKind = Schema.Literals([
+  "party",
+  "product",
+  "price",
+  "address",
+  "payment_term",
+  "party_term",
+])
+
 export const ImportBatchStatus = Schema.Literals(["staged", "rehearsed", "applied"])
 export const ImportRowStatus = Schema.Literals(["pending", "invalid", "applied"])
 
@@ -67,6 +85,18 @@ export const ImportRowErrorCode = Schema.Literals([
   "price_taken",
   "date_invalid",
   "date_passed",
+  "text_blank",
+  "party_unknown",
+  "purpose_invalid",
+  "country_invalid",
+  "primary_invalid",
+  "primary_taken",
+  "address_duplicate",
+  "days_invalid",
+  "side_invalid",
+  "term_unknown",
+  "term_taken",
+  "term_duplicate",
   "cell_not_text",
   "source_record_changed",
 ])
@@ -238,6 +268,11 @@ export interface OnboardingService {
     | PriceDatePassed
     | PriceListNotFound
     | ProductPriceNotFound
+    | PartyPrimaryAddressExists
+    | PartyTermAlreadyAssigned
+    | PaymentTermAlreadyExists
+    | PaymentTermNotFound
+    | PaymentTermPartyNotFound
     | EventIdempotencyConflict
     | Failure
   >

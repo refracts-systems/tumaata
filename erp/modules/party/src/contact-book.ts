@@ -1,5 +1,5 @@
 import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -23,7 +23,11 @@ import {
   AuthorizationService,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { PartyCapabilities } from "./capabilities.ts"
-import { PartyBankAccountAlreadyExists, PartyNotFound } from "./errors.ts"
+import {
+  PartyBankAccountAlreadyExists,
+  PartyNotFound,
+  PartyPrimaryAddressExists,
+} from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
@@ -105,6 +109,14 @@ export const AddPartyAddressInput = Schema.Struct({
   countryCode: PartyAddress.fields.countryCode,
   /** A primary address replaces the previous primary address for the same purpose. */
   primary: Schema.optionalKey(Schema.Boolean),
+  /** Fails with `PartyPrimaryAddressExists` instead of replacing a primary address. */
+  keepPrimary: Schema.optionalKey(Schema.Boolean),
+})
+
+export const ListPrimaryAddressesInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  partyIds: Schema.Array(Uuid).check(Schema.isMaxLength(2_000)),
 })
 
 export const AddPartyContactInput = Schema.Struct({
@@ -131,13 +143,19 @@ type AddContactCommand = Omit<Schema.Schema.Type<typeof AddPartyContactInput>, "
 
 type AddBankAccountCommand = Omit<Schema.Schema.Type<typeof AddPartyBankAccountInput>, "principal">
 
+type PrimaryAddress = Pick<PartyAddress, "partyId" | "purpose">
+
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /** Addresses, contact persons, and bank accounts of a party (parity plan Phase 4). */
 export interface PartyContactService {
   readonly addAddress: (
     input: Schema.Codec.Encoded<typeof AddPartyAddressInput>,
-  ) => Effect.Effect<PartyAddress, PartyNotFound | CommonFailure>
+  ) => Effect.Effect<PartyAddress, PartyNotFound | PartyPrimaryAddressExists | CommonFailure>
+  /** For which purposes the given parties have a primary address. */
+  readonly listPrimaryAddresses: (
+    input: Schema.Codec.Encoded<typeof ListPrimaryAddressesInput>,
+  ) => Effect.Effect<ReadonlyArray<PrimaryAddress>, CommonFailure>
   readonly addContact: (
     input: Schema.Codec.Encoded<typeof AddPartyContactInput>,
   ) => Effect.Effect<PartyContact, PartyNotFound | CommonFailure>
@@ -159,7 +177,11 @@ export const PartyContactService = Context.Service<PartyContactService>(
 interface ContactBookStore {
   readonly addAddress: (
     command: AddAddressCommand,
-  ) => Effect.Effect<PartyAddress, PartyNotFound | DatabaseFailure>
+  ) => Effect.Effect<PartyAddress, PartyNotFound | PartyPrimaryAddressExists | DatabaseFailure>
+  readonly listPrimaryAddresses: (
+    tenantId: string,
+    partyIds: ReadonlyArray<string>,
+  ) => Effect.Effect<ReadonlyArray<PrimaryAddress>, DatabaseFailure>
   readonly addContact: (
     command: AddContactCommand,
   ) => Effect.Effect<PartyContact, PartyNotFound | DatabaseFailure>
@@ -219,7 +241,7 @@ const makePostgresContactBookStore = Effect.gen(function* () {
     addAddress: (command) =>
       database
         .transaction(async (tx) => {
-          if (command.primary === true) {
+          if (command.primary === true && command.keepPrimary !== true) {
             await tx
               .select({ id: parties.id })
               .from(parties)
@@ -248,10 +270,35 @@ const makePostgresContactBookStore = Effect.gen(function* () {
           }
         }, "party.address.add")
         .pipe(
-          Effect.mapError(
-            partyMissing(command.tenantId, command.partyId, "party_addresses_party_fkey"),
+          Effect.mapError((error) =>
+            isDatabaseConstraint(error, "party_addresses_primary_purpose_key")
+              ? new PartyPrimaryAddressExists({
+                  tenantId: command.tenantId,
+                  partyId: command.partyId,
+                  purpose: command.purpose,
+                })
+              : partyMissing(
+                  command.tenantId,
+                  command.partyId,
+                  "party_addresses_party_fkey",
+                )(error),
           ),
         ),
+    listPrimaryAddresses: (tenantId, partyIds) =>
+      database.query(
+        (db) =>
+          db
+            .select({ partyId: partyAddresses.partyId, purpose: partyAddresses.purpose })
+            .from(partyAddresses)
+            .where(
+              and(
+                eq(partyAddresses.tenantId, tenantId),
+                inArray(partyAddresses.partyId, [...partyIds]),
+                eq(partyAddresses.primary, true),
+              ),
+            ),
+        "party.address.list_primary",
+      ),
     addContact: (command) =>
       database
         .query(
@@ -344,24 +391,38 @@ const makeMemoryContactBookStore = (knownParty: (tenantId: string, partyId: stri
 
   return {
     addAddress: (command) =>
-      Effect.map(requireParty(command.tenantId, command.partyId), () => {
-        if (command.primary === true) {
-          for (const [index, address] of addresses.entries()) {
-            if (
-              address.tenantId === command.tenantId &&
-              address.partyId === command.partyId &&
-              address.purpose === command.purpose
-            ) {
-              addresses[index] = { ...address, primary: false }
-            }
+      Effect.andThen(requireParty(command.tenantId, command.partyId), () => {
+        const current = addresses.findIndex(
+          (address) =>
+            address.primary &&
+            address.tenantId === command.tenantId &&
+            address.partyId === command.partyId &&
+            address.purpose === command.purpose,
+        )
+
+        if (command.primary === true && current !== -1) {
+          if (command.keepPrimary === true) {
+            const { tenantId, partyId, purpose } = command
+
+            return Effect.fail(new PartyPrimaryAddressExists({ tenantId, partyId, purpose }))
           }
+
+          addresses[current] = { ...addresses[current]!, primary: false }
         }
 
         const address = { id: uuidv7(), ...addressValues(command) }
         addresses.push(address)
 
-        return address
+        return Effect.succeed(address)
       }),
+    listPrimaryAddresses: (tenantId, partyIds) =>
+      Effect.sync(() =>
+        addresses.flatMap((address) =>
+          address.primary && address.tenantId === tenantId && partyIds.includes(address.partyId)
+            ? [{ partyId: address.partyId, purpose: address.purpose }]
+            : [],
+        ),
+      ),
     addContact: (command) =>
       Effect.map(requireParty(command.tenantId, command.partyId), () => {
         const contact = { id: uuidv7(), ...contactValues(command) }
@@ -436,6 +497,7 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
       })
 
     const addAddress = command(AddPartyAddressInput, PartyCapabilities.partyAddressAdd)
+    const listPrimary = command(ListPrimaryAddressesInput, PartyCapabilities.partyRead)
     const addContact = command(AddPartyContactInput, PartyCapabilities.partyContactAdd)
     const addBankAccount = command(AddPartyBankAccountInput, PartyCapabilities.partyBankAccountAdd)
     const read = command(GetPartyContactBookInput, PartyCapabilities.partyRead)
@@ -445,6 +507,13 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
         input: Schema.Codec.Encoded<typeof AddPartyAddressInput>,
       ) {
         return yield* store.addAddress(yield* addAddress(input))
+      }),
+      listPrimaryAddresses: Effect.fn("PartyContactService.listPrimaryAddresses")(function* (
+        input: Schema.Codec.Encoded<typeof ListPrimaryAddressesInput>,
+      ) {
+        const { tenantId, partyIds } = yield* listPrimary(input)
+
+        return partyIds.length === 0 ? [] : yield* store.listPrimaryAddresses(tenantId, partyIds)
       }),
       addContact: Effect.fn("PartyContactService.addContact")(function* (
         input: Schema.Codec.Encoded<typeof AddPartyContactInput>,
