@@ -349,6 +349,8 @@ export const serviceLayers = (
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, TaxServiceLive)),
   )
 
+  const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
+
   const DocumentsServiceLive = DocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -359,12 +361,14 @@ export const serviceLayers = (
         BillingServiceLive,
         SettlementServiceLive,
         StockKeepingServiceLive,
+        ApprovalServiceLive,
+        PartyLive,
+        ExchangeRateServiceLive,
       ),
     ),
   )
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
-  const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
 
   const HelpdeskServiceLive = HelpdeskLive.pipe(
     Layer.provide(

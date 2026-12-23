@@ -9,6 +9,7 @@ import type {
   PartyDetail,
   PartyDirectoryEntry,
   PartyKind,
+  PartyNames,
   PartyRelationship,
   PartyRelationshipKind,
   PartyRepresentation,
@@ -41,6 +42,11 @@ export interface PartyStore {
     kind: PartyKind | null,
     limit: number,
   ) => Effect.Effect<ReadonlyArray<PartyDirectoryEntry>, Failure>
+  readonly findNames: (
+    tenantId: string,
+    partyIds: ReadonlyArray<string>,
+    relationshipIds: ReadonlyArray<string>,
+  ) => Effect.Effect<PartyNames, Failure>
   readonly getDetail: (
     tenantId: string,
     partyId: string,

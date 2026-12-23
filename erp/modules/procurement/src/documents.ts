@@ -62,6 +62,7 @@ import {
   SupplierPriceNotFound,
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
+import { makeFindReferences } from "./references.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -984,6 +985,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     getMatching,
     getPipelineFacts,
     findByNumber,
+    findReferences: yield* makeFindReferences,
     receiveValued,
     returnToSupplier,
   } satisfies PurchaseDocumentService

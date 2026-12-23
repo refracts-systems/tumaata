@@ -190,10 +190,16 @@ export const UnfollowInput = Schema.Struct({ ...ScopedInput, followId: Uuid })
 
 export const ListFollowsInput = Schema.Struct({ ...ScopedInput })
 
-/** A notification: what happened to which situation, and nothing else. */
+/**
+ * A notification: what happened to which situation and what it is about. The subject is only its
+ * type and id; its owner authorizes the caller again before showing more.
+ */
 export const InboxItem = Schema.Struct({
   id: Uuid,
   situationId: Uuid,
+  situationType: SituationType,
+  subjectType: Schema.String,
+  subjectId: Uuid,
   kind: Schema.Literals(["opened", "escalated", "resolved"]),
   severity: Severity,
   escalationLevel: Schema.Int,

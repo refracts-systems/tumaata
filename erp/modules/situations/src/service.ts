@@ -1055,9 +1055,19 @@ export const makeSituationsService = Effect.gen(function* () {
     return rows.map(toFollow)
   })
 
-  const toItem = (row: typeof situationInbox.$inferSelect): InboxItem => ({
+  const toItem = ({
+    item: row,
+    situation,
+  }: {
+    readonly item: typeof situationInbox.$inferSelect
+    readonly situation: Pick<typeof situations.$inferSelect, "type" | "subjectType" | "subjectId">
+  }): InboxItem => ({
     id: row.id,
     situationId: row.situationId,
+    // SAFETY: the type column is constrained to the three detected types.
+    situationType: situation.type as SituationType,
+    subjectType: situation.subjectType,
+    subjectId: situation.subjectId,
     // SAFETY: the kind column is constrained to the three event kinds.
     kind: row.kind as InboxItem["kind"],
     severity: row.severity,
@@ -1074,8 +1084,22 @@ export const makeSituationsService = Effect.gen(function* () {
     const rows = yield* database.query(
       (db) =>
         db
-          .select()
+          .select({
+            item: situationInbox,
+            situation: {
+              type: situations.type,
+              subjectType: situations.subjectType,
+              subjectId: situations.subjectId,
+            },
+          })
           .from(situationInbox)
+          .innerJoin(
+            situations,
+            and(
+              eq(situations.tenantId, situationInbox.tenantId),
+              eq(situations.id, situationInbox.situationId),
+            ),
+          )
           .where(
             and(
               eq(situationInbox.tenantId, decoded.tenantId),

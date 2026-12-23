@@ -108,6 +108,7 @@ import {
   sumLineTotals,
 } from "./quotation.ts"
 import type * as Schema from "effect/Schema"
+import { makeFindReferences } from "./references.ts"
 
 export { discountedPrice }
 
@@ -1412,6 +1413,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     getUndeliveredOrders,
     getDeliverySummary,
     findByNumber,
+    findReferences: yield* makeFindReferences,
     recordDelivery,
   } satisfies SalesDocumentService
 })

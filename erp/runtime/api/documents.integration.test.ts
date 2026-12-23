@@ -58,6 +58,14 @@ it.layer(TestHttpServices)("document chain API contract", (it) => {
       )
 
       const documents = partial<DocumentsServiceContract>()({
+        references: (input: Parameters<DocumentsServiceContract["references"]>[0]) =>
+          Effect.succeed(
+            input.references.map((reference) => ({
+              ...reference,
+              access: "denied" as const,
+              document: null,
+            })),
+          ),
         chain: (input: Parameters<DocumentsServiceContract["chain"]>[0]) =>
           input.documentId === missingId
             ? Effect.fail(
@@ -95,6 +103,13 @@ it.layer(TestHttpServices)("document chain API contract", (it) => {
       assert.deepStrictEqual(observed, [
         { principal, tenantId, documentType: "sales.order", documentId: orderId },
       ])
+
+      const references = [{ type: "sales.order", id: orderId }]
+
+      assert.deepStrictEqual(
+        yield* client.Documents.documentReferences({ headers, payload: { references } }),
+        [{ type: "sales.order", id: orderId, access: "denied", document: null }],
+      )
 
       const absent = yield* Effect.flip(
         client.Documents.documentChain({

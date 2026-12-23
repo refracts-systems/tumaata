@@ -63,6 +63,7 @@ import {
   CreatePaymentTermInput,
   ImportBankStatementInput,
   ListPaymentsInput,
+  FindReferencesInput,
   NumberLookupInput,
   MakePaymentInput,
   MatchBankLineInput,
@@ -817,6 +818,33 @@ export const makeSettlementService = Effect.gen(function* () {
     return rows.map((row) => ({ type: "settlement.payment" as const, ...row }))
   })
 
+  const findReferences = Effect.fn("SettlementService.findReferences")(function* (
+    input: Schema.Codec.Encoded<typeof FindReferencesInput>,
+  ) {
+    const decoded = yield* authorized(FindReferencesInput, SettlementCapabilities.reportRead)(input)
+
+    if (decoded.ids.length === 0) return []
+
+    return yield* database.query(
+      (db) =>
+        db
+          .select({
+            id: payments.id,
+            number: payments.number,
+            legalEntityId: payments.legalEntityId,
+            partyId: payments.partyId,
+            amount: payments.amount,
+            unallocatedAmount: payments.unallocatedAmount,
+            date: payments.paymentDate,
+          })
+          .from(payments)
+          .where(
+            and(eq(payments.tenantId, decoded.tenantId), inArray(payments.id, [...decoded.ids])),
+          ),
+      "settlement.payment.references",
+    )
+  })
+
   const aging = Effect.fn("SettlementService.aging")(function* (
     input: Schema.Codec.Encoded<typeof AgingInput>,
   ) {
@@ -1535,6 +1563,7 @@ export const makeSettlementService = Effect.gen(function* () {
     allocatePayment,
     listPayments,
     findByNumber,
+    findReferences,
     aging,
     listOverdueReceivables,
     customerStatement,

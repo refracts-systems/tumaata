@@ -59,6 +59,8 @@ import {
   ListBillingDocumentsInput,
   ListOpenItemsInput,
   NetSalesInput,
+  type DocumentFacts,
+  FindReferencesInput,
   NumberLookupInput,
   PipelineFactsInput,
   type PrintedDocument,
@@ -1134,6 +1136,36 @@ export const makeBillingService = Effect.gen(function* () {
     }))
   })
 
+  const findReferences = Effect.fn("BillingService.findReferences")(function* (
+    input: Schema.Codec.Encoded<typeof FindReferencesInput>,
+  ) {
+    const decoded = yield* authorized(FindReferencesInput, BillingCapabilities.documentRead)(input)
+
+    if (decoded.ids.length === 0) return []
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            id: invoices.id,
+            kind: invoices.kind,
+            number: invoices.number,
+            legalEntityId: invoices.legalEntityId,
+            partyId: invoices.partyId,
+            total: invoices.total,
+            openAmount: invoices.openAmount,
+            date: invoices.invoiceDate,
+          })
+          .from(invoices)
+          .where(
+            and(eq(invoices.tenantId, decoded.tenantId), inArray(invoices.id, [...decoded.ids])),
+          ),
+      "billing.document.references",
+    )
+
+    return rows.map(({ kind, ...row }): DocumentFacts => ({ ...row, type: `billing.${kind}` }))
+  })
+
   const netSales = Effect.fn("BillingService.netSales")(function* (
     input: Schema.Codec.Encoded<typeof NetSalesInput>,
   ) {
@@ -1540,6 +1572,7 @@ export const makeBillingService = Effect.gen(function* () {
     netSales,
     counterpartyTrade,
     findByNumber,
+    findReferences,
     billedQuantities: billedQuantitiesOf,
     importArtifact,
     getImportedArtifact,

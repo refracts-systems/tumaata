@@ -1,7 +1,8 @@
 # Proposal: Backend Data for the Remaining Mockup Screens
 
 > **Status:** Proposal. The owner decided E3, E5, numbering, and the approval threshold on
-> 2026-11-25 (see [Decisions](#decisions-2026-11-25)); E6 is still open. Nothing here is built yet.
+> 2026-11-25 (see [Decisions](#decisions-2026-11-25)). What each mockup still lacks is in the
+> [gap register](#gap-register-2026-12-23).
 > **Related:**
 > [`../design/tumaata/README.md`](../design/tumaata/README.md) ·
 > [`../decisions/0127-adopt-the-kontainer-visual-language.md`](../decisions/archive/0127-adopt-the-kontainer-visual-language.md) ·
@@ -133,9 +134,130 @@ candidate `{type, id, number, legalEntityId}`.
 thing (closing a period lists its blocking items). The mockup lists what is left open and
 closes the day.
 
-**The owner decides** what closing a day means before any design: a reconciliation checkpoint, a lock
-on posting for that day, a hand-over summary, or something else; who may close it; and whether it can
-be reopened. Until then the screen stays unbuilt, and no placeholder is added.
+**Decided since:** the board is now a recap of one person's day (ADR-0161), which locks nothing. A
+posting cut-off is separate; [day close](./day-close.md) holds the owner's decisions on it.
+
+## Gap register (2026-12-23)
+
+What the mockup boards need from the backend that the code did not have when they were compared on
+2026-12-23. A gap is **built**, **open** (the rule is decided, the code is missing), or **owner**
+(someone must decide first; the question is stated). The "Status backend" markers on the boards are
+older than this list.
+
+Markers that were already built when compared: G-01 to G-03, G-06 to G-11, G-13, G-18, B-07
+(approval policies over HTTP), B-23 (a ticket's creation time), the boards E14 and E15, and
+intercompany elimination (ADR-0139).
+
+### Documents behind work (L2, L3, L6, L7)
+
+`POST /documents/references` takes up to 100 `{type, id}` and answers each in the same order:
+`shown` with the number, state, party, amount, currency, and date; `denied` when the owner refuses
+the caller; `missing` for an id the caller's tenant does not have; or `unsupported` for a type no
+owner here answers for. An `approvals.request` stands for the document it is about, and
+`billing.supplier_bill_variance` for the bill. Each owner answers once per type, so a list of 100
+rows costs a handful of queries. `amount` is the document's total; what an approval asks for is on
+the request. A party name needs Party's read capability and a currency
+Accounting's; without them the field is null and `party` says `denied`.
+
+| Gap  | Board | What it needs                                         | State                           |
+| ---- | ----- | ----------------------------------------------------- | ------------------------------- |
+| B-04 | L2    | Number and party of the document an approval is about | built                           |
+| B-05 | L2    | Currency of the amount to approve                     | built                           |
+| B-08 | L3    | Number, party, and amount of a situation's subject    | built                           |
+| B-09 | L7    | Type of situation and its document in an inbox item   | built (`GET /situations/inbox`) |
+| B-22 | L6    | Number of the document a ticket is about              | built                           |
+
+### Insights (L1, L4)
+
+| Gap  | Board | What it needs                                            | State                                       |
+| ---- | ----- | -------------------------------------------------------- | ------------------------------------------- |
+| B-01 | L1    | Currency of the KPI figures of one legal entity          | open                                        |
+| B-02 | L1    | Undelivered orders a month ago, cancelled ones included  | open (a cancellation has no date)           |
+| B-03 | L1    | Six-month trend and the five largest documents of a KPI  | open                                        |
+| B-03 | L1    | A target per KPI                                         | owner: who sets targets, and per what scope |
+| B-12 | L4    | Legal entity names in the group figures                  | open                                        |
+| B-13 | L4    | Why an entity is unavailable or left out                 | open                                        |
+| B-14 | L4    | Profit and loss lines per entity in the group statements | open                                        |
+
+### People (L2, L3, L7, L6)
+
+| Gap  | Board | What it needs                                       | State                         |
+| ---- | ----- | --------------------------------------------------- | ----------------------------- |
+| B-06 | L2    | People a delegation may name                        | open                          |
+| B-11 | L3    | People a situation may be assigned to               | open                          |
+| B-19 | L6    | Agents and categories of a ticket                   | open                          |
+|      | L7    | Names of recipients and deciders, and waiting count | open                          |
+|      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out |
+
+### Stock (L5)
+
+| Gap  | Board | What it needs                                      | State                                                           |
+| ---- | ----- | -------------------------------------------------- | --------------------------------------------------------------- |
+| B-15 | L5    | Item and warehouse names in the serial trace       | open                                                            |
+| B-16 | L5    | Changing how an item is tracked while it has stock | owner: ADR-0131 locks it; may stock be counted into lots first? |
+| B-17 | L5    | Receipt number in the reply of a receipt           | open                                                            |
+|      | L5    | Lots with their expiry, stock, and reservations    | open                                                            |
+
+### Helpdesk (L6)
+
+| Gap  | Board | What it needs                                  | State                                                               |
+| ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------- |
+| B-18 | L6    | List of incidents                              | open                                                                |
+| B-24 | L6    | A response and a resolution clock, and a pause | owner: what stops the clock, and does a pause move the due instant? |
+
+### Watching a flow (E3, L3)
+
+| Gap  | Board | What it needs                             | State                                                      |
+| ---- | ----- | ----------------------------------------- | ---------------------------------------------------------- |
+|      | E3    | Value per stage, and the documents at one | open                                                       |
+| B-10 | L3    | Following a business flow, not one type   | open                                                       |
+|      | E3    | Branch lines and which stage to highlight | owner: see [scope, SLA, and work](./scope-sla-and-work.md) |
+
+### Customers, prints, and fields (E12, E11c, E13)
+
+| Board | What it needs                                        | State                                                    |
+| ----- | ---------------------------------------------------- | -------------------------------------------------------- |
+| E12   | Clearing a customer's price list or payment term     | open                                                     |
+| E12   | Customer group, document language, and send channel  | owner: which module keeps them (ADR-0175 waits for that) |
+| E13   | Named layouts and their selection rules              | open (ADR-0175)                                          |
+| E11c  | Fields that reference a document; retiring an option | open (ADR-0176)                                          |
+
+### Access (E11)
+
+| Board | What it needs                                    | State                                            |
+| ----- | ------------------------------------------------ | ------------------------------------------------ |
+| E11   | Roles and scoped grants                          | open (ADR-0170)                                  |
+| E11   | Teams                                            | open (ADR-0171)                                  |
+| E11   | Approver by manager, simulated before use (B-21) | open (ADR-0174)                                  |
+| E11   | Sign-in providers, directory sync, and step-up   | owner: which provider to test against (ADR-0169) |
+
+### Finance and the day (E6, F-series)
+
+| Board | What it needs                                    | State                                                                      |
+| ----- | ------------------------------------------------ | -------------------------------------------------------------------------- |
+| E6    | What I decided today and what waits for tomorrow | open (a recap of one person's day, ADR-0161)                               |
+|       | Opening receivables and payables                 | open                                                                       |
+|       | Posting cut-off at the end of a day              | owner: needs the legal entity's time zone, see [day close](./day-close.md) |
+| E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                          |
+
+### Boards without markers (E2 to E10, A1 to A7)
+
+| Board | What it needs                                       | State                                                                 |
+| ----- | --------------------------------------------------- | --------------------------------------------------------------------- |
+| E2    | One invoice a month for all deliveries              | owner: is it a billing policy per customer, and who runs it?          |
+| E2    | A down payment deducted from later invoices         | owner: account, tax, and refund rules                                 |
+| E3    | Proof of delivery, and refunds as open cases        | owner: which module keeps the proof and the case                      |
+| E3    | Review of a discount above a limit on a sales order | owner: only purchase orders and bill variances ask for approval today |
+| E5    | Search by name, sentence, or misspelling            | owner: K3 chose exact number first                                    |
+| E10   | A bulk job with a result per row                    | owner: comes with reminders, its only action                          |
+| E4    | Short flow names and roles in Process Studio        | not compared: the process engine waits for O2C and P2P                |
+| A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                           |
+| A7    | Audit and governance                                | deferred: accepted, a new module (ADR-0134)                           |
+| A2    | Manufacturing and projects                          | deferred: accepted, new modules (ADR-0135)                            |
+| A3    | Other countries' tax, language, and time zones      | deferred: one localization exists                                     |
+
+E7, E8, and E9 read what the document routes already serve. A1 to A5 were compared by their visible
+text only, not field by field.
 
 ## Decisions (2026-11-25)
 
