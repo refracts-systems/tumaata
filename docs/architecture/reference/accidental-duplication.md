@@ -16,7 +16,7 @@
 >   [`../../decisions/0033-extend-order-lifecycle-and-gate-pgque.md`](../../decisions/0033-extend-order-lifecycle-and-gate-pgque.md)
 > - Messaging ownership:
 >   [`../../decisions/0038-move-internal-event-delivery-to-messaging.md`](../../decisions/0038-move-internal-event-delivery-to-messaging.md)
-> - Experimental `celld` adapter:
+> - Earlier `celld` evaluation:
 >   [`../../decisions/0026-evaluate-celld-runtime-adapter.md`](../../decisions/archive/0026-evaluate-celld-runtime-adapter.md)
 > - Engineering lineage: [`./engineering-lineage.md`](./engineering-lineage.md)
 
@@ -117,9 +117,10 @@ the ownership model is incomplete and must be resolved before implementation.
 
 `celld` is not a fifth queue, event bus, or workflow engine. The **Stateful Entity Runtime** itself
 is a first-class, vendor-neutral tumaata execution capability, but its use is optional per entity
-category and the default remains direct PostgreSQL execution. `celld` is only a candidate adapter
-for that capability: one named active entity, one logical owner, entity-local serialization,
-activation, alarms, and recovery.
+category and the default remains direct PostgreSQL execution. An adapter
+provides one named active entity, one logical owner, entity-local serialization, activation, alarms,
+and recovery. `celld` was a candidate and is discontinued
+([`runtime-architecture.md`](../target/runtime-architecture.md)); the rules below hold for any adapter.
 
 The safe conceptual path is:
 
@@ -150,8 +151,8 @@ workflow_runs + process.jobs + celld workflow state
 
 That creates competing orchestration state. `celld` state must remain rebuildable, runtime-durable,
 or ephemeral according to the approved state classification. PostgreSQL remains canonical for
-control-plane and non-ledger facts; an activated financial profile follows ADR-0040. The `celld`
-adapter is proposed and experimental, not a production dependency.
+control-plane and non-ledger facts; an activated financial profile follows ADR-0040. No adapter is
+selected, and none is a production dependency.
 
 If an entity category declares runtime execution as required, every command crossing that category's
 serialized invariant must use the `StatefulEntityRuntime` contract. A local/direct adapter may

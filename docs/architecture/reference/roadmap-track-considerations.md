@@ -344,11 +344,12 @@ Domain-local exact and structured search belongs to the owning domain. Create a 
 when a named cross-domain, lexical, semantic, or hybrid surface has a representative corpus,
 relevance target, authorization model, rebuild source, workload budget, and owner.
 
-### Stateful Entity Runtime and `celld`
+### Stateful Entity Runtime
 
 No general runtime track is warranted. First select one non-critical category, prove the local
 adapter contract, benchmark the current PostgreSQL path, and satisfy the category-specific recovery,
-fencing, reconciliation, and disablement gates. ADR-0026 remains Proposed.
+fencing, reconciliation, and disablement gates. ADR-0026 is superseded, and `celld`, which it
+evaluated, is discontinued.
 
 ### Plugins, localization, and marketplace
 

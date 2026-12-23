@@ -91,7 +91,7 @@ changing a manifest or an ADR header, and never edit `*.gen.ts` files or the ADR
 - Never mutate another module's tables. Cross-module work uses a typed service contract, even inside
   a shared PostgreSQL transaction. Modules extend each other only through public contracts, events,
   and released extension points.
-- Domains must not import `celld`, Durable Object, fleet, bucket, ownership-protocol, PostgreSQL
+- Domains must not import `workerd`, Durable Object, fleet, bucket, ownership-protocol, PostgreSQL
   driver, or TigerBeetle APIs; the ledger depends on an engine-independent port.
 - The contract, the tagged errors, and the authorization check are never optional. The default file
   shape and when to skip parts of it are in the `add-capability` skill. Preserve tenant scope,

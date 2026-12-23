@@ -191,7 +191,7 @@ The model separates four authorities:
 | Runtime state owner              | Usually reconstructed through application/ORM state | Logical lock owner, not rich object state | Named entity with active state and behavior  |
 | Cross-domain mutation discipline | Model extension and relation access                 | Application-specific                      | Owner contract only; no foreign table writes |
 | Canonical authority              | Database-backed ORM state                           | Database business records                 | PostgreSQL business facts                    |
-| Stateful-runtime vendor          | Not applicable                                      | SAP runtime                               | Replaceable adapter; `celld` proposed        |
+| Stateful-runtime vendor          | Not applicable                                      | SAP runtime                               | Replaceable adapter; none selected           |
 
 ## Avoiding a Distributed ORM Graph
 
@@ -242,10 +242,11 @@ reserves, or projection isolation.
 
 ## `celld` in the Comparison
 
-`celld` is relevant because its documented Durable Object surface includes one writer per cell,
-names as addresses, private SQLite state, RPC methods, alarms, and hibernatable WebSockets. Its
-fleet uses an S3-compatible bucket for durable cell state and ownership coordination; upstream
-treats the bucket as the durable source of truth for its SQLite state.
+`celld` is discontinued; see [`runtime-architecture.md`](../target/runtime-architecture.md) for its
+successor. It stays in this comparison because its documented Durable Object surface includes one
+writer per cell, names as addresses, private SQLite state, RPC methods, alarms, and hibernatable
+WebSockets. Its fleet uses an S3-compatible bucket for durable cell state and ownership
+coordination; upstream treats the bucket as the durable source of truth for its SQLite state.
 
 That storage authority is `celld` runtime semantics. tumaata's separate decision keeps PostgreSQL
 canonical for control-plane and non-ledger facts, while an activated financial authority follows
@@ -255,12 +256,12 @@ ADR-0040. An enabled adapter must therefore classify and reconcile its runtime f
 Primary references:
 
 - [`celld` repository](https://github.com/denoland/celld)
-- [`celld` Cloudflare compatibility](https://github.com/denoland/celld/blob/main/docs/cloudflare-compat.md)
+- [`celld` Cloudflare compatibility](https://github.com/denoland/celld/blob/v0.6.3/docs/cloudflare-compat.md)
 - [Cloudflare Durable Objects glossary](https://developers.cloudflare.com/durable-objects/reference/glossary/)
 - [Cloudflare SQLite-backed Durable Object storage](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/)
 
-The implementation remains experimental for tumaata. The comparison explains why the model is
-attractive; ADR-0026 owns maturity, security, operations, and exit gates.
+The comparison explains why the model is attractive; selecting any adapter needs its own ADR
+(ADR-0093).
 
 ## Conclusion
 

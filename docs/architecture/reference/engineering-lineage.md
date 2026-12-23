@@ -15,7 +15,7 @@
 > - Accidental duplication: [`./accidental-duplication.md`](./accidental-duplication.md)
 > - Stateful Entity Runtime:
 >   [`../../decisions/0025-introduce-stateful-entity-runtime.md`](../../decisions/archive/0025-introduce-stateful-entity-runtime.md)
-> - `celld` adapter evaluation:
+> - Earlier `celld` adapter evaluation:
 >   [`../../decisions/0026-evaluate-celld-runtime-adapter.md`](../../decisions/archive/0026-evaluate-celld-runtime-adapter.md)
 
 ## Why this document exists
@@ -152,18 +152,20 @@ required only for an approved entity category whose execution contract says so.
 
 ### `celld`
 
-`celld` is the currently evaluated distributed adapter for the tumaata-owned runtime contract:
+`celld` was the distributed adapter evaluated for the tumaata-owned runtime contract. It is
+discontinued; its successor and the current position are in
+[`runtime-architecture.md`](../target/runtime-architecture.md). The links show the last release:
 
 - [`celld` repository](https://github.com/denoland/celld)
-- [`celld` fencing documentation](https://github.com/denoland/celld/blob/main/docs/fencing.md)
-- [`celld` limitations](https://github.com/denoland/celld/blob/main/docs/limitations.md)
-- [`celld` security documentation](https://github.com/denoland/celld/blob/main/docs/security.md)
+- [`celld` guarantees](https://github.com/denoland/celld/blob/v0.6.3/docs/guarantees.md)
+- [`celld` limitations](https://github.com/denoland/celld/blob/v0.6.3/docs/limitations.md)
+- [`celld` security documentation](https://github.com/denoland/celld/blob/v0.6.3/docs/security.md)
 
-The repository's binding position is in
-[ADR-0026](../../decisions/archive/0026-evaluate-celld-runtime-adapter.md): `celld` remains
-proposed/experimental, domain packages must not import its APIs, and a local/direct adapter must
-remain possible. Under the current architecture, PostgreSQL remains canonical for control-plane and
-non-ledger facts while ADR-0040 governs the activated financial authority.
+The evaluation is in the superseded
+[ADR-0026](../../decisions/archive/0026-evaluate-celld-runtime-adapter.md). For any adapter, domain
+packages must not import its APIs, and a local/direct adapter must remain possible. Under the
+current architecture, PostgreSQL remains canonical for control-plane and non-ledger facts while
+ADR-0040 governs the activated financial authority.
 
 The dependency direction is:
 
@@ -175,13 +177,13 @@ tumaata StatefulEntityRuntime contract
         |
         +--> local/direct-compatible adapter
         |
-        +--> celld adapter
+        +--> distributed adapter (none selected)
 ```
 
 It is not:
 
 ```text
-tumaata domain -> celld
+tumaata domain -> adapter product
 ```
 
 ## Comparative systems, not architectural parents
@@ -235,7 +237,7 @@ That combination is a synthesis, not a claim that tumaata follows one external b
 These references must not be used to justify any of the following without an accepted tumaata
 decision:
 
-- making `celld` mandatory;
+- making `celld`, `workerd`, or another runtime product mandatory;
 - making every ERP aggregate a stateful entity;
 - replacing PostgreSQL business truth with actor, cell, cache, or broker state;
 - turning `process.jobs` into a general event bus;
