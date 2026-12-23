@@ -83,6 +83,28 @@ statement of ISO 20022. No source we read says that downloads for customers end 
    widely used, under a permissive license, and read the sample correctly. The MT940 packages on npm that
    we saw are either years old or new and little known, so none is chosen here. For CAMT.053 the XML
    reader must refuse a DTD and entity expansion.
+10. **Each part has one place.** A reader only translates a file into the neutral statement. It writes no
+    table, matches nothing, and cannot skip a check.
+
+    | Place                               | Parts                                                                   |
+    | ----------------------------------- | ----------------------------------------------------------------------- |
+    | Settlement                          | Balances, repeated lines, matching, checksum: the same for every format |
+    | Shared foundation                   | Reading CSV and XLSX (ADR-0183)                                         |
+    | Adapters shipped with the ERP       | MT940, CAMT.053                                                         |
+    | A profile per bank, or an extension | Variants of `:86:`, columns of one bank's CSV                           |
+    | An extension, once a user is named  | BAI2, NACHA                                                             |
+
+    There is no public extension point yet. MT940 sets the boundary, CAMT.053 tests it, and a real user
+    justifies opening it.
+
+11. **What is fixed and what is configured.** The owner has not yet reviewed this point on its own.
+    - Fixed, with no setting or extension that turns it off: the balance check when a file has balances,
+      the search for repeats, the account and currency check of a bank format, the checksum, all or
+      nothing per file, authorization and tenant scope, the history of matches, and the limits on size
+      and XML.
+    - Configured per bank account: the format, the column mapping, the date and decimal format, and the
+      `:86:` profile. A change applies to new imports only. Each setting is built when a named user
+      needs it; until then CSV and XLSX keep the one profile of `SET-BANK-1`.
 
 ## Alternatives Considered
 
@@ -93,8 +115,10 @@ statement of ISO 20022. No source we read says that downloads for customers end 
 - **Reject a file that overlaps an earlier one:** rejected. A monthly file after daily ones is normal, and
   it may hold a line the daily files missed.
 - **Drop repeated lines on import:** rejected. A wrong guess would hide real money without a trace.
-- **BAI2, NACHA, and ISO 8583:** rejected. BAI2 and NACHA are mainly used in the United States, and
-  ISO 8583 is for card terminals. ISO 20022 payment files are another decision.
+- **Ship BAI2 and NACHA, or support ISO 8583:** rejected. The first two are mainly used in the United
+  States and wait for a named user; ISO 8583 is for card terminals. ISO 20022 payment files (pain.001)
+  need their own adapter and decision.
+- **A plugin system for formats now:** rejected. With one format built, its shape would be a guess.
 
 ## Consequences
 
