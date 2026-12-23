@@ -1,6 +1,6 @@
 # ADR-0184: Import Bank Statement Formats and Find Repeated Lines
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Not built
 - Date: 2026-12-23
 - Amends: ADR-0116 (decisions 1 and 2: other formats, balances, and repeated lines)
