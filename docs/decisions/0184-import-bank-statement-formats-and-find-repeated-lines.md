@@ -169,12 +169,9 @@ Settlement stores no currency on payments, lines, or matches, and multi-currency
 built, or when the first pilot user has such an account.
 
 Open question: files that are not UTF-8, such as GBK or GB18030 from a Chinese bank or a Chinese Windows.
-No encoding but UTF-8 is supported. The bank reconciliation screen decodes a file without checking it, so a
-GBK file is imported with its Chinese text replaced by `U+FFFD`, and a stored line cannot be corrected. The
-party import refuses such a file. XLSX names its own encoding and is not affected. We found no bank document
+No encoding but UTF-8 is supported, and text that was not UTF-8 is refused (`SET-BANK-1`). XLSX names its own encoding and is not affected. We found no bank document
 that states the encoding of an MT940 file. Review this before MT940 is built, with a sample. The proposal to
-discuss is a setting per bank account beside those of decision 11, never a guess from the bytes, and refusing
-text that does not decode.
+discuss is a setting per bank account beside those of decision 11, never a guess from the bytes.
 
 ## Related Documents
 
