@@ -157,7 +157,20 @@ export const AssignPartyTermInput = Schema.Struct({
   partyId: Uuid,
   side: SettlementSide,
   paymentTermId: Uuid,
+  /** Fails with `PartyTermAlreadyAssigned` instead of replacing the term of the side. */
+  onlyIfNone: Schema.optionalKey(Schema.Boolean),
 })
+
+export const ListPartyTermsInput = Schema.Struct({
+  ...ScopedInput,
+  partyIds: Schema.Array(Uuid).check(Schema.isMaxLength(2_000)),
+})
+
+export interface PartyTerm {
+  readonly partyId: string
+  readonly side: Schema.Schema.Type<typeof SettlementSide>
+  readonly paymentTermId: string
+}
 
 const PaymentFields = {
   ...ScopedInput,
@@ -489,9 +502,16 @@ export interface SettlementService {
   readonly assignPartyTerm: (
     input: Schema.Codec.Encoded<typeof AssignPartyTermInput>,
   ) => Effect.Effect<
-    void,
-    SettlementErrors.PaymentTermNotFound | SettlementErrors.PaymentTermPartyNotFound | CommonFailure
+    { readonly id: string },
+    | SettlementErrors.PartyTermAlreadyAssigned
+    | SettlementErrors.PaymentTermNotFound
+    | SettlementErrors.PaymentTermPartyNotFound
+    | CommonFailure
   >
+  /** The payment terms of the given parties, per side. */
+  readonly listPartyTerms: (
+    input: Schema.Codec.Encoded<typeof ListPartyTermsInput>,
+  ) => Effect.Effect<ReadonlyArray<PartyTerm>, CommonFailure>
   /** Records a customer receipt: cash against receivables, allocated to customer documents. */
   readonly receivePayment: (
     input: Schema.Codec.Encoded<typeof ReceivePaymentInput>,

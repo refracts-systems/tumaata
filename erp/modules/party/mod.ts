@@ -53,6 +53,7 @@ export {
   LegalEntityNotFound,
   OrganizationRequired,
   PartyNotFound,
+  PartyPrimaryAddressExists,
   PartyRelationshipAlreadyExists,
   PartyRelationshipNotFound,
   PartyRelationshipRoleNotAssigned,

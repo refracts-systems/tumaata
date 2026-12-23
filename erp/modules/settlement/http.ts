@@ -236,6 +236,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   InvalidWithholding: "conflict",
   JournalIdempotencyConflict: "conflict",
   PaymentNotFound: "not_found",
+  PartyTermAlreadyAssigned: "conflict",
   PaymentTermAlreadyExists: "conflict",
   PaymentTermNotFound: "not_found",
   PaymentTermPartyNotFound: "not_found",
@@ -298,13 +299,15 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
             const principal = yield* CurrentPrincipal
 
             return yield* SettlementHttpErrors.apiEffect(
-              settlement.assignPartyTerm({
-                principal,
-                tenantId: headers["x-tenant-id"],
-                partyId: params.id,
-                side: params.side,
-                paymentTermId: payload.paymentTermId,
-              }),
+              settlement
+                .assignPartyTerm({
+                  principal,
+                  tenantId: headers["x-tenant-id"],
+                  partyId: params.id,
+                  side: params.side,
+                  paymentTermId: payload.paymentTermId,
+                })
+                .pipe(Effect.asVoid),
             )
           }),
         )

@@ -71,6 +71,7 @@ export {
   InvalidBankStatement,
   InvalidWithholding,
   PaymentNotFound,
+  PartyTermAlreadyAssigned,
   PaymentTermAlreadyExists,
   PaymentTermNotFound,
   PaymentTermPartyNotFound,

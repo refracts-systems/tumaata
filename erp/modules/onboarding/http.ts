@@ -100,6 +100,11 @@ export const OnboardingHttpErrors = apiErrorMapping({
   PriceDatePassed: "conflict",
   PriceListNotFound: "conflict",
   ProductPriceNotFound: "conflict",
+  PartyPrimaryAddressExists: "conflict",
+  PartyTermAlreadyAssigned: "conflict",
+  PaymentTermAlreadyExists: "conflict",
+  PaymentTermNotFound: "conflict",
+  PaymentTermPartyNotFound: "conflict",
   TenantTimeZoneUnknown: "service_unavailable",
 })
 

@@ -19,6 +19,13 @@ keep the terms frozen on them, and items without a recorded due date follow the 
 (`SET-AGING-1`). `listPaymentTerms` (`settlement.payment_term.read`) returns every term with the
 number of parties on it per side.
 
+### `SET-TERM-2` A party has one payment term per side, and an import never replaces it
+
+`assignPartyTerm` (`settlement.payment_term.configure`) sets the term of a party for `receivable` or
+`payable` and replaces an earlier one. With `onlyIfNone` it fails with `PartyTermAlreadyAssigned` instead;
+the import uses that. `listPartyTerms` (`settlement.payment_term.read`) returns the terms of given parties.
+Why: [ADR-0115](../../../docs/decisions/0115-stage-and-apply-csv-imports-in-an-onboarding-module.md).
+
 ### `SET-BANK-1` A bank statement has one profile and is rejected whole
 
 UTF-8 CSV with the header `date,description,reference,amount`, RFC 4180 quoting, `YYYY-MM-DD` dates,

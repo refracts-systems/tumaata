@@ -1,7 +1,7 @@
 # ADR-0115: Stage and Apply CSV Imports in an Onboarding Module
 
 - Status: Accepted
-- Implementation: Implemented (with products and prices as further object kinds)
+- Implementation: Implemented (with products, prices, addresses, and payment terms as further object kinds)
 - Date: 2026-11-19
 - Amends: None
 - Compatible with: ADR-0014, ADR-0015, ADR-0051, ADR-0091, ADR-0094
@@ -29,7 +29,7 @@ staging, identity map, and per-record apply:
   `inventory.item.create`.
 - The rehearsal also reads the catalog: a new row whose code a product already has is blocking
   (`code_taken`). Linking such a row to the existing product is not supported.
-- The module therefore also depends on `product`, `inventory`, and `sales` (decision 1 named `party`
+- The module therefore also depends on `product`, `inventory`, `sales`, and `settlement` (decision 1 named `party`
   alone, for the first slice).
 
 Prices of a price list are a third object kind, for the first load of a list:
@@ -48,16 +48,35 @@ Prices of a price list are a third object kind, for the first load of a list:
   a new id, so the map can name one that no longer exists; it still prevents a second creation.
 - A price that changed in the source is reported, not applied. Later changes use the bulk save of prices.
 
+Addresses and payment terms are three more object kinds. Rows about a party name it by the source id under
+which the same source instance imported it, because parties have no code and names are not unique:
+
+- `address-csv-v1` reads `source_id`, `party_source_id`, `purpose` (`billing`, `shipping`, or
+  `registered`), `line1`, `city`, `country_code` (two letters), and the optional `line2`, `region`,
+  `postal_code`, and `primary` (`yes` or `no`; `yes` when empty, because an invoice needs a primary
+  billing address). The operator needs `party.party_address.add` and `party.read`.
+- `payment-term-csv-v1` reads `source_id`, `code`, `name`, and `net_days` (0 to 3650).
+- `party-term-csv-v1` reads `source_id`, `party_source_id`, `side` (`receivable` or `payable`), and
+  `payment_term`, the code of a term. Both need `settlement.payment_term.read` and
+  `settlement.payment_term.configure`.
+- The import never replaces a primary address or a party's payment term: the owner commands refuse it on
+  request (`keepPrimary`, `onlyIfNone`), and the rehearsal reports the row.
+- Known limits: a party entered by hand or imported from another source instance cannot be named, and a
+  secondary address that a person already entered is added again.
+
+Apply checks new rows of every kind against the owners again before it creates anything. A row that fails
+is named, and the batch needs a new rehearsal.
+
 A new rehearsal checks again the rows refused for what the owners held (`code_taken`,
-`price_list_unknown`, `product_unknown`, `price_taken`, `date_passed`), so the operator can fix the cause
+`price_list_unknown`, `product_unknown`, `price_taken`, `date_passed`, `party_unknown`,
+`primary_taken`, `term_unknown`, `term_taken`), so the operator can fix the cause
 and keep the batch.
 
 Files are read as [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md) decides:
 CSV with commas or semicolons, or XLSX over HTTP.
 
-Still open: updates of an imported record, retention of staged data, and batches above 2,000 rows.
-The Data imports screen, added after this ADR, stages parties only; products and prices are imported
-over HTTP.
+Still open: updates of an imported record, retention of staged data (staged addresses are personal data too), and batches above 2,000 rows.
+The Data imports screen, added after this ADR, stages parties only; the other kinds are imported over HTTP.
 
 ## Context
 

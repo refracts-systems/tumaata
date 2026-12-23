@@ -442,6 +442,8 @@ export const serviceLayers = (
         ProductServiceLive,
         StockKeepingServiceLive,
         SalesDocumentServiceLive,
+        PartyContactServiceLive,
+        SettlementServiceLive,
         XlsxReaderLive,
       ),
     ),

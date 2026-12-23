@@ -32,11 +32,15 @@ export {
   UnsupportedMappingRevision,
 } from "./src/errors.ts"
 
+export { AddressMappingRevision } from "./src/address-import.ts"
+
 export { PartyMappingRevision } from "./src/party-import.ts"
 
 export { PriceMappingRevision } from "./src/price-import.ts"
 
 export { ProductMappingRevision } from "./src/product-import.ts"
+
+export { PartyTermMappingRevision, PaymentTermMappingRevision } from "./src/term-import.ts"
 
 export { makeOnboardingService, makeOnboardingTestLayer, OnboardingLive } from "./src/layers.ts"
 
