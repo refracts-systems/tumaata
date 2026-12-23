@@ -65,6 +65,8 @@ export const FindProductCodesInput = Schema.Struct({
   codes: Schema.Array(Code).check(Schema.isMaxLength(2_000)),
 })
 
+export type ProductCode = Pick<Product, "id" | "code">
+
 export type ListProductsCommand = Schema.Schema.Type<typeof ListProductsInput>
 
 export type CreateProductCommand = Omit<Schema.Schema.Type<typeof CreateProductInput>, "principal">
@@ -79,10 +81,10 @@ export interface ProductService {
   readonly listCategories: (
     input: Schema.Codec.Encoded<typeof ListCategoriesInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
-  /** Which of the given codes a product of the tenant already has. */
-  readonly findCodes: (
+  /** The products of the tenant that have one of the given codes. */
+  readonly findByCodes: (
     input: Schema.Codec.Encoded<typeof FindProductCodesInput>,
-  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
+  ) => Effect.Effect<ReadonlyArray<ProductCode>, CommonFailure>
   readonly getProduct: (
     input: Schema.Codec.Encoded<typeof GetProductInput>,
   ) => Effect.Effect<Product, ProductNotFound | CommonFailure>

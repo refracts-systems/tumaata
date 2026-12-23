@@ -95,7 +95,9 @@ describe("product module", () => {
 
       assert.strictEqual(tooLong._tag, "SchemaError")
       assert.deepStrictEqual(
-        yield* service.findCodes({ principal, tenantId, codes: ["SKU-1", "SKU-2"] }),
+        (yield* service.findByCodes({ principal, tenantId, codes: ["SKU-1", "SKU-2"] })).map(
+          ({ code }) => code,
+        ),
         ["SKU-1"],
       )
     }).pipe(Effect.provide(granted)),

@@ -1,7 +1,7 @@
 import type * as Effect from "effect/Effect"
 
 import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
-import type { CreateProductCommand, ListProductsCommand, Product } from "./contract.ts"
+import type { CreateProductCommand, ListProductsCommand, Product, ProductCode } from "./contract.ts"
 import type { ProductAlreadyExists } from "./errors.ts"
 
 export interface ProductStore {
@@ -11,10 +11,10 @@ export interface ProductStore {
   readonly listCategories: (
     tenantId: string,
   ) => Effect.Effect<ReadonlyArray<string>, DatabaseFailure>
-  readonly findCodes: (
+  readonly findByCodes: (
     tenantId: string,
     codes: ReadonlyArray<string>,
-  ) => Effect.Effect<ReadonlyArray<string>, DatabaseFailure>
+  ) => Effect.Effect<ReadonlyArray<ProductCode>, DatabaseFailure>
   readonly getProduct: (
     tenantId: string,
     productId: string,

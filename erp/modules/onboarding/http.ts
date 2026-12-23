@@ -7,6 +7,7 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
 import { XlsxBase64 } from "../../../framework/foundation/mod.ts"
+import { AuthService } from "../../../framework/modules/auth/mod.ts"
 import {
   ApiErrors,
   BaseApiErrorPolicy,
@@ -95,6 +96,11 @@ export const OnboardingHttpErrors = apiErrorMapping({
   ProductAlreadyExists: "conflict",
   ProductNotFound: "conflict",
   StockNotStockable: "conflict",
+  PriceChanged: "conflict",
+  PriceDatePassed: "conflict",
+  PriceListNotFound: "conflict",
+  ProductPriceNotFound: "conflict",
+  TenantTimeZoneUnknown: "service_unavailable",
 })
 
 export const OnboardingHttpHandlers = HttpApiBuilder.group(
@@ -102,7 +108,14 @@ export const OnboardingHttpHandlers = HttpApiBuilder.group(
   "Onboarding",
   (handlers) =>
     Effect.gen(function* () {
+      const auth = yield* AuthService
       const service = yield* OnboardingService
+
+      // An unknown tenant has no date. The service denies it before it uses this one.
+      const currentDate = (tenantId: string) =>
+        OnboardingHttpErrors.apiEffect(
+          auth.currentTenantDate(tenantId).pipe(Effect.map((today) => today ?? "1970-01-01")),
+        )
 
       return handlers
         .handle(
@@ -144,13 +157,11 @@ export const OnboardingHttpHandlers = HttpApiBuilder.group(
           "rehearseImport",
           Effect.fn("Http.Onboarding.rehearseImport")(function* ({ headers, params }) {
             const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+            const today = yield* currentDate(tenantId)
 
             return yield* OnboardingHttpErrors.apiEffect(
-              service.rehearse({
-                principal,
-                tenantId: headers["x-tenant-id"],
-                batchId: params.id,
-              }),
+              service.rehearse({ principal, tenantId, batchId: params.id, today }),
             )
           }),
         )
@@ -158,9 +169,11 @@ export const OnboardingHttpHandlers = HttpApiBuilder.group(
           "applyImport",
           Effect.fn("Http.Onboarding.applyImport")(function* ({ headers, params }) {
             const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+            const today = yield* currentDate(tenantId)
 
             return yield* OnboardingHttpErrors.apiEffect(
-              service.apply({ principal, tenantId: headers["x-tenant-id"], batchId: params.id }),
+              service.apply({ principal, tenantId, batchId: params.id, today }),
             )
           }),
         )

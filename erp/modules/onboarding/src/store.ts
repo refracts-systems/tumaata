@@ -76,7 +76,10 @@ export interface OnboardingStore {
     objectKind: ImportObjectKind,
     sourceIds: ReadonlyArray<string>,
   ) => Effect.Effect<ReadonlyArray<SourceIdentity>, DatabaseFailure>
-  /** Marks pending rows invalid with the given errors. Other rows are left as they are. */
+  /**
+   * Marks pending rows invalid with the given errors, after the invalid rows numbered `reopened`
+   * became pending again. Other rows are left as they are.
+   */
   readonly markRowsInvalid: (
     tenantId: string,
     batchId: string,
@@ -84,6 +87,7 @@ export interface OnboardingStore {
       readonly rowNumber: number
       readonly errors: ReadonlyArray<ImportRowError>
     }>,
+    reopened?: ReadonlyArray<number>,
   ) => Effect.Effect<void, DatabaseFailure>
   /** Saves the preview and moves a staged batch to rehearsed; an applied batch keeps its status. */
   readonly saveRehearsal: (

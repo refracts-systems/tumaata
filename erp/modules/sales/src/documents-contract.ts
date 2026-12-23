@@ -104,6 +104,8 @@ export const ProductPrice = Schema.Struct({
   ),
 })
 
+export type ProductPrice = Schema.Schema.Type<typeof ProductPrice>
+
 export const ProductPricePage = Schema.Struct({
   prices: Schema.Array(ProductPrice),
   /** Pass as `afterProductId` for the next page; null on the last one. */
@@ -113,6 +115,7 @@ export const ProductPricePage = Schema.Struct({
 export type ProductPricePage = Schema.Schema.Type<typeof ProductPricePage>
 
 export const PriceListItem = Schema.Struct({
+  id: Uuid,
   priceListId: Uuid,
   productId: Uuid,
   effectiveFrom: CalendarDate,
@@ -214,6 +217,8 @@ export const SetPriceInput = Schema.Struct({
   today: CalendarDate,
   /** Defaults to `today`; an earlier date fails with `PriceDatePassed`. */
   effectiveFrom: Schema.optionalKey(CalendarDate),
+  /** The price the caller saw for the start date, null for none; without it any price is replaced. */
+  expectedPrice: Schema.optionalKey(Schema.NullOr(FinancialMajorAmount)),
 })
 
 export const ListPriceListsInput = Schema.Struct({ ...ScopedInput, today: CalendarDate })
@@ -444,7 +449,7 @@ export interface SalesDocumentService {
     input: Schema.Codec.Encoded<typeof SetPriceInput>,
   ) => Effect.Effect<
     Schema.Schema.Type<typeof PriceListItem>,
-    PriceDatePassed | PriceListNotFound | ProductPriceNotFound | CommonFailure
+    PriceChanged | PriceDatePassed | PriceListNotFound | ProductPriceNotFound | CommonFailure
   >
   readonly listPriceLists: (
     input: Schema.Codec.Encoded<typeof ListPriceListsInput>,

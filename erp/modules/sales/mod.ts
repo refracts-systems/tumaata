@@ -113,6 +113,7 @@ export type {
   Delivery as DeliveryType,
   OrderFulfillment as OrderFulfillmentType,
   PartyCustomer as PartyCustomerType,
+  ProductPrice as ProductPriceType,
   SalesDocumentService as SalesDocumentServiceContract,
   SalesPipelineFacts as SalesPipelineFactsType,
   SalesQuotation as SalesQuotationType,

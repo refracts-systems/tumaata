@@ -2,13 +2,23 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { type DatabaseFailure, XlsxFile } from "../../../../framework/foundation/mod.ts"
+import {
+  CalendarDate,
+  type DatabaseFailure,
+  XlsxFile,
+} from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type { StockNotStockable } from "../../inventory/mod.ts"
 import type { PartyNotFound, PartyRoleAlreadyAssigned } from "../../party/mod.ts"
 import type { ProductAlreadyExists, ProductNotFound } from "../../product/mod.ts"
+import type {
+  PriceChanged,
+  PriceDatePassed,
+  PriceListNotFound,
+  ProductPriceNotFound,
+} from "../../sales/mod.ts"
 import type {
   ImportBatchHasBlockingErrors,
   ImportBatchNotFound,
@@ -29,7 +39,7 @@ export const CsvContent = Schema.String.check(Schema.isMaxLength(MaxCsvCharacter
 /** The most records one batch may hold, so one apply call stays bounded. */
 export const MaxImportRows = 2_000
 
-export const ImportObjectKind = Schema.Literals(["party", "product"])
+export const ImportObjectKind = Schema.Literals(["party", "product", "price"])
 export const ImportBatchStatus = Schema.Literals(["staged", "rehearsed", "applied"])
 export const ImportRowStatus = Schema.Literals(["pending", "invalid", "applied"])
 
@@ -49,6 +59,14 @@ export const ImportRowErrorCode = Schema.Literals([
   "type_invalid",
   "unit_invalid",
   "tracking_invalid",
+  "price_list_blank",
+  "price_list_unknown",
+  "product_unknown",
+  "price_invalid",
+  "price_duplicate",
+  "price_taken",
+  "date_invalid",
+  "date_passed",
   "cell_not_text",
   "source_record_changed",
 ])
@@ -156,8 +174,13 @@ export const ListImportRowsInput = Schema.Struct({
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))),
 })
 
-export const RehearseImportInput = GetImportBatchInput
-export const ApplyImportInput = GetImportBatchInput
+export const RehearseImportInput = Schema.Struct({
+  ...GetImportBatchInput.fields,
+  /** The tenant's current date, from the composition root; never a caller's choice. */
+  today: CalendarDate,
+})
+
+export const ApplyImportInput = RehearseImportInput
 
 export type ImportRowError = Schema.Schema.Type<typeof ImportRowError>
 
@@ -191,12 +214,12 @@ export interface OnboardingService {
     input: Schema.Codec.Encoded<typeof ListImportRowsInput>,
   ) => Effect.Effect<ReadonlyArray<ImportRow>, ImportBatchNotFound | Failure>
   /**
-   * A dry run: checks every record against the identity map, and new product codes against the
-   * catalog, and saves the preview. No owner command runs.
+   * A dry run: checks every record against the identity map, and new products and prices against
+   * their owners, and saves the preview. No owner command runs.
    */
   readonly rehearse: (
     input: Schema.Codec.Encoded<typeof RehearseImportInput>,
-  ) => Effect.Effect<ImportBatchSummary, ImportBatchNotFound | Failure>
+  ) => Effect.Effect<ImportBatchSummary, ImportBatchNotFound | PriceListNotFound | Failure>
   /** Applies pending rows through owner commands, one transaction per record. Calling it again resumes. */
   readonly apply: (
     input: Schema.Codec.Encoded<typeof ApplyImportInput>,
@@ -211,6 +234,10 @@ export interface OnboardingService {
     | ProductAlreadyExists
     | ProductNotFound
     | StockNotStockable
+    | PriceChanged
+    | PriceDatePassed
+    | PriceListNotFound
+    | ProductPriceNotFound
     | EventIdempotencyConflict
     | Failure
   >
