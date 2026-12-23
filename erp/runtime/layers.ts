@@ -23,7 +23,7 @@ import {
   MessagingLive as MessagingServiceLayer,
 } from "../../framework/modules/messaging/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
-import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
+import { ApprovalsLive, ApprovalSubjects } from "../../framework/modules/approvals/mod.ts"
 import { CustomFieldsLive, customFieldPointsOf } from "../../framework/modules/custom-fields/mod.ts"
 import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { ErpModules } from "./modules.gen.ts"
@@ -38,7 +38,11 @@ import {
   ProcessLive as ProcessServiceLayer,
   ProcessStudioLive,
 } from "../modules/process/mod.ts"
-import { ProcurementLive, PurchaseDocumentsLive } from "../modules/procurement/mod.ts"
+import {
+  ProcurementLive,
+  PurchaseApprovalSubject,
+  PurchaseDocumentsLive,
+} from "../modules/procurement/mod.ts"
 import {
   SalesCustomerFieldsLive,
   SalesDocumentsLive,
@@ -63,6 +67,7 @@ import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
   BillingLive,
+  BillVarianceSubject,
 } from "../modules/billing/mod.ts"
 import {
   ReceivableTermsReader,
@@ -211,7 +216,10 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(DatabaseLive, AuthorizationLive)),
   )
 
-  const ApprovalServiceLive = ApprovalsLive.pipe(Layer.provide(BusinessRequirements))
+  const ApprovalServiceLive = ApprovalsLive.pipe(
+    Layer.provide(BusinessRequirements),
+    Layer.provide(Layer.succeed(ApprovalSubjects, [PurchaseApprovalSubject, BillVarianceSubject])),
+  )
 
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(
     Layer.provide(

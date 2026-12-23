@@ -23,7 +23,8 @@ import {
 import { UserAccountService } from "../../framework/modules/identity/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
-import { BillingCapabilities } from "../../erp/modules/billing/mod.ts"
+import { expireQuotationsOnce } from "../../erp/runtime/worker/quotation-expiry.ts"
+import { BillingCapabilities, BillVarianceSubject } from "../../erp/modules/billing/mod.ts"
 import { InventoryCapabilities } from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import {
@@ -58,6 +59,7 @@ const setupCapabilities = [
   SalesCapabilities.quotationDecide,
   SettlementCapabilities.paymentTermConfigure,
   ApprovalCapabilities.policyConfigure,
+  ApprovalCapabilities.policyRead,
 ] as const
 
 const capabilities = [
@@ -96,6 +98,7 @@ it.live.skipIf(databaseUrl === undefined)(
 
           return {
             token,
+            principal: { userAccountId: user.id, sessionId: "scheduled-work" },
             allowSetup: Effect.forEach(setupCapabilities, (capability) =>
               authorization.grant({ userAccountId: user.id, tenantId, capability }),
             ),
@@ -215,16 +218,22 @@ it.live.skipIf(databaseUrl === undefined)(
             payload: { paymentTermId },
           })
 
-        const configurePolicy = api.Approvals.configureApprovalPolicy({
-          headers,
-          params: { subjectType: PurchaseApprovalSubject },
-          payload: {
-            steps: [
-              { above: "600.00", approverCapability: ProcurementCapabilities.purchaseOrderApprove },
-            ],
-          },
-        })
+        const configurePolicyOf = (subjectType: string) =>
+          api.Approvals.configureApprovalPolicy({
+            headers,
+            params: { subjectType },
+            payload: {
+              steps: [
+                {
+                  above: "600.00",
+                  approverCapability: ProcurementCapabilities.purchaseOrderApprove,
+                },
+              ],
+            },
+          })
 
+        const configurePolicy = configurePolicyOf(PurchaseApprovalSubject)
+        const listPolicies = api.Approvals.listApprovalPolicies({ headers })
         const expireQuotations = api.Sales.expireQuotations({ headers })
         const unknownId = uuidv7()
 
@@ -237,6 +246,7 @@ it.live.skipIf(databaseUrl === undefined)(
           changeTerm(unknownId),
           assignTerm(buyer.partyId, unknownId),
           configurePolicy,
+          listPolicies,
           expireQuotations,
         ]) {
           assert.instanceOf(yield* Effect.flip(denied), ApiForbidden)
@@ -246,6 +256,16 @@ it.live.skipIf(databaseUrl === undefined)(
 
         const policy = yield* configurePolicy
         assert.strictEqual(policy.steps[0]?.above, "600.00")
+
+        const unknownSubject = yield* Effect.flip(configurePolicyOf("procurement.purchase_ordr"))
+        assert.instanceOf(unknownSubject, ApiConflict)
+        assert.strictEqual(unknownSubject.code, "ApprovalPolicyInvalid")
+
+        // Every type that asks for approval is listed, also one without a policy.
+        assert.deepStrictEqual(yield* listPolicies, [
+          { tenantId, subjectType: BillVarianceSubject, steps: [] },
+          policy,
+        ])
 
         // Procure-to-Pay: order, receipt, bill, payment.
         const supplier = yield* api.Procurement.createSupplierAccount({
@@ -422,16 +442,22 @@ it.live.skipIf(databaseUrl === undefined)(
         ])
 
         // Only the sent quotation whose validity has passed expires.
-        const lapsed = yield* api.Sales.draftQuotation({
-          headers,
-          payload: {
-            customerId: customer.id,
-            validUntil: "2020-01-31",
-            lines: [{ productId: product.id, quantity: "1" }],
-          },
+        const sendLapsedQuotation = Effect.gen(function* () {
+          const { id } = yield* api.Sales.draftQuotation({
+            headers,
+            payload: {
+              customerId: customer.id,
+              validUntil: "2020-01-31",
+              lines: [{ productId: product.id, quantity: "1" }],
+            },
+          })
+
+          yield* api.Sales.sendQuotation({ headers, params: { id } })
+
+          return id
         })
 
-        yield* api.Sales.sendQuotation({ headers, params: { id: lapsed.id } })
+        const lapsedId = yield* sendLapsedQuotation
 
         // Order-to-Cash: quotation, order, delivery, invoice, receipt.
         const quotation = yield* api.Sales.draftQuotation({
@@ -445,8 +471,24 @@ it.live.skipIf(databaseUrl === undefined)(
 
         const quoted = { headers, params: { id: quotation.id } }
         yield* api.Sales.sendQuotation(quoted)
-        assert.deepStrictEqual(yield* expireQuotations, { quotationIds: [lapsed.id] })
+        assert.deepStrictEqual(yield* expireQuotations, { quotationIds: [lapsedId] })
         assert.deepStrictEqual(yield* expireQuotations, { quotationIds: [] })
+
+        // The scheduled pass does the same without a caller, and needs the same capability.
+        const scheduledId = yield* sendLapsedQuotation
+
+        const scheduledPass = (principal: typeof account.principal) =>
+          expireQuotationsOnce({ tenantId, principal }).pipe(
+            Effect.provide(serviceLayers(database, configuration)),
+          )
+
+        const deniedPass = yield* Effect.flip(
+          scheduledPass({ ...account.principal, userAccountId: uuidv7() }),
+        )
+
+        assert.strictEqual(deniedPass._tag, "AuthorizationDenied")
+        assert.deepStrictEqual(yield* scheduledPass(account.principal), [scheduledId])
+        assert.deepStrictEqual(yield* scheduledPass(account.principal), [])
         yield* api.Sales.acceptQuotation(quoted)
         const { orderId } = yield* api.Sales.convertQuotation(quoted)
         const sale = { headers, params: { id: orderId } }

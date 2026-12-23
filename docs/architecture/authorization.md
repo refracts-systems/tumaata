@@ -328,7 +328,9 @@ each has an amount range (above, up to and including), an approver capability, a
 A request copies the steps that cover its amount when it is submitted and they are decided in order;
 a rejection ends the request. The requester decides no step, and one person decides only one step of
 a request, in either case also through a delegation. A step scope is stored but not enforced and is
-refused at configuration until grants can be scoped.
+refused at configuration until grants can be scoped. A policy is accepted only for a subject type whose
+owner asks for approval; the composition root names those types. Reading policies needs
+`approvals.policy.read`, and a type listed without steps needs no approval.
 
 A step may also name a resolver, an Approvals extension point that answers which members may decide
 it for one request ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)). Resolvers
