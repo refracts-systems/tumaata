@@ -35,9 +35,14 @@ event directly until they move. PgQue serves:
 - cache invalidation hints;
 - communication with extracted services.
 
-The migrations install PgQue 0.2.2. The first production release waits for a stable PgQue release that
-supports PostgreSQL 19. Neither Messaging nor PgQue is the source of truth for business state, an
-active entity owner, or the only background work primitive.
+The migrations install PgQue 0.2.2 because it was the latest stable release on 2026-12-23; 0.3.0 was
+only a release candidate. 0.2.2 does not list PostgreSQL 19 as supported, although it passed the trial
+and the tests here on 19.0, and 0.3.0 does. So 0.2.2 serves development, and the first production
+release waits for a stable PgQue release that supports PostgreSQL 19. The upgrade is one new migration;
+the trial upgraded 0.2.2 to 0.3.0-rc.2 and kept a waiting event.
+
+Neither Messaging nor PgQue is the source of truth for business state, an active entity owner, or the
+only background work primitive.
 
 ## Event Versus Job
 
