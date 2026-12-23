@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 
 import { InsightsModule, KpisInput } from "../mod.ts"
-import { periodDates } from "../src/period.ts"
+import { periodDates, periodsUpTo } from "../src/period.ts"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 
@@ -26,6 +26,8 @@ describe("insights module", () => {
       previousFrom: "2026-09-01",
       previousTo: "2026-09-30",
     })
+
+    assert.deepStrictEqual(periodsUpTo("2026-02", 4), ["2025-11", "2025-12", "2026-01", "2026-02"])
 
     // A year boundary and a leap February.
     assert.strictEqual(periodDates("2026-01").previousPeriod, "2025-12")

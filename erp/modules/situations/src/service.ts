@@ -286,7 +286,7 @@ export const makeSituationsService = Effect.gen(function* () {
   /** What each detector reads from its owner, as the subjects that need a situation. */
   const receivables = (scope: Scope, at: Date) =>
     settlement
-      .listOverdueReceivables({ ...scope, asOf: at.toISOString().slice(0, 10) })
+      .listOverdue({ ...scope, side: "receivable", asOf: at.toISOString().slice(0, 10) })
       .pipe(
         Effect.map(
           (items): Found =>

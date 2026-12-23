@@ -412,6 +412,7 @@ export const serviceLayers = (
       Layer.mergeAll(
         LedgerLive,
         OrgUnitServiceLive,
+        PartyLive,
         ExchangeRateServiceLive,
         SalesDocumentServiceLive,
         BillingServiceLive,

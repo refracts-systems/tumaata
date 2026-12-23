@@ -55,7 +55,7 @@ import {
   AgingInput,
   AllocatePaymentInput,
   OverdueInput,
-  type OverdueReceivable,
+  type OverdueDocument,
   AssignPartyTermInput,
   ChangePaymentTermInput,
   ListPaymentTermsInput,
@@ -894,7 +894,7 @@ export const makeSettlementService = Effect.gen(function* () {
     }
   })
 
-  const listOverdueReceivables = Effect.fn("SettlementService.listOverdueReceivables")(function* (
+  const listOverdue = Effect.fn("SettlementService.listOverdue")(function* (
     input: Schema.Codec.Encoded<typeof OverdueInput>,
   ) {
     const decoded = yield* authorized(OverdueInput, SettlementCapabilities.reportRead)(input)
@@ -903,20 +903,20 @@ export const makeSettlementService = Effect.gen(function* () {
       principal: decoded.principal,
       tenantId: decoded.tenantId,
       legalEntityId: decoded.legalEntityId,
-      side: "receivable",
+      side: decoded.side,
       asOf: decoded.asOf,
     })
 
-    const netDays = yield* netDaysFor(decoded.tenantId, "receivable", [
+    const netDays = yield* netDaysFor(decoded.tenantId, decoded.side, [
       ...new Set(items.map((item) => item.partyId)),
     ])
 
     return items
-      .flatMap((item): ReadonlyArray<OverdueReceivable> => {
+      .flatMap((item): ReadonlyArray<OverdueDocument> => {
         const dueDate = item.dueDate ?? addDays(item.invoiceDate, netDays.get(item.partyId) ?? 0)
         const daysOverdue = daysBetween(dueDate, decoded.asOf)
 
-        // Credit notes are negative open items and are not receivables past due.
+        // Credit notes are negative open items and are never past due.
         return signedMinor(item.openAmount) > 0n && daysOverdue > 0
           ? [
               {
@@ -1565,7 +1565,7 @@ export const makeSettlementService = Effect.gen(function* () {
     findByNumber,
     findReferences,
     aging,
-    listOverdueReceivables,
+    listOverdue,
     customerStatement,
     importBankStatement,
     matchBankLine,

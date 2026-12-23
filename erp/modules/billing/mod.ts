@@ -39,6 +39,8 @@ export {
   MaxImportedArtifactBytes,
   CounterpartyTrade,
   CounterpartyTradeInput,
+  LargestInvoice,
+  LargestInvoicesInput,
   NetSales,
   NetSalesInput,
   DocumentFacts,

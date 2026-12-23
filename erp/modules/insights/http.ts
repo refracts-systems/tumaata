@@ -16,7 +16,15 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
-import { GroupKpis, GroupStatements, InsightsService, Kpis, Period } from "./mod.ts"
+import {
+  GroupKpis,
+  GroupStatements,
+  InsightsService,
+  KpiDetail,
+  KpiName,
+  Kpis,
+  Period,
+} from "./mod.ts"
 
 const KpiScope = Schema.Struct({
   legalEntityId: Schema.optionalKey(Uuid),
@@ -40,6 +48,15 @@ export const InsightsHttpGroup = HttpApiGroup.make("Insights")
         period: Period,
       },
       success: Schema.Union([GroupKpis, Kpis]),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("insightsKpiDetail", "/insights/kpis/:kpi", {
+      headers: TenantHeaders,
+      params: { kpi: KpiName },
+      query: { legalEntityId: Uuid, period: Period },
+      success: KpiDetail,
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -90,6 +107,21 @@ export const InsightsHttpHandlers = HttpApiBuilder.group(InsightsHttpApi, "Insig
           })
 
           return yield* InsightsHttpErrors.apiEffect(read)
+        }),
+      )
+      .handle(
+        "insightsKpiDetail",
+        Effect.fn("Http.Insights.kpiDetail")(function* ({ headers, params, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* InsightsHttpErrors.apiEffect(
+            insights.kpiDetail({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
+              ...query,
+            }),
+          )
         }),
       )
       .handle(

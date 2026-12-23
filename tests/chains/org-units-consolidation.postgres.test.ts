@@ -248,6 +248,29 @@ it.effect.skipIf(databaseUrl === undefined)(
             })
           }
 
+          const goodsSold = (yield* ledger.roleBalance({
+            ...scope,
+            legalEntityId: usdEntity,
+            role: "cost_of_goods_sold",
+            asOf: "2026-10-31",
+          })).accountId
+
+          const otherExpense = chart.find(
+            (row) => row.type === "expense" && row.id !== goodsSold,
+          )!.id
+
+          yield* ledger.postManualEntry({
+            ...scope,
+            legalEntityId: usdEntity,
+            postingDate: "2026-10-16",
+            reference: "costs",
+            lines: [
+              { accountId: goodsSold, debit: "50.00", credit: "0" },
+              { accountId: otherExpense, debit: "30.00", credit: "0" },
+              { accountId: account("2100"), debit: "0", credit: "80.00" },
+            ],
+          })
+
           // ---- Statements in the group currency: 200.00 at 16000.5 is 3200100.00.
           const statements = yield* insights.groupStatements({
             ...scope,
@@ -265,6 +288,21 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(statements.totals["revenue"], "3201100.00")
           assert.isTrue(statements.complete["revenue"])
 
+          // Goods sold and other expenses are told apart by the posting role's account.
+          assert.deepStrictEqual(
+            statements.entities.map(({ name, reason, figures }) => [
+              name,
+              reason,
+              figures["costOfGoodsSold"],
+              figures["grossProfit"],
+              figures["operatingExpenses"],
+            ]),
+            [
+              ["Fixture Trading", null, "0.00", "1000.00", "0.00"],
+              ["Subsidiary", null, "50.00", "150.00", "30.00"],
+            ],
+          )
+
           const dollars = statements.entities.find((entity) => entity.legalEntityId === usdEntity)!
           assert.strictEqual(dollars.currency, "USD")
           assert.strictEqual(dollars.rate, "16000.5")
@@ -281,6 +319,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const unconverted = early.entities.find((entity) => entity.legalEntityId === usdEntity)!
           assert.strictEqual(unconverted.status, "unavailable")
+          assert.strictEqual(unconverted.reason, "rate_missing")
           assert.isNull(unconverted.translated["revenue"])
           assert.isFalse(early.complete["revenue"])
 

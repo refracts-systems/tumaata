@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema"
 
 import { ExchangeRateService, GeneralLedgerService } from "../../accounting/mod.ts"
 import { BillingService, type CounterpartyTradeType } from "../../billing/mod.ts"
-import { OrgUnitService } from "../../party/mod.ts"
+import { OrgUnitService, PartyService } from "../../party/mod.ts"
 import { consolidate, type EntityFigures } from "./consolidation.ts"
 import {
   type GroupEntity,
@@ -16,6 +16,7 @@ import {
   type IntercompanyLine,
 } from "./contract.ts"
 import { eliminate, less } from "./elimination.ts"
+import type { Overdue } from "./figures.ts"
 import { periodDates } from "./period.ts"
 
 type Principal = Schema.Schema.Type<typeof GroupKpisInput>["principal"]
@@ -29,12 +30,6 @@ export type Answer<A> =
 
 /** A figure now and a period earlier. */
 export type Pair<A> = { readonly current: Answer<A>; readonly previous: Answer<A> }
-
-/** The overdue amount of one side, in total and by party. */
-export type Overdue = {
-  readonly total: string
-  readonly byParty: ReadonlyMap<string, string>
-}
 
 /** The KPIs of a legal entity, with the overdue amounts by party a group read eliminates from. */
 export type EntityRead = {
@@ -54,7 +49,10 @@ const kpiKeys = [
 
 const statementKeys = [
   "revenue",
+  "costOfGoodsSold",
+  "grossProfit",
   "expenses",
+  "operatingExpenses",
   "netIncome",
   "assets",
   "liabilities",
@@ -98,6 +96,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
   }) => Effect.Effect<EntityRead, CommonFailure>,
 ) {
   const units = yield* OrgUnitService
+  const party = yield* PartyService
   const exchange = yield* ExchangeRateService
   const ledger = yield* GeneralLedgerService
   const billing = yield* BillingService
@@ -121,20 +120,48 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
         legalEntityIds: unit.legalEntityIds,
       })
 
-      return { unit, currencies }
+      const names = yield* party
+        .findNames({
+          ...scope,
+          partyIds: [...new Set(unit.parties.map((entry) => entry.partyId))],
+          relationshipIds: [],
+        })
+        .pipe(
+          Effect.map((found) => new Map(found.parties.map((entry) => [entry.partyId, entry.name]))),
+          Effect.catchTag("AuthorizationDenied", () => Effect.succeed(new Map<string, string>())),
+        )
+
+      const nameOf = new Map(
+        unit.parties.map((entry) => [entry.legalEntityId, names.get(entry.partyId) ?? null]),
+      )
+
+      return { unit, currencies, nameOf }
     })
+
+  /** Cost of goods sold is the account its posting role names; null when the entity has no rule. */
+  const goodsSoldOf = (scope: Scope, legalEntityId: string, asOf: string, pnl: PnL) =>
+    ledger.roleBalance({ ...scope, legalEntityId, role: "cost_of_goods_sold", asOf }).pipe(
+      Effect.map(
+        ({ accountId }): string | null =>
+          // An account without activity in the period has no row.
+          pnl.expenses.rows.find((row) => row.accountId === accountId)?.amount ?? "0.00",
+      ),
+      Effect.catchTag("PostingRuleNotFound", () => Effect.succeed(null)),
+    )
 
   const toEntity = (
     consolidated: ReturnType<typeof consolidate>["entities"][number],
-    status: GroupEntity["status"],
+    name: string | null,
+    denied: boolean,
     previousRate: string | null,
     previous: ReturnType<typeof consolidate>["entities"][number] | undefined,
   ): GroupEntity => ({
     legalEntityId: consolidated.legalEntityId,
+    name,
     currency: consolidated.currency,
     rate: consolidated.rate,
     previousRate,
-    status,
+    ...statusOf(denied, consolidated),
     figures: { ...consolidated.figures, ...prefixed(previous?.figures) },
     translated: { ...consolidated.translated, ...prefixed(previous?.translated) },
   })
@@ -263,7 +290,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(GroupKpisInput)(input)
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-    const { unit, currencies } = yield* resolve(scope, decoded.unitId)
+    const { unit, currencies, nameOf } = yield* resolve(scope, decoded.unitId)
     const dates = periodDates(decoded.period)
 
     const read = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId) =>
@@ -308,7 +335,8 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       entities: now.entities.map((entity, index) =>
         toEntity(
           entity,
-          statusOf(read[index] === null, entity),
+          nameOf.get(entity.legalEntityId) ?? null,
+          read[index] === null,
           before.entities[index]!.rate,
           before.entities[index],
         ),
@@ -329,7 +357,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(GroupStatementsInput)(input)
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-    const { unit, currencies } = yield* resolve(scope, decoded.unitId)
+    const { unit, currencies, nameOf } = yield* resolve(scope, decoded.unitId)
 
     const entities: Array<EntityFigures> = []
     const denied = new Set<string>()
@@ -341,7 +369,11 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
         pnl: ledger.profitAndLoss({ ...scope, legalEntityId, from: decoded.from, to: decoded.to }),
         sheet: ledger.balanceSheet({ ...scope, legalEntityId, asOf: decoded.to }),
       }).pipe(
-        Effect.map((found): { pnl: PnL; sheet: Sheet } | null => found),
+        Effect.flatMap(({ pnl, sheet }) =>
+          goodsSoldOf(scope, legalEntityId, decoded.to, pnl).pipe(
+            Effect.map((goodsSold): Statements | null => ({ pnl, sheet, goodsSold })),
+          ),
+        ),
         Effect.catchTag("AuthorizationDenied", () => Effect.succeed(null)),
       )
 
@@ -355,6 +387,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
           statements === null
             ? {}
             : {
+                ...marginOf(statements),
                 revenue: statements.pnl.revenue.total,
                 expenses: statements.pnl.expenses.total,
                 netIncome: statements.pnl.netIncome,
@@ -377,7 +410,8 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       entities: result.entities.map((entity) =>
         toEntity(
           entity,
-          statusOf(denied.has(entity.legalEntityId), entity),
+          nameOf.get(entity.legalEntityId) ?? null,
+          denied.has(entity.legalEntityId),
           entity.rate,
           undefined,
         ),
@@ -395,12 +429,28 @@ type PnL = Effect.Success<ReturnType<GeneralLedgerService["profitAndLoss"]>>
 
 type Sheet = Effect.Success<ReturnType<GeneralLedgerService["balanceSheet"]>>
 
+type Statements = {
+  readonly pnl: PnL
+  readonly sheet: Sheet
+  readonly goodsSold: string | null
+}
+
+const marginOf = ({ pnl, goodsSold }: Statements) => ({
+  costOfGoodsSold: goodsSold,
+  grossProfit: goodsSold === null ? null : less(pnl.revenue.total, goodsSold),
+  operatingExpenses: goodsSold === null ? null : less(pnl.expenses.total, goodsSold),
+})
+
 /** Whether an entity could be read and translated; a missing rate or currency is not zero. */
 const statusOf = (
   denied: boolean,
   entity: { readonly currency: string | null; readonly rate: string | null },
-): GroupEntity["status"] => {
-  if (denied) return "denied"
+): Pick<GroupEntity, "status" | "reason"> => {
+  if (denied) return { status: "denied", reason: "denied" }
 
-  return entity.currency === null || entity.rate === null ? "unavailable" : "ok"
+  if (entity.currency === null) return { status: "unavailable", reason: "currency_missing" }
+
+  return entity.rate === null
+    ? { status: "unavailable", reason: "rate_missing" }
+    : { status: "ok", reason: null }
 }

@@ -258,6 +258,22 @@ export const NetSales = Schema.Struct({
 
 export type NetSales = Schema.Schema.Type<typeof NetSales>
 
+export const LargestInvoicesInput = Schema.Struct({
+  ...NetSalesInput.fields,
+  limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
+})
+
+/** A customer invoice of a period with its amount before tax, as net sales counts it. */
+export const LargestInvoice = Schema.Struct({
+  invoiceId: Uuid,
+  number: Schema.String,
+  partyId: Uuid,
+  invoiceDate: CalendarDate,
+  subtotal: FinancialMajorAmount,
+})
+
+export type LargestInvoice = Schema.Schema.Type<typeof LargestInvoice>
+
 export const CounterpartyTradeInput = Schema.Struct({
   ...NetSalesInput.fields,
   partyIds: Schema.Array(Uuid),
@@ -479,6 +495,10 @@ export interface BillingService {
   readonly netSales: (
     input: Schema.Codec.Encoded<typeof NetSalesInput>,
   ) => Effect.Effect<NetSales, CommonFailure>
+  /** The largest customer invoices behind `netSales`, before tax; credit notes are not listed. */
+  readonly largestInvoices: (
+    input: Schema.Codec.Encoded<typeof LargestInvoicesInput>,
+  ) => Effect.Effect<ReadonlyArray<LargestInvoice>, CommonFailure>
   /** The part of sales and purchases with the given parties; a party without documents has no row. */
   readonly counterpartyTrade: (
     input: Schema.Codec.Encoded<typeof CounterpartyTradeInput>,
