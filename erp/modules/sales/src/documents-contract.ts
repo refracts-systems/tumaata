@@ -92,6 +92,9 @@ export const ProductPrice = Schema.Struct({
   unitPrice: Schema.NullOr(FinancialMajorAmount),
   /** Null when the price has applied since before prices had dates, or when there is none. */
   effectiveFrom: Schema.NullOr(CalendarDate),
+  /** The last day of a temporary price. */
+  effectiveTo: Schema.NullOr(CalendarDate),
+  /** The price from each later day on which it changes, also when a temporary one ends. */
   scheduled: Schema.Array(
     Schema.Struct({
       effectiveFrom: CalendarDate,
@@ -252,7 +255,7 @@ export const SavePricesInput = Schema.Struct({
   today: CalendarDate,
   /** Defaults to `today`. */
   effectiveFrom: Schema.optionalKey(CalendarDate),
-  /** The last day of a temporary price; the price that would have applied then returns. */
+  /** The last day of a temporary price; the regular price applies again after it. */
   effectiveTo: Schema.optionalKey(CalendarDate),
   prices: PriceChanges,
 })

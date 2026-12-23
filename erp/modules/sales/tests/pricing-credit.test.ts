@@ -3,7 +3,6 @@ import * as Schema from "effect/Schema"
 
 import { committedAmount, exceedsCreditLimit, standingOf } from "../src/credit.ts"
 import { discountedPrice } from "../src/documents.ts"
-import { pricesInEffect } from "../src/quotation.ts"
 
 // Amounts are generated in cents so every value is a valid money string. Small ranges are
 // generated apart from large ones because rounding residues are decided at a fraction of a cent.
@@ -34,30 +33,6 @@ const parseCents = (value: string) => {
 
 const priceCents = (list: bigint, discount: bigint) =>
   parseCents(discountedPrice(money(list), percent(discount)))
-
-describe("dated prices", () => {
-  const rows = [
-    { productId: "a", effectiveFrom: "2027-01-10", unitPrice: null },
-    { productId: "a", effectiveFrom: "1970-01-01", unitPrice: "10.00" },
-    { productId: "a", effectiveFrom: "2027-01-01", unitPrice: "8.00" },
-    { productId: "a", effectiveFrom: "2027-01-15", unitPrice: "11.00" },
-    { productId: "b", effectiveFrom: "2027-01-10", unitPrice: "5.00" },
-    // A list without any price of the product joins as an empty row.
-    { productId: null, effectiveFrom: null, unitPrice: null },
-  ]
-
-  // [SAL-PRICE-1]
-  it("applies a price from its start date until the next one starts", () => {
-    const on = (date: string) => Object.fromEntries(pricesInEffect(rows, date))
-
-    assert.deepStrictEqual(on("2026-12-31"), { a: "10.00" })
-    assert.deepStrictEqual(on("2027-01-01"), { a: "8.00" })
-    assert.deepStrictEqual(on("2027-01-09"), { a: "8.00" })
-    // The removal hides the earlier prices instead of bringing one back.
-    assert.deepStrictEqual(on("2027-01-10"), { b: "5.00" })
-    assert.deepStrictEqual(on("2027-01-15"), { a: "11.00", b: "5.00" })
-  })
-})
 
 describe("quotation discount", () => {
   // [SAL-QUOT-1]

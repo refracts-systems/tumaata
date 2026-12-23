@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, lte } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+} from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
@@ -14,6 +28,7 @@ import {
   ListPriceListsInput,
   ListPricesInput,
   SavePricesInput,
+  SetPriceInput,
 } from "./documents-contract.ts"
 import {
   PriceChanged,
@@ -21,8 +36,9 @@ import {
   PriceListNotFound,
   PricePeriodInvalid,
   PriceProductNotFound,
+  ProductPriceNotFound,
 } from "./errors.ts"
-import { type DatedPrice, planPrice } from "./price-plan.ts"
+import { priceOn, upcomingPrices } from "./price-plan.ts"
 import { normalizeMoney } from "./quotation.ts"
 
 /** Dated prices start here when they existed before prices had dates (ADR-0181). */
@@ -41,6 +57,14 @@ const groupBy = <A>(rows: ReadonlyArray<A>, key: (row: A) => string) => {
   }
 
   return groups
+}
+
+const datedPrice = {
+  priceListId: priceListItems.priceListId,
+  productId: priceListItems.productId,
+  effectiveFrom: priceListItems.effectiveFrom,
+  effectiveTo: priceListItems.effectiveTo,
+  unitPrice: priceListItems.unitPrice,
 }
 
 const priceKey = (row: { readonly priceListId: string; readonly productId: string }) =>
@@ -66,10 +90,17 @@ export const makePriceListOperations = Effect.gen(function* () {
           unitPrice: priceListItems.unitPrice,
         })
         .from(priceListItems)
-        .where(and(eq(priceListItems.tenantId, tenantId), lte(priceListItems.effectiveFrom, today)))
+        .where(
+          and(
+            eq(priceListItems.tenantId, tenantId),
+            lte(priceListItems.effectiveFrom, today),
+            or(isNull(priceListItems.effectiveTo), gte(priceListItems.effectiveTo, today)),
+          ),
+        )
         .orderBy(
           priceListItems.priceListId,
           priceListItems.productId,
+          desc(priceListItems.temporary),
           desc(priceListItems.effectiveFrom),
         )
         .as("in_effect")
@@ -145,24 +176,29 @@ export const makePriceListOperations = Effect.gen(function* () {
       return {
         productIds,
         more: page.length > limit,
-        inEffect: await tx
-          .selectDistinctOn([priceListItems.productId], {
-            productId: priceListItems.productId,
-            effectiveFrom: priceListItems.effectiveFrom,
-            unitPrice: priceListItems.unitPrice,
-          })
-          .from(priceListItems)
-          .where(and(onPage, lte(priceListItems.effectiveFrom, today)))
-          .orderBy(priceListItems.productId, desc(priceListItems.effectiveFrom)),
-        scheduled: await tx
-          .select({
-            productId: priceListItems.productId,
-            effectiveFrom: priceListItems.effectiveFrom,
-            unitPrice: priceListItems.unitPrice,
-          })
-          .from(priceListItems)
-          .where(and(onPage, gt(priceListItems.effectiveFrom, today)))
-          .orderBy(asc(priceListItems.productId), asc(priceListItems.effectiveFrom)),
+        // The regular price of today, then everything that starts later or has not ended.
+        rows: [
+          ...(await tx
+            .selectDistinctOn([priceListItems.productId], datedPrice)
+            .from(priceListItems)
+            .where(
+              and(
+                onPage,
+                isNull(priceListItems.effectiveTo),
+                lte(priceListItems.effectiveFrom, today),
+              ),
+            )
+            .orderBy(priceListItems.productId, desc(priceListItems.effectiveFrom))),
+          ...(await tx
+            .select(datedPrice)
+            .from(priceListItems)
+            .where(
+              and(
+                onPage,
+                or(gt(priceListItems.effectiveFrom, today), gte(priceListItems.effectiveTo, today)),
+              ),
+            )),
+        ],
       }
     }, "sales.price_list.prices")
 
@@ -170,28 +206,195 @@ export const makePriceListOperations = Effect.gen(function* () {
       return yield* Effect.fail(new PriceListNotFound({ tenantId, priceListId }))
     }
 
-    const inEffect = new Map(read.inEffect.map((row) => [row.productId, row]))
-    const scheduled = groupBy(read.scheduled, (row) => row.productId)
+    const rows = groupBy(read.rows, (row) => row.productId)
 
     return {
       prices: read.productIds.map((productId) => {
-        const current = inEffect.get(productId)
+        const prices = (rows.get(productId) ?? []).map((row) => ({
+          ...row,
+          unitPrice: normalized(row.unitPrice),
+        }))
+
+        const current = priceOn(prices, today)
 
         return {
           productId,
-          unitPrice: normalized(current?.unitPrice ?? null),
+          unitPrice: current?.unitPrice ?? null,
           effectiveFrom:
             current === undefined || current.effectiveFrom === BeginningOfTime
               ? null
               : current.effectiveFrom,
-          scheduled: (scheduled.get(productId) ?? []).map((row) => ({
-            effectiveFrom: row.effectiveFrom,
-            unitPrice: normalized(row.unitPrice),
-          })),
+          effectiveTo: current?.effectiveTo ?? null,
+          scheduled: upcomingPrices(prices, today),
         }
       }),
       nextAfterProductId: read.more ? read.productIds.at(-1)! : null,
     }
+  })
+
+  /**
+   * Puts prices in effect from a date, for good or until a last day. They end a temporary price that
+   * still runs on that date and replace the temporary ones that start within the new period, so
+   * temporary prices never overlap. Regular prices change only on the start date of a regular one.
+   */
+  const startPrices = (command: {
+    readonly tenantId: string
+    readonly effectiveFrom: string
+    readonly effectiveTo: string | null
+    readonly changes: ReadonlyArray<{
+      readonly priceListId: string
+      readonly productId: string
+      readonly unitPrice: string | null
+      /** Undefined sets the price whatever it is now. */
+      readonly expectedPrice?: string | null
+    }>
+  }) => {
+    const { tenantId, effectiveFrom, effectiveTo, changes } = command
+    const lastDay = effectiveTo ?? effectiveFrom
+    const byList = groupBy(changes, (change) => change.priceListId)
+    const listIds = [...byList.keys()]
+
+    return database
+      .transaction(async (tx) => {
+        // The lock orders concurrent changes of a list.
+        const lists = await tx
+          .select({ id: priceLists.id })
+          .from(priceLists)
+          .where(and(eq(priceLists.tenantId, tenantId), inArray(priceLists.id, listIds)))
+          .orderBy(asc(priceLists.id))
+          .for("update")
+
+        const found = new Set(lists.map((list) => list.id))
+        const missing = listIds.find((id) => !found.has(id))
+
+        if (missing !== undefined) {
+          return new PriceListNotFound({ tenantId, priceListId: missing })
+        }
+
+        const ofList = (priceListId: string, prices: ReadonlyArray<{ productId: string }>) =>
+          and(
+            eq(priceListItems.tenantId, tenantId),
+            eq(priceListItems.priceListId, priceListId),
+            inArray(
+              priceListItems.productId,
+              prices.map((price) => price.productId),
+            ),
+          )
+
+        const stored = []
+
+        for (const [priceListId, prices] of byList) {
+          stored.push(
+            ...(await tx
+              .select(datedPrice)
+              .from(priceListItems)
+              .where(ofList(priceListId, prices))),
+          )
+        }
+
+        const dated = groupBy(stored, priceKey)
+
+        const changed = changes.filter((change) => {
+          if (change.expectedPrice === undefined) return false
+
+          const now = normalized(
+            priceOn(dated.get(priceKey(change)) ?? [], effectiveFrom)?.unitPrice ?? null,
+          )
+
+          // The new price is no conflict, so a save can be repeated.
+          return now !== normalized(change.expectedPrice) && now !== normalized(change.unitPrice)
+        })
+
+        if (changed.length > 0) {
+          return new PriceChanged({
+            tenantId,
+            prices: changed.map(({ priceListId, productId }) => ({ priceListId, productId })),
+          })
+        }
+
+        for (const [priceListId, prices] of byList) {
+          const onProducts = ofList(priceListId, prices)
+
+          await tx
+            .update(priceListItems)
+            .set({ effectiveTo: addDays(effectiveFrom, -1), updatedAt: new Date() })
+            .where(
+              and(
+                onProducts,
+                lt(priceListItems.effectiveFrom, effectiveFrom),
+                gte(priceListItems.effectiveTo, effectiveFrom),
+              ),
+            )
+          await tx
+            .delete(priceListItems)
+            .where(
+              and(
+                onProducts,
+                or(
+                  and(
+                    isNotNull(priceListItems.effectiveTo),
+                    gte(priceListItems.effectiveFrom, effectiveFrom),
+                    lte(priceListItems.effectiveFrom, lastDay),
+                  ),
+                  effectiveTo === null
+                    ? and(
+                        isNull(priceListItems.effectiveTo),
+                        eq(priceListItems.effectiveFrom, effectiveFrom),
+                      )
+                    : undefined,
+                ),
+              ),
+            )
+        }
+
+        await tx.insert(priceListItems).values(
+          changes.map(({ priceListId, productId, unitPrice }) => ({
+            tenantId,
+            priceListId,
+            productId,
+            effectiveFrom,
+            effectiveTo,
+            unitPrice,
+          })),
+        )
+
+        return undefined
+      }, "sales.price_list.start_prices")
+      .pipe(
+        Effect.mapError((error) =>
+          isDatabaseConstraint(error, "price_list_items_product_fkey", "23503")
+            ? new PriceProductNotFound({ tenantId })
+            : error,
+        ),
+      )
+  }
+
+  const setPrice = Effect.fn("SalesDocumentService.setPrice")(function* (
+    input: Schema.Codec.Encoded<typeof SetPriceInput>,
+  ) {
+    const decoded = yield* authorized(SetPriceInput, SalesCapabilities.priceListConfigure)(input)
+    const { tenantId, priceListId, productId, unitPrice, today, effectiveFrom = today } = decoded
+
+    if (effectiveFrom < today) {
+      return yield* Effect.fail(new PriceDatePassed({ tenantId, effectiveFrom, today }))
+    }
+
+    const outcome = yield* startPrices({
+      tenantId,
+      effectiveFrom,
+      effectiveTo: null,
+      changes: [
+        { priceListId: priceListId.toLowerCase(), productId: productId.toLowerCase(), unitPrice },
+      ],
+    }).pipe(
+      Effect.catchTag("PriceProductNotFound", () =>
+        Effect.fail(new ProductPriceNotFound({ tenantId, productId })),
+      ),
+    )
+
+    if (outcome?._tag === "PriceListNotFound") return yield* Effect.fail(outcome)
+
+    return { priceListId, productId, effectiveFrom, unitPrice: normalizeMoney(unitPrice) }
   })
 
   const savePrices = Effect.fn("SalesDocumentService.savePrices")(function* (
@@ -209,115 +412,17 @@ export const makePriceListOperations = Effect.gen(function* () {
       return yield* Effect.fail(new PricePeriodInvalid({ tenantId, effectiveFrom, effectiveTo }))
     }
 
-    // PostgreSQL returns lowercase ids, and stored prices are matched to the change by id.
-    const changes = decoded.prices.map((price) => ({
-      ...price,
-      priceListId: price.priceListId.toLowerCase(),
-      productId: price.productId.toLowerCase(),
-    }))
-
-    const byList = groupBy(changes, (price) => price.priceListId)
-    const listIds = [...byList.keys()]
-
-    const outcome = yield* database
-      .transaction(async (tx) => {
-        // Locking the lists orders concurrent saves; locking the rows also waits for `setPrice`.
-        const lists = await tx
-          .select({ id: priceLists.id })
-          .from(priceLists)
-          .where(and(eq(priceLists.tenantId, tenantId), inArray(priceLists.id, listIds)))
-          .orderBy(asc(priceLists.id))
-          .for("update")
-
-        const found = new Set(lists.map((list) => list.id))
-        const missing = listIds.find((id) => !found.has(id))
-
-        if (missing !== undefined) {
-          return new PriceListNotFound({ tenantId, priceListId: missing })
-        }
-
-        const rows: Array<DatedPrice & { priceListId: string; productId: string }> = []
-
-        for (const [priceListId, prices] of byList) {
-          const stored = await tx
-            .select({
-              priceListId: priceListItems.priceListId,
-              productId: priceListItems.productId,
-              effectiveFrom: priceListItems.effectiveFrom,
-              unitPrice: priceListItems.unitPrice,
-            })
-            .from(priceListItems)
-            .where(
-              and(
-                eq(priceListItems.tenantId, tenantId),
-                eq(priceListItems.priceListId, priceListId),
-                inArray(
-                  priceListItems.productId,
-                  prices.map((price) => price.productId),
-                ),
-              ),
-            )
-            .orderBy(asc(priceListItems.productId), asc(priceListItems.effectiveFrom))
-            .for("update")
-
-          rows.push(...stored.map((row) => ({ ...row, unitPrice: normalized(row.unitPrice) })))
-        }
-
-        const dated = groupBy(rows, priceKey)
-
-        const plans = changes.map((price) => ({
-          price,
-          plan: planPrice(dated.get(priceKey(price)) ?? [], {
-            effectiveFrom,
-            effectiveTo,
-            unitPrice: normalized(price.unitPrice),
-            expectedPrice: normalized(price.expectedPrice),
-          }),
-        }))
-
-        const changed = plans.flatMap(({ price, plan }) =>
-          plan === undefined
-            ? [{ priceListId: price.priceListId, productId: price.productId }]
-            : [],
-        )
-
-        if (changed.length > 0) return new PriceChanged({ tenantId, prices: changed })
-
-        for (const [priceListId, prices] of byList) {
-          await tx.delete(priceListItems).where(
-            and(
-              eq(priceListItems.tenantId, tenantId),
-              eq(priceListItems.priceListId, priceListId),
-              inArray(
-                priceListItems.productId,
-                prices.map((price) => price.productId),
-              ),
-              gte(priceListItems.effectiveFrom, effectiveFrom),
-              lte(priceListItems.effectiveFrom, effectiveTo ?? effectiveFrom),
-            ),
-          )
-        }
-
-        await tx.insert(priceListItems).values(
-          plans.flatMap(({ price, plan }) =>
-            (plan ?? []).map((row) => ({
-              tenantId,
-              priceListId: price.priceListId,
-              productId: price.productId,
-              ...row,
-            })),
-          ),
-        )
-
-        return undefined
-      }, "sales.price_list.save_prices")
-      .pipe(
-        Effect.mapError((error) =>
-          isDatabaseConstraint(error, "price_list_items_product_fkey", "23503")
-            ? new PriceProductNotFound({ tenantId })
-            : error,
-        ),
-      )
+    const outcome = yield* startPrices({
+      tenantId,
+      effectiveFrom,
+      effectiveTo: effectiveTo ?? null,
+      // PostgreSQL returns lowercase ids, and stored prices are matched to the change by id.
+      changes: decoded.prices.map((price) => ({
+        ...price,
+        priceListId: price.priceListId.toLowerCase(),
+        productId: price.productId.toLowerCase(),
+      })),
+    })
 
     if (outcome !== undefined) return yield* Effect.fail(outcome)
 
@@ -361,5 +466,5 @@ export const makePriceListOperations = Effect.gen(function* () {
     return { cancelled: new Set(cancelled.map((row) => row.productId)).size }
   })
 
-  return { listPriceLists, listPrices, savePrices, cancelScheduledPrices }
+  return { listPriceLists, listPrices, setPrice, savePrices, cancelScheduledPrices }
 })

@@ -27,12 +27,13 @@ starts (ADR-0111).
 
 ## Decision
 
-1. **A price is a row per price list, product, and start date.** The price in effect on a date is the
-   row with the latest start date on or before it. A row has no end date, so periods cannot overlap.
+1. **A price is a row per price list, product, and start date.** A regular price has no end date: the
+   one with the latest start date on or before a day applies.
 2. **Removing a price is a row without a price.** From its date the product has no price on the list.
-3. **A temporary price is two rows**: the temporary price, and on the day after its last day the
-   price that would have applied that day without it, or no price. An existing row on that day is
-   kept. The second row is a copy: changing the regular price later does not change it.
+3. **A temporary price is a row with a last day.** It wins over the regular price through that day;
+   then the regular price of the day applies again, also one that was set in the meantime. A new price
+   ends a temporary one that still runs on its start date and replaces those that start within its
+   period, so the temporary prices of a product never overlap. A database constraint enforces that.
 4. **A price whose start date has passed cannot be changed or removed.** A price that starts today or
    later can. "Today" is the tenant's calendar date. Sales enforces this, because PostgreSQL does not
    know the tenant's date from the row.
@@ -45,8 +46,11 @@ starts (ADR-0111).
 
 ## Alternatives Considered
 
-- **Start and end dates on one row**, as some ERPs have. It needs a rule against overlapping periods
-  and a second row anyway for the price after the period.
+- **Start and end dates on every row**, as some ERPs have. Regular prices would then need a rule
+  against gaps and overlaps, and an end date on each change.
+- **A temporary price as two rows**, the second a copy of the regular price for the day after. It was
+  built first and rejected before release: shortening the period, changing the regular price, or
+  cancelling the second row left the wrong price in effect.
 - **One current price plus a table of scheduled changes.** A job must then apply each change on its
   day, and a late job charges the wrong price.
 - **Prices per quantity.** Not requested for these screens; it would add a quantity to the key.
@@ -55,7 +59,7 @@ starts (ADR-0111).
 
 - The history of a price is kept from this change on.
 - Every command that reads or writes a price needs the tenant's date from its caller.
-- After an ended temporary price, the person sees two scheduled rows, not one period.
+- A temporary price inside a longer one ends the longer one; the rest of it must be entered again.
 
 ## Implementation status
 
@@ -66,5 +70,5 @@ Compared with the code on 2026-12-23.
 - [x] Past start dates are refused (decision 4)
 - [x] Quotations use the tenant's date (decision 5)
 - [x] Removing prices and cancelling schedules (decisions 2 and 4)
-- [x] Temporary prices (decision 3)
+- [x] Temporary prices, with the overlap constraint (decision 3)
 - [x] Saving many prices (decision 6)

@@ -1,56 +1,64 @@
 import { assert, describe, it } from "@effect/vitest"
 
-import { planPrice } from "../src/price-plan.ts"
+import { priceOn, pricesInEffect, upcomingPrices } from "../src/price-plan.ts"
 
-const stored = [
-  { effectiveFrom: "1970-01-01", unitPrice: "10.00" },
-  { effectiveFrom: "2027-01-05", unitPrice: "11.00" },
-  { effectiveFrom: "2027-02-01", unitPrice: "12.00" },
-]
+const regular = (effectiveFrom: string, unitPrice: string | null) => ({
+  effectiveFrom,
+  effectiveTo: null,
+  unitPrice,
+})
 
-const change = {
-  effectiveFrom: "2027-01-01",
-  effectiveTo: undefined,
-  unitPrice: "8.00",
-  expectedPrice: "10.00",
-}
+const promo = { effectiveFrom: "2027-01-10", effectiveTo: "2027-01-31", unitPrice: "8.00" }
 
-// [SAL-PRICE-2]
-describe("planning a price change", () => {
-  it("starts a price without an end as one row", () => {
-    assert.deepStrictEqual(planPrice(stored, change), [
-      { effectiveFrom: "2027-01-01", unitPrice: "8.00" },
+// [SAL-PRICE-1]
+describe("the price in effect", () => {
+  it("applies a regular price from its start date until the next one starts", () => {
+    // Unsorted on purpose: the start date decides, not the order of the rows.
+    const rows = [regular("2027-01-15", "11.00"), regular("1970-01-01", "10.00")]
+
+    assert.isUndefined(priceOn(rows, "1969-12-31"))
+    assert.strictEqual(priceOn(rows, "2027-01-14")?.unitPrice, "10.00")
+    assert.strictEqual(priceOn(rows, "2027-01-15")?.unitPrice, "11.00")
+  })
+
+  it("prefers a temporary price through its last day, then returns to the regular one", () => {
+    // The regular price of 15 January starts during the temporary one and applies after it.
+    const rows = [promo, regular("1970-01-01", "10.00"), regular("2027-01-15", "11.00")]
+
+    for (const [date, expected] of [
+      ["2027-01-09", "10.00"],
+      ["2027-01-10", "8.00"],
+      ["2027-01-15", "8.00"],
+      ["2027-01-31", "8.00"],
+      ["2027-02-01", "11.00"],
+    ] as const) {
+      assert.strictEqual(priceOn(rows, date)?.unitPrice, expected, date)
+    }
+  })
+
+  it("lists each later day on which the price starts or a temporary price has ended", () => {
+    assert.deepStrictEqual(upcomingPrices([regular("1970-01-01", "10.00"), promo], "2027-01-10"), [
+      { effectiveFrom: "2027-02-01", unitPrice: "10.00" },
+    ])
+    assert.deepStrictEqual(upcomingPrices([promo], "2027-01-01"), [
+      { effectiveFrom: "2027-01-10", unitPrice: "8.00" },
+      { effectiveFrom: "2027-02-01", unitPrice: null },
     ])
   })
 
-  it("returns from a temporary price to the one that would have applied", () => {
-    const after = (effectiveTo: string, rows = stored) =>
-      planPrice(rows, { ...change, effectiveTo })?.slice(1)
+  it("leaves out products without a price, and does not bring back a removed one", () => {
+    const rows = [
+      { productId: "a", ...regular("1970-01-01", "10.00") },
+      { productId: "a", ...regular("2027-01-05", null) },
+      { productId: "b", ...regular("1970-01-01", "5") },
+      // A list without a price of the product joins as an empty row.
+      { productId: null, effectiveFrom: null, effectiveTo: null, unitPrice: null },
+    ]
 
-    assert.deepStrictEqual(after("2027-01-03"), [
-      { effectiveFrom: "2027-01-04", unitPrice: "10.00" },
-    ])
-    // The price of 5 January starts inside the period, so it is the one to return to.
-    assert.deepStrictEqual(after("2027-01-31", stored.slice(0, 2)), [
-      { effectiveFrom: "2027-02-01", unitPrice: "11.00" },
-    ])
-    // A price that already starts on the day after is kept.
-    assert.deepStrictEqual(after("2027-01-31"), [])
-  })
-
-  it("ends a temporary price without an earlier one with no price", () => {
-    assert.deepStrictEqual(
-      planPrice([], { ...change, effectiveTo: "2027-01-31", expectedPrice: null }),
-      [
-        { effectiveFrom: "2027-01-01", unitPrice: "8.00" },
-        { effectiveFrom: "2027-02-01", unitPrice: null },
-      ],
-    )
-  })
-
-  it("refuses a price that is no longer the one the caller saw, but not a repeated save", () => {
-    assert.isUndefined(planPrice(stored, { ...change, expectedPrice: "9.00" }))
-    assert.isUndefined(planPrice(stored, { ...change, expectedPrice: null }))
-    assert.isDefined(planPrice(stored, { ...change, unitPrice: "10.00", expectedPrice: "9.00" }))
+    assert.deepStrictEqual(Object.fromEntries(pricesInEffect(rows, "2027-01-04")), {
+      a: "10.00",
+      b: "5.00",
+    })
+    assert.deepStrictEqual(Object.fromEntries(pricesInEffect(rows, "2027-01-05")), { b: "5.00" })
   })
 })

@@ -93,12 +93,12 @@ Why: [ADR-0099](../../../docs/decisions/0099-make-sales-customers-party-roles.md
 
 ### `SAL-PRICE-1` Prices come from tenant price lists
 
-Price lists are unique by name in a tenant (`PriceListAlreadyExists`). A price starts on a date, and
-the price in effect on a day is the one with the latest start date on or before it; a dated row
-without a price means the product has no price from then on. `setPrice` starts a price on the tenant's
-current date or a later one (`PriceDatePassed` for an earlier one) and replaces only a price with the
-same start date. Prices from before dated prices start on 1970-01-01. Creating, pricing, and assigning
-a list to a customer need `sales.price_list.configure`.
+Price lists are unique by name in a tenant (`PriceListAlreadyExists`). A price starts on a date. A
+regular price applies until a later regular one starts; a temporary price has a last day and wins
+over the regular one through that day. A price row without an amount means the product has no price in
+that time. `setPrice` starts a regular price on the tenant's current date or a later one
+(`PriceDatePassed` for an earlier one). Prices from before dated prices start on 1970-01-01. Creating,
+pricing, and assigning a list to a customer need `sales.price_list.configure`.
 Why: [ADR-0181](../../../docs/decisions/0181-date-the-prices-of-a-price-list.md).
 
 ### `SAL-PRICE-2` Many prices are saved together or not at all
@@ -109,17 +109,18 @@ caller saw for the start date; if another one applies there now, nothing is save
 names the products. An entry that already has the new price is not a conflict, so a save can be
 repeated. Over HTTP the error has only its code, and the caller reads the prices again.
 
-With a last day the price is temporary: prices that start within the period are replaced, and on the
-day after it the price that would have applied that day returns, or none. That price is a copy, so a
-later change of the regular price does not reach it. The period must not end before it starts
-(`PricePeriodInvalid`).
+With a last day the price is temporary, and the regular price of the day applies again after it. The
+period must not end before it starts (`PricePeriodInvalid`). Every new price, regular or temporary,
+ends a temporary price that still runs on its start date and replaces the temporary prices that start
+within its period, so they never overlap; the database refuses an overlap too. Regular prices that
+start during a temporary one are kept.
 Why: [ADR-0181](../../../docs/decisions/0181-date-the-prices-of-a-price-list.md).
 
 ### `SAL-PRICE-3` Only prices that have not started can be cancelled
 
 `cancelScheduledPrices` (`sales.price_list.configure`) removes the prices of the given products that
-start after the tenant's current date. Today's price stays, also when it is temporary: its return to
-the regular price is a scheduled price and is cancelled too.
+start after the tenant's current date. Today's price stays. A temporary price that already runs keeps
+its last day.
 
 ### `SAL-QUOT-1` A quotation is priced from the list price or the customer's price list
 

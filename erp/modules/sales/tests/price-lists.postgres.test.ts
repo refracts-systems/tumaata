@@ -149,6 +149,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(scheduled[a], {
             unitPrice: "10.00",
             effectiveFrom: today,
+            effectiveTo: null,
             scheduled: [
               { effectiveFrom: "2027-01-01", unitPrice: "8.00" },
               { effectiveFrom: "2027-02-01", unitPrice: "10.00" },
@@ -159,6 +160,64 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* documents.savePrices({ ...scope, prices: [price(b, null, "20.00")] })
           assert.isNull((yield* read)[b]!.unitPrice)
           assert.strictEqual((yield* documents.listPriceLists(scope))[1]!.priceCount, 1)
+
+          // The price of A as the list shows it: today, its last day, and what comes later.
+          const seen = Effect.map(read, (prices) => {
+            const { unitPrice, effectiveTo, scheduled: later } = prices[a]!
+
+            return [
+              unitPrice,
+              effectiveTo,
+              ...later.map((row) => [row.effectiveFrom, row.unitPrice]),
+            ]
+          })
+
+          const saveA = (
+            unitPrice: string,
+            expectedPrice: string,
+            period: { effectiveFrom?: string; effectiveTo?: string } = {},
+            on = today,
+          ) =>
+            documents.savePrices({
+              ...scope,
+              today: on,
+              ...period,
+              prices: [price(a, unitPrice, expectedPrice)],
+            })
+
+          // A shorter or corrected temporary price still returns to the regular one.
+          yield* saveA("8.00", "8.00", { effectiveFrom: "2027-01-01", effectiveTo: "2027-01-15" })
+          assert.deepStrictEqual(yield* seen, [
+            "10.00",
+            null,
+            ["2027-01-01", "8.00"],
+            ["2027-01-16", "10.00"],
+          ])
+          yield* saveA("7.00", "8.00", { effectiveFrom: "2027-01-01", effectiveTo: "2027-01-31" })
+
+          // A new regular price reaches the time after it.
+          yield* saveA("12.00", "10.00")
+          assert.deepStrictEqual(yield* seen, [
+            "12.00",
+            null,
+            ["2027-01-01", "7.00"],
+            ["2027-02-01", "12.00"],
+          ])
+          yield* saveA("10.00", "12.00")
+
+          // The database keeps temporary prices of a product apart.
+          const overlap = yield* Effect.flip(
+            Effect.tryPromise({
+              try: () => client`
+                insert into sales.price_list_items
+                  (tenant_id, price_list_id, product_id, effective_from, effective_to, unit_price)
+                values (${tenantId}, ${retail.id}, ${a}, '2027-01-31', '2027-02-05', 1)
+              `,
+              catch: String,
+            }),
+          )
+
+          assert.include(overlap, "price_list_items_temporary_no_overlap")
 
           // Cancelling removes what starts later and keeps today's price.
           assert.deepStrictEqual(
@@ -172,8 +231,48 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual((yield* read)[a], {
             unitPrice: "10.00",
             effectiveFrom: today,
+            effectiveTo: null,
             scheduled: [],
           })
+
+          // Shortened on a day it already runs, it keeps its past days and ends on the new date.
+          const running = { effectiveFrom: today, effectiveTo: "2027-01-31" }
+          yield* saveA("8.00", "10.00", running)
+          yield* saveA("8.00", "8.00", { effectiveTo: "2027-01-05" }, "2026-12-30")
+
+          const drafted = yield* Effect.promise(
+            () => client`
+              select effective_from::text as "from", effective_to::text as "to"
+              from sales.price_list_items
+              where product_id = ${a} and temporary order by effective_from
+            `,
+          )
+
+          assert.deepStrictEqual(
+            [...drafted].map((row) => ({ ...row })),
+            [
+              { from: "2026-12-23", to: "2026-12-29" },
+              { from: "2026-12-30", to: "2027-01-05" },
+            ],
+          )
+
+          // Cancelling what is scheduled does not make a running temporary price permanent.
+          yield* saveA("8.00", "8.00", running)
+          yield* documents.cancelScheduledPrices({
+            ...scope,
+            priceListId: retail.id,
+            productIds: [a],
+          })
+          assert.deepStrictEqual(yield* seen, ["8.00", "2027-01-31", ["2027-02-01", "10.00"]])
+
+          // A price without a last day ends it at once.
+          yield* documents.setPrice({
+            ...scope,
+            priceListId: retail.id,
+            productId: a,
+            unitPrice: "10.00",
+          })
+          assert.deepStrictEqual(yield* seen, ["10.00", null])
 
           // A price from before dates has no start date to show.
           yield* Effect.promise(
@@ -186,6 +285,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual((yield* read)[c], {
             unitPrice: "5.00",
             effectiveFrom: null,
+            effectiveTo: null,
             scheduled: [],
           })
 
