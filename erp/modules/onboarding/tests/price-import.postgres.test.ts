@@ -204,7 +204,64 @@ it.effect.skipIf(databaseUrl === undefined)(
             [2, ["price_taken"]],
           )
 
-          // The owner refuses it too, whoever asks.
+          // Once the cause is gone, a new simulation of the same batch accepts the row.
+          yield* sales.savePrices({
+            ...scope,
+            prices: [
+              {
+                priceListId: wholesale.id,
+                productId: c.id,
+                unitPrice: null,
+                expectedPrice: "8.00",
+              },
+            ],
+          })
+          yield* onboarding.rehearse({ ...scope, batchId: raced.batchId })
+          assert.strictEqual((yield* apply(raced.batchId)).created, 2)
+
+          const early = yield* prepare(["E-1,Export,LATER,3,"])
+
+          assert.deepStrictEqual(early.rehearsal.errors, [
+            { code: "price_list_unknown", count: 1 },
+            { code: "product_unknown", count: 1 },
+          ])
+          yield* createList("Export", "USD")
+
+          const half = yield* onboarding.rehearse({ ...scope, batchId: early.batchId })
+
+          assert.deepStrictEqual(half.batch.rehearsal?.errors, [
+            { code: "product_unknown", count: 1 },
+          ])
+          yield* createProduct("LATER")
+
+          const whole = yield* onboarding.rehearse({ ...scope, batchId: early.batchId })
+
+          assert.deepStrictEqual(
+            [whole.batch.rehearsal?.accepted, whole.batch.rehearsal?.blocking],
+            [1, 0],
+          )
+          assert.strictEqual((yield* apply(early.batchId)).created, 1)
+
+          // An import does not end a promotion, not even one with the same price.
+          const promoted = yield* createProduct("PROMO")
+
+          yield* sales.savePrices({
+            ...scope,
+            effectiveTo: "2026-12-31",
+            prices: [
+              {
+                priceListId: retail.id,
+                productId: promoted.id,
+                unitPrice: "4.00",
+                expectedPrice: null,
+              },
+            ],
+          })
+          assert.deepStrictEqual((yield* prepare(["M-1,Retail,PROMO,4,"])).rehearsal.errors, [
+            { code: "price_taken", count: 1 },
+          ])
+
+          // The owner refuses another price too, whoever asks.
           assert.instanceOf(
             yield* Effect.flip(
               sales.setPrice({
@@ -219,8 +276,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // Two files with the same record at once create its price once.
-          const one = yield* prepare(["T-1,Grosir,B,5,"])
-          const two = yield* prepare(["T-1,Grosir,B,5.00,"])
+          const one = yield* prepare(["T-1,Export,B,5,"])
+          const two = yield* prepare(["T-1,Export,B,5.00,"])
 
           const both = yield* Effect.all([apply(one.batchId), apply(two.batchId)], {
             concurrency: 2,

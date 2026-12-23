@@ -107,8 +107,15 @@ export const makeOnboardingMemoryStore = (): OnboardingStore => {
           return found === undefined ? [] : [found]
         }),
       ),
-    markRowsInvalid: (_tenantId, batchId, updates) =>
+    markRowsInvalid: (_tenantId, batchId, updates, reopened = []) =>
       Effect.sync(() => {
+        for (const row of rowsOf(batchId)) {
+          if (row.status === "invalid" && reopened.includes(row.rowNumber)) {
+            row.status = "pending"
+            row.errors = []
+          }
+        }
+
         for (const update of updates) {
           const row = rowsOf(batchId).find((candidate) => candidate.rowNumber === update.rowNumber)
 

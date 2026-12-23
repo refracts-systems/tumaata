@@ -64,6 +64,15 @@ const sourceRecordChanged: ImportRowError = {
     "The source record was imported before with different content. Updates are not applied by this import.",
 }
 
+/** Errors that say what the owners held at the time, so a later rehearsal checks the row again. */
+const ownerStateErrors: ReadonlySet<ImportRowError["code"]> = new Set([
+  "code_taken",
+  "price_list_unknown",
+  "product_unknown",
+  "price_taken",
+  "date_passed",
+])
+
 /** Every layout has this column, so it tells the header apart. */
 const namesSourceId = (names: ReadonlyArray<string>) =>
   names.some((name) => name.trim().toLowerCase() === "source_id")
@@ -335,7 +344,11 @@ export const makeOnboardingServiceFromStore = <R>(
       const batch = yield* onboardingStore.getBatch(tenantId, batchId)
       const startedAt = yield* Clock.currentTimeMillis
 
-      const pending = yield* allRows(tenantId, batchId, "pending")
+      const reopened = (yield* allRows(tenantId, batchId, "invalid")).filter((row) =>
+        row.errors.every((error) => ownerStateErrors.has(error.code)),
+      )
+
+      const pending = [...(yield* allRows(tenantId, batchId, "pending")), ...reopened]
 
       const identities = yield* onboardingStore.findIdentities(
         tenantId,
@@ -359,10 +372,15 @@ export const makeOnboardingServiceFromStore = <R>(
       )
 
       // Only the rehearsal's own bookkeeping is written: no owner command runs and no event is published.
-      yield* onboardingStore.markRowsInvalid(tenantId, batchId, [
-        ...changed.map((row) => ({ rowNumber: row.rowNumber, errors: [sourceRecordChanged] })),
-        ...refused,
-      ])
+      yield* onboardingStore.markRowsInvalid(
+        tenantId,
+        batchId,
+        [
+          ...changed.map((row) => ({ rowNumber: row.rowNumber, errors: [sourceRecordChanged] })),
+          ...refused,
+        ],
+        reopened.map((row) => row.rowNumber),
+      )
 
       const counts = yield* onboardingStore.countRows(tenantId, batchId)
       const invalid = yield* allRows(tenantId, batchId, "invalid")

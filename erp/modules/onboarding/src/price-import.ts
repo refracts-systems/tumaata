@@ -139,9 +139,7 @@ const priceTaken = rowError(
 )
 
 /** The price on a day that is not before today. */
-const priceFrom = (price: ProductPriceType | undefined, date: string) => {
-  if (price === undefined) return null
-
+const priceFrom = (price: ProductPriceType, date: string) => {
   const change = price.scheduled.findLast((later) => later.effectiveFrom <= date)
 
   return change === undefined ? price.unitPrice : change.unitPrice
@@ -180,6 +178,22 @@ interface PriceFacts {
   readonly prices: ReadonlyMap<string, ReadonlyMap<string, ProductPriceType>>
 }
 
+/** A temporary price of today is kept even at the same amount: a regular one would end it. */
+const canStart = (
+  price: ProductPriceType | undefined,
+  unitPrice: string,
+  date: string,
+  today: string,
+) => {
+  if (price === undefined) return true
+
+  if (date === today && price.effectiveTo !== null) return false
+
+  const now = priceFrom(price, date)
+
+  return now === null || now === unitPrice
+}
+
 /** The owner command of a row, or why the owner would refuse it. */
 const resolveRow = (
   { today, listIds, productIds, prices }: PriceFacts,
@@ -199,16 +213,16 @@ const resolveRow = (
     return problems.flatMap(({ found, error }) => (found ? [error] : []))
   }
 
-  const now = priceFrom(prices.get(priceListId)?.get(productId), effectiveFrom)
+  const price = prices.get(priceListId)?.get(productId)
 
-  return now === null || now === unitPrice
+  return canStart(price, unitPrice, effectiveFrom, today)
     ? { priceListId, productId, unitPrice, effectiveFrom }
     : [priceTaken]
 }
 
 /**
- * Resolves names and codes to ids, and reports the rows the owner would refuse. A price that is
- * already the same on the start date is no conflict, as in the owner command.
+ * Resolves names and codes to ids, and reports the rows the owner would refuse. A regular price that
+ * is already the same on the start date is no conflict, as in the owner command.
  */
 export const resolvePriceRows = Effect.fn("Onboarding.resolvePriceRows")(function* (
   sales: SalesDocumentServiceContract,

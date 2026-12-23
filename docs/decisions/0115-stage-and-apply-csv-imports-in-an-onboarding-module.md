@@ -42,9 +42,15 @@ Prices of a price list are a third object kind, for the first load of a list:
   `sales.price_list.read`, `sales.price_list.configure`, and `product.product.read`.
 - The rehearsal reports an unknown list or product, a start date that has passed, and another price
   already in effect on the start date. Apply checks this again and creates nothing if a row fails.
+- A temporary price that runs today is kept, also at the same amount. Known limit: an imported price that
+  starts later, within a temporary price of the same amount, ends that one on its start date.
 - A price has an id of its own for the identity map. Saving a price again for the same start date makes
   a new id, so the map can name one that no longer exists; it still prevents a second creation.
 - A price that changed in the source is reported, not applied. Later changes use the bulk save of prices.
+
+A new rehearsal checks again the rows refused for what the owners held (`code_taken`,
+`price_list_unknown`, `product_unknown`, `price_taken`, `date_passed`), so the operator can fix the cause
+and keep the batch.
 
 Files are read as [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md) decides:
 CSV with commas or semicolons, or XLSX over HTTP.

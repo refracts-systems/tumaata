@@ -174,8 +174,22 @@ export const makeOnboardingPostgresStore = Effect.fn("Onboarding.makePostgresSto
                 ),
             "onboarding.source_identity.find",
           ),
-    markRowsInvalid: (tenantId, batchId, rows) =>
+    markRowsInvalid: (tenantId, batchId, rows, reopened = []) =>
       database.transaction(async (tx) => {
+        if (reopened.length > 0) {
+          await tx
+            .update(importRows)
+            .set({ status: "pending", errors: [] })
+            .where(
+              and(
+                eq(importRows.tenantId, tenantId),
+                eq(importRows.batchId, batchId),
+                inArray(importRows.rowNumber, [...reopened]),
+                eq(importRows.status, "invalid"),
+              ),
+            )
+        }
+
         for (const row of rows) {
           await tx
             .update(importRows)
