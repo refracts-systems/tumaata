@@ -40,6 +40,7 @@ import {
   BillingInvoiceLayout,
   BillingService,
   BillingSide,
+  BillVarianceRequest,
   InvoiceRenderEvaluationService,
   InvoiceRenderArtifact,
   OpenItem,
@@ -178,6 +179,25 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: BillingDocument.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestBillVariance", "/billing/supplier-bill-variances", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      billId: Uuid,
+      purchaseOrderId: Uuid,
+      billDate: CalendarDate,
+      supplierReference: ShortString,
+      lines: Schema.Array(
+        Schema.Struct({
+          purchaseOrderLineId: Uuid,
+          quantity: PositiveQuantity,
+          unitPrice: FinancialMajorAmount,
+        }),
+      ),
+      reason: ShortString,
+    }),
+    success: BillVarianceRequest,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("creditBillingDocument", "/billing/documents/:id/credit-notes", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -204,6 +224,7 @@ export const BillingHttpErrors = apiErrorMapping({
   AccountingLegalEntityNotFound: "not_found",
   AccountingPeriodNotOpen: "conflict",
   BillExceedsReceipt: "conflict",
+  BillVariancePolicyMissing: "conflict",
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",
   DocumentNotIssuedHere: "conflict",
@@ -469,6 +490,20 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
 
           return yield* BillingHttpErrors.apiEffect(
             billing.billPurchaseOrder({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "requestBillVariance",
+        Effect.fn("Http.Billing.requestBillVariance")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.requestBillVariance({
               principal,
               tenantId: headers["x-tenant-id"],
               ...payload,

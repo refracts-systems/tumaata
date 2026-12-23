@@ -12,6 +12,7 @@ import {
   DottedName,
   TrimmedText,
 } from "../../../../framework/foundation/mod.ts"
+import { ApprovalRequest } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
@@ -116,11 +117,7 @@ export const InvoiceSalesOrderInput = Schema.Struct({
   invoiceId: Schema.optionalKey(Uuid),
 })
 
-/** A supplier bill matched against a purchase order and its receipts (three-way match). */
-export const BillPurchaseOrderInput = Schema.Struct({
-  ...ScopedInput,
-  /** Client-chosen id; an approved variance request is keyed by it. */
-  billId: Schema.optionalKey(Uuid),
+const SupplierBillFields = {
   purchaseOrderId: Uuid,
   billDate: CalendarDate,
   supplierReference: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
@@ -131,10 +128,36 @@ export const BillPurchaseOrderInput = Schema.Struct({
       unitPrice: FinancialMajorAmount,
     }),
   ).check(Schema.isMinLength(1)),
+}
+
+/** A supplier bill matched against a purchase order and its receipts (three-way match). */
+export const BillPurchaseOrderInput = Schema.Struct({
+  ...ScopedInput,
+  /** Client-chosen id; an approved variance request is keyed by it. */
+  billId: Schema.optionalKey(Uuid),
+  ...SupplierBillFields,
 })
 
 /** Approval subject for billing more than was received. */
 export const BillVarianceSubject = "billing.supplier_bill_variance"
+
+export const RequestBillVarianceInput = Schema.Struct({
+  ...ScopedInput,
+  /** The id the bill is posted with once its variance is approved. */
+  billId: Uuid,
+  ...SupplierBillFields,
+  /** Why the supplier billed more than was received, for the approver. */
+  reason: TrimmedText(300),
+})
+
+/** What the bill claims beyond receipt, and the request that counts for it; null when nothing. */
+export const BillVarianceRequest = Schema.Struct({
+  billId: Uuid,
+  excess: FinancialMajorAmount,
+  approval: Schema.NullOr(ApprovalRequest),
+})
+
+export type BillVarianceRequest = Schema.Schema.Type<typeof BillVarianceRequest>
 
 export const CreditInvoiceInput = Schema.Struct({
   ...ScopedInput,
@@ -473,6 +496,21 @@ export interface BillingService {
     | ProductNotFound
     | TaxCodeNotFound
     | PostEntryFailure
+    | CommonFailure
+  >
+  /**
+   * Asks for the approval that a bill beyond receipt needs, for the value in excess at the bill's
+   * prices. Posts nothing: once approved, the same bill is posted with `billPurchaseOrder`.
+   */
+  readonly requestBillVariance: (
+    input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
+  ) => Effect.Effect<
+    BillVarianceRequest,
+    | BillingErrors.BillExceedsReceipt
+    | BillingErrors.BillVariancePolicyMissing
+    | PurchaseOrderNotFound
+    | PurchaseOrderInvalidState
+    | PartyRelationshipNotFound
     | CommonFailure
   >
   /** Credits invoice lines and applies the credit to the invoice's open amount. */
