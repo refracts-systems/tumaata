@@ -72,14 +72,15 @@ Each item gets its own branch from `main`, and an ADR only where noted.
 ## 5. Risks and assumptions
 
 - The two chain tests use one fixture shape. Several legal entities per tenant are tested for group
-  reads (`org-units-consolidation`, `intercompany-elimination`); multi-currency and concurrent
-  postings across legal entities are untested beyond the numbering and period locks.
+  reads (`org-units-consolidation`, `intercompany-elimination`); concurrent stock
+  postings for two entities are tested in `tests/chains/concurrent-commands.postgres.test.ts`;
+  multi-currency is untested because there is no multi-currency posting.
 - The experiment branch was tested on PostgreSQL 19 in WSL. A code read of the three migrations with
   deferred constraint triggers (`protect_valuation_consistency`, `protect_invoice_open_amounts`,
   `protect_payment_allocations`, 2026-10-24) found them consistent with ADR-0100 and ADR-0102: each
   `SECURITY DEFINER` function pins `search_path`, the checks run at commit and fail closed, and
   posted rows are immutable except the one derived column. Two payments settling the same
-  invoice at once are covered by `tests/chains/concurrent-commands.postgres.test.ts`. Not covered:
-  `TRUNCATE`, which no trigger blocks on these tables. A human reviewer should still read them;
+  invoice at once are covered by `tests/chains/concurrent-commands.postgres.test.ts`. `TRUNCATE` is
+  refused on these tables since 2026-12-23. A human reviewer should still read them;
   `approvals` and the procurement documents add no deferred triggers.
 - Server build status is unverified, as the repository reports for every change.
