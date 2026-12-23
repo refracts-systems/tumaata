@@ -1,0 +1,135 @@
+# ADR-0184: Import Bank Statement Formats and Find Repeated Lines
+
+- Status: Proposed
+- Implementation: Not built
+- Date: 2026-12-23
+- Amends: ADR-0116 (decisions 1 and 2: other formats, balances, and repeated lines)
+- Compatible with: ADR-0013, ADR-0091, ADR-0183
+- Supersedes: None
+- Superseded by: None
+- Changes: `erp/modules/settlement/RULES.md`
+
+> **Related documents**
+>
+> - ADR index: [`./README.md`](./README.md)
+> - Importing bank statements: [`./0116-import-bank-statements-and-record-receipt-withholding.md`](./0116-import-bank-statements-and-record-receipt-withholding.md)
+> - External standards: [`./0013-version-external-standard-adapters.md`](./0013-version-external-standard-adapters.md)
+> - ISO 20022 in tumaata: [`../architecture/reference/erp-standards.md`](../architecture/reference/erp-standards.md)
+> - MT940 at BCA (external): <https://ocean.bca.co.id/en/produk/transaksi/klikbca-bisnis>
+> - MT940 at Bank Jatim, manual (external): <https://www.bankjatim.co.id/files/ibanking/buku_panduan_corp.pdf>
+> - MT940 fields at ING Romania (external): <https://business.ing.ro/ing2/ingdocuments/MT940-MT942-file-formats.pdf>
+> - MT940 fields at Westpac (external): <https://bankrec.westpac.com.au/docs/statements/mt940>
+> - Swift statement messages, 2027 and 2028 (external):
+>   <https://www.redcompasslabs.com/insights/what-now-iso-20022-deadlines-in-2026-onwards/>
+
+## Context
+
+Settlement imports one set of four columns, as CSV or XLSX. Three things are missing.
+
+**Repeated lines are not found.** Only a file with the same content is recognized. An operator who
+imports each day and then the whole month stores every line twice, and the second copy stays unmatched
+for ever, because statements never change. This happens today with CSV.
+
+**There are no balances.** Nothing shows that a line, or a whole day, is missing from what was imported.
+
+**Bank formats need a conversion by hand.** BCA offers MT940 as a download in KlikBCA Bisnis, a feature
+some customers must apply for. The corporate manual of Bank Jatim lists CSV, MT940, MT942, and TXT. We
+found no public statement on MT940 for Mandiri, BRI, or BNI, and none on a CAMT.053 download from an
+Indonesian bank. Swift plans to end MT940 between banks in 2028 in favor of CAMT.053, the account
+statement of ISO 20022. No source we read says that downloads for customers end then.
+
+## Decision
+
+1. **The order is repeated lines, then balances with MT940, then CAMT.053.** Repeated lines need no new
+   format and are built first. MT940 starts when a user names a bank and gives a masked sample file.
+   CAMT.053 starts when a user's bank offers it.
+2. **A repeated line is suspected, never dropped.** Every line of a file is stored as evidence. For each
+   booking date and signed amount, the import counts the lines already stored for the bank account that
+   are not repeats themselves. That many lines of the new file are suspected: those with the same
+   description and reference first, then in file order. So two equal fees on one day in one file are
+   both new, and a full-day file after a noon file adds only what came later. Descriptions decide only
+   the order, because one bank writes them differently in each format.
+3. **A person decides about a suspected line.** The operator confirms the repeat or says it is a separate
+   transaction, for one line or for all suspected lines of a statement. Until then the line is listed
+   apart and cannot be matched. A confirmed repeat leaves the unmatched list and stays readable. The
+   decision is a new record beside the line, with who and when, and can be changed while the line has no
+   active match. It uses the capability `settlement.bank_statement.reconcile`.
+4. **Imports and these decisions run one at a time per bank account,** under a lock, so two overlapping
+   files cannot both count as new.
+5. **A statement may carry an opening and a closing balance.** Opening plus lines must equal closing, or
+   the file is rejected whole. An opening balance that differs from the closing balance of the statement
+   before it is shown in the reconciliation as a gap, not rejected, because files can come out of order.
+   CSV, XLSX, and statements already stored have no balance, and the report says so instead of showing
+   zero. A statement with balances may have no lines.
+6. **MT940 and CAMT.053 are read by adapters in `framework/modules/integrations`** (ADR-0013). Each names
+   its standard, message, and version, and returns one neutral statement: account number, currency,
+   balances, and lines. Settlement checks that statement and never sees a field of the format.
+7. **The file must belong to the bank account.** Settlement records the bank's account number for a legal
+   entity and ledger bank account. A bank format is refused if no number is recorded, if the number in
+   the file is another one, or if the currency is not the base currency of the legal entity, read through
+   Accounting's service. An error never repeats an account number. A file may hold several statements of
+   one account, stored together or not at all. A file with several accounts is refused. BCA can
+   download several accounts at once but does not say whether they share a file; the sample will show it.
+8. **MT940 is mapped without guessing.**
+   - `C` and `RD` (a reversed debit) are money in; `D` and `RC` (a reversed credit) are money out.
+   - The booking date is the entry date, or the value date if there is none. The entry date has no year:
+     it takes the year that puts it nearest to the value date.
+   - The description is field `:86:`, else the text of field `:61:`, else the transaction code. A
+     description over the 512 characters of `SET-BANK-1` rejects the file until the sample shows that a
+     bank needs more.
+   - A statement split over messages with intermediate balances (`:60M:`, `:62M:`) is joined. None of the
+     bank guides we read describes this, so it needs a sample or the Swift standard before it is built.
+9. **The parser package is chosen when it is built, with the owner's approval.** It must be maintained,
+   widely used, under a permissive license, and read the sample correctly. The MT940 packages on npm that
+   we saw are either years old or new and little known, so none is chosen here. For CAMT.053 the XML
+   reader must refuse a DTD and entity expansion.
+
+## Alternatives Considered
+
+- **CAMT.053 first:** rejected. It is the longer-lived format, but we know of no Indonesian bank whose
+  customers can download it today.
+- **A unique key on date, amount, and description:** rejected. Two equal fees on one day are real, and the
+  same transaction has another description in another format.
+- **Reject a file that overlaps an earlier one:** rejected. A monthly file after daily ones is normal, and
+  it may hold a line the daily files missed.
+- **Drop repeated lines on import:** rejected. A wrong guess would hide real money without a trace.
+- **BAI2, NACHA, and ISO 8583:** rejected. BAI2 and NACHA are mainly used in the United States, and
+  ISO 8583 is for card terminals. ISO 20022 payment files are another decision.
+
+## Consequences
+
+### Positive
+
+- Overlapping files become safe, in every format, and a missing day becomes visible.
+- An MT940 file cannot be imported into the wrong bank account.
+
+### Negative
+
+- Operators must decide about suspected lines, and record account numbers before using a bank format.
+- A separate transaction with the same date and amount as an earlier one is suspected too.
+
+### Risks
+
+- A bank that books one transaction under two dates in two files is not caught.
+- MT940 differs between banks. A second bank needs its own sample.
+- The first import compares with statements stored before this decision, but repeats among those are not
+  marked.
+
+## Validation
+
+- Repeated lines: daily then monthly files, a noon file then the full day, two equal fees on one day, one
+  day as CSV and as MT940, a repeat of a matched line, a decision changed, and two overlapping imports at
+  the same time.
+- Balances: a file that does not add up, a gap, files out of order, and a statement without lines.
+- MT940: the masked sample, reversals, an entry date across New Year, a missing `:86:`, another account,
+  another currency, and several accounts.
+
+## Implementation status
+
+Not built. Compared with the code on 2026-12-23. The owner must supply the first bank and a masked sample
+before MT940 is built; repeated lines can start without them. The change that builds each part updates
+the settlement rules with their tests.
+
+## Related Documents
+
+- [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md)
