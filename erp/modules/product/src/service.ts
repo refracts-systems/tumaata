@@ -8,6 +8,7 @@ import { ProductCapabilities } from "./capabilities.ts"
 import {
   CreateProductInput,
   GetProductInput,
+  ListCategoriesInput,
   ListProductsInput,
   type ProductService,
 } from "./contract.ts"
@@ -29,6 +30,14 @@ export const makeProductServiceFromStore = <R>(
       const decoded = yield* authorized(ListProductsInput, ProductCapabilities.productRead)(input)
 
       return yield* store.listProducts(decoded)
+    })
+
+    const listCategories = Effect.fn("ProductService.listCategories")(function* (
+      input: Schema.Codec.Encoded<typeof ListCategoriesInput>,
+    ) {
+      const decoded = yield* authorized(ListCategoriesInput, ProductCapabilities.productRead)(input)
+
+      return yield* store.listCategories(decoded.tenantId)
     })
 
     const getProduct = Effect.fn("ProductService.getProduct")(function* (
@@ -59,5 +68,5 @@ export const makeProductServiceFromStore = <R>(
       return yield* store.createProduct({ ...command, code: command.code.toUpperCase() })
     })
 
-    return { listProducts, getProduct, createProduct } satisfies ProductService
+    return { listProducts, listCategories, getProduct, createProduct } satisfies ProductService
   })

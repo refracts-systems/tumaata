@@ -3,6 +3,7 @@ export { ProductCapabilities } from "./src/capabilities.ts"
 export {
   CreateProductInput,
   GetProductInput,
+  ListCategoriesInput,
   ListProductsInput,
   Product,
   ProductService,

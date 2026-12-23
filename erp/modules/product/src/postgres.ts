@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or } from "drizzle-orm"
+import { and, asc, eq, gt, ilike, isNotNull, or } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
 import { products } from "../../../../db/schema/product.ts"
@@ -33,6 +33,8 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
           .where(
             and(
               eq(products.tenantId, command.tenantId),
+              command.category === undefined ? undefined : eq(products.category, command.category),
+              command.afterCode === undefined ? undefined : gt(products.code, command.afterCode),
               command.type === undefined ? undefined : eq(products.type, command.type),
               pattern === undefined
                 ? undefined
@@ -42,6 +44,22 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
           .orderBy(asc(products.code))
           .limit(command.limit ?? 200)
       }, "product.product.list"),
+    listCategories: (tenantId) =>
+      database
+        .query(
+          (db) =>
+            db
+              .selectDistinct({ category: products.category })
+              .from(products)
+              .where(and(eq(products.tenantId, tenantId), isNotNull(products.category)))
+              .orderBy(asc(products.category)),
+          "product.product.list_categories",
+        )
+        .pipe(
+          Effect.map((rows) =>
+            rows.flatMap(({ category }) => (category === null ? [] : [category])),
+          ),
+        ),
     getProduct: (tenantId, productId) =>
       database
         .query(

@@ -346,6 +346,48 @@ it.live.skipIf(databaseUrl === undefined)(
 
         assert.instanceOf(passedDate, ApiConflict)
         assert.strictEqual(passedDate.code, "PriceDatePassed")
+
+        const savePrice = (expectedPrice: string) =>
+          api.Sales.savePrices({
+            headers,
+            payload: {
+              effectiveFrom: "2099-01-01",
+              prices: [
+                {
+                  priceListId: priceList.id,
+                  productId: product.id,
+                  unitPrice: "11.00",
+                  expectedPrice,
+                },
+              ],
+            },
+          })
+
+        const changedPrice = yield* Effect.flip(savePrice("9.00"))
+        assert.instanceOf(changedPrice, ApiConflict)
+        assert.strictEqual(changedPrice.code, "PriceChanged")
+        assert.strictEqual((yield* savePrice("10.00")).saved, 1)
+
+        const prices = yield* api.Sales.listPrices({
+          headers,
+          params: { id: priceList.id },
+          query: { limit: 1 },
+        })
+
+        assert.strictEqual(prices.prices[0]?.unitPrice, "10.00")
+        assert.deepStrictEqual(prices.prices[0]?.scheduled, [
+          { effectiveFrom: "2099-01-01", unitPrice: "11.00" },
+        ])
+
+        const cancelled = yield* api.Sales.cancelScheduledPrices({
+          headers,
+          params: { id: priceList.id },
+          payload: { productIds: [product.id] },
+        })
+
+        assert.strictEqual(cancelled.cancelled, 1)
+        assert.strictEqual((yield* api.Sales.listPriceLists({ headers }))[0]?.priceCount, 1)
+        assert.deepStrictEqual(yield* api.Product.listProductCategories({ headers }), [])
         assert.instanceOf(yield* Effect.flip(assignPriceList(customer.id, unknownId)), ApiNotFound)
         assert.strictEqual(
           (yield* assignPriceList(customer.id, priceList.id)).priceListId,

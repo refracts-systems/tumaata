@@ -40,10 +40,17 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
     headers: TenantHeaders,
     query: {
       search: Schema.optionalKey(ShortString),
+      category: Schema.optionalKey(ShortString),
+      afterCode: Schema.optionalKey(ShortString),
       type: Schema.optionalKey(ProductType),
       limit: ReadLimit,
     },
     success: Schema.Array(Product),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listProductCategories", "/product/categories", {
+    headers: TenantHeaders,
+    success: Schema.Array(Schema.String),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("getProduct", "/product/products/:id", {
@@ -116,6 +123,16 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
 
           return yield* ProductHttpErrors.apiEffect(
             service.listProducts({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "listProductCategories",
+        Effect.fn("Http.Product.listProductCategories")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            service.listCategories({ principal, tenantId: headers["x-tenant-id"] }),
           )
         }),
       )

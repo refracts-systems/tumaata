@@ -211,7 +211,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0178`](./0178-suggest-the-next-step-for-a-situation-by-fixed-rules.md)                              | Suggest the Next Step for a Situation by Fixed Rules                                             | Accepted   | Implemented    |
 | [`0179`](./0179-keep-the-process-layout-outside-the-process-definition.md)                            | Keep the Process Layout Outside the Process Definition                                           | Proposed   | Not built      |
 | [`0180`](./0180-let-each-module-own-the-words-of-its-codes.md)                                        | Let Each Module Own the Words of Its Codes                                                       | Proposed   | Not built      |
-| [`0181`](./0181-date-the-prices-of-a-price-list.md)                                                   | Date the Prices of a Price List                                                                  | Accepted   | Partial        |
+| [`0181`](./0181-date-the-prices-of-a-price-list.md)                                                   | Date the Prices of a Price List                                                                  | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

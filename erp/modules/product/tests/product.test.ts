@@ -84,6 +84,34 @@ describe("product module", () => {
     }).pipe(Effect.provide(granted)),
   )
 
+  it.effect("filters products by category and text, and pages them by code", () =>
+    Effect.gen(function* () {
+      const service = yield* ProductService
+      const scope = { principal, tenantId }
+
+      for (const [code, name, category] of [
+        ["b-1", "Red paint", "Paint"],
+        ["a-1", "White paint", "Paint"],
+        ["c-1", "Steel bar", "Steel"],
+      ] as const) {
+        yield* service.createProduct({ ...scope, code, name, category, type: "stockable" })
+      }
+
+      yield* service.createProduct({ ...scope, code: "d-1", name: "Fee", type: "service" })
+
+      const codes = (filter: { category?: string; search?: string; afterCode?: string }) =>
+        Effect.map(service.listProducts({ ...scope, ...filter }), (found) =>
+          found.map((product) => product.code),
+        )
+
+      assert.deepStrictEqual(yield* service.listCategories(scope), ["Paint", "Steel"])
+      assert.deepStrictEqual(yield* codes({ category: "Paint" }), ["A-1", "B-1"])
+      assert.deepStrictEqual(yield* codes({ category: "Paint", afterCode: "A-1" }), ["B-1"])
+      assert.deepStrictEqual(yield* codes({ search: "PAINT", category: "Steel" }), [])
+      assert.deepStrictEqual(yield* codes({ afterCode: "B-1" }), ["C-1", "D-1"])
+    }).pipe(Effect.provide(granted)),
+  )
+
   it.effect("denies operations without a granted capability", () =>
     Effect.gen(function* () {
       const service = yield* ProductService

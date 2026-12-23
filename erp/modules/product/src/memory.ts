@@ -5,6 +5,9 @@ import type { Product } from "./contract.ts"
 import { ProductAlreadyExists } from "./errors.ts"
 import type { ProductStore } from "./store.ts"
 
+const matches = (record: Product, search = "") =>
+  [record.code, record.name].some((text) => text.toLowerCase().includes(search.toLowerCase()))
+
 /** Deterministic test store with the same tenant-scoped unique-code invariant. */
 export const makeProductMemoryStore = (): ProductStore => {
   const records: Product[] = []
@@ -12,20 +15,30 @@ export const makeProductMemoryStore = (): ProductStore => {
   return {
     listProducts: (command) =>
       Effect.sync(() => {
-        const search = command.search?.toLowerCase()
-
         return records
+          .filter((record) => record.tenantId === command.tenantId)
+          .filter((record) => command.type === undefined || record.type === command.type)
+          .filter(
+            (record) => command.category === undefined || record.category === command.category,
+          )
           .filter(
             (record) =>
-              record.tenantId === command.tenantId &&
-              (command.type === undefined || record.type === command.type) &&
-              (search === undefined ||
-                record.code.toLowerCase().includes(search) ||
-                record.name.toLowerCase().includes(search)),
+              command.afterCode === undefined || record.code.localeCompare(command.afterCode) > 0,
           )
+          .filter((record) => matches(record, command.search))
           .toSorted((left, right) => left.code.localeCompare(right.code))
           .slice(0, command.limit ?? 200)
       }),
+    listCategories: (tenantId) =>
+      Effect.sync(() =>
+        [
+          ...new Set(
+            records.flatMap(({ category, ...record }) =>
+              record.tenantId === tenantId && category !== null ? [category] : [],
+            ),
+          ),
+        ].toSorted((left, right) => left.localeCompare(right)),
+      ),
     getProduct: (tenantId, productId) =>
       Effect.sync(() =>
         records.find((record) => record.tenantId === tenantId && record.id === productId),
