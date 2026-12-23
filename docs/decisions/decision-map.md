@@ -37,6 +37,8 @@ since replaced Kobalte with ui-sdk as the accessible primitive source.
 ADR-0115 places CSV import staging, the source identity map, and per-record apply through
 owner commands in the ERP `onboarding` module. ADR-0183 has csv-parse and
 read-excel-file read the files, each workbook in its own process.
+ADR-0184 amends ADR-0116: repeated bank lines are suspected for a person to decide, statements may carry
+balances, and MT940, then CAMT.053, come through adapters. None of it is built.
 ADR-0118 amends ADR-0100 point 4: opening stock loads through its own Inventory command at the source
 value, with an approved revaluation to moving average, and posts no journal until Accounting offers
 a migration clearing role.
