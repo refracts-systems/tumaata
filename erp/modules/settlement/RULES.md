@@ -56,8 +56,8 @@ Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
 
 ### `SET-BANK-4` A line that repeats an earlier statement is suspected, and a person decides
 
-A new statement is compared with the stored lines of its legal entity and bank account that are not
-repeats themselves. For each booking date and signed amount, as many new lines are suspected as there are
+A new statement is compared with the stored lines of its legal entity and bank account that nobody
+confirmed as repeats, so a line that is still suspected counts too. For each booking date and signed amount, as many new lines are suspected as there are
 such stored lines: lines with the same description and reference first, the rest in file order. Lines of
 one file are never compared with each other, and no line is dropped (ADR-0184).
 

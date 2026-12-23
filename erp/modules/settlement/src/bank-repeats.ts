@@ -140,7 +140,10 @@ export const lockBankAccount = (
       set: { bankAccountId },
     })
 
-/** The stored lines a new file can repeat: those of its days that are not repeats themselves. */
+/**
+ * The stored lines a new file can repeat: those of its days that nobody confirmed as repeats. A line
+ * still suspected is one of them, because it can turn out to be a separate transaction.
+ */
 export const storedLines = (
   tx: DrizzleTransaction,
   scope: BankAccountScope,
@@ -160,7 +163,7 @@ export const storedLines = (
       and(
         ofAccount(scope),
         inArray(bankStatementLines.bookingDate, [...new Set(days)]),
-        countsAsNew,
+        sql`not coalesce(${lastDecision}, false)`,
       ),
     )
     .orderBy(asc(bankStatementLines.id))

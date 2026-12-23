@@ -169,6 +169,9 @@ Partly built as of 2026-12-23, compared with the code on that date. Current beha
 - [ ] CAMT.053 adapter, once a user's bank offers it (decisions 6, 7, and 9)
 - [ ] Settings per bank account, each when a named user needs it (decision 11)
 
+Known limit: changing a confirmed repeat to a separate transaction does not look again at files imported in
+between. Such a file can hold the same transaction as a new line, which then counts twice.
+
 Known limit: a bank account in a foreign currency. Decision 7 refuses its MT940 or CAMT.053 file. A CSV or
 XLSX file names no currency, so today such a file is accepted and its amounts are taken as base currency.
 Settlement stores no currency on payments, lines, or matches, and multi-currency posting is open (D6 in the

@@ -263,6 +263,40 @@ it.effect.skipIf(databaseUrl === undefined)(
             AccountNotFound,
           )
 
+          // A line nobody decided about still counts, because it can be a separate transaction.
+          const undecidedBank = yield* account("BANK-UNDECIDED")
+          const fee = "2026-10-01,Biaya,,-6.50"
+
+          yield* importFile("a.csv", file(fee), undecidedBank.id)
+
+          const second = yield* importFile(
+            "b.csv",
+            file("2026-10-01,Biaya lain,,-6.50"),
+            undecidedBank.id,
+          )
+
+          const both = yield* importFile(
+            "c.csv",
+            file(fee, "2026-10-01,Biaya lain,,-6.50"),
+            undecidedBank.id,
+          )
+
+          assert.strictEqual(both.suspectedCount, 2)
+
+          yield* settlement.decideBankRepeats({
+            ...scope,
+            statementId: second.id,
+            decision: "separate",
+          })
+
+          const undecided = yield* view(undecidedBank.id)
+
+          assert.strictEqual(undecided.suspectedCount, 2)
+          assert.deepStrictEqual(
+            undecided.lines.map((line) => line.sourceName),
+            ["a.csv", "b.csv"],
+          )
+
           // Overlapping files at the same time: one is new, the other is suspected.
           const raced = yield* Effect.all(
             ["A", "B", "C", "D"].map((name) =>
