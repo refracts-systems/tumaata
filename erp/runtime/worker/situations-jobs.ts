@@ -7,7 +7,7 @@ import { Database, DurableJobEnqueuer, Uuid } from "../../../framework/foundatio
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import { AccountingService } from "../../modules/accounting/mod.ts"
 import { ProcessService, ProcessSituationJobTypes } from "../../modules/process/mod.ts"
-import { SituationsService, SituationType } from "../../modules/situations/mod.ts"
+import { detectorKey, SituationsService, SituationType } from "../../modules/situations/mod.ts"
 
 export const SituationsJobsInput = Schema.Struct({
   tenantId: Uuid,
@@ -56,7 +56,7 @@ const enqueueDetector = (
 ) =>
   Effect.gen(function* () {
     const jobs = yield* DurableJobEnqueuer
-    const key = `${detector.type}:${detector.legalEntityId}:${window}`
+    const key = `${detectorKey(detector.type, detector.legalEntityId)}${window}`
 
     yield* jobs.enqueue({
       tenantId: input.tenantId,

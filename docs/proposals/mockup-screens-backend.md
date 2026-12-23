@@ -45,8 +45,9 @@ The mockup's "Siap Kirim" has no source and is dropped, not simulated.
 
 **Backend.** A count and the oldest document date per stage, read by SQL in the module that owns the
 document (sales, billing, procurement), and joined in the documents module as one read, `GET
-/documents/pipeline?legalEntityId=`. It is read-only, authorized like the chain, and returns counts
-and the oldest age, not the documents; a stage's document list reuses the owning module's list.
+/documents/pipeline?legalEntityId=`. It is read-only, authorized like the chain, and returns counts,
+the oldest date, and the value per currency: before tax until something is invoiced, then with tax.
+The documents behind one stage are `GET /documents/pipeline/receivable/:stage` and `/payable/:stage`.
 Counting through the chain per order would be N+1 and is rejected.
 
 **Decided (2026-11-25):** the stages above (K2). Age counts from the document date, not from
@@ -186,15 +187,15 @@ Accounting's; without them the field is null and `party` says `denied`.
 
 ### People (L2, L3, L7, L6)
 
-| Gap  | Board | What it needs                                       | State                                                 |
-| ---- | ----- | --------------------------------------------------- | ----------------------------------------------------- |
-| B-06 | L2    | People a delegation may name                        | built: `GET /approvals/delegates?capability=`         |
-| B-11 | L3    | People a situation may be assigned to               | built: `GET /situations/assignees`                    |
-| B-19 | L6    | Agents and categories of a ticket                   | built: `GET /helpdesk/agents`, `/helpdesk/categories` |
-|      | L7    | Names of recipients and deciders, and waiting count | built: `POST /user-accounts/names`, `waitingCount`    |
-|      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out                         |
-| B-11 | L3    | When detection last ran and runs next               | open: a read in Process, which owns the jobs          |
-|      | all   | A person's display name                             | owner: an account has only an e-mail address          |
+| Gap  | Board | What it needs                                       | State                                                   |
+| ---- | ----- | --------------------------------------------------- | ------------------------------------------------------- |
+| B-06 | L2    | People a delegation may name                        | built: `GET /approvals/delegates?capability=`           |
+| B-11 | L3    | People a situation may be assigned to               | built: `GET /situations/assignees`                      |
+| B-19 | L6    | Agents and categories of a ticket                   | built: `GET /helpdesk/agents`, `/helpdesk/categories`   |
+|      | L7    | Names of recipients and deciders, and waiting count | built: `POST /user-accounts/names`, `waitingCount`      |
+|      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out                           |
+| B-11 | L3    | When detection last ran and runs next               | built: `GET /situations/detection-times?legalEntityId=` |
+|      | all   | A person's display name                             | owner: an account has only an e-mail address            |
 
 An account is named by its e-mail address, the only name it has. `POST /user-accounts/names` turns up to
 100 ids into names for a holder of `identity.directory.read`; an id outside the tenant is left out. The
@@ -221,7 +222,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | Gap  | Board | What it needs                             | State                                                                                                           |
 | ---- | ----- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 |      | E3    | Value per stage, and the documents at one | built: `values` in `GET /documents/pipeline`; `GET /documents/pipeline/receivable/:stage` and `/payable/:stage` |
-| B-10 | L3    | Following a business flow, not one type   | open                                                                                                            |
+| B-10 | L3    | Following a business flow, not one type   | built: `flowType` `order_to_cash` or `procure_to_pay`; Pembukuan has no detector to follow                      |
 |      | E3    | Branch lines and which stage to highlight | owner: see [scope, SLA, and work](./scope-sla-and-work.md)                                                      |
 
 ### Customers, prints, and fields (E12, E11c, E13)

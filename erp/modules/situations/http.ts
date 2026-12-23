@@ -15,7 +15,16 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
-import { Follow, InboxItem, NextStep, Situation, SituationsService, SituationType } from "./mod.ts"
+import {
+  DetectionTime,
+  Follow,
+  FollowedFlow,
+  InboxItem,
+  NextStep,
+  Situation,
+  SituationsService,
+  SituationType,
+} from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
   Schema.check(Schema.isInt()),
@@ -41,6 +50,14 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
     HttpApiEndpoint.get("listSituationAssignees", "/situations/assignees", {
       headers: TenantHeaders,
       success: Schema.Array(Schema.String),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("situationDetectionTimes", "/situations/detection-times", {
+      headers: TenantHeaders,
+      query: { legalEntityId: Uuid },
+      success: Schema.Array(DetectionTime),
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -71,7 +88,7 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
     HttpApiEndpoint.post("followSituations", "/situations/follows", {
       headers: TenantHeaders,
       payload: Schema.Struct({
-        flowType: Schema.optionalKey(SituationType),
+        flowType: Schema.optionalKey(FollowedFlow),
         subjectType: Schema.optionalKey(Schema.String),
         subjectId: Schema.optionalKey(Uuid),
       }),
@@ -149,6 +166,16 @@ export const SituationsHttpHandlers = HttpApiBuilder.group(
 
             return yield* SituationsHttpErrors.apiEffect(
               situations.listAssignees({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "situationDetectionTimes",
+          Effect.fn("Http.Situations.situationDetectionTimes")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SituationsHttpErrors.apiEffect(
+              situations.detectionTimes({ principal, tenantId: headers["x-tenant-id"], ...query }),
             )
           }),
         )

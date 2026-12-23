@@ -101,3 +101,14 @@ export const nextEscalation = (level: number, due: Date, calendar: CalendarDays)
         due: addWorkingDays(due, secondEscalationDays, calendar.weekdays, calendar.nonWorkingDays),
       }
     : { level: 2, due: null }
+
+/**
+ * The business flow each situation type stops, for people who follow a flow. An approval waits in
+ * Procure-to-Pay because only purchase orders and bill variances ask for one today; a new approval
+ * subject of another flow has to be told apart here.
+ */
+export const flowOf = {
+  receivable_overdue: "order_to_cash",
+  bill_mismatch: "procure_to_pay",
+  approval_waiting: "procure_to_pay",
+} as const satisfies Record<SituationType, "order_to_cash" | "procure_to_pay">

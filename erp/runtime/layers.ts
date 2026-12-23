@@ -35,6 +35,7 @@ import {
 import {
   OrderToCashLive,
   ProcessJobEnqueuerLive as ProcessJobEnqueuerServiceLayer,
+  ProcessJobTimesLive,
   ProcessLive as ProcessServiceLayer,
   ProcessStudioLive,
 } from "../modules/process/mod.ts"
@@ -389,6 +390,7 @@ export const serviceLayers = (
         BillingServiceLive,
         SettlementServiceLive,
         ProcessJobEnqueuerLive,
+        ProcessJobTimesLive.pipe(Layer.provide(DatabaseLive)),
       ),
     ),
   )
