@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import { strToU8, zipSync } from "fflate"
 
 import { textCell, textRows, workbook } from "../../../tests/support/xlsx.ts"
-import { SpreadsheetReader, SpreadsheetRejected } from "../../modules/onboarding/mod.ts"
+import { SpreadsheetReader, SpreadsheetRejected } from "../../../framework/foundation/mod.ts"
 import { XlsxReaderLive } from "./xlsx-reader.ts"
 
 const read = (file: Uint8Array, maxRows = 100) =>
@@ -25,26 +25,28 @@ describe("XLSX reader", () => {
   it.live("reads the first sheet as text and leaves out blank rows", () =>
     Effect.gen(function* () {
       const first = `<row r="1">${textCell("A1", "code")}${textCell("C1", "name")}</row>
-        <row r="4">${textCell("A4", "00123")}<c r="B4"><v>12.50</v></c><c r="C4"><v>8991234567890</v></c></row>`
+        <row r="4">${textCell("A4", "00123")}<c r="B4"><v>22.725000000000001</v></c><c r="C4"><v>8991234567890</v></c></row>`
 
       const rows = yield* read(workbook(first, textRows(["second sheet"])))
 
       assert.deepStrictEqual(rows, [
         ["code", "", "name"],
-        ["00123", "12.50", "8991234567890"],
+        ["00123", "22.725", "8991234567890"],
       ])
     }).pipe(Effect.provide(XlsxReaderLive)),
   )
 
-  it.live("marks a cell whose stored value is not the text the operator sees", () =>
-    Effect.gen(function* () {
-      const cells = `<c r="A1" s="1"><v>46000</v></c><c r="B1" t="b"><v>1</v></c>
-        <c r="C1"><v>1.23456789012345E+17</v></c><c r="D1" s="2"><v>123</v></c>${textCell("E1", "x")}`
+  it.live(
+    "gives the day of a date cell, and marks a cell that does not hold what the operator sees",
+    () =>
+      Effect.gen(function* () {
+        const cells = `<c r="A1" s="1"><v>46000</v></c><c r="B1" t="b"><v>1</v></c>
+        <c r="C1"><v>1.23456789012345E+17</v></c><c r="D1" s="2"><v>123</v></c>${textCell("E1", "x")}<c r="F1" s="1"><v>46000.5</v></c><c r="G1" s="2"><v>12345</v></c>`
 
-      assert.deepStrictEqual(yield* read(workbook(`<row r="1">${cells}</row>`)), [
-        [null, null, null, null, "x"],
-      ])
-    }).pipe(Effect.provide(XlsxReaderLive)),
+        assert.deepStrictEqual(yield* read(workbook(`<row r="1">${cells}</row>`)), [
+          [{ date: "2025-12-09" }, null, null, null, "x", null, "12345"],
+        ])
+      }).pipe(Effect.provide(XlsxReaderLive)),
   )
 
   it.live("stops at the row limit", () =>

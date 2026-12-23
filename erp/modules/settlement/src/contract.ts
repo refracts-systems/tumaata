@@ -9,6 +9,7 @@ import {
   Uuid,
   TrimmedText,
   SignedAmount,
+  XlsxFile,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
@@ -329,9 +330,15 @@ export const ImportBankStatementInput = Schema.Struct({
   legalEntityId: Uuid,
   bankAccountId: Uuid,
   sourceName: TrimmedText(256),
-  /** The statement file as CSV text in the profile ADR-0116 documents. */
-  content: Schema.String.check(Schema.isMaxLength(2_000_000)),
-})
+  /** The statement file as CSV text in the profile SET-BANK-1 documents. */
+  content: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(2_000_000))),
+  /** The same columns in the first sheet of an XLSX file. */
+  xlsx: Schema.optionalKey(XlsxFile),
+}).check(
+  Schema.makeFilter(({ content, xlsx }) => (content === undefined) !== (xlsx === undefined), {
+    expected: "either content or xlsx",
+  }),
+)
 
 export const MatchBankLineInput = Schema.Struct({
   ...ScopedInput,

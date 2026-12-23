@@ -1,11 +1,14 @@
 import * as Effect from "effect/Effect"
+import * as Predicate from "effect/Predicate"
 import * as Schema from "effect/Schema"
 
 import {
   CalendarDate,
   formatSignedMinor,
   requireSignedMajorToMinor,
+  parseCsv,
   sha256Hex,
+  type SpreadsheetCell,
 } from "../../../../framework/foundation/mod.ts"
 import { InvalidBankStatement } from "./errors.ts"
 
@@ -17,8 +20,6 @@ export const bankStatementHeader = ["date", "description", "reference", "amount"
 
 const maxBankStatementLines = 5000
 
-const byteOrderMark = String.fromCharCode(0xfeff)
-
 export type ParsedBankLine = {
   readonly lineNumber: number
   readonly bookingDate: string
@@ -27,48 +28,26 @@ export type ParsedBankLine = {
   readonly amount: string
 }
 
-// One field and what ends it. The quoted form is unrolled so that failing to match is linear.
-const token = /("[^"]*(?:""[^"]*)*"|[^",\r\n]*)(,|\r\n|\n|\r|$)/y
 const amountPattern = /^-?\d{1,18}(\.\d{1,2})?$/
 
-const unquote = (raw: string) =>
-  raw.startsWith('"') ? raw.slice(1, -1).replaceAll('""', '"') : raw
+const isHeader = (names: ReadonlyArray<string>) =>
+  names.length === bankStatementHeader.length &&
+  names.every((name, index) => name.trim() === bankStatementHeader[index])
 
-/** Splits CSV text into records of fields, or fails at the record with a misplaced quote. */
-const tokenize = (content: string) =>
-  Effect.gen(function* () {
-    const records: string[][] = []
-    let fields: string[] = []
-    let position = 0
+/** The amount as written, in minor units, or why it is not one. */
+const parseAmount = (written: string, decimalComma: boolean) => {
+  const amount = decimalComma ? written.replace(",", ".") : written
 
-    for (;;) {
-      token.lastIndex = position
-      const match = token.exec(content)
+  if (!amountPattern.test(amount)) {
+    return Effect.fail("amount must be a signed decimal with at most two decimals")
+  }
 
-      if (match === null) {
-        return yield* Effect.fail(
-          new InvalidBankStatement({
-            row: records.length + 1,
-            reason: "quotes must wrap whole fields and be closed",
-          }),
-        )
-      }
+  const minor = requireSignedMajorToMinor(amount, 2)
 
-      const [whole, raw = "", delimiter = ""] = match
-      fields.push(unquote(raw))
-      position += whole.length
+  return minor === 0n ? Effect.fail("amount must not be zero") : Effect.succeed(minor)
+}
 
-      if (delimiter !== ",") {
-        // A line with no characters at all is a blank line, not a record.
-        if (fields.length > 1 || fields[0] !== "") records.push(fields)
-        fields = []
-
-        if (delimiter === "") return records
-      }
-    }
-  })
-
-const parseRow = (fields: ReadonlyArray<string>, lineNumber: number) =>
+const parseRow = (fields: ReadonlyArray<string>, lineNumber: number, decimalComma: boolean) =>
   Effect.gen(function* () {
     // The header is row 1, so the first statement line is row 2.
     const reject = (reason: string) =>
@@ -77,7 +56,7 @@ const parseRow = (fields: ReadonlyArray<string>, lineNumber: number) =>
     if (fields.length !== bankStatementHeader.length)
       return yield* reject(`expected ${bankStatementHeader.length} fields`)
 
-    const [date = "", description = "", reference = "", amount = ""] = fields.map((field) =>
+    const [date = "", description = "", reference = "", written = ""] = fields.map((field) =>
       field.trim(),
     )
 
@@ -88,12 +67,7 @@ const parseRow = (fields: ReadonlyArray<string>, lineNumber: number) =>
 
     if (reference.length > 128) return yield* reject("reference is at most 128 characters")
 
-    if (!amountPattern.test(amount))
-      return yield* reject("amount must be a signed decimal with at most two decimals")
-
-    const minor = requireSignedMajorToMinor(amount, 2)
-
-    if (minor === 0n) return yield* reject("amount must not be zero")
+    const minor = yield* parseAmount(written, decimalComma).pipe(Effect.catch(reject))
 
     return {
       lineNumber,
@@ -107,17 +81,18 @@ const parseRow = (fields: ReadonlyArray<string>, lineNumber: number) =>
 /** Parses statement text into lines, or fails with the first row that breaks the profile. */
 export const parseBankStatement = (content: string) =>
   Effect.gen(function* () {
-    const [header = [], ...rows] = yield* tokenize(
-      content.startsWith(byteOrderMark) ? content.slice(1) : content,
-    )
-
     const reject = (row: number, reason: string) =>
       Effect.fail(new InvalidBankStatement({ row, reason }))
 
-    if (
-      header.length !== bankStatementHeader.length ||
-      header.some((name, index) => name.trim() !== bankStatementHeader[index])
+    const { records, separator } = yield* parseCsv(content, isHeader).pipe(
+      Effect.catchTag("CsvMalformed", ({ record }) =>
+        reject(record, "quotes must wrap whole fields and be closed"),
+      ),
     )
+
+    const [header = [], ...rows] = records
+
+    if (!isHeader(header))
       return yield* reject(1, `the header must be ${bankStatementHeader.join(",")}`)
 
     if (rows.length === 0) return yield* reject(1, "no statement lines")
@@ -128,8 +103,40 @@ export const parseBankStatement = (content: string) =>
         `a statement has at most ${maxBankStatementLines} lines`,
       )
 
-    return yield* Effect.forEach(rows, (fields, index) => parseRow(fields, index + 1))
+    return yield* Effect.forEach(rows, (fields, index) =>
+      parseRow(fields, index + 1, separator === ";"),
+    )
   })
+
+/** The most rows a workbook is read for: the header, a full statement, and one that is too many. */
+export const maxBankStatementRows = maxBankStatementLines + 2
+
+/**
+ * Writes the rows of a workbook as the CSV text of the profile, so that one parser judges both and
+ * saving the workbook again without a change is the same statement.
+ */
+export const bankStatementFromRows = (rows: ReadonlyArray<ReadonlyArray<SpreadsheetCell>>) =>
+  Effect.forEach(rows, (cells, index) => {
+    const width = cells.findLastIndex((cell) => cell !== "") + 1
+
+    return Effect.forEach(
+      cells.slice(0, Math.max(width, bankStatementHeader.length)),
+      (cell, column) => {
+        if (Predicate.isString(cell)) return Effect.succeed(cell)
+
+        return cell !== null && bankStatementHeader[column] === "date"
+          ? Effect.succeed(cell.date)
+          : Effect.fail(
+              new InvalidBankStatement({
+                row: index + 1,
+                reason: `the ${bankStatementHeader[column] ?? "extra"} cell does not hold what it shows; store it as text`,
+              }),
+            )
+      },
+    ).pipe(
+      Effect.map((fields) => fields.map((field) => `"${field.replaceAll('"', '""')}"`).join(",")),
+    )
+  }).pipe(Effect.map((lines) => lines.join("\n")))
 
 /** The SHA-256 checksum of the statement text: the identity SET-BANK-2 imports a statement by. */
 export const bankStatementChecksum = (content: string) =>

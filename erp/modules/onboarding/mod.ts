@@ -19,7 +19,6 @@ export {
   RehearseImportInput,
   StagedImport,
   StageImportInput,
-  XlsxContent,
 } from "./src/contract.ts"
 
 export type { OnboardingService as OnboardingServiceContract } from "./src/contract.ts"
@@ -32,8 +31,6 @@ export {
   SourceRecordMappedConcurrently,
   UnsupportedMappingRevision,
 } from "./src/errors.ts"
-
-export { type SpreadsheetCell, SpreadsheetReader, SpreadsheetRejected } from "./src/spreadsheet.ts"
 
 export { PartyMappingRevision } from "./src/party-import.ts"
 

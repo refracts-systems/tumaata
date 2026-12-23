@@ -1,9 +1,10 @@
 import * as Effect from "effect/Effect"
+import * as Predicate from "effect/Predicate"
 
+import type { SpreadsheetCell } from "../../../../framework/foundation/mod.ts"
 import { MaxImportRows, type ImportRowError } from "./contract.ts"
-import { sha256HexOfText } from "./csv.ts"
+import { sha256HexOfText } from "./checksum.ts"
 import { ImportFileInvalid } from "./errors.ts"
-import type { SpreadsheetCell } from "./spreadsheet.ts"
 
 const MaxSourceIdLength = 200
 
@@ -73,6 +74,8 @@ const malformedRow = rowError(
   "The row has a different number of columns than the header.",
 )
 
+const cellText = (cell: SpreadsheetCell | undefined) => (Predicate.isString(cell) ? cell : "")
+
 const cellNotText = (column: string) =>
   rowError(
     column,
@@ -107,7 +110,7 @@ export const readImportFile = Effect.fn("Onboarding.readImportFile")(function* <
   if (rows.length > MaxImportRows) return yield* Effect.fail(invalid("too_many_rows"))
 
   const columns = new Map(
-    header.map((name, position) => [(name ?? "").trim().toLowerCase(), position]),
+    header.map((name, position) => [cellText(name).trim().toLowerCase(), position]),
   )
 
   const missing = ["source_id", ...layout.requiredColumns].find((name) => !columns.has(name))
@@ -122,9 +125,9 @@ export const readImportFile = Effect.fn("Onboarding.readImportFile")(function* <
       const value = position === undefined ? "" : cells[position]
 
       // Only a column that is read is judged: a date in an ignored one is no error.
-      if (value === null) notText.add(name)
+      if (value !== undefined && !Predicate.isString(value)) notText.add(name)
 
-      return (value ?? "").trim()
+      return cellText(value).trim()
     }
 
     const sourceId = cell("source_id")

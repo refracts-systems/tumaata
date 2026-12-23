@@ -20,6 +20,7 @@ import {
   formatSignedMinor,
   isDatabaseConstraint,
   requireExactMajorToMinor,
+  SpreadsheetReader,
   uuidv7,
   typedKeys,
 } from "../../../../framework/foundation/mod.ts"
@@ -35,7 +36,12 @@ import {
   GeneralLedgerService,
 } from "../../accounting/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
-import { bankStatementChecksum, parseBankStatement } from "./bank-statement.ts"
+import {
+  bankStatementChecksum,
+  bankStatementFromRows,
+  maxBankStatementRows,
+  parseBankStatement,
+} from "./bank-statement.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
 import {
   AgingInput,
@@ -68,6 +74,7 @@ import {
   BankMatchExceedsAvailable,
   BankMatchMismatch,
   BankMatchNotFound,
+  InvalidBankStatement,
   InvalidWithholding,
   PaymentNotFound,
   PaymentTermAlreadyExists,
@@ -234,6 +241,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const ledger = yield* GeneralLedgerService
   const billing = yield* BillingService
   const numbering = yield* NumberingService
+  const spreadsheets = yield* SpreadsheetReader
 
   const authorize = (
     input: { principal: Principal; tenantId: string },
@@ -973,6 +981,27 @@ export const makeSettlementService = Effect.gen(function* () {
     }
   })
 
+  /** The CSV text of the statement file. The input schema requires exactly one format. */
+  const bankStatementText = Effect.fn("SettlementService.bankStatementText")(function* ({
+    content = "",
+    xlsx,
+  }: Schema.Schema.Type<typeof ImportBankStatementInput>) {
+    if (xlsx === undefined) return content
+
+    const rows = yield* spreadsheets.readFirstSheet(xlsx, maxBankStatementRows).pipe(
+      Effect.mapError(
+        ({ reason }) =>
+          new InvalidBankStatement({
+            row: 1,
+            reason:
+              reason === "unreadable" ? "the workbook cannot be read" : "the workbook is too large",
+          }),
+      ),
+    )
+
+    return yield* bankStatementFromRows(rows)
+  })
+
   const importBankStatement = Effect.fn("SettlementService.importBankStatement")(function* (
     input: Schema.Codec.Encoded<typeof ImportBankStatementInput>,
   ) {
@@ -981,9 +1010,9 @@ export const makeSettlementService = Effect.gen(function* () {
       SettlementCapabilities.bankStatementImport,
     )(input)
 
-    const lines = yield* parseBankStatement(decoded.content)
-
-    const checksum = yield* bankStatementChecksum(decoded.content)
+    const content = yield* bankStatementText(decoded)
+    const lines = yield* parseBankStatement(content)
+    const checksum = yield* bankStatementChecksum(content)
 
     const { tenantId, legalEntityId, bankAccountId } = decoded
 

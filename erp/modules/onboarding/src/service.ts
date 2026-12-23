@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 
-import { Database } from "../../../../framework/foundation/mod.ts"
+import { Database, parseCsv, SpreadsheetReader } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
   scopedCommand,
@@ -29,7 +29,7 @@ import {
   RehearseImportInput,
   StageImportInput,
 } from "./contract.ts"
-import { parseCsv, sha256Hex, sha256HexOfText } from "./csv.ts"
+import { sha256Hex, sha256HexOfText } from "./checksum.ts"
 import {
   ImportBatchHasBlockingErrors,
   ImportBatchNotRehearsed,
@@ -39,7 +39,6 @@ import {
   UnsupportedMappingRevision,
 } from "./errors.ts"
 import { readImportFile } from "./import-file.ts"
-import { type SpreadsheetCell, SpreadsheetReader } from "./spreadsheet.ts"
 import { applyPartyRow, PartyLayout, PartyMappingRevision, PartyRowFields } from "./party-import.ts"
 import {
   applyProductRow,
@@ -56,6 +55,10 @@ const sourceRecordChanged: ImportRowError = {
   message:
     "The source record was imported before with different content. Updates are not applied by this import.",
 }
+
+/** Every layout has this column, so it tells the header apart. */
+const namesSourceId = (names: ReadonlyArray<string>) =>
+  names.some((name) => name.trim().toLowerCase() === "source_id")
 
 /** The mapping revision that reads each object kind. */
 const mappingRevisions = {
@@ -99,7 +102,7 @@ export const makeOnboardingServiceFromStore = <R>(
         new ImportFileInvalid({ tenantId, reason, column: null })
 
       if (xlsx === undefined) {
-        const records: ReadonlyArray<ReadonlyArray<SpreadsheetCell>> = yield* parseCsv(csv).pipe(
+        const { records } = yield* parseCsv(csv, namesSourceId).pipe(
           Effect.mapError(() => invalid("malformed_csv")),
         )
 

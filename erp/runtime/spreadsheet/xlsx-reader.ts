@@ -9,13 +9,19 @@ import * as Schema from "effect/Schema"
 import * as Semaphore from "effect/Semaphore"
 import * as Stream from "effect/Stream"
 
-import { SpreadsheetReader, SpreadsheetRejected } from "../../modules/onboarding/mod.ts"
+import {
+  CalendarDate,
+  SpreadsheetReader,
+  SpreadsheetRejected,
+} from "../../../framework/foundation/mod.ts"
+
+const Cell = Schema.NullOr(Schema.Union([Schema.String, Schema.Struct({ date: CalendarDate })]))
 
 const Answer = Schema.fromJsonString(
   Schema.Union([
     Schema.Struct({
       status: Schema.Literal("ok"),
-      rows: Schema.Array(Schema.Array(Schema.NullOr(Schema.String))),
+      rows: Schema.Array(Schema.Array(Cell)),
     }),
     Schema.Struct({ status: Schema.Literals(["unreadable", "too_large"]) }),
   ]),

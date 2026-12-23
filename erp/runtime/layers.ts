@@ -335,7 +335,13 @@ export const serviceLayers = (
 
   const SettlementServiceLive = SettlementLive.pipe(
     Layer.provide(
-      Layer.mergeAll(BusinessRequirements, LedgerLive, BillingServiceLive, NumberingServiceLive),
+      Layer.mergeAll(
+        BusinessRequirements,
+        LedgerLive,
+        BillingServiceLive,
+        NumberingServiceLive,
+        XlsxReaderLive,
+      ),
     ),
   )
 

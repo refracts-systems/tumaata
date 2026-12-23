@@ -25,7 +25,7 @@ export const workbook = (...sheets: ReadonlyArray<string>) => {
       `<Relationship Id="rId${index + 1}" Type="${relationships}/worksheet" Target="worksheets/sheet${index + 1}.xml"/>`,
   )
 
-  return zipSync({
+  const files = {
     "xl/workbook.xml": strToU8(
       `<workbook ${main} xmlns:r="${relationships}"><sheets>${list.join("")}</sheets></workbook>`,
     ),
@@ -39,7 +39,10 @@ export const workbook = (...sheets: ReadonlyArray<string>) => {
         strToU8(`<worksheet ${main}><sheetData>${rows}</sheetData></worksheet>`),
       ]),
     ),
-  })
+  }
+
+  // A fixed time, so the same sheets always give the same bytes.
+  return zipSync(files, { mtime: new Date("2026-01-01T00:00:00") })
 }
 
 /** Rows of text cells, starting at row 1. */

@@ -35,6 +35,7 @@ import { addFixtureBillingAddress, seedErpFixture } from "../support/erp-fixture
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { postgresConstraint } from "../support/postgres-error.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { textCell, textRows, workbook } from "../support/xlsx.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "bank-user", sessionId: "bank-session" }
@@ -105,6 +106,13 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...scope,
             code: "BANK-OTHER",
             name: "Bank other",
+            type: "asset",
+          })
+
+          const spareBank = yield* ledger.createAccount({
+            ...scope,
+            code: "BANK-SPARE",
+            name: "Bank spare",
             type: "asset",
           })
 
@@ -243,6 +251,46 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.instanceOf(rejected, InvalidBankStatement)
           assert.strictEqual(rejected.row, 5)
 
+          // [SET-BANK-1] The same columns in a workbook, whose date cells hold days. Saving it again
+          // changes the file but not the statement.
+          const row = (number: number, serial: number, amount: string) =>
+            `<row r="${number}"><c r="A${number}" s="1"><v>${serial}</v></c>${textCell(`B${number}`, "Setoran")}<c r="D${number}"><v>${amount}</v></c></row>`
+
+          const sheet =
+            textRows(["date", "description", "reference", "amount"]) +
+            row(2, 46_300, "22.699999999999999") +
+            row(3, 46_301, "-1500000")
+
+          const importWorkbook = (...sheets: ReadonlyArray<string>) =>
+            settlement.importBankStatement({
+              ...scope,
+              legalEntityId,
+              bankAccountId: spareBank.id,
+              sourceName: "oct.xlsx",
+              xlsx: Buffer.from(workbook(...sheets)).toString("base64"),
+            })
+
+          const fromWorkbook = yield* importWorkbook(sheet)
+
+          assert.strictEqual(fromWorkbook.lineCount, 2)
+          assert.deepStrictEqual(yield* importWorkbook(sheet, textRows(["notes"])), fromWorkbook)
+
+          const stored = yield* Effect.promise(
+            () => client<{ day: string; amount: string }[]>`
+              select booking_date::text as day, amount::numeric(20, 2)::text as amount
+              from settlement.bank_statement_lines
+              where statement_id = ${fromWorkbook.id} order by line_number
+            `,
+          )
+
+          assert.deepStrictEqual(
+            stored.map((line) => [line.day, line.amount]),
+            [
+              ["2026-10-05", "22.70"],
+              ["2026-10-06", "-1500000.00"],
+            ],
+          )
+
           // An unknown bank account or legal entity is a business failure, not a database one.
           const unknownAccount = yield* Effect.flip(importFile(file, uuidv7()))
 
@@ -268,7 +316,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             `,
           )
 
-          assert.deepStrictEqual(counts[0], { statements: 1, lines: 3 })
+          assert.deepStrictEqual(counts[0], { statements: 2, lines: 5 })
 
           const otherStatement = yield* importFile(
             "date,description,reference,amount\n2026-10-11,Other bank,,1.00",

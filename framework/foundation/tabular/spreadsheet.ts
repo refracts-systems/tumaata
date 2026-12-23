@@ -8,12 +8,18 @@ export class SpreadsheetRejected extends Schema.TaggedError<SpreadsheetRejected>
   { reason: Schema.Literals(["unreadable", "too_large"]) },
 ) {}
 
+/** An XLSX file as base64, so about 750 KB of file fits the API request body. */
+export const XlsxBase64 = Schema.String.check(Schema.isMaxLength(1_000_000))
+
+/** The same, decoded to the bytes of the file. */
+export const XlsxFile = XlsxBase64.pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64))
+
 /**
- * The text of a cell, empty for a blank one. It is `null` where the file does not hold the text the
- * operator sees: a date, a yes/no value, a number in exponent form, or a number whose format adds
- * leading zeros.
+ * The text of a cell, empty for a blank one, or the day a date cell holds. It is `null` where the
+ * file does not hold what the operator sees: a date with a time, a yes/no value, a number in
+ * exponent form, or a number whose format adds leading zeros.
  */
-export type SpreadsheetCell = string | null
+export type SpreadsheetCell = string | { readonly date: string } | null
 
 /** Reads operator files, so an implementation bounds the memory and time that one may take. */
 export interface SpreadsheetReader {
@@ -24,6 +30,4 @@ export interface SpreadsheetReader {
   ) => Effect.Effect<ReadonlyArray<ReadonlyArray<SpreadsheetCell>>, SpreadsheetRejected>
 }
 
-export const SpreadsheetReader = Context.Service<SpreadsheetReader>(
-  "tumaata/OnboardingSpreadsheetReader",
-)
+export const SpreadsheetReader = Context.Service<SpreadsheetReader>("tumaata/SpreadsheetReader")
