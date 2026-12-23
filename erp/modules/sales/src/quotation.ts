@@ -100,6 +100,36 @@ export const decideQuotationTransition = (
   return status === from ? QuotationTransition.Move() : QuotationTransition.InvalidState({ status })
 }
 
+/**
+ * The price of each product on `date` (ADR-0181): the row with the latest start date on or before
+ * it. A latest row without a price means the price was removed, so an earlier one does not apply.
+ */
+export const pricesInEffect = (
+  rows: ReadonlyArray<{
+    readonly productId: string | null
+    readonly effectiveFrom: string | null
+    readonly unitPrice: string | null
+  }>,
+  date: string,
+): ReadonlyMap<string, string> => {
+  const latest = new Map<string, { effectiveFrom: string; unitPrice: string | null }>()
+
+  for (const { productId, effectiveFrom, unitPrice } of rows) {
+    if (productId === null || effectiveFrom === null || effectiveFrom > date) continue
+    const current = latest.get(productId)
+
+    if (current === undefined || current.effectiveFrom < effectiveFrom) {
+      latest.set(productId, { effectiveFrom, unitPrice })
+    }
+  }
+
+  return new Map(
+    [...latest].flatMap(([productId, { unitPrice }]) =>
+      unitPrice === null ? [] : [[productId, normalizeMoney(unitPrice)] as const],
+    ),
+  )
+}
+
 export const priceCurrencyConflict = (
   currency: string | undefined,
   expectedCurrency: string | null | undefined,

@@ -93,16 +93,21 @@ Why: [ADR-0099](../../../docs/decisions/0099-make-sales-customers-party-roles.md
 
 ### `SAL-PRICE-1` Prices come from tenant price lists
 
-Price lists are unique by name in a tenant (`PriceListAlreadyExists`); `setPrice` replaces the price
-of a product on a list; creating, pricing, and assigning a list to a customer need
-`sales.price_list.configure`.
+Price lists are unique by name in a tenant (`PriceListAlreadyExists`). A price starts on a date, and
+the price in effect on a day is the one with the latest start date on or before it; a dated row
+without a price means the product has no price from then on. `setPrice` starts a price on the tenant's
+current date or a later one (`PriceDatePassed` for an earlier one) and replaces only a price with the
+same start date. Prices from before dated prices start on 1970-01-01. Creating, pricing, and assigning
+a list to a customer need `sales.price_list.configure`.
+Why: [ADR-0181](../../../docs/decisions/0181-date-the-prices-of-a-price-list.md).
 
 ### `SAL-QUOT-1` A quotation is priced from the list price or the customer's price list
 
 `draftQuotation` (`sales.quotation.create`) prices each line from an explicit list price or the
-customer's price list (`ProductPriceNotFound` when neither exists), applies the discount percent (at
-most two decimals) rounded half up to the cent, defaults the tax code through Tax for the sales
-direction, and derives the total from the lines.
+price in effect on the customer's price list on the tenant's current date (`ProductPriceNotFound`
+when neither exists), applies the discount percent (at most two decimals) rounded half up to the
+cent, defaults the tax code through Tax for the sales direction, and derives the total from the
+lines. The caller cannot choose the date, and later price changes do not change the quotation.
 
 Pricing records the price-list currency or the currency declared for manual pricing. It rejects a
 conflicting declaration. A converted order preserves the quotation currency. Direct orders for

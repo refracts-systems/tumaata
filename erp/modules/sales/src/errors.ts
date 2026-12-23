@@ -99,7 +99,14 @@ export class PriceListAlreadyExists extends Schema.TaggedError<PriceListAlreadyE
   { tenantId: Uuid, name: Schema.String },
 ) {}
 
-/** No explicit price and no price on the customer's price list. */
+/** A price whose start date is before the tenant's current date cannot be set (ADR-0181). */
+export class PriceDatePassed extends Schema.TaggedError<PriceDatePassed>()("PriceDatePassed", {
+  tenantId: Uuid,
+  effectiveFrom: Schema.String,
+  today: Schema.String,
+}) {}
+
+/** No explicit price and no price in effect on the customer's price list. */
 export class ProductPriceNotFound extends Schema.TaggedError<ProductPriceNotFound>()(
   "ProductPriceNotFound",
   { tenantId: Uuid, productId: Uuid },

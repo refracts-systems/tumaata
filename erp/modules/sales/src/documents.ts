@@ -1,4 +1,18 @@
-import { and, asc, count, eq, inArray, isNull, lt, min, notExists, or, sql, sum } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  min,
+  notExists,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -67,6 +81,7 @@ import {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   OrderLineNotFound,
+  PriceDatePassed,
   PriceListAlreadyExists,
   PriceListNotFound,
   ProductPriceNotFound,
@@ -87,6 +102,7 @@ import {
   LinePricing,
   normalizeMoney,
   priceCurrencyConflict,
+  pricesInEffect,
   QuotationTransition,
   sumLineTotals,
 } from "./quotation.ts"
@@ -497,6 +513,14 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     input: Schema.Codec.Encoded<typeof SetPriceInput>,
   ) {
     const decoded = yield* authorized(SetPriceInput, SalesCapabilities.priceListConfigure)(input)
+    const { today, effectiveFrom = today } = decoded
+
+    if (effectiveFrom < today) {
+      return yield* Effect.fail(
+        new PriceDatePassed({ tenantId: decoded.tenantId, effectiveFrom, today }),
+      )
+    }
+
     yield* database
       .query(
         (db) =>
@@ -506,6 +530,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
               tenantId: decoded.tenantId,
               priceListId: decoded.priceListId,
               productId: decoded.productId,
+              effectiveFrom,
               unitPrice: decoded.unitPrice,
             })
             .onConflictDoUpdate({
@@ -513,6 +538,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
                 priceListItems.tenantId,
                 priceListItems.priceListId,
                 priceListItems.productId,
+                priceListItems.effectiveFrom,
               ],
               set: { unitPrice: decoded.unitPrice, updatedAt: new Date() },
             }),
@@ -541,6 +567,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     return {
       priceListId: decoded.priceListId,
       productId: decoded.productId,
+      effectiveFrom,
       unitPrice: normalizeMoney(decoded.unitPrice),
     }
   })
@@ -608,6 +635,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
               db
                 .select({
                   productId: priceListItems.productId,
+                  effectiveFrom: priceListItems.effectiveFrom,
                   unitPrice: priceListItems.unitPrice,
                   currency: priceLists.currency,
                 })
@@ -618,6 +646,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
                     eq(priceListItems.tenantId, priceLists.tenantId),
                     eq(priceListItems.priceListId, priceLists.id),
                     inArray(priceListItems.productId, productIds),
+                    lte(priceListItems.effectiveFrom, decoded.today),
                   ),
                 )
                 .where(
@@ -637,13 +666,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
     const currency = listedCurrency ?? decoded.currency
 
-    const prices = new Map(
-      listed.flatMap(({ productId, unitPrice }) =>
-        productId === null || unitPrice === null
-          ? []
-          : [[productId, normalizeMoney(unitPrice)] as const],
-      ),
-    )
+    const prices = pricesInEffect(listed, decoded.today)
 
     const defaults = decoded.lines.some((line) => line.taxCodeId === undefined)
       ? yield* tax.determineTaxCodes({

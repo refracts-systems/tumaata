@@ -280,12 +280,14 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* salesDocuments.setPrice({
+            today: "2026-10-01",
             ...scope,
             priceListId: priceList.id,
             productId: widget.id,
             unitPrice: "10.00",
           })
           yield* salesDocuments.setPrice({
+            today: "2026-10-01",
             ...scope,
             priceListId: priceList.id,
             productId: setup.id,
@@ -313,6 +315,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // Quotation lifecycle: priced from the list with a discount and default taxes.
           const quotation = yield* salesDocuments.draftQuotation({
+            today: "2026-10-01",
             ...scope,
             customerId: customer.id,
             validUntil: "2026-10-31",
@@ -347,6 +350,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(accepted.status, "accepted")
 
           const stale = yield* salesDocuments.draftQuotation({
+            today: "2026-10-01",
             ...scope,
             customerId: customer.id,
             validUntil: "2026-10-02",

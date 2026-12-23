@@ -114,6 +114,7 @@ export {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   OrderLineNotFound,
+  PriceDatePassed,
   PriceListAlreadyExists,
   PriceListNotFound,
   ProductPriceNotFound,
