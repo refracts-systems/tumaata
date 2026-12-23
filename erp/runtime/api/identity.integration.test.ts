@@ -96,6 +96,7 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
         listActiveMemberIds: unused,
         listDirectGrants: unused,
         listCapabilityHolders: unused,
+        listEffectiveCapabilities: unused,
         suspendMember: unused,
         activateMember: unused,
         removeMember: unused,

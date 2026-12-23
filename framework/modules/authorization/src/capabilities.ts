@@ -147,6 +147,9 @@ export const CapabilityIds = [
   "procurement.supplier_price.read",
   "procurement.purchase_return.create",
   "procurement.purchase_order.approve",
+  "authorization.role.read",
+  "authorization.role.configure",
+  "authorization.role.assign",
 ] as const
 
 export const Capability = Schema.Literals(CapabilityIds)
@@ -447,6 +450,9 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("procurement.supplier_price.read", "procurement", "supplier_price", "read"),
   definition("procurement.purchase_return.create", "procurement", "purchase_return", "create"),
   definition("procurement.purchase_order.approve", "procurement", "purchase_order", "approve"),
+  definition("authorization.role.read", "authorization", "role", "read"),
+  definition("authorization.role.configure", "authorization", "role", "configure"),
+  definition("authorization.role.assign", "authorization", "role", "assign"),
 ]
 
 const capabilityIdSet = new Set<string>(CapabilityIds)
@@ -463,4 +469,7 @@ export const AuthorizationCapabilities = {
   tenantMembershipSuspend: "authorization.tenant_membership.suspend",
   tenantMembershipActivate: "authorization.tenant_membership.activate",
   tenantMembershipRemove: "authorization.tenant_membership.remove",
+  roleRead: "authorization.role.read",
+  roleConfigure: "authorization.role.configure",
+  roleAssign: "authorization.role.assign",
 } as const

@@ -9,7 +9,10 @@ import {
 } from "../modules/accounting/mod.ts"
 import type { FinancialVerificationSignerService } from "../modules/accounting/mod.ts"
 import { AuthLive as AuthServiceLayer } from "../../framework/modules/auth/mod.ts"
-import { AuthorizationLive as AuthorizationServiceLayer } from "../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationLive as AuthorizationServiceLayer,
+  RolesLive as RolesServiceLayer,
+} from "../../framework/modules/authorization/mod.ts"
 import {
   IdentityEventPublisherLive,
   IdentityLive as IdentityServiceLayer,
@@ -116,6 +119,7 @@ export const serviceLayers = (
   const AuthorizationLive = AuthorizationServiceLayer.pipe(Layer.provide(DatabaseLive))
 
   const BusinessRequirements = Layer.mergeAll(PlatformCore, AuthorizationLive)
+  const RolesLive = RolesServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
   const MessagingLive = MessagingServiceLayer.pipe(Layer.provide(DatabaseLive))
 
@@ -507,6 +511,7 @@ export const serviceLayers = (
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
     ApprovalServiceLive,
+    RolesLive,
     PurchaseDocumentServiceLive,
     OrderToCashServiceLive,
     OnboardingServiceLive,

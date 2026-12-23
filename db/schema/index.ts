@@ -32,7 +32,14 @@ export {
 
 export { authSchema, sessions, tenants } from "./auth.ts"
 
-export { authorizationSchema, memberships, tenantMemberships } from "./authorization.ts"
+export {
+  authorizationSchema,
+  memberships,
+  roleCapabilities,
+  roleGrants,
+  roles,
+  tenantMemberships,
+} from "./authorization.ts"
 
 export { createdAt, id, money, updatedAt, uuidv7 } from "./common.ts"
 

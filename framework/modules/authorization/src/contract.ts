@@ -84,7 +84,8 @@ export const AuthorizationDecision = Schema.Struct({
   allowed: Schema.Literal(true),
   tenantId: Schema.String,
   capability: Capability,
-  grant: Schema.Literal("membership"),
+  /** Whether the capability is granted directly or through a role. */
+  grant: Schema.Literals(["membership", "role"]),
 })
 
 export interface AuthorizationService {
@@ -119,10 +120,14 @@ export interface AuthorizationService {
   readonly listActiveMemberIds: (
     tenantId: string,
   ) => Effect.Effect<readonly string[], DatabaseFailure>
-  /** The active members of a tenant who hold a capability directly, by user account id. */
+  /** The active members of a tenant who hold a capability, directly or through a role. */
   readonly listCapabilityHolders: (
     input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>,
   ) => Effect.Effect<readonly string[], DatabaseFailure | Schema.SchemaError>
+  /** What an active member may do: their direct grants and their roles. A suspended one holds nothing. */
+  readonly listEffectiveCapabilities: (
+    input: Schema.Codec.Encoded<typeof TenantMembershipInput>,
+  ) => Effect.Effect<readonly Capability[], DatabaseFailure | Schema.SchemaError>
   readonly listDirectGrants: (
     input: Schema.Codec.Encoded<typeof TenantMembershipInput>,
   ) => Effect.Effect<

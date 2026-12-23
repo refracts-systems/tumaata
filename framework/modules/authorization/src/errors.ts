@@ -49,3 +49,46 @@ export class TenantMembershipUserAccountNotFound extends Schema.TaggedError<Tena
     userAccountId: Schema.String,
   },
 ) {}
+
+export class RoleNotFound extends Schema.TaggedError<RoleNotFound>()("RoleNotFound", {
+  tenantId: Schema.String,
+  roleId: Schema.String,
+}) {}
+
+export class RoleNameTaken extends Schema.TaggedError<RoleNameTaken>()("RoleNameTaken", {
+  tenantId: Schema.String,
+  name: Schema.String,
+}) {}
+
+/** The role is still given to someone; revoke those grants first. */
+export class RoleInUse extends Schema.TaggedError<RoleInUse>()("RoleInUse", {
+  tenantId: Schema.String,
+  roleId: Schema.String,
+}) {}
+
+export class RoleAlreadyGranted extends Schema.TaggedError<RoleAlreadyGranted>()(
+  "RoleAlreadyGranted",
+  { tenantId: Schema.String, roleId: Schema.String, grantId: Schema.String },
+) {}
+
+export class RoleGrantNotFound extends Schema.TaggedError<RoleGrantNotFound>()(
+  "RoleGrantNotFound",
+  { tenantId: Schema.String, grantId: Schema.String },
+) {}
+
+export class RoleGrantAlreadyRevoked extends Schema.TaggedError<RoleGrantAlreadyRevoked>()(
+  "RoleGrantAlreadyRevoked",
+  { tenantId: Schema.String, grantId: Schema.String },
+) {}
+
+/** The end date of a new grant is already past. */
+export class RoleGrantExpired extends Schema.TaggedError<RoleGrantExpired>()("RoleGrantExpired", {
+  tenantId: Schema.String,
+  validTo: Schema.String,
+}) {}
+
+/** Nobody creates or widens a grant for themselves; another administrator does it (ADR-0170). */
+export class SelfGrantForbidden extends Schema.TaggedError<SelfGrantForbidden>()(
+  "SelfGrantForbidden",
+  { tenantId: Schema.String, roleId: Schema.String },
+) {}

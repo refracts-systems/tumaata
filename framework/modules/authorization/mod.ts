@@ -45,6 +45,14 @@ export type {
 export {
   AuthorizationDenied,
   CapabilityAlreadyGranted,
+  RoleAlreadyGranted,
+  RoleGrantAlreadyRevoked,
+  RoleGrantExpired,
+  RoleGrantNotFound,
+  RoleInUse,
+  RoleNameTaken,
+  RoleNotFound,
+  SelfGrantForbidden,
   TenantMembershipAlreadyExists,
   TenantMembershipNotActive,
   TenantMembershipNotFound,
@@ -68,6 +76,29 @@ export type {
   RelationshipInput as RelationshipInputType,
   RelationshipResult as RelationshipResultType,
 } from "./src/relationship.ts"
+
+export {
+  CreateRoleInput,
+  CreateRolePayload,
+  GrantRoleInput,
+  GrantRolePayload,
+  HeldCapability,
+  ListRoleGrantsInput,
+  ListRolesInput,
+  MemberAccess,
+  MemberAccessInput,
+  RevokeRoleGrantInput,
+  Role,
+  RoleGrant,
+  RoleInput,
+  RoleService,
+  UpdateRoleInput,
+  UpdateRolePayload,
+} from "./src/role-contract.ts"
+
+export type { RoleService as RoleServiceContract } from "./src/role-contract.ts"
+
+export { makeRoleService, RolesLive } from "./src/role-service.ts"
 
 export { makeAuthorizationService } from "./src/service.ts"
 

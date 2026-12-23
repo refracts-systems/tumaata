@@ -136,13 +136,32 @@ such as amount, accounting period, inventory state, credit limit, or approval li
 
 ## Current implementation versus target architecture
 
-The current repository baseline primarily proves active tenant membership, direct capability grants,
-deny-by-default checks, and PostgreSQL-backed authorization. The target architecture documented here
-adds role compilation, scoped grants, an effective permission matrix, relationship/object
+The current repository proves active tenant membership, direct capability grants, roles and role
+grants, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
+documented here adds scoped grants, an effective permission matrix, relationship/object
 evaluation, first-class SoD, machine/delegated principal context, and explainable decision evidence.
 
 Target documentation is not implementation evidence. Each target layer must gain its own public
 contract, failure mapping, invariant tests, and activation gate before production use.
+
+### Roles today
+
+- A role is a tenant's named set of capabilities. It grants nothing until it is given to a member,
+  with a reason and an optional last day (UTC, inclusive).
+- A member's effective capabilities are their direct grants plus those of every role grant in force.
+  Each check reads the grants themselves, in one query that the check and every list of holders
+  share, so revoking, expiring, or suspending takes effect at once. There is no permission matrix to
+  go stale; one is added only when a measured need asks for it.
+- `authorization.role.read` reads roles, grants, and why a member may do something;
+  `authorization.role.configure` creates, changes, and removes roles; `authorization.role.assign`
+  gives and revokes them. Adding a capability to a role that people have also needs
+  `authorization.role.assign`.
+- Nobody gives a role to themselves or adds a capability to a role they have.
+- A grant covers the whole tenant. A narrower scope is refused, not stored, because no command says
+  yet in which legal entity, branch, or warehouse it acts.
+- A removed capability, a revoked grant, and a removed role stay as history. Removing a membership
+  deletes its grants, so a member who returns starts without them.
+- The older direct grant (`authorization.capability.grant`) does not refuse a grant to oneself yet.
 
 ## Permission Shape
 

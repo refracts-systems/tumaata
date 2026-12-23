@@ -233,16 +233,21 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E12   | Customer group, document language, and send channel                                   | owner: which module keeps them (ADR-0175 waits for that)                                                                                                          |
 | E11c  | Named layouts and their selection rules                                               | built for a customer and "chosen when printing"; a currency rule waits for invoices in another currency than the legal entity's                                   |
 | E13   | Fields that reference a document; retiring an option; filtering a list by a field     | built: `kind: reference`, `PUT …/custom-fields/:key/options`, `…/custom-fields/references`, `…/:key/candidates`, and `?fields=` on the customer and product lists |
-| E13   | How many documents use a field or an option; a switch per field for "can be filtered" | owner: not in ADR-0176; every choice, reference, and yes/no field can be filtered now                                                                             |
+| E13   | How many documents use a field or an option; a switch per field for "can be filtered" | owner: should a tenant switch off filtering for one field? Every choice, reference, and yes/no field can be filtered now                                          |
 
 ### Access (E11)
 
-| Board | What it needs                                    | State                                            |
-| ----- | ------------------------------------------------ | ------------------------------------------------ |
-| E11   | Roles and scoped grants                          | open (ADR-0170)                                  |
-| E11   | Teams                                            | open (ADR-0171)                                  |
-| E11   | Approver by manager, simulated before use (B-21) | open (ADR-0174)                                  |
-| E11   | Sign-in providers, directory sync, and step-up   | owner: which provider to test against (ADR-0169) |
+| Board | What it needs                                          | State                                                                                                |
+| ----- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| E11   | Roles, who has them, and why a person may do something | built: `/roles`, `/role-grants`, `/tenant-memberships/:id/access`                                    |
+| E11   | Grants for one legal entity, branch, or warehouse      | owner: which level first, and does a list without a scope refuse or filter?                          |
+| E11   | Separation-of-duties rules, violations, and exceptions | owner: which pairs of capabilities conflict, and does a conflict block the grant or only report it?  |
+| E11   | Access review campaigns                                | owner: who reviews (ADR-0174 gives managers), and is access that nobody confirmed revoked by itself? |
+| E11   | Emergency and service accounts                         | owner: who may open an emergency account, and for how long?                                          |
+| E11   | Role templates from modules, with versions             | owner: do modules ship ready roles, and who accepts a new version?                                   |
+| E11   | Teams                                                  | open (ADR-0171)                                                                                      |
+| E11   | Approver by manager, simulated before use (B-21)       | open (ADR-0174)                                                                                      |
+| E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                     |
 
 ### Finance and the day (E6, F-series)
 

@@ -1,8 +1,20 @@
 import { sql } from "drizzle-orm"
-import { check, foreignKey, pgSchema, primaryKey, text, uuid } from "drizzle-orm/pg-core"
+import {
+  check,
+  date,
+  foreignKey,
+  index,
+  pgSchema,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
-import { createdAt, updatedAt } from "./common.ts"
+import { createdAt, id, updatedAt } from "./common.ts"
 import { userAccounts } from "./identity.ts"
 
 export const authorizationSchema = pgSchema("authorization")
@@ -59,6 +71,107 @@ export const memberships = authorizationSchema.table(
       columns: [table.userAccountId, table.tenantId],
       foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
       name: "memberships_tenant_membership_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** A tenant's named bundle of capabilities (ADR-0170). It grants nothing until it is given. */
+export const roles = authorizationSchema.table(
+  "roles",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by"),
+  },
+  (table) => [
+    unique("roles_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("roles_name_key")
+      .on(table.tenantId, sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
+    check("roles_name_check", sql`${table.name} ~ '\\S'`),
+    check("roles_removal_check", sql`(${table.removedAt} is null) = (${table.removedBy} is null)`),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "roles_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** A capability in a role, with who added and removed it; a removed one is kept as history. */
+export const roleCapabilities = authorizationSchema.table(
+  "role_capabilities",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    roleId: uuid("role_id").notNull(),
+    capability: text("capability").notNull(),
+    addedBy: text("added_by").notNull(),
+    createdAt: createdAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by"),
+  },
+  (table) => [
+    uniqueIndex("role_capabilities_key")
+      .on(table.tenantId, table.roleId, table.capability)
+      .where(sql`${table.removedAt} is null`),
+    check(
+      "role_capabilities_removal_check",
+      sql`(${table.removedAt} is null) = (${table.removedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.roleId],
+      foreignColumns: [roles.tenantId, roles.id],
+      name: "role_capabilities_role_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * A role given to a member for the whole tenant, until a day (UTC, inclusive) or until revoked.
+ * Removing the membership removes its grants, so a member who returns starts without them.
+ */
+export const roleGrants = authorizationSchema.table(
+  "role_grants",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    roleId: uuid("role_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    validTo: date("valid_to", { mode: "string" }),
+    reason: text("reason").notNull(),
+    grantedBy: text("granted_by").notNull(),
+    createdAt: createdAt(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    revokedBy: text("revoked_by"),
+  },
+  (table) => [
+    index("role_grants_user_idx")
+      .on(table.tenantId, table.userAccountId)
+      .where(sql`${table.revokedAt} is null`),
+    index("role_grants_role_idx").on(table.tenantId, table.roleId),
+    check("role_grants_reason_check", sql`${table.reason} ~ '\\S'`),
+    // Nobody gives a role to themselves (ADR-0170 decision 4).
+    check("role_grants_not_self_check", sql`${table.grantedBy} <> ${table.userAccountId}::text`),
+    check(
+      "role_grants_revocation_check",
+      sql`(${table.revokedAt} is null) = (${table.revokedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.roleId],
+      foreignColumns: [roles.tenantId, roles.id],
+      name: "role_grants_role_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "role_grants_tenant_membership_fkey",
     }).onDelete("cascade"),
   ],
 )

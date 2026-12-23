@@ -18,9 +18,15 @@ import {
 import {
   Capability,
   CapabilityCatalog,
+  CreateRolePayload,
   DirectCapabilityGrant,
+  GrantRolePayload,
+  MemberAccess,
+  Role,
+  RoleGrant,
   TenantMembership,
   TenantMembershipStatus,
+  UpdateRolePayload,
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   ApiErrors as errors,
@@ -223,6 +229,70 @@ const Authorization = HttpApiGroup.make("Authorization").add(
   }).middleware(BearerAuth),
 )
 
+const CreatedRole = Role.pipe(HttpApiSchema.status(201))
+const CreatedRoleGrant = RoleGrant.pipe(HttpApiSchema.status(201))
+
+const Roles = HttpApiGroup.make("Roles").add(
+  HttpApiEndpoint.get("listRoles", "/roles", {
+    headers: tenantHeaders,
+    success: Schema.Array(Role),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("createRole", "/roles", {
+    headers: tenantHeaders,
+    payload: CreateRolePayload,
+    success: CreatedRole,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.patch("updateRole", "/roles/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: UpdateRolePayload,
+    success: Role,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.delete("removeRole", "/roles/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("grantRole", "/roles/:id/grants", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: GrantRolePayload,
+    success: CreatedRoleGrant,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listRoleGrants", "/role-grants", {
+    headers: tenantHeaders,
+    query: {
+      roleId: Schema.optionalKey(Uuid),
+      userAccountId: Schema.optionalKey(Uuid),
+      after: Schema.optionalKey(Uuid),
+      limit: Schema.optionalKey(
+        Schema.NumberFromString.pipe(
+          Schema.check(Schema.isInt()),
+          Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+        ),
+      ),
+    },
+    success: Schema.Array(RoleGrant),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("revokeRoleGrant", "/role-grants/:id/revoke", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: RoleGrant,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getMemberAccess", "/tenant-memberships/:userAccountId/access", {
+    params: { userAccountId: Uuid },
+    headers: tenantHeaders,
+    success: MemberAccess,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const {
   principal: _principal,
   tenantId: _tenantId,
@@ -300,7 +370,7 @@ const Approvals = HttpApiGroup.make("Approvals").add(
 )
 
 export const TumaataApi = HttpApi.make(TumaataApiId)
-  .add(Authentication, Health, UserAccounts, Authorization, Approvals, ...ErpHttpGroups)
+  .add(Authentication, Health, UserAccounts, Authorization, Roles, Approvals, ...ErpHttpGroups)
   .annotate(OpenApi.Title, "tumaata API")
   .annotate(OpenApi.Version, "0.1.0")
   .annotate(OpenApi.Description, "Typed modular-monolith ERP API")
