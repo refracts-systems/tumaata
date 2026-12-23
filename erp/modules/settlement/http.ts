@@ -6,7 +6,11 @@ import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
-import { CalendarDate, FinancialMajorAmount } from "../../../framework/foundation/mod.ts"
+import {
+  CalendarDate,
+  FinancialMajorAmount,
+  XlsxBase64,
+} from "../../../framework/foundation/mod.ts"
 import {
   ApiErrors,
   BaseApiErrorPolicy,
@@ -135,7 +139,8 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
       legalEntityId: Uuid,
       bankAccountId: Uuid,
       sourceName: Schema.String,
-      content: Schema.String,
+      content: Schema.optionalKey(Schema.String),
+      xlsx: Schema.optionalKey(XlsxBase64),
     }),
     success: BankStatement.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,

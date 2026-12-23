@@ -1,7 +1,9 @@
 import * as Effect from "effect/Effect"
+import * as Predicate from "effect/Predicate"
 
+import type { SpreadsheetCell } from "../../../../framework/foundation/mod.ts"
 import { MaxImportRows, type ImportRowError } from "./contract.ts"
-import { parseCsv, sha256Hex } from "./csv.ts"
+import { sha256HexOfText } from "./checksum.ts"
 import { ImportFileInvalid } from "./errors.ts"
 
 const MaxSourceIdLength = 200
@@ -72,6 +74,15 @@ const malformedRow = rowError(
   "The row has a different number of columns than the header.",
 )
 
+const cellText = (cell: SpreadsheetCell | undefined) => (Predicate.isString(cell) ? cell : "")
+
+const cellNotText = (column: string) =>
+  rowError(
+    column,
+    "cell_not_text",
+    "The cell is a date, a yes/no value, or a number shown differently than stored. Store it as text.",
+  )
+
 const duplicateSourceId = rowError(
   "source_id",
   "source_id_duplicate",
@@ -79,47 +90,63 @@ const duplicateSourceId = rowError(
 )
 
 /**
- * Reads an export with the given layout. Columns the layout does not name are ignored and never
+ * Validates the records of an export, the header first, with the given layout. Columns the layout does not name are ignored and never
  * stored. File-level damage fails the whole file; a bad record becomes a per-record error on its row.
  */
 export const readImportFile = Effect.fn("Onboarding.readImportFile")(function* <
   Fields extends Readonly<Record<string, string | null>>,
->(tenantId: string, csv: string, layout: FileLayout<Fields>) {
+>(
+  tenantId: string,
+  records: ReadonlyArray<ReadonlyArray<SpreadsheetCell>>,
+  layout: FileLayout<Fields>,
+) {
   const invalid = (reason: ImportFileInvalid["reason"], column: string | null = null) =>
     new ImportFileInvalid({ tenantId, reason, column })
 
-  const records = parseCsv(csv)
-
-  if (records === undefined) return yield* Effect.fail(invalid("malformed_csv"))
   const [header, ...rows] = records
 
   if (header === undefined || rows.length === 0) return yield* Effect.fail(invalid("empty"))
 
   if (rows.length > MaxImportRows) return yield* Effect.fail(invalid("too_many_rows"))
 
-  const columns = new Map(header.map((name, position) => [name.trim().toLowerCase(), position]))
+  const columns = new Map(
+    header.map((name, position) => [cellText(name).trim().toLowerCase(), position]),
+  )
 
   const missing = ["source_id", ...layout.requiredColumns].find((name) => !columns.has(name))
 
   if (missing !== undefined) return yield* Effect.fail(invalid("missing_column", missing))
 
   const parsed = rows.map((cells) => {
+    const notText = new Set<string>()
+
     const cell = (name: string) => {
       const position = columns.get(name)
+      const value = position === undefined ? "" : cells[position]
 
-      return position === undefined ? "" : (cells[position] ?? "").trim()
+      // Only a column that is read is judged: a date in an ignored one is no error.
+      if (value !== undefined && !Predicate.isString(value)) notText.add(name)
+
+      return cellText(value).trim()
     }
 
     const sourceId = cell("source_id")
     const { fields, errors } = layout.read(cell)
+
+    const rowErrors = () => {
+      if (cells.length !== header.length) return [malformedRow]
+
+      return notText.size > 0
+        ? [...notText].map(cellNotText)
+        : [...sourceIdErrors(sourceId), ...errors]
+    }
 
     return {
       cells,
       sourceId,
       unique: layout.unique?.valueOf(cell) ?? "",
       fields,
-      errors:
-        cells.length === header.length ? [...sourceIdErrors(sourceId), ...errors] : [malformedRow],
+      errors: rowErrors(),
     }
   })
 
@@ -141,7 +168,7 @@ export const readImportFile = Effect.fn("Onboarding.readImportFile")(function* <
       return {
         rowNumber: position + 1,
         sourceId: fields === undefined ? "" : row.sourceId,
-        contentHash: yield* sha256Hex(JSON.stringify(fields ?? row.cells)),
+        contentHash: yield* sha256HexOfText(JSON.stringify(fields ?? row.cells)),
         fields: fields ?? {},
         errors,
       } satisfies StagedRowDraft

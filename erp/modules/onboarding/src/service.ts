@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Option from "effect/Option"
 import * as Schema from "effect/Schema"
 
-import { Database } from "../../../../framework/foundation/mod.ts"
+import { Database, parseCsv, SpreadsheetReader } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
   scopedCommand,
@@ -29,10 +29,11 @@ import {
   RehearseImportInput,
   StageImportInput,
 } from "./contract.ts"
-import { sha256Hex } from "./csv.ts"
+import { sha256Hex, sha256HexOfText } from "./checksum.ts"
 import {
   ImportBatchHasBlockingErrors,
   ImportBatchNotRehearsed,
+  ImportFileInvalid,
   SourceIdentityAlreadyMapped,
   SourceRecordMappedConcurrently,
   UnsupportedMappingRevision,
@@ -54,6 +55,10 @@ const sourceRecordChanged: ImportRowError = {
   message:
     "The source record was imported before with different content. Updates are not applied by this import.",
 }
+
+/** Every layout has this column, so it tells the header apart. */
+const namesSourceId = (names: ReadonlyArray<string>) =>
+  names.some((name) => name.trim().toLowerCase() === "source_id")
 
 /** The mapping revision that reads each object kind. */
 const mappingRevisions = {
@@ -79,6 +84,7 @@ export const makeOnboardingServiceFromStore = <R>(
     const party = yield* PartyService
     const products = yield* ProductService
     const stock = yield* StockKeepingService
+    const spreadsheets = yield* SpreadsheetReader
     const databaseOption = yield* Effect.serviceOption(Database)
     const authorized = scopedCommand(authorization)
 
@@ -86,10 +92,34 @@ export const makeOnboardingServiceFromStore = <R>(
     const allRows = (tenantId: string, batchId: string, status: ImportRowStatus) =>
       onboardingStore.listRows(tenantId, batchId, status, 0, MaxImportRows)
 
-    const readFile = (objectKind: ImportObjectKind, tenantId: string, csv: string) =>
-      objectKind === "party"
-        ? readImportFile(tenantId, csv, PartyLayout)
-        : readImportFile(tenantId, csv, ProductLayout)
+    /** The records of the file, and the checksum that names it. The schema requires one format. */
+    const openFile = Effect.fn("OnboardingService.openFile")(function* ({
+      tenantId,
+      csv = "",
+      xlsx,
+    }: Schema.Schema.Type<typeof StageImportInput>) {
+      const invalid = (reason: ImportFileInvalid["reason"]) =>
+        new ImportFileInvalid({ tenantId, reason, column: null })
+
+      if (xlsx === undefined) {
+        const { records } = yield* parseCsv(csv, namesSourceId).pipe(
+          Effect.mapError(() => invalid("malformed_csv")),
+        )
+
+        return { records, checksum: yield* sha256HexOfText(csv) }
+      }
+
+      // The header, the rows of a full batch, and one more that shows it is over the limit.
+      const records = yield* spreadsheets
+        .readFirstSheet(xlsx, MaxImportRows + 2)
+        .pipe(
+          Effect.mapError(({ reason }) =>
+            invalid(reason === "unreadable" ? "unreadable_xlsx" : reason),
+          ),
+        )
+
+      return { records, checksum: yield* sha256Hex(xlsx) }
+    })
 
     /** Runs the owner commands that create one record, and returns its native id. */
     const createRecord = Effect.fn("OnboardingService.createRecord")(function* (
@@ -157,8 +187,11 @@ export const makeOnboardingServiceFromStore = <R>(
         )
       }
 
-      const drafts = yield* readFile(decoded.objectKind, decoded.tenantId, decoded.csv)
-      const fileChecksum = yield* sha256Hex(decoded.csv)
+      const { records, checksum: fileChecksum } = yield* openFile(decoded)
+
+      const drafts = yield* decoded.objectKind === "party"
+        ? readImportFile(decoded.tenantId, records, PartyLayout)
+        : readImportFile(decoded.tenantId, records, ProductLayout)
 
       const { batch, created } = yield* onboardingStore.stageBatch(
         {

@@ -48,6 +48,7 @@ import {
 } from "../../erp/modules/sales/mod.ts"
 import { TaxLive } from "../../erp/modules/tax/mod.ts"
 import { makeMessagingService, MessagingService } from "../../framework/modules/messaging/mod.ts"
+import { XlsxReaderLive } from "../../erp/runtime/spreadsheet/xlsx-reader.ts"
 
 type Grant = {
   readonly userAccountId: string
@@ -169,7 +170,7 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
   )
 
   const settlement = SettlementLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering)),
+    Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering, XlsxReaderLive)),
   )
 
   const documents = DocumentsLive.pipe(

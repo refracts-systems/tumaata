@@ -2,12 +2,19 @@ import * as Schema from "effect/Schema"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
-/** The file cannot be read as the object kind's CSV. The operator fixes the export and stages again. */
+/** The file cannot be read as the object kind's export. The operator fixes the export and stages again. */
 export class ImportFileInvalid extends Schema.TaggedError<ImportFileInvalid>()(
   "ImportFileInvalid",
   {
     tenantId: Uuid,
-    reason: Schema.Literals(["empty", "malformed_csv", "missing_column", "too_many_rows"]),
+    reason: Schema.Literals([
+      "empty",
+      "malformed_csv",
+      "unreadable_xlsx",
+      "too_large",
+      "missing_column",
+      "too_many_rows",
+    ]),
     column: Schema.NullOr(Schema.String),
   },
 ) {}

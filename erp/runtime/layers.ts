@@ -82,6 +82,7 @@ import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive } from "../modules/accounting/mod.ts"
 import { OrgUnitsLive } from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
+import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
@@ -334,7 +335,13 @@ export const serviceLayers = (
 
   const SettlementServiceLive = SettlementLive.pipe(
     Layer.provide(
-      Layer.mergeAll(BusinessRequirements, LedgerLive, BillingServiceLive, NumberingServiceLive),
+      Layer.mergeAll(
+        BusinessRequirements,
+        LedgerLive,
+        BillingServiceLive,
+        NumberingServiceLive,
+        XlsxReaderLive,
+      ),
     ),
   )
 
@@ -422,7 +429,13 @@ export const serviceLayers = (
 
   const OnboardingServiceLive = OnboardingLive.pipe(
     Layer.provide(
-      Layer.mergeAll(BusinessRequirements, PartyLive, ProductServiceLive, StockKeepingServiceLive),
+      Layer.mergeAll(
+        BusinessRequirements,
+        PartyLive,
+        ProductServiceLive,
+        StockKeepingServiceLive,
+        XlsxReaderLive,
+      ),
     ),
   )
 

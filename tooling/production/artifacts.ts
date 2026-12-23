@@ -34,6 +34,8 @@ await mkdir(outputPath, { recursive: true })
 
 const bundles = [
   ["api", "erp/runtime/api/mod.ts"],
+  // The API starts this file from its own folder (`xlsx-reader.ts`).
+  ["xlsx-child", "erp/runtime/spreadsheet/xlsx-child.ts"],
   ["worker", "erp/runtime/worker/mod.ts"],
   ["event-worker", "erp/runtime/worker/event-delivery-main.ts"],
   ["migrator", "erp/runtime/migrator/mod.ts"],

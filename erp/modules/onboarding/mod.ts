@@ -13,7 +13,7 @@ export {
   ImportRowError,
   ImportRowStatus,
   ListImportRowsInput,
-  MaxCsvCharacters,
+  CsvContent,
   MaxImportRows,
   OnboardingService,
   RehearseImportInput,

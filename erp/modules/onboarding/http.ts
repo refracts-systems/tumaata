@@ -6,6 +6,7 @@ import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
+import { XlsxBase64 } from "../../../framework/foundation/mod.ts"
 import {
   ApiErrors,
   BaseApiErrorPolicy,
@@ -20,11 +21,11 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import {
   ApplyImportResult,
+  CsvContent,
   ImportBatchSummary,
   ImportObjectKind,
   ImportRow,
   ImportRowStatus,
-  MaxCsvCharacters,
   OnboardingService,
   StagedImport,
 } from "./mod.ts"
@@ -37,7 +38,8 @@ export const OnboardingHttpGroup = HttpApiGroup.make("Onboarding").add(
       sourceVersion: Schema.optionalKey(ShortString),
       objectKind: ImportObjectKind,
       mappingRevision: ShortString,
-      csv: Schema.String.check(Schema.isMaxLength(MaxCsvCharacters)),
+      csv: Schema.optionalKey(CsvContent),
+      xlsx: Schema.optionalKey(XlsxBase64),
     }),
     success: StagedImport.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,

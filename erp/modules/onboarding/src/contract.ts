@@ -2,7 +2,7 @@ import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
+import { type DatabaseFailure, XlsxFile } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
@@ -23,6 +23,8 @@ const TrimmedNonBlankString = Schema.String.check(Schema.isPattern(/\S/), Schema
 
 /** The most characters a staged file may hold; the API request body limit is the tighter bound. */
 export const MaxCsvCharacters = 1_000_000
+
+export const CsvContent = Schema.String.check(Schema.isMaxLength(MaxCsvCharacters))
 
 /** The most records one batch may hold, so one apply call stays bounded. */
 export const MaxImportRows = 2_000
@@ -47,6 +49,7 @@ export const ImportRowErrorCode = Schema.Literals([
   "type_invalid",
   "unit_invalid",
   "tracking_invalid",
+  "cell_not_text",
   "source_record_changed",
 ])
 
@@ -129,8 +132,13 @@ export const StageImportInput = Schema.Struct({
   sourceVersion: Schema.optionalKey(TrimmedNonBlankString.check(Schema.isMaxLength(120))),
   objectKind: ImportObjectKind,
   mappingRevision: TrimmedNonBlankString,
-  csv: Schema.String.check(Schema.isMaxLength(MaxCsvCharacters)),
-})
+  csv: Schema.optionalKey(CsvContent),
+  xlsx: Schema.optionalKey(XlsxFile),
+}).check(
+  Schema.makeFilter(({ csv, xlsx }) => (csv === undefined) !== (xlsx === undefined), {
+    expected: "either csv or xlsx",
+  }),
+)
 
 export const GetImportBatchInput = Schema.Struct({
   principal: Principal,

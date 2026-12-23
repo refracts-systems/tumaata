@@ -35,7 +35,8 @@ ADR-0114 adopts Solid 2 stable and explicitly bounds the published Kobalte peer 
 wrapper paths; ADR-0074's remaining accessibility and rollback rules continue to apply. ADR-0142 has
 since replaced Kobalte with ui-sdk as the accessible primitive source.
 ADR-0115 places CSV import staging, the source identity map, and per-record apply through
-owner commands in the ERP `onboarding` module.
+owner commands in the ERP `onboarding` module. ADR-0183 has csv-parse and
+read-excel-file read the files, each workbook in its own process.
 ADR-0118 amends ADR-0100 point 4: opening stock loads through its own Inventory command at the source
 value, with an approved revaluation to moving average, and posts no journal until Accounting offers
 a migration clearing role.

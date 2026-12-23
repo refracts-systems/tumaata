@@ -19,13 +19,21 @@ keep the terms frozen on them, and items without a recorded due date follow the 
 (`SET-AGING-1`). `listPaymentTerms` (`settlement.payment_term.read`) returns every term with the
 number of parties on it per side.
 
-### `SET-BANK-1` A bank statement has one CSV profile and is rejected whole
+### `SET-BANK-1` A bank statement has one profile and is rejected whole
 
 UTF-8 CSV with the header `date,description,reference,amount`, RFC 4180 quoting, `YYYY-MM-DD` dates,
 signed amounts with a dot and at most two decimals, no thousands separators (positive is money in,
 negative is money out, zero rejected), a required description, blank
 lines ignored, at most 5000 lines. A file that breaks the profile is rejected at its first failing
 row and nothing is stored.
+
+The same columns may come in two other forms (ADR-0183). In CSV separated by semicolons the amount may
+use a decimal comma; an amount with three digits after its only separator is rejected, never read as
+thousands. In the first sheet of an XLSX file the date may be a date cell; the rows are written as the
+CSV above, and its checksum is that of this text.
+
+Text that was not UTF-8, such as GBK, reaches the import with `U+FFFD` in place of its characters. That row
+is rejected, because a stored line cannot be corrected.
 
 ### `SET-BANK-2` A statement is imported once and never changes
 

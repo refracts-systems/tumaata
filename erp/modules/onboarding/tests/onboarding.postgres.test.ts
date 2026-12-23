@@ -19,6 +19,7 @@ import {
   ProductService,
   type ProductServiceContract,
 } from "../../product/mod.ts"
+import { XlsxReaderLive } from "../../../runtime/spreadsheet/xlsx-reader.ts"
 import { unusedService } from "../../../../tests/support/unused-service.ts"
 import {
   makePartyService,
@@ -124,7 +125,7 @@ const withServices = <A, E>(
           Effect.provideService(Database, database),
           Effect.provideService(AuthorizationService, authorization),
           Effect.provideService(PartyService, party),
-          Effect.provide(catalog),
+          Effect.provide(Layer.merge(catalog, XlsxReaderLive)),
         )
 
         const products = yield* ProductService.pipe(Effect.provide(catalog))
