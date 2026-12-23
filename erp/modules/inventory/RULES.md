@@ -71,7 +71,7 @@ and the immutable-entry trigger `inventory_valuation_entries_immutable_trigger`;
 ### `INV-VAL-2` Valued moves are document commands
 
 `StockKeepingService` receives, issues, and counts stock for a source document in one transaction:
-it locks balances and valuations in item order, posts one ledger entry for the document (inventory
+it locks valuations, then balances, in item order, posts one ledger entry for the document (inventory
 against the caller's counter role; counts use `inventory_adjustment`), then writes movements,
 valuation, and one valuation entry per item carrying the journal id. A document moves an item at
 most once, so a retry returns the recorded movement.

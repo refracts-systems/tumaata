@@ -406,7 +406,11 @@ export const makeStockKeepingService = Effect.gen(function* () {
         ),
       )
 
-  /** Locks balances and valuations in item order so concurrent documents cannot deadlock. */
+  /**
+   * Locks valuations and balances in item order so concurrent documents cannot deadlock. The
+   * valuation comes first because its row always exists here; the balance of an item's first receipt
+   * in a warehouse does not, so nothing would hold the next document back.
+   */
   const lockStock = (plan: Movement, legalEntityId: string) =>
     database.transaction(async (tx) => {
       const state: LockedStock = { units: new Map(), balances: new Map(), valuations: new Map() }
@@ -422,24 +426,6 @@ export const makeStockKeepingService = Effect.gen(function* () {
         if (item === undefined) return { missingItemId: itemId }
         state.units.set(itemId, item.unitOfMeasure)
 
-        const balance = (
-          await tx
-            .select({ onHand: stockBalances.onHand, reserved: stockBalances.reserved })
-            .from(stockBalances)
-            .where(
-              and(
-                eq(stockBalances.tenantId, plan.tenantId),
-                eq(stockBalances.warehouseId, plan.warehouseId),
-                eq(stockBalances.itemId, itemId),
-              ),
-            )
-            .for("update")
-        )[0]
-
-        state.balances.set(itemId, {
-          onHand: BigInt(balance?.onHand ?? "0"),
-          reserved: BigInt(balance?.reserved ?? "0"),
-        })
         await tx
           .insert(itemValuations)
           .values({ tenantId: plan.tenantId, legalEntityId, itemId })
@@ -462,6 +448,25 @@ export const makeStockKeepingService = Effect.gen(function* () {
         state.valuations.set(itemId, {
           quantity: BigInt(valuation.quantity),
           value: requireExactMajorToMinor(valuation.value, 2),
+        })
+
+        const balance = (
+          await tx
+            .select({ onHand: stockBalances.onHand, reserved: stockBalances.reserved })
+            .from(stockBalances)
+            .where(
+              and(
+                eq(stockBalances.tenantId, plan.tenantId),
+                eq(stockBalances.warehouseId, plan.warehouseId),
+                eq(stockBalances.itemId, itemId),
+              ),
+            )
+            .for("update")
+        )[0]
+
+        state.balances.set(itemId, {
+          onHand: BigInt(balance?.onHand ?? "0"),
+          reserved: BigInt(balance?.reserved ?? "0"),
         })
       }
 

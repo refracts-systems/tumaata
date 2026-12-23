@@ -30,7 +30,11 @@ import {
 } from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
-import { addFixtureBillingAddress, seedErpFixture } from "../support/erp-fixture.ts"
+import {
+  addFixtureBillingAddress,
+  seedErpFixture,
+  seedLegalEntity,
+} from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
 
@@ -343,4 +347,109 @@ it.effect.skipIf(databaseUrl === undefined)(
       }),
     ),
   { timeout: 180_000 },
+)
+
+// [INV-VAL-2]
+it.effect.skipIf(databaseUrl === undefined)(
+  "posts for two legal entities at once and keeps each entity's books and numbers its own",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId: parent } = yield* seedErpFixture(client)
+
+        const { legalEntityId: subsidiary } = yield* Effect.promise(() =>
+          seedLegalEntity(client, tenantId, "Subsidiary"),
+        )
+
+        const warehouses = yield* Effect.promise(async () => {
+          await client`
+            insert into accounting.accounting_periods (tenant_id, legal_entity_id, starts_on, ends_on)
+            values (${tenantId}, ${subsidiary}, '2026-01-01', '2026-12-31')
+          `
+
+          return client<{ id: string; entity: string }[]>`
+            insert into inventory.warehouses (tenant_id, legal_entity_id, name)
+            values (${tenantId}, ${parent}, 'Parent'), (${tenantId}, ${subsidiary}, 'Subsidiary')
+            returning id, legal_entity_id as entity
+          `
+        })
+
+        const grants = [
+          ...Object.values(AccountingCapabilities),
+          ...Object.values(InventoryCapabilities),
+          ...Object.values(ProductCapabilities),
+        ].map((capability) => ({ userAccountId: principal.userAccountId, tenantId, capability }))
+
+        yield* Effect.gen(function* () {
+          const ledger = yield* GeneralLedgerService
+          const products = yield* ProductService
+          const stock = yield* StockKeepingService
+          const scope = { principal, tenantId }
+
+          for (const legalEntityId of [parent, subsidiary]) {
+            yield* ledger.applyChartTemplate({
+              ...scope,
+              legalEntityId,
+              template: "neutral_trading",
+            })
+          }
+
+          const widget = yield* products.createProduct({
+            ...scope,
+            code: "WIDGET",
+            name: "Widget",
+            type: "stockable",
+          })
+
+          yield* stock.registerProductItem({ ...scope, productId: widget.id })
+
+          // Three receipts of the same item in each entity, all six at once.
+          yield* Effect.forEach(
+            [1, 2, 3].flatMap(() => warehouses),
+            ({ id: warehouseId, entity }) =>
+              stock.receiveValued({
+                ...scope,
+                warehouseId,
+                postingDate: "2026-10-01",
+                source: { type: "inventory.opening_stock", id: uuidv7() },
+                counterRole: "inventory_adjustment",
+                lines: [
+                  {
+                    itemId: widget.id,
+                    quantity: "10",
+                    unitCost: entity === parent ? "6.00" : "8.00",
+                  },
+                ],
+              }),
+            { concurrency: "unbounded", discard: true },
+          )
+
+          for (const [legalEntityId, value] of [
+            [parent, "180.00"],
+            [subsidiary, "240.00"],
+          ] as const) {
+            assert.deepStrictEqual((yield* stock.valuation({ ...scope, legalEntityId })).rows, [
+              { itemId: widget.id, quantity: "30", value },
+            ])
+
+            const [books] = yield* Effect.promise(
+              () => client<{ debit: string; credit: string; entries: number; numbers: number }[]>`
+                select sum(l.debit)::text as debit, sum(l.credit)::text as credit,
+                  count(distinct e.id)::int as entries, count(distinct e.number)::int as numbers
+                from accounting.journal_entries e
+                join accounting.journal_lines l on l.entry_id = e.id
+                where e.tenant_id = ${tenantId} and e.legal_entity_id = ${legalEntityId}
+              `,
+            )
+
+            assert.deepStrictEqual(
+              { ...books },
+              { debit: value, credit: value, entries: 3, numbers: 3 },
+            )
+          }
+        }).pipe(Effect.provide(erpChainLayers(client, grants)))
+      }),
+    ),
+  { timeout: 60_000 },
 )
