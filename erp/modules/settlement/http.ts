@@ -26,7 +26,11 @@ import {
   AgingReport,
   Allocation,
   BankLineMatch,
+  BankLineRepeat,
+  BankLineRepeatStatus,
   BankReconciliation,
+  BankRepeatDecision,
+  BankRepeatDecisions,
   BankStatement,
   CreatePaymentTermInput,
   CustomerStatement,
@@ -162,6 +166,28 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     success: BankLineMatch,
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listBankRepeats", "/settlement/bank-repeats", {
+    headers: TenantHeaders,
+    query: {
+      legalEntityId: Uuid,
+      bankAccountId: Uuid,
+      status: Schema.optionalKey(BankLineRepeatStatus),
+      afterLineId: Schema.optionalKey(Uuid),
+      limit: ReadLimit,
+    },
+    success: Schema.Array(BankLineRepeat),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("decideBankRepeats", "/settlement/bank-repeats/decisions", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      lineId: Schema.optionalKey(Uuid),
+      statementId: Schema.optionalKey(Uuid),
+      decision: BankRepeatDecision,
+    }),
+    success: BankRepeatDecisions,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("bankReconciliation", "/settlement/bank-reconciliation", {
     headers: TenantHeaders,
     query: {
@@ -198,9 +224,11 @@ export const SettlementHttpErrors = apiErrorMapping({
   AllocationExceedsPayment: "conflict",
   AllocationMismatch: "conflict",
   BankLineNotFound: "not_found",
+  BankLineRepeatConflict: "conflict",
   BankMatchExceedsAvailable: "conflict",
   BankMatchMismatch: "conflict",
   BankMatchNotFound: "not_found",
+  BankStatementNotFound: "not_found",
   BillingDocumentNotFound: "not_found",
   FinancialEngineActivated: "conflict",
   InvalidBankStatement: "invalid_request",
@@ -395,6 +423,34 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 matchId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listBankRepeats",
+          Effect.fn("Http.Settlement.listBankRepeats")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.listBankRepeats({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...query,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "decideBankRepeats",
+          Effect.fn("Http.Settlement.decideBankRepeats")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.decideBankRepeats({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
               }),
             )
           }),

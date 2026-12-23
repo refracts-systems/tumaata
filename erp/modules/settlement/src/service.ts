@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema"
 
 import {
   bankLineMatches,
+  bankLineRepeats,
   bankStatementLines,
   bankStatements,
   partyPaymentTerms,
@@ -42,6 +43,13 @@ import {
   maxBankStatementRows,
   parseBankStatement,
 } from "./bank-statement.ts"
+import {
+  countsAsNew,
+  findRepeatedLines,
+  lockBankAccount,
+  makeBankRepeats,
+  storedLines,
+} from "./bank-repeats.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
 import {
   AgingInput,
@@ -242,6 +250,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const billing = yield* BillingService
   const numbering = yield* NumberingService
   const spreadsheets = yield* SpreadsheetReader
+  const bankRepeats = makeBankRepeats(database, authorized)
 
   const authorize = (
     input: { principal: Principal; tenantId: string },
@@ -1015,9 +1024,12 @@ export const makeSettlementService = Effect.gen(function* () {
     const checksum = yield* bankStatementChecksum(content)
 
     const { tenantId, legalEntityId, bankAccountId } = decoded
+    const scope = { tenantId, legalEntityId, bankAccountId }
 
-    return yield* database
+    const statement = yield* database
       .transaction(async (tx) => {
+        await lockBankAccount(tx, scope)
+
         const inserted = await tx
           .insert(bankStatements)
           .values({
@@ -1041,17 +1053,41 @@ export const makeSettlementService = Effect.gen(function* () {
         const created = inserted[0]
 
         if (created !== undefined) {
-          await tx.insert(bankStatementLines).values(
-            lines.map((line) => ({
-              tenantId,
-              statementId: created.id,
-              lineNumber: line.lineNumber,
-              bookingDate: line.bookingDate,
-              description: line.description,
-              reference: line.reference,
-              amount: line.amount,
-            })),
+          const earlier = await storedLines(
+            tx,
+            scope,
+            lines.map((line) => line.bookingDate),
           )
+
+          const added = await tx
+            .insert(bankStatementLines)
+            .values(
+              lines.map((line) => ({
+                tenantId,
+                statementId: created.id,
+                lineNumber: line.lineNumber,
+                bookingDate: line.bookingDate,
+                description: line.description,
+                reference: line.reference,
+                amount: line.amount,
+              })),
+            )
+            .returning()
+
+          const repeats = findRepeatedLines(
+            earlier,
+            added.toSorted((left, right) => left.lineNumber - right.lineNumber),
+          )
+
+          if (repeats.length > 0) {
+            await tx.insert(bankLineRepeats).values(
+              repeats.map((repeat) => ({
+                tenantId,
+                lineId: repeat.line.id,
+                earlierLineId: repeat.earlier.id,
+              })),
+            )
+          }
 
           return { header: created, lineCount: lines.length }
         }
@@ -1092,13 +1128,20 @@ export const makeSettlementService = Effect.gen(function* () {
           lineCount,
         })),
         Effect.mapError((error) =>
-          isDatabaseConstraint(error, "bank_statements_bank_account_fkey", "23503")
+          isDatabaseConstraint(error, "bank_accounts_account_fkey", "23503")
             ? new AccountNotFound({ tenantId })
-            : isDatabaseConstraint(error, "bank_statements_legal_entity_fkey", "23503")
+            : isDatabaseConstraint(error, "bank_accounts_legal_entity_fkey", "23503")
               ? new AccountingLegalEntityNotFound({ tenantId, legalEntityId })
               : error,
         ),
       )
+
+    const suspectedCount = yield* bankRepeats.countSuspected({
+      tenantId,
+      statementId: statement.id,
+    })
+
+    return { ...statement, suspectedCount }
   })
 
   const matchOf = (row: typeof bankLineMatches.$inferSelect): BankLineMatch => ({
@@ -1200,6 +1243,8 @@ export const makeSettlementService = Effect.gen(function* () {
         const recorded = yield* recordedMatch(tenantId, decoded.matchId)
 
         if (recorded !== undefined) return recorded
+
+        yield* bankRepeats.requireNewLine(tenantId, lineId)
 
         const payment = yield* loadPayment(tenantId, paymentId, true)
         const mismatch = matchMismatch(line, payment)
@@ -1352,6 +1397,7 @@ export const makeSettlementService = Effect.gen(function* () {
               eq(bankStatements.legalEntityId, legalEntityId),
               eq(bankStatements.bankAccountId, bankAccountId),
               sql`${unmatchedOnLine} > 0`,
+              countsAsNew,
             ),
           )
           .orderBy(
@@ -1445,9 +1491,16 @@ export const makeSettlementService = Effect.gen(function* () {
       "settlement.bank_reconciliation.matches",
     )
 
+    const suspectedCount = yield* bankRepeats.countSuspected({
+      tenantId,
+      legalEntityId,
+      bankAccountId,
+    })
+
     return {
       legalEntityId,
       bankAccountId,
+      suspectedCount,
       lines: lines.map((line) => ({
         id: line.id,
         statementId: line.statementId,
@@ -1489,6 +1542,8 @@ export const makeSettlementService = Effect.gen(function* () {
     matchBankLine,
     reverseBankMatch,
     bankReconciliation,
+    listBankRepeats: bankRepeats.listBankRepeats,
+    decideBankRepeats: bankRepeats.decideBankRepeats,
   } satisfies SettlementService
 })
 

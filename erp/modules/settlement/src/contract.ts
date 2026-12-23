@@ -259,6 +259,8 @@ export const BankStatement = Schema.Struct({
   /** SHA-256 of the imported file content; the same content is never imported twice. */
   checksum: Schema.String,
   lineCount: Schema.Int,
+  /** Lines that seem to repeat an earlier statement and wait for a decision (SET-BANK-4). */
+  suspectedCount: Schema.Int,
 })
 
 export type BankStatement = Schema.Schema.Type<typeof BankStatement>
@@ -277,7 +279,9 @@ export type BankLineMatch = Schema.Schema.Type<typeof BankLineMatch>
 export const BankReconciliation = Schema.Struct({
   legalEntityId: Uuid,
   bankAccountId: Uuid,
-  /** Statement lines with an amount still unmatched, oldest first. */
+  /** Suspected repeats waiting for a decision; `lines` leaves them out (SET-BANK-4). */
+  suspectedCount: Schema.Int,
+  /** Statement lines with an amount still unmatched, oldest first, without repeats. */
   lines: Schema.Array(
     Schema.Struct({
       id: Uuid,
@@ -325,6 +329,41 @@ export const BankReconciliation = Schema.Struct({
 
 export type BankReconciliation = Schema.Schema.Type<typeof BankReconciliation>
 
+export const BankLineRepeatStatus = Schema.Literals(["suspected", "repeated", "separate"])
+
+export type BankLineRepeatStatus = Schema.Schema.Type<typeof BankLineRepeatStatus>
+
+/** A line that seems to repeat an earlier one, with what a person decided about it. */
+export const BankLineRepeat = Schema.Struct({
+  lineId: Uuid,
+  statementId: Uuid,
+  sourceName: Schema.String,
+  lineNumber: Schema.Int,
+  bookingDate: CalendarDate,
+  description: Schema.String,
+  reference: Schema.NullOr(Schema.String),
+  /** Positive is money in. The earlier line has the same day and amount. */
+  amount: SignedAmount,
+  status: BankLineRepeatStatus,
+  earlier: Schema.Struct({
+    lineId: Uuid,
+    sourceName: Schema.String,
+    lineNumber: Schema.Int,
+    description: Schema.String,
+    reference: Schema.NullOr(Schema.String),
+  }),
+})
+
+export type BankLineRepeat = Schema.Schema.Type<typeof BankLineRepeat>
+
+export const BankRepeatDecision = Schema.Literals(["repeated", "separate"])
+
+export const BankRepeatDecisions = Schema.Struct({
+  lines: Schema.Array(Schema.Struct({ lineId: Uuid, status: BankRepeatDecision })),
+})
+
+export type BankRepeatDecisions = Schema.Schema.Type<typeof BankRepeatDecisions>
+
 export const ImportBankStatementInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
@@ -350,6 +389,31 @@ export const MatchBankLineInput = Schema.Struct({
   amount: PositiveAmount,
 })
 
+export const DecideBankRepeatsInput = Schema.Struct({
+  ...ScopedInput,
+  /** One suspected line; an earlier decision about it can be changed. */
+  lineId: Schema.optionalKey(Uuid),
+  /** Every line of this statement that still waits for a decision. */
+  statementId: Schema.optionalKey(Uuid),
+  decision: BankRepeatDecision,
+}).check(
+  Schema.makeFilter(
+    ({ lineId, statementId }) => (lineId === undefined) !== (statementId === undefined),
+    { expected: "either lineId or statementId" },
+  ),
+)
+
+export const BankRepeatsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  bankAccountId: Uuid,
+  /** Defaults to the lines that wait for a decision. */
+  status: Schema.optionalKey(BankLineRepeatStatus),
+  /** The last line id of the page before. */
+  afterLineId: Schema.optionalKey(Uuid),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
+})
+
 export const ReverseBankMatchInput = Schema.Struct({ ...ScopedInput, matchId: Uuid })
 
 export const BankReconciliationInput = Schema.Struct({
@@ -370,6 +434,7 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 export type BankMatchFailure =
   | SettlementErrors.BankLineNotFound
+  | SettlementErrors.BankLineRepeatConflict
   | SettlementErrors.BankMatchExceedsAvailable
   | SettlementErrors.BankMatchMismatch
   | SettlementErrors.PaymentNotFound
@@ -449,6 +514,23 @@ export interface SettlementService {
     | SettlementErrors.InvalidBankStatement
     | AccountNotFound
     | AccountingLegalEntityNotFound
+    | CommonFailure
+  >
+  /** The lines that seem to repeat an earlier statement, by status (SET-BANK-4). */
+  readonly listBankRepeats: (
+    input: Schema.Codec.Encoded<typeof BankRepeatsInput>,
+  ) => Effect.Effect<ReadonlyArray<BankLineRepeat>, CommonFailure>
+  /**
+   * Records whether suspected lines are repeats or separate transactions, for one line or for all
+   * open lines of a statement. The same decision twice records nothing new.
+   */
+  readonly decideBankRepeats: (
+    input: Schema.Codec.Encoded<typeof DecideBankRepeatsInput>,
+  ) => Effect.Effect<
+    BankRepeatDecisions,
+    | SettlementErrors.BankLineNotFound
+    | SettlementErrors.BankLineRepeatConflict
+    | SettlementErrors.BankStatementNotFound
     | CommonFailure
   >
   /** Manually matches statement line cash to payment cash; a retried `matchId` returns the match. */

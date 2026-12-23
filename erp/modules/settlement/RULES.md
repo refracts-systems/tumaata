@@ -54,6 +54,23 @@ source name, line number, and reference, and supports paging the unmatched lines
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged
 Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
 
+### `SET-BANK-4` A line that repeats an earlier statement is suspected, and a person decides
+
+A new statement is compared with the stored lines of its legal entity and bank account that nobody
+confirmed as repeats, so a line that is still suspected counts too. For each booking date and signed amount, as many new lines are suspected as there are
+such stored lines: lines with the same description and reference first, the rest in file order. Lines of
+one file are never compared with each other, and no line is dropped (ADR-0184).
+
+A suspected line cannot be matched, and the reconciliation report leaves it out of the unmatched lines and
+counts it apart. `decideBankRepeats` (`settlement.bank_statement.reconcile`) records that it is a repeat or
+a separate transaction, for one line or for every open line of a statement. A separate transaction can be
+matched and counts for later files; a repeat stays out of the unmatched lines. A decision about one line
+can be changed; each change is a new record. A line with an active match cannot become a repeat.
+`listBankRepeats` (`settlement.report.read`) lists them with the earlier line, by status.
+
+Imports and decisions lock the bank account, so overlapping files cannot both count as new. Lines stored
+before 2026-12-23 are compared with, but not marked themselves.
+
 ### `SET-WHT-1` A receipt may record withholding, allocated in the same command
 
 The payment amount is the cash plus the withheld part. The journal debits the bank with the cash and

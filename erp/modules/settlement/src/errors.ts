@@ -57,6 +57,24 @@ export class BankLineNotFound extends Schema.TaggedError<BankLineNotFound>()("Ba
   lineId: Uuid,
 }) {}
 
+export class BankStatementNotFound extends Schema.TaggedError<BankStatementNotFound>()(
+  "BankStatementNotFound",
+  { tenantId: Uuid, statementId: Uuid },
+) {}
+
+/**
+ * The line is a repeat or still suspected, so it cannot be matched; or it has an active match or was
+ * never suspected, so it cannot be decided as a repeat.
+ */
+export class BankLineRepeatConflict extends Schema.TaggedError<BankLineRepeatConflict>()(
+  "BankLineRepeatConflict",
+  {
+    tenantId: Uuid,
+    lineId: Uuid,
+    reason: Schema.Literals(["suspected", "repeated", "matched", "not_suspected"]),
+  },
+) {}
+
 export class BankMatchNotFound extends Schema.TaggedError<BankMatchNotFound>()(
   "BankMatchNotFound",
   { tenantId: Uuid, matchId: Uuid },
