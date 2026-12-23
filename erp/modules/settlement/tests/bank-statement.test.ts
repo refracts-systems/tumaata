@@ -174,4 +174,29 @@ describe("bank statement profile", () => {
       )
     }),
   )
+
+  // [SET-BANK-1]
+  it.effect("refuses text that was not UTF-8, and keeps Chinese text that is", () =>
+    Effect.gen(function* () {
+      const file = (transfer: Uint8Array) =>
+        new TextDecoder().decode(
+          Buffer.concat([
+            Buffer.from(`${header}\n2026-10-01,Ok,,5\n2026-10-02,`),
+            transfer,
+            Buffer.from(",,6"),
+          ]),
+        )
+
+      const gbk = Uint8Array.of(0xd7, 0xaa, 0xd5, 0xcb)
+
+      assert.deepStrictEqual(yield* rejection(file(gbk)), [
+        3,
+        "text is damaged; save the file as UTF-8 or XLSX",
+      ])
+
+      const [, line] = yield* parseBankStatement(file(Buffer.from("转账")))
+
+      assert.strictEqual(line?.description, "转账")
+    }),
+  )
 })

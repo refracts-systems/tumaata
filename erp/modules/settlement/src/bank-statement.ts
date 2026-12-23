@@ -56,6 +56,10 @@ const parseRow = (fields: ReadonlyArray<string>, lineNumber: number, decimalComm
     if (fields.length !== bankStatementHeader.length)
       return yield* reject(`expected ${bankStatementHeader.length} fields`)
 
+    // What a decoder leaves for bytes that are not UTF-8. A stored line could not be corrected.
+    if (fields.some((field) => field.includes("\uFFFD")))
+      return yield* reject("text is damaged; save the file as UTF-8 or XLSX")
+
     const [date = "", description = "", reference = "", written = ""] = fields.map((field) =>
       field.trim(),
     )

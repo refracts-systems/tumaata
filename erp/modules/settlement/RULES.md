@@ -32,6 +32,9 @@ use a decimal comma; an amount with three digits after its only separator is rej
 thousands. In the first sheet of an XLSX file the date may be a date cell; the rows are written as the
 CSV above, and its checksum is that of this text.
 
+Text that was not UTF-8, such as GBK, reaches the import with `U+FFFD` in place of its characters. That row
+is rejected, because a stored line cannot be corrected.
+
 ### `SET-BANK-2` A statement is imported once and never changes
 
 A SHA-256 checksum, unique per tenant, legal entity, and bank account, makes a repeated import return
