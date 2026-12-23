@@ -86,25 +86,34 @@ statement of ISO 20022. No source we read says that downloads for customers end 
 10. **Each part has one place.** A reader only translates a file into the neutral statement. It writes no
     table, matches nothing, and cannot skip a check.
 
-    | Place                               | Parts                                                                   |
-    | ----------------------------------- | ----------------------------------------------------------------------- |
-    | Settlement                          | Balances, repeated lines, matching, checksum: the same for every format |
-    | Shared foundation                   | Reading CSV and XLSX (ADR-0183)                                         |
-    | Adapters shipped with the ERP       | MT940, CAMT.053                                                         |
-    | A profile per bank, or an extension | Variants of `:86:`, columns of one bank's CSV                           |
-    | An extension, once a user is named  | BAI2, NACHA                                                             |
+    | Place                              | Parts                                                                   |
+    | ---------------------------------- | ----------------------------------------------------------------------- |
+    | Settlement                         | Balances, repeated lines, matching, checksum: the same for every format |
+    | Shared foundation                  | Reading CSV and XLSX (ADR-0183)                                         |
+    | Adapters shipped with the ERP      | MT940, CAMT.053                                                         |
+    | Settings per bank account          | Variants of `:86:`, columns of one bank's CSV                           |
+    | An extension, once a user is named | BAI2, NACHA, a format the settings cannot express                       |
 
     There is no public extension point yet. MT940 sets the boundary, CAMT.053 tests it, and a real user
     justifies opening it.
 
-11. **What is fixed and what is configured.** The owner has not yet reviewed this point on its own.
-    - Fixed, with no setting or extension that turns it off: the balance check when a file has balances,
-      the search for repeats, the account and currency check of a bank format, the checksum, all or
-      nothing per file, authorization and tenant scope, the history of matches, and the limits on size
-      and XML.
-    - Configured per bank account: the format, the column mapping, the date and decimal format, and the
-      `:86:` profile. A change applies to new imports only. Each setting is built when a named user
-      needs it; until then CSV and XLSX keep the one profile of `SET-BANK-1`.
+11. **What can make a money figure wrong is fixed; how a bank writes its file is configured.**
+    - Always on, and not replaceable by a setting or an extension: opening balance plus lines equals
+      closing balance when a file has balances, the search for repeats, the account and currency check of
+      a bank format, the checksum, all or nothing per file, authorization and tenant scope, the audit
+      trail and reversible matches, and the limits on file size and XML.
+    - Shipped with the ERP: CSV, XLSX, and MT940, and CAMT.053 once a bank offers it.
+    - Configured per bank account without a code change: the format, the column mapping of CSV and XLSX,
+      the date and decimal format, and the `:86:` profile. A change applies to later imports only. Each
+      setting is built when a named user needs it; until then CSV and XLSX keep the one profile of
+      `SET-BANK-1`.
+    - An extension, only with a named user: BAI2, NACHA, and a format of one bank that the settings cannot
+      express.
+12. **The scope is statements from a bank to a company: MT940, then CAMT.053.** Statements during the day
+    (MT942, CAMT.052) and payment orders (MT101, pain.001, pain.002) also concern companies but are not
+    needed now; payment orders need their own decision. Messages between banks (MT103, MT202, pacs.008,
+    pacs.009), a connection to the Swift network, and ISO 8583 are out. Documents and screens say "MT940
+    and CAMT.053", not "supports SWIFT MT and ISO 20022", which promises more.
 
 ## Alternatives Considered
 
@@ -116,8 +125,7 @@ statement of ISO 20022. No source we read says that downloads for customers end 
   it may hold a line the daily files missed.
 - **Drop repeated lines on import:** rejected. A wrong guess would hide real money without a trace.
 - **Ship BAI2 and NACHA, or support ISO 8583:** rejected. The first two are mainly used in the United
-  States and wait for a named user; ISO 8583 is for card terminals. ISO 20022 payment files (pain.001)
-  need their own adapter and decision.
+  States and wait for a named user; ISO 8583 is for card terminals.
 - **A plugin system for formats now:** rejected. With one format built, its shape would be a guess.
 
 ## Consequences
