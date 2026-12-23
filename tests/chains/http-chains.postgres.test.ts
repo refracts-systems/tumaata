@@ -11,16 +11,25 @@ import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
+import { ApprovalCapabilities } from "../../framework/modules/approvals/mod.ts"
 import { AuthService } from "../../framework/modules/auth/mod.ts"
 import { AuthorizationService } from "../../framework/modules/authorization/mod.ts"
-import { ApiConflict, ApiForbidden, BearerAuth } from "../../framework/modules/http/mod.ts"
+import {
+  ApiConflict,
+  ApiForbidden,
+  ApiNotFound,
+  BearerAuth,
+} from "../../framework/modules/http/mod.ts"
 import { UserAccountService } from "../../framework/modules/identity/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import { BillingCapabilities } from "../../erp/modules/billing/mod.ts"
 import { InventoryCapabilities } from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
-import { ProcurementCapabilities } from "../../erp/modules/procurement/mod.ts"
+import {
+  ProcurementCapabilities,
+  PurchaseApprovalSubject,
+} from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
 import { SalesCapabilities } from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
@@ -42,6 +51,15 @@ const HttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.lay
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
 
+/** Granted only after each setup route has refused the caller without it. */
+const setupCapabilities = [
+  SalesCapabilities.customerCreate,
+  SalesCapabilities.priceListConfigure,
+  SalesCapabilities.quotationDecide,
+  SettlementCapabilities.paymentTermConfigure,
+  ApprovalCapabilities.policyConfigure,
+] as const
+
 const capabilities = [
   ...Object.values(AccountingCapabilities),
   ...Object.values(BillingCapabilities),
@@ -49,14 +67,12 @@ const capabilities = [
   ...Object.values(PartyCapabilities),
   ...Object.values(ProcurementCapabilities),
   ...Object.values(ProductCapabilities),
-  ...Object.values(SalesCapabilities).filter(
-    (capability) => capability !== SalesCapabilities.customerCreate,
-  ),
+  ...Object.values(SalesCapabilities),
   ...Object.values(SettlementCapabilities),
   ...Object.values(TaxCapabilities),
-]
+].filter((capability) => !setupCapabilities.some((withheld) => withheld === capability))
 
-// [SAL-CUST-2]
+// [SAL-CUST-2] [SAL-PRICE-1] [SAL-QUOT-1] [SAL-QUOT-2] [SAL-TERM-1]
 it.live.skipIf(databaseUrl === undefined)(
   "buys, stocks, sells and collects through the API with no step outside it",
   () =>
@@ -80,11 +96,9 @@ it.live.skipIf(databaseUrl === undefined)(
 
           return {
             token,
-            allowCustomerCreate: authorization.grant({
-              userAccountId: user.id,
-              tenantId,
-              capability: SalesCapabilities.customerCreate,
-            }),
+            allowSetup: Effect.forEach(setupCapabilities, (capability) =>
+              authorization.grant({ userAccountId: user.id, tenantId, capability }),
+            ),
           }
         }).pipe(Effect.provide(serviceLayers(database, configuration)))
 
@@ -157,6 +171,74 @@ it.live.skipIf(databaseUrl === undefined)(
         const vendor = yield* trader("PT Pemasok", "supplier")
         const buyer = yield* trader("PT Pembeli", "customer")
 
+        const createCustomer = (partyRelationshipId: string) =>
+          api.Sales.createPartyCustomer({
+            headers,
+            payload: { partyRelationshipId, email: "Finance@Pembeli.test" },
+          })
+
+        const createPriceList = api.Sales.createPriceList({
+          headers,
+          payload: { name: "Retail", currency: "IDR" },
+        })
+
+        const setPrice = (priceListId: string) =>
+          api.Sales.setPrice({
+            headers,
+            params: { id: priceListId, productId: product.id },
+            payload: { unitPrice: "10.00" },
+          })
+
+        const assignPriceList = (customerId: string, priceListId: string) =>
+          api.Sales.assignCustomerPriceList({
+            headers,
+            params: { id: customerId },
+            payload: { priceListId },
+          })
+
+        const createTerm = api.Settlement.createPaymentTerm({
+          headers,
+          payload: { code: "net30", name: "Net 30", netDays: 30 },
+        })
+
+        const assignTerm = (partyId: string, paymentTermId: string) =>
+          api.Settlement.assignPartyTerm({
+            headers,
+            params: { id: partyId, side: "receivable" },
+            payload: { paymentTermId },
+          })
+
+        const configurePolicy = api.Approvals.configureApprovalPolicy({
+          headers,
+          params: { subjectType: PurchaseApprovalSubject },
+          payload: {
+            steps: [
+              { above: "600.00", approverCapability: ProcurementCapabilities.purchaseOrderApprove },
+            ],
+          },
+        })
+
+        const expireQuotations = api.Sales.expireQuotations({ headers })
+        const unknownId = uuidv7()
+
+        for (const denied of [
+          createCustomer(buyer.relationshipId),
+          createPriceList,
+          setPrice(unknownId),
+          assignPriceList(unknownId, unknownId),
+          createTerm,
+          assignTerm(buyer.partyId, unknownId),
+          configurePolicy,
+          expireQuotations,
+        ]) {
+          assert.instanceOf(yield* Effect.flip(denied), ApiForbidden)
+        }
+
+        yield* account.allowSetup
+
+        const policy = yield* configurePolicy
+        assert.strictEqual(policy.steps[0]?.above, "600.00")
+
         // Procure-to-Pay: order, receipt, bill, payment.
         const supplier = yield* api.Procurement.createSupplierAccount({
           headers,
@@ -211,16 +293,26 @@ it.live.skipIf(databaseUrl === undefined)(
           },
         })
 
-        // The customer role: denied without the capability, refused for a supplier relationship.
-        const createCustomer = (partyRelationshipId: string) =>
-          api.Sales.createPartyCustomer({
+        // The policy asks for approval above 600.00: the order above was at the limit, this is over.
+        const large = yield* api.Procurement.draftPurchaseOrder({
+          headers,
+          payload: {
+            supplierAccountId: supplier.id,
+            lines: [{ productId: product.id, quantity: "101", unitPrice: "6.00" }],
+          },
+        })
+
+        const unapproved = yield* Effect.flip(
+          api.Procurement.releasePurchaseOrder({
             headers,
-            payload: { partyRelationshipId, email: "Finance@Pembeli.test" },
-          })
+            params: { id: large.purchaseOrderId },
+            payload: { idempotencyKey: "release-large" },
+          }),
+        )
 
-        assert.instanceOf(yield* Effect.flip(createCustomer(buyer.relationshipId)), ApiForbidden)
-        yield* account.allowCustomerCreate
+        assert.instanceOf(unapproved, ApiConflict)
 
+        // The customer role is refused for a supplier relationship.
         const refused = yield* Effect.flip(createCustomer(vendor.relationshipId))
         assert.instanceOf(refused, ApiConflict)
         assert.strictEqual(refused.code, "CustomerPartyRoleInvalid")
@@ -243,19 +335,55 @@ it.live.skipIf(databaseUrl === undefined)(
           },
         })
 
+        const priceList = yield* createPriceList
+        assert.instanceOf(yield* Effect.flip(createPriceList), ApiConflict)
+        assert.instanceOf(yield* Effect.flip(setPrice(unknownId)), ApiNotFound)
+        assert.strictEqual((yield* setPrice(priceList.id)).unitPrice, "10.00")
+        assert.instanceOf(yield* Effect.flip(assignPriceList(customer.id, unknownId)), ApiNotFound)
+        assert.strictEqual(
+          (yield* assignPriceList(customer.id, priceList.id)).priceListId,
+          priceList.id,
+        )
+
+        const term = yield* createTerm
+        assert.strictEqual(term.code, "NET30")
+        assert.instanceOf(yield* Effect.flip(createTerm), ApiConflict)
+
+        const missingTerm = yield* Effect.flip(assignTerm(buyer.partyId, unknownId))
+        assert.instanceOf(missingTerm, ApiNotFound)
+        assert.strictEqual(missingTerm.code, "PaymentTermNotFound")
+
+        const missingParty = yield* Effect.flip(assignTerm(unknownId, term.id))
+        assert.instanceOf(missingParty, ApiNotFound)
+        assert.strictEqual(missingParty.code, "PaymentTermPartyNotFound")
+        yield* assignTerm(buyer.partyId, term.id)
+
+        // Only the sent quotation whose validity has passed expires.
+        const lapsed = yield* api.Sales.draftQuotation({
+          headers,
+          payload: {
+            customerId: customer.id,
+            validUntil: "2020-01-31",
+            lines: [{ productId: product.id, quantity: "1" }],
+          },
+        })
+
+        yield* api.Sales.sendQuotation({ headers, params: { id: lapsed.id } })
+
         // Order-to-Cash: quotation, order, delivery, invoice, receipt.
         const quotation = yield* api.Sales.draftQuotation({
           headers,
           payload: {
             customerId: customer.id,
             validUntil: "2099-12-31",
-            currency: "IDR",
-            lines: [{ productId: product.id, quantity: "10", listPrice: "10.00" }],
+            lines: [{ productId: product.id, quantity: "10" }],
           },
         })
 
         const quoted = { headers, params: { id: quotation.id } }
         yield* api.Sales.sendQuotation(quoted)
+        assert.deepStrictEqual(yield* expireQuotations, { quotationIds: [lapsed.id] })
+        assert.deepStrictEqual(yield* expireQuotations, { quotationIds: [] })
         yield* api.Sales.acceptQuotation(quoted)
         const { orderId } = yield* api.Sales.convertQuotation(quoted)
         const sale = { headers, params: { id: orderId } }
@@ -283,6 +411,14 @@ it.live.skipIf(databaseUrl === undefined)(
         })
 
         assert.strictEqual(invoice.total, "100.00")
+
+        const printed = yield* api.Billing.getPrintedBillingDocument({
+          headers,
+          params: { id: invoice.id },
+        })
+
+        assert.strictEqual(printed.issuance?.dueDate, "2026-11-04")
+        assert.strictEqual(printed.issuance?.paymentTerms, "Net 30")
         yield* api.Settlement.receivePayment({
           headers,
           payload: {

@@ -9,6 +9,7 @@ import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
 import { partial } from "../../../tests/support/partial.ts"
+import { AuthService, type AuthServiceContract } from "../../../framework/modules/auth/mod.ts"
 import {
   SalesCustomerFields,
   SalesDocumentService,
@@ -78,7 +79,15 @@ const documentQuotation: SalesQuotationType = {
 
 type SalesCustomerFieldsContract = typeof SalesCustomerFields.Service
 
+const expiredAsOf: string[] = []
+
 const salesDocuments = partial<SalesDocumentServiceContract>()({
+  expireQuotations: ({ asOf }: Parameters<SalesDocumentServiceContract["expireQuotations"]>[0]) =>
+    Effect.sync(() => {
+      expiredAsOf.push(asOf)
+
+      return [quotationId]
+    }),
   draftQuotation: () => Effect.succeed(documentQuotation),
   getQuotation: () => Effect.succeed(documentQuotation),
   sendQuotation: () => Effect.succeed({ ...documentQuotation, status: "sent" as const }),
@@ -124,6 +133,14 @@ it.layer(TestHttpServices)("sales API contracts", (it) => {
 
       const handlers = SalesHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(
+          Layer.succeed(
+            AuthService,
+            partial<AuthServiceContract>()({
+              currentTenantDate: () => Effect.succeed("2027-01-11"),
+            }),
+          ),
+        ),
         Layer.provide(Layer.succeed(SalesService, salesService(observedInputs))),
         Layer.provide(Layer.succeed(SalesDocumentService, salesDocuments)),
         Layer.provide(
@@ -221,6 +238,10 @@ it.layer(TestHttpServices)("sales API contracts", (it) => {
         yield* client.Sales.convertQuotation({ params: { id: quotationId }, headers }),
         { orderId },
       )
+      assert.deepStrictEqual(yield* client.Sales.expireQuotations({ headers }), {
+        quotationIds: [quotationId],
+      })
+      assert.deepStrictEqual(expiredAsOf, ["2027-01-11"])
     }),
   )
 })

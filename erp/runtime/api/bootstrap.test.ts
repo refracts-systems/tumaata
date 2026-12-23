@@ -113,6 +113,25 @@ it.effect("bootstraps the tenant scope vertical slice", () =>
   ),
 )
 
+it.effect("bootstraps a tenant without the optional settings", () =>
+  withBootstrap(
+    Effect.gen(function* () {
+      const {
+        timezone: _timezone,
+        branchTimezone: _branchTimezone,
+        localTaxRegistration: _localTaxRegistration,
+        dedicatedJournalCode: _dedicatedJournalCode,
+        ...required
+      } = input
+
+      const result = yield* bootstrapTenant(required)
+
+      assert.strictEqual(result.tenant.slug, "acme")
+      assert.strictEqual(result.branch.legalEntityId, result.legalEntity.id)
+    }),
+  ),
+)
+
 it.effect("preserves typed failure boundaries around the bootstrap result", () =>
   withBootstrap(
     Effect.gen(function* () {

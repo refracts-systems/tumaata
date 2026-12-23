@@ -7,10 +7,13 @@ import * as OpenApi from "effect/http-api/OpenApi"
 import * as Schema from "effect/Schema"
 
 import {
+  ApprovalPolicy,
   ApprovalRequest,
   ApprovalStatus,
   CreateDelegationInput,
   Delegation,
+  PolicyStepInput,
+  SubjectType,
 } from "../../../framework/modules/approvals/mod.ts"
 import {
   Capability,
@@ -216,6 +219,15 @@ const {
 } = CreateDelegationInput.fields
 
 const Approvals = HttpApiGroup.make("Approvals").add(
+  HttpApiEndpoint.put("configureApprovalPolicy", "/approvals/policies/:subjectType", {
+    params: { subjectType: SubjectType },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      steps: Schema.Array(PolicyStepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
+    }),
+    success: ApprovalPolicy,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listApprovalRequests", "/approvals/requests", {
     headers: tenantHeaders,
     query: {

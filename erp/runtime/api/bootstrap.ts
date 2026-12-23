@@ -7,6 +7,7 @@ import {
   AccountingService,
   ConfigureLegalEntityInput,
 } from "../../modules/accounting/mod.ts"
+import { omitUndefined } from "../../../framework/foundation/mod.ts"
 import {
   AuthService,
   CreateTenantInput,
@@ -97,7 +98,7 @@ export const bootstrapTenant = (input: Schema.Codec.Encoded<typeof BootstrapTena
     // Tenant creation is a trusted bootstrap operation, not a self-service API command.
     const tenant = yield* auth.createTenant({
       slug: decoded.slug,
-      timezone: decoded.timezone,
+      ...omitUndefined({ timezone: decoded.timezone }),
     } satisfies Schema.Schema.Type<typeof CreateTenantInput>)
 
     yield* authorization.addMember({
@@ -131,9 +132,11 @@ export const bootstrapTenant = (input: Schema.Codec.Encoded<typeof BootstrapTena
       tenantId: tenant.id,
       legalEntityId: legalEntity.id,
       name: decoded.branchName,
-      timezone: decoded.branchTimezone,
-      localTaxRegistration: decoded.localTaxRegistration,
-      dedicatedJournalCode: decoded.dedicatedJournalCode,
+      ...omitUndefined({
+        timezone: decoded.branchTimezone,
+        localTaxRegistration: decoded.localTaxRegistration,
+        dedicatedJournalCode: decoded.dedicatedJournalCode,
+      }),
     } satisfies Schema.Schema.Type<typeof CreateBranchInput>)
 
     const accountingConfiguration = yield* accounting.configureLegalEntity({

@@ -60,6 +60,7 @@ export {
   PaymentNotFound,
   PaymentTermAlreadyExists,
   PaymentTermNotFound,
+  PaymentTermPartyNotFound,
 } from "./src/errors.ts"
 
 export { SettlementLive } from "./src/service.ts"

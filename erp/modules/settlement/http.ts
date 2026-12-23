@@ -24,9 +24,11 @@ import {
   BankLineMatch,
   BankReconciliation,
   BankStatement,
+  CreatePaymentTermInput,
   CustomerStatement,
   Payment,
   PaymentDirection,
+  PaymentTerm,
   SettlementService,
   SettlementSide,
   Withholding,
@@ -50,6 +52,22 @@ const ReceiptPayload = Schema.Struct({
 })
 
 export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
+  HttpApiEndpoint.post("createPaymentTerm", "/settlement/payment-terms", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      code: CreatePaymentTermInput.fields.code,
+      name: CreatePaymentTermInput.fields.name,
+      netDays: CreatePaymentTermInput.fields.netDays,
+    }),
+    success: PaymentTerm.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("assignPartyTerm", "/settlement/parties/:id/payment-terms/:side", {
+    params: { id: Uuid, side: SettlementSide },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ paymentTermId: Uuid }),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("receivePayment", "/settlement/receipts", {
     headers: TenantHeaders,
     payload: ReceiptPayload,
@@ -169,6 +187,9 @@ export const SettlementHttpErrors = apiErrorMapping({
   InvalidWithholding: "conflict",
   JournalIdempotencyConflict: "conflict",
   PaymentNotFound: "not_found",
+  PaymentTermAlreadyExists: "conflict",
+  PaymentTermNotFound: "not_found",
+  PaymentTermPartyNotFound: "not_found",
   PostingRuleNotFound: "conflict",
   SettlementConflict: "conflict",
   SettlementExceedsOpenAmount: "conflict",
@@ -183,6 +204,36 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
       const settlement = yield* SettlementService
 
       return handlers
+        .handle(
+          "createPaymentTerm",
+          Effect.fn("Http.Settlement.createPaymentTerm")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.createPaymentTerm({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "assignPartyTerm",
+          Effect.fn("Http.Settlement.assignPartyTerm")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.assignPartyTerm({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                partyId: params.id,
+                side: params.side,
+                paymentTermId: payload.paymentTermId,
+              }),
+            )
+          }),
+        )
         .handle(
           "receivePayment",
           Effect.fn("Http.Settlement.receivePayment")(function* ({ headers, payload }) {

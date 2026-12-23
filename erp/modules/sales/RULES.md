@@ -121,7 +121,8 @@ Sending needs `sales.quotation.send`; accepting, rejecting, and expiring need
 `sales.quotation.decide`. Repeating the current target state returns the quotation unchanged; any
 other starting state fails with `QuotationInvalidState`. `expireQuotations` marks sent quotations
 whose `validUntil` is before the given date as expired and leaves drafts and decided quotations
-alone.
+alone. `POST /sales/quotation-documents/expire` gives today's date in the tenant's time zone; the
+caller cannot choose one.
 
 ### `SAL-QUOT-3` Only an accepted quotation converts, once
 
