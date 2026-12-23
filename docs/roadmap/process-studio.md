@@ -123,7 +123,7 @@ migration, and upgrade proofs pass; `pg_durable` gates remain enforced.
 
 ### Conditional execution engines (not registered)
 
-Activate PgQue only when real committed-event fan-out or throughput requires it. Activate
+PgQue is the accepted default event delivery (ADR-0182), built with its first consumer. Activate
 `pg_durable` only when its compatibility, recovery, observability, and production evidence is
 accepted for the selected workflow category. Event, job, and workflow semantics remain separate;
 neither engine becomes a universal Process Studio dependency by roadmap wording alone.

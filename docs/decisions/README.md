@@ -212,6 +212,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0179`](./0179-keep-the-process-layout-outside-the-process-definition.md)                            | Keep the Process Layout Outside the Process Definition                                           | Proposed   | Not built      |
 | [`0180`](./0180-let-each-module-own-the-words-of-its-codes.md)                                        | Let Each Module Own the Words of Its Codes                                                       | Proposed   | Not built      |
 | [`0181`](./0181-date-the-prices-of-a-price-list.md)                                                   | Date the Prices of a Price List                                                                  | Accepted   | Implemented    |
+| [`0182`](./0182-deliver-committed-events-through-pgque-by-default.md)                                 | Deliver Committed Events Through PgQue by Default                                                | Accepted   | Not built      |
 
 <!-- adr-index:end -->
 

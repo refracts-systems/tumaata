@@ -15,16 +15,19 @@
 > - External integration surface: [`./integration-architecture.md`](./integration-architecture.md)
 > - Async ADR: [`../decisions/0004-separate-events-jobs-and-workflows.md`](../decisions/0004-separate-events-jobs-and-workflows.md)
 > - Messaging ownership ADR: [`../decisions/0038-move-internal-event-delivery-to-messaging.md`](../decisions/0038-move-internal-event-delivery-to-messaging.md)
+> - PgQue as the default delivery: [`../decisions/0182-deliver-committed-events-through-pgque-by-default.md`](../decisions/0182-deliver-committed-events-through-pgque-by-default.md)
 > - PostgreSQL architecture: [`./postgresql-19-architecture.md`](./postgresql-19-architecture.md)
 
 ## Position
 
-The current internal event path is the transaction-aware `MessagingService`,
+**Today**, the internal event path is the transaction-aware `MessagingService`,
 `messaging.event_outbox`, and completed consumer receipts. It persists committed delivery intent and
 supports duplicate-safe PostgreSQL-local consumers without claiming that a broker or external
 provider completed delivery.
 
-PgQue is the selected future PostgreSQL fan-out adapter for:
+**The accepted target** is PgQue as the one delivery path for committed events, installed in every
+environment and always on (ADR-0182). It is not built yet; until it is, no code may assume that PgQue
+delivers an event. PgQue serves:
 
 - domain-event fan-out;
 - integration-event delivery;
@@ -35,8 +38,7 @@ PgQue is the selected future PostgreSQL fan-out adapter for:
 - cache invalidation hints;
 - communication with extracted services.
 
-PgQue is not active until ADR-0033's installer, PostgreSQL 19, ticker, grant, upgrade, and adapter
-gates pass. Neither Messaging nor PgQue is the source of truth for business state, an active entity
+The first production release waits for a stable PgQue release that supports PostgreSQL 19. Neither Messaging nor PgQue is the source of truth for business state, an active entity
 owner, or the only background work primitive.
 
 ## Event Versus Job
@@ -46,7 +48,7 @@ Event
 -> a committed fact
 -> transactionally appended through Messaging
 -> may have many consumers
--> current outbox; future gated PgQue fan-out
+-> outbox as the record; PgQue fan-out once built
 
 Job
 -> work that one worker must perform
@@ -66,6 +68,32 @@ outbox record together through the public Messaging contract. If that transactio
 TigerBeetle transfer remains authoritative and the operation is unresolved until the same-ID
 reconciliation path completes; PostgreSQL rollback does not undo the transfer. No event is emitted before TigerBeetle acceptance and a durable PostgreSQL receipt. A coordinator may publish only its
 own Process-namespaced lifecycle facts; it must not impersonate another domain's event owner.
+
+## Delivery Through PgQue
+
+These rules apply when the adapter is built (ADR-0182):
+
+- **The outbox is the record.** PgQue holds derived delivery state that can be rebuilt from
+  `messaging.event_outbox`. It is never read as history.
+- **One transaction.** `MessagingService.append` writes the outbox row, `published_at`, and the PgQue
+  entry together. Domains never call PgQue. A repeated append sends nothing.
+- **Identifiers only.** An entry carries the tenant id, event id, event type, and event version. The
+  consumer reads the event from the outbox in the tenant's scope, because PgQue's reader role is not
+  limited by queue or tenant.
+- **Consumers are registered by the module that owns the effect**, under a stable consumer id. A batch
+  is acknowledged only after each of its events is committed or handed to retry. Consumers do not
+  depend on order between events. A new consumer does not receive earlier events from PgQue; it reads
+  them from the outbox.
+- **tumaata's worker runs the ticker, retries, and rotation**, one tick per second by default.
+  `pg_cron` is not required.
+- **A stopped consumer is an incident.** It blocks table rotation, so the queue grows for all consumers.
+  Removing it gives up its position and is a recorded operator action.
+- **The installer is a pinned, unmodified release file** applied by a reviewed migration. Provisioning
+  creates the `pgque_*` roles first.
+- **After a logical restore, PgQue is rebuilt before writes are accepted.** PgQue compares transaction
+  ids, so state from another server can make it skip new events for good. Workers stop, the schema is
+  installed again, consumers are registered, and outbox events without a completed receipt are sent
+  again. Startup fails when PgQue's state is ahead of the server's transaction id.
 
 ## Event Envelope
 
@@ -100,8 +128,8 @@ analytics-architecture.md.
 
 Process triggers and waits discover versioned event schemas through the Typed Event Catalog defined
 by [`process-studio.md`](./process-studio.md). External CloudEvents are authenticated and normalized
-by the connector boundary before entering internal event delivery. The current outbox and future
-PgQue adapter remain delivery mechanisms; the catalog and external envelope do not replace durable
+by the connector boundary before entering internal event delivery. The outbox and the PgQue adapter
+remain delivery mechanisms; the catalog and external envelope do not replace durable
 event or consumer rules. See [`integration-architecture.md`](./integration-architecture.md).
 
 ## Consumer Rules
@@ -126,7 +154,7 @@ require provider idempotency and accepted/committed/unknown/reconciled operation
 ## Publication and External Delivery
 
 Outbox insertion means durable delivery intent. `published_at` means durable acceptance by the
-configured internal publication adapter, eventually PgQue; it does not mean TigerBeetle acceptance,
+configured internal publication adapter, which is PgQue once built; it does not mean TigerBeetle acceptance,
 every consumer, or an external provider completed an effect.
 
 Use integration-owned operation state when delivery leaves PostgreSQL and has an independent

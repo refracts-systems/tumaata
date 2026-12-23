@@ -53,7 +53,7 @@ provider; sibling commands do not inherit that status.
 | --------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `kernel`        | `FOUNDATION`                                            | stable transaction boundary, probes, and capability-level failures                |
 | `catalog`       | `FOUNDATION`                                            | remain a dependency leaf; aggregation belongs to Process Studio                   |
-| `messaging`     | `FOUNDATION`                                            | PgQue only after its activation gates pass                                        |
+| `messaging`     | `FOUNDATION`                                            | PgQue as default delivery (ADR-0182), not built                                   |
 | `auth`          | `FOUNDATION`                                            | provider assertion and principal-provenance tests                                 |
 | `authorization` | `FOUNDATION`                                            | scoped grants, relationship checks, SoD, explainable denial, fail-closed behavior |
 | `identity`      | `PARTIAL`; `identity.user_account.create` v1 is Level 3 | keep account lifecycle separate from provider roles                               |
