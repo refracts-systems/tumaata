@@ -1,4 +1,4 @@
-import { and, eq, or } from "drizzle-orm"
+import { and, eq, or, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
@@ -11,6 +11,7 @@ import {
   GetEventInput,
   MessagingService,
 } from "./contract.ts"
+import { publishEvents } from "./delivery.ts"
 import {
   conflict,
   envelopeMatches,
@@ -100,6 +101,7 @@ export const makePostgresMessagingService = Effect.fn("Messaging.makePostgresSer
                   actorPrincipalId: decoded.actorPrincipalId,
                   occurredAt,
                   payload: decoded.payload,
+                  publishedAt: sql`now()`,
                 })
                 .onConflictDoNothing()
                 .returning(selectEvent),
@@ -107,6 +109,10 @@ export const makePostgresMessagingService = Effect.fn("Messaging.makePostgresSer
           )
 
           if (inserted[0] !== undefined) {
+            yield* publishEvents(database, () =>
+              and(eq(eventOutbox.tenantId, decoded.tenantId), eq(eventOutbox.id, decoded.eventId)),
+            )
+
             return yield* decodePersistedEvent(inserted[0], "messaging.event.append.decode")
           }
 

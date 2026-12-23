@@ -18,7 +18,10 @@ import {
   InventoryLive as InventoryServiceLayer,
   StockKeepingLive,
 } from "../modules/inventory/mod.ts"
-import { MessagingLive as MessagingServiceLayer } from "../../framework/modules/messaging/mod.ts"
+import {
+  EventDeliveryLive,
+  MessagingLive as MessagingServiceLayer,
+} from "../../framework/modules/messaging/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import { CustomFieldsLive, customFieldPointsOf } from "../../framework/modules/custom-fields/mod.ts"
@@ -428,6 +431,7 @@ export const serviceLayers = (
     FinancialOperationsLive,
     ProcessJobEnqueuerLive,
     MessagingLive,
+    EventDeliveryLive.pipe(Layer.provide(Layer.merge(DatabaseLive, MessagingLive))),
     ProcessLive,
     ProcessStudio,
     ProcurementLiveWithRequirements,

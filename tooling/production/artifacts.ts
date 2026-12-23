@@ -35,6 +35,7 @@ await mkdir(outputPath, { recursive: true })
 const bundles = [
   ["api", "erp/runtime/api/mod.ts"],
   ["worker", "erp/runtime/worker/mod.ts"],
+  ["event-worker", "erp/runtime/worker/event-delivery-main.ts"],
   ["migrator", "erp/runtime/migrator/mod.ts"],
 ] as const
 
@@ -107,6 +108,7 @@ const manifest = {
     commands: [
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/api/mod.ts",
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/mod.ts",
+      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/event-delivery-main.ts",
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/migrator/mod.ts",
       "pnpm --filter @tumaata/web run build",
     ],

@@ -8,6 +8,8 @@
     "start": "varlock run -- tsx erp/runtime/api/mod.ts",
     "dev": "varlock run -- tsx watch erp/runtime/api/mod.ts",
     "worker": "varlock run -- tsx erp/runtime/worker/mod.ts",
+    "event-worker": "varlock run -- tsx erp/runtime/worker/event-delivery-main.ts",
+    "event-worker:rebuild": "varlock run -- tsx erp/runtime/migrator/rebuild-event-delivery.ts",
     "situations-worker": "varlock run -- tsx erp/runtime/worker/situations-jobs-main.ts",
     "auth:bootstrap": "varlock run -- tsx erp/runtime/auth/bootstrap.ts",
     "p0:backfill": "varlock run -- tsx erp/runtime/migrator/p0-backfill.ts",

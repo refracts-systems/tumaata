@@ -23,8 +23,8 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { UserAccountService } from "../../../../framework/modules/identity/mod.ts"
 import {
+  type EventConsumer,
   type EventEnvelope,
-  MessagingService,
 } from "../../../../framework/modules/messaging/mod.ts"
 import {
   ProcessCommunicationJobTypes,
@@ -45,13 +45,11 @@ import {
   CommunicationStateFailure,
   EscalationAlreadyResolved,
   EscalationNotWaiting,
-  UnsupportedCommunicationEvent,
 } from "./errors.ts"
 import {
   EscalationAttemptInput,
   EscalationEmail,
   EscalationFinishInput,
-  EscalationNotifyInput,
   type EscalationOutcome,
   type EscalationReason,
   EscalationResolution,
@@ -60,7 +58,6 @@ import {
 } from "./escalation-contract.ts"
 import { escalationEmail } from "./escalation-email.ts"
 
-const consumerId = "communication.situation-escalated.v1"
 const deliveryWindowMs = 24 * 60 * 60 * 1_000
 
 /** The wait before attempts two to five. There is no sixth: the message then waits for an operator. */
@@ -148,7 +145,6 @@ export const makeEscalationEmailService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
-  const messaging = yield* MessagingService
   const jobs = yield* DurableJobEnqueuer
   const process = yield* ProcessService
   const accounts = yield* UserAccountService
@@ -242,35 +238,11 @@ export const makeEscalationEmailService = Effect.gen(function* () {
       return queued.length
     })
 
-  const notify = Effect.fn("EscalationEmailService.notify")(function* (
-    input: Schema.Codec.Encoded<typeof EscalationNotifyInput>,
-  ) {
-    const { tenantId, eventId } = yield* authorized(
-      EscalationNotifyInput,
-      CommunicationCapabilities.communicationSend,
-    )(input)
-
-    const event = yield* messaging.getEvent({ tenantId, eventId })
-
-    if (
-      event?.eventType !== SituationEscalatedEvent.id ||
-      event.eventVersion !== SituationEscalatedEvent.version
-    ) {
-      return yield* Effect.fail(
-        new UnsupportedCommunicationEvent({
-          eventType: event?.eventType ?? "missing",
-          eventVersion: event?.eventVersion ?? 0,
-        }),
-      )
-    }
-
-    const consumed = yield* messaging.consumeOnce(
-      { tenantId, consumerId, eventId },
-      queueMessages(event),
-    )
-
-    return { messages: consumed.duplicate ? 0 : consumed.value }
-  })
+  /**
+   * Queues the messages of one escalation event. The event delivery calls it, so it takes no
+   * principal; a message leaves only through `start`, which needs the send capability.
+   */
+  const queue = Effect.fn("EscalationEmailService.queue")(queueMessages)
 
   /** Locks the lease and then the message, so a worker that lost its lease changes nothing. */
   const lockMessage = (lease: Schema.Schema.Type<typeof ProcessJobRenewInput>) =>
@@ -630,7 +602,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
     )
   })
 
-  return { notify, start, finish, list, resolve }
+  return { queue, start, finish, list, resolve }
 })
 
 export type EscalationEmailService = Effect.Success<typeof makeEscalationEmailService>
@@ -638,5 +610,13 @@ export type EscalationEmailService = Effect.Success<typeof makeEscalationEmailSe
 export const EscalationEmailService = Context.Service<EscalationEmailService>(
   "tumaata/EscalationEmailService",
 )
+
+/** Queues the e-mails of a situation escalation. Older events are past their delivery window. */
+export const escalationEmailConsumer = {
+  consumerId: "communication.situation-escalated.v1",
+  events: [SituationEscalatedEvent],
+  replayWindowMs: deliveryWindowMs,
+  handle: (event) => Effect.flatMap(EscalationEmailService, (emails) => emails.queue(event)),
+} satisfies EventConsumer<unknown, EscalationEmailService>
 
 export const EscalationEmailLive = Layer.effect(EscalationEmailService, makeEscalationEmailService)

@@ -34,8 +34,6 @@ type Lease = {
   readonly leaseGeneration: string
 }
 
-const NotifyPayload = Schema.Struct({ eventId: Uuid })
-
 /** Calls the provider once. Anything it does not confirm or refuse may have been sent: unknown. */
 const submit = (submission: EmailSubmission) =>
   Effect.gen(function* () {
@@ -66,15 +64,6 @@ const submit = (submission: EmailSubmission) =>
     )
   })
 
-const runNotify = (input: Input, lease: Lease, payload: Schema.Json) =>
-  Effect.gen(function* () {
-    const { eventId } = yield* Schema.decodeUnknownEffect(NotifyPayload)(payload)
-    const emails = yield* EscalationEmailService
-
-    yield* emails.notify({ principal: input.principal, tenantId: input.tenantId, eventId })
-    yield* (yield* ProcessService).completeJob(lease)
-  })
-
 const runSend = (input: Input, lease: Lease) =>
   Effect.gen(function* () {
     const process = yield* ProcessService
@@ -93,15 +82,17 @@ const runSend = (input: Input, lease: Lease) =>
     yield* emails.finish({ ...owned, attemptId: submission.attemptId, outcome })
   })
 
-/** Claims one job of a type and runs it; false when none is due. */
-const runNext = (
-  input: Input,
-  jobType: (typeof ProcessCommunicationJobTypes)["escalationNotify" | "escalationSend"],
-) =>
+/** Claims one send job and runs it; false when none is due. */
+const runNext = (input: Input) =>
   Effect.gen(function* () {
     const process = yield* ProcessService
     const { tenantId, workerId } = input
-    const job = yield* process.claimJob({ tenantId, workerId, jobType })
+
+    const job = yield* process.claimJob({
+      tenantId,
+      workerId,
+      jobType: ProcessCommunicationJobTypes.escalationSend,
+    })
 
     if (job === null) return false
 
@@ -113,13 +104,7 @@ const runNext = (
       leaseGeneration: job.leaseGeneration,
     }
 
-    const run = Effect.gen(function* () {
-      if (jobType === ProcessCommunicationJobTypes.escalationNotify)
-        yield* runNotify(input, lease, job.payload)
-      else yield* runSend(input, lease)
-    })
-
-    const outcome = yield* Effect.result(run)
+    const outcome = yield* Effect.result(runSend(input, lease))
 
     if (Result.isFailure(outcome)) {
       yield* Effect.logError("escalation e-mail job failed", outcome.failure._tag)
@@ -130,9 +115,9 @@ const runNext = (
   })
 
 /**
- * One pass of the escalation e-mail worker (ADR-0141): queues the messages of new escalations, then
- * makes the attempts that are due. The transport is injected; no production entry point composes
- * one until a deployment chooses its provider.
+ * One pass of the escalation e-mail worker (ADR-0141): makes the attempts that are due. The event
+ * delivery queues the messages of new escalations (ADR-0182). The transport is injected; no
+ * production entry point composes one until a deployment chooses its provider.
  */
 export const runEscalationEmailsOnce = Effect.fn("EscalationEmails.runOnce")(function* (
   raw: Schema.Codec.Encoded<typeof EscalationEmailsInput>,
@@ -149,13 +134,8 @@ export const runEscalationEmailsOnce = Effect.fn("EscalationEmails.runOnce")(fun
 
   let ran = 0
 
-  for (const jobType of [
-    ProcessCommunicationJobTypes.escalationNotify,
-    ProcessCommunicationJobTypes.escalationSend,
-  ]) {
-    // Bounded, so one pass always ends and the next picks up the rest.
-    while (ran < 500 && (yield* runNext(input, jobType))) ran += 1
-  }
+  // Bounded, so one pass always ends and the next picks up the rest.
+  while (ran < 500 && (yield* runNext(input))) ran += 1
 
   return { ran }
 })

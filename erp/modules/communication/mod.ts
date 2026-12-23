@@ -86,13 +86,16 @@ export {
   EscalationEmailPage,
   EscalationEmailStatus,
   EscalationFinishInput,
-  EscalationNotifyInput,
   EscalationResolution,
   EscalationResolutionKind,
   ListEscalationEmailsInput,
   ResolveEscalationEmailInput,
 } from "./src/escalation-contract.ts"
 
-export { EscalationEmailLive, EscalationEmailService } from "./src/escalation-service.ts"
+export {
+  escalationEmailConsumer,
+  EscalationEmailLive,
+  EscalationEmailService,
+} from "./src/escalation-service.ts"
 
 export { CommunicationModule } from "./manifest.ts"

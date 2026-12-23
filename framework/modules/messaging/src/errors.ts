@@ -11,3 +11,13 @@ export class EventIdempotencyConflict extends Schema.TaggedError<EventIdempotenc
     idempotencyKey: AppendEventInput.fields.idempotencyKey,
   },
 ) {}
+
+/** PgQue's position comes from a server with higher transaction ids, as after a logical restore. */
+export class EventDeliveryStateAhead extends Schema.TaggedError<EventDeliveryStateAhead>()(
+  "EventDeliveryStateAhead",
+  { queue: Schema.String },
+) {
+  override get message() {
+    return "PgQue must be rebuilt before use; see docs/operations/event-delivery.md."
+  }
+}

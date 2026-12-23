@@ -180,9 +180,10 @@ It must not:
 Its privileges should be narrower than the union of all application schemas.
 Grant only what registered worker capabilities require.
 
-When the PgQue adapter is built (ADR-0182), provisioning creates the `pgque_reader`, `pgque_writer`, and
-`pgque_admin` roles before migrations run. Roles that append events need only the right to send; the
-worker consumes, ticks, and rotates. `pgque_reader` sees every queue of every tenant, so grant it to no
+Provisioning creates the `pgque_reader`, `pgque_writer`, and `pgque_admin` roles before migrations run
+(ADR-0182); otherwise the first migration creates them and needs `CREATEROLE`. Roles that append
+events need only the right to send; the API also reads `pgque.tick` for its startup check. The worker
+consumes, ticks, and rotates. `pgque_reader` sees every queue of every tenant, so grant it to no
 other role; entries carry identifiers only.
 
 ## Event Relay Role

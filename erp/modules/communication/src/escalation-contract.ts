@@ -68,12 +68,6 @@ export const EscalationEmailPage = Schema.Struct({
 
 export type EscalationEmail = Schema.Schema.Type<typeof EscalationEmail>
 
-export const EscalationNotifyInput = Schema.Struct({
-  principal: Principal,
-  tenantId: Uuid,
-  eventId: Uuid,
-})
-
 /** The leased send job of one attempt. */
 export const EscalationAttemptInput = Schema.Struct({
   ...ProcessJobRenewInput.fields,

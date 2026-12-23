@@ -599,7 +599,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             causationId: decodedEvent.causationId,
             idempotencyKey: decodedEvent.idempotencyKey,
             actorPrincipalId: decodedEvent.actorPrincipalId,
-            publishedAt: decodedEvent.publishedAt,
+            published: decodedEvent.publishedAt !== null,
             attempts: decodedEvent.attempts,
           },
           {
@@ -612,7 +612,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             causationId: input.causationId,
             idempotencyKey: input.idempotencyKey,
             actorPrincipalId: input.principal.userAccountId,
-            publishedAt: null,
+            published: true,
             attempts: 0,
           },
         )
@@ -1196,7 +1196,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             causationId: decodedEvent.causationId,
             idempotencyKey: decodedEvent.idempotencyKey,
             actorPrincipalId: decodedEvent.actorPrincipalId,
-            publishedAt: decodedEvent.publishedAt,
+            published: decodedEvent.publishedAt !== null,
             attempts: decodedEvent.attempts,
           },
           {
@@ -1209,7 +1209,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             causationId: input.causationId,
             idempotencyKey: input.idempotencyKey,
             actorPrincipalId: input.principal.userAccountId,
-            publishedAt: null,
+            published: true,
             attempts: 0,
           },
         )

@@ -8,6 +8,7 @@ import * as HttpRouter from "effect/http/HttpRouter"
 import * as Layer from "effect/Layer"
 import postgres, { type Sql } from "postgres"
 
+import { EventDeliveryService } from "../../../framework/modules/messaging/mod.ts"
 import { asPostgresClient, validatePostgresVersion } from "../../../framework/platform/mod.ts"
 import { isMain } from "../../../tooling/entrypoint.ts"
 import { createNodeServer } from "../adapters/node-server.ts"
@@ -65,6 +66,11 @@ export const startApi = (url: string, port = 8000) =>
       const client = postgres(url)
       yield* Effect.addFinalizer(() => Effect.promise(() => client.end()))
       yield* validatePostgresVersion(asPostgresClient(client))
+
+      // Events appended to a restored PgQue would be skipped, so refuse before the first request.
+      yield* Effect.flatMap(EventDeliveryService, (delivery) => delivery.verify()).pipe(
+        Effect.provide(serviceLayers(client, configuration)),
+      )
 
       const replicaClient =
         configuration.postgresReadYourWrites === undefined
