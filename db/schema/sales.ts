@@ -263,18 +263,25 @@ export const priceLists = salesSchema.table(
   ],
 )
 
+/**
+ * A dated price of a product on a list: it applies from `effective_from` until a later row starts
+ * (ADR-0181). A null `unit_price` removes the price from that date.
+ */
 export const priceListItems = salesSchema.table(
   "price_list_items",
   {
     tenantId: uuid("tenant_id").notNull(),
     priceListId: uuid("price_list_id").notNull(),
     productId: uuid("product_id").notNull(),
-    unitPrice: money("unit_price"),
+    effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+    unitPrice: numeric("unit_price", { precision: 24, scale: 2 }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
-    primaryKey({ columns: [table.tenantId, table.priceListId, table.productId] }),
+    primaryKey({
+      columns: [table.tenantId, table.priceListId, table.productId, table.effectiveFrom],
+    }),
     foreignKey({
       columns: [table.tenantId, table.priceListId],
       foreignColumns: [priceLists.tenantId, priceLists.id],

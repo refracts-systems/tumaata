@@ -13,12 +13,14 @@ import { TaxCapabilities, TaxService } from "../../tax/mod.ts"
 import {
   CustomerPartyRoleInvalid,
   OrderLineNotFound,
+  PriceDatePassed,
   PriceListAlreadyExists,
   ProductPriceNotFound,
   QuotationInvalidState,
   SalesCapabilities,
   SalesDocumentService,
   SalesOrderInvalidState,
+  SalesPriceCurrencyConflict,
   SalesService,
 } from "../mod.ts"
 
@@ -144,6 +146,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.instanceOf(duplicateList, PriceListAlreadyExists)
           yield* documents.setPrice({
+            today: "2026-10-01",
             ...scope,
             priceListId: priceList.id,
             productId: widget.id,
@@ -157,6 +160,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const missingPrice = yield* Effect.flip(
             documents.draftQuotation({
+              today: "2026-10-01",
               ...scope,
               customerId: customer.id,
               validUntil: "2026-12-31",
@@ -166,9 +170,78 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.instanceOf(missingPrice, ProductPriceNotFound)
 
+          // A price applies from its start date. The same start date replaces it, an earlier one
+          // stays, a row without a price removes it, and the past cannot be set.
+          const price = { ...scope, priceListId: priceList.id, productId: widget.id }
+          const today = "2026-10-01"
+          yield* documents.setPrice({
+            ...price,
+            today,
+            effectiveFrom: "2026-10-10",
+            unitPrice: "11.00",
+          })
+
+          const replacement = yield* documents.setPrice({
+            ...price,
+            today,
+            effectiveFrom: "2026-10-10",
+            unitPrice: "12.00",
+          })
+
+          assert.strictEqual(replacement.effectiveFrom, "2026-10-10")
+          yield* Effect.promise(
+            () => client`
+              insert into sales.price_list_items
+                (tenant_id, price_list_id, product_id, effective_from, unit_price)
+              values (${tenantId}, ${priceList.id}, ${widget.id}, '1970-01-01', 9.00),
+                (${tenantId}, ${priceList.id}, ${widget.id}, '2026-10-20', null)
+            `,
+          )
+
+          const passed = yield* Effect.flip(
+            documents.setPrice({
+              ...price,
+              today,
+              effectiveFrom: "2026-09-30",
+              unitPrice: "1.00",
+            }),
+          )
+
+          assert.instanceOf(passed, PriceDatePassed)
+
+          const draftOn = (date: string, line: { listPrice?: string } = {}, currency = "IDR") =>
+            documents.draftQuotation({
+              ...scope,
+              customerId: customer.id,
+              today: date,
+              validUntil: "2026-12-31",
+              currency,
+              lines: [{ productId: widget.id, quantity: "1", ...line }],
+            })
+
+          for (const [date, expected] of [
+            ["2026-09-30", "9.00"],
+            ["2026-10-01", "10.00"],
+            ["2026-10-09", "10.00"],
+            ["2026-10-10", "12.00"],
+            ["2026-10-19", "12.00"],
+          ] as const) {
+            assert.strictEqual((yield* draftOn(date)).total, expected, date)
+          }
+
+          assert.instanceOf(yield* Effect.flip(draftOn("2026-10-20")), ProductPriceNotFound)
+
+          // The list still decides the currency when none of its prices is in effect.
+          assert.strictEqual((yield* draftOn("2026-10-20", { listPrice: "7.00" })).total, "7.00")
+          assert.instanceOf(
+            yield* Effect.flip(draftOn("1969-12-31", { listPrice: "7.00" }, "USD")),
+            SalesPriceCurrencyConflict,
+          )
+
           // Without the capability, nothing is drafted.
           const denied = yield* Effect.flip(
             documents.draftQuotation({
+              today: "2026-10-01",
               principal: outsider,
               tenantId,
               customerId: customer.id,
@@ -181,6 +254,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // Sending again is a no-op; a rejected quotation can be neither accepted nor converted.
           const rejected = yield* documents.draftQuotation({
+            today: "2026-10-01",
             ...scope,
             customerId: customer.id,
             validUntil: "2026-12-31",
@@ -208,6 +282,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // A delivery needs a confirmed order and lines that belong to it.
           const quotation = yield* documents.draftQuotation({
+            today: "2026-10-01",
             ...scope,
             customerId: customer.id,
             validUntil: "2026-12-31",

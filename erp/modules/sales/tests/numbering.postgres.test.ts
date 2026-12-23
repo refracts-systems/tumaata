@@ -119,6 +119,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* documents.setPrice({
+            today: "2026-10-01",
             ...scope,
             priceListId: priceList.id,
             productId: widget.id,
@@ -133,6 +134,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const draftQuotation = () =>
             documents.draftQuotation({
+              today: "2026-10-01",
               ...scope,
               customerId: customer.id,
               validUntil: "2027-12-31",

@@ -182,11 +182,11 @@ it.live.skipIf(databaseUrl === undefined)(
           payload: { name: "Retail", currency: "IDR" },
         })
 
-        const setPrice = (priceListId: string) =>
+        const setPrice = (priceListId: string, start: { effectiveFrom?: string } = {}) =>
           api.Sales.setPrice({
             headers,
             params: { id: priceListId, productId: product.id },
-            payload: { unitPrice: "10.00" },
+            payload: { unitPrice: "10.00", ...start },
           })
 
         const assignPriceList = (customerId: string, priceListId: string) =>
@@ -339,6 +339,13 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.instanceOf(yield* Effect.flip(createPriceList), ApiConflict)
         assert.instanceOf(yield* Effect.flip(setPrice(unknownId)), ApiNotFound)
         assert.strictEqual((yield* setPrice(priceList.id)).unitPrice, "10.00")
+
+        const passedDate = yield* Effect.flip(
+          setPrice(priceList.id, { effectiveFrom: "2020-01-01" }),
+        )
+
+        assert.instanceOf(passedDate, ApiConflict)
+        assert.strictEqual(passedDate.code, "PriceDatePassed")
         assert.instanceOf(yield* Effect.flip(assignPriceList(customer.id, unknownId)), ApiNotFound)
         assert.strictEqual(
           (yield* assignPriceList(customer.id, priceList.id)).priceListId,

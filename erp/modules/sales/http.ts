@@ -241,7 +241,10 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.put("setPrice", "/sales/price-lists/:id/prices/:productId", {
     params: { id: Uuid, productId: Uuid },
     headers: tenantHeaders,
-    payload: Schema.Struct({ unitPrice: FinancialMajorAmount }),
+    payload: Schema.Struct({
+      unitPrice: FinancialMajorAmount,
+      effectiveFrom: Schema.optionalKey(CalendarDate),
+    }),
     success: PriceListItem,
     error: errors,
   }).middleware(BearerAuth),
@@ -302,6 +305,7 @@ export const SalesHttpErrors = apiErrorMapping({
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
+  PriceDatePassed: "conflict",
   PriceListAlreadyExists: "conflict",
   PriceListNotFound: "not_found",
   ProductPriceNotFound: "not_found",
@@ -330,6 +334,10 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
     const sales = yield* SalesService
     const documents = yield* SalesDocumentService
     const customerFields = yield* SalesCustomerFields
+
+    // An unknown tenant has no date. Every service denies it before it uses this one.
+    const currentDate = (tenantId: string) =>
+      auth.currentTenantDate(tenantId).pipe(Effect.map((today) => today ?? "1970-01-01"))
 
     return handlers
       .handle(
@@ -471,9 +479,11 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
         "draftQuotation",
         Effect.fn("Http.Sales.draftQuotation")(function* ({ headers, payload }) {
           const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
 
           return yield* coreApiEffect(
-            documents.draftQuotation({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            documents.draftQuotation({ principal, tenantId, today, ...payload }),
           )
         }),
       )
@@ -583,14 +593,17 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
         "setPrice",
         Effect.fn("Http.Sales.setPrice")(function* ({ headers, params, payload }) {
           const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
 
           return yield* coreApiEffect(
             documents.setPrice({
               principal,
-              tenantId: headers["x-tenant-id"],
+              tenantId,
               priceListId: params.id,
               productId: params.productId,
-              unitPrice: payload.unitPrice,
+              today,
+              ...payload,
             }),
           )
         }),
@@ -615,11 +628,10 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
         Effect.fn("Http.Sales.expireQuotations")(function* ({ headers }) {
           const principal = yield* CurrentPrincipal
           const tenantId = headers["x-tenant-id"]
-          const today = yield* coreApiEffect(auth.currentTenantDate(tenantId))
+          const asOf = yield* coreApiEffect(currentDate(tenantId))
 
           const quotationIds = yield* coreApiEffect(
-            // An unknown tenant has no date; the service denies it, and this date expires nothing.
-            documents.expireQuotations({ principal, tenantId, asOf: today ?? "1970-01-01" }),
+            documents.expireQuotations({ principal, tenantId, asOf }),
           )
 
           return { quotationIds }

@@ -23,6 +23,7 @@ import type {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   OrderLineNotFound,
+  PriceDatePassed,
   PriceListAlreadyExists,
   PriceListNotFound,
   ProductPriceNotFound,
@@ -76,6 +77,7 @@ export type PriceList = Schema.Schema.Type<typeof PriceList>
 export const PriceListItem = Schema.Struct({
   priceListId: Uuid,
   productId: Uuid,
+  effectiveFrom: CalendarDate,
   unitPrice: FinancialMajorAmount,
 })
 
@@ -170,6 +172,10 @@ export const SetPriceInput = Schema.Struct({
   priceListId: Uuid,
   productId: Uuid,
   unitPrice: FinancialMajorAmount,
+  /** The tenant's current date, from the composition root; never a caller's choice. */
+  today: CalendarDate,
+  /** Defaults to `today`; an earlier date fails with `PriceDatePassed`. */
+  effectiveFrom: Schema.optionalKey(CalendarDate),
 })
 
 export const AssignCustomerPriceListInput = Schema.Struct({
@@ -181,6 +187,8 @@ export const AssignCustomerPriceListInput = Schema.Struct({
 export const DraftQuotationInput = Schema.Struct({
   ...ScopedInput,
   customerId: Uuid,
+  /** The tenant's current date, from the composition root; list prices are read on this date. */
+  today: CalendarDate,
   validUntil: CalendarDate,
   currency: Schema.optionalKey(OrderCurrency),
   lines: Schema.Array(
@@ -335,7 +343,7 @@ export interface SalesDocumentService {
     input: Schema.Codec.Encoded<typeof SetPriceInput>,
   ) => Effect.Effect<
     Schema.Schema.Type<typeof PriceListItem>,
-    PriceListNotFound | ProductPriceNotFound | CommonFailure
+    PriceDatePassed | PriceListNotFound | ProductPriceNotFound | CommonFailure
   >
   readonly assignCustomerPriceList: (
     input: Schema.Codec.Encoded<typeof AssignCustomerPriceListInput>,
