@@ -92,6 +92,7 @@ import {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
+import { makePriceListOperations } from "./price-lists.ts"
 import {
   basisPoints,
   decideLinePricing,
@@ -149,6 +150,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const exposure = yield* CreditExposure
   const numbering = yield* NumberingService
   const clock = yield* Clock.Clock
+  const priceListOperations = yield* makePriceListOperations
 
   const loadCustomer = (tenantId: string, customerId: string) =>
     Effect.gen(function* () {
@@ -1427,6 +1429,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     setCreditLimit,
     createPriceList,
     setPrice,
+    ...priceListOperations,
     assignCustomerPriceList,
     draftQuotation,
     getQuotation,

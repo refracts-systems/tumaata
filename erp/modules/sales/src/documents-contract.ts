@@ -23,9 +23,12 @@ import type {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   OrderLineNotFound,
+  PriceChanged,
   PriceDatePassed,
   PriceListAlreadyExists,
   PriceListNotFound,
+  PricePeriodInvalid,
+  PriceProductNotFound,
   ProductPriceNotFound,
   QuotationInvalidState,
   QuotationNotFound,
@@ -73,6 +76,37 @@ export const PriceList = Schema.Struct({
 })
 
 export type PriceList = Schema.Schema.Type<typeof PriceList>
+
+export const PriceListSummary = Schema.Struct({
+  ...PriceList.fields,
+  /** Products with a price in effect today. */
+  priceCount: Schema.Int,
+  customerCount: Schema.Int,
+})
+
+export type PriceListSummary = Schema.Schema.Type<typeof PriceListSummary>
+
+/** A product's price today and its later changes; a null price means it has none. */
+export const ProductPrice = Schema.Struct({
+  productId: Uuid,
+  unitPrice: Schema.NullOr(FinancialMajorAmount),
+  /** Null when the price has applied since before prices had dates, or when there is none. */
+  effectiveFrom: Schema.NullOr(CalendarDate),
+  scheduled: Schema.Array(
+    Schema.Struct({
+      effectiveFrom: CalendarDate,
+      unitPrice: Schema.NullOr(FinancialMajorAmount),
+    }),
+  ),
+})
+
+export const ProductPricePage = Schema.Struct({
+  prices: Schema.Array(ProductPrice),
+  /** Pass as `afterProductId` for the next page; null on the last one. */
+  nextAfterProductId: Schema.NullOr(Uuid),
+})
+
+export type ProductPricePage = Schema.Schema.Type<typeof ProductPricePage>
 
 export const PriceListItem = Schema.Struct({
   priceListId: Uuid,
@@ -176,6 +210,62 @@ export const SetPriceInput = Schema.Struct({
   today: CalendarDate,
   /** Defaults to `today`; an earlier date fails with `PriceDatePassed`. */
   effectiveFrom: Schema.optionalKey(CalendarDate),
+})
+
+export const ListPriceListsInput = Schema.Struct({ ...ScopedInput, today: CalendarDate })
+
+export const PricePageLimit = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000 }))
+
+export const ListPricesInput = Schema.Struct({
+  ...ScopedInput,
+  priceListId: Uuid,
+  today: CalendarDate,
+  afterProductId: Schema.optionalKey(Uuid),
+  limit: Schema.optionalKey(PricePageLimit),
+})
+
+/** One price of a bulk save. */
+export const PriceChange = Schema.Struct({
+  priceListId: Uuid,
+  productId: Uuid,
+  /** Null removes the price. */
+  unitPrice: Schema.NullOr(FinancialMajorAmount),
+  /** The price the caller saw for the start date; the save fails if it is another one now. */
+  expectedPrice: Schema.NullOr(FinancialMajorAmount),
+})
+
+export const PriceChanges = Schema.Array(PriceChange)
+  .check(Schema.isMinLength(1))
+  .check(Schema.isMaxLength(1_000))
+  .check(
+    Schema.makeFilter(
+      (prices) =>
+        new Set(prices.map((price) => `${price.priceListId}/${price.productId}`.toLowerCase()))
+          .size === prices.length,
+      { expected: "at most one price per list and product" },
+    ),
+  )
+
+export const SavePricesInput = Schema.Struct({
+  ...ScopedInput,
+  /** The tenant's current date, from the composition root; never a caller's choice. */
+  today: CalendarDate,
+  /** Defaults to `today`. */
+  effectiveFrom: Schema.optionalKey(CalendarDate),
+  /** The last day of a temporary price; the price that would have applied then returns. */
+  effectiveTo: Schema.optionalKey(CalendarDate),
+  prices: PriceChanges,
+})
+
+export const ScheduledPriceProducts = Schema.Array(Uuid)
+  .check(Schema.isMinLength(1))
+  .check(Schema.isMaxLength(1_000))
+
+export const CancelScheduledPricesInput = Schema.Struct({
+  ...ScopedInput,
+  priceListId: Uuid,
+  productIds: ScheduledPriceProducts,
+  today: CalendarDate,
 })
 
 export const AssignCustomerPriceListInput = Schema.Struct({
@@ -345,6 +435,28 @@ export interface SalesDocumentService {
     Schema.Schema.Type<typeof PriceListItem>,
     PriceDatePassed | PriceListNotFound | ProductPriceNotFound | CommonFailure
   >
+  readonly listPriceLists: (
+    input: Schema.Codec.Encoded<typeof ListPriceListsInput>,
+  ) => Effect.Effect<ReadonlyArray<PriceListSummary>, CommonFailure>
+  readonly listPrices: (
+    input: Schema.Codec.Encoded<typeof ListPricesInput>,
+  ) => Effect.Effect<ProductPricePage, PriceListNotFound | CommonFailure>
+  /** Saves every price or none. */
+  readonly savePrices: (
+    input: Schema.Codec.Encoded<typeof SavePricesInput>,
+  ) => Effect.Effect<
+    { readonly saved: number },
+    | PriceChanged
+    | PriceDatePassed
+    | PriceListNotFound
+    | PricePeriodInvalid
+    | PriceProductNotFound
+    | CommonFailure
+  >
+  /** Removes the prices of these products that start after today. */
+  readonly cancelScheduledPrices: (
+    input: Schema.Codec.Encoded<typeof CancelScheduledPricesInput>,
+  ) => Effect.Effect<{ readonly cancelled: number }, PriceListNotFound | CommonFailure>
   readonly assignCustomerPriceList: (
     input: Schema.Codec.Encoded<typeof AssignCustomerPriceListInput>,
   ) => Effect.Effect<PartyCustomer, CustomerNotFound | PriceListNotFound | CommonFailure>

@@ -1,7 +1,7 @@
 # ADR-0181: Date the Prices of a Price List
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
 - Date: 2026-12-23
 - Amends: None
 - Compatible with: ADR-0099, ADR-0101, ADR-0111, ADR-0123
@@ -63,8 +63,8 @@ Compared with the code on 2026-12-23.
 
 - [x] Dated rows, and the price in effect on a date (decisions 1 and 7)
 - [x] A row without a price is read as no price (decision 2, reading)
-- [x] Past start dates are refused (decision 4, setting a price)
+- [x] Past start dates are refused (decision 4)
 - [x] Quotations use the tenant's date (decision 5)
-- [ ] Removing prices and cancelling schedules (decisions 2 and 4)
-- [ ] Temporary prices (decision 3)
-- [ ] Saving many prices (decision 6)
+- [x] Removing prices and cancelling schedules (decisions 2 and 4)
+- [x] Temporary prices (decision 3)
+- [x] Saving many prices (decision 6)

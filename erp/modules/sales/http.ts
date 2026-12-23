@@ -40,8 +40,12 @@ import {
   DraftQuotationInput,
   OrderFulfillment,
   PartyCustomer,
+  PriceChanges,
   PriceList,
   PriceListItem,
+  PriceListSummary,
+  PricePageLimit,
+  ProductPricePage,
   Quotation,
   QuotationStatus,
   SalesDocumentService,
@@ -51,6 +55,7 @@ import {
   SalesQuotation,
   SalesCustomerFields,
   SalesService,
+  ScheduledPriceProducts,
 } from "./mod.ts"
 
 const CreatedCustomer = Customer.pipe(HttpApiSchema.status(201))
@@ -248,6 +253,39 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: PriceListItem,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listPriceLists", "/sales/price-lists", {
+    headers: tenantHeaders,
+    success: Schema.Array(PriceListSummary),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listPrices", "/sales/price-lists/:id/prices", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    query: {
+      afterProductId: Schema.optionalKey(Uuid),
+      limit: Schema.optionalKey(Schema.NumberFromString.pipe(Schema.decodeTo(PricePageLimit))),
+    },
+    success: ProductPricePage,
+    error: errors,
+  }).middleware(BearerAuth),
+  // On `PriceChanged` nothing is saved; the caller reads the prices again to see which ones differ.
+  HttpApiEndpoint.post("savePrices", "/sales/price-lists/prices", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      effectiveFrom: Schema.optionalKey(CalendarDate),
+      effectiveTo: Schema.optionalKey(CalendarDate),
+      prices: PriceChanges,
+    }),
+    success: Schema.Struct({ saved: Schema.Int }),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("cancelScheduledPrices", "/sales/price-lists/:id/prices/cancel-scheduled", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ productIds: ScheduledPriceProducts }),
+    success: Schema.Struct({ cancelled: Schema.Int }),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.put("assignCustomerPriceList", "/sales/customers/:id/price-list", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -305,9 +343,12 @@ export const SalesHttpErrors = apiErrorMapping({
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
+  PriceChanged: "conflict",
   PriceDatePassed: "conflict",
   PriceListAlreadyExists: "conflict",
   PriceListNotFound: "not_found",
+  PricePeriodInvalid: "conflict",
+  PriceProductNotFound: "not_found",
   ProductPriceNotFound: "not_found",
   SalesPriceCurrencyConflict: "conflict",
   SalesPriceCurrencyRequired: "invalid_request",
@@ -602,6 +643,58 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               tenantId,
               priceListId: params.id,
               productId: params.productId,
+              today,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listPriceLists",
+        Effect.fn("Http.Sales.listPriceLists")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
+
+          return yield* coreApiEffect(documents.listPriceLists({ principal, tenantId, today }))
+        }),
+      )
+      .handle(
+        "listPrices",
+        Effect.fn("Http.Sales.listPrices")(function* ({ headers, params, query }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
+
+          return yield* coreApiEffect(
+            documents.listPrices({ principal, tenantId, priceListId: params.id, today, ...query }),
+          )
+        }),
+      )
+      .handle(
+        "savePrices",
+        Effect.fn("Http.Sales.savePrices")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
+
+          return yield* coreApiEffect(
+            documents.savePrices({ principal, tenantId, today, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "cancelScheduledPrices",
+        Effect.fn("Http.Sales.cancelScheduledPrices")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
+
+          return yield* coreApiEffect(
+            documents.cancelScheduledPrices({
+              principal,
+              tenantId,
+              priceListId: params.id,
               today,
               ...payload,
             }),

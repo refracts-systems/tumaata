@@ -106,6 +106,24 @@ export class PriceDatePassed extends Schema.TaggedError<PriceDatePassed>()("Pric
   today: Schema.String,
 }) {}
 
+/** A temporary price ends before it starts. */
+export class PricePeriodInvalid extends Schema.TaggedError<PricePeriodInvalid>()(
+  "PricePeriodInvalid",
+  { tenantId: Uuid, effectiveFrom: Schema.String, effectiveTo: Schema.String },
+) {}
+
+/** Prices changed since the caller read them; nothing was saved. */
+export class PriceChanged extends Schema.TaggedError<PriceChanged>()("PriceChanged", {
+  tenantId: Uuid,
+  prices: Schema.Array(Schema.Struct({ priceListId: Uuid, productId: Uuid })),
+}) {}
+
+/** A saved price names a product that does not exist in the tenant. */
+export class PriceProductNotFound extends Schema.TaggedError<PriceProductNotFound>()(
+  "PriceProductNotFound",
+  { tenantId: Uuid },
+) {}
+
 /** No explicit price and no price in effect on the customer's price list. */
 export class ProductPriceNotFound extends Schema.TaggedError<ProductPriceNotFound>()(
   "ProductPriceNotFound",

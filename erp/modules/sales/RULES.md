@@ -101,6 +101,26 @@ same start date. Prices from before dated prices start on 1970-01-01. Creating, 
 a list to a customer need `sales.price_list.configure`.
 Why: [ADR-0181](../../../docs/decisions/0181-date-the-prices-of-a-price-list.md).
 
+### `SAL-PRICE-2` Many prices are saved together or not at all
+
+`savePrices` (`sales.price_list.configure`) starts up to 1,000 prices, on one or more lists, on the
+tenant's current date or a later one. A null price removes the price. Each entry carries the price the
+caller saw for the start date; if another one applies there now, nothing is saved and `PriceChanged`
+names the products. An entry that already has the new price is not a conflict, so a save can be
+repeated. Over HTTP the error has only its code, and the caller reads the prices again.
+
+With a last day the price is temporary: prices that start within the period are replaced, and on the
+day after it the price that would have applied that day returns, or none. That price is a copy, so a
+later change of the regular price does not reach it. The period must not end before it starts
+(`PricePeriodInvalid`).
+Why: [ADR-0181](../../../docs/decisions/0181-date-the-prices-of-a-price-list.md).
+
+### `SAL-PRICE-3` Only prices that have not started can be cancelled
+
+`cancelScheduledPrices` (`sales.price_list.configure`) removes the prices of the given products that
+start after the tenant's current date. Today's price stays, also when it is temporary: its return to
+the regular price is a scheduled price and is cancelled too.
+
 ### `SAL-QUOT-1` A quotation is priced from the list price or the customer's price list
 
 `draftQuotation` (`sales.quotation.create`) prices each line from an explicit list price or the

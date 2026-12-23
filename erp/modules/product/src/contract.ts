@@ -39,9 +39,14 @@ export type Product = Schema.Schema.Type<typeof Product>
 export const ListProductsInput = Schema.Struct({
   ...ScopedInput,
   search: Schema.optionalKey(Name),
+  category: Schema.optionalKey(Name),
+  /** The code of the last product already read; products are listed by code. */
+  afterCode: Schema.optionalKey(Name),
   type: Schema.optionalKey(ProductType),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
+
+export const ListCategoriesInput = Schema.Struct(ScopedInput)
 
 export const GetProductInput = Schema.Struct({ ...ScopedInput, productId: Uuid })
 
@@ -65,6 +70,10 @@ export interface ProductService {
   readonly listProducts: (
     input: Schema.Codec.Encoded<typeof ListProductsInput>,
   ) => Effect.Effect<ReadonlyArray<Product>, CommonFailure>
+  /** The categories in use, by name. */
+  readonly listCategories: (
+    input: Schema.Codec.Encoded<typeof ListCategoriesInput>,
+  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
   readonly getProduct: (
     input: Schema.Codec.Encoded<typeof GetProductInput>,
   ) => Effect.Effect<Product, ProductNotFound | CommonFailure>
