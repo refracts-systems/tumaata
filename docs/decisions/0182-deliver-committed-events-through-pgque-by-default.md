@@ -1,6 +1,6 @@
 # ADR-0182: Deliver Committed Events Through PgQue by Default
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Not built
 - Date: 2026-12-23
 - Amends: ADR-0033 (the PgQue activation gate), ADR-0038 (PgQue is inactive), ADR-0141 (decision 1:
@@ -8,7 +8,7 @@
 - Compatible with: ADR-0003, ADR-0004, ADR-0091, ADR-0093, ADR-0124
 - Supersedes: None
 - Superseded by: None
-- Changes: `docs/architecture/pgque-messaging.md`, `docs/operations/postgresql-19.md`,
+- Changes: `docs/architecture/pgque-messaging.md`, `docs/architecture/durable-execution.md`,
   `docs/operations/database-roles.md`
 
 > **Related documents**
@@ -48,7 +48,7 @@ Both versions gave the same results unless noted.
 | Worker killed before commit, server stopped immediately | Event delivered again, no partial effect |
 | Repeated failure | Retried, then moved to the dead-letter table; other events continued |
 | Upgrade 0.2.2 to 0.3.0-rc.2 with a waiting event | Event kept |
-| `pg_dump` restored into a server with a lower transaction id (0.3.0-rc.2) | **Failed**, see below |
+| `pg_dump` restored into a server with a lower transaction id | **Failed**, see below |
 | Consumer that stops (0.2.2) | Table rotation stops: 27 MB and growing, against a constant 11 MB |
 | Eight first installs at once (0.2.2) | Three failed on creating the same role; all passed once the roles existed |
 | Reader role (0.2.2) | Reads every event of every consumer; cannot send or tick |
@@ -56,17 +56,16 @@ Both versions gave the same results unless noted.
 | Insert, and insert with `send`, 4 clients (0.2.2) | 31,651 and 7,928 transactions per second |
 
 **The restore failure.** PgQue decides what is new by comparing transaction ids. After a logical restore
-into a new server, `ticker()` raised `Invalid PgQ state`. An event sent before the server's transaction
-id passed the old value was never delivered, even after the ticker worked again. Recreating only the
-queue did not help. Dropping the `pgque` schema, installing either version again, and sending the event
-again did.
-The PgQue documents searched do not describe this.
+into a new server, `ticker()` raised `Invalid PgQ state`, and one such queue stops the ticker for all
+queues. An event sent before the server's transaction id passed the old value was never delivered, even
+after the ticker worked again, although its row was stored. With the new server's transaction id above
+the old one, the same steps lost nothing. Recreating one queue did not help. Dropping the `pgque` schema,
+installing either version again, and sending the event again did. The PgQue documents searched do not
+describe this.
 
 The write-ahead log cost of an idle ticker was not established: background activity hid it.
 
 ## Decision
-
-Proposed:
 
 1. **PgQue is the delivery path for committed events, installed everywhere and always on.** There is no
    switch and no second path. It is limited to facts that may have several consumers.
@@ -170,5 +169,5 @@ its public events through `MessagingService`.
 ## Implementation status
 
 Not built. Compared with the code on 2026-12-23. The trial used SQL only; no tumaata adapter exists, and
-nothing ran for longer than a few minutes. On acceptance, the same change updates the documents in
-`Changes`.
+nothing ran for longer than a few minutes. The owner accepted the decision on 2026-12-23, and the
+documents in `Changes` describe it as the target. The restore runbook is written with the adapter.

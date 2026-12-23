@@ -301,7 +301,7 @@ concrete implementation requires it.
 ## Ingestion, Replay, and Correction
 
 The current ingestion path uses the transaction-aware Messaging outbox. PgQue remains the selected
-future fan-out adapter only after ADR-0033's gates pass.
+accepted fan-out adapter (ADR-0182), not built yet.
 
 Consumers must:
 

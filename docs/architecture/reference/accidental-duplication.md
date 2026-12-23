@@ -348,7 +348,7 @@ meaning and declaration.
 
 ### 4. Fan-out delivery
 
-PgQue is the selected future fan-out adapter for committed events:
+PgQue is the accepted fan-out adapter for committed events (ADR-0182), not built yet:
 
 ```text
 event_outbox
@@ -362,9 +362,8 @@ consumer A  consumer B
 PgQue delivery, visibility, retry, and acknowledgement concern distribution to consumers. They do
 not become the source of truth for the ERP business state or for the Process workflow result.
 
-PgQue remains gated until the installer, PostgreSQL 19 operational procedure, ticker, grants,
-upgrade, and adapter requirements are satisfied. Its activation does not, by itself, remove
-`process.jobs`.
+Its rules are in [`pgque-messaging.md`](../pgque-messaging.md). Its activation does not, by itself,
+remove `process.jobs`.
 
 ## Imperative work versus declarative fact
 
