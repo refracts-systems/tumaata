@@ -241,13 +241,16 @@ const makePostgresContactBookStore = Effect.gen(function* () {
     addAddress: (command) =>
       database
         .transaction(async (tx) => {
-          if (command.primary === true && command.keepPrimary !== true) {
+          if (command.primary === true) {
+            // Locks the party before the address, also to keep a primary one: the order of every writer.
             await tx
               .select({ id: parties.id })
               .from(parties)
               .where(and(eq(parties.tenantId, command.tenantId), eq(parties.id, command.partyId)))
               .for("update")
+          }
 
+          if (command.primary === true && command.keepPrimary !== true) {
             await tx
               .update(partyAddresses)
               .set({ primary: false, updatedAt: new Date() })

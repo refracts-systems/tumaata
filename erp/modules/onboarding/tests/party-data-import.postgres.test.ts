@@ -23,6 +23,7 @@ import {
 import {
   AddressMappingRevision,
   ImportBatchHasBlockingErrors,
+  makeOnboardingService,
   OnboardingCapabilities,
   OnboardingLive,
   OnboardingService,
@@ -294,6 +295,32 @@ it.effect.skipIf(databaseUrl === undefined)(
               objectKind,
             )
           }
+
+          // Another apply creates the record between the two reads of this one: it links, too.
+          const winner = yield* prepare("party_term", ["R-4,C-3,payable,COD"])
+          const late = yield* prepare("party_term", ["R-4,C-3,payable,cod"])
+          let applied = false
+
+          const interrupted = yield* makeOnboardingService.pipe(
+            Effect.provideService(SettlementService, {
+              ...settlement,
+              listPartyTerms: (input) =>
+                Effect.gen(function* () {
+                  if (!applied) {
+                    applied = true
+                    yield* Effect.orDie(apply(winner.batchId))
+                  }
+
+                  return yield* settlement.listPartyTerms(input)
+                }),
+            }),
+            Effect.provide(XlsxReaderLive),
+          )
+
+          const linked = yield* interrupted.apply({ ...scope, batchId: late.batchId })
+
+          assert.isTrue(applied)
+          assert.deepStrictEqual([linked.created, linked.linked], [0, 1])
 
           // The operator's own grants apply.
           const denied = yield* prepare("address", ["F-1,C-3,registered,Jl. F,Depok,ID,"])

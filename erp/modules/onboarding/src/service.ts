@@ -394,11 +394,18 @@ export const makeOnboardingServiceFromStore = <R>(
 
       const pending = yield* allRows(tenantId, batchId, "pending")
 
-      const { creates, refused } = yield* plan(
+      const planned = yield* plan(batch, decoded, yield* withoutIdentity(batch, pending))
+      const { creates } = planned
+
+      // Another apply may have created a record between the two reads; such a row links below.
+      const refusedRows = new Map(planned.refused.map((row) => [row.rowNumber, row]))
+
+      const stillNew = yield* withoutIdentity(
         batch,
-        decoded,
-        yield* withoutIdentity(batch, pending),
+        pending.filter((row) => refusedRows.has(row.rowNumber)),
       )
+
+      const refused = stillNew.flatMap((row) => refusedRows.get(row.rowNumber) ?? [])
 
       // The owners changed since the rehearsal: name the rows and create nothing.
       if (refused.length > 0) {
