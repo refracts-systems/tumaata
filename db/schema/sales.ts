@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -264,8 +265,9 @@ export const priceLists = salesSchema.table(
 )
 
 /**
- * A dated price of a product on a list: it applies from `effective_from` until a later row starts
- * (ADR-0181). A null `unit_price` removes the price from that date.
+ * A dated price of a product on a list (ADR-0181). A regular price applies from `effective_from`
+ * until a later regular one starts; a temporary price also has a last day, `effective_to`, and wins
+ * over the regular one until then. A null `unit_price` means the product has no price.
  */
 export const priceListItems = salesSchema.table(
   "price_list_items",
@@ -274,13 +276,23 @@ export const priceListItems = salesSchema.table(
     priceListId: uuid("price_list_id").notNull(),
     productId: uuid("product_id").notNull(),
     effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+    effectiveTo: date("effective_to", { mode: "string" }),
+    temporary: boolean("temporary")
+      .notNull()
+      .generatedAlwaysAs(sql`effective_to is not null`),
     unitPrice: numeric("unit_price", { precision: 24, scale: 2 }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     primaryKey({
-      columns: [table.tenantId, table.priceListId, table.productId, table.effectiveFrom],
+      columns: [
+        table.tenantId,
+        table.priceListId,
+        table.productId,
+        table.effectiveFrom,
+        table.temporary,
+      ],
     }),
     foreignKey({
       columns: [table.tenantId, table.priceListId],
@@ -293,6 +305,7 @@ export const priceListItems = salesSchema.table(
       name: "price_list_items_product_fkey",
     }),
     check("price_list_items_unit_price_check", sql`${table.unitPrice} >= 0`),
+    check("price_list_items_period_check", sql`${table.effectiveTo} >= ${table.effectiveFrom}`),
   ],
 )
 

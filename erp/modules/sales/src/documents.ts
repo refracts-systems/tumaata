@@ -72,7 +72,6 @@ import {
   type SalesPipelineFacts,
   type SalesQuotation,
   SetCreditLimitInput,
-  SetPriceInput,
 } from "./documents-contract.ts"
 import {
   CustomerAlreadyExists,
@@ -81,7 +80,6 @@ import {
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
   OrderLineNotFound,
-  PriceDatePassed,
   PriceListAlreadyExists,
   PriceListNotFound,
   ProductPriceNotFound,
@@ -93,6 +91,7 @@ import {
   SalesOrderNotFound,
 } from "./errors.ts"
 import { makePriceListOperations } from "./price-lists.ts"
+import { pricesInEffect } from "./price-plan.ts"
 import {
   basisPoints,
   decideLinePricing,
@@ -103,7 +102,6 @@ import {
   LinePricing,
   normalizeMoney,
   priceCurrencyConflict,
-  pricesInEffect,
   QuotationTransition,
   sumLineTotals,
 } from "./quotation.ts"
@@ -511,69 +509,6 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     return rows[0]!
   })
 
-  const setPrice = Effect.fn("SalesDocumentService.setPrice")(function* (
-    input: Schema.Codec.Encoded<typeof SetPriceInput>,
-  ) {
-    const decoded = yield* authorized(SetPriceInput, SalesCapabilities.priceListConfigure)(input)
-    const { today, effectiveFrom = today } = decoded
-
-    if (effectiveFrom < today) {
-      return yield* Effect.fail(
-        new PriceDatePassed({ tenantId: decoded.tenantId, effectiveFrom, today }),
-      )
-    }
-
-    yield* database
-      .query(
-        (db) =>
-          db
-            .insert(priceListItems)
-            .values({
-              tenantId: decoded.tenantId,
-              priceListId: decoded.priceListId,
-              productId: decoded.productId,
-              effectiveFrom,
-              unitPrice: decoded.unitPrice,
-            })
-            .onConflictDoUpdate({
-              target: [
-                priceListItems.tenantId,
-                priceListItems.priceListId,
-                priceListItems.productId,
-                priceListItems.effectiveFrom,
-              ],
-              set: { unitPrice: decoded.unitPrice, updatedAt: new Date() },
-            }),
-        "sales.price_list.set_price",
-      )
-      .pipe(
-        Effect.mapError((error) => {
-          if (isDatabaseConstraint(error, "price_list_items_price_list_fkey", "23503")) {
-            return new PriceListNotFound({
-              tenantId: decoded.tenantId,
-              priceListId: decoded.priceListId,
-            })
-          }
-
-          if (isDatabaseConstraint(error, "price_list_items_product_fkey", "23503")) {
-            return new ProductPriceNotFound({
-              tenantId: decoded.tenantId,
-              productId: decoded.productId,
-            })
-          }
-
-          return error
-        }),
-      )
-
-    return {
-      priceListId: decoded.priceListId,
-      productId: decoded.productId,
-      effectiveFrom,
-      unitPrice: normalizeMoney(decoded.unitPrice),
-    }
-  })
-
   const assignCustomerPriceList = Effect.fn("SalesDocumentService.assignCustomerPriceList")(
     function* (input: Schema.Codec.Encoded<typeof AssignCustomerPriceListInput>) {
       const decoded = yield* authorized(
@@ -638,6 +573,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
                 .select({
                   productId: priceListItems.productId,
                   effectiveFrom: priceListItems.effectiveFrom,
+                  effectiveTo: priceListItems.effectiveTo,
                   unitPrice: priceListItems.unitPrice,
                   currency: priceLists.currency,
                 })
@@ -1428,7 +1364,6 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     getCreditStanding,
     setCreditLimit,
     createPriceList,
-    setPrice,
     ...priceListOperations,
     assignCustomerPriceList,
     draftQuotation,
