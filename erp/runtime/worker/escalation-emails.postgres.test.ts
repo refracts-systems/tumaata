@@ -14,6 +14,7 @@ import {
   IdentityEventPublisherLive,
   IdentityLive,
 } from "../../../framework/modules/identity/mod.ts"
+import { EventDeliveryLive } from "../../../framework/modules/messaging/mod.ts"
 import { runMigrations } from "../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../tests/support/erp-layers.ts"
@@ -35,6 +36,7 @@ import {
 import { SituationsCapabilities, SituationsService } from "../../modules/situations/mod.ts"
 import { IdentityAccountAuthorizerLive } from "../adapters/identity-account-authorizer.ts"
 import { runEscalationEmailsOnce } from "./escalation-emails.ts"
+import { prepareEventDelivery, runEventDeliveryOnce } from "./event-delivery.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const worker = { userAccountId: "escalation-worker", sessionId: "escalation-worker-session" }
@@ -158,7 +160,15 @@ const makeScenario = (client: Sql) =>
 
     const reply: ReplySetting = { now: "accepted" }
     const provider = makeProvider(reply)
-    const runtime = Layer.mergeAll(chain, process, emails, provider.layer)
+    const delivery = EventDeliveryLive.pipe(Layer.provide(chain))
+    const runtime = Layer.mergeAll(chain, process, emails, delivery, provider.layer)
+
+    yield* prepareEventDelivery().pipe(Effect.provide(runtime))
+
+    /** The event worker's pass, without waiting for the next tick to fall due. */
+    const deliver = Effect.suspend(() =>
+      rows(client`select pgque.force_next_tick('tumaata_events')`),
+    ).pipe(Effect.andThen(runEventDeliveryOnce()), Effect.provide(runtime))
 
     const [situation] = yield* rows(client<{ id: string }[]>`
       insert into situations.situations
@@ -188,7 +198,9 @@ const makeScenario = (client: Sql) =>
             at === undefined ? step : { ...step, at: at.toISOString() },
           )
         }).pipe(Effect.provide(runtime)),
-      pass: runEscalationEmailsOnce({ ...scope, workerId: "escalation-test", sender }).pipe(
+      deliver,
+      pass: deliver.pipe(
+        Effect.andThen(runEscalationEmailsOnce({ ...scope, workerId: "escalation-test", sender })),
         Effect.provide(runtime),
       ),
       list: Effect.gen(function* () {
@@ -216,14 +228,13 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* scenario.pass
         yield* scenario.pass
 
-        // The event is delivered again under a new job, as an at-least-once consumer must expect.
+        // The event is delivered again, as an at-least-once consumer must expect.
         yield* rows(scenario.client`
-          insert into process.jobs
-            (tenant_id, job_type, idempotency_key, payload, correlation_id)
-          select tenant_id, job_type, 'redelivery', payload, correlation_id from process.jobs
-          where job_type = 'communication.escalation.notify' returning id
+          select pgque.send('tumaata_events', event_type || '@' || event_version,
+            jsonb_build_object('tenantId', tenant_id, 'eventId', id))
+          from messaging.event_outbox where event_type = 'situations.situation.escalated'
         `)
-        assert.strictEqual((yield* scenario.pass).ran, 1)
+        assert.strictEqual((yield* scenario.pass).ran, 0)
 
         assert.deepStrictEqual(
           sent.map((submission) => submission.message.to),
@@ -377,11 +388,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const emails = yield* EscalationEmailService
         const process = yield* ProcessService
 
-        const [event] = yield* rows(scenario.client<{ id: string }[]>`
-          select id from messaging.event_outbox where event_type = 'situations.situation.escalated'
-        `)
-
-        yield* emails.notify({ ...scenario.scope, eventId: event!.id })
+        yield* scenario.deliver
 
         const job = (yield* process.claimJob({
           tenantId: scenario.scope.tenantId,
@@ -430,19 +437,14 @@ it.effect.skipIf(databaseUrl === undefined)(
 )
 
 it.effect.skipIf(databaseUrl === undefined)(
-  "refuses an event that is not an escalation, and a worker without the send capability",
+  "refuses a worker without the send capability",
   () =>
     withScenario((scenario) =>
       Effect.gen(function* () {
         const emails = yield* EscalationEmailService
 
-        const missing = yield* emails
-          .notify({ ...scenario.scope, eventId: uuidv7() })
-          .pipe(Effect.flip)
-
-        assert.strictEqual(missing._tag, "UnsupportedCommunicationEvent")
-
         yield* scenario.escalate(0)
+        yield* scenario.deliver
 
         const stranger = { userAccountId: "stranger", sessionId: "stranger-session" }
 
@@ -467,7 +469,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         // The refused worker claimed nothing, so the job still waits for one that may send.
         const jobs = yield* rows(scenario.client<{ attempts: number }[]>`
-          select attempts from process.jobs where job_type = 'communication.escalation.notify'
+          select attempts from process.jobs where job_type = 'communication.escalation.send'
         `)
 
         assert.deepStrictEqual(

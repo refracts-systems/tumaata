@@ -1,7 +1,7 @@
 # ADR-0182: Deliver Committed Events Through PgQue by Default
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-23
 - Amends: ADR-0033 (the PgQue activation gate), ADR-0038 (PgQue is inactive), ADR-0141 (decision 1:
   what starts an escalation e-mail)
@@ -168,6 +168,23 @@ its public events through `MessagingService`.
 
 ## Implementation status
 
-Not built. Compared with the code on 2026-12-23. The trial used SQL only; no tumaata adapter exists, and
-nothing ran for longer than a few minutes. The owner accepted the decision on 2026-12-23, and the
-documents in `Changes` describe it as the target. The restore runbook is written with the adapter.
+Partly built as of 2026-12-23, compared with the code on that date. Current behavior is in
+[`pgque-messaging.md`](../architecture/pgque-messaging.md) and
+[`event-delivery.md`](../operations/event-delivery.md).
+
+- [x] PgQue 0.2.2 installed by a pinned migration (decisions 1 and 9)
+- [ ] Database provisioning that creates the `pgque_*` roles; the first migration creates them
+      (decision 9)
+- [x] Outbox as the record; append publishes identifiers in the same transaction (decisions 2 to 4)
+- [x] Registered consumers with receipts (decision 5)
+- [x] Event worker with ticker, retries, and rotation (decision 7)
+- [x] Figures in the worker's log, dead letters, and SQL to replay or close them (decision 8)
+- [ ] A stored record of who closed a dead letter or removed a consumer (decision 8)
+- [x] Startup check, rebuild command, and restore runbook (decision 10)
+- [x] Escalation e-mail as the first consumer (decision 11)
+- [ ] Purchase order e-mail; Communication does not store those messages yet (decision 11)
+- [ ] A stable PgQue release that supports PostgreSQL 19, before production
+
+Measured on the same day on a temporary server: 31 PostgreSQL tests took 27.2 s with the installer and
+26.6 s without, and the peak of locks while migrating rose by about a tenth (3,133 against 2,843 for one
+database).

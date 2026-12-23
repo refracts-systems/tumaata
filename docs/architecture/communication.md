@@ -406,8 +406,8 @@ Deployment retention and operational recovery must be decided before production 
 [ADR-0141](../decisions/0141-send-situation-escalations-by-email.md) sends each escalation of a
 situation to the people it escalates to. Followers are told in the application only.
 
-1. Situations appends `situations.situation.escalated` and a `communication.escalation.notify` job in
-   the escalation's transaction. Nothing about recipients or providers is read there, so neither can
+1. Situations appends `situations.situation.escalated` in the escalation's transaction, and PgQue
+   delivers it to Communication's consumer (ADR-0182). Nothing about recipients or providers is read there, so neither can
    fail an escalation.
 2. The consumer records its receipt and one row per recipient in `communication.escalation_messages`
    in one transaction. Recipients are the holders, at that moment, of the capability Situations names
@@ -450,7 +450,7 @@ changes; repeating it returns it, and a different one is refused. It sends nothi
 keeps its status and attempts.
 
 Limits today: no provider adapter or worker entry point is composed, so no e-mail leaves a deployment
-and each escalation leaves one pending notify job. A worker activated later turns escalations older
+and each escalation leaves one pending send job per recipient. A worker activated later turns escalations older
 than a day into `deadline-passed` messages and sends only the recent ones. Also,
 the provider port cannot look up an earlier submission, so an unknown outcome is not reconciled
 automatically; no screen shows the messages, only the routes above; and the text is Indonesian only,

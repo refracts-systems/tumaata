@@ -15,7 +15,9 @@ export type {
   GetEventInput as GetEventInputContract,
 } from "./src/contract.ts"
 
-export { EventIdempotencyConflict } from "./src/errors.ts"
+export { EventDeliveryStateAhead, EventIdempotencyConflict } from "./src/errors.ts"
+
+export { type EventConsumer, EventDeliveryLive, EventDeliveryService } from "./src/delivery.ts"
 
 export {
   makeMessagingService,

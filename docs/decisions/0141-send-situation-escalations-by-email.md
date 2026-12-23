@@ -53,7 +53,8 @@ The owner accepted:
 Partially implemented as of 2026-12-19. No e-mail leaves a deployment yet. Current behavior is in
 [`communication.md`](../architecture/communication.md) §6.4, not here.
 
-- [x] Escalation event and consumer job in the escalation's transaction (decision 1)
+- [x] Escalation event in the escalation's transaction; the consumer receives it through PgQue instead
+      of a job since ADR-0182 (decision 1)
 - [x] One message per situation, level, and recipient, with logged attempts (decision 2)
 - [x] At most five attempts within 24 hours; an unknown attempt is never resent (decision 3)
 - [x] Recording an operator's resolution of a failed or unknown attempt (decision 3)

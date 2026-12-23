@@ -108,6 +108,7 @@ export const ProcessDocumentJobTypes = {
 
 export const ProcessCommunicationJobTypes = {
   invoiceSend: "communication.invoice.send",
+  /** No longer created (ADR-0182); kept so that stored jobs still decode. */
   escalationNotify: "communication.escalation.notify",
   escalationSend: "communication.escalation.send",
 } as const

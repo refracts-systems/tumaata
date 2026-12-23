@@ -61,8 +61,8 @@ must not be disguised as one direct PostgreSQL transaction.
 Until then, a compatibility job layer remains available. The first bounded implementation uses the
 `erp/modules/process` coordination owner and its PostgreSQL workflow-run and job tables, plus the
 Messaging-owned transactional event outbox and consumer receipts. It does not claim that a worker or
-`pg_durable` is authoritative. PgQue is accepted as the default event delivery but not built; its rules
-and production gate are in [`pgque-messaging.md`](./pgque-messaging.md).
+`pg_durable` is authoritative. PgQue delivers committed events; its rules and production gate are
+in [`pgque-messaging.md`](./pgque-messaging.md).
 
 A job's random lease token is an opaque capability checked by equality. It is not a formal fencing
 proof. A side effect that can outlive a lease must use a monotonic lease generation at the actual

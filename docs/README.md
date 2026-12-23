@@ -114,5 +114,6 @@
 - [`./development/releasing.md`](./development/releasing.md)
 - [`./development/testing.md`](./development/testing.md)
 - [`./operations/database-roles.md`](./operations/database-roles.md)
+- [`./operations/event-delivery.md`](./operations/event-delivery.md)
 - [`./operations/postgresql-19.md`](./operations/postgresql-19.md)
 - [`./product/vision.md`](./product/vision.md)

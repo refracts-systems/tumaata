@@ -15,6 +15,7 @@ process = "erp/modules/process"
 billing = "erp/modules/billing"
 settlement = "erp/modules/settlement"
 integration = "framework/modules/integrations"
+# Messaging also owns the pgque schema, which the pinned PgQue installer creates (ADR-0182).
 messaging = "framework/modules/messaging"
 numbering = "framework/modules/numbering"
 approvals = "framework/modules/approvals"

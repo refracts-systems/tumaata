@@ -348,7 +348,7 @@ meaning and declaration.
 
 ### 4. Fan-out delivery
 
-PgQue is the accepted fan-out adapter for committed events (ADR-0182), not built yet:
+PgQue is the accepted fan-out adapter for committed events (ADR-0182):
 
 ```text
 event_outbox
