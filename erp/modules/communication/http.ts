@@ -137,7 +137,11 @@ export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
       waiting: Schema.optionalKey(Schema.Literals(["true", "false"])),
     },
     success: HttpApiSchema.WithHeaders(
-      Schema.Struct({ emails: Schema.Array(EscalationView), nextCursor: Schema.NullOr(Uuid) }),
+      Schema.Struct({
+        emails: Schema.Array(EscalationView),
+        nextCursor: Schema.NullOr(Uuid),
+        waitingCount: Schema.Int,
+      }),
       noStore,
     ),
     error: ApiErrors,
@@ -342,7 +346,7 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
             )
 
             return HttpApiSchema.withHeaders({
-              body: { emails: page.emails.map(escalationView), nextCursor: page.nextCursor },
+              body: { ...page, emails: page.emails.map(escalationView) },
               headers,
             })
           }),

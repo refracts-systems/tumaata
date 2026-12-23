@@ -284,6 +284,34 @@ it.effect.skipIf(databaseUrl === undefined)(
             "AuthorizationDenied",
           )
 
+          // ---- What the screen picks from: agents, categories in use, and incidents.
+          assert.deepStrictEqual(
+            yield* helpdesk.listAgents({ ...scope, principal: lead }),
+            [agent.userAccountId, lead.userAccountId].toSorted(),
+          )
+          assert.deepStrictEqual(
+            yield* helpdesk.listCategories({ ...scope, principal: requester }),
+            ["general"],
+          )
+
+          const listed = yield* helpdesk.listIncidents({ ...scope, principal: agent })
+
+          assert.deepStrictEqual(
+            listed.map(({ id, ticketIds }) => [id, ticketIds]),
+            [
+              [other2.id, []],
+              [incident.id, [second.id]],
+            ],
+          )
+
+          for (const refused of [
+            helpdesk.listAgents({ ...scope, principal: agent }),
+            helpdesk.listCategories({ ...scope, principal: agent }),
+            helpdesk.listIncidents({ ...scope, principal: requester }).pipe(Effect.as([])),
+          ]) {
+            assert.strictEqual((yield* Effect.flip(refused))._tag, "AuthorizationDenied")
+          }
+
           const done = yield* helpdesk.resolveIncident({
             ...scope,
             principal: lead,
@@ -292,6 +320,16 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           assert.strictEqual(done.status, "resolved")
+
+          // An open incident comes before a resolved one.
+          assert.deepStrictEqual(
+            (yield* helpdesk.listIncidents({ ...scope, principal: agent })).map(({ id }) => id),
+            [other2.id, incident.id],
+          )
+          assert.lengthOf(
+            yield* helpdesk.listIncidents({ ...scope, principal: agent, status: "resolved" }),
+            1,
+          )
 
           const after = yield* helpdesk.getTicket({
             ...scope,

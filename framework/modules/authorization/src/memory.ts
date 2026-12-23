@@ -108,7 +108,9 @@ export const makeMemoryAuthorizationService = (
                   member.userAccountId
                     .toLocaleLowerCase()
                     .includes(decoded.search.toLocaleLowerCase())) &&
-                (decoded.status === undefined || member.status === decoded.status),
+                (decoded.status === undefined || member.status === decoded.status) &&
+                (decoded.userAccountIds === undefined ||
+                  decoded.userAccountIds.includes(member.userAccountId)),
             )
             .sort((left, right) => left.userAccountId.localeCompare(right.userAccountId))
             .slice(0, decoded.limit ?? 200)
@@ -126,6 +128,15 @@ export const makeMemoryAuthorizationService = (
             )
             .sort((left, right) => left.tenantId.localeCompare(right.tenantId))
         }),
+    ),
+    listActiveMemberIds: Effect.fn("AuthorizationService.listActiveMemberIds")((tenantId: string) =>
+      Effect.sync(() =>
+        [...membershipsStore.values()]
+          .flatMap((found) =>
+            found.tenantId === tenantId && found.status === "active" ? [found.userAccountId] : [],
+          )
+          .toSorted(),
+      ),
     ),
     listCapabilityHolders: Effect.fn("AuthorizationService.listCapabilityHolders")(
       (input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>) =>

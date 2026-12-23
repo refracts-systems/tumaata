@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, sql } from "drizzle-orm"
+import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -173,6 +173,12 @@ export const makePostgresAuthorizationService = (
                   decoded.status === undefined
                     ? undefined
                     : eq(tenantMemberships.status, decoded.status),
+                  decoded.userAccountIds === undefined
+                    ? undefined
+                    : // As text, so an id that is no UUID matches nobody instead of failing the read.
+                      inArray(sql`${tenantMemberships.userAccountId}::text`, [
+                        ...decoded.userAccountIds,
+                      ]),
                 ),
               )
               .orderBy(asc(tenantMemberships.userAccountId))
@@ -209,6 +215,21 @@ export const makePostgresAuthorizationService = (
 
         return rows.map(toTenantMembership)
       }),
+  ),
+  listActiveMemberIds: Effect.fn("AuthorizationService.listActiveMemberIds")((tenantId: string) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select({ userAccountId: tenantMemberships.userAccountId })
+            .from(tenantMemberships)
+            .where(
+              and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "active")),
+            )
+            .orderBy(asc(tenantMemberships.userAccountId)),
+        "authorization.member.active_ids",
+      )
+      .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId))),
   ),
   listCapabilityHolders: Effect.fn("AuthorizationService.listCapabilityHolders")(
     (input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>) =>

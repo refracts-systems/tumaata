@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
@@ -17,6 +17,8 @@ import {
   CreateIncidentInput,
   CreateTicketInput,
   GetIncidentInput,
+  HelpdeskScopeInput,
+  ListIncidentsInput,
   HelpdeskService,
   type Incident,
   LinkTicketInput,
@@ -42,6 +44,21 @@ type TicketRow = typeof tickets.$inferSelect
 const unresolved = ["open", "in_progress", "waiting"] as const
 
 const isUnresolved = (status: TicketRow["status"]) => unresolved.some((open) => open === status)
+
+const toIncident = (
+  row: typeof incidents.$inferSelect,
+  ticketIds: ReadonlyArray<string>,
+): Incident => ({
+  id: row.id,
+  tenantId: row.tenantId,
+  title: row.title,
+  status: row.status,
+  createdBy: row.createdBy,
+  createdAt: row.createdAt.toISOString(),
+  resolution: row.resolution,
+  resolvedAt: row.resolvedAt?.toISOString() ?? null,
+  ticketIds,
+})
 
 export const makeHelpdeskService = Effect.gen(function* () {
   const database = yield* Database
@@ -414,16 +431,10 @@ export const makeHelpdeskService = Effect.gen(function* () {
         "helpdesk.incident.tickets",
       )
 
-      return {
-        id: row.id,
-        tenantId: row.tenantId,
-        title: row.title,
-        status: row.status,
-        createdBy: row.createdBy,
-        resolution: row.resolution,
-        resolvedAt: row.resolvedAt?.toISOString() ?? null,
-        ticketIds: linked.map((ticket) => ticket.id),
-      } satisfies Incident
+      return toIncident(
+        row,
+        linked.map((ticket) => ticket.id),
+      )
     })
 
   const createIncident = Effect.fn("HelpdeskService.createIncident")(function* (
@@ -565,6 +576,91 @@ export const makeHelpdeskService = Effect.gen(function* () {
     )
   })
 
+  const listIncidents = Effect.fn("HelpdeskService.listIncidents")(function* (
+    input: Schema.Codec.Encoded<typeof ListIncidentsInput>,
+  ) {
+    const decoded = yield* authorized(ListIncidentsInput, HelpdeskCapabilities.ticketRead)(input)
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(incidents)
+          .where(
+            and(
+              eq(incidents.tenantId, decoded.tenantId),
+              decoded.status === undefined ? undefined : eq(incidents.status, decoded.status),
+            ),
+          )
+          .orderBy(asc(incidents.status), desc(incidents.createdAt), desc(incidents.id))
+          .limit(decoded.limit ?? 50),
+      "helpdesk.incident.list",
+    )
+
+    if (rows.length === 0) return []
+
+    const linked = yield* database.query(
+      (db) =>
+        db
+          .select({ id: tickets.id, incidentId: tickets.incidentId })
+          .from(tickets)
+          .where(
+            and(
+              eq(tickets.tenantId, decoded.tenantId),
+              inArray(
+                tickets.incidentId,
+                rows.map((row) => row.id),
+              ),
+            ),
+          )
+          .orderBy(asc(tickets.id)),
+      "helpdesk.incident.list_tickets",
+    )
+
+    return rows.map((row) =>
+      toIncident(
+        row,
+        linked.flatMap((ticket) => (ticket.incidentId === row.id ? [ticket.id] : [])),
+      ),
+    )
+  })
+
+  const listAgents = Effect.fn("HelpdeskService.listAgents")(function* (
+    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+  ) {
+    const { tenantId } = yield* authorized(
+      HelpdeskScopeInput,
+      HelpdeskCapabilities.ticketAssign,
+    )(input)
+
+    return yield* authorization.listCapabilityHolders({
+      tenantId,
+      capability: HelpdeskCapabilities.ticketResolve,
+    })
+  })
+
+  const listCategories = Effect.fn("HelpdeskService.listCategories")(function* (
+    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+  ) {
+    const { tenantId } = yield* authorized(
+      HelpdeskScopeInput,
+      HelpdeskCapabilities.ticketCreate,
+    )(input)
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .selectDistinct({ category: tickets.category })
+          .from(tickets)
+          .where(eq(tickets.tenantId, tenantId))
+          .orderBy(asc(tickets.category))
+          .limit(200),
+      "helpdesk.ticket.categories",
+    )
+
+    return rows.map((row) => row.category)
+  })
+
   const getIncident = Effect.fn("HelpdeskService.getIncident")(function* (
     input: Schema.Codec.Encoded<typeof GetIncidentInput>,
   ) {
@@ -587,6 +683,9 @@ export const makeHelpdeskService = Effect.gen(function* () {
     linkTicket,
     resolveIncident,
     getIncident,
+    listIncidents,
+    listAgents,
+    listCategories,
   } satisfies HelpdeskService
 })
 

@@ -488,6 +488,13 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- Bulk assignment is one command: all or nothing, and only to a flow owner.
+          const assignees = yield* situations.listAssignees(scope)
+          assert.isNotEmpty(assignees)
+          assert.notInclude(assignees, watcher.userAccountId)
+          assert.strictEqual(
+            (yield* Effect.flip(situations.listAssignees({ principal: watcher, tenantId })))._tag,
+            "AuthorizationDenied",
+          )
           assert.strictEqual(
             (yield* Effect.flip(
               situations.assign({

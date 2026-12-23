@@ -38,6 +38,13 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listSituationAssignees", "/situations/assignees", {
+      headers: TenantHeaders,
+      success: Schema.Array(Schema.String),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.post("assignSituations", "/situations/assign", {
       headers: TenantHeaders,
       payload: Schema.Struct({
@@ -132,6 +139,16 @@ export const SituationsHttpHandlers = HttpApiBuilder.group(
 
             return yield* SituationsHttpErrors.apiEffect(
               situations.list({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "listSituationAssignees",
+          Effect.fn("Http.Situations.listSituationAssignees")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SituationsHttpErrors.apiEffect(
+              situations.listAssignees({ principal, tenantId: headers["x-tenant-id"] }),
             )
           }),
         )

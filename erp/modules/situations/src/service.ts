@@ -33,6 +33,7 @@ import {
   AdvanceInput,
   AdvanceSituationInput,
   AssignSituationsInput,
+  ListAssigneesInput,
   type Calendar,
   ConfigureCalendarInput,
   DetectInput,
@@ -772,6 +773,17 @@ export const makeSituationsService = Effect.gen(function* () {
     return steps
   })
 
+  const listAssignees = Effect.fn("SituationsService.listAssignees")(function* (
+    input: Schema.Codec.Encoded<typeof ListAssigneesInput>,
+  ) {
+    const { tenantId } = yield* authorized(
+      ListAssigneesInput,
+      SituationsCapabilities.situationAssign,
+    )(input)
+
+    return yield* holdersOf(tenantId, SituationsCapabilities.flowOwn)
+  })
+
   const assign = Effect.fn("SituationsService.assign")(function* (
     input: Schema.Codec.Encoded<typeof AssignSituationsInput>,
   ) {
@@ -1146,6 +1158,7 @@ export const makeSituationsService = Effect.gen(function* () {
     advanceSituation,
     list,
     suggestNextSteps,
+    listAssignees,
     assign,
     configureCalendar,
     getCalendar,

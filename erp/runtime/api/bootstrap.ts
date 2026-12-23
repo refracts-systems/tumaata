@@ -72,6 +72,7 @@ export const bootstrapCapabilities = [
   AuthorizationCapabilities.capabilityGrant,
   IdentityCapabilities.userAccountCreate,
   IdentityCapabilities.userAccountRead,
+  IdentityCapabilities.directoryRead,
   IdentityCapabilities.userAccountUpdate,
   AuthorizationCapabilities.tenantMembershipAdd,
   AuthorizationCapabilities.tenantMembershipRead,

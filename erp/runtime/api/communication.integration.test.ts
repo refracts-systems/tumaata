@@ -94,7 +94,7 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
           Effect.sync(() => {
             observed.push(input)
 
-            return { emails: [email], nextCursor: communicationId }
+            return { emails: [email], nextCursor: communicationId, waitingCount: 7 }
           }),
         resolve: (input: Parameters<EscalationEmailService["resolve"]>[0]) =>
           Effect.suspend(() => {
@@ -123,6 +123,7 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
 
       assert.strictEqual(page.headers["cache-control"], "no-store")
       assert.strictEqual(page.body.nextCursor, communicationId)
+      assert.strictEqual(page.body.waitingCount, 7)
       assert.deepStrictEqual(page.body.emails, [
         {
           communicationId,

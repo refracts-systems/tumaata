@@ -23,6 +23,7 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import {
   IdentityCapabilities,
+  type UserAccount,
   UserAccountNotFound,
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
@@ -227,6 +228,10 @@ export const HealthHandlers = HttpApiBuilder.group(TumaataApi, "Health", (handle
   handlers.handle("health", () => Effect.succeed({ status: "ok" as const })),
 )
 
+const delegateLimit = 50
+
+const toPerson = (account: UserAccount) => ({ userAccountId: account.id, name: account.email })
+
 export const UserAccountHandlers = HttpApiBuilder.group(TumaataApi, "UserAccounts", (handlers) =>
   Effect.gen(function* () {
     const authorization = yield* AuthorizationService
@@ -275,6 +280,35 @@ export const UserAccountHandlers = HttpApiBuilder.group(TumaataApi, "UserAccount
               })
 
               return yield* userAccounts.getByIds(members.map((member) => member.userAccountId))
+            }),
+          )
+        }),
+      )
+      .handle(
+        "names",
+        Effect.fn("Http.UserAccounts.names")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            Effect.gen(function* () {
+              yield* authorization.authorize({
+                principal,
+                tenantId,
+                capability: IdentityCapabilities.directoryRead,
+              })
+
+              // Suspended members keep their name: they still appear in past decisions.
+              const members = yield* authorization.listMembers({
+                tenantId,
+                userAccountIds: payload.userAccountIds,
+              })
+
+              const accounts = yield* userAccounts.getByIds(
+                members.map((member) => member.userAccountId),
+              )
+
+              return accounts.map(toPerson)
             }),
           )
         }),
@@ -535,6 +569,8 @@ export const AuthorizationHandlers = HttpApiBuilder.group(TumaataApi, "Authoriza
 export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (handlers) =>
   Effect.gen(function* () {
     const approvals = yield* ApprovalService
+    const authorization = yield* AuthorizationService
+    const userAccounts = yield* UserAccountService
 
     return handlers
       .handle(
@@ -611,6 +647,42 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               delegationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listApprovalDelegates",
+        Effect.fn("Http.Approvals.listApprovalDelegates")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            Effect.gen(function* () {
+              // A delegation hands over what its maker holds, so only a holder sees the list.
+              yield* authorization.authorize({
+                principal,
+                tenantId,
+                capability: query.capability,
+              })
+
+              const accounts = yield* userAccounts.getByIds(
+                yield* authorization.listActiveMemberIds(tenantId),
+              )
+
+              const search = query.search?.toLowerCase() ?? ""
+
+              const people = accounts
+                .flatMap((account) =>
+                  account.status === "active" &&
+                  account.id !== principal.userAccountId &&
+                  account.email.includes(search)
+                    ? [toPerson(account)]
+                    : [],
+                )
+                .toSorted((left, right) => left.name.localeCompare(right.name))
+
+              return { people: people.slice(0, delegateLimit), more: people.length > delegateLimit }
             }),
           )
         }),
