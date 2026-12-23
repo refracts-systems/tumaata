@@ -20,6 +20,7 @@ import {
   type CapabilityType,
   makeAuthorizationTestLayer,
 } from "../../../../framework/modules/authorization/mod.ts"
+import { AuthService, type AuthServiceContract } from "../../../../framework/modules/auth/mod.ts"
 import { validateModuleRegistry } from "../../../../framework/modules/module/mod.ts"
 import {
   makePartyTestLayer,
@@ -41,6 +42,12 @@ import {
   ProductModule,
   ProductService,
 } from "../../product/mod.ts"
+import {
+  SalesDocumentService,
+  type SalesDocumentServiceContract,
+  SalesModule,
+} from "../../sales/mod.ts"
+import { unusedService } from "../../../../tests/support/unused-service.ts"
 import { partial } from "../../../../tests/support/partial.ts"
 import {
   ImportBatchHasBlockingErrors,
@@ -52,6 +59,7 @@ import {
   OnboardingModule,
   OnboardingService,
   PartyMappingRevision,
+  PriceMappingRevision,
   ProductMappingRevision,
   UnsupportedMappingRevision,
 } from "../mod.ts"
@@ -113,8 +121,16 @@ const layerWith = (
     }),
   )
 
+  // Prices run against the real service in the PostgreSQL test.
+  const sales = Layer.succeed(
+    SalesDocumentService,
+    unusedService<SalesDocumentServiceContract>("sales"),
+  )
+
   return makeOnboardingTestLayer().pipe(
-    Layer.provideMerge(Layer.mergeAll(decorated, products, stock, authorization, XlsxReaderLive)),
+    Layer.provideMerge(
+      Layer.mergeAll(decorated, products, stock, sales, authorization, XlsxReaderLive),
+    ),
   )
 }
 
@@ -144,7 +160,7 @@ const threeParties = file(
   "C-3,person,Budi Santoso,",
 )
 
-const ref = { principal, tenantId }
+const ref = { principal, tenantId, today: "2026-12-23" }
 
 const parties = Effect.gen(function* () {
   const party = yield* PartyService
@@ -160,6 +176,7 @@ describe("onboarding module", () => {
         InventoryModule,
         PartyModule,
         ProductModule,
+        SalesModule,
         OnboardingModule,
       ]).filter((problem) => problem.startsWith("onboarding")),
       [],
@@ -510,6 +527,61 @@ describe("onboarding module", () => {
     )
   })
 
+  describe("prices", () => {
+    it.effect("reports each unusable value on its row and refuses to guess separators", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+
+        const { summary } = yield* onboarding.stage({
+          ...stageInput(
+            [
+              "source_id,price_list,product_code,unit_price,effective_from",
+              "H-1,Retail,paint-1,1500,",
+              "H-2,Retail,A-2,1500.50,2027-01-01",
+              "H-3,,A-3,10,",
+              "H-4,Retail,,10,",
+              "H-5,Retail,A-5,1.500,",
+              'H-6,Retail,A-6,"1500,50",',
+              "H-7,Retail,A-7,-5,",
+              "H-8,Retail,A-8,,",
+              "H-9,Retail,A-9,10,01/02/2027",
+              "H-10,Retail,dup,10,",
+              "H-11,Retail,DUP,11,2027-01-01",
+              "H-12,Grosir,DUP,12,",
+              `H-13,${"L".repeat(257)},A-13,10,`,
+            ].join("\n"),
+          ),
+          objectKind: "price",
+          mappingRevision: PriceMappingRevision,
+        })
+
+        assert.strictEqual(summary.pending, 3)
+
+        const rows = yield* onboarding.listRows({
+          ...ref,
+          batchId: summary.batch.id,
+          status: "invalid",
+        })
+
+        assert.deepStrictEqual(
+          rows.map((row) => [row.rowNumber, row.errors.map((error) => error.code)]),
+          [
+            [3, ["price_list_blank"]],
+            [4, ["code_blank"]],
+            [5, ["price_invalid"]],
+            [6, ["price_invalid"]],
+            [7, ["price_invalid"]],
+            [8, ["price_invalid"]],
+            [9, ["date_invalid"]],
+            [10, ["price_duplicate"]],
+            [11, ["price_duplicate"]],
+            [13, ["text_too_long"]],
+          ],
+        )
+      }).pipe(Effect.provide(granted())),
+    )
+  })
+
   describe("rehearsal and apply", () => {
     it.effect("a rehearsal saves a preview and creates nothing", () =>
       Effect.gen(function* () {
@@ -771,7 +843,16 @@ it.layer(TestHttpServices)("onboarding HTTP endpoints", (it) => {
         next(HttpClientRequest.bearerToken(request, "onboarding-token")),
       )
 
-      const handlers = OnboardingHttpHandlers.pipe(Layer.provide(bearer), Layer.provide(granted()))
+      const auth = Layer.succeed(
+        AuthService,
+        partial<AuthServiceContract>()({
+          currentTenantDate: () => Effect.succeed("2026-12-23"),
+        }),
+      )
+
+      const handlers = OnboardingHttpHandlers.pipe(
+        Layer.provide(Layer.mergeAll(bearer, auth, granted())),
+      )
 
       const client = yield* HttpApiTest.groups(moduleApi(OnboardingHttpGroup), ["Onboarding"]).pipe(
         Effect.provide(Layer.mergeAll(handlers, bearerClient, bearer)),

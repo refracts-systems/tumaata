@@ -1,7 +1,7 @@
 # ADR-0115: Stage and Apply CSV Imports in an Onboarding Module
 
 - Status: Accepted
-- Implementation: Implemented (with products as a second object kind)
+- Implementation: Implemented (with products and prices as further object kinds)
 - Date: 2026-11-19
 - Amends: None
 - Compatible with: ADR-0014, ADR-0015, ADR-0051, ADR-0091, ADR-0094
@@ -29,14 +29,29 @@ staging, identity map, and per-record apply:
   `inventory.item.create`.
 - The rehearsal also reads the catalog: a new row whose code a product already has is blocking
   (`code_taken`). Linking such a row to the existing product is not supported.
-- The module therefore also depends on `product` and `inventory` (decision 1 named `party` alone, for
-  the first slice).
+- The module therefore also depends on `product`, `inventory`, and `sales` (decision 1 named `party`
+  alone, for the first slice).
+
+Prices of a price list are a third object kind, for the first load of a list:
+
+- Mapping revision `price-csv-v1` reads `source_id`, `price_list` (the exact name), `product_code`,
+  `unit_price` (digits with at most two decimals after a point; separators are refused, not guessed),
+  and the optional `effective_from` (`YYYY-MM-DD`; the day of the apply when empty). A file holds one
+  price per list and product. The list must exist, because its currency is set there.
+- Apply runs Sales' `setPrice`, which refuses to replace another price. The operator needs
+  `sales.price_list.read`, `sales.price_list.configure`, and `product.product.read`.
+- The rehearsal reports an unknown list or product, a start date that has passed, and another price
+  already in effect on the start date. Apply checks this again and creates nothing if a row fails.
+- A price has an id of its own for the identity map. Saving a price again for the same start date makes
+  a new id, so the map can name one that no longer exists; it still prevents a second creation.
+- A price that changed in the source is reported, not applied. Later changes use the bulk save of prices.
 
 Files are read as [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md) decides:
 CSV with commas or semicolons, or XLSX over HTTP.
 
 Still open: updates of an imported record, retention of staged data, and batches above 2,000 rows.
-The Data imports screen, added after this ADR, stages parties only; products are imported over HTTP.
+The Data imports screen, added after this ADR, stages parties only; products and prices are imported
+over HTTP.
 
 ## Context
 

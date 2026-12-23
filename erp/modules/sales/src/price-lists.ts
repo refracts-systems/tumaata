@@ -347,24 +347,32 @@ export const makePriceListOperations = Effect.gen(function* () {
             )
         }
 
-        await tx.insert(priceListItems).values(
-          changes.map(({ priceListId, productId, unitPrice }) => ({
-            tenantId,
-            priceListId,
-            productId,
-            effectiveFrom,
-            effectiveTo,
-            unitPrice,
-          })),
-        )
+        const started = await tx
+          .insert(priceListItems)
+          .values(
+            changes.map(({ priceListId, productId, unitPrice }) => ({
+              tenantId,
+              priceListId,
+              productId,
+              effectiveFrom,
+              effectiveTo,
+              unitPrice,
+            })),
+          )
+          .returning({ id: priceListItems.id })
 
-        return undefined
+        return started.map((row) => row.id)
       }, "sales.price_list.start_prices")
       .pipe(
         Effect.mapError((error) =>
           isDatabaseConstraint(error, "price_list_items_product_fkey", "23503")
             ? new PriceProductNotFound({ tenantId })
             : error,
+        ),
+        Effect.flatMap((outcome) =>
+          outcome instanceof PriceListNotFound || outcome instanceof PriceChanged
+            ? Effect.fail(outcome)
+            : Effect.succeed(outcome),
         ),
       )
   }
@@ -375,16 +383,24 @@ export const makePriceListOperations = Effect.gen(function* () {
     const decoded = yield* authorized(SetPriceInput, SalesCapabilities.priceListConfigure)(input)
     const { tenantId, priceListId, productId, unitPrice, today, effectiveFrom = today } = decoded
 
+    const change = {
+      priceListId: priceListId.toLowerCase(),
+      productId: productId.toLowerCase(),
+      unitPrice,
+    }
+
     if (effectiveFrom < today) {
       return yield* Effect.fail(new PriceDatePassed({ tenantId, effectiveFrom, today }))
     }
 
-    const outcome = yield* startPrices({
+    const [id] = yield* startPrices({
       tenantId,
       effectiveFrom,
       effectiveTo: null,
       changes: [
-        { priceListId: priceListId.toLowerCase(), productId: productId.toLowerCase(), unitPrice },
+        decoded.expectedPrice === undefined
+          ? change
+          : { ...change, expectedPrice: decoded.expectedPrice },
       ],
     }).pipe(
       Effect.catchTag("PriceProductNotFound", () =>
@@ -392,9 +408,13 @@ export const makePriceListOperations = Effect.gen(function* () {
       ),
     )
 
-    if (outcome?._tag === "PriceListNotFound") return yield* Effect.fail(outcome)
-
-    return { priceListId, productId, effectiveFrom, unitPrice: normalizeMoney(unitPrice) }
+    return {
+      id: id!,
+      priceListId,
+      productId,
+      effectiveFrom,
+      unitPrice: normalizeMoney(unitPrice),
+    }
   })
 
   const savePrices = Effect.fn("SalesDocumentService.savePrices")(function* (
@@ -412,7 +432,7 @@ export const makePriceListOperations = Effect.gen(function* () {
       return yield* Effect.fail(new PricePeriodInvalid({ tenantId, effectiveFrom, effectiveTo }))
     }
 
-    const outcome = yield* startPrices({
+    yield* startPrices({
       tenantId,
       effectiveFrom,
       effectiveTo: effectiveTo ?? null,
@@ -423,8 +443,6 @@ export const makePriceListOperations = Effect.gen(function* () {
         productId: price.productId.toLowerCase(),
       })),
     })
-
-    if (outcome !== undefined) return yield* Effect.fail(outcome)
 
     return { saved: decoded.prices.length }
   })

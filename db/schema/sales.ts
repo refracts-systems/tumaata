@@ -272,6 +272,10 @@ export const priceLists = salesSchema.table(
 export const priceListItems = salesSchema.table(
   "price_list_items",
   {
+    /** Names this start of a price for imports; saving the same start date again makes a new one. */
+    id: uuid("id")
+      .notNull()
+      .default(sql`uuidv7()`),
     tenantId: uuid("tenant_id").notNull(),
     priceListId: uuid("price_list_id").notNull(),
     productId: uuid("product_id").notNull(),
@@ -294,6 +298,7 @@ export const priceListItems = salesSchema.table(
         table.temporary,
       ],
     }),
+    unique("price_list_items_tenant_id_id_key").on(table.tenantId, table.id),
     foreignKey({
       columns: [table.tenantId, table.priceListId],
       foreignColumns: [priceLists.tenantId, priceLists.id],

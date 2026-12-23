@@ -41,7 +41,7 @@ export const makeProductServiceFromStore = <R>(
       return yield* store.listCategories(decoded.tenantId)
     })
 
-    const findCodes = Effect.fn("ProductService.findCodes")(function* (
+    const findByCodes = Effect.fn("ProductService.findByCodes")(function* (
       input: Schema.Codec.Encoded<typeof FindProductCodesInput>,
     ) {
       const decoded = yield* authorized(
@@ -51,7 +51,7 @@ export const makeProductServiceFromStore = <R>(
 
       return decoded.codes.length === 0
         ? []
-        : yield* store.findCodes(decoded.tenantId, decoded.codes)
+        : yield* store.findByCodes(decoded.tenantId, decoded.codes)
     })
 
     const getProduct = Effect.fn("ProductService.getProduct")(function* (
@@ -85,7 +85,7 @@ export const makeProductServiceFromStore = <R>(
     return {
       listProducts,
       listCategories,
-      findCodes,
+      findByCodes,
       getProduct,
       createProduct,
     } satisfies ProductService

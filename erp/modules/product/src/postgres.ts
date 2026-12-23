@@ -60,17 +60,15 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
             rows.flatMap(({ category }) => (category === null ? [] : [category])),
           ),
         ),
-    findCodes: (tenantId, codes) =>
-      database
-        .query(
-          (db) =>
-            db
-              .select({ code: products.code })
-              .from(products)
-              .where(and(eq(products.tenantId, tenantId), inArray(products.code, [...codes]))),
-          "product.product.find_codes",
-        )
-        .pipe(Effect.map((rows) => rows.map(({ code }) => code))),
+    findByCodes: (tenantId, codes) =>
+      database.query(
+        (db) =>
+          db
+            .select({ id: products.id, code: products.code })
+            .from(products)
+            .where(and(eq(products.tenantId, tenantId), inArray(products.code, [...codes]))),
+        "product.product.find_by_codes",
+      ),
     getProduct: (tenantId, productId) =>
       database
         .query(

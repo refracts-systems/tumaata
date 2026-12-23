@@ -29,11 +29,11 @@ const isType = Schema.is(ProductType)
 const isUnit = Schema.is(UnitOfMeasure)
 const isTracking = Schema.is(ItemTracking)
 
-const codeErrors = (code: string) => {
-  if (code === "") return [rowError("code", "code_blank", "The product code is required.")]
+export const codeErrors = (column: string, code: string) => {
+  if (code === "") return [rowError(column, "code_blank", "The product code is required.")]
 
   return code.length > MaxCodeLength
-    ? [rowError("code", "code_too_long", `The product code is longer than ${MaxCodeLength}.`)]
+    ? [rowError(column, "code_too_long", `The product code is longer than ${MaxCodeLength}.`)]
     : []
 }
 
@@ -106,7 +106,7 @@ export const ProductLayout: FileLayout<ProductRowFields> = {
     const tracking = cell("tracking").toLowerCase() || "none"
 
     const errors = [
-      ...codeErrors(code),
+      ...codeErrors("code", code),
       ...textErrors(name, category),
       ...kindErrors(type, unitOfMeasure, tracking),
     ]

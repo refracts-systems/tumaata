@@ -19,6 +19,7 @@ import {
   ProductService,
   type ProductServiceContract,
 } from "../../product/mod.ts"
+import { SalesDocumentService, type SalesDocumentServiceContract } from "../../sales/mod.ts"
 import { XlsxReaderLive } from "../../../runtime/spreadsheet/xlsx-reader.ts"
 import { unusedService } from "../../../../tests/support/unused-service.ts"
 import {
@@ -125,6 +126,10 @@ const withServices = <A, E>(
           Effect.provideService(Database, database),
           Effect.provideService(AuthorizationService, authorization),
           Effect.provideService(PartyService, party),
+          Effect.provideService(
+            SalesDocumentService,
+            unusedService<SalesDocumentServiceContract>("sales"),
+          ),
           Effect.provide(Layer.merge(catalog, XlsxReaderLive)),
         )
 
@@ -158,7 +163,7 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withServices(({ client, tenantId, onboarding }) =>
       Effect.gen(function* () {
-        const ref = { principal, tenantId }
+        const ref = { principal, tenantId, today: "2026-12-23" }
         const oversizedSourceId = "X".repeat(132_000)
 
         const staged = yield* onboarding.stage({
@@ -214,7 +219,7 @@ it.effect.skipIf(databaseUrl === undefined)(
     return withServices(
       ({ client, tenantId, onboarding, party }) =>
         Effect.gen(function* () {
-          const ref = { principal, tenantId }
+          const ref = { principal, tenantId, today: "2026-12-23" }
 
           const stage = (...lines: ReadonlyArray<string>) =>
             onboarding.stage({
@@ -297,7 +302,7 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withServices(({ client, tenantId, onboarding }) =>
       Effect.gen(function* () {
-        const ref = { principal, tenantId }
+        const ref = { principal, tenantId, today: "2026-12-23" }
 
         const prepare = (...lines: ReadonlyArray<string>) =>
           Effect.gen(function* () {
@@ -346,7 +351,7 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withServices(({ client, tenantId, onboarding, products }) =>
       Effect.gen(function* () {
-        const ref = { principal, tenantId }
+        const ref = { principal, tenantId, today: "2026-12-23" }
 
         const prepare = (...lines: ReadonlyArray<string>) =>
           Effect.gen(function* () {

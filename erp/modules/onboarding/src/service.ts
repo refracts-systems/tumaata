@@ -11,6 +11,7 @@ import {
 import { StockKeepingService } from "../../inventory/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
+import { SalesDocumentService } from "../../sales/mod.ts"
 import { OnboardingCapabilities } from "./capabilities.ts"
 import {
   ApplyImportInput,
@@ -41,6 +42,13 @@ import {
 import { readImportFile } from "./import-file.ts"
 import { applyPartyRow, PartyLayout, PartyMappingRevision, PartyRowFields } from "./party-import.ts"
 import {
+  PriceLayout,
+  PriceMappingRevision,
+  PriceRowFields,
+  type ResolvedPrice,
+  resolvePriceRows,
+} from "./price-import.ts"
+import {
   applyProductRow,
   productCodeTaken,
   ProductLayout,
@@ -64,7 +72,23 @@ const namesSourceId = (names: ReadonlyArray<string>) =>
 const mappingRevisions = {
   party: PartyMappingRevision,
   product: ProductMappingRevision,
+  price: PriceMappingRevision,
 } as const satisfies Record<ImportObjectKind, string>
+
+const readRows = (
+  objectKind: ImportObjectKind,
+  tenantId: string,
+  records: Parameters<typeof readImportFile>[1],
+) => {
+  switch (objectKind) {
+    case "party":
+      return readImportFile(tenantId, records, PartyLayout)
+    case "product":
+      return readImportFile(tenantId, records, ProductLayout)
+    case "price":
+      return readImportFile(tenantId, records, PriceLayout)
+  }
+}
 
 const toImportRow = (row: StoredImportRow): ImportRow => ({
   rowNumber: row.rowNumber,
@@ -84,6 +108,7 @@ export const makeOnboardingServiceFromStore = <R>(
     const party = yield* PartyService
     const products = yield* ProductService
     const stock = yield* StockKeepingService
+    const sales = yield* SalesDocumentService
     const spreadsheets = yield* SpreadsheetReader
     const databaseOption = yield* Effect.serviceOption(Database)
     const authorized = scopedCommand(authorization)
@@ -125,31 +150,86 @@ export const makeOnboardingServiceFromStore = <R>(
     const createRecord = Effect.fn("OnboardingService.createRecord")(function* (
       { objectKind, tenantId }: ImportBatch,
       principal: Schema.Schema.Type<typeof ApplyImportInput>["principal"],
+      today: string,
       row: StoredImportRow,
+      prices: ReadonlyMap<number, ResolvedPrice>,
     ) {
-      return objectKind === "party"
-        ? yield* applyPartyRow(
+      switch (objectKind) {
+        case "party":
+          return yield* applyPartyRow(
             party,
             principal,
             tenantId,
             yield* Schema.decodeUnknownEffect(PartyRowFields)(row.fields),
           )
-        : yield* applyProductRow(
+        case "product":
+          return yield* applyProductRow(
             products,
             stock,
             principal,
             tenantId,
             yield* Schema.decodeUnknownEffect(ProductRowFields)(row.fields),
           )
+        case "price": {
+          const price = prices.get(row.rowNumber)
+
+          // Identities are never removed, so a row without one was resolved before this apply.
+          if (price === undefined) return yield* Effect.die("the price row was not resolved")
+
+          const started = yield* sales.setPrice({
+            principal,
+            tenantId,
+            today,
+            ...price,
+            expectedPrice: null,
+          })
+
+          return started.id
+        }
+      }
     })
 
-    /** The new rows the owner would refuse because a native record already has their code. */
+    /** The rows whose source record no import has created yet. */
+    const withoutIdentity = Effect.fn("OnboardingService.withoutIdentity")(function* (
+      batch: ImportBatch,
+      rows: ReadonlyArray<StoredImportRow>,
+    ) {
+      const identities = yield* onboardingStore.findIdentities(
+        batch.tenantId,
+        batch.sourceInstance,
+        batch.objectKind,
+        rows.map((row) => row.sourceId),
+      )
+
+      const mapped = new Set(identities.map((identity) => identity.sourceId))
+
+      return rows.filter((row) => !mapped.has(row.sourceId))
+    })
+
+    const resolvePrices = Effect.fn("OnboardingService.resolvePrices")(function* (
+      { principal, tenantId, today }: Schema.Schema.Type<typeof RehearseImportInput>,
+      rows: ReadonlyArray<StoredImportRow>,
+    ) {
+      const read = yield* Effect.forEach(rows, ({ rowNumber, fields }) =>
+        Schema.decodeUnknownEffect(PriceRowFields)(fields).pipe(
+          Effect.map((price) => ({ rowNumber, fields: price })),
+        ),
+      )
+
+      return yield* resolvePriceRows(sales, products, { principal, tenantId, today }, read)
+    })
+
+    /** The new rows the owner would refuse, as far as its reads can tell. */
     const refusedByOwner = Effect.fn("OnboardingService.refusedByOwner")(function* (
-      { objectKind, tenantId }: ImportBatch,
-      principal: Schema.Schema.Type<typeof RehearseImportInput>["principal"],
+      { objectKind }: ImportBatch,
+      input: Schema.Schema.Type<typeof RehearseImportInput>,
       rows: ReadonlyArray<StoredImportRow>,
     ) {
       if (objectKind === "party") return []
+
+      if (objectKind === "price") return (yield* resolvePrices(input, rows)).refused
+
+      const { principal, tenantId } = input
 
       const coded = yield* Effect.forEach(rows, (row) =>
         Schema.decodeUnknownEffect(ProductRowFields)(row.fields).pipe(
@@ -157,9 +237,13 @@ export const makeOnboardingServiceFromStore = <R>(
         ),
       )
 
-      const taken = new Set(
-        yield* products.findCodes({ principal, tenantId, codes: coded.map(({ code }) => code) }),
-      )
+      const found = yield* products.findByCodes({
+        principal,
+        tenantId,
+        codes: coded.map(({ code }) => code),
+      })
+
+      const taken = new Set(found.map(({ code }) => code))
 
       return coded.flatMap(({ rowNumber, code }) =>
         taken.has(code) ? [{ rowNumber, errors: [productCodeTaken] }] : [],
@@ -189,9 +273,7 @@ export const makeOnboardingServiceFromStore = <R>(
 
       const { records, checksum: fileChecksum } = yield* openFile(decoded)
 
-      const drafts = yield* decoded.objectKind === "party"
-        ? readImportFile(decoded.tenantId, records, PartyLayout)
-        : readImportFile(decoded.tenantId, records, ProductLayout)
+      const drafts = yield* readRows(decoded.objectKind, decoded.tenantId, records)
 
       const { batch, created } = yield* onboardingStore.stageBatch(
         {
@@ -272,7 +354,7 @@ export const makeOnboardingServiceFromStore = <R>(
 
       const refused = yield* refusedByOwner(
         batch,
-        decoded.principal,
+        decoded,
         pending.filter((row) => !mapped.has(row.sourceId)),
       )
 
@@ -314,7 +396,7 @@ export const makeOnboardingServiceFromStore = <R>(
       input: Schema.Codec.Encoded<typeof ApplyImportInput>,
     ) {
       const decoded = yield* authorized(ApplyImportInput, OnboardingCapabilities.importApply)(input)
-      const { principal, tenantId, batchId } = decoded
+      const { principal, tenantId, batchId, today } = decoded
       const batch = yield* onboardingStore.getBatch(tenantId, batchId)
 
       if (batch.status === "staged") {
@@ -330,6 +412,20 @@ export const makeOnboardingServiceFromStore = <R>(
       }
 
       const pending = yield* allRows(tenantId, batchId, "pending")
+
+      const { resolved, refused } =
+        batch.objectKind === "price"
+          ? yield* resolvePrices(decoded, yield* withoutIdentity(batch, pending))
+          : { resolved: new Map<number, ResolvedPrice>(), refused: [] }
+
+      // Prices changed since the rehearsal: name the rows and create nothing.
+      if (refused.length > 0) {
+        yield* onboardingStore.markRowsInvalid(tenantId, batchId, refused)
+
+        return yield* Effect.fail(
+          new ImportBatchHasBlockingErrors({ tenantId, batchId, invalidRows: refused.length }),
+        )
+      }
 
       /**
        * One record, one transaction: the owner command, the identity-map entry, and the row's
@@ -353,7 +449,7 @@ export const makeOnboardingServiceFromStore = <R>(
           }
 
           if (existing === undefined) {
-            const nativeId = yield* createRecord(batch, principal, row)
+            const nativeId = yield* createRecord(batch, principal, today, row, resolved)
             yield* onboardingStore.recordApplied({ ...record, nativeId, newIdentity: true })
 
             return "created" as const
