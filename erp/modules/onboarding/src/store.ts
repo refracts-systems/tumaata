@@ -9,7 +9,7 @@ import type {
   ImportRowStatus,
 } from "./contract.ts"
 import type { ImportBatchNotFound, SourceIdentityAlreadyMapped } from "./errors.ts"
-import type { StagedRowDraft } from "./party-import.ts"
+import type { StagedRowDraft } from "./import-file.ts"
 
 export interface NewImportBatch {
   readonly tenantId: string

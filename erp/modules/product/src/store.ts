@@ -11,6 +11,10 @@ export interface ProductStore {
   readonly listCategories: (
     tenantId: string,
   ) => Effect.Effect<ReadonlyArray<string>, DatabaseFailure>
+  readonly findCodes: (
+    tenantId: string,
+    codes: ReadonlyArray<string>,
+  ) => Effect.Effect<ReadonlyArray<string>, DatabaseFailure>
   readonly getProduct: (
     tenantId: string,
     productId: string,

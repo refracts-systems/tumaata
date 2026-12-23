@@ -29,6 +29,20 @@ import {
   type PartyServiceContract,
 } from "../../party/mod.ts"
 import {
+  InventoryCapabilities,
+  InventoryModule,
+  StockKeepingService,
+  type StockKeepingServiceContract,
+} from "../../inventory/mod.ts"
+import {
+  makeProductTestLayer,
+  ProductAlreadyExists,
+  ProductCapabilities,
+  ProductModule,
+  ProductService,
+} from "../../product/mod.ts"
+import { partial } from "../../../../tests/support/partial.ts"
+import {
   ImportBatchHasBlockingErrors,
   ImportBatchNotFound,
   ImportBatchNotRehearsed,
@@ -38,6 +52,7 @@ import {
   OnboardingModule,
   OnboardingService,
   PartyMappingRevision,
+  ProductMappingRevision,
   UnsupportedMappingRevision,
 } from "../mod.ts"
 import { OnboardingHttpGroup, OnboardingHttpHandlers } from "../http.ts"
@@ -59,6 +74,9 @@ const allGrants = grants([
   PartyCapabilities.partyCreate,
   PartyCapabilities.partyRoleAssign,
   PartyCapabilities.partyRead,
+  ProductCapabilities.productRead,
+  ProductCapabilities.productCreate,
+  InventoryCapabilities.itemCreate,
 ])
 
 const layerWith = (
@@ -75,7 +93,28 @@ const layerWith = (
     }),
   ).pipe(Layer.provide(party))
 
-  return makeOnboardingTestLayer().pipe(Layer.provideMerge(Layer.merge(decorated, authorization)))
+  const products = makeProductTestLayer().pipe(Layer.provide(authorization))
+
+  // Registration itself is Inventory's; the PostgreSQL test runs the real service.
+  const stock = Layer.succeed(
+    StockKeepingService,
+    partial<StockKeepingServiceContract>()({
+      registerProductItem: (
+        input: Parameters<StockKeepingServiceContract["registerProductItem"]>[0],
+      ) =>
+        Effect.succeed({
+          id: input.productId,
+          tenantId: input.tenantId,
+          sku: "SKU",
+          name: "Item",
+          unitOfMeasure: "EA",
+        }),
+    }),
+  )
+
+  return makeOnboardingTestLayer().pipe(
+    Layer.provideMerge(Layer.mergeAll(decorated, products, stock, authorization)),
+  )
 }
 
 // A new layer per test: the default memo map would otherwise share one store across tests.
@@ -114,7 +153,16 @@ const parties = Effect.gen(function* () {
 
 describe("onboarding module", () => {
   it("declares a valid manifest", () => {
-    assert.deepStrictEqual(validateModuleRegistry([PartyModule, OnboardingModule]), [])
+    // The dependencies of Inventory are left out here; the architecture test reads the whole registry.
+    assert.deepStrictEqual(
+      validateModuleRegistry([
+        InventoryModule,
+        PartyModule,
+        ProductModule,
+        OnboardingModule,
+      ]).filter((problem) => problem.startsWith("onboarding")),
+      [],
+    )
   })
 
   describe("CSV reading", () => {
@@ -263,6 +311,119 @@ describe("onboarding module", () => {
         )
         assert.strictEqual(missing.column, "kind")
         assert.instanceOf(unsupported, UnsupportedMappingRevision)
+      }).pipe(Effect.provide(granted())),
+    )
+  })
+
+  describe("products", () => {
+    const productFile = (...lines: ReadonlyArray<string>) =>
+      ["source_id,code,name,type,category,unit_of_measure,tracking", ...lines].join("\n")
+
+    const stageProducts = (...lines: ReadonlyArray<string>) =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+
+        const staged = yield* onboarding.stage({
+          ...stageInput(productFile(...lines)),
+          objectKind: "product",
+          mappingRevision: ProductMappingRevision,
+        })
+
+        return staged.summary
+      })
+
+    it.effect("reports each unusable value on its row without echoing it", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+
+        const { batch } = yield* stageProducts(
+          "P-1,paint-1,Paint,stockable,,,",
+          "P-2,,No Code,service,,,",
+          `P-3,${"X".repeat(65)},Long Code,service,,,`,
+          "P-4,B-4,,gadget,,,",
+          "P-5,B-5,Bad Unit,service,,5kg,",
+          "P-6,B-6,Bad Tracking,stockable,,,batch",
+          "P-7,B-7,Tracked Service,service,,,lot",
+          "P-8,dup,First,service,,,",
+          "P-9,DUP,Second,service,,,",
+          `P-10,B-10,${"N".repeat(257)},service,${"C".repeat(257)},,`,
+        )
+
+        const rows = yield* onboarding.listRows({ ...ref, batchId: batch.id, status: "invalid" })
+
+        assert.deepStrictEqual(
+          rows.map((row) => [row.rowNumber, row.errors.map((error) => error.code)]),
+          [
+            [2, ["code_blank"]],
+            [3, ["code_too_long"]],
+            [4, ["name_blank", "type_invalid"]],
+            [5, ["unit_invalid"]],
+            [6, ["tracking_invalid"]],
+            [7, ["tracking_invalid"]],
+            [8, ["code_duplicate"]],
+            [9, ["code_duplicate"]],
+            [10, ["text_too_long", "text_too_long"]],
+          ],
+        )
+
+        for (const value of ["Long Code", "gadget", "5kg", "batch", "DUP", "B-5"]) {
+          assert.notInclude(JSON.stringify(rows), value)
+        }
+      }).pipe(Effect.provide(granted())),
+    )
+
+    it.effect("blocks a code the catalog already has, in the simulation and when applying", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+        const products = yield* ProductService
+
+        const addByHand = (code: string) =>
+          products.createProduct({ ...ref, code, name: "By hand", type: "service" })
+
+        yield* addByHand("TAKEN")
+
+        const { batch: blocked } = yield* stageProducts(
+          "P-1,taken,Import,service,,,",
+          "P-2,FREE,Import,service,,,",
+        )
+
+        const rehearsed = yield* onboarding.rehearse({ ...ref, batchId: blocked.id })
+
+        assert.strictEqual(rehearsed.batch.rehearsal?.accepted, 1)
+        assert.strictEqual(rehearsed.batch.rehearsal?.blocking, 1)
+        assert.deepStrictEqual(rehearsed.batch.rehearsal?.errors, [
+          { code: "code_taken", count: 1 },
+        ])
+        assert.instanceOf(
+          yield* Effect.flip(onboarding.apply({ ...ref, batchId: blocked.id })),
+          ImportBatchHasBlockingErrors,
+        )
+
+        // A code taken after the simulation stops the apply; a new simulation then names the row.
+        const { batch: raced } = yield* stageProducts("P-3,LATE,Import,service,,,")
+        yield* onboarding.rehearse({ ...ref, batchId: raced.id })
+        yield* addByHand("LATE")
+
+        assert.instanceOf(
+          yield* Effect.flip(onboarding.apply({ ...ref, batchId: raced.id })),
+          ProductAlreadyExists,
+        )
+
+        const again = yield* onboarding.rehearse({ ...ref, batchId: raced.id })
+
+        assert.deepStrictEqual(again.batch.rehearsal?.errors, [{ code: "code_taken", count: 1 }])
+      }).pipe(Effect.provide(granted())),
+    )
+
+    it.effect("refuses a mapping revision of another object kind", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+
+        const mismatch = yield* Effect.flip(
+          onboarding.stage({ ...stageInput(threeParties), objectKind: "product" }),
+        )
+
+        assert.instanceOf(mismatch, UnsupportedMappingRevision)
       }).pipe(Effect.provide(granted())),
     )
   })

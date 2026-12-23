@@ -53,11 +53,16 @@ export const GetProductInput = Schema.Struct({ ...ScopedInput, productId: Uuid }
 export const CreateProductInput = Schema.Struct({
   ...ScopedInput,
   /** Upper-cased on input; unique per tenant. */
-  code: Name,
+  code: TrimmedText(64),
   name: Name,
   type: ProductType,
   category: Schema.optionalKey(Name),
   unitOfMeasure: Schema.optionalKey(UnitOfMeasure),
+})
+
+export const FindProductCodesInput = Schema.Struct({
+  ...ScopedInput,
+  codes: Schema.Array(Code).check(Schema.isMaxLength(2_000)),
 })
 
 export type ListProductsCommand = Schema.Schema.Type<typeof ListProductsInput>
@@ -73,6 +78,10 @@ export interface ProductService {
   /** The categories in use, by name. */
   readonly listCategories: (
     input: Schema.Codec.Encoded<typeof ListCategoriesInput>,
+  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
+  /** Which of the given codes a product of the tenant already has. */
+  readonly findCodes: (
+    input: Schema.Codec.Encoded<typeof FindProductCodesInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
   readonly getProduct: (
     input: Schema.Codec.Encoded<typeof GetProductInput>,

@@ -90,6 +90,9 @@ export const OnboardingHttpErrors = apiErrorMapping({
   SourceRecordMappedConcurrently: "conflict",
   PartyNotFound: "conflict",
   PartyRoleAlreadyAssigned: "conflict",
+  ProductAlreadyExists: "conflict",
+  ProductNotFound: "conflict",
+  StockNotStockable: "conflict",
 })
 
 export const OnboardingHttpHandlers = HttpApiBuilder.group(

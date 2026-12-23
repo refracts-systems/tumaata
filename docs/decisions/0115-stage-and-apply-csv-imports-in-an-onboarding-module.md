@@ -1,6 +1,7 @@
 # ADR-0115: Stage and Apply CSV Imports in an Onboarding Module
 
 - Status: Accepted
+- Implementation: Implemented (with products as a second object kind)
 - Date: 2026-11-19
 - Amends: None
 - Compatible with: ADR-0014, ADR-0015, ADR-0051, ADR-0091, ADR-0094
@@ -14,6 +15,25 @@
 >   [`../architecture/reference/migration-first-erp-comparison.md`](../architecture/reference/migration-first-erp-comparison.md)
 > - Consistency rules: [`../architecture/state-and-consistency.md`](../architecture/state-and-consistency.md)
 > - Build-out backlog item B5: [`../proposals/erp-handoff.md`](../proposals/erp-handoff.md)
+
+## Implementation status
+
+Implemented, compared with the code on 2026-12-23. Products are a second object kind on the same
+staging, identity map, and per-record apply:
+
+- Mapping revision `product-csv-v1` reads `source_id`, `code`, `name`, `type` (`stockable`,
+  `consumable`, or `service`), and the optional `category`, `unit_of_measure` (`EA` when empty), and
+  `tracking` (`none`, `lot`, or `serial`; `none` when empty, and only for stockable products).
+- Apply runs `ProductService.createProduct` and, for a stockable product, registers its stock item
+  in the same transaction. The operator needs `product.product.create`, `product.product.read`, and
+  `inventory.item.create`.
+- The rehearsal also reads the catalog: a new row whose code a product already has is blocking
+  (`code_taken`). Linking such a row to the existing product is not supported.
+- The module therefore also depends on `product` and `inventory` (decision 1 named `party` alone, for
+  the first slice).
+
+Still open: updates of an imported record, retention of staged data, and batches above 2,000 rows.
+The Data imports screen, added after this ADR, stages parties only; products are imported over HTTP.
 
 ## Context
 

@@ -421,7 +421,9 @@ export const serviceLayers = (
   )
 
   const OnboardingServiceLive = OnboardingLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, PartyLive)),
+    Layer.provide(
+      Layer.mergeAll(BusinessRequirements, PartyLive, ProductServiceLive, StockKeepingServiceLive),
+    ),
   )
 
   const ApplicationLive = Layer.mergeAll(
