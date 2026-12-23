@@ -28,6 +28,8 @@ import {
 import {
   InventoryService,
   Item,
+  LotExpiryFilter,
+  LotStockPage,
   StockIdentity,
   StockKeepingService,
   StockValuation,
@@ -91,6 +93,22 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       ),
     },
     success: Schema.Array(StockBalance),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listLots", "/inventory/lots", {
+    headers: tenantHeaders,
+    query: {
+      warehouseId: Schema.optionalKey(Uuid),
+      itemId: Schema.optionalKey(Uuid),
+      expiry: Schema.optionalKey(LotExpiryFilter),
+      limit: Schema.optionalKey(
+        Schema.NumberFromString.pipe(
+          Schema.check(Schema.isInt()),
+          Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+        ),
+      ),
+    },
+    success: LotStockPage,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listStockReservations", "/inventory/reservations", {
@@ -395,6 +413,21 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 legalEntityId: params.id,
               }),
+            )
+          }),
+        )
+        .handle(
+          "listLots",
+          Effect.fn("Http.Inventory.listLots")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+
+            return yield* coreApiEffect(
+              businessDate(tenantId).pipe(
+                Effect.flatMap((date) =>
+                  stockKeeping.listLots({ principal, tenantId, ...query, ...date }),
+                ),
+              ),
             )
           }),
         )

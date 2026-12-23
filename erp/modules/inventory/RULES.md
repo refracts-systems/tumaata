@@ -180,7 +180,8 @@ the same idempotency key must name the same lots or serials (`INV-STOCK-3`). Rel
 Fulfilment moves exactly what was held, and naming anything else fails with `TrackedIdentityInvalid`;
 a quantity hold of a tracked item names its lots or serials at fulfilment, free in the warehouse, or
 fails with `TrackedIdentityRequired`. The HTTP fulfil route takes that identity in an optional body;
-an empty body names none.
+an empty body names none. The list of lots (`GET /inventory/lots`) shows as reserved only what named
+holds take; a quantity hold is on the item's balance.
 
 ### `INV-TRK-6` An expired lot is not delivered or reserved
 
@@ -192,4 +193,5 @@ carry no date of their own, so the caller gives it: a valued issue checks it whe
 `businessDate`, the tenant's current date. The HTTP reserve and fulfil routes take no date from the
 client: they use today in the tenant's default time zone, which `auth` owns. Treating fulfilment as a delivery dated by that business
 date is this module's reading of the ADR. Issues without `deliveredOn` (returns to suppliers),
-adjustments, counts, and transfers may move expired stock, so it can be removed.
+adjustments, counts, and transfers may move expired stock, so it can be removed. The list of lots
+uses the same tenant date: "expired" is before it, "expiring" is from it to 60 days after it.

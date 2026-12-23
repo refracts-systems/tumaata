@@ -449,3 +449,87 @@ it.effect.skipIf(databaseUrl === undefined)(
     ),
   { timeout: 300_000 },
 )
+
+// [INV-TRK-5] [INV-TRK-6] The list counts named holds only and reads expiry as delivery does.
+it.effect.skipIf(databaseUrl === undefined)(
+  "lists lots in stock by expiry with what is reserved",
+  () =>
+    withTrackedStock(({ client, tenantId, from, to, milk }) =>
+      Effect.gen(function* () {
+        const inventory = yield* InventoryService
+        const stock = yield* StockKeepingService
+        const scope = { principal, tenantId }
+
+        const codes = (expiry: "expired" | "expiring", businessDate: string) =>
+          stock
+            .listLots({ ...scope, expiry, businessDate })
+            .pipe(Effect.map(({ lots }) => lots.map(({ code }) => code)))
+
+        yield* inventory.reserveStock({
+          ...scope,
+          warehouseId: from,
+          itemId: milk,
+          quantity: "2",
+          identity: { lots: [{ code: "L1", quantity: "2" }] },
+          businessDate: "2027-01-01",
+        })
+        yield* inventory.reserveStock({ ...scope, warehouseId: from, itemId: milk, quantity: "1" })
+
+        // A lot without an expiry.
+        yield* stock.receiveValued({
+          ...scope,
+          warehouseId: to,
+          postingDate: "2027-01-02",
+          source: { type: "test.receipt", id: uuidv7() },
+          counterRole: "goods_received_not_invoiced",
+          lines: [
+            {
+              itemId: milk,
+              quantity: "3",
+              unitCost: "10.00",
+              identity: { lots: [{ code: "L0", quantity: "3" }] },
+            },
+          ],
+        })
+
+        const all = yield* stock.listLots(scope)
+        assert.isFalse(all.more)
+        assert.deepStrictEqual(
+          all.lots.map((lot) => [
+            lot.code,
+            lot.warehouseName,
+            lot.onHand,
+            lot.reserved,
+            lot.expiryDate,
+          ]),
+          [
+            ["L1", "Main", "6", "2", "2027-01-10"],
+            ["L2", "Main", "4", "0", "2027-03-01"],
+            ["L0", "Branch", "3", "0", null],
+          ],
+        )
+        assert.isTrue((yield* stock.listLots({ ...scope, limit: 2 })).more)
+        assert.lengthOf((yield* stock.listLots({ ...scope, warehouseId: to })).lots, 1)
+        assert.lengthOf((yield* stock.listLots({ ...scope, itemId: uuidv7() })).lots, 0)
+
+        // The expiry day is in date; 60 days ahead is soon and 61 is not.
+        assert.deepStrictEqual(yield* codes("expired", "2027-01-10"), [])
+        assert.deepStrictEqual(yield* codes("expired", "2027-01-11"), ["L1"])
+        assert.deepStrictEqual(yield* codes("expiring", "2027-01-10"), ["L1", "L2"])
+        assert.deepStrictEqual(yield* codes("expiring", "2026-12-31"), ["L1", "L2"])
+        assert.deepStrictEqual(yield* codes("expiring", "2026-12-30"), ["L1"])
+        assert.strictEqual(
+          yield* tagOf(stock.listLots({ ...scope, expiry: "expired" })),
+          "SchemaError",
+        )
+
+        // Without the right to read stock there, the list is refused.
+        const { tenantId: other } = yield* seedErpFixture(client, { periodEndsOn: "2027-12-31" })
+        assert.strictEqual(
+          yield* tagOf(stock.listLots({ principal, tenantId: other })),
+          "AuthorizationDenied",
+        )
+      }),
+    ),
+  { timeout: 300_000 },
+)

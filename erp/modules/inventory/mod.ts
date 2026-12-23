@@ -116,7 +116,11 @@ export { StockKeepingLive } from "./src/stock-keeping.ts"
 
 export {
   ItemTracking,
+  ListLotsInput,
   LookupSerialInput,
+  LotExpiryFilter,
+  LotStock,
+  LotStockPage,
   SerialRecord,
   SetItemTrackingInput,
   StockIdentity,

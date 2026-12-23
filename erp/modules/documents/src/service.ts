@@ -440,9 +440,12 @@ export const makeDocumentsService = Effect.gen(function* () {
       Effect.gen(function* () {
         const base = {
           itemId: unit.itemId,
+          sku: unit.sku,
+          itemName: unit.itemName,
           serial: unit.serial,
           status: unit.status,
           warehouseId: unit.warehouseId,
+          warehouseName: unit.warehouseName,
           issuedBy: unit.issuedBy,
           deliveryNumber: null,
           deliveryDate: null,
