@@ -734,6 +734,28 @@ it.effect.skipIf(databaseUrl === undefined)(
           }).pipe(Effect.flip)
 
           assert.strictEqual(postgresConstraint(duplicate), "situations_open_subject_key")
+
+          // ---- ADR-0174: a request nobody can decide opens at once and goes to the policy's owners.
+          const stuck = yield* approvals.submit({
+            principal: person("sit-requester"),
+            tenantId,
+            subjectType: "test.waiting",
+            subjectId: uuidv7(),
+            amount: "300.00",
+            reason: "order",
+          })
+
+          yield* Effect.promise(
+            () => client`
+              update approvals.approval_request_steps set resolver = 'direct_manager'
+              where request_id = ${stuck.id}
+            `,
+          )
+          // The request is younger than the threshold on this day.
+          yield* detect("2020-01-06T09:00:00.000")
+
+          const unresolved = (yield* told(ops)).find((item) => item.subjectId === stuck.id)
+          assert.deepStrictEqual([unresolved?.kind, unresolved?.severity], ["opened", "high"])
         }).pipe(Effect.provide(erpChainLayers(client, grants)))
       }),
     ),

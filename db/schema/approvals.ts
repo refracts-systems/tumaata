@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
   pgSchema,
   primaryKey,
@@ -60,6 +61,8 @@ export const approvalPolicySteps = approvalsSchema.table(
     upTo: numeric("up_to", { precision: 24, scale: 2 }),
     approverCapability: text("approver_capability").notNull(),
     scopeLegalEntityId: uuid("scope_legal_entity_id"),
+    // Narrows who may decide the step to the resolver's answer; null leaves every holder (ADR-0174).
+    resolver: text("resolver"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -74,6 +77,86 @@ export const approvalPolicySteps = approvalsSchema.table(
       columns: [table.tenantId, table.subjectType],
       foreignColumns: [approvalPolicies.tenantId, approvalPolicies.subjectType],
       name: "approval_policy_steps_policy_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * A policy version that names a resolver and waits to be used: it never changes, and it replaces the
+ * steps above only when it is activated (ADR-0174). A closed draft was activated or replaced.
+ */
+export const approvalPolicyDrafts = approvalsSchema.table(
+  "approval_policy_drafts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    subjectType: text("subject_type").notNull(),
+    steps: jsonb("steps").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by"),
+  },
+  (table) => [
+    unique("approval_policy_drafts_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("approval_policy_drafts_open_key")
+      .on(table.tenantId, table.subjectType)
+      .where(sql`${table.closedAt} is null`),
+    check(
+      "approval_policy_drafts_close_check",
+      sql`(${table.closedAt} is null) = (${table.closedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.subjectType],
+      foreignColumns: [approvalPolicies.tenantId, approvalPolicies.subjectType],
+      name: "approval_policy_drafts_policy_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** What a draft would have done with the tenant's own recent requests. Rows are only added. */
+export const approvalPolicySimulations = approvalsSchema.table(
+  "approval_policy_simulations",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    draftId: uuid("draft_id").notNull(),
+    requests: integer("requests").notNull(),
+    steps: jsonb("steps").notNull(),
+    simulatedBy: text("simulated_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("approval_policy_simulations_draft_id_key").on(table.tenantId, table.draftId, table.id),
+    check("approval_policy_simulations_requests_check", sql`${table.requests} >= 0`),
+    foreignKey({
+      columns: [table.tenantId, table.draftId],
+      foreignColumns: [approvalPolicyDrafts.tenantId, approvalPolicyDrafts.id],
+      name: "approval_policy_simulations_draft_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** Who put a draft into use, relying on which simulation of that same draft. */
+export const approvalPolicyActivations = approvalsSchema.table(
+  "approval_policy_activations",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    draftId: uuid("draft_id").notNull(),
+    simulationId: uuid("simulation_id").notNull(),
+    activatedBy: text("activated_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.draftId] }),
+    foreignKey({
+      columns: [table.tenantId, table.draftId, table.simulationId],
+      foreignColumns: [
+        approvalPolicySimulations.tenantId,
+        approvalPolicySimulations.draftId,
+        approvalPolicySimulations.id,
+      ],
+      name: "approval_policy_activations_simulation_fkey",
     }).onDelete("cascade"),
   ],
 )
@@ -127,6 +210,7 @@ export const approvalRequestSteps = approvalsSchema.table(
     stepNumber: integer("step_number").notNull(),
     approverCapability: text("approver_capability").notNull(),
     scopeLegalEntityId: uuid("scope_legal_entity_id"),
+    resolver: text("resolver"),
     requestedBy: text("requested_by").notNull(),
     status: approvalStatus("status").notNull().default("pending"),
     decidedBy: text("decided_by"),
@@ -157,6 +241,40 @@ export const approvalRequestSteps = approvalsSchema.table(
       columns: [table.tenantId, table.requestId],
       foreignColumns: [approvalRequests.tenantId, approvalRequests.id],
       name: "approval_request_steps_request_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * Whom a resolver named for a step when the request was submitted, and again after each re-run; the
+ * newest row counts (ADR-0174). Rows are only added.
+ */
+export const approvalStepResolutions = approvalsSchema.table(
+  "approval_step_resolutions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    requestId: uuid("request_id").notNull(),
+    stepNumber: integer("step_number").notNull(),
+    resolver: text("resolver").notNull(),
+    members: text("members").array().notNull(),
+    resolvedBy: text("resolved_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("approval_step_resolutions_step_idx").on(
+      table.tenantId,
+      table.requestId,
+      table.stepNumber,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.requestId, table.stepNumber],
+      foreignColumns: [
+        approvalRequestSteps.tenantId,
+        approvalRequestSteps.requestId,
+        approvalRequestSteps.stepNumber,
+      ],
+      name: "approval_step_resolutions_step_fkey",
     }).onDelete("cascade"),
   ],
 )

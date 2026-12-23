@@ -12,6 +12,10 @@ import { Principal } from "../../auth/mod.ts"
 import type { AuthorizationDenied } from "../../authorization/mod.ts"
 import type {
   ApprovalAlreadyDecided,
+  ApprovalDraftNotFound,
+  ApprovalSimulationRequired,
+  ApproverNotDesignated,
+  ApproversAlreadyResolved,
   ApprovalPolicyInvalid,
   ApprovalPolicyNotFound,
   ApprovalRequestNotFound,
@@ -44,14 +48,53 @@ export const ApprovalPolicyStep = Schema.Struct({
   upTo: Schema.NullOr(FinancialMajorAmount),
   approverCapability: Schema.String,
   scopeLegalEntityId: Schema.NullOr(Uuid),
+  /** Narrows who may decide the step to the resolver's answer; null leaves every holder. */
+  resolver: Schema.NullOr(Schema.String),
 })
 
 export type ApprovalPolicyStep = Schema.Schema.Type<typeof ApprovalPolicyStep>
 
+/** What one step of a draft would have done with the requests that reach it. */
+export const SimulatedStep = Schema.Struct({
+  stepNumber: Schema.Int,
+  requests: Schema.Int,
+  /** How many of them nobody could have decided. */
+  withoutApprover: Schema.Int,
+  /** How many each member could have decided, most first. */
+  approvers: Schema.Array(Schema.Struct({ userAccountId: Schema.String, requests: Schema.Int })),
+})
+
+export type SimulatedStep = Schema.Schema.Type<typeof SimulatedStep>
+
+/** A draft replayed against the tenant's own requests of the last 90 days. */
+export const PolicySimulation = Schema.Struct({
+  id: Uuid,
+  draftId: Uuid,
+  requests: Schema.Int,
+  steps: Schema.Array(SimulatedStep),
+  simulatedBy: Schema.String,
+  simulatedAt: InstantString,
+})
+
+export type PolicySimulation = Schema.Schema.Type<typeof PolicySimulation>
+
+/** A version with a resolver that is not used yet; `simulation` is its latest. */
+export const ApprovalPolicyDraft = Schema.Struct({
+  id: Uuid,
+  steps: Schema.Array(ApprovalPolicyStep),
+  createdBy: Schema.String,
+  createdAt: InstantString,
+  simulation: Schema.NullOr(PolicySimulation),
+})
+
+export type ApprovalPolicyDraft = Schema.Schema.Type<typeof ApprovalPolicyDraft>
+
+/** `steps` are in use; `draft` changes nothing until it is activated. */
 export const ApprovalPolicy = Schema.Struct({
   tenantId: Uuid,
   subjectType: SubjectType,
   steps: Schema.Array(ApprovalPolicyStep),
+  draft: Schema.NullOr(ApprovalPolicyDraft),
 })
 
 export type ApprovalPolicy = Schema.Schema.Type<typeof ApprovalPolicy>
@@ -78,6 +121,11 @@ export const ApprovalRequestStep = Schema.Struct({
   onBehalfOf: Schema.NullOr(Schema.String),
   decidedAt: Schema.NullOr(InstantString),
   delegates: Schema.Array(ApprovalDelegate),
+  /** The resolver that narrowed the step, and whom it named; both null when every holder decides. */
+  resolver: Schema.NullOr(Schema.String),
+  approvers: Schema.NullOr(Schema.Array(Schema.String)),
+  /** The step waits, but nobody the resolver named can decide it: "no approver resolved". */
+  noApprover: Schema.Boolean,
 })
 
 export type ApprovalRequestStep = Schema.Schema.Type<typeof ApprovalRequestStep>
@@ -107,11 +155,29 @@ export const ApprovalSubjects = Context.Reference<ReadonlyArray<string> | null>(
   { defaultValue: () => null },
 )
 
+/**
+ * Answers, for one request, which members may decide a step (ADR-0174). It narrows and never grants:
+ * a member it names still needs the step's capability. The composition root provides the list.
+ */
+export type ApprovalResolver = {
+  readonly name: string
+  readonly resolve: (request: {
+    readonly tenantId: string
+    readonly requestedBy: string
+  }) => Effect.Effect<ReadonlyArray<string>, DatabaseFailure>
+}
+
+export const ApprovalResolvers = Context.Reference<ReadonlyArray<ApprovalResolver>>(
+  "tumaata/ApprovalResolvers",
+  { defaultValue: () => [] },
+)
+
 export const PolicyStepInput = Schema.Struct({
   above: FinancialMajorAmount,
   upTo: Schema.optionalKey(FinancialMajorAmount),
   approverCapability: CapabilityId,
   scopeLegalEntityId: Schema.optionalKey(Uuid),
+  resolver: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]*$/))),
 })
 
 /**
@@ -135,6 +201,10 @@ export const ConfigurePolicyInput = Schema.Struct({
 )
 
 export const ListPoliciesInput = Schema.Struct(ScopedInput)
+
+export const PolicyDraftInput = Schema.Struct({ ...ScopedInput, draftId: Uuid })
+
+export const ResolveApproversInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
 
 export const Delegation = Schema.Struct({
   id: Uuid,
@@ -196,7 +266,10 @@ export const WaitingInput = Schema.Struct({
   olderThan: InstantString,
 })
 
-/** A pending request and when it was submitted; `reachesLastStep` when its amount is in the policy's last step. */
+/**
+ * A pending request and when it was submitted; `reachesLastStep` when its amount is in the policy's
+ * last step, `noApprover` when a resolver named nobody who can decide it.
+ */
 export const WaitingApproval = Schema.Struct({
   requestId: Uuid,
   subjectType: SubjectType,
@@ -204,6 +277,7 @@ export const WaitingApproval = Schema.Struct({
   amount: FinancialMajorAmount,
   requestedAt: InstantString,
   reachesLastStep: Schema.Boolean,
+  noApprover: Schema.Boolean,
 })
 
 export type WaitingApproval = Schema.Schema.Type<typeof WaitingApproval>
@@ -241,6 +315,10 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
  * approval, submit a request for a subject, and check the decision before acting on it.
  */
 export interface ApprovalService {
+  /**
+   * Steps without a resolver are used at once and replace an open draft. Steps with one become a new
+   * draft, and the policy in use stays as it is.
+   */
   readonly configurePolicy: (
     input: Schema.Codec.Encoded<typeof ConfigurePolicyInput>,
   ) => Effect.Effect<ApprovalPolicy, ApprovalPolicyInvalid | CommonFailure>
@@ -251,6 +329,36 @@ export interface ApprovalService {
   readonly listPolicies: (
     input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
   ) => Effect.Effect<ReadonlyArray<ApprovalPolicy>, CommonFailure>
+  /** The names a step may use as its resolver. Needs the policy-read capability. */
+  readonly listResolvers: (
+    input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
+  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
+  /** Replays the open draft and keeps the result. Needs the policy-configure capability. */
+  readonly simulatePolicy: (
+    input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
+  ) => Effect.Effect<PolicySimulation, ApprovalDraftNotFound | CommonFailure>
+  /** Puts the open draft into use; refused until that draft was simulated. */
+  readonly activatePolicy: (
+    input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
+  ) => Effect.Effect<
+    ApprovalPolicy,
+    ApprovalDraftNotFound | ApprovalSimulationRequired | CommonFailure
+  >
+  /**
+   * Asks the resolver again for the waiting steps that nobody can decide, after the cause is fixed.
+   * Refused while someone can, so a request never moves to another approver. Needs the
+   * policy-configure capability.
+   */
+  readonly resolveApprovers: (
+    input: Schema.Codec.Encoded<typeof ResolveApproversInput>,
+  ) => Effect.Effect<
+    ApprovalRequest,
+    | ApprovalRequestNotFound
+    | ApprovalPolicyNotFound
+    | ApprovalAlreadyDecided
+    | ApproversAlreadyResolved
+    | CommonFailure
+  >
   /** True when a policy exists and the amount exceeds its threshold. */
   readonly isRequired: (
     input: Schema.Codec.Encoded<typeof RequirementInput>,
@@ -268,6 +376,7 @@ export interface ApprovalService {
     | ApprovalAlreadyDecided
     | DistinctApproverRequired
     | SelfApprovalForbidden
+    | ApproverNotDesignated
     | CommonFailure
   >
   /** Requests newest first, so approvers see what is waiting; needs the request-read capability. */
@@ -277,7 +386,10 @@ export interface ApprovalService {
   readonly getForSubject: (
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) => Effect.Effect<ApprovalRequest | null, CommonFailure>
-  /** Pending requests submitted before an instant, oldest first; needs the request-read capability. */
+  /**
+   * Pending requests submitted before an instant, and those nobody can decide whatever their age,
+   * oldest first; needs the request-read capability.
+   */
   readonly listWaiting: (
     input: Schema.Codec.Encoded<typeof WaitingInput>,
   ) => Effect.Effect<ReadonlyArray<WaitingApproval>, CommonFailure>

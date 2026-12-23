@@ -23,7 +23,7 @@ import {
   ApiNotFound,
   BearerAuth,
 } from "../../framework/modules/http/mod.ts"
-import { UserAccountService } from "../../framework/modules/identity/mod.ts"
+import { IdentityCapabilities, UserAccountService } from "../../framework/modules/identity/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import { expireQuotationsOnce } from "../../erp/runtime/worker/quotation-expiry.ts"
@@ -105,6 +105,8 @@ it.live.skipIf(databaseUrl === undefined)(
             AuthorizationCapabilities.roleRead,
             AuthorizationCapabilities.roleConfigure,
             AuthorizationCapabilities.roleAssign,
+            IdentityCapabilities.directoryRead,
+            IdentityCapabilities.membershipManagerSet,
             AuthorizationCapabilities.teamCreate,
             AuthorizationCapabilities.teamMembershipAdd,
             AuthorizationCapabilities.teamMembershipRemove,
@@ -341,9 +343,44 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.instanceOf(unknownSubject, ApiConflict)
         assert.strictEqual(unknownSubject.code, "ApprovalPolicyInvalid")
 
+        // ADR-0174: a step by manager waits as a draft, so the policy in use stays.
+        const byManager = yield* api.Approvals.configureApprovalPolicy({
+          headers,
+          params: { subjectType: PurchaseApprovalSubject },
+          payload: {
+            steps: [
+              {
+                above: "600.00",
+                approverCapability: ProcurementCapabilities.purchaseOrderApprove,
+                resolver: "direct_manager",
+              },
+            ],
+          },
+        })
+
+        assert.deepStrictEqual(byManager.steps, policy.steps)
+        assert.deepStrictEqual(yield* api.Approvals.listApprovalResolvers({ headers }), [
+          "direct_manager",
+        ])
+        const inDraft = { headers, params: { id: byManager.draft!.id } }
+        const early = yield* Effect.flip(api.Approvals.activateApprovalPolicy(inDraft))
+        assert.instanceOf(early, ApiConflict)
+        assert.strictEqual(early.code, "ApprovalSimulationRequired")
+        assert.strictEqual((yield* api.Approvals.simulateApprovalPolicy(inDraft)).requests, 0)
+
+        const manager = yield* api.MembershipManagers.setManager({
+          headers,
+          params: { userAccountId: account.colleague.id },
+          payload: { managerId: account.principal.userAccountId },
+        })
+
+        assert.deepStrictEqual(yield* api.MembershipManagers.listManagers({ headers }), [manager!])
+        // Configuring without a resolver replaces the draft and is used at once.
+        assert.deepStrictEqual(yield* configurePolicy, policy)
+
         // Every type that asks for approval is listed, also one without a policy.
         assert.deepStrictEqual(yield* listPolicies, [
-          { tenantId, subjectType: BillVarianceSubject, steps: [] },
+          { tenantId, subjectType: BillVarianceSubject, steps: [], draft: null },
           policy,
         ])
 

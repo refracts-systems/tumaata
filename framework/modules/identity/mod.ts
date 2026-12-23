@@ -32,6 +32,9 @@ export {
   ExternalSubjectAlreadyBound,
   ExternalSubjectNotFound,
   IdentityAuthorizationDenied,
+  ManagedMemberNotFound,
+  ManagerNotActiveMember,
+  SelfManagerForbidden,
   UserAccountAlreadyExists,
   UserAccountNotFound,
 } from "./src/errors.ts"
@@ -42,3 +45,14 @@ export {
   makeUserAccountService,
   makeUserAccountTestLayer,
 } from "./src/layers.ts"
+
+export {
+  IdentityMembershipAccess,
+  ListManagersInput,
+  MembershipManager,
+  MembershipManagerService,
+  SetManagerInput,
+  SetManagerPayload,
+} from "./src/manager-contract.ts"
+
+export { makeMembershipManagerService, MembershipManagersLive } from "./src/manager-service.ts"

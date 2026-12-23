@@ -1,0 +1,522 @@
+import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm"
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
+
+import {
+  approvalPolicies,
+  approvalPolicyActivations,
+  approvalPolicyDrafts,
+  approvalPolicySimulations,
+  approvalPolicySteps,
+  approvalRequests,
+} from "../../../../db/schema/approvals.ts"
+import type { DatabaseService } from "../../../foundation/mod.ts"
+import {
+  type AuthorizationServiceContract,
+  Capability,
+  scopedCommand,
+} from "../../authorization/mod.ts"
+import { covers, minor, normalize } from "./amounts.ts"
+import { type Approvers, qualified } from "./approvers.ts"
+import { ApprovalCapabilities } from "./capabilities.ts"
+import {
+  type ApprovalPolicy,
+  type ApprovalPolicyDraft,
+  ApprovalPolicyStep,
+  type ApprovalResolver,
+  ConfigurePolicyInput,
+  ListPoliciesInput,
+  PolicyDraftInput,
+  type PolicySimulation,
+  type PolicyStepInput,
+  SimulatedStep,
+} from "./contract.ts"
+import {
+  ApprovalDraftNotFound,
+  ApprovalPolicyInvalid,
+  ApprovalSimulationRequired,
+} from "./errors.ts"
+
+const simulatedDays = 90
+const dayMillis = 86_400_000
+
+type PolicyKey = { readonly tenantId: string; readonly subjectType: string }
+
+type StepInput = Schema.Schema.Type<typeof PolicyStepInput>
+
+type DraftRow = typeof approvalPolicyDrafts.$inferSelect
+
+type SimulationRow = typeof approvalPolicySimulations.$inferSelect
+
+/** A request of the past, as far as a policy looks at it. */
+type PastRequest = { readonly amount: string; readonly requestedBy: string }
+
+const decodeSteps = Schema.decodeUnknownEffect(Schema.Array(ApprovalPolicyStep))
+const decodeSimulated = Schema.decodeUnknownEffect(Schema.Array(SimulatedStep))
+
+const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPolicyStep => ({
+  stepNumber: row.stepNumber,
+  above: normalize(row.above),
+  upTo: row.upTo === null ? null : normalize(row.upTo),
+  approverCapability: row.approverCapability,
+  scopeLegalEntityId: row.scopeLegalEntityId,
+  resolver: row.resolver,
+})
+
+const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
+  stepNumber: index + 1,
+  above: normalize(step.above),
+  upTo: step.upTo === undefined ? null : normalize(step.upTo),
+  approverCapability: step.approverCapability,
+  scopeLegalEntityId: null,
+  resolver: step.resolver ?? null,
+})
+
+const toSimulation = (row: SimulationRow) =>
+  Effect.map(decodeSimulated(row.steps), (steps): PolicySimulation => ({
+    id: row.id,
+    draftId: row.draftId,
+    requests: row.requests,
+    steps,
+    simulatedBy: row.simulatedBy,
+    simulatedAt: row.createdAt.toISOString(),
+  }))
+
+/** Why a step cannot be part of a policy, if it cannot. */
+const stepProblem = (step: StepInput, resolvers: ReadonlyArray<ApprovalResolver>) => {
+  if (step.scopeLegalEntityId !== undefined) {
+    return "a step scope is not enforced yet, so it is refused"
+  }
+
+  if (step.upTo !== undefined && minor(step.upTo) <= minor(step.above)) {
+    return "a step must end above where it starts"
+  }
+
+  if (!Schema.is(Capability)(step.approverCapability)) return "unknown capability"
+
+  return step.resolver === undefined || resolvers.some(({ name }) => name === step.resolver)
+    ? undefined
+    : "unknown resolver"
+}
+
+/** How often each member appears, most first. */
+const tally = (members: ReadonlyArray<string>) =>
+  [...Map.groupBy(members, (member) => member)]
+    .map(([userAccountId, found]) => ({ userAccountId, requests: found.length }))
+    .toSorted(
+      (left, right) =>
+        right.requests - left.requests || left.userAccountId.localeCompare(right.userAccountId),
+    )
+
+export const makePolicies = (
+  database: DatabaseService,
+  authorization: AuthorizationServiceContract,
+  approvers: Approvers,
+  resolvers: ReadonlyArray<ApprovalResolver>,
+  subjects: ReadonlyArray<string> | null,
+) => {
+  const authorized = scopedCommand(authorization)
+
+  /** The steps in use, for one subject type or for all; a draft is never among them. */
+  const activeSteps = (tenantId: string, subjectType?: string) =>
+    database.query(
+      (db) =>
+        db
+          .select()
+          .from(approvalPolicySteps)
+          .where(
+            and(
+              eq(approvalPolicySteps.tenantId, tenantId),
+              subjectType === undefined
+                ? undefined
+                : eq(approvalPolicySteps.subjectType, subjectType),
+            ),
+          )
+          .orderBy(asc(approvalPolicySteps.stepNumber)),
+      "approvals.policy.steps",
+    )
+
+  const openDrafts = (tenantId: string, only: { subjectType?: string; draftId?: string } = {}) =>
+    database.query(
+      (db) =>
+        db
+          .select()
+          .from(approvalPolicyDrafts)
+          .where(
+            and(
+              eq(approvalPolicyDrafts.tenantId, tenantId),
+              isNull(approvalPolicyDrafts.closedAt),
+              only.subjectType === undefined
+                ? undefined
+                : eq(approvalPolicyDrafts.subjectType, only.subjectType),
+              only.draftId === undefined ? undefined : eq(approvalPolicyDrafts.id, only.draftId),
+            ),
+          ),
+      "approvals.policy.drafts",
+    )
+
+  const requireDraft = (tenantId: string, draftId: string) =>
+    Effect.flatMap(openDrafts(tenantId, { draftId }), ([draft]) =>
+      draft === undefined
+        ? Effect.fail(new ApprovalDraftNotFound({ tenantId, draftId }))
+        : Effect.succeed(draft),
+    )
+
+  const simulationsOf = (tenantId: string, draftIds: ReadonlyArray<string>) =>
+    draftIds.length === 0
+      ? Effect.succeed<ReadonlyArray<SimulationRow>>([])
+      : database.query(
+          (db) =>
+            db
+              .select()
+              .from(approvalPolicySimulations)
+              .where(
+                and(
+                  eq(approvalPolicySimulations.tenantId, tenantId),
+                  inArray(approvalPolicySimulations.draftId, [...draftIds]),
+                ),
+              )
+              .orderBy(
+                desc(approvalPolicySimulations.createdAt),
+                desc(approvalPolicySimulations.id),
+              ),
+          "approvals.policy.simulations",
+        )
+
+  const toDraft = Effect.fnUntraced(function* (
+    row: DraftRow,
+    simulations: ReadonlyArray<SimulationRow>,
+  ) {
+    const latest = simulations.find((simulation) => simulation.draftId === row.id)
+
+    return {
+      id: row.id,
+      steps: yield* decodeSteps(row.steps),
+      createdBy: row.createdBy,
+      createdAt: row.createdAt.toISOString(),
+      simulation: latest === undefined ? null : yield* toSimulation(latest),
+    } satisfies ApprovalPolicyDraft
+  })
+
+  /** The policies of these subject types, with their open drafts. */
+  const read = Effect.fnUntraced(function* (tenantId: string, subjectType?: string) {
+    const steps = yield* activeSteps(tenantId, subjectType)
+    const drafts = yield* openDrafts(tenantId, subjectType === undefined ? {} : { subjectType })
+
+    const simulations = yield* simulationsOf(
+      tenantId,
+      drafts.map((draft) => draft.id),
+    )
+
+    // A stored type that is no longer known is shown too, so that it does not stay hidden.
+    const types =
+      subjectType === undefined
+        ? new Set([...(subjects ?? []), ...[...steps, ...drafts].map((row) => row.subjectType)])
+        : [subjectType]
+
+    return yield* Effect.forEach([...types].toSorted(), (type) =>
+      Effect.gen(function* () {
+        const draft = drafts.find((row) => row.subjectType === type)
+
+        return {
+          tenantId,
+          subjectType: type,
+          steps: steps.filter((row) => row.subjectType === type).map(toPolicyStep),
+          draft: draft === undefined ? null : yield* toDraft(draft, simulations),
+        } satisfies ApprovalPolicy
+      }),
+    )
+  })
+
+  /** Creates the policy when it is new, and locks it, so its versions change one after the other. */
+  const lockPolicy = ({ tenantId, subjectType }: PolicyKey) =>
+    database.query(
+      (db) =>
+        db
+          .insert(approvalPolicies)
+          .values({ tenantId, subjectType })
+          .onConflictDoUpdate({
+            target: [approvalPolicies.tenantId, approvalPolicies.subjectType],
+            set: { updatedAt: new Date() },
+          }),
+      "approvals.policy.configure",
+    )
+
+  const closeDraft = ({ tenantId, subjectType }: PolicyKey, closedBy: string) =>
+    database.query(
+      (db) =>
+        db
+          .update(approvalPolicyDrafts)
+          .set({ closedAt: sql`now()`, closedBy })
+          .where(
+            and(
+              eq(approvalPolicyDrafts.tenantId, tenantId),
+              eq(approvalPolicyDrafts.subjectType, subjectType),
+              isNull(approvalPolicyDrafts.closedAt),
+            ),
+          ),
+      "approvals.policy.draft.close",
+    )
+
+  /** Replaces the steps in use together; requests already submitted keep their own. */
+  const replaceSteps = Effect.fnUntraced(function* (
+    { tenantId, subjectType }: PolicyKey,
+    steps: ReadonlyArray<ApprovalPolicyStep>,
+  ) {
+    yield* database.query(
+      (db) =>
+        db
+          .delete(approvalPolicySteps)
+          .where(
+            and(
+              eq(approvalPolicySteps.tenantId, tenantId),
+              eq(approvalPolicySteps.subjectType, subjectType),
+            ),
+          ),
+      "approvals.policy.steps.clear",
+    )
+
+    yield* database.query(
+      (db) =>
+        db
+          .insert(approvalPolicySteps)
+          .values(steps.map((step) => ({ ...step, tenantId, subjectType }))),
+      "approvals.policy.steps.insert",
+    )
+  })
+
+  const configurePolicy = Effect.fn("ApprovalService.configurePolicy")(function* (
+    input: Schema.Codec.Encoded<typeof ConfigurePolicyInput>,
+  ) {
+    const decoded = yield* authorized(
+      ConfigurePolicyInput,
+      ApprovalCapabilities.policyConfigure,
+    )(input)
+
+    const { principal, tenantId, subjectType } = decoded
+    const invalid = (reason: string) => Effect.fail(new ApprovalPolicyInvalid({ tenantId, reason }))
+
+    // A policy of a type nobody asks about would be stored and never apply.
+    if (subjects !== null && !subjects.includes(subjectType)) {
+      return yield* invalid("unknown subject type")
+    }
+
+    const requested: ReadonlyArray<StepInput> = decoded.steps ?? [
+      { above: decoded.threshold!, approverCapability: decoded.approverCapability! },
+    ]
+
+    if (requested.length === 0) return yield* invalid("a policy needs at least one step")
+
+    const problem = requested
+      .map((step) => stepProblem(step, resolvers))
+      .find((found) => found !== undefined)
+
+    if (problem !== undefined) return yield* invalid(problem)
+
+    const steps = requested.map(numbered)
+
+    yield* database.withTransaction(
+      Effect.gen(function* () {
+        yield* lockPolicy(decoded)
+        yield* closeDraft(decoded, principal.userAccountId)
+
+        // A resolver can leave requests without an approver, so its policy is simulated first.
+        yield* steps.some((step) => step.resolver !== null)
+          ? database.query(
+              (db) =>
+                db
+                  .insert(approvalPolicyDrafts)
+                  .values({ tenantId, subjectType, steps, createdBy: principal.userAccountId }),
+              "approvals.policy.draft.create",
+            )
+          : replaceSteps(decoded, steps)
+      }),
+      "approvals.policy.configure.atomic",
+    )
+
+    return (yield* read(tenantId, subjectType))[0]!
+  })
+
+  const listPolicies = Effect.fn("ApprovalService.listPolicies")(function* (
+    input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
+  ) {
+    const { tenantId } = yield* authorized(
+      ListPoliciesInput,
+      ApprovalCapabilities.policyRead,
+    )(input)
+
+    return yield* read(tenantId)
+  })
+
+  const listResolvers = Effect.fn("ApprovalService.listResolvers")(function* (
+    input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
+  ) {
+    yield* authorized(ListPoliciesInput, ApprovalCapabilities.policyRead)(input)
+
+    return resolvers.map(({ name }) => name)
+  })
+
+  /** Whom each requester's request would go to, for every resolver the steps name. */
+  const answersFor = Effect.fnUntraced(function* (
+    tenantId: string,
+    steps: ReadonlyArray<ApprovalPolicyStep>,
+    past: ReadonlyArray<PastRequest>,
+  ) {
+    const answers = new Map<string, ReadonlyArray<string>>()
+
+    for (const resolver of new Set(steps.map((step) => step.resolver))) {
+      if (resolver === null) continue
+
+      for (const requestedBy of new Set(past.map((request) => request.requestedBy))) {
+        answers.set(
+          `${resolver}:${requestedBy}`,
+          yield* approvers.answer(resolver, tenantId, requestedBy),
+        )
+      }
+    }
+
+    return answers
+  })
+
+  const replay = Effect.fnUntraced(function* (
+    tenantId: string,
+    steps: ReadonlyArray<ApprovalPolicyStep>,
+    past: ReadonlyArray<PastRequest>,
+  ) {
+    const answers = yield* answersFor(tenantId, steps, past)
+
+    const holders = yield* approvers.holdersOf(
+      tenantId,
+      steps.map((step) => step.approverCapability),
+    )
+
+    /** Who could have decided each step that covers the request, in order. */
+    const decidersOf = ({ amount, requestedBy }: PastRequest) => {
+      const excluded = new Set([requestedBy])
+
+      return steps.flatMap((step) => {
+        if (!covers(step, amount)) return []
+
+        const holding = holders.get(step.approverCapability) ?? new Set<string>()
+        const answer = answers.get(`${step.resolver}:${requestedBy}`) ?? []
+        const able = qualified(step.resolver === null ? holding : answer, holding, excluded)
+
+        // The only person who can decide this step cannot decide a later one of the same request.
+        if (able.length === 1) excluded.add(able[0]!)
+
+        return [{ stepNumber: step.stepNumber, able }]
+      })
+    }
+
+    const replayed = past.flatMap(decidersOf)
+
+    return steps.map(({ stepNumber }): SimulatedStep => {
+      const reached = replayed.filter((step) => step.stepNumber === stepNumber)
+
+      return {
+        stepNumber,
+        requests: reached.length,
+        withoutApprover: reached.filter((step) => step.able.length === 0).length,
+        approvers: tally(reached.flatMap((step) => step.able)),
+      }
+    })
+  })
+
+  const simulatePolicy = Effect.fn("ApprovalService.simulatePolicy")(function* (
+    input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
+  ) {
+    const { principal, tenantId, draftId } = yield* authorized(
+      PolicyDraftInput,
+      ApprovalCapabilities.policyConfigure,
+    )(input)
+
+    const draft = yield* requireDraft(tenantId, draftId)
+    const clock = yield* Clock.Clock
+    const since = new Date(clock.currentTimeMillisUnsafe() - simulatedDays * dayMillis)
+
+    const past = yield* database.query(
+      (db) =>
+        db
+          .select({ amount: approvalRequests.amount, requestedBy: approvalRequests.requestedBy })
+          .from(approvalRequests)
+          .where(
+            and(
+              eq(approvalRequests.tenantId, tenantId),
+              eq(approvalRequests.subjectType, draft.subjectType),
+              gte(approvalRequests.createdAt, since),
+            ),
+          ),
+      "approvals.policy.simulation.requests",
+    )
+
+    const steps = yield* replay(tenantId, yield* decodeSteps(draft.steps), past)
+
+    const [row] = yield* database.query(
+      (db) =>
+        db
+          .insert(approvalPolicySimulations)
+          .values({
+            tenantId,
+            draftId,
+            requests: past.length,
+            steps,
+            simulatedBy: principal.userAccountId,
+          })
+          .returning(),
+      "approvals.policy.simulate",
+    )
+
+    return yield* toSimulation(row!)
+  })
+
+  const activatePolicy = Effect.fn("ApprovalService.activatePolicy")(function* (
+    input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
+  ) {
+    const { principal, tenantId, draftId } = yield* authorized(
+      PolicyDraftInput,
+      ApprovalCapabilities.policyConfigure,
+    )(input)
+
+    const { subjectType } = yield* requireDraft(tenantId, draftId)
+
+    yield* database.withTransaction(
+      Effect.gen(function* () {
+        yield* lockPolicy({ tenantId, subjectType })
+
+        // Read again under the lock: another version may have replaced it.
+        const draft = yield* requireDraft(tenantId, draftId)
+        const [simulation] = yield* simulationsOf(tenantId, [draftId])
+
+        if (simulation === undefined) {
+          return yield* Effect.fail(new ApprovalSimulationRequired({ tenantId, draftId }))
+        }
+
+        yield* replaceSteps(draft, yield* decodeSteps(draft.steps))
+        yield* database.query(
+          (db) =>
+            db.insert(approvalPolicyActivations).values({
+              tenantId,
+              draftId,
+              simulationId: simulation.id,
+              activatedBy: principal.userAccountId,
+            }),
+          "approvals.policy.activate",
+        )
+        yield* closeDraft(draft, principal.userAccountId)
+      }),
+      "approvals.policy.activate.atomic",
+    )
+
+    return (yield* read(tenantId, subjectType))[0]!
+  })
+
+  return {
+    activeSteps,
+    configurePolicy,
+    listPolicies,
+    listResolvers,
+    simulatePolicy,
+    activatePolicy,
+  }
+}

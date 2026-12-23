@@ -364,12 +364,17 @@ narrow and capabilities decide: a member decides a resolved step only if they ar
 are a delegate in force of someone in it, and hold the step's capability at decision time. The answer
 is frozen on the request step with the resolver's name at submission. If no member qualifies, the
 step fails closed as a "no approver resolved" exception, never falling back to all capability
-holders. The exception goes to holders of `approvals.policy.configure` and, if the policy names one,
-a team; a holder may re-run the resolver after the cause is fixed (audited), and the requester may
+holders. The request stays pending and says so (`noApprover`); the next detection run opens a
+situation for it, whatever its age, and puts it in the inbox of the holders of
+`approvals.policy.configure`. A holder may re-run the resolver after the cause is fixed: each run is
+kept, and it is refused while someone can still decide, so a request in flight never moves to another
+approver. Not built yet: naming a team that also receives the exception, and letting the requester
 withdraw and resubmit. The first resolver, `direct_manager`, returns the requester's manager from
 the tenant membership ([identity-and-principals.md](./identity-and-principals.md#provisioning-and-deprovisioning))
-and does not climb further. A policy with a resolver cannot be activated until a simulation of that
-exact version has replayed Approvals' own requests of the last 90 days; the activation records it.
+and does not climb further. Steps without a resolver are used as soon as they are configured. Steps
+with one wait as a draft that never changes, while the policy in use stays; configuring again
+replaces the draft. A draft cannot be activated until a simulation of it has replayed Approvals' own
+requests of the last 90 days; the activation records which one.
 
 An approver may delegate one capability they hold to one other user for a range of days (UTC). The
 delegation is created and revoked, never edited or deleted; it is not transitive; and it works only

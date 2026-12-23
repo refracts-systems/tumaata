@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, or } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -6,29 +6,32 @@ import * as Schema from "effect/Schema"
 
 import {
   approvalDelegations,
-  approvalPolicies,
-  approvalPolicySteps,
   approvalRequests,
   approvalRequestSteps,
 } from "../../../../db/schema/approvals.ts"
-import { Database, formatSignedMinor, requireExactMajorToMinor } from "../../../foundation/mod.ts"
-import { AuthorizationService, Capability } from "../../authorization/mod.ts"
+import { Database } from "../../../foundation/mod.ts"
 import {
-  type ApprovalPolicy,
-  type ApprovalPolicyStep,
+  type AuthorizationDenied,
+  AuthorizationService,
+  Capability,
+} from "../../authorization/mod.ts"
+import { covers, normalize } from "./amounts.ts"
+import { makeApprovers, type StepApprovers, stepKey, type StepRow } from "./approvers.ts"
+import { ApprovalCapabilities } from "./capabilities.ts"
+import {
   type ApprovalRequest,
   type ApprovalRequestStep,
   ApprovalService,
+  ApprovalResolvers,
   ApprovalSubjects,
-  ConfigurePolicyInput,
   CreateDelegationInput,
   DecideApprovalInput,
   type Delegation,
   ListApprovalsInput,
   ListDelegationsInput,
-  ListPoliciesInput,
   RequestSubjectsInput,
   RequirementInput,
+  ResolveApproversInput,
   RevokeDelegationInput,
   SubjectInput,
   SubmitApprovalInput,
@@ -37,7 +40,8 @@ import {
 } from "./contract.ts"
 import {
   ApprovalAlreadyDecided,
-  ApprovalPolicyInvalid,
+  ApproverNotDesignated,
+  ApproversAlreadyResolved,
   ApprovalPolicyNotFound,
   ApprovalRequestNotFound,
   DelegationAlreadyRevoked,
@@ -46,20 +50,7 @@ import {
   DistinctApproverRequired,
   SelfApprovalForbidden,
 } from "./errors.ts"
-
-export const ApprovalCapabilities = {
-  policyRead: "approvals.policy.read",
-  policyConfigure: "approvals.policy.configure",
-  requestRead: "approvals.request.read",
-  delegationRevoke: "approvals.delegation.revoke",
-} as const
-
-const minor = (value: string) => requireExactMajorToMinor(value, 2)
-const normalize = (value: string) => formatSignedMinor(minor(value), 2)
-
-type StepRow = typeof approvalRequestSteps.$inferSelect
-
-type PolicyStepRow = typeof approvalPolicySteps.$inferSelect
+import { makePolicies } from "./policies.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -77,15 +68,11 @@ const toDelegation = (row: DelegationRow): Delegation => ({
   revokedBy: row.revokedBy,
 })
 
-const toPolicyStep = (row: PolicyStepRow): ApprovalPolicyStep => ({
-  stepNumber: row.stepNumber,
-  above: normalize(row.above),
-  upTo: row.upTo === null ? null : normalize(row.upTo),
-  approverCapability: row.approverCapability,
-  scopeLegalEntityId: row.scopeLegalEntityId,
-})
-
-const toStep = (row: StepRow, inForce: ReadonlyArray<DelegationRow>): ApprovalRequestStep => ({
+const toStep = (
+  row: StepRow,
+  inForce: ReadonlyArray<DelegationRow>,
+  approvers: StepApprovers | undefined,
+): ApprovalRequestStep => ({
   stepNumber: row.stepNumber,
   approverCapability: row.approverCapability,
   scopeLegalEntityId: row.scopeLegalEntityId,
@@ -96,7 +83,8 @@ const toStep = (row: StepRow, inForce: ReadonlyArray<DelegationRow>): ApprovalRe
   delegates:
     row.status === "pending"
       ? inForce.flatMap((delegation) =>
-          delegation.capability === row.approverCapability
+          delegation.capability === row.approverCapability &&
+          (approvers === undefined || approvers.members.includes(delegation.delegator))
             ? [
                 {
                   delegationId: delegation.id,
@@ -108,6 +96,9 @@ const toStep = (row: StepRow, inForce: ReadonlyArray<DelegationRow>): ApprovalRe
             : [],
         )
       : [],
+  resolver: row.resolver,
+  approvers: approvers?.members ?? null,
+  noApprover: approvers?.noApprover ?? false,
 })
 
 const toRequest = (
@@ -136,36 +127,26 @@ const endsRequest = (
   status === "rejected" ||
   steps.every((step) => step.stepNumber === decidedStep || step.status === "approved")
 
-/** Whether an amount is above a step's lower bound and not above its upper bound. */
-const covers = (step: { above: string; upTo: string | null }, amount: string) =>
-  minor(amount) > minor(step.above) && (step.upTo === null || minor(amount) <= minor(step.upTo))
-
 export const makeApprovalService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const subjects = yield* ApprovalSubjects
+  const resolvers = yield* ApprovalResolvers
+  const approvers = makeApprovers(database, authorization, resolvers)
+
+  const { activeSteps, ...policies } = makePolicies(
+    database,
+    authorization,
+    approvers,
+    resolvers,
+    subjects,
+  )
 
   const today = Effect.gen(function* () {
     const clock = yield* Clock.Clock
 
     return new Date(clock.currentTimeMillisUnsafe()).toISOString().slice(0, 10)
   })
-
-  const loadSteps = (tenantId: string, subjectType: string) =>
-    database.query(
-      (db) =>
-        db
-          .select()
-          .from(approvalPolicySteps)
-          .where(
-            and(
-              eq(approvalPolicySteps.tenantId, tenantId),
-              eq(approvalPolicySteps.subjectType, subjectType),
-            ),
-          )
-          .orderBy(asc(approvalPolicySteps.stepNumber)),
-      "approvals.policy.steps",
-    )
 
   /** The delegations in force on a day for these capabilities. */
   const inForce = (tenantId: string, capabilities: ReadonlyArray<string>, day: string) =>
@@ -189,27 +170,34 @@ export const makeApprovalService = Effect.gen(function* () {
           "approvals.delegation.in_force",
         )
 
+  const stepsOf = (tenantId: string, requestIds: ReadonlyArray<string>) =>
+    requestIds.length === 0
+      ? Effect.succeed<ReadonlyArray<StepRow>>([])
+      : database.query(
+          (db) =>
+            db
+              .select()
+              .from(approvalRequestSteps)
+              .where(
+                and(
+                  eq(approvalRequestSteps.tenantId, tenantId),
+                  inArray(approvalRequestSteps.requestId, [...requestIds]),
+                ),
+              )
+              .orderBy(asc(approvalRequestSteps.stepNumber)),
+          "approvals.request.steps",
+        )
+
   const withSteps = (rows: ReadonlyArray<typeof approvalRequests.$inferSelect>) =>
     Effect.gen(function* () {
       if (rows.length === 0) return []
 
-      const steps = yield* database.query(
-        (db) =>
-          db
-            .select()
-            .from(approvalRequestSteps)
-            .where(
-              and(
-                eq(approvalRequestSteps.tenantId, rows[0]!.tenantId),
-                inArray(
-                  approvalRequestSteps.requestId,
-                  rows.map((row) => row.id),
-                ),
-              ),
-            )
-            .orderBy(asc(approvalRequestSteps.stepNumber)),
-        "approvals.request.steps",
+      const steps = yield* stepsOf(
+        rows[0]!.tenantId,
+        rows.map((row) => row.id),
       )
+
+      const named = yield* approvers.approversOf(steps)
 
       const delegations = yield* inForce(
         rows[0]!.tenantId,
@@ -222,7 +210,7 @@ export const makeApprovalService = Effect.gen(function* () {
           row,
           steps
             .filter((step) => step.requestId === row.id)
-            .map((step) => toStep(step, delegations)),
+            .map((step) => toStep(step, delegations, named.get(stepKey(step)))),
         ),
       )
     })
@@ -248,143 +236,11 @@ export const makeApprovalService = Effect.gen(function* () {
         Effect.map((requests) => requests[0] ?? null),
       )
 
-  const configurePolicy = Effect.fn("ApprovalService.configurePolicy")(function* (
-    input: Schema.Codec.Encoded<typeof ConfigurePolicyInput>,
-  ) {
-    const decoded = yield* Schema.decodeUnknownEffect(ConfigurePolicyInput)(input)
-
-    yield* authorization.authorize({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      capability: ApprovalCapabilities.policyConfigure,
-    })
-
-    const invalid = (reason: string) =>
-      Effect.fail(new ApprovalPolicyInvalid({ tenantId: decoded.tenantId, reason }))
-
-    // A policy of a type nobody asks about would be stored and never apply.
-    if (subjects !== null && !subjects.includes(decoded.subjectType)) {
-      return yield* invalid("unknown subject type")
-    }
-
-    const requested = decoded.steps ?? [
-      { above: decoded.threshold!, approverCapability: decoded.approverCapability! },
-    ]
-
-    if (requested.length === 0) return yield* invalid("a policy needs at least one step")
-
-    for (const step of requested) {
-      if (step.scopeLegalEntityId !== undefined) {
-        return yield* invalid("a step scope is not enforced yet, so it is refused")
-      }
-
-      if (step.upTo !== undefined && minor(step.upTo) <= minor(step.above)) {
-        return yield* invalid("a step must end above where it starts")
-      }
-
-      yield* Schema.decodeUnknownEffect(Capability)(step.approverCapability).pipe(
-        Effect.mapError(
-          () =>
-            new ApprovalPolicyInvalid({ tenantId: decoded.tenantId, reason: "unknown capability" }),
-        ),
-      )
-    }
-
-    // The policy and its steps are replaced together; requests already submitted keep their own.
-    yield* database.withTransaction(
-      Effect.gen(function* () {
-        yield* database.query(
-          (db) =>
-            db
-              .insert(approvalPolicies)
-              .values({ tenantId: decoded.tenantId, subjectType: decoded.subjectType })
-              .onConflictDoUpdate({
-                target: [approvalPolicies.tenantId, approvalPolicies.subjectType],
-                set: { updatedAt: new Date() },
-              }),
-          "approvals.policy.configure",
-        )
-
-        yield* database.query(
-          (db) =>
-            db
-              .delete(approvalPolicySteps)
-              .where(
-                and(
-                  eq(approvalPolicySteps.tenantId, decoded.tenantId),
-                  eq(approvalPolicySteps.subjectType, decoded.subjectType),
-                ),
-              ),
-          "approvals.policy.steps.clear",
-        )
-
-        yield* database.query(
-          (db) =>
-            db.insert(approvalPolicySteps).values(
-              requested.map((step, index) => ({
-                tenantId: decoded.tenantId,
-                subjectType: decoded.subjectType,
-                stepNumber: index + 1,
-                above: step.above,
-                upTo: step.upTo ?? null,
-                approverCapability: step.approverCapability,
-              })),
-            ),
-          "approvals.policy.steps.insert",
-        )
-      }),
-      "approvals.policy.configure.atomic",
-    )
-
-    return {
-      tenantId: decoded.tenantId,
-      subjectType: decoded.subjectType,
-      steps: requested.map((step, index) => ({
-        stepNumber: index + 1,
-        above: normalize(step.above),
-        upTo: step.upTo === undefined ? null : normalize(step.upTo),
-        approverCapability: step.approverCapability,
-        scopeLegalEntityId: null,
-      })),
-    } satisfies ApprovalPolicy
-  })
-
-  const listPolicies = Effect.fn("ApprovalService.listPolicies")(function* (
-    input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
-  ) {
-    const { principal, tenantId } = yield* Schema.decodeUnknownEffect(ListPoliciesInput)(input)
-
-    yield* authorization.authorize({
-      principal,
-      tenantId,
-      capability: ApprovalCapabilities.policyRead,
-    })
-
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(approvalPolicySteps)
-          .where(eq(approvalPolicySteps.tenantId, tenantId))
-          .orderBy(asc(approvalPolicySteps.stepNumber)),
-      "approvals.policy.list",
-    )
-
-    // A stored type that is no longer known is shown too, so that it does not stay hidden.
-    const types = new Set([...(subjects ?? []), ...rows.map((row) => row.subjectType)])
-
-    return [...types].toSorted().map((subjectType): ApprovalPolicy => ({
-      tenantId,
-      subjectType,
-      steps: rows.filter((row) => row.subjectType === subjectType).map(toPolicyStep),
-    }))
-  })
-
   const isRequired = Effect.fn("ApprovalService.isRequired")(function* (
     input: Schema.Codec.Encoded<typeof RequirementInput>,
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(RequirementInput)(input)
-    const steps = yield* loadSteps(decoded.tenantId, decoded.subjectType)
+    const steps = yield* activeSteps(decoded.tenantId, decoded.subjectType)
 
     return steps.some((step) => covers(step, decoded.amount))
   })
@@ -417,26 +273,29 @@ export const makeApprovalService = Effect.gen(function* () {
 
         // The steps that cover the amount are copied now, so a later policy change leaves this
         // request as it was.
-        const matching = (yield* loadSteps(decoded.tenantId, decoded.subjectType)).filter((step) =>
-          covers(step, decoded.amount),
+        const matching = (yield* activeSteps(decoded.tenantId, decoded.subjectType)).filter(
+          (step) => covers(step, decoded.amount),
         )
 
         if (matching.length === 0) return
 
+        const steps = matching.map((step, index) => ({
+          tenantId: decoded.tenantId,
+          requestId: created[0]!.id,
+          stepNumber: index + 1,
+          approverCapability: step.approverCapability,
+          scopeLegalEntityId: step.scopeLegalEntityId,
+          resolver: step.resolver,
+          requestedBy: decoded.principal.userAccountId,
+        }))
+
         yield* database.query(
-          (db) =>
-            db.insert(approvalRequestSteps).values(
-              matching.map((step, index) => ({
-                tenantId: decoded.tenantId,
-                requestId: created[0]!.id,
-                stepNumber: index + 1,
-                approverCapability: step.approverCapability,
-                scopeLegalEntityId: step.scopeLegalEntityId,
-                requestedBy: decoded.principal.userAccountId,
-              })),
-            ),
+          (db) => db.insert(approvalRequestSteps).values(steps),
           "approvals.request.steps.insert",
         )
+
+        // Whom a resolver names is frozen now too; naming nobody never stops the submission.
+        yield* approvers.freeze(steps, decoded.principal.userAccountId)
       }),
       "approvals.request.submit.atomic",
     )
@@ -447,58 +306,58 @@ export const makeApprovalService = Effect.gen(function* () {
   /**
    * Who a decision counts as: the caller themself when they hold the step's capability, otherwise the
    * delegator whose delegation in force lets them decide, as long as that delegator still holds it.
+   * When a resolver named the approvers, the caller or that delegator has to be one of them.
    */
   const actingFor = Effect.fn("ApprovalService.actingFor")(function* (
     decoded: Schema.Schema.Type<typeof DecideApprovalInput>,
     step: StepRow,
+    named: StepApprovers | undefined,
     day: string,
   ) {
+    const { principal, tenantId } = decoded
     const capability = yield* Schema.decodeUnknownEffect(Capability)(step.approverCapability)
+    const isNamed = (person: string) => named === undefined || named.members.includes(person)
 
-    return yield* authorization
-      .authorize({ principal: decoded.principal, tenantId: decoded.tenantId, capability })
-      .pipe(
-        Effect.as<string | null>(null),
-        Effect.catchTag("AuthorizationDenied", (denied) =>
-          Effect.gen(function* () {
-            const delegations = yield* database.query(
-              (db) =>
-                db
-                  .select()
-                  .from(approvalDelegations)
-                  .where(
-                    and(
-                      eq(approvalDelegations.tenantId, decoded.tenantId),
-                      eq(approvalDelegations.delegate, decoded.principal.userAccountId),
-                      eq(approvalDelegations.capability, step.approverCapability),
-                      isNull(approvalDelegations.revokedAt),
-                      lte(approvalDelegations.validFrom, day),
-                      gte(approvalDelegations.validTo, day),
-                    ),
-                  )
-                  .orderBy(asc(approvalDelegations.createdAt)),
-              "approvals.delegation.for_delegate",
-            )
-
-            for (const delegation of delegations) {
-              const holds = yield* authorization
-                .authorize({
-                  principal: { userAccountId: delegation.delegator, sessionId: "delegation" },
-                  tenantId: decoded.tenantId,
-                  capability,
-                })
-                .pipe(
-                  Effect.as(true),
-                  Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
-                )
-
-              if (holds) return delegation.delegator
-            }
-
-            return yield* Effect.fail(denied)
-          }),
-        ),
+    const denialOf = (person: Schema.Schema.Type<typeof DecideApprovalInput>["principal"]) =>
+      authorization.authorize({ principal: person, tenantId, capability }).pipe(
+        Effect.as<AuthorizationDenied | null>(null),
+        Effect.catchTag("AuthorizationDenied", (denied) => Effect.succeed(denied)),
       )
+
+    const denied = yield* denialOf(principal)
+
+    if (denied === null && isNamed(principal.userAccountId)) return null
+
+    const delegations = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(approvalDelegations)
+          .where(
+            and(
+              eq(approvalDelegations.tenantId, tenantId),
+              eq(approvalDelegations.delegate, principal.userAccountId),
+              eq(approvalDelegations.capability, step.approverCapability),
+              isNull(approvalDelegations.revokedAt),
+              lte(approvalDelegations.validFrom, day),
+              gte(approvalDelegations.validTo, day),
+            ),
+          )
+          .orderBy(asc(approvalDelegations.createdAt)),
+      "approvals.delegation.for_delegate",
+    )
+
+    for (const { delegator } of delegations) {
+      if (!isNamed(delegator)) continue
+
+      const refused = yield* denialOf({ userAccountId: delegator, sessionId: "delegation" })
+
+      if (refused === null) return delegator
+    }
+
+    return yield* Effect.fail(
+      denied ?? new ApproverNotDesignated({ tenantId, requestId: decoded.requestId }),
+    )
   })
 
   /** The refusal separation of duties and distinct approvers call for, if any. */
@@ -529,7 +388,7 @@ export const makeApprovalService = Effect.gen(function* () {
 
   /** The request locked with its steps, and the step that is next to be decided (or the last). */
   const lockRequest = Effect.fn("ApprovalService.lockRequest")(function* (
-    decoded: Schema.Schema.Type<typeof DecideApprovalInput>,
+    decoded: Schema.Schema.Type<typeof ResolveApproversInput>,
   ) {
     const row = (yield* database.query(
       (db) =>
@@ -555,21 +414,7 @@ export const makeApprovalService = Effect.gen(function* () {
       )
     }
 
-    const steps = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(approvalRequestSteps)
-          .where(
-            and(
-              eq(approvalRequestSteps.tenantId, decoded.tenantId),
-              eq(approvalRequestSteps.requestId, row.id),
-            ),
-          )
-          .orderBy(asc(approvalRequestSteps.stepNumber)),
-      "approvals.request.steps.lock",
-    )
-
+    const steps = yield* stepsOf(decoded.tenantId, [row.id])
     const current = steps.find((step) => step.status === "pending") ?? steps.at(-1)
 
     if (current === undefined) {
@@ -595,7 +440,8 @@ export const makeApprovalService = Effect.gen(function* () {
       Effect.gen(function* () {
         const { row, steps, current } = yield* lockRequest(decoded)
 
-        const onBehalfOf = yield* actingFor(decoded, current, day)
+        const named = (yield* approvers.approversOf(steps)).get(stepKey(current))
+        const onBehalfOf = yield* actingFor(decoded, current, named, day)
 
         if (row.status !== "pending" || current.status !== "pending") {
           return yield* Effect.fail(
@@ -649,6 +495,43 @@ export const makeApprovalService = Effect.gen(function* () {
     )
   })
 
+  const resolveApprovers = Effect.fn("ApprovalService.resolveApprovers")(function* (
+    input: Schema.Codec.Encoded<typeof ResolveApproversInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(ResolveApproversInput)(input)
+    const { principal, tenantId, requestId } = decoded
+
+    yield* authorization.authorize({
+      principal,
+      tenantId,
+      capability: ApprovalCapabilities.policyConfigure,
+    })
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const { row, steps } = yield* lockRequest(decoded)
+
+        if (row.status !== "pending") {
+          return yield* Effect.fail(
+            new ApprovalAlreadyDecided({ tenantId, requestId, status: row.status }),
+          )
+        }
+
+        const named = yield* approvers.approversOf(steps)
+        const stuck = steps.filter((step) => named.get(stepKey(step))?.noApprover === true)
+
+        if (stuck.length === 0) {
+          return yield* Effect.fail(new ApproversAlreadyResolved({ tenantId, requestId }))
+        }
+
+        yield* approvers.freeze(stuck, principal.userAccountId)
+
+        return (yield* withSteps([row]))[0]!
+      }),
+      "approvals.request.resolve.atomic",
+    )
+  })
+
   const list = Effect.fn("ApprovalService.list")(function* (
     input: Schema.Codec.Encoded<typeof ListApprovalsInput>,
   ) {
@@ -692,7 +575,9 @@ export const makeApprovalService = Effect.gen(function* () {
       capability: ApprovalCapabilities.requestRead,
     })
 
-    const rows = yield* database.query(
+    const olderThan = new Date(decoded.olderThan)
+
+    const found = yield* database.query(
       (db) =>
         db
           .select()
@@ -701,7 +586,22 @@ export const makeApprovalService = Effect.gen(function* () {
             and(
               eq(approvalRequests.tenantId, decoded.tenantId),
               eq(approvalRequests.status, "pending"),
-              lt(approvalRequests.createdAt, new Date(decoded.olderThan)),
+              or(
+                lt(approvalRequests.createdAt, olderThan),
+                inArray(
+                  approvalRequests.id,
+                  db
+                    .select({ id: approvalRequestSteps.requestId })
+                    .from(approvalRequestSteps)
+                    .where(
+                      and(
+                        eq(approvalRequestSteps.tenantId, decoded.tenantId),
+                        eq(approvalRequestSteps.status, "pending"),
+                        isNotNull(approvalRequestSteps.resolver),
+                      ),
+                    ),
+                ),
+              ),
             ),
           )
           .orderBy(asc(approvalRequests.createdAt), asc(approvalRequests.id))
@@ -709,10 +609,25 @@ export const makeApprovalService = Effect.gen(function* () {
       "approvals.request.waiting",
     )
 
+    const steps = yield* stepsOf(
+      decoded.tenantId,
+      found.map((row) => row.id),
+    )
+
+    const named = yield* approvers.approversOf(steps)
+
+    const stuck = new Set(
+      steps.flatMap((step) =>
+        named.get(stepKey(step))?.noApprover === true ? [step.requestId] : [],
+      ),
+    )
+
+    const rows = found.filter((row) => row.createdAt < olderThan || stuck.has(row.id))
+
     const lastSteps = new Map<string, { above: string; upTo: string | null } | undefined>()
 
     for (const subjectType of new Set(rows.map((row) => row.subjectType))) {
-      lastSteps.set(subjectType, (yield* loadSteps(decoded.tenantId, subjectType)).at(-1))
+      lastSteps.set(subjectType, (yield* activeSteps(decoded.tenantId, subjectType)).at(-1))
     }
 
     return rows.map((row): WaitingApproval => {
@@ -725,6 +640,7 @@ export const makeApprovalService = Effect.gen(function* () {
         amount: normalize(row.amount),
         requestedAt: row.createdAt.toISOString(),
         reachesLastStep: last !== undefined && covers(last, row.amount),
+        noApprover: stuck.has(row.id),
       }
     })
   })
@@ -918,8 +834,8 @@ export const makeApprovalService = Effect.gen(function* () {
   })
 
   return {
-    configurePolicy,
-    listPolicies,
+    ...policies,
+    resolveApprovers,
     isRequired,
     submit,
     decide,
