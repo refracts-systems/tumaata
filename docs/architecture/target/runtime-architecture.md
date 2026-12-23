@@ -28,7 +28,7 @@
 > - Process Studio: [`./process-studio.md`](../process-studio.md)
 > - Stateful runtime ADR:
 >   [`../decisions/0025-introduce-stateful-entity-runtime.md`](../../decisions/archive/0025-introduce-stateful-entity-runtime.md)
-> - Experimental `celld` adapter:
+> - Earlier `celld` evaluation:
 >   [`../decisions/0026-evaluate-celld-runtime-adapter.md`](../../decisions/archive/0026-evaluate-celld-runtime-adapter.md)
 
 ## Position
@@ -263,8 +263,17 @@ Therefore:
 runtime adoption:       optional globally
 category declaration:   may require runtime semantics
 adapter selection:      replaceable
-celld:                   experimental candidate, not mandatory
+adapter candidate:       none selected
 ```
+
+`celld`, the candidate that ADR-0026 evaluated, was discontinued. Its repository is archived, its
+last release is 0.6.3, and its source was removed on 2026-12-10 because the work moved into
+[`workerd`](https://github.com/cloudflare/workerd). The cluster mode of `workerd` is the successor.
+On 2026-12-23 it was experimental, acknowledged a write only after uploading it to the object store,
+and had no migration from `celld`. It is recorded here as the successor, not selected: an adapter
+still needs the measurement and the ADR that ADR-0093 requires, and is then compared with Effect
+Cluster over PostgreSQL, which ADR-0124 adopts in phases for aggregates. This document keeps `celld`
+where it explains a concept.
 
 Disabling or changing a category's runtime requirement is a reviewed category-level change. It must
 not be introduced as an incidental fallback after an adapter failure.

@@ -61,7 +61,7 @@ dependencies, separate credentials and paths where applicable, and executable ov
 | PostgreSQL                 | Canonical business facts, transactions, constraints, history, and audit                                                              | Direct connection, pooling, replicas, or partitioning; sharding only after ADR-0067 and reviewed evidence, hidden behind the kernel |
 | Read replicas              | Staleness must be explicit; read-your-writes requires the deferred ADR-0039 consistency-token and activation gates; never validate an invariant from replica state | Optional and independently scaled per read workload |
 | Projection query plane     | Bounded, authorized, rebuildable reads; hard-isolated routes have no primary credential or primary fallback                         | Colocated logical role, separate process, replica, or independent projection store       |
-| Stateful Entity Runtime    | Optional active ownership and entity-local serialization; never canonical authority by itself                                        | Local adapter, `celld`, another adapter, or disabled per entity category                 |
+| Stateful Entity Runtime    | Optional active ownership and entity-local serialization; never canonical authority by itself                                        | Local adapter, distributed adapter, or disabled per entity category                      |
 | PgQue                      | Committed-event stream and fan-out; publication remains atomic with the canonical mutation                                           | Consumers may be colocated or independently scaled                                       |
 | Job workers                | Leased, scheduled, prioritized single-consumer work with retries and observable lifecycle                                            | Colocated workers or separate worker pools                                               |
 | Durable workflow           | Persisted checkpoints, retries, compensation, recovery, and audit correlation                                                        | Compatibility job layer or `pg_durable` after its production gates pass                  |
@@ -276,7 +276,7 @@ A larger installation may independently add or scale:
 - connection pooling and reviewed PostgreSQL replicas or partitioning; shards only after ADR-0067,
   measured need, and reviewed routing, transaction, recovery, and isolation evidence;
 - dedicated PgQue consumer and job-worker pools;
-- selected stateful entity categories through `celld` or another adapter;
+- selected stateful entity categories through a distributed adapter;
 - distributed caches;
 - rebuildable search and analytics stores;
 - `pg_durable` after compatibility and production approval;
@@ -294,7 +294,7 @@ Self-hosted operators may choose infrastructure appropriate to their workload. I
 the platform operator owns topology decisions. Plugins and business users cannot bypass
 architectural boundaries or select arbitrary infrastructure through domain inputs.
 
-Products such as `celld`, PgQue, `pg_durable`, Redis, ClickHouse, a pooler, or a search engine are not
+Products such as `workerd`, PgQue, `pg_durable`, Redis, ClickHouse, a pooler, or a search engine are not
 granted business authority merely because they are deployed. tumaata depends on the minimum
 architectural semantics assigned to each layer and keeps product-specific topology behind
 infrastructure adapters or composition roots.
