@@ -162,6 +162,12 @@ Not built. Compared with the code on 2026-12-23. The owner must supply the first
 before MT940 is built; repeated lines can start without them. The change that builds each part updates
 the settlement rules with their tests.
 
+Known limit: a bank account in a foreign currency. Decision 7 refuses its MT940 or CAMT.053 file. A CSV or
+XLSX file names no currency, so today such a file is accepted and its amounts are taken as base currency.
+Settlement stores no currency on payments, lines, or matches, and multi-currency posting is open (D6 in the
+[parity plan](../proposals/erp-module-parity-plan.md)). No solution is decided. Review this before MT940 is
+built, or when the first pilot user has such an account.
+
 ## Related Documents
 
 - [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md)
