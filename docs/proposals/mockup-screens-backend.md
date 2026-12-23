@@ -245,7 +245,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E11   | Access review campaigns                                | owner: who reviews (ADR-0174 gives managers), and is access that nobody confirmed revoked by itself? |
 | E11   | Emergency and service accounts                         | owner: who may open an emergency account, and for how long?                                          |
 | E11   | Role templates from modules, with versions             | owner: do modules ship ready roles, and who accepts a new version?                                   |
-| E11   | Teams                                                  | open (ADR-0171)                                                                                      |
+| E11   | Teams, their members, and role grants to a team        | built: `/teams`, `/teams/:id/members`, and `teamId` on a role grant                                  |
 | E11   | Approver by manager, simulated before use (B-21)       | open (ADR-0174)                                                                                      |
 | E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                     |
 

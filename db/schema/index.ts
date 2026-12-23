@@ -38,6 +38,8 @@ export {
   roleCapabilities,
   roleGrants,
   roles,
+  teamMemberships,
+  teams,
   tenantMemberships,
 } from "./authorization.ts"
 

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Partial
 - Amends: ADR-0169 (a mapped directory group may also add a team membership)
 - Compatible with: ADR-0006, ADR-0030, ADR-0059, ADR-0128, ADR-0170
 - Supersedes: None
@@ -98,3 +99,23 @@ no team exists as a recipient of grants.
 - Access review lists team grants once, with their members, instead of one row per person.
 - The settings screen shows teams beside roles, and a user's grants show which came through a team.
 - None of this is implemented. The repository still proves direct capability grants only.
+
+## Implementation status
+
+Partially implemented as of 2026-12-23. The current contract is in
+[`authorization.md`](../architecture/authorization.md#roles-today).
+
+- [x] Flat teams with a name, an owner, and members who may have a last day (decisions 1 and 3)
+- [x] A role grant names a member or a team, never both, and ends for a person when either
+      membership ends (decision 2)
+- [x] Team capabilities, and nobody adds themselves (decision 4). Two capabilities were added:
+      `authorization.team.read` and `authorization.team.update`
+- [ ] Step-up when a member joins a team that holds a step-up capability: waits for ADR-0169
+      (decision 4)
+- [ ] Directory groups that feed a team: waits for the SCIM plugin of ADR-0169 (decision 5)
+- [x] Decisions stay per person, and an authorization decision names the team it came through
+      (decision 6)
+- [ ] Separation of Duties over a person's effective grants: no rules exist yet, see ADR-0170
+      (decision 6)
+- [x] Team changes take effect at once. There is no permission matrix to invalidate, because every
+      check reads the grants (decision 8)

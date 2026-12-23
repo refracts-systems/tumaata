@@ -105,6 +105,9 @@ it.live.skipIf(databaseUrl === undefined)(
             AuthorizationCapabilities.roleRead,
             AuthorizationCapabilities.roleConfigure,
             AuthorizationCapabilities.roleAssign,
+            AuthorizationCapabilities.teamCreate,
+            AuthorizationCapabilities.teamMembershipAdd,
+            AuthorizationCapabilities.teamMembershipRemove,
           ]) {
             yield* authorization.grant({ userAccountId: user.id, tenantId, capability })
           }
@@ -306,6 +309,29 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.instanceOf(toOneself, ApiConflict)
         assert.strictEqual(toOneself.code, "SelfGrantForbidden")
         yield* api.Roles.revokeRoleGrant({ headers, params: { id: given.id } })
+        assert.notInclude(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
+
+        // ADR-0171: the same role through a team the colleague joins.
+        const team = yield* api.Teams.createTeam({
+          headers,
+          payload: { name: "Buyers", owner: account.principal.userAccountId },
+        })
+
+        yield* api.Roles.grantRole({
+          headers,
+          params: { id: role.id },
+          payload: { teamId: team.id, reason: "Shift" },
+        })
+        yield* api.Teams.addTeamMember({
+          headers,
+          params: { id: team.id },
+          payload: { userAccountId: account.colleague.id },
+        })
+        assert.include(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
+        yield* api.Teams.removeTeamMember({
+          headers,
+          params: { id: team.id, userAccountId: account.colleague.id },
+        })
         assert.notInclude(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
 
         const policy = yield* configurePolicy

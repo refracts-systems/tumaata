@@ -12,6 +12,7 @@ import { AuthLive as AuthServiceLayer } from "../../framework/modules/auth/mod.t
 import {
   AuthorizationLive as AuthorizationServiceLayer,
   RolesLive as RolesServiceLayer,
+  TeamsLive as TeamsServiceLayer,
 } from "../../framework/modules/authorization/mod.ts"
 import {
   IdentityEventPublisherLive,
@@ -120,6 +121,7 @@ export const serviceLayers = (
 
   const BusinessRequirements = Layer.mergeAll(PlatformCore, AuthorizationLive)
   const RolesLive = RolesServiceLayer.pipe(Layer.provide(BusinessRequirements))
+  const TeamsLive = TeamsServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
   const MessagingLive = MessagingServiceLayer.pipe(Layer.provide(DatabaseLive))
 
@@ -512,6 +514,7 @@ export const serviceLayers = (
     LocalizationIdServiceLive,
     ApprovalServiceLive,
     RolesLive,
+    TeamsLive,
     PurchaseDocumentServiceLive,
     OrderToCashServiceLive,
     OnboardingServiceLive,

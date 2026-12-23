@@ -16,17 +16,22 @@ import {
   SubjectType,
 } from "../../../framework/modules/approvals/mod.ts"
 import {
+  AddTeamMemberPayload,
   Capability,
   CapabilityCatalog,
   CreateRolePayload,
+  CreateTeamPayload,
   DirectCapabilityGrant,
   GrantRolePayload,
   MemberAccess,
   Role,
   RoleGrant,
+  Team,
+  TeamMember,
   TenantMembership,
   TenantMembershipStatus,
   UpdateRolePayload,
+  UpdateTeamPayload,
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   ApiErrors as errors,
@@ -268,6 +273,7 @@ const Roles = HttpApiGroup.make("Roles").add(
     query: {
       roleId: Schema.optionalKey(Uuid),
       userAccountId: Schema.optionalKey(Uuid),
+      teamId: Schema.optionalKey(Uuid),
       after: Schema.optionalKey(Uuid),
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
@@ -289,6 +295,53 @@ const Roles = HttpApiGroup.make("Roles").add(
     params: { userAccountId: Uuid },
     headers: tenantHeaders,
     success: MemberAccess,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
+const CreatedTeam = Team.pipe(HttpApiSchema.status(201))
+const CreatedTeamMember = TeamMember.pipe(HttpApiSchema.status(201))
+
+const Teams = HttpApiGroup.make("Teams").add(
+  HttpApiEndpoint.get("listTeams", "/teams", {
+    headers: tenantHeaders,
+    success: Schema.Array(Team),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("createTeam", "/teams", {
+    headers: tenantHeaders,
+    payload: CreateTeamPayload,
+    success: CreatedTeam,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.patch("updateTeam", "/teams/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: UpdateTeamPayload,
+    success: Team,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.delete("removeTeam", "/teams/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listTeamMembers", "/teams/:id/members", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Array(TeamMember),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("addTeamMember", "/teams/:id/members", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: AddTeamMemberPayload,
+    success: CreatedTeamMember,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.delete("removeTeamMember", "/teams/:id/members/:userAccountId", {
+    params: { id: Uuid, userAccountId: Uuid },
+    headers: tenantHeaders,
     error: errors,
   }).middleware(BearerAuth),
 )
@@ -370,7 +423,16 @@ const Approvals = HttpApiGroup.make("Approvals").add(
 )
 
 export const TumaataApi = HttpApi.make(TumaataApiId)
-  .add(Authentication, Health, UserAccounts, Authorization, Roles, Approvals, ...ErpHttpGroups)
+  .add(
+    Authentication,
+    Health,
+    UserAccounts,
+    Authorization,
+    Roles,
+    Teams,
+    Approvals,
+    ...ErpHttpGroups,
+  )
   .annotate(OpenApi.Title, "tumaata API")
   .annotate(OpenApi.Version, "0.1.0")
   .annotate(OpenApi.Description, "Typed modular-monolith ERP API")

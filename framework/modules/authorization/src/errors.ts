@@ -81,8 +81,8 @@ export class RoleGrantAlreadyRevoked extends Schema.TaggedError<RoleGrantAlready
   { tenantId: Schema.String, grantId: Schema.String },
 ) {}
 
-/** The end date of a new grant is already past. */
-export class RoleGrantExpired extends Schema.TaggedError<RoleGrantExpired>()("RoleGrantExpired", {
+/** The last day of a new grant or team membership is already past. */
+export class GrantEndsInPast extends Schema.TaggedError<GrantEndsInPast>()("GrantEndsInPast", {
   tenantId: Schema.String,
   validTo: Schema.String,
 }) {}
@@ -91,4 +91,36 @@ export class RoleGrantExpired extends Schema.TaggedError<RoleGrantExpired>()("Ro
 export class SelfGrantForbidden extends Schema.TaggedError<SelfGrantForbidden>()(
   "SelfGrantForbidden",
   { tenantId: Schema.String, roleId: Schema.String },
+) {}
+
+export class TeamNotFound extends Schema.TaggedError<TeamNotFound>()("TeamNotFound", {
+  tenantId: Schema.String,
+  teamId: Schema.String,
+}) {}
+
+export class TeamNameTaken extends Schema.TaggedError<TeamNameTaken>()("TeamNameTaken", {
+  tenantId: Schema.String,
+  name: Schema.String,
+}) {}
+
+/** The team still receives a role; revoke its grants first. */
+export class TeamInUse extends Schema.TaggedError<TeamInUse>()("TeamInUse", {
+  tenantId: Schema.String,
+  teamId: Schema.String,
+}) {}
+
+export class TeamMemberAlreadyAdded extends Schema.TaggedError<TeamMemberAlreadyAdded>()(
+  "TeamMemberAlreadyAdded",
+  { tenantId: Schema.String, teamId: Schema.String, userAccountId: Schema.String },
+) {}
+
+export class TeamMemberNotFound extends Schema.TaggedError<TeamMemberNotFound>()(
+  "TeamMemberNotFound",
+  { tenantId: Schema.String, teamId: Schema.String, userAccountId: Schema.String },
+) {}
+
+/** Nobody adds themselves to a team; another administrator does it (ADR-0171). */
+export class SelfTeamMembershipForbidden extends Schema.TaggedError<SelfTeamMembershipForbidden>()(
+  "SelfTeamMembershipForbidden",
+  { tenantId: Schema.String, teamId: Schema.String },
 ) {}
