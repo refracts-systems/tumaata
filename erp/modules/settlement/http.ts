@@ -29,6 +29,7 @@ import {
   Payment,
   PaymentDirection,
   PaymentTerm,
+  PaymentTermUsage,
   SettlementService,
   SettlementSide,
   Withholding,
@@ -60,6 +61,21 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
       netDays: CreatePaymentTermInput.fields.netDays,
     }),
     success: PaymentTerm.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listPaymentTerms", "/settlement/payment-terms", {
+    headers: TenantHeaders,
+    success: Schema.Array(PaymentTermUsage),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changePaymentTerm", "/settlement/payment-terms/:id", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      name: CreatePaymentTermInput.fields.name,
+      netDays: CreatePaymentTermInput.fields.netDays,
+    }),
+    success: PaymentTerm,
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.put("assignPartyTerm", "/settlement/parties/:id/payment-terms/:side", {
@@ -213,6 +229,31 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
               settlement.createPaymentTerm({
                 principal,
                 tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listPaymentTerms",
+          Effect.fn("Http.Settlement.listPaymentTerms")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.listPaymentTerms({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "changePaymentTerm",
+          Effect.fn("Http.Settlement.changePaymentTerm")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.changePaymentTerm({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                paymentTermId: params.id,
                 ...payload,
               }),
             )
