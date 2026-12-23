@@ -336,13 +336,18 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(quotation.currency, "IDR")
 
           const early = yield* Effect.flip(
-            salesDocuments.acceptQuotation({ ...scope, quotationId: quotation.id }),
+            salesDocuments.acceptQuotation({
+              today: "2026-10-01",
+              ...scope,
+              quotationId: quotation.id,
+            }),
           )
 
           assert.instanceOf(early, QuotationInvalidState)
           yield* salesDocuments.sendQuotation({ ...scope, quotationId: quotation.id })
 
           const accepted = yield* salesDocuments.acceptQuotation({
+            today: "2026-10-01",
             ...scope,
             quotationId: quotation.id,
           })

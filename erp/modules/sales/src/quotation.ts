@@ -89,6 +89,9 @@ export type QuotationTransition = Data.TaggedEnum<{
 
 export const QuotationTransition = Data.taggedEnum<QuotationTransition>()
 
+/** A quotation is valid through its last day. Calendar dates compare as ISO strings. */
+export const isPastValidity = (validUntil: string, today: string) => validUntil < today
+
 /** The target state is checked before the starting state, so a repeat is never an error. */
 export const decideQuotationTransition = (
   status: SalesQuotation["status"],

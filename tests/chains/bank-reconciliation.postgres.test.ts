@@ -178,7 +178,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* salesDocuments.sendQuotation({ ...scope, quotationId: quotation.id })
-          yield* salesDocuments.acceptQuotation({ ...scope, quotationId: quotation.id })
+          yield* salesDocuments.acceptQuotation({
+            today: "2026-10-01",
+            ...scope,
+            quotationId: quotation.id,
+          })
 
           const { orderId } = yield* salesDocuments.convertQuotation({
             ...scope,

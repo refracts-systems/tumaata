@@ -130,6 +130,13 @@ export class ProductPriceNotFound extends Schema.TaggedError<ProductPriceNotFoun
   { tenantId: Uuid, productId: Uuid },
 ) {}
 
+/** The quotation is past its last valid day, so it can no longer be accepted; draft a new one. */
+export class QuotationLapsed extends Schema.TaggedError<QuotationLapsed>()("QuotationLapsed", {
+  tenantId: Uuid,
+  quotationId: Uuid,
+  validUntil: Schema.String,
+}) {}
+
 export class QuotationInvalidState extends Schema.TaggedError<QuotationInvalidState>()(
   "QuotationInvalidState",
   {

@@ -176,7 +176,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           const sentAgain = yield* documents.sendQuotation({ ...scope, quotationId: first.id })
           assert.strictEqual(sentAgain.number, "QT/2026/00001")
 
-          const accepted = yield* documents.acceptQuotation({ ...scope, quotationId: first.id })
+          const accepted = yield* documents.acceptQuotation({
+            today: "2026-10-01",
+            ...scope,
+            quotationId: first.id,
+          })
+
           assert.strictEqual(accepted.number, "QT/2026/00001")
           assert.strictEqual(
             (yield* documents.getQuotation({ ...scope, quotationId: first.id })).number,

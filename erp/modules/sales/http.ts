@@ -354,6 +354,7 @@ export const SalesHttpErrors = apiErrorMapping({
   SalesPriceCurrencyRequired: "invalid_request",
   QuotationCustomerMismatch: "conflict",
   QuotationInvalidState: "conflict",
+  QuotationLapsed: "conflict",
   QuotationNotFound: "not_found",
   SalesOrderConfirmationIdempotencyConflict: "conflict",
   CreditLimitExceeded: "conflict",
@@ -748,12 +749,15 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
         "acceptQuotation",
         Effect.fn("Http.Sales.acceptQuotation")(function* ({ headers, params }) {
           const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(currentDate(tenantId))
 
           return yield* coreApiEffect(
             documents.acceptQuotation({
               principal,
-              tenantId: headers["x-tenant-id"],
+              tenantId,
               quotationId: params.id,
+              today,
             }),
           )
         }),

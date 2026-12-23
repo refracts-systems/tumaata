@@ -36,6 +36,7 @@ import {
 import {
   decideLinePricing,
   decideQuotationTransition,
+  isPastValidity,
   LinePricing,
   lineTotal,
   QuotationTransition,
@@ -242,6 +243,10 @@ export class QuotationInvalidState extends Domain.Rejection("QuotationInvalidSta
   status: QuotationStatus,
 }) {}
 
+export class QuotationLapsed extends Domain.Rejection("QuotationLapsed", {
+  validUntil: Schema.String,
+}) {}
+
 export class ProductPriceNotFound extends Domain.Rejection("ProductPriceNotFound", {
   productId: Schema.String,
 }) {}
@@ -303,9 +308,10 @@ export class QuotationAccepted extends Domain.Event("QuotationAccepted", {}) {}
 
 export class AcceptQuotation extends Domain.Command("AcceptQuotation", {
   target: QuotationId,
-  input: {},
+  /** The tenant's current date. */
+  input: { today: Schema.String },
   events: [QuotationAccepted],
-  rejects: [QuotationNotFound, QuotationInvalidState],
+  rejects: [QuotationNotFound, QuotationInvalidState, QuotationLapsed],
 }) {}
 
 export class QuotationRejected extends Domain.Event("QuotationRejected", {}) {}
@@ -402,17 +408,20 @@ export class Quotation extends Domain.Aggregate("Quotation", {
       ]
     },
     SendQuotation: (quotation) => move(quotation, "draft", "sent", () => new QuotationSent()),
-    AcceptQuotation: (quotation) =>
-      move(quotation, "sent", "accepted", () => new QuotationAccepted()),
+    AcceptQuotation: (quotation, cmd) =>
+      Predicate.isTagged(quotation, "Quotation") &&
+      quotation.status === "sent" &&
+      isPastValidity(quotation.validUntil, cmd.today)
+        ? new QuotationLapsed({ validUntil: quotation.validUntil })
+        : move(quotation, "sent", "accepted", () => new QuotationAccepted()),
     RejectQuotation: (quotation) =>
       move(quotation, "sent", "rejected", () => new QuotationRejected()),
-    // Mirrors the sweep's SQL predicate (`status = 'sent' and valid_until < asOf`), which no
-    // production decision function shares: calendar dates compare as ISO strings. Drafts and
+    // Mirrors the sweep's SQL predicate (`status = 'sent' and valid_until < asOf`). Drafts and
     // decided quotations are left alone, not refused.
     ExpireQuotation: (quotation, cmd) =>
       Predicate.isTagged(quotation, "Quotation") &&
       quotation.status === "sent" &&
-      quotation.validUntil < cmd.asOf
+      isPastValidity(quotation.validUntil, cmd.asOf)
         ? [new QuotationExpired()]
         : [],
   },

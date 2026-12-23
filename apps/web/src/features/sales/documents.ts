@@ -156,6 +156,7 @@ export const quotationFailureMessages = {
     "A product has no price for this customer. Set a price in the customer's price list first.",
   CustomerNotFound: "This customer is no longer available. Reload and choose another.",
   QuotationInvalidState: "The quotation is not in a state that allows this step.",
+  QuotationLapsed: "This quotation is past its last valid day. Create a new one.",
   QuotationNotFound: "This quotation is no longer available. Reload the workspace.",
 } as const
 
