@@ -181,7 +181,10 @@ export {
 } from "./billing.ts"
 
 export {
+  bankAccounts,
   bankLineMatches,
+  bankLineRepeatDecisions,
+  bankLineRepeats,
   bankStatementLines,
   bankStatements,
   partyPaymentTerms,

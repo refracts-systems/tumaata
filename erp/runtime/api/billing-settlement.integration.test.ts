@@ -21,7 +21,9 @@ import {
 import { SettlementHttpHandlers } from "../../modules/settlement/http.ts"
 import {
   BankMatchExceedsAvailable,
+  BankLineRepeatConflict,
   BankMatchNotFound,
+  BankStatementNotFound,
   InvalidBankStatement,
   SettlementService,
   type PaymentType,
@@ -352,6 +354,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
                 sourceName: input.sourceName,
                 checksum: "0".repeat(64),
                 lineCount: 1,
+                suspectedCount: 0,
               }),
         matchBankLine: (input: Parameters<SettlementServiceContract["matchBankLine"]>[0]) =>
           input.amount === "99.00"
@@ -370,7 +373,28 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
             ? Effect.succeed({ ...match, reversed: true })
             : Effect.fail(new BankMatchNotFound({ tenantId, matchId: input.matchId })),
         bankReconciliation: () =>
-          Effect.succeed({ legalEntityId, bankAccountId, lines: [], payments: [], matches: [] }),
+          Effect.succeed({
+            legalEntityId,
+            bankAccountId,
+            suspectedCount: 2,
+            lines: [],
+            payments: [],
+            matches: [],
+          }),
+        listBankRepeats: (input: Parameters<SettlementServiceContract["listBankRepeats"]>[0]) =>
+          Effect.sync(() => {
+            observed.push(input)
+
+            return []
+          }),
+        decideBankRepeats: (
+          input: Parameters<SettlementServiceContract["decideBankRepeats"]>[0],
+        ) =>
+          input.lineId === undefined
+            ? Effect.fail(new BankStatementNotFound({ tenantId, statementId: matchId }))
+            : input.decision === "repeated"
+              ? Effect.fail(new BankLineRepeatConflict({ tenantId, lineId, reason: "matched" }))
+              : Effect.succeed({ lines: [{ lineId, status: input.decision }] }),
       })
 
       const handlers = SettlementHttpHandlers.pipe(
@@ -452,7 +476,47 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
           headers,
           query: { legalEntityId, bankAccountId, lineOffset: 1, paymentOffset: 1 },
         }),
-        { legalEntityId, bankAccountId, lines: [], payments: [], matches: [] },
+        {
+          legalEntityId,
+          bankAccountId,
+          suspectedCount: 2,
+          lines: [],
+          payments: [],
+          matches: [],
+        },
+      )
+
+      yield* client.Settlement.listBankRepeats({
+        headers,
+        query: { legalEntityId, bankAccountId, status: "repeated", afterLineId: lineId, limit: 5 },
+      })
+
+      assert.deepStrictEqual(observed.at(-1), {
+        principal,
+        tenantId,
+        legalEntityId,
+        bankAccountId,
+        status: "repeated",
+        afterLineId: lineId,
+        limit: 5,
+      })
+
+      const decide = (payload: {
+        readonly lineId?: string
+        readonly statementId?: string
+        readonly decision: "repeated" | "separate"
+      }) => client.Settlement.decideBankRepeats({ headers, payload })
+
+      assert.deepStrictEqual(yield* decide({ lineId, decision: "separate" }), {
+        lines: [{ lineId, status: "separate" }],
+      })
+      assert.strictEqual(
+        (yield* Effect.flip(decide({ lineId, decision: "repeated" })))._tag,
+        "ApiConflict",
+      )
+      assert.strictEqual(
+        (yield* Effect.flip(decide({ statementId: matchId, decision: "repeated" })))._tag,
+        "ApiNotFound",
       )
     }),
   )

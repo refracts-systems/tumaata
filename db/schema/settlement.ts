@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -236,6 +237,92 @@ export const bankStatementLines = settlementSchema.table(
     }),
     check("bank_statement_lines_amount_check", sql`${table.amount} <> 0`),
     check("bank_statement_lines_number_check", sql`${table.lineNumber} > 0`),
+  ],
+)
+
+/**
+ * A ledger bank account of a legal entity that has statements. Imports and decisions about repeated
+ * lines lock its row, so two overlapping files cannot both count as new (ADR-0184).
+ */
+export const bankAccounts = settlementSchema.table(
+  "bank_accounts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    bankAccountId: uuid("bank_account_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("bank_accounts_scope_key").on(table.tenantId, table.legalEntityId, table.bankAccountId),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "bank_accounts_legal_entity_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.bankAccountId],
+      foreignColumns: [accounts.tenantId, accounts.id],
+      name: "bank_accounts_account_fkey",
+    }),
+  ],
+)
+
+/**
+ * A line the import suspects to repeat a line of an earlier statement. It stays suspected until a
+ * person decides; the line itself never changes (ADR-0184).
+ */
+export const bankLineRepeats = settlementSchema.table(
+  "bank_line_repeats",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    lineId: uuid("line_id").notNull(),
+    /** The earlier line it seems to repeat, shown to the person who decides. */
+    earlierLineId: uuid("earlier_line_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("bank_line_repeats_line_key").on(table.tenantId, table.lineId),
+    foreignKey({
+      columns: [table.tenantId, table.lineId],
+      foreignColumns: [bankStatementLines.tenantId, bankStatementLines.id],
+      name: "bank_line_repeats_line_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.earlierLineId],
+      foreignColumns: [bankStatementLines.tenantId, bankStatementLines.id],
+      name: "bank_line_repeats_earlier_line_fkey",
+    }),
+    check("bank_line_repeats_other_line_check", sql`${table.lineId} <> ${table.earlierLineId}`),
+  ],
+)
+
+/** What a person decided about a suspected line. The decision with the highest number counts. */
+export const bankLineRepeatDecisions = settlementSchema.table(
+  "bank_line_repeat_decisions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    lineId: uuid("line_id").notNull(),
+    decisionNumber: integer("decision_number").notNull(),
+    /** True for a repeat, false for a separate transaction. */
+    repeated: boolean("repeated").notNull(),
+    decidedBy: text("decided_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("bank_line_repeat_decisions_number_key").on(
+      table.tenantId,
+      table.lineId,
+      table.decisionNumber,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.lineId],
+      foreignColumns: [bankLineRepeats.tenantId, bankLineRepeats.lineId],
+      name: "bank_line_repeat_decisions_repeat_fkey",
+    }),
+    check("bank_line_repeat_decisions_number_check", sql`${table.decisionNumber} > 0`),
   ],
 )
 

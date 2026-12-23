@@ -1,7 +1,7 @@
 # ADR-0184: Import Bank Statement Formats and Find Repeated Lines
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial (repeated lines)
 - Date: 2026-12-23
 - Amends: ADR-0116 (decisions 1 and 2: other formats, balances, and repeated lines)
 - Compatible with: ADR-0013, ADR-0091, ADR-0183
@@ -158,9 +158,16 @@ statement of ISO 20022. No source we read says that downloads for customers end 
 
 ## Implementation status
 
-Not built. Compared with the code on 2026-12-23. The owner must supply the first bank and a masked sample
-before MT940 is built; repeated lines can start without them. The change that builds each part updates
-the settlement rules with their tests.
+Partly built as of 2026-12-23, compared with the code on that date. Current behavior is in the
+[settlement rules](../../erp/modules/settlement/RULES.md) (`SET-BANK-4`).
+
+- [x] Suspected repeats, decisions, and the lock per bank account, over HTTP (decisions 2 to 4)
+- [ ] The same in the bank reconciliation screen, which does not show suspected lines yet (decision 3)
+- [ ] Opening and closing balances (decision 5)
+- [ ] MT940 adapter, with the recorded account number and currency check (decisions 6 to 9); the owner must
+      supply the first bank and a masked sample
+- [ ] CAMT.053 adapter, once a user's bank offers it (decisions 6, 7, and 9)
+- [ ] Settings per bank account, each when a named user needs it (decision 11)
 
 Known limit: a bank account in a foreign currency. Decision 7 refuses its MT940 or CAMT.053 file. A CSV or
 XLSX file names no currency, so today such a file is accepted and its amounts are taken as base currency.
