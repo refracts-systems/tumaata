@@ -78,9 +78,9 @@ invoice less credit note subtotals by document date), receivables and payables p
 `inventory` posting roles, Accounting), and confirmed orders still to deliver (Sales, count and
 value at order prices). An owner that denies the caller leaves its figure `denied` and a legal
 entity without the posting rule leaves it `unavailable`; neither shows as zero, and a caller denied
-by every owner is told so. Known gaps: an order cancelled since the previous month-end is not in
-the previous undelivered figure (a cancellation has no date); there is no scope narrower than the tenant capability and the legal
-entity filter. `currency` is the entity's base currency, or null when the caller may not read legal
+by every owner is told so. A cancelled order is in neither undelivered
+figure, also when it was cancelled after the previous month-end: L1 compares without cancelled
+orders. Known gap: there is no scope narrower than the tenant capability and the legal entity filter. `currency` is the entity's base currency, or null when the caller may not read legal
 entities in Accounting. `GET /insights/kpis/:kpi?legalEntityId=&period=` opens one KPI: its last six
 months and the five largest documents behind it, with number, party, date, days overdue, and the
 part the figure counts. Cash and inventory value are ledger balances, so they list no documents.
@@ -174,15 +174,15 @@ Accounting's; without them the field is null and `party` says `denied`.
 
 ### Insights (L1, L4)
 
-| Gap  | Board | What it needs                                            | State                                       |
-| ---- | ----- | -------------------------------------------------------- | ------------------------------------------- |
-| B-01 | L1    | Currency of the KPI figures of one legal entity          | built: `currency`                           |
-| B-02 | L1    | Undelivered orders a month ago, cancelled ones included  | open (a cancellation has no date)           |
-| B-03 | L1    | Six-month trend and the five largest documents of a KPI  | built: `GET /insights/kpis/:kpi`            |
-| B-03 | L1    | A target per KPI                                         | owner: who sets targets, and per what scope |
-| B-12 | L4    | Legal entity names in the group figures                  | built: `name`                               |
-| B-13 | L4    | Why an entity is unavailable or left out                 | built: `reason`                             |
-| B-14 | L4    | Profit and loss lines per entity in the group statements | built: cost of goods sold and gross profit  |
+| Gap  | Board | What it needs                                            | State                                         |
+| ---- | ----- | -------------------------------------------------------- | --------------------------------------------- |
+| B-01 | L1    | Currency of the KPI figures of one legal entity          | built: `currency`                             |
+| B-02 | L1    | Undelivered orders a month ago, without cancelled orders | built: a cancelled order is in neither figure |
+| B-03 | L1    | Six-month trend and the five largest documents of a KPI  | built: `GET /insights/kpis/:kpi`              |
+| B-03 | L1    | A target per KPI                                         | owner: who sets targets, and per what scope   |
+| B-12 | L4    | Legal entity names in the group figures                  | built: `name`                                 |
+| B-13 | L4    | Why an entity is unavailable or left out                 | built: `reason`                               |
+| B-14 | L4    | Profit and loss lines per entity in the group statements | built: cost of goods sold and gross profit    |
 
 ### People (L2, L3, L7, L6)
 
