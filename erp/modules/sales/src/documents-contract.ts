@@ -280,7 +280,8 @@ export const CancelScheduledPricesInput = Schema.Struct({
 export const AssignCustomerPriceListInput = Schema.Struct({
   ...ScopedInput,
   customerId: Uuid,
-  priceListId: Uuid,
+  /** Null takes the customer off its price list; quotations then need a list price per line. */
+  priceListId: Schema.NullOr(Uuid),
 })
 
 export const DraftQuotationInput = Schema.Struct({

@@ -100,6 +100,7 @@ describe("module registry", () => {
       documentType: "billing.customer_invoice",
       fields: ["due_date"],
       columns: ["description", "quantity"],
+      rules: ["customer"],
     } as const
 
     const billing = (...extensionPoints: ModuleManifest["extensionPoints"] & {}) =>

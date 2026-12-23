@@ -99,7 +99,8 @@ over the regular one through that day. A price row without an amount means the p
 that time. `setPrice` starts a regular price on the tenant's current date or a later one
 (`PriceDatePassed` for an earlier one). With the price the caller saw, null for none, it refuses to replace
 another one (`PriceChanged`); the price import uses that, so it never replaces a price. Prices from before dated prices start on 1970-01-01. Creating,
-pricing, and assigning a list to a customer need `sales.price_list.configure`.
+pricing, assigning a list to a customer, and taking the customer off it need
+`sales.price_list.configure`.
 Why: [ADR-0181](../../../docs/decisions/0181-date-the-prices-of-a-price-list.md).
 
 ### `SAL-PRICE-2` Many prices are saved together or not at all

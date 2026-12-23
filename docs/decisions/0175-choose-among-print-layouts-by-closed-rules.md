@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Partial
 - Amends: ADR-0173 (decision 3: the closed settings; decision 4: what an issued document records)
 - Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0155, ADR-0172
 - Supersedes: None
@@ -258,3 +259,19 @@ document is printed is too late, because the tenant saved the layout days earlie
   printed copy, once email delivery is active.
 - The amount in words matches the total in Indonesian and English for zero, the teens, thousands,
   and billions.
+
+## Implementation status
+
+Partially implemented as of 2026-12-23. The current rule is
+[`BIL-PRINT-1`](../../erp/modules/billing/RULES.md#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with).
+
+- [x] Up to eight named layouts per legal entity and document type, one default (decision 1)
+- [x] Selection by a specific customer and "chosen when printing". Several layouts may be chosen when
+      printing, as in the E11c mockup, because the person picks one by name (decision 2)
+- [ ] Selection by currency: an invoice is always in its legal entity's currency (decision 2)
+- [ ] Selection by customer group and party language: no owner records them (decision 2)
+- [x] The issued invoice records the resolved version; a layout chosen when printing uses the
+      version active at issue, and one made after the issue is refused (decision 3)
+- [ ] The further settings, conditions, stamps, QR codes, channels, and the fit check: each waits
+      until the browser sheet applies it (decisions 4 to 8)
+- [ ] The form designer, which needs its own ADR (decision 9)

@@ -15,7 +15,11 @@ import {
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
-import { PrintLayoutVersion } from "../../../../framework/modules/print-layouts/mod.ts"
+import {
+  type PrintLayoutNotFound,
+  type PrintLayoutRefused,
+  PrintLayoutVersion,
+} from "../../../../framework/modules/print-layouts/mod.ts"
 import type { DocumentCurrencyMismatch, PostEntryFailure } from "../../accounting/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
 import type {
@@ -150,6 +154,13 @@ export const ApplySettlementInput = Schema.Struct({
 })
 
 export const GetBillingDocumentInput = Schema.Struct({ ...ScopedInput, invoiceId: Uuid })
+
+/** `layoutId` prints this once with a layout chosen by hand (ADR-0175); nothing records it. */
+export const PrintBillingDocumentInput = Schema.Struct({
+  ...ScopedInput,
+  invoiceId: Uuid,
+  layoutId: Schema.optionalKey(Uuid),
+})
 
 /**
  * A document as it prints: the print layout version it was issued with, or null for the built-in
@@ -488,8 +499,11 @@ export interface BillingService {
   ) => Effect.Effect<BillingDocument, BillingErrors.BillingDocumentNotFound | CommonFailure>
   /** The document with the layout version and issuance facts it prints with. */
   readonly getPrintedDocument: (
-    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
-  ) => Effect.Effect<PrintedDocument, BillingErrors.BillingDocumentNotFound | CommonFailure>
+    input: Schema.Codec.Encoded<typeof PrintBillingDocumentInput>,
+  ) => Effect.Effect<
+    PrintedDocument,
+    BillingErrors.BillingDocumentNotFound | PrintLayoutNotFound | PrintLayoutRefused | CommonFailure
+  >
   readonly listDocuments: (
     input: Schema.Codec.Encoded<typeof ListBillingDocumentsInput>,
   ) => Effect.Effect<ReadonlyArray<BillingDocument>, CommonFailure>

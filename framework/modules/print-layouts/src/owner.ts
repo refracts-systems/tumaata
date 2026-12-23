@@ -9,7 +9,13 @@ import {
   type CapabilityType,
   scopedCommand,
 } from "../../authorization/mod.ts"
-import { PrintLayoutPoints, PrintLayoutService, PrintLayoutSettings } from "./contract.ts"
+import {
+  PrintLayoutName,
+  PrintLayoutPoints,
+  PrintLayoutRule,
+  PrintLayoutService,
+  PrintLayoutSettings,
+} from "./contract.ts"
 import { PrintLayoutDocumentTypeNotReleased } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
@@ -19,9 +25,26 @@ export const OwnerGetLayoutInput = Schema.Struct(Scoped)
 
 export const OwnerSaveLayoutInput = Schema.Struct({
   ...Scoped,
+  layoutId: Schema.optionalKey(Uuid),
   expectedVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   settings: PrintLayoutSettings,
 })
+
+export const OwnerCreateLayoutInput = Schema.Struct({
+  ...Scoped,
+  name: PrintLayoutName,
+  rule: PrintLayoutRule,
+  settings: PrintLayoutSettings,
+})
+
+export const OwnerUpdateLayoutInput = Schema.Struct({
+  ...Scoped,
+  layoutId: Uuid,
+  name: PrintLayoutName,
+  rule: Schema.optionalKey(PrintLayoutRule),
+})
+
+export const OwnerRemoveLayoutInput = Schema.Struct({ ...Scoped, layoutId: Uuid })
 
 export const OwnerLayoutVersionInput = Schema.Struct({
   principal: Principal,
@@ -41,6 +64,12 @@ export interface OwnerPrintLayoutOptions<E> {
     principal: Principal,
     tenantId: string,
     legalEntityId: string,
+  ) => Effect.Effect<unknown, E>
+  /** Fails with the owner's error when the customer of a rule does not exist for the principal. */
+  readonly partyExists: (
+    principal: Principal,
+    tenantId: string,
+    partyId: string,
   ) => Effect.Effect<unknown, E>
 }
 
@@ -67,8 +96,17 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
     const authorized = scopedCommand(authorization)
     const documentType = options.documentType
 
+    const checkRule = (
+      principal: Principal,
+      tenantId: string,
+      rule: PrintLayoutRule | undefined,
+    ) =>
+      rule?.kind === "customer"
+        ? options.partyExists(principal, tenantId, rule.partyId)
+        : Effect.void
+
     return {
-      /** What the document type releases and its active layout, or null when it has none. */
+      /** What the document type releases, its layouts, and the active version of the default. */
       getLayout: Effect.fn("OwnerPrintLayout.getLayout")(function* (
         input: Schema.Codec.Encoded<typeof OwnerGetLayoutInput>,
       ) {
@@ -82,13 +120,52 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
           )
         }
 
-        const active = yield* layouts.activeLayout({
+        const named = yield* layouts.listLayouts({
           tenantId: decoded.tenantId,
           legalEntityId: decoded.legalEntityId,
           documentType,
         })
 
-        return { released, active }
+        return { released, active: named[0]?.active ?? null, layouts: named }
+      }),
+      /** A second layout with the one rule that selects it (ADR-0175). */
+      createLayout: Effect.fn("OwnerPrintLayout.createLayout")(function* (
+        input: Schema.Codec.Encoded<typeof OwnerCreateLayoutInput>,
+      ) {
+        const decoded = yield* authorized(OwnerCreateLayoutInput, options.configure)(input)
+        const { principal, tenantId, legalEntityId, name, rule } = decoded
+        yield* options.legalEntityExists(principal, tenantId, legalEntityId)
+        yield* checkRule(principal, tenantId, rule)
+
+        return yield* layouts.createLayout({
+          tenantId,
+          legalEntityId,
+          documentType,
+          name,
+          rule,
+          settings: yield* Schema.encodeEffect(PrintLayoutSettings)(decoded.settings),
+          createdBy: principal.userAccountId,
+        })
+      }),
+      /** The name of a layout, and its rule unless it is the default. */
+      updateLayout: Effect.fn("OwnerPrintLayout.updateLayout")(function* (
+        input: Schema.Codec.Encoded<typeof OwnerUpdateLayoutInput>,
+      ) {
+        const decoded = yield* authorized(OwnerUpdateLayoutInput, options.configure)(input)
+        const { principal, ...change } = decoded
+        yield* options.legalEntityExists(principal, change.tenantId, change.legalEntityId)
+        yield* checkRule(principal, change.tenantId, change.rule)
+
+        return yield* layouts.updateLayout({ ...change, documentType })
+      }),
+      /** Documents issued with a removed layout keep printing with it. */
+      removeLayout: Effect.fn("OwnerPrintLayout.removeLayout")(function* (
+        input: Schema.Codec.Encoded<typeof OwnerRemoveLayoutInput>,
+      ) {
+        const decoded = yield* authorized(OwnerRemoveLayoutInput, options.configure)(input)
+        const { principal, ...target } = decoded
+        yield* options.legalEntityExists(principal, target.tenantId, target.legalEntityId)
+        yield* layouts.removeLayout({ ...target, documentType })
       }),
       saveLayout: Effect.fn("OwnerPrintLayout.saveLayout")(function* (
         input: Schema.Codec.Encoded<typeof OwnerSaveLayoutInput>,
@@ -100,20 +177,36 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
           tenantId: decoded.tenantId,
           legalEntityId: decoded.legalEntityId,
           documentType,
+          ...(decoded.layoutId === undefined ? undefined : { layoutId: decoded.layoutId }),
           expectedVersion: decoded.expectedVersion,
           settings: yield* Schema.encodeEffect(PrintLayoutSettings)(decoded.settings),
           createdBy: decoded.principal.userAccountId,
         })
       }),
-      /** The active version of a legal entity's layout, read when a document is issued. */
-      activeVersionId: Effect.fn("OwnerPrintLayout.activeVersionId")(function* (
-        tenantId: string,
-        legalEntityId: string,
-      ) {
-        const active = yield* layouts.activeLayout({ tenantId, legalEntityId, documentType })
+      /** The version a document records when it is issued to this party. */
+      resolvedVersionId: Effect.fn("OwnerPrintLayout.resolvedVersionId")(function* (document: {
+        readonly tenantId: string
+        readonly legalEntityId: string
+        readonly partyId: string
+      }) {
+        const { tenantId, legalEntityId, partyId } = document
 
-        return active?.id ?? null
+        const resolved = yield* layouts.resolveLayout({
+          tenantId,
+          legalEntityId,
+          documentType,
+          partyId,
+        })
+
+        return resolved?.id ?? null
       }),
+      /** The version for printing an issued document with a layout the person chose. */
+      chosenVersion: (document: {
+        readonly tenantId: string
+        readonly legalEntityId: string
+        readonly layoutId: string
+        readonly issuedAt: string
+      }) => layouts.chosenVersion({ ...document, documentType }),
       /** A recorded version, for printing the document that recorded it. */
       layoutVersion: Effect.fn("OwnerPrintLayout.layoutVersion")(function* (
         input: Schema.Codec.Encoded<typeof OwnerLayoutVersionInput>,

@@ -10,6 +10,7 @@ export {
   AllocatePaymentInput,
   Allocation,
   AssignPartyTermInput,
+  ClearPartyTermInput,
   BankLineMatch,
   BankLineRepeat,
   BankLineRepeatStatus,

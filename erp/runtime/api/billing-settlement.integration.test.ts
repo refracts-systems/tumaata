@@ -10,7 +10,10 @@ import * as Path from "effect/Path"
 
 import { partial } from "../../../tests/support/partial.ts"
 import { BillingHttpHandlers } from "../../modules/billing/http.ts"
-import { PrintLayoutOptionNotReleased } from "../../../framework/modules/print-layouts/mod.ts"
+import {
+  PrintLayoutOptionNotReleased,
+  PrintLayoutRefused,
+} from "../../../framework/modules/print-layouts/mod.ts"
 import {
   BillingDocumentNotFound,
   BillingInvoiceLayout,
@@ -80,6 +83,7 @@ const layoutVersion = {
   tenantId,
   legalEntityId,
   documentType: "billing.customer_invoice",
+  layoutId: "018f3000-0000-7000-8000-000000000009",
   version: 1,
   settings: {
     headerText: "Thank you for your business",
@@ -244,9 +248,22 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         const invoiceLayout = partial<InvoiceLayoutContract>()({
           getLayout: () =>
             Effect.succeed({
-              released: { fields: ["due_date"], columns: ["description", "net_amount"] },
+              released: {
+                fields: ["due_date"],
+                columns: ["description", "net_amount"],
+                rules: ["customer"],
+              },
               active: layoutVersion,
+              layouts: [],
             }),
+          removeLayout: ({ layoutId }: Parameters<InvoiceLayoutContract["removeLayout"]>[0]) =>
+            Effect.fail(
+              new PrintLayoutRefused({
+                tenantId,
+                documentType: layoutId,
+                reason: "default_fixed",
+              }),
+            ),
           saveLayout: (input: Parameters<InvoiceLayoutContract["saveLayout"]>[0]) =>
             input.settings.columns.includes("discount")
               ? Effect.fail(
@@ -278,6 +295,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
         const printed = yield* client.Billing.getPrintedBillingDocument({
           params: { id: invoiceId },
+          query: {},
           headers,
         })
 
@@ -315,6 +333,16 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         )
 
         assert.strictEqual(refused._tag, "ApiConflict")
+
+        const kept = yield* Effect.flip(
+          client.Billing.removeInvoicePrintLayout({
+            headers,
+            params: { id: layoutVersion.layoutId },
+            query: { legalEntityId },
+          }),
+        )
+
+        assert.strictEqual(kept._tag, "ApiConflict")
       }),
   )
 

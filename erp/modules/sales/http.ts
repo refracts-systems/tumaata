@@ -289,7 +289,7 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.put("assignCustomerPriceList", "/sales/customers/:id/price-list", {
     params: { id: Uuid },
     headers: tenantHeaders,
-    payload: Schema.Struct({ priceListId: Uuid }),
+    payload: Schema.Struct({ priceListId: Schema.NullOr(Uuid) }),
     success: PartyCustomer,
     error: errors,
   }).middleware(BearerAuth),

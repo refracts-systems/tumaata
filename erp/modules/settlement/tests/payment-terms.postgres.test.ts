@@ -73,6 +73,22 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* settlement.assignPartyTerm({ ...scope, partyId, side, paymentTermId: net30.id })
           }
 
+          // SET-TERM-2: a party can be taken off its term, on one side only, and given one again.
+          const supplierSide = { ...scope, partyId: trader.id, side: "payable" as const }
+
+          const termsOf = settlement
+            .listPartyTerms({ ...scope, partyIds: [trader.id] })
+            .pipe(Effect.map((terms) => terms.map((term) => term.side).toSorted()))
+
+          assert.instanceOf(
+            yield* Effect.flip(settlement.clearPartyTerm({ ...supplierSide, principal: reader })),
+            AuthorizationDenied,
+          )
+          yield* settlement.clearPartyTerm(supplierSide)
+          yield* settlement.clearPartyTerm(supplierSide)
+          assert.deepStrictEqual(yield* termsOf, ["receivable"])
+          yield* settlement.assignPartyTerm({ ...supplierSide, paymentTermId: net30.id })
+
           const change = { paymentTermId: net30.id, name: "45 hari", netDays: 45 }
 
           const refusedChange = yield* Effect.flip(
