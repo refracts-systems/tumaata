@@ -70,6 +70,7 @@ import {
   PaymentNotFound,
   PaymentTermAlreadyExists,
   PaymentTermNotFound,
+  PaymentTermPartyNotFound,
 } from "./errors.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
@@ -552,14 +553,23 @@ export const makeSettlementService = Effect.gen(function* () {
         "settlement.party_term.assign",
       )
       .pipe(
-        Effect.mapError((error) =>
-          isDatabaseConstraint(error, "party_payment_terms_term_fkey", "23503")
-            ? new PaymentTermNotFound({
-                tenantId: decoded.tenantId,
-                paymentTermId: decoded.paymentTermId,
-              })
-            : error,
-        ),
+        Effect.mapError((error) => {
+          if (isDatabaseConstraint(error, "party_payment_terms_term_fkey", "23503")) {
+            return new PaymentTermNotFound({
+              tenantId: decoded.tenantId,
+              paymentTermId: decoded.paymentTermId,
+            })
+          }
+
+          if (isDatabaseConstraint(error, "party_payment_terms_party_fkey", "23503")) {
+            return new PaymentTermPartyNotFound({
+              tenantId: decoded.tenantId,
+              partyId: decoded.partyId,
+            })
+          }
+
+          return error
+        }),
       )
   })
 

@@ -370,7 +370,10 @@ export interface SettlementService {
   ) => Effect.Effect<PaymentTerm, SettlementErrors.PaymentTermAlreadyExists | CommonFailure>
   readonly assignPartyTerm: (
     input: Schema.Codec.Encoded<typeof AssignPartyTermInput>,
-  ) => Effect.Effect<void, SettlementErrors.PaymentTermNotFound | CommonFailure>
+  ) => Effect.Effect<
+    void,
+    SettlementErrors.PaymentTermNotFound | SettlementErrors.PaymentTermPartyNotFound | CommonFailure
+  >
   /** Records a customer receipt: cash against receivables, allocated to customer documents. */
   readonly receivePayment: (
     input: Schema.Codec.Encoded<typeof ReceivePaymentInput>,

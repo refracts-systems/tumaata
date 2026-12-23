@@ -11,6 +11,7 @@ import {
   FinancialMajorAmount,
   PositiveQuantity,
 } from "../../../framework/foundation/mod.ts"
+import { AuthService } from "../../../framework/modules/auth/mod.ts"
 import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
@@ -31,6 +32,7 @@ import {
   CustomFieldValues,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
+  CreatePriceListInput,
   CreditStanding,
   CreateOrderInput,
   Customer,
@@ -38,6 +40,8 @@ import {
   DraftQuotationInput,
   OrderFulfillment,
   PartyCustomer,
+  PriceList,
+  PriceListItem,
   Quotation,
   QuotationStatus,
   SalesDocumentService,
@@ -228,6 +232,32 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: CreditStanding,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("createPriceList", "/sales/price-lists", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({ name: ShortString, currency: CreatePriceListInput.fields.currency }),
+    success: PriceList.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setPrice", "/sales/price-lists/:id/prices/:productId", {
+    params: { id: Uuid, productId: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ unitPrice: FinancialMajorAmount }),
+    success: PriceListItem,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("assignCustomerPriceList", "/sales/customers/:id/price-list", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ priceListId: Uuid }),
+    success: PartyCustomer,
+    error: errors,
+  }).middleware(BearerAuth),
+  // Takes no date: a caller-chosen one could expire quotations that are still valid.
+  HttpApiEndpoint.post("expireQuotations", "/sales/quotation-documents/expire", {
+    headers: tenantHeaders,
+    success: Schema.Struct({ quotationIds: Schema.Array(Uuid) }),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("sendQuotation", "/sales/quotation-documents/:id/send", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -272,6 +302,8 @@ export const SalesHttpErrors = apiErrorMapping({
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
+  PriceListAlreadyExists: "conflict",
+  PriceListNotFound: "not_found",
   ProductPriceNotFound: "not_found",
   SalesPriceCurrencyConflict: "conflict",
   SalesPriceCurrencyRequired: "invalid_request",
@@ -287,12 +319,14 @@ export const SalesHttpErrors = apiErrorMapping({
   CustomFieldValueInvalid: "conflict",
   SalesOrderInvalidState: "conflict",
   SalesOrderNotFound: "not_found",
+  TenantTimeZoneUnknown: "service_unavailable",
 })
 
 const coreApiEffect = SalesHttpErrors.apiEffect
 
 export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (handlers) =>
   Effect.gen(function* () {
+    const auth = yield* AuthService
     const sales = yield* SalesService
     const documents = yield* SalesDocumentService
     const customerFields = yield* SalesCustomerFields
@@ -533,6 +567,62 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               ...payload,
             }),
           )
+        }),
+      )
+      .handle(
+        "createPriceList",
+        Effect.fn("Http.Sales.createPriceList")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.createPriceList({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "setPrice",
+        Effect.fn("Http.Sales.setPrice")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.setPrice({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              priceListId: params.id,
+              productId: params.productId,
+              unitPrice: payload.unitPrice,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "assignCustomerPriceList",
+        Effect.fn("Http.Sales.assignCustomerPriceList")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.assignCustomerPriceList({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              customerId: params.id,
+              priceListId: payload.priceListId,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "expireQuotations",
+        Effect.fn("Http.Sales.expireQuotations")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+          const today = yield* coreApiEffect(auth.currentTenantDate(tenantId))
+
+          const quotationIds = yield* coreApiEffect(
+            // An unknown tenant has no date; the service denies it, and this date expires nothing.
+            documents.expireQuotations({ principal, tenantId, asOf: today ?? "1970-01-01" }),
+          )
+
+          return { quotationIds }
         }),
       )
       .handle(
