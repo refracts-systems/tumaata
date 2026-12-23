@@ -13,6 +13,7 @@ import {
   CustomFieldReferences,
   type CustomFieldScope,
   CustomFieldService,
+  type CustomFieldUsage,
   CustomFieldValue,
   type CustomFieldValues,
   DefineFieldInput,
@@ -282,6 +283,56 @@ export const makeCustomFieldService = Effect.gen(function* () {
     return yield* definitionsOf(decoded.tenantId, decoded.documentType)
   })
 
+  const countUsage = Effect.fn("CustomFieldService.countUsage")(function* (
+    input: Schema.Codec.Encoded<typeof ListFieldsInput>,
+  ) {
+    const { tenantId, documentType } = yield* Schema.decodeUnknownEffect(ListFieldsInput)(input)
+    const definitions = yield* definitionsOf(tenantId, documentType)
+
+    // Only a choice is counted per value; it is stored as its code.
+    const code = sql<
+      string | null
+    >`case when ${customFieldDefinitions.kind} = 'choice' then ${customFieldValues.value} #>> '{}' end`
+
+    const counts = yield* database.query(
+      (db) =>
+        db
+          .select({ key: customFieldValues.key, code, documents: sql<number>`count(*)::int` })
+          .from(customFieldValues)
+          .innerJoin(
+            customFieldDefinitions,
+            and(
+              eq(customFieldDefinitions.tenantId, customFieldValues.tenantId),
+              eq(customFieldDefinitions.documentType, customFieldValues.documentType),
+              eq(customFieldDefinitions.key, customFieldValues.key),
+            ),
+          )
+          .where(
+            and(
+              eq(customFieldValues.tenantId, tenantId),
+              eq(customFieldValues.documentType, documentType),
+            ),
+          )
+          .groupBy(sql`1`, sql`2`),
+      "custom_fields.usage",
+    )
+
+    return definitions.map((definition): CustomFieldUsage => {
+      const found = counts.filter((count) => count.key === definition.key)
+      const perCode = new Map(found.map((count) => [count.code, count.documents]))
+
+      return {
+        key: definition.key,
+        documents: found.reduce((total, count) => total + count.documents, 0),
+        options:
+          definition.options?.map((option) => ({
+            code: option.code,
+            documents: perCode.get(option.code) ?? 0,
+          })) ?? null,
+      }
+    })
+  })
+
   const filterDocuments = Effect.fn("CustomFieldService.filterDocuments")(function* (
     input: Schema.Codec.Encoded<typeof FilterDocumentsInput>,
   ) {
@@ -466,6 +517,7 @@ export const makeCustomFieldService = Effect.gen(function* () {
     defineField,
     changeOptions,
     listFields,
+    countUsage,
     filterDocuments,
     getValues,
     setValues,

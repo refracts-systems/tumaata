@@ -12,6 +12,7 @@ export {
   CustomFieldReferences,
   CustomFieldScope,
   CustomFieldService,
+  CustomFieldUsage,
   CustomFieldValue,
   CustomFieldValues,
   DefineFieldInput,

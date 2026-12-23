@@ -274,6 +274,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
           yield* fields.setValues({ ...onCustomer, values: { segment: "retail" } })
 
+          const usage = yield* fields.countUsage(scope)
+          assert.deepStrictEqual(usage.find((field) => field.key === "segment")?.options, [
+            { code: "retail", documents: 1 },
+            { code: "project", documents: 0 },
+          ])
+
           const changed = yield* fields.changeOptions({
             ...scope,
             key: "segment",
