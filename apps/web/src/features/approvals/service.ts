@@ -13,7 +13,7 @@ import { Amount, Uuid } from "../../shared/schemas.ts"
 import type { ObjectType } from "../../ui/primitives/type-tag.tsx"
 
 /** Browser view of the Approvals transport contract served by the runtime API. */
-export const ApprovalStatus = Schema.Literals(["pending", "approved", "rejected"])
+export const ApprovalStatus = Schema.Literals(["pending", "approved", "rejected", "withdrawn"])
 
 export type ApprovalStatus = Schema.Schema.Type<typeof ApprovalStatus>
 

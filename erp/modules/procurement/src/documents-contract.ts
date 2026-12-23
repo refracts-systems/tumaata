@@ -303,6 +303,20 @@ export interface PurchaseDocumentService {
     | PartyRelationshipNotFound
     | CommonFailure
   >
+  /**
+   * Asks for the approval a draft order needs, when it has no request that counts, as after the
+   * requester withdrew it. The amount is the order's total now. `approval` is null when the policy
+   * asks for none.
+   */
+  readonly requestPurchaseApproval: (
+    input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
+  ) => Effect.Effect<
+    PricedPurchaseOrder,
+    | ProcurementErrors.PurchaseOrderNotFound
+    | ProcurementErrors.PurchaseOrderInvalidState
+    | PartyRelationshipNotFound
+    | CommonFailure
+  >
   /** Confirms a purchase order once any required approval is granted. */
   readonly releasePurchaseOrder: (
     input: Schema.Codec.Encoded<typeof ReleasePurchaseOrderInput>,

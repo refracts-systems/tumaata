@@ -445,6 +445,8 @@ export const makePolicies = (
               eq(approvalRequests.tenantId, tenantId),
               eq(approvalRequests.subjectType, draft.subjectType),
               gte(approvalRequests.createdAt, since),
+              // A request submitted again would count twice.
+              isNull(approvalRequests.withdrawnAt),
             ),
           ),
       "approvals.policy.simulation.requests",

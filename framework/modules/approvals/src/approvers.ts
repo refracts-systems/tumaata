@@ -1,8 +1,13 @@
-import { and, asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { approvalRequestSteps, approvalStepResolutions } from "../../../../db/schema/approvals.ts"
+import {
+  approvalRequests,
+  approvalRequestSteps,
+  approvalStepResolutions,
+} from "../../../../db/schema/approvals.ts"
 import type { DatabaseService } from "../../../foundation/mod.ts"
 import { type AuthorizationServiceContract, Capability } from "../../authorization/mod.ts"
 import type { ApprovalResolver } from "./contract.ts"
@@ -91,6 +96,49 @@ export const makeApprovers = (
     }
   })
 
+  /**
+   * Who asked for the same subject before, in requests they withdrew, by request. They decide the new
+   * one no more than its requester does, or two people could swap roles and approve their own work.
+   */
+  const earlierRequesters = Effect.fn("ApprovalService.earlierRequesters")(function* (
+    tenantId: string,
+    requestIds: ReadonlyArray<string>,
+  ) {
+    if (requestIds.length === 0) return new Map<string, ReadonlyArray<string>>()
+
+    const earlier = alias(approvalRequests, "earlier")
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({ requestId: approvalRequests.id, requestedBy: earlier.requestedBy })
+          .from(approvalRequests)
+          .innerJoin(
+            earlier,
+            and(
+              eq(earlier.tenantId, approvalRequests.tenantId),
+              eq(earlier.subjectType, approvalRequests.subjectType),
+              eq(earlier.subjectId, approvalRequests.subjectId),
+              isNotNull(earlier.withdrawnAt),
+            ),
+          )
+          .where(
+            and(
+              eq(approvalRequests.tenantId, tenantId),
+              inArray(approvalRequests.id, [...requestIds]),
+            ),
+          ),
+      "approvals.request.earlier_requesters",
+    )
+
+    return new Map(
+      [...Map.groupBy(rows, (row) => row.requestId)].map(([requestId, found]) => [
+        requestId,
+        found.map((row) => row.requestedBy),
+      ]),
+    )
+  })
+
   /** The approvers of the steps that have a resolver; `steps` holds every step of each request. */
   const approversOf = Effect.fn("ApprovalService.approversOf")(function* (
     steps: ReadonlyArray<StepRow>,
@@ -129,6 +177,10 @@ export const makeApprovers = (
 
     const byRequest = Map.groupBy(steps, (step) => step.requestId)
 
+    const earlier = yield* earlierRequesters(tenantId, [
+      ...new Set(waiting.map((step) => step.requestId)),
+    ])
+
     for (const step of resolved) {
       const members = latest.get(stepKey(step)) ?? []
       const deciders = decidersOf(byRequest.get(step.requestId) ?? [])
@@ -136,7 +188,7 @@ export const makeApprovers = (
       const able = qualified(
         members,
         holders.get(step.approverCapability) ?? new Set(),
-        new Set([step.requestedBy, ...deciders]),
+        new Set([step.requestedBy, ...(earlier.get(step.requestId) ?? []), ...deciders]),
       )
 
       found.set(stepKey(step), {
@@ -148,7 +200,7 @@ export const makeApprovers = (
     return found
   })
 
-  return { holdersOf, answer, freeze, approversOf }
+  return { holdersOf, answer, freeze, earlierRequesters, approversOf }
 }
 
 export type Approvers = ReturnType<typeof makeApprovers>

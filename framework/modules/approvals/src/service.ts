@@ -28,6 +28,8 @@ import {
   DecideApprovalInput,
   type Delegation,
   ListApprovalsInput,
+  type SubjectApproval,
+  type WithdrawApprovalInput,
   ListDelegationsInput,
   RequestSubjectsInput,
   RequirementInput,
@@ -51,6 +53,7 @@ import {
   SelfApprovalForbidden,
 } from "./errors.ts"
 import { makePolicies } from "./policies.ts"
+import { makeWithdrawal } from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -115,8 +118,12 @@ const toRequest = (
   requestedBy: row.requestedBy,
   decidedBy: row.decidedBy,
   decidedAt: row.decidedAt?.toISOString() ?? null,
+  withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
   steps,
 })
+
+const countsForSubject = (request: ApprovalRequest): request is SubjectApproval =>
+  request.status !== "withdrawn"
 
 /** A rejection ends a request; an approval ends it only at its last undecided step. */
 const endsRequest = (
@@ -227,13 +234,14 @@ export const makeApprovalService = Effect.gen(function* () {
                 eq(approvalRequests.tenantId, tenantId),
                 eq(approvalRequests.subjectType, subjectType),
                 eq(approvalRequests.subjectId, subjectId),
+                isNull(approvalRequests.withdrawnAt),
               ),
             ),
         "approvals.request.by_subject",
       )
       .pipe(
         Effect.flatMap(withSteps),
-        Effect.map((requests) => requests[0] ?? null),
+        Effect.map((requests) => requests.find(countsForSubject) ?? null),
       )
 
   const isRequired = Effect.fn("ApprovalService.isRequired")(function* (
@@ -245,11 +253,10 @@ export const makeApprovalService = Effect.gen(function* () {
     return steps.some((step) => covers(step, decoded.amount))
   })
 
-  const submit = Effect.fn("ApprovalService.submit")(function* (
-    input: Schema.Codec.Encoded<typeof SubmitApprovalInput>,
+  /** Stores the request unless the subject has one that counts. */
+  const store = Effect.fn("ApprovalService.store")(function* (
+    decoded: Schema.Schema.Type<typeof SubmitApprovalInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(SubmitApprovalInput)(input)
-
     yield* database.withTransaction(
       Effect.gen(function* () {
         const created = yield* database.query(
@@ -300,8 +307,28 @@ export const makeApprovalService = Effect.gen(function* () {
       "approvals.request.submit.atomic",
     )
 
-    return (yield* loadForSubject(decoded.tenantId, decoded.subjectType, decoded.subjectId))!
+    return yield* loadForSubject(decoded.tenantId, decoded.subjectType, decoded.subjectId)
   })
+
+  const submit = Effect.fn("ApprovalService.submit")(function* (
+    input: Schema.Codec.Encoded<typeof SubmitApprovalInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(SubmitApprovalInput)(input)
+    let request = yield* store(decoded)
+
+    // The request that stood in the way was withdrawn just now, so this one is stored next.
+    while (request === null) request = yield* store(decoded)
+
+    return request
+  })
+
+  const withdrawRow = makeWithdrawal(database, authorization)
+
+  const withdraw = (input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>) =>
+    withdrawRow(input).pipe(
+      Effect.flatMap((row) => withSteps([row])),
+      Effect.map((requests) => requests[0]!),
+    )
 
   /**
    * Who a decision counts as: the caller themself when they hold the step's capability, otherwise the
@@ -366,16 +393,17 @@ export const makeApprovalService = Effect.gen(function* () {
     steps: ReadonlyArray<StepRow>,
     decider: string,
     onBehalfOf: string | null,
+    earlier: ReadonlyArray<string>,
   ) => {
     const scope = { tenantId: row.tenantId, requestId: row.id }
+    const people = new Set([decider, ...(onBehalfOf === null ? [] : [onBehalfOf])])
 
-    // The requester never decides, nor through a delegation.
-    if (row.requestedBy === decider || row.requestedBy === onBehalfOf) {
+    // Who asks never decides, nor through a delegation, nor after withdrawing an earlier request.
+    if ([row.requestedBy, ...earlier].some((requester) => people.has(requester))) {
       return new SelfApprovalForbidden(scope)
     }
 
     // One person decides one step: not the same user, nor the person they acted for.
-    const people = new Set([decider, ...(onBehalfOf === null ? [] : [onBehalfOf])])
 
     const decidedBefore = steps.some(
       (step) =>
@@ -453,7 +481,8 @@ export const makeApprovalService = Effect.gen(function* () {
           )
         }
 
-        const conflict = conflictOf(row, steps, decider, onBehalfOf)
+        const earlier = (yield* approvers.earlierRequesters(row.tenantId, [row.id])).get(row.id)
+        const conflict = conflictOf(row, steps, decider, onBehalfOf, earlier ?? [])
 
         if (conflict !== undefined) return yield* Effect.fail(conflict)
 
@@ -838,6 +867,7 @@ export const makeApprovalService = Effect.gen(function* () {
     resolveApprovers,
     isRequired,
     submit,
+    withdraw,
     decide,
     list,
     getForSubject,

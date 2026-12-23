@@ -18,6 +18,7 @@ import {
   ProcurementService,
   PurchaseDocumentService,
   PurchaseOrderApprovalRequired,
+  PurchaseOrderInvalidState,
 } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -25,7 +26,7 @@ const buyer = { userAccountId: "cover-buyer", sessionId: "cover-buyer-session" }
 const approver = { userAccountId: "cover-approver", sessionId: "cover-approver-session" }
 const subjectType = "procurement.purchase_order"
 
-// [PRC-REL-1]
+// [PRC-REL-1] [PRC-APR-1]
 it.effect.skipIf(databaseUrl === undefined)(
   "an approval is accepted by both confirmation paths only when it equals the order total",
   () =>
@@ -172,6 +173,49 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["600.00", "confirmed", "confirmed"],
             ["600.01", "refused: approved", "refused: approved"],
           ])
+
+          // ---- A withdrawn request does not count, and the policy of that moment decides on the next.
+          const drafted = yield* purchasing.draftPurchaseOrder({
+            ...scope,
+            supplierAccountId: supplier.id,
+            lines: [{ productId: widget.id, quantity: "100", unitPrice: "6.00" }],
+          })
+
+          const { purchaseOrderId } = drafted
+          const askAgain = purchasing.requestPurchaseApproval({ ...scope, purchaseOrderId })
+          const first = drafted.approval!
+          assert.strictEqual((yield* askAgain).approval?.id, first.id)
+
+          yield* approvals.withdraw({ ...scope, requestId: first.id })
+          assert.strictEqual(yield* release(purchaseOrderId), "refused: missing")
+
+          const above = (threshold: string) =>
+            approvals.configurePolicy({
+              ...scope,
+              subjectType,
+              threshold,
+              approverCapability: ProcurementCapabilities.purchaseOrderApprove,
+            })
+
+          yield* above("600.00")
+          assert.deepStrictEqual(yield* askAgain, {
+            purchaseOrderId,
+            total: "600.00",
+            approval: null,
+          })
+
+          yield* above("500.00")
+          const second = (yield* askAgain).approval!
+          assert.deepStrictEqual([second.amount, second.id === first.id], ["600.00", false])
+
+          yield* approvals.decide({
+            principal: approver,
+            tenantId,
+            requestId: second.id,
+            decision: "approve",
+          })
+          assert.strictEqual(yield* release(purchaseOrderId), "confirmed")
+          assert.instanceOf(yield* Effect.flip(askAgain), PurchaseOrderInvalidState)
         }).pipe(Effect.provide(erpChainLayers(client, grants)))
       }),
     ),

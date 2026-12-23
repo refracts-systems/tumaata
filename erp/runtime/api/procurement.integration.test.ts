@@ -104,6 +104,8 @@ const matching: PurchaseMatchingType = {
 
 const purchaseDocuments = partial<PurchaseDocumentServiceContract>()({
   getMatching: () => Effect.succeed(matching),
+  requestPurchaseApproval: ({ purchaseOrderId }: { readonly purchaseOrderId: string }) =>
+    Effect.succeed({ purchaseOrderId, total: "12.00", approval: null }),
   releasePurchaseOrder: () => Effect.succeed(matching),
 })
 
@@ -203,6 +205,13 @@ it.layer(TestHttpServices)("procurement API consistency headers", (it) => {
           headers: { "x-tenant-id": tenantId },
         }),
         matching,
+      )
+      assert.deepStrictEqual(
+        yield* client.Procurement.requestPurchaseApproval({
+          params: { id: orderId },
+          headers: { "x-tenant-id": tenantId },
+        }),
+        { purchaseOrderId: orderId, total: "12.00", approval: null },
       )
       assert.deepStrictEqual(
         yield* client.Procurement.releasePurchaseOrder({

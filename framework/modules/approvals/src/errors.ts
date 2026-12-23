@@ -23,6 +23,12 @@ export class SelfApprovalForbidden extends Schema.TaggedError<SelfApprovalForbid
   { tenantId: Uuid, requestId: Uuid },
 ) {}
 
+/** Only the person who asked withdraws a request, while they are an active member. */
+export class ApprovalWithdrawalForbidden extends Schema.TaggedError<ApprovalWithdrawalForbidden>()(
+  "ApprovalWithdrawalForbidden",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
 /** A step needs a scope Authorization cannot yet enforce, or the steps are not a valid policy. */
 export class ApprovalPolicyInvalid extends Schema.TaggedError<ApprovalPolicyInvalid>()(
   "ApprovalPolicyInvalid",

@@ -126,7 +126,7 @@ Partially implemented as of 2026-12-24. The current contract is in
       with every run kept (decision 5)
 - [ ] A policy names a team that also receives the exception (decision 5): the situation inbox
       reaches the holders of a capability, not a team
-- [ ] The requester withdraws and resubmits (decision 5): a subject has one request today
+- [x] The requester withdraws, and the subject's owner submits again (decision 5)
 - [x] `direct_manager` and the membership's manager, set with `identity.membership_manager.set`
       (decision 6)
 - [ ] The directory plugin and `extensions/hr` set the manager (decision 6): neither exists yet
