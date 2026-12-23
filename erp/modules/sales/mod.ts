@@ -69,6 +69,7 @@ export { SalesModule } from "./manifest.ts"
 export {
   AssignCustomerPriceListInput,
   CancelScheduledPricesInput,
+  AcceptQuotationInput,
   CreatePartyCustomerInput,
   CreatePriceListInput,
   CreditStandingInput,
@@ -131,6 +132,7 @@ export {
   PriceProductNotFound,
   ProductPriceNotFound,
   QuotationInvalidState,
+  QuotationLapsed,
 } from "./src/errors.ts"
 
 export { discountedPrice, SalesDocumentsLive } from "./src/documents.ts"

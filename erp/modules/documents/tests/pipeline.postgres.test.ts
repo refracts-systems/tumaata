@@ -207,7 +207,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* at("2026-10-02")
           const accepted = yield* quote("1")
           yield* salesDocuments.sendQuotation({ ...scope, quotationId: accepted.id })
-          yield* salesDocuments.acceptQuotation({ ...scope, quotationId: accepted.id })
+          yield* salesDocuments.acceptQuotation({
+            today: "2026-10-01",
+            ...scope,
+            quotationId: accepted.id,
+          })
           assert.deepStrictEqual((yield* pipeline()).receivable[0], ["quotation", 2, "2026-10-01"])
 
           // Another legal entity and another tenant see none of it.
@@ -231,7 +235,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* at("2026-10-03")
           const quotation = yield* quote("10")
           yield* salesDocuments.sendQuotation({ ...scope, quotationId: quotation.id })
-          yield* salesDocuments.acceptQuotation({ ...scope, quotationId: quotation.id })
+          yield* salesDocuments.acceptQuotation({
+            today: "2026-10-01",
+            ...scope,
+            quotationId: quotation.id,
+          })
 
           const { orderId } = yield* salesDocuments.convertQuotation({
             ...scope,

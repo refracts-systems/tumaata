@@ -40,6 +40,7 @@ import {
   QuotationDrafted,
   QuotationExpired,
   QuotationInvalidState,
+  QuotationLapsed,
   QuotationNotFound,
   QuotationRejected,
   QuotationSent,
@@ -419,9 +420,9 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
       Story.then(quotation, new QuotationSent()),
       Story.when(quotation, new SendQuotation({})),
       Story.then(quotation),
-      Story.when(quotation, new AcceptQuotation({})),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
       Story.then(quotation, new QuotationAccepted()),
-      Story.when(quotation, new AcceptQuotation({})),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
       Story.then(quotation),
       Story.state(quotation, (state) =>
         assert.deepStrictEqual(state, quotationAt("accepted", "2026-12-31")),
@@ -437,7 +438,7 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
       Story.then(quotation, new QuotationRejected()),
       Story.when(quotation, new RejectQuotation({})),
       Story.then(quotation),
-      Story.when(quotation, new AcceptQuotation({})),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
       Story.rejected(new QuotationInvalidState({ status: "rejected" })),
       Story.then(quotation),
     ),
@@ -447,7 +448,7 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   it.effect("refuses to decide a draft and to send a decided quotation", () =>
     story(
       Story.given(quotation, drafted("2026-12-31")),
-      Story.when(quotation, new AcceptQuotation({})),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
       Story.rejected(new QuotationInvalidState({ status: "draft" })),
       Story.when(quotation, new RejectQuotation({})),
       Story.rejected(new QuotationInvalidState({ status: "draft" })),
@@ -478,8 +479,21 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
       Story.then(quotation, new QuotationExpired()),
       Story.when(quotation, new ExpireQuotation({ asOf: "2026-07-01" })),
       Story.then(quotation),
-      Story.when(quotation, new AcceptQuotation({})),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
       Story.rejected(new QuotationInvalidState({ status: "expired" })),
+      Story.then(quotation),
+    ),
+  )
+
+  // [SAL-QUOT-2]
+  it.effect("accepts a sent quotation through its last valid day, and not after it", () =>
+    story(
+      Story.given(quotation, drafted("2026-06-30"), new QuotationSent()),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-07-01" })),
+      Story.rejected(new QuotationLapsed({ validUntil: "2026-06-30" })),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-06-30" })),
+      Story.then(quotation, new QuotationAccepted()),
+      Story.when(quotation, new AcceptQuotation({ today: "2026-07-01" })),
       Story.then(quotation),
     ),
   )

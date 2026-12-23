@@ -145,7 +145,9 @@ See [ADR-0154](../../../docs/decisions/0154-capture-invoice-facts-at-issuance.md
 
 Sending needs `sales.quotation.send`; accepting, rejecting, and expiring need
 `sales.quotation.decide`. Repeating the current target state returns the quotation unchanged; any
-other starting state fails with `QuotationInvalidState`. `expireQuotations` marks sent quotations
+other starting state fails with `QuotationInvalidState`. A sent quotation can be accepted through its
+`validUntil` date in the tenant's time zone; after it, also before it is marked expired, accepting
+fails with `QuotationLapsed`, and a new quotation is needed. `expireQuotations` marks sent quotations
 whose `validUntil` is before the given date as expired and leaves drafts and decided quotations
 alone. `POST /sales/quotation-documents/expire` gives today's date in the tenant's time zone; the
 caller cannot choose one. The `situations-worker` process does the same at every interval, as its

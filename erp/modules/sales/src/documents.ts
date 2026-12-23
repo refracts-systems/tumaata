@@ -38,7 +38,6 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  type CapabilityType,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -55,6 +54,7 @@ import {
   CreditStandingInput,
   type Delivery,
   DraftQuotationInput,
+  AcceptQuotationInput,
   ExpireQuotationsInput,
   type NumberCandidate,
   NumberLookupInput,
@@ -86,6 +86,7 @@ import {
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
   QuotationInvalidState,
+  QuotationLapsed,
   QuotationNotFound,
   SalesOrderInvalidState,
   SalesOrderNotFound,
@@ -96,6 +97,7 @@ import {
   basisPoints,
   decideLinePricing,
   decideQuotationTransition,
+  isPastValidity,
   discountedPrice,
   formatPercent,
   lineTotal,
@@ -230,74 +232,72 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       return header.currency === null ? quotation : { ...quotation, currency: header.currency }
     })
 
-  const transition = (
-    input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
-    capability: CapabilityType,
+  const transition = <E = never>(
+    decoded: Schema.Schema.Type<typeof QuotationCommandInput>,
     from: SalesQuotation["status"],
     to: "sent" | "accepted" | "rejected",
+    guard: (quotation: SalesQuotation) => Effect.Effect<void, E> = () => Effect.void,
   ) =>
-    Effect.gen(function* () {
-      const decoded = yield* authorized(QuotationCommandInput, capability)(input)
+    database.withTransaction(
+      Effect.gen(function* () {
+        const quotation = yield* loadQuotation(decoded.tenantId, decoded.quotationId, true)
 
-      return yield* database.withTransaction(
-        Effect.gen(function* () {
-          const quotation = yield* loadQuotation(decoded.tenantId, decoded.quotationId, true)
+        const decision = decideQuotationTransition(quotation.status, from, to)
 
-          const decision = decideQuotationTransition(quotation.status, from, to)
+        if (QuotationTransition.$is("Unchanged")(decision)) return quotation
 
-          if (QuotationTransition.$is("Unchanged")(decision)) return quotation
-
-          if (QuotationTransition.$is("InvalidState")(decision)) {
-            return yield* Effect.fail(
-              new QuotationInvalidState({
-                tenantId: decoded.tenantId,
-                quotationId: decoded.quotationId,
-                status: decision.status,
-              }),
-            )
-          }
-
-          const now = new Date(clock.currentTimeMillisUnsafe())
-
-          // A quotation is numbered once, when it is sent, in the series of its legal entity
-          // (ADR-0095); the transaction that records the status takes the number or returns it.
-          const number =
-            to === "sent"
-              ? (yield* numbering
-                  .allocate({
-                    tenantId: decoded.tenantId,
-                    scopeId: quotation.legalEntityId,
-                    documentType: "sales.quotation",
-                    documentId: quotation.id,
-                    documentDate: now.toISOString().slice(0, 10),
-                    prefix: "QT/",
-                  })
-                  .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))).number
-              : quotation.number
-
-          yield* database.query(
-            (db) =>
-              db
-                .update(quotations)
-                .set(
-                  to === "sent"
-                    ? { status: to, number, sentAt: now, updatedAt: now }
-                    : { status: to, decidedAt: now, updatedAt: now },
-                )
-                .where(
-                  and(
-                    eq(quotations.tenantId, decoded.tenantId),
-                    eq(quotations.id, decoded.quotationId),
-                  ),
-                ),
-            "sales.quotation.transition",
+        if (QuotationTransition.$is("InvalidState")(decision)) {
+          return yield* Effect.fail(
+            new QuotationInvalidState({
+              tenantId: decoded.tenantId,
+              quotationId: decoded.quotationId,
+              status: decision.status,
+            }),
           )
+        }
 
-          return { ...quotation, status: to, number }
-        }),
-        "sales.quotation.transition.atomic",
-      )
-    })
+        yield* guard(quotation)
+
+        const now = new Date(clock.currentTimeMillisUnsafe())
+
+        // A quotation is numbered once, when it is sent, in the series of its legal entity
+        // (ADR-0095); the transaction that records the status takes the number or returns it.
+        const number =
+          to === "sent"
+            ? (yield* numbering
+                .allocate({
+                  tenantId: decoded.tenantId,
+                  scopeId: quotation.legalEntityId,
+                  documentType: "sales.quotation",
+                  documentId: quotation.id,
+                  documentDate: now.toISOString().slice(0, 10),
+                  prefix: "QT/",
+                })
+                .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))).number
+            : quotation.number
+
+        yield* database.query(
+          (db) =>
+            db
+              .update(quotations)
+              .set(
+                to === "sent"
+                  ? { status: to, number, sentAt: now, updatedAt: now }
+                  : { status: to, decidedAt: now, updatedAt: now },
+              )
+              .where(
+                and(
+                  eq(quotations.tenantId, decoded.tenantId),
+                  eq(quotations.id, decoded.quotationId),
+                ),
+              ),
+          "sales.quotation.transition",
+        )
+
+        return { ...quotation, status: to, number }
+      }),
+      "sales.quotation.transition.atomic",
+    )
 
   const creditStanding = Effect.fn("SalesDocumentService.creditStanding")(function* (
     tenantId: string,
@@ -1368,18 +1368,42 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     assignCustomerPriceList,
     draftQuotation,
     getQuotation,
-    sendQuotation: Effect.fn("SalesDocumentService.sendQuotation")(
-      (input: Schema.Codec.Encoded<typeof QuotationCommandInput>) =>
-        transition(input, SalesCapabilities.quotationSend, "draft", "sent"),
-    ),
-    acceptQuotation: Effect.fn("SalesDocumentService.acceptQuotation")(
-      (input: Schema.Codec.Encoded<typeof QuotationCommandInput>) =>
-        transition(input, SalesCapabilities.quotationDecide, "sent", "accepted"),
-    ),
-    rejectQuotation: Effect.fn("SalesDocumentService.rejectQuotation")(
-      (input: Schema.Codec.Encoded<typeof QuotationCommandInput>) =>
-        transition(input, SalesCapabilities.quotationDecide, "sent", "rejected"),
-    ),
+    sendQuotation: Effect.fn("SalesDocumentService.sendQuotation")(function* (
+      input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
+    ) {
+      const decoded = yield* authorized(
+        QuotationCommandInput,
+        SalesCapabilities.quotationSend,
+      )(input)
+
+      return yield* transition(decoded, "draft", "sent")
+    }),
+    acceptQuotation: Effect.fn("SalesDocumentService.acceptQuotation")(function* (
+      input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,
+    ) {
+      const decoded = yield* authorized(
+        AcceptQuotationInput,
+        SalesCapabilities.quotationDecide,
+      )(input)
+
+      const { tenantId, quotationId, today } = decoded
+
+      return yield* transition(decoded, "sent", "accepted", ({ validUntil }) =>
+        isPastValidity(validUntil, today)
+          ? Effect.fail(new QuotationLapsed({ tenantId, quotationId, validUntil }))
+          : Effect.void,
+      )
+    }),
+    rejectQuotation: Effect.fn("SalesDocumentService.rejectQuotation")(function* (
+      input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
+    ) {
+      const decoded = yield* authorized(
+        QuotationCommandInput,
+        SalesCapabilities.quotationDecide,
+      )(input)
+
+      return yield* transition(decoded, "sent", "rejected")
+    }),
     expireQuotations,
     convertQuotation,
     getFulfillment,

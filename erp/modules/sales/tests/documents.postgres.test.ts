@@ -17,6 +17,7 @@ import {
   PriceListAlreadyExists,
   ProductPriceNotFound,
   QuotationInvalidState,
+  QuotationLapsed,
   SalesCapabilities,
   SalesDocumentService,
   SalesOrderInvalidState,
@@ -275,7 +276,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(decided.status, "rejected")
 
           const lateAccept = yield* Effect.flip(
-            documents.acceptQuotation({ ...scope, quotationId: rejected.id }),
+            documents.acceptQuotation({ today: "2026-10-01", ...scope, quotationId: rejected.id }),
           )
 
           assert.instanceOf(lateAccept, QuotationInvalidState)
@@ -290,7 +291,14 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* documents.sendQuotation({ ...scope, quotationId: quotation.id })
-          yield* documents.acceptQuotation({ ...scope, quotationId: quotation.id })
+
+          const acceptOn = (today: string) =>
+            documents.acceptQuotation({ ...scope, today, quotationId: quotation.id })
+
+          assert.instanceOf(yield* Effect.flip(acceptOn("2027-01-01")), QuotationLapsed)
+          // The last valid day still counts, and repeating later returns the accepted quotation.
+          assert.strictEqual((yield* acceptOn("2026-12-31")).status, "accepted")
+          assert.strictEqual((yield* acceptOn("2027-01-01")).status, "accepted")
 
           const { orderId } = yield* documents.convertQuotation({
             ...scope,

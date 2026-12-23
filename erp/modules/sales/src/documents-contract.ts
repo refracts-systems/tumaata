@@ -31,6 +31,7 @@ import type {
   PriceProductNotFound,
   ProductPriceNotFound,
   QuotationInvalidState,
+  QuotationLapsed,
   QuotationNotFound,
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
@@ -309,6 +310,13 @@ export const SetCreditLimitInput = Schema.Struct({
 })
 
 export const QuotationCommandInput = Schema.Struct({ ...ScopedInput, quotationId: Uuid })
+
+/** `today` is the tenant's current date; the transport reads it, the caller does not choose it. */
+export const AcceptQuotationInput = Schema.Struct({
+  ...QuotationCommandInput.fields,
+  today: CalendarDate,
+})
+
 export const ExpireQuotationsInput = Schema.Struct({ ...ScopedInput, asOf: CalendarDate })
 export const OrderQueryInput = Schema.Struct({ ...ScopedInput, orderId: Uuid })
 
@@ -481,8 +489,11 @@ export interface SalesDocumentService {
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
   ) => Effect.Effect<SalesQuotation, QuotationNotFound | QuotationInvalidState | CommonFailure>
   readonly acceptQuotation: (
-    input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
-  ) => Effect.Effect<SalesQuotation, QuotationNotFound | QuotationInvalidState | CommonFailure>
+    input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,
+  ) => Effect.Effect<
+    SalesQuotation,
+    QuotationNotFound | QuotationInvalidState | QuotationLapsed | CommonFailure
+  >
   readonly rejectQuotation: (
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
   ) => Effect.Effect<SalesQuotation, QuotationNotFound | QuotationInvalidState | CommonFailure>

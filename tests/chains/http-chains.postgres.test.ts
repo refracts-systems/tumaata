@@ -459,6 +459,14 @@ it.live.skipIf(databaseUrl === undefined)(
 
         const lapsedId = yield* sendLapsedQuotation
 
+        // Before anything marks it expired, it can no longer be accepted.
+        const lapsed = yield* Effect.flip(
+          api.Sales.acceptQuotation({ headers, params: { id: lapsedId } }),
+        )
+
+        assert.instanceOf(lapsed, ApiConflict)
+        assert.strictEqual(lapsed.code, "QuotationLapsed")
+
         // Order-to-Cash: quotation, order, delivery, invoice, receipt.
         const quotation = yield* api.Sales.draftQuotation({
           headers,
