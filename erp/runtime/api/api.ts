@@ -219,6 +219,11 @@ const {
 } = CreateDelegationInput.fields
 
 const Approvals = HttpApiGroup.make("Approvals").add(
+  HttpApiEndpoint.get("listApprovalPolicies", "/approvals/policies", {
+    headers: tenantHeaders,
+    success: Schema.Array(ApprovalPolicy),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.put("configureApprovalPolicy", "/approvals/policies/:subjectType", {
     params: { subjectType: SubjectType },
     headers: tenantHeaders,

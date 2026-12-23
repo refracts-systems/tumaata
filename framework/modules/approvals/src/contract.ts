@@ -98,6 +98,15 @@ export const ApprovalRequest = Schema.Struct({
 
 export type ApprovalRequest = Schema.Schema.Type<typeof ApprovalRequest>
 
+/**
+ * The subject types whose owners ask for approval. The composition root provides them, because this
+ * module does not know its callers. Without them any well-formed type is accepted.
+ */
+export const ApprovalSubjects = Context.Reference<ReadonlyArray<string> | null>(
+  "tumaata/ApprovalSubjects",
+  { defaultValue: () => null },
+)
+
 export const PolicyStepInput = Schema.Struct({
   above: FinancialMajorAmount,
   upTo: Schema.optionalKey(FinancialMajorAmount),
@@ -124,6 +133,8 @@ export const ConfigurePolicyInput = Schema.Struct({
     { expected: "either steps, or a threshold with an approver capability" },
   ),
 )
+
+export const ListPoliciesInput = Schema.Struct(ScopedInput)
 
 export const Delegation = Schema.Struct({
   id: Uuid,
@@ -219,6 +230,13 @@ export interface ApprovalService {
   readonly configurePolicy: (
     input: Schema.Codec.Encoded<typeof ConfigurePolicyInput>,
   ) => Effect.Effect<ApprovalPolicy, ApprovalPolicyInvalid | CommonFailure>
+  /**
+   * The policy of every subject type, by name; one without steps needs no approval. Needs the
+   * policy-read capability.
+   */
+  readonly listPolicies: (
+    input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
+  ) => Effect.Effect<ReadonlyArray<ApprovalPolicy>, CommonFailure>
   /** True when a policy exists and the amount exceeds its threshold. */
   readonly isRequired: (
     input: Schema.Codec.Encoded<typeof RequirementInput>,

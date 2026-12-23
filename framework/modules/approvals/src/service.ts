@@ -15,15 +15,18 @@ import { Database, formatSignedMinor, requireExactMajorToMinor } from "../../../
 import { AuthorizationService, Capability } from "../../authorization/mod.ts"
 import {
   type ApprovalPolicy,
+  type ApprovalPolicyStep,
   type ApprovalRequest,
   type ApprovalRequestStep,
   ApprovalService,
+  ApprovalSubjects,
   ConfigurePolicyInput,
   CreateDelegationInput,
   DecideApprovalInput,
   type Delegation,
   ListApprovalsInput,
   ListDelegationsInput,
+  ListPoliciesInput,
   RequirementInput,
   RevokeDelegationInput,
   SubjectInput,
@@ -44,6 +47,7 @@ import {
 } from "./errors.ts"
 
 export const ApprovalCapabilities = {
+  policyRead: "approvals.policy.read",
   policyConfigure: "approvals.policy.configure",
   requestRead: "approvals.request.read",
   delegationRevoke: "approvals.delegation.revoke",
@@ -53,6 +57,8 @@ const minor = (value: string) => requireExactMajorToMinor(value, 2)
 const normalize = (value: string) => formatSignedMinor(minor(value), 2)
 
 type StepRow = typeof approvalRequestSteps.$inferSelect
+
+type PolicyStepRow = typeof approvalPolicySteps.$inferSelect
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -68,6 +74,14 @@ const toDelegation = (row: DelegationRow): Delegation => ({
   createdAt: row.createdAt.toISOString(),
   revokedAt: row.revokedAt?.toISOString() ?? null,
   revokedBy: row.revokedBy,
+})
+
+const toPolicyStep = (row: PolicyStepRow): ApprovalPolicyStep => ({
+  stepNumber: row.stepNumber,
+  above: normalize(row.above),
+  upTo: row.upTo === null ? null : normalize(row.upTo),
+  approverCapability: row.approverCapability,
+  scopeLegalEntityId: row.scopeLegalEntityId,
 })
 
 const toStep = (row: StepRow, inForce: ReadonlyArray<DelegationRow>): ApprovalRequestStep => ({
@@ -128,6 +142,7 @@ const covers = (step: { above: string; upTo: string | null }, amount: string) =>
 export const makeApprovalService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
+  const subjects = yield* ApprovalSubjects
 
   const today = Effect.gen(function* () {
     const clock = yield* Clock.Clock
@@ -246,6 +261,11 @@ export const makeApprovalService = Effect.gen(function* () {
     const invalid = (reason: string) =>
       Effect.fail(new ApprovalPolicyInvalid({ tenantId: decoded.tenantId, reason }))
 
+    // A policy of a type nobody asks about would be stored and never apply.
+    if (subjects !== null && !subjects.includes(decoded.subjectType)) {
+      return yield* invalid("unknown subject type")
+    }
+
     const requested = decoded.steps ?? [
       { above: decoded.threshold!, approverCapability: decoded.approverCapability! },
     ]
@@ -326,6 +346,37 @@ export const makeApprovalService = Effect.gen(function* () {
         scopeLegalEntityId: null,
       })),
     } satisfies ApprovalPolicy
+  })
+
+  const listPolicies = Effect.fn("ApprovalService.listPolicies")(function* (
+    input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
+  ) {
+    const { principal, tenantId } = yield* Schema.decodeUnknownEffect(ListPoliciesInput)(input)
+
+    yield* authorization.authorize({
+      principal,
+      tenantId,
+      capability: ApprovalCapabilities.policyRead,
+    })
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(approvalPolicySteps)
+          .where(eq(approvalPolicySteps.tenantId, tenantId))
+          .orderBy(asc(approvalPolicySteps.stepNumber)),
+      "approvals.policy.list",
+    )
+
+    // A stored type that is no longer known is shown too, so that it does not stay hidden.
+    const types = new Set([...(subjects ?? []), ...rows.map((row) => row.subjectType)])
+
+    return [...types].toSorted().map((subjectType): ApprovalPolicy => ({
+      tenantId,
+      subjectType,
+      steps: rows.filter((row) => row.subjectType === subjectType).map(toPolicyStep),
+    }))
   })
 
   const isRequired = Effect.fn("ApprovalService.isRequired")(function* (
@@ -827,6 +878,7 @@ export const makeApprovalService = Effect.gen(function* () {
 
   return {
     configurePolicy,
+    listPolicies,
     isRequired,
     submit,
     decide,

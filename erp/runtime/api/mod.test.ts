@@ -202,6 +202,7 @@ it.effect("derives routing and OpenAPI from the Effect HttpApi contract", () =>
     assert.ok(specification.paths["/settlement/payment-terms"]?.post)
     assert.ok(specification.paths["/settlement/parties/{id}/payment-terms/{side}"]?.put)
     assert.ok(specification.paths["/approvals/policies/{subjectType}"]?.put)
+    assert.ok(specification.paths["/approvals/policies"]?.get)
     assert.ok(specification.paths["/sales/customers/{id}"]?.get)
     assert.ok(specification.paths["/sales/quotations"]?.get)
     assert.ok(specification.paths["/sales/quotations/{id}"]?.get)

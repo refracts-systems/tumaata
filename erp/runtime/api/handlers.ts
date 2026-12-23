@@ -538,6 +538,16 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
 
     return handlers
       .handle(
+        "listApprovalPolicies",
+        Effect.fn("Http.Approvals.listApprovalPolicies")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.listPolicies({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
         "configureApprovalPolicy",
         Effect.fn("Http.Approvals.configureApprovalPolicy")(function* ({
           headers,
