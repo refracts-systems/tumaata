@@ -39,6 +39,12 @@ export const makeProductMemoryStore = (): ProductStore => {
           ),
         ].toSorted((left, right) => left.localeCompare(right)),
       ),
+    findCodes: (tenantId, codes) =>
+      Effect.sync(() =>
+        records.flatMap((record) =>
+          record.tenantId === tenantId && codes.includes(record.code) ? [record.code] : [],
+        ),
+      ),
     getProduct: (tenantId, productId) =>
       Effect.sync(() =>
         records.find((record) => record.tenantId === tenantId && record.id === productId),

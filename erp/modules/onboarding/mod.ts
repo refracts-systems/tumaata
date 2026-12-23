@@ -34,6 +34,8 @@ export {
 
 export { PartyMappingRevision } from "./src/party-import.ts"
 
+export { ProductMappingRevision } from "./src/product-import.ts"
+
 export { makeOnboardingService, makeOnboardingTestLayer, OnboardingLive } from "./src/layers.ts"
 
 export { OnboardingModule } from "./manifest.ts"

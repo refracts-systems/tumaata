@@ -6,7 +6,9 @@ import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import type { StockNotStockable } from "../../inventory/mod.ts"
 import type { PartyNotFound, PartyRoleAlreadyAssigned } from "../../party/mod.ts"
+import type { ProductAlreadyExists, ProductNotFound } from "../../product/mod.ts"
 import type {
   ImportBatchHasBlockingErrors,
   ImportBatchNotFound,
@@ -25,7 +27,7 @@ export const MaxCsvCharacters = 1_000_000
 /** The most records one batch may hold, so one apply call stays bounded. */
 export const MaxImportRows = 2_000
 
-export const ImportObjectKind = Schema.Literals(["party"])
+export const ImportObjectKind = Schema.Literals(["party", "product"])
 export const ImportBatchStatus = Schema.Literals(["staged", "rehearsed", "applied"])
 export const ImportRowStatus = Schema.Literals(["pending", "invalid", "applied"])
 
@@ -37,6 +39,14 @@ export const ImportRowErrorCode = Schema.Literals([
   "kind_invalid",
   "name_blank",
   "role_invalid",
+  "code_blank",
+  "code_too_long",
+  "code_duplicate",
+  "code_taken",
+  "text_too_long",
+  "type_invalid",
+  "unit_invalid",
+  "tracking_invalid",
   "source_record_changed",
 ])
 
@@ -172,7 +182,10 @@ export interface OnboardingService {
   readonly listRows: (
     input: Schema.Codec.Encoded<typeof ListImportRowsInput>,
   ) => Effect.Effect<ReadonlyArray<ImportRow>, ImportBatchNotFound | Failure>
-  /** A dry run: checks every record against the identity map and saves the preview. No owner command runs. */
+  /**
+   * A dry run: checks every record against the identity map, and new product codes against the
+   * catalog, and saves the preview. No owner command runs.
+   */
   readonly rehearse: (
     input: Schema.Codec.Encoded<typeof RehearseImportInput>,
   ) => Effect.Effect<ImportBatchSummary, ImportBatchNotFound | Failure>
@@ -187,6 +200,9 @@ export interface OnboardingService {
     | SourceRecordMappedConcurrently
     | PartyNotFound
     | PartyRoleAlreadyAssigned
+    | ProductAlreadyExists
+    | ProductNotFound
+    | StockNotStockable
     | EventIdempotencyConflict
     | Failure
   >

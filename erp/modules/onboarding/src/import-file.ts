@@ -1,0 +1,150 @@
+import * as Effect from "effect/Effect"
+
+import { MaxImportRows, type ImportRowError } from "./contract.ts"
+import { parseCsv, sha256Hex } from "./csv.ts"
+import { ImportFileInvalid } from "./errors.ts"
+
+const MaxSourceIdLength = 200
+
+export interface StagedRowDraft {
+  readonly rowNumber: number
+  /** Empty for an invalid row, which is identified by row number in error reports. */
+  readonly sourceId: string
+  readonly contentHash: string
+  /** Empty for an invalid row: unvalidated source values are never stored. */
+  readonly fields: Readonly<Record<string, string | null>>
+  readonly errors: ReadonlyArray<ImportRowError>
+}
+
+export const rowError = (
+  field: string | null,
+  code: ImportRowError["code"],
+  message: string,
+): ImportRowError => ({ field, code, message })
+
+/** The columns of one object kind and how a row of them becomes the owner command's fields. */
+export interface FileLayout<Fields extends Readonly<Record<string, string | null>>> {
+  /** Besides `source_id`, which every layout has. */
+  readonly requiredColumns: ReadonlyArray<string>
+  /** Reads trimmed cells; an absent column reads as empty. No fields means at least one error. */
+  readonly read: (cell: (column: string) => string) => {
+    readonly fields: Fields | undefined
+    readonly errors: ReadonlyArray<ImportRowError>
+  }
+  /** A value that may appear once per file besides the source id, with the error of a repeat. */
+  readonly unique?: {
+    readonly valueOf: (cell: (column: string) => string) => string
+    readonly error: ImportRowError
+  }
+}
+
+const sourceIdErrors = (sourceId: string) => {
+  if (sourceId === "") {
+    return [rowError("source_id", "source_id_missing", "The stable source id is required.")]
+  }
+
+  return sourceId.length > MaxSourceIdLength
+    ? [
+        rowError(
+          "source_id",
+          "source_id_too_long",
+          `The source id is longer than ${MaxSourceIdLength}.`,
+        ),
+      ]
+    : []
+}
+
+/** The nonblank values that appear more than once. */
+const repeated = (values: ReadonlyArray<string>) => {
+  const seen = new Set<string>()
+  const twice = new Set<string>()
+
+  for (const value of values) {
+    if (value !== "") (seen.has(value) ? twice : seen).add(value)
+  }
+
+  return twice
+}
+
+const malformedRow = rowError(
+  null,
+  "row_malformed",
+  "The row has a different number of columns than the header.",
+)
+
+const duplicateSourceId = rowError(
+  "source_id",
+  "source_id_duplicate",
+  "The source id appears more than once in the file.",
+)
+
+/**
+ * Reads an export with the given layout. Columns the layout does not name are ignored and never
+ * stored. File-level damage fails the whole file; a bad record becomes a per-record error on its row.
+ */
+export const readImportFile = Effect.fn("Onboarding.readImportFile")(function* <
+  Fields extends Readonly<Record<string, string | null>>,
+>(tenantId: string, csv: string, layout: FileLayout<Fields>) {
+  const invalid = (reason: ImportFileInvalid["reason"], column: string | null = null) =>
+    new ImportFileInvalid({ tenantId, reason, column })
+
+  const records = parseCsv(csv)
+
+  if (records === undefined) return yield* Effect.fail(invalid("malformed_csv"))
+  const [header, ...rows] = records
+
+  if (header === undefined || rows.length === 0) return yield* Effect.fail(invalid("empty"))
+
+  if (rows.length > MaxImportRows) return yield* Effect.fail(invalid("too_many_rows"))
+
+  const columns = new Map(header.map((name, position) => [name.trim().toLowerCase(), position]))
+
+  const missing = ["source_id", ...layout.requiredColumns].find((name) => !columns.has(name))
+
+  if (missing !== undefined) return yield* Effect.fail(invalid("missing_column", missing))
+
+  const parsed = rows.map((cells) => {
+    const cell = (name: string) => {
+      const position = columns.get(name)
+
+      return position === undefined ? "" : (cells[position] ?? "").trim()
+    }
+
+    const sourceId = cell("source_id")
+    const { fields, errors } = layout.read(cell)
+
+    return {
+      cells,
+      sourceId,
+      unique: layout.unique?.valueOf(cell) ?? "",
+      fields,
+      errors:
+        cells.length === header.length ? [...sourceIdErrors(sourceId), ...errors] : [malformedRow],
+    }
+  })
+
+  const repeatedSourceIds = repeated(parsed.map((row) => row.sourceId))
+  const repeatedValues = repeated(parsed.map((row) => row.unique))
+
+  return yield* Effect.forEach(parsed, (row, position) =>
+    Effect.gen(function* () {
+      const errors = [
+        ...row.errors,
+        ...(repeatedSourceIds.has(row.sourceId) ? [duplicateSourceId] : []),
+        ...(layout.unique !== undefined && repeatedValues.has(row.unique)
+          ? [layout.unique.error]
+          : []),
+      ]
+
+      const fields = errors.length === 0 ? row.fields : undefined
+
+      return {
+        rowNumber: position + 1,
+        sourceId: fields === undefined ? "" : row.sourceId,
+        contentHash: yield* sha256Hex(JSON.stringify(fields ?? row.cells)),
+        fields: fields ?? {},
+        errors,
+      } satisfies StagedRowDraft
+    }),
+  )
+})

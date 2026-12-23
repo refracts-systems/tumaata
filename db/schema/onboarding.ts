@@ -17,7 +17,7 @@ import { createdAt, id, type JsonValue, updatedAt } from "./common.ts"
 
 export const onboardingSchema = pgSchema("onboarding")
 
-export const importObjectKind = onboardingSchema.enum("import_object_kind", ["party"])
+export const importObjectKind = onboardingSchema.enum("import_object_kind", ["party", "product"])
 
 export const importBatchStatus = onboardingSchema.enum("import_batch_status", [
   "staged",

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, ilike, isNotNull, or } from "drizzle-orm"
+import { and, asc, eq, gt, ilike, inArray, isNotNull, or } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
 import { products } from "../../../../db/schema/product.ts"
@@ -60,6 +60,17 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
             rows.flatMap(({ category }) => (category === null ? [] : [category])),
           ),
         ),
+    findCodes: (tenantId, codes) =>
+      database
+        .query(
+          (db) =>
+            db
+              .select({ code: products.code })
+              .from(products)
+              .where(and(eq(products.tenantId, tenantId), inArray(products.code, [...codes]))),
+          "product.product.find_codes",
+        )
+        .pipe(Effect.map((rows) => rows.map(({ code }) => code))),
     getProduct: (tenantId, productId) =>
       database
         .query(

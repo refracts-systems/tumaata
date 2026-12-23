@@ -81,6 +81,23 @@ describe("product module", () => {
       )
 
       assert.instanceOf(duplicate, ProductAlreadyExists)
+
+      // A longer code could be stored but no longer read back.
+      const tooLong = yield* Effect.flip(
+        service.createProduct({
+          principal,
+          tenantId,
+          code: "X".repeat(65),
+          name: "Long",
+          type: "service",
+        }),
+      )
+
+      assert.strictEqual(tooLong._tag, "SchemaError")
+      assert.deepStrictEqual(
+        yield* service.findCodes({ principal, tenantId, codes: ["SKU-1", "SKU-2"] }),
+        ["SKU-1"],
+      )
     }).pipe(Effect.provide(granted)),
   )
 

@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import type { Sql } from "postgres"
 
 import { Database, DatabaseFailure } from "../../../../framework/foundation/mod.ts"
@@ -10,6 +11,15 @@ import {
 import { makeMessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { makePostgresDatabase, runMigrations } from "../../../../framework/platform/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { GeneralLedgerService, type GeneralLedgerServiceContract } from "../../accounting/mod.ts"
+import { InventoryCapabilities, StockKeepingLive } from "../../inventory/mod.ts"
+import {
+  ProductCapabilities,
+  ProductLive,
+  ProductService,
+  type ProductServiceContract,
+} from "../../product/mod.ts"
+import { unusedService } from "../../../../tests/support/unused-service.ts"
 import {
   makePartyService,
   PartyCapabilities,
@@ -21,6 +31,7 @@ import {
   makeOnboardingService,
   OnboardingCapabilities,
   PartyMappingRevision,
+  ProductMappingRevision,
   type OnboardingServiceContract,
 } from "../mod.ts"
 
@@ -61,6 +72,7 @@ const withServices = <A, E>(
     readonly tenantId: string
     readonly onboarding: OnboardingServiceContract
     readonly party: PartyServiceContract
+    readonly products: ProductServiceContract
   }) => Effect.Effect<A, E>,
   decorate: (real: PartyServiceContract) => PartyServiceContract = (real) => real,
 ) =>
@@ -93,13 +105,31 @@ const withServices = <A, E>(
 
         const party = decorate(realParty)
 
+        const catalog = StockKeepingLive.pipe(
+          Layer.provideMerge(ProductLive),
+          Layer.provide(
+            Layer.mergeAll(
+              Layer.succeed(Database, database),
+              Layer.succeed(AuthorizationService, authorization),
+              // Registering an item posts nothing.
+              Layer.succeed(
+                GeneralLedgerService,
+                unusedService<GeneralLedgerServiceContract>("ledger"),
+              ),
+            ),
+          ),
+        )
+
         const onboarding = yield* makeOnboardingService.pipe(
           Effect.provideService(Database, database),
           Effect.provideService(AuthorizationService, authorization),
           Effect.provideService(PartyService, party),
+          Effect.provide(catalog),
         )
 
-        return yield* use({ client, tenantId, onboarding, party })
+        const products = yield* ProductService.pipe(Effect.provide(catalog))
+
+        return yield* use({ client, tenantId, onboarding, party, products })
       }).pipe(
         Effect.provide(
           makeAuthorizationTestLayer(
@@ -108,6 +138,9 @@ const withServices = <A, E>(
               PartyCapabilities.partyCreate,
               PartyCapabilities.partyRoleAssign,
               PartyCapabilities.partyRead,
+              ProductCapabilities.productCreate,
+              ProductCapabilities.productRead,
+              InventoryCapabilities.itemCreate,
             ].map((capability) => ({
               userAccountId: principal.userAccountId,
               tenantId,
@@ -303,6 +336,105 @@ it.effect.skipIf(databaseUrl === undefined)(
           identities: 4,
           applied: 7,
         })
+      }),
+    ),
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "imports products once, registers stockable ones as stock items, and rolls a row back whole",
+  () =>
+    withServices(({ client, tenantId, onboarding, products }) =>
+      Effect.gen(function* () {
+        const ref = { principal, tenantId }
+
+        const prepare = (...lines: ReadonlyArray<string>) =>
+          Effect.gen(function* () {
+            const staged = yield* onboarding.stage({
+              ...ref,
+              sourceInstance: "accurate-prod",
+              objectKind: "product",
+              mappingRevision: ProductMappingRevision,
+              csv: [
+                "source_id,code,name,type,category,unit_of_measure,tracking,price",
+                ...lines,
+              ].join("\n"),
+            })
+
+            const batchId = staged.summary.batch.id
+            yield* onboarding.rehearse({ ...ref, batchId })
+
+            return batchId
+          })
+
+        const lines = [
+          "P-1,paint-5l,Cat Tembok 5L,stockable,Cat,ltr,lot,99",
+          "P-2,GLOVE,Sarung Tangan,consumable,,,,99",
+          "P-3,INSTALL,Jasa Pasang,service,Jasa,hour,,99",
+        ]
+
+        const items = () =>
+          Effect.promise(
+            () => client<{ sku: string; unit: string; tracking: string; same_id: boolean }[]>`
+              select i.sku, i.unit_of_measure as unit, i.tracking::text as tracking,
+                exists (select 1 from product.products p where p.id = i.id) as same_id
+              from inventory.items i where i.tenant_id = ${tenantId} order by i.sku
+            `,
+          )
+
+        // Registering the stock item fails after the product insert: neither may remain.
+        const first = yield* prepare(...lines)
+
+        yield* Effect.promise(
+          () => client`alter table inventory.items add constraint refuse_items check (false)`,
+        )
+        assert.instanceOf(
+          yield* Effect.flip(onboarding.apply({ ...ref, batchId: first })),
+          DatabaseFailure,
+        )
+        assert.deepStrictEqual(yield* products.listProducts(ref), [])
+        yield* Effect.promise(
+          () => client`alter table inventory.items drop constraint refuse_items`,
+        )
+
+        const applied = yield* onboarding.apply({ ...ref, batchId: first })
+
+        assert.strictEqual(applied.created, 3)
+        assert.deepStrictEqual(
+          (yield* products.listProducts(ref)).map((product) => [
+            product.code,
+            product.type,
+            product.category,
+            product.unitOfMeasure,
+          ]),
+          [
+            ["GLOVE", "consumable", null, "EA"],
+            ["INSTALL", "service", "Jasa", "HOUR"],
+            ["PAINT-5L", "stockable", "Cat", "LTR"],
+          ],
+        )
+        assert.deepStrictEqual(
+          (yield* items()).map((item) => ({ ...item })),
+          [{ sku: "PAINT-5L", unit: "LTR", tracking: "lot", same_id: true }],
+        )
+
+        // The next export repeats them unchanged and adds one.
+        const next = yield* prepare(...lines, "P-4,SCREW,Sekrup,stockable,,box,,1")
+        const linked = yield* onboarding.apply({ ...ref, batchId: next })
+
+        assert.deepStrictEqual([linked.created, linked.linked], [1, 3])
+
+        // A Party of the same source id is a different record.
+        const party = yield* onboarding.stage({
+          ...ref,
+          sourceInstance: "accurate-prod",
+          objectKind: "party",
+          mappingRevision: PartyMappingRevision,
+          csv: csv("P-1,organization,PT Lain,"),
+        })
+
+        const batchId = party.summary.batch.id
+        yield* onboarding.rehearse({ ...ref, batchId })
+        assert.strictEqual((yield* onboarding.apply({ ...ref, batchId })).created, 1)
       }),
     ),
 )

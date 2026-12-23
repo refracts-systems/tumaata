@@ -8,7 +8,9 @@ import {
   AuthorizationService,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
+import { StockKeepingService } from "../../inventory/mod.ts"
 import { PartyService } from "../../party/mod.ts"
+import { ProductService } from "../../product/mod.ts"
 import { OnboardingCapabilities } from "./capabilities.ts"
 import {
   ApplyImportInput,
@@ -16,6 +18,7 @@ import {
   GetImportBatchInput,
   type ImportBatch,
   type ImportBatchSummary,
+  type ImportObjectKind,
   type ImportRehearsal,
   type ImportRow,
   type ImportRowStatus,
@@ -34,12 +37,15 @@ import {
   SourceRecordMappedConcurrently,
   UnsupportedMappingRevision,
 } from "./errors.ts"
+import { readImportFile } from "./import-file.ts"
+import { applyPartyRow, PartyLayout, PartyMappingRevision, PartyRowFields } from "./party-import.ts"
 import {
-  applyPartyRow,
-  PartyMappingRevision,
-  PartyRowFields,
-  readPartyFile,
-} from "./party-import.ts"
+  applyProductRow,
+  productCodeTaken,
+  ProductLayout,
+  ProductMappingRevision,
+  ProductRowFields,
+} from "./product-import.ts"
 import type { OnboardingStore, StoredImportRow } from "./store.ts"
 
 const sourceRecordChanged: ImportRowError = {
@@ -48,6 +54,12 @@ const sourceRecordChanged: ImportRowError = {
   message:
     "The source record was imported before with different content. Updates are not applied by this import.",
 }
+
+/** The mapping revision that reads each object kind. */
+const mappingRevisions = {
+  party: PartyMappingRevision,
+  product: ProductMappingRevision,
+} as const satisfies Record<ImportObjectKind, string>
 
 const toImportRow = (row: StoredImportRow): ImportRow => ({
   rowNumber: row.rowNumber,
@@ -65,12 +77,64 @@ export const makeOnboardingServiceFromStore = <R>(
     const onboardingStore = yield* store
     const authorization = yield* AuthorizationService
     const party = yield* PartyService
+    const products = yield* ProductService
+    const stock = yield* StockKeepingService
     const databaseOption = yield* Effect.serviceOption(Database)
     const authorized = scopedCommand(authorization)
 
     /** Every row of a batch in one status; a batch holds at most `MaxImportRows`. */
     const allRows = (tenantId: string, batchId: string, status: ImportRowStatus) =>
       onboardingStore.listRows(tenantId, batchId, status, 0, MaxImportRows)
+
+    const readFile = (objectKind: ImportObjectKind, tenantId: string, csv: string) =>
+      objectKind === "party"
+        ? readImportFile(tenantId, csv, PartyLayout)
+        : readImportFile(tenantId, csv, ProductLayout)
+
+    /** Runs the owner commands that create one record, and returns its native id. */
+    const createRecord = Effect.fn("OnboardingService.createRecord")(function* (
+      { objectKind, tenantId }: ImportBatch,
+      principal: Schema.Schema.Type<typeof ApplyImportInput>["principal"],
+      row: StoredImportRow,
+    ) {
+      return objectKind === "party"
+        ? yield* applyPartyRow(
+            party,
+            principal,
+            tenantId,
+            yield* Schema.decodeUnknownEffect(PartyRowFields)(row.fields),
+          )
+        : yield* applyProductRow(
+            products,
+            stock,
+            principal,
+            tenantId,
+            yield* Schema.decodeUnknownEffect(ProductRowFields)(row.fields),
+          )
+    })
+
+    /** The new rows the owner would refuse because a native record already has their code. */
+    const refusedByOwner = Effect.fn("OnboardingService.refusedByOwner")(function* (
+      { objectKind, tenantId }: ImportBatch,
+      principal: Schema.Schema.Type<typeof RehearseImportInput>["principal"],
+      rows: ReadonlyArray<StoredImportRow>,
+    ) {
+      if (objectKind === "party") return []
+
+      const coded = yield* Effect.forEach(rows, (row) =>
+        Schema.decodeUnknownEffect(ProductRowFields)(row.fields).pipe(
+          Effect.map(({ code }) => ({ rowNumber: row.rowNumber, code })),
+        ),
+      )
+
+      const taken = new Set(
+        yield* products.findCodes({ principal, tenantId, codes: coded.map(({ code }) => code) }),
+      )
+
+      return coded.flatMap(({ rowNumber, code }) =>
+        taken.has(code) ? [{ rowNumber, errors: [productCodeTaken] }] : [],
+      )
+    })
 
     const summarize = Effect.fn("OnboardingService.summarize")(function* (batch: ImportBatch) {
       const counts = yield* onboardingStore.countRows(batch.tenantId, batch.id)
@@ -83,7 +147,7 @@ export const makeOnboardingServiceFromStore = <R>(
     ) {
       const decoded = yield* authorized(StageImportInput, OnboardingCapabilities.importStage)(input)
 
-      if (decoded.mappingRevision !== PartyMappingRevision) {
+      if (decoded.mappingRevision !== mappingRevisions[decoded.objectKind]) {
         return yield* Effect.fail(
           new UnsupportedMappingRevision({
             tenantId: decoded.tenantId,
@@ -93,7 +157,7 @@ export const makeOnboardingServiceFromStore = <R>(
         )
       }
 
-      const drafts = yield* readPartyFile(decoded.tenantId, decoded.csv)
+      const drafts = yield* readFile(decoded.objectKind, decoded.tenantId, decoded.csv)
       const fileChecksum = yield* sha256Hex(decoded.csv)
 
       const { batch, created } = yield* onboardingStore.stageBatch(
@@ -173,12 +237,17 @@ export const makeOnboardingServiceFromStore = <R>(
         (row) => mapped.get(row.sourceId)?.contentHash !== row.contentHash,
       )
 
-      // Only the rehearsal's own bookkeeping is written: no owner command runs and no event is published.
-      yield* onboardingStore.markRowsInvalid(
-        tenantId,
-        batchId,
-        changed.map((row) => ({ rowNumber: row.rowNumber, errors: [sourceRecordChanged] })),
+      const refused = yield* refusedByOwner(
+        batch,
+        decoded.principal,
+        pending.filter((row) => !mapped.has(row.sourceId)),
       )
+
+      // Only the rehearsal's own bookkeeping is written: no owner command runs and no event is published.
+      yield* onboardingStore.markRowsInvalid(tenantId, batchId, [
+        ...changed.map((row) => ({ rowNumber: row.rowNumber, errors: [sourceRecordChanged] })),
+        ...refused,
+      ])
 
       const counts = yield* onboardingStore.countRows(tenantId, batchId)
       const invalid = yield* allRows(tenantId, batchId, "invalid")
@@ -193,7 +262,7 @@ export const makeOnboardingServiceFromStore = <R>(
 
       const rehearsal: ImportRehearsal = {
         rows: batch.rowCount,
-        accepted: pending.length - known.length,
+        accepted: pending.length - known.length - refused.length,
         alreadyMapped: known.length - changed.length,
         alreadyApplied: counts.applied,
         blocking: counts.invalid,
@@ -251,8 +320,7 @@ export const makeOnboardingServiceFromStore = <R>(
           }
 
           if (existing === undefined) {
-            const fields = yield* Schema.decodeUnknownEffect(PartyRowFields)(row.fields)
-            const nativeId = yield* applyPartyRow(party, principal, tenantId, fields)
+            const nativeId = yield* createRecord(batch, principal, row)
             yield* onboardingStore.recordApplied({ ...record, nativeId, newIdentity: true })
 
             return "created" as const

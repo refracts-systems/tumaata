@@ -2,6 +2,7 @@ export { ProductCapabilities } from "./src/capabilities.ts"
 
 export {
   CreateProductInput,
+  FindProductCodesInput,
   GetProductInput,
   ListCategoriesInput,
   ListProductsInput,

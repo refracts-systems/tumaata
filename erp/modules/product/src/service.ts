@@ -7,6 +7,7 @@ import {
 import { ProductCapabilities } from "./capabilities.ts"
 import {
   CreateProductInput,
+  FindProductCodesInput,
   GetProductInput,
   ListCategoriesInput,
   ListProductsInput,
@@ -40,6 +41,19 @@ export const makeProductServiceFromStore = <R>(
       return yield* store.listCategories(decoded.tenantId)
     })
 
+    const findCodes = Effect.fn("ProductService.findCodes")(function* (
+      input: Schema.Codec.Encoded<typeof FindProductCodesInput>,
+    ) {
+      const decoded = yield* authorized(
+        FindProductCodesInput,
+        ProductCapabilities.productRead,
+      )(input)
+
+      return decoded.codes.length === 0
+        ? []
+        : yield* store.findCodes(decoded.tenantId, decoded.codes)
+    })
+
     const getProduct = Effect.fn("ProductService.getProduct")(function* (
       input: Schema.Codec.Encoded<typeof GetProductInput>,
     ) {
@@ -68,5 +82,11 @@ export const makeProductServiceFromStore = <R>(
       return yield* store.createProduct({ ...command, code: command.code.toUpperCase() })
     })
 
-    return { listProducts, listCategories, getProduct, createProduct } satisfies ProductService
+    return {
+      listProducts,
+      listCategories,
+      findCodes,
+      getProduct,
+      createProduct,
+    } satisfies ProductService
   })
