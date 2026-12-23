@@ -97,6 +97,8 @@ export {
   PricedPurchaseOrder,
   PurchaseApprovalSubject,
   PurchasePipelineFacts,
+  PurchaseStageInput,
+  StagedDocument,
   StageFacts,
   PurchaseDocumentService,
   PurchaseMatching,

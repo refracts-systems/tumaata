@@ -169,11 +169,24 @@ export const ReceivableStage = Schema.Literals([
 
 export const PayableStage = Schema.Literals(["ordered", "received", "billed", "paid"])
 
-/** How many documents are at a stage, and the date of the oldest one (not the age: the reader dates it). */
+/** Money of one currency; currencies are never added up. Null when Accounting would not tell it. */
+export const StageValue = Schema.Struct({
+  currency: Schema.NullOr(Schema.String),
+  amount: Schema.String,
+})
+
+export type StageValue = Schema.Schema.Type<typeof StageValue>
+
+/**
+ * How many documents are at a stage, the date of the oldest one (not the age: the reader dates it),
+ * and what they are worth: before tax until something is invoiced (all of a quotation or order, then
+ * what is delivered or received and not billed), then with tax (what is open, then the total).
+ */
 export const PipelineStage = Schema.Struct({
   stage: Schema.Union([ReceivableStage, PayableStage]),
   count: Schema.Int,
   oldestDate: Schema.NullOr(CalendarDate),
+  values: Schema.Array(StageValue),
 })
 
 export type PipelineStage = Schema.Schema.Type<typeof PipelineStage>
@@ -185,6 +198,39 @@ export const Pipeline = Schema.Struct({
 })
 
 export type Pipeline = Schema.Schema.Type<typeof Pipeline>
+
+/** A stage by side, because both sides end in "paid". */
+export const StageRef = Schema.Union([
+  Schema.Struct({ side: Schema.Literal("receivable"), stage: ReceivableStage }),
+  Schema.Struct({ side: Schema.Literal("payable"), stage: PayableStage }),
+])
+
+export const StageDocumentsInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  legalEntityId: Uuid,
+  at: StageRef,
+  limit: Schema.optionalKey(
+    Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
+  ),
+})
+
+/**
+ * The documents at a stage, the oldest first, and the newest first for "paid". `date` and `value` are
+ * what the stage counts by; the reference has the number, party, and total of the document.
+ */
+export const StageDocuments = Schema.Struct({
+  documents: Schema.Array(
+    Schema.Struct({
+      date: Schema.NullOr(CalendarDate),
+      value: StageValue,
+      reference: DocumentReference,
+    }),
+  ),
+  more: Schema.Boolean,
+})
+
+export type StageDocuments = Schema.Schema.Type<typeof StageDocuments>
 
 export const LookupInput = Schema.Struct({
   principal: Principal,
@@ -243,6 +289,10 @@ export interface DocumentsService {
   readonly pipeline: (
     input: Schema.Codec.Encoded<typeof PipelineInput>,
   ) => Effect.Effect<Pipeline, CommonFailure>
+  /** The documents behind one stage's count. */
+  readonly stageDocuments: (
+    input: Schema.Codec.Encoded<typeof StageDocumentsInput>,
+  ) => Effect.Effect<StageDocuments, CommonFailure>
 }
 
 export const DocumentsService = Context.Service<DocumentsService>("tumaata/DocumentsService")

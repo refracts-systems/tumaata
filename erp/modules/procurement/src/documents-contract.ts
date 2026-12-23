@@ -94,11 +94,25 @@ export type DocumentFacts = Schema.Schema.Type<typeof DocumentFacts>
 
 export const PipelineFactsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-/** How many documents are at a stage, and the date of the oldest. */
+/** How many documents are at a stage, the date of the oldest, and what they are worth per currency. */
 export const StageFacts = Schema.Struct({
   count: Schema.Int,
   oldestDate: Schema.NullOr(CalendarDate),
+  /** Before tax. A null currency is the legal entity's own. */
+  values: Schema.Array(
+    Schema.Struct({ currency: Schema.NullOr(Schema.String), amount: Schema.String }),
+  ),
 })
+
+/** One document at a stage; `value` is on the same basis as the stage's. */
+export const StagedDocument = Schema.Struct({
+  id: Uuid,
+  date: Schema.NullOr(CalendarDate),
+  value: Schema.String,
+  currency: Schema.NullOr(Schema.String),
+})
+
+export type StagedDocument = Schema.Schema.Type<typeof StagedDocument>
 
 /**
  * What Procurement knows of its purchase orders' stages in one legal entity (Yard, E3). Whether a
@@ -114,10 +128,21 @@ export const PurchasePipelineFacts = Schema.Struct({
       purchaseOrderId: Uuid,
       firstReceiptDate: CalendarDate,
       lines: Schema.Array(
-        Schema.Struct({ purchaseOrderLineId: Uuid, receivedNetOfReturns: Schema.String }),
+        Schema.Struct({
+          purchaseOrderLineId: Uuid,
+          receivedNetOfReturns: Schema.String,
+          unitPrice: Schema.String,
+        }),
       ),
     }),
   ),
+})
+
+/** Purchase orders confirmed with nothing received. */
+export const PurchaseStageInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  limit: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 101 }))),
 })
 
 export type PurchasePipelineFacts = Schema.Schema.Type<typeof PurchasePipelineFacts>
@@ -303,6 +328,10 @@ export interface PurchaseDocumentService {
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,
   ) => Effect.Effect<PurchasePipelineFacts, CommonFailure>
+  /** The purchase orders behind the count of `ordered`, the oldest first. */
+  readonly listOrdered: (
+    input: Schema.Codec.Encoded<typeof PurchaseStageInput>,
+  ) => Effect.Effect<ReadonlyArray<StagedDocument>, CommonFailure>
   readonly getMatching: (
     input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
   ) => Effect.Effect<

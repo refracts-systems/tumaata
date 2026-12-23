@@ -8,13 +8,17 @@ export {
   FlowEntryType,
   Lookup,
   LookupInput,
+  PayableStage,
   Pipeline,
   PipelineInput,
   PipelineStage,
+  ReceivableStage,
   ReferencedDocument,
   ReferencesInput,
   SerialLookupInput,
   SerialTrace,
+  StageDocuments,
+  StageDocumentsInput,
 } from "./src/contract.ts"
 
 export type {

@@ -218,11 +218,11 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Watching a flow (E3, L3)
 
-| Gap  | Board | What it needs                             | State                                                      |
-| ---- | ----- | ----------------------------------------- | ---------------------------------------------------------- |
-|      | E3    | Value per stage, and the documents at one | open                                                       |
-| B-10 | L3    | Following a business flow, not one type   | open                                                       |
-|      | E3    | Branch lines and which stage to highlight | owner: see [scope, SLA, and work](./scope-sla-and-work.md) |
+| Gap  | Board | What it needs                             | State                                                                                                           |
+| ---- | ----- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+|      | E3    | Value per stage, and the documents at one | built: `values` in `GET /documents/pipeline`; `GET /documents/pipeline/receivable/:stage` and `/payable/:stage` |
+| B-10 | L3    | Following a business flow, not one type   | open                                                                                                            |
+|      | E3    | Branch lines and which stage to highlight | owner: see [scope, SLA, and work](./scope-sla-and-work.md)                                                      |
 
 ### Customers, prints, and fields (E12, E11c, E13)
 

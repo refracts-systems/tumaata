@@ -23,10 +23,23 @@ import {
   DocumentsService,
   FlowEntryType,
   Lookup,
+  PayableStage,
   Pipeline,
+  ReceivableStage,
+  StageDocuments,
   ReferencesInput,
   SerialTrace,
 } from "./mod.ts"
+
+const StageQuery = {
+  legalEntityId: Uuid,
+  limit: Schema.optionalKey(
+    Schema.NumberFromString.pipe(
+      Schema.check(Schema.isInt()),
+      Schema.check(Schema.isBetween({ minimum: 1, maximum: 100 })),
+    ),
+  ),
+}
 
 export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
   .add(
@@ -58,6 +71,24 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       headers: TenantHeaders,
       query: { legalEntityId: Uuid },
       success: Pipeline,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("receivableStage", "/documents/pipeline/receivable/:stage", {
+      params: { stage: ReceivableStage },
+      headers: TenantHeaders,
+      query: StageQuery,
+      success: StageDocuments,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("payableStage", "/documents/pipeline/payable/:stage", {
+      params: { stage: PayableStage },
+      headers: TenantHeaders,
+      query: StageQuery,
+      success: StageDocuments,
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -113,6 +144,36 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
 
             return yield* DocumentsHttpErrors.apiEffect(
               documents.serialLookup({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "receivableStage",
+          Effect.fn("Http.Documents.receivableStage")(function* ({ headers, params, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              documents.stageDocuments({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                at: { side: "receivable", stage: params.stage },
+                ...query,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "payableStage",
+          Effect.fn("Http.Documents.payableStage")(function* ({ headers, params, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              documents.stageDocuments({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                at: { side: "payable", stage: params.stage },
+                ...query,
+              }),
             )
           }),
         )
