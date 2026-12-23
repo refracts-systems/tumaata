@@ -20,6 +20,7 @@ import {
 } from "../../framework/modules/identity/mod.ts"
 import {
   ApplyImportResult,
+  CsvContent,
   ImportBatchSummary,
   ImportRow,
   ListImportRowsInput,
@@ -968,11 +969,16 @@ export function partySource(): string {
 }
 
 export function onboardingSource(): string {
-  const { sourceInstance, objectKind, mappingRevision, csv } = StageImportInput.fields
+  const { sourceInstance, objectKind, mappingRevision } = StageImportInput.fields
   const { status, afterRowNumber } = ListImportRowsInput.fields
 
   const generated = declarations({
-    StagePartyImportInput: Schema.Struct({ sourceInstance, objectKind, mappingRevision, csv }),
+    StagePartyImportInput: Schema.Struct({
+      sourceInstance,
+      objectKind,
+      mappingRevision,
+      csv: CsvContent,
+    }),
     ListImportRowsQuery: Schema.Struct({ status, afterRowNumber, limit: Limit }),
     StagedImport,
     ImportBatchSummary,

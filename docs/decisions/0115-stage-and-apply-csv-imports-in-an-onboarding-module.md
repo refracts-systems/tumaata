@@ -32,6 +32,9 @@ staging, identity map, and per-record apply:
 - The module therefore also depends on `product` and `inventory` (decision 1 named `party` alone, for
   the first slice).
 
+Files are read as [ADR-0183](./0183-read-import-files-with-csv-parse-and-read-excel-file.md) decides:
+CSV with commas or semicolons, or XLSX over HTTP.
+
 Still open: updates of an imported record, retention of staged data, and batches above 2,000 rows.
 The Data imports screen, added after this ADR, stages parties only; products are imported over HTTP.
 

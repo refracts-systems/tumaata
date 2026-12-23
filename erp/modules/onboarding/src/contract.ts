@@ -24,6 +24,11 @@ const TrimmedNonBlankString = Schema.String.check(Schema.isPattern(/\S/), Schema
 /** The most characters a staged file may hold; the API request body limit is the tighter bound. */
 export const MaxCsvCharacters = 1_000_000
 
+export const CsvContent = Schema.String.check(Schema.isMaxLength(MaxCsvCharacters))
+
+/** An XLSX file as base64, so about 750 KB of file fits the request body. */
+export const XlsxContent = Schema.String.check(Schema.isMaxLength(1_000_000))
+
 /** The most records one batch may hold, so one apply call stays bounded. */
 export const MaxImportRows = 2_000
 
@@ -47,6 +52,7 @@ export const ImportRowErrorCode = Schema.Literals([
   "type_invalid",
   "unit_invalid",
   "tracking_invalid",
+  "cell_not_text",
   "source_record_changed",
 ])
 
@@ -129,8 +135,13 @@ export const StageImportInput = Schema.Struct({
   sourceVersion: Schema.optionalKey(TrimmedNonBlankString.check(Schema.isMaxLength(120))),
   objectKind: ImportObjectKind,
   mappingRevision: TrimmedNonBlankString,
-  csv: Schema.String.check(Schema.isMaxLength(MaxCsvCharacters)),
-})
+  csv: Schema.optionalKey(CsvContent),
+  xlsx: Schema.optionalKey(XlsxContent.pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64))),
+}).check(
+  Schema.makeFilter(({ csv, xlsx }) => (csv === undefined) !== (xlsx === undefined), {
+    expected: "either csv or xlsx",
+  }),
+)
 
 export const GetImportBatchInput = Schema.Struct({
   principal: Principal,

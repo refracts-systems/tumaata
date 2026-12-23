@@ -29,15 +29,17 @@ import {
   RehearseImportInput,
   StageImportInput,
 } from "./contract.ts"
-import { sha256Hex } from "./csv.ts"
+import { parseCsv, sha256Hex, sha256HexOfText } from "./csv.ts"
 import {
   ImportBatchHasBlockingErrors,
   ImportBatchNotRehearsed,
+  ImportFileInvalid,
   SourceIdentityAlreadyMapped,
   SourceRecordMappedConcurrently,
   UnsupportedMappingRevision,
 } from "./errors.ts"
 import { readImportFile } from "./import-file.ts"
+import { type SpreadsheetCell, SpreadsheetReader } from "./spreadsheet.ts"
 import { applyPartyRow, PartyLayout, PartyMappingRevision, PartyRowFields } from "./party-import.ts"
 import {
   applyProductRow,
@@ -79,6 +81,7 @@ export const makeOnboardingServiceFromStore = <R>(
     const party = yield* PartyService
     const products = yield* ProductService
     const stock = yield* StockKeepingService
+    const spreadsheets = yield* SpreadsheetReader
     const databaseOption = yield* Effect.serviceOption(Database)
     const authorized = scopedCommand(authorization)
 
@@ -86,10 +89,34 @@ export const makeOnboardingServiceFromStore = <R>(
     const allRows = (tenantId: string, batchId: string, status: ImportRowStatus) =>
       onboardingStore.listRows(tenantId, batchId, status, 0, MaxImportRows)
 
-    const readFile = (objectKind: ImportObjectKind, tenantId: string, csv: string) =>
-      objectKind === "party"
-        ? readImportFile(tenantId, csv, PartyLayout)
-        : readImportFile(tenantId, csv, ProductLayout)
+    /** The records of the file, and the checksum that names it. The schema requires one format. */
+    const openFile = Effect.fn("OnboardingService.openFile")(function* ({
+      tenantId,
+      csv = "",
+      xlsx,
+    }: Schema.Schema.Type<typeof StageImportInput>) {
+      const invalid = (reason: ImportFileInvalid["reason"]) =>
+        new ImportFileInvalid({ tenantId, reason, column: null })
+
+      if (xlsx === undefined) {
+        const records: ReadonlyArray<ReadonlyArray<SpreadsheetCell>> = yield* parseCsv(csv).pipe(
+          Effect.mapError(() => invalid("malformed_csv")),
+        )
+
+        return { records, checksum: yield* sha256HexOfText(csv) }
+      }
+
+      // The header, the rows of a full batch, and one more that shows it is over the limit.
+      const records = yield* spreadsheets
+        .readFirstSheet(xlsx, MaxImportRows + 2)
+        .pipe(
+          Effect.mapError(({ reason }) =>
+            invalid(reason === "unreadable" ? "unreadable_xlsx" : reason),
+          ),
+        )
+
+      return { records, checksum: yield* sha256Hex(xlsx) }
+    })
 
     /** Runs the owner commands that create one record, and returns its native id. */
     const createRecord = Effect.fn("OnboardingService.createRecord")(function* (
@@ -157,8 +184,11 @@ export const makeOnboardingServiceFromStore = <R>(
         )
       }
 
-      const drafts = yield* readFile(decoded.objectKind, decoded.tenantId, decoded.csv)
-      const fileChecksum = yield* sha256Hex(decoded.csv)
+      const { records, checksum: fileChecksum } = yield* openFile(decoded)
+
+      const drafts = yield* decoded.objectKind === "party"
+        ? readImportFile(decoded.tenantId, records, PartyLayout)
+        : readImportFile(decoded.tenantId, records, ProductLayout)
 
       const { batch, created } = yield* onboardingStore.stageBatch(
         {

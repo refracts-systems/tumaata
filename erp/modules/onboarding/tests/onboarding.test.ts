@@ -57,6 +57,8 @@ import {
 } from "../mod.ts"
 import { OnboardingHttpGroup, OnboardingHttpHandlers } from "../http.ts"
 import { parseCsv } from "../src/csv.ts"
+import { XlsxReaderLive } from "../../../runtime/spreadsheet/xlsx-reader.ts"
+import { textCell, textRows, workbook } from "../../../../tests/support/xlsx.ts"
 
 const principal = { userAccountId: "onboarding-user", sessionId: "onboarding-session" }
 const tenantId = "018f2000-0000-7000-8000-0000000000bb"
@@ -113,7 +115,7 @@ const layerWith = (
   )
 
   return makeOnboardingTestLayer().pipe(
-    Layer.provideMerge(Layer.mergeAll(decorated, products, stock, authorization)),
+    Layer.provideMerge(Layer.mergeAll(decorated, products, stock, authorization, XlsxReaderLive)),
   )
 }
 
@@ -166,19 +168,134 @@ describe("onboarding module", () => {
   })
 
   describe("CSV reading", () => {
-    it("reads quoted fields, escaped quotes, embedded newlines, CRLF, and a byte order mark", () => {
-      assert.deepStrictEqual(parseCsv('﻿a,b\r\n"x, ""y""","line\nbreak"\r\n\r\nlast,\n'), [
-        ["a", "b"],
-        ['x, "y"', "line\nbreak"],
-        ["last", ""],
-      ])
-    })
+    it.effect(
+      "reads quoted fields, escaped quotes, embedded newlines, mixed line ends, and a byte order mark",
+      () =>
+        Effect.gen(function* () {
+          assert.deepStrictEqual(
+            yield* parseCsv('\uFEFFa,b\r\n"x, ""y""","line\nbreak"\r\n\r\nlast,\n""\none\rtwo'),
+            [["a", "b"], ['x, "y"', "line\nbreak"], ["last", ""], ["one"], ["two"]],
+          )
+        }),
+    )
 
-    it("rejects an unterminated quote and a stray quote", () => {
-      assert.isUndefined(parseCsv('a,"b'))
-      assert.isUndefined(parseCsv('a,b"c'))
-      assert.isUndefined(parseCsv('"a"b,c'))
-    })
+    it.effect("rejects an unterminated quote and a stray quote", () =>
+      Effect.gen(function* () {
+        for (const damaged of ['a,"b', 'a,b"c', '"a"b,c']) {
+          assert.strictEqual((yield* Effect.flip(parseCsv(damaged)))._tag, "CsvMalformed")
+        }
+      }),
+    )
+
+    it.effect("takes the separator from the header, so the other one is text in the rows", () =>
+      Effect.gen(function* () {
+        assert.deepStrictEqual(yield* parseCsv('"source_id";"name"\r\nC-1;PT Maju, Tbk\r\n'), [
+          ["source_id", "name"],
+          ["C-1", "PT Maju, Tbk"],
+        ])
+        assert.deepStrictEqual(yield* parseCsv("source_id,name\nC-1,A;B"), [
+          ["source_id", "name"],
+          ["C-1", "A;B"],
+        ])
+      }),
+    )
+  })
+
+  // The reader runs in a child process, which needs the real clock.
+  describe("XLSX files", () => {
+    const stageXlsx = (sheet: string) =>
+      Effect.gen(function* () {
+        const { csv: _, ...input } = stageInput("")
+
+        return yield* (yield* OnboardingService).stage({
+          ...input,
+          xlsx: Buffer.from(workbook(sheet)).toString("base64"),
+        })
+      })
+
+    it.live("links a record imported from CSV when the same record comes as XLSX", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+
+        const applied = (staged: {
+          readonly summary: { readonly batch: { readonly id: string } }
+        }) =>
+          Effect.gen(function* () {
+            const batchId = staged.summary.batch.id
+            yield* onboarding.rehearse({ ...ref, batchId })
+
+            return yield* onboarding.apply({ ...ref, batchId })
+          })
+
+        const sheet = textRows(
+          ["source_id", "kind", "name", "role"],
+          ["C-1", "organization", "PT Maju, Tbk", "customer"],
+        )
+
+        const csv = yield* onboarding.stage(
+          stageInput(file('C-1,organization,"PT Maju, Tbk",customer')),
+        )
+
+        assert.strictEqual((yield* applied(csv)).created, 1)
+
+        const xlsx = yield* stageXlsx(sheet)
+        const linked = yield* applied(xlsx)
+
+        assert.deepStrictEqual([linked.created, linked.linked, linked.changed], [0, 1, 0])
+        assert.isTrue((yield* stageXlsx(sheet)).alreadyStaged)
+      }).pipe(Effect.provide(granted())),
+    )
+
+    it.live("reports a cell that is not text only in a column the import reads", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+        const date = (address: string) => `<c r="${address}" s="1"><v>46000</v></c>`
+
+        const row = (number: number, id: string) =>
+          `<row r="${number}">${id}${textCell(`B${number}`, "person")}${textCell(`C${number}`, "Budi")}${date(`D${number}`)}</row>`
+
+        const header = ["source_id", "kind", "name", "joined"]
+          .map((name, column) => textCell(`${"ABCD".charAt(column)}1`, name))
+          .join("")
+
+        const { summary } = yield* stageXlsx(
+          `<row r="1">${header}</row>${row(2, textCell("A2", "C-1"))}${row(3, date("A3"))}`,
+        )
+
+        assert.deepStrictEqual([summary.pending, summary.invalid], [1, 1])
+
+        const rows = yield* onboarding.listRows({
+          ...ref,
+          batchId: summary.batch.id,
+          status: "invalid",
+        })
+
+        assert.deepStrictEqual(
+          rows.map((invalid) => [
+            invalid.rowNumber,
+            invalid.errors.map(({ field, code }) => [field, code]),
+          ]),
+          [[2, [["source_id", "cell_not_text"]]]],
+        )
+      }).pipe(Effect.provide(granted())),
+    )
+
+    it.live("refuses an unreadable workbook, and a request with both files or none", () =>
+      Effect.gen(function* () {
+        const onboarding = yield* OnboardingService
+        const { csv, ...input } = stageInput(threeParties)
+        const xlsx = Buffer.from("not a workbook").toString("base64")
+
+        const unreadable = yield* Effect.flip(onboarding.stage({ ...input, xlsx }))
+
+        assert.instanceOf(unreadable, ImportFileInvalid)
+        assert.strictEqual(unreadable.reason, "unreadable_xlsx")
+
+        for (const ambiguous of [input, { ...input, csv, xlsx }]) {
+          assert.strictEqual((yield* Effect.flip(onboarding.stage(ambiguous)))._tag, "SchemaError")
+        }
+      }).pipe(Effect.provide(granted())),
+    )
   })
 
   describe("staging", () => {

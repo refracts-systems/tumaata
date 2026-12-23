@@ -1,96 +1,53 @@
+import { type Options, parse } from "csv-parse/sync"
+import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 
-/** The lowercase hexadecimal SHA-256 of the text's UTF-8 bytes. */
-export const sha256Hex = (text: string) =>
+/** The lowercase hexadecimal SHA-256 of the bytes. */
+export const sha256Hex = (bytes: Uint8Array) =>
   Effect.promise(async () => {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))
+    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes))
 
     return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("")
   })
 
-interface Field {
-  readonly value: string
-  /** The index just after the field, at its terminator or the end of the text. */
-  readonly next: number
-}
+/** The same for the UTF-8 bytes of a text. */
+export const sha256HexOfText = (text: string) => sha256Hex(new TextEncoder().encode(text))
 
-/** Reads a quoted field whose opening quote is at `start`, or `undefined` if it never closes. */
-const readQuoted = (source: string, start: number): Field | undefined => {
-  let value = ""
-  let index = start + 1
+/** The text is not CSV. It has no cause: the parser's error carries the content of the record. */
+export class CsvMalformed extends Data.TaggedError("CsvMalformed") {}
 
-  while (index < source.length) {
-    const character = source.charAt(index)
+const read = (text: string, options: Options): Effect.Effect<Array<Array<string>>, CsvMalformed> =>
+  Effect.try({
+    try: () =>
+      parse(text, {
+        bom: true,
+        // Named, because the parser otherwise expects every line to end like the first.
+        record_delimiter: ["\r\n", "\n", "\r"],
+        // A row of another length is an error of that row, not of the file.
+        relax_column_count: true,
+        skip_empty_lines: true,
+        ...options,
+      }),
+    catch: () => new CsvMalformed(),
+  })
 
-    if (character !== '"') {
-      value += character
-      index += 1
-    } else if (source.charAt(index + 1) === '"') {
-      value += '"'
-      index += 2
-    } else return { value, next: index + 1 }
-  }
-
-  return undefined
-}
-
-const isTerminator = (character: string) =>
-  character === "," || character === "\n" || character === "\r"
-
-/** Reads one field, quoted or not. A stray quote, or text after a closing quote, is damage. */
-const readField = (source: string, start: number): Field | undefined => {
-  if (source.charAt(start) === '"') {
-    const quoted = readQuoted(source, start)
-    const after = quoted === undefined ? "" : source.charAt(quoted.next)
-
-    return quoted !== undefined && (after === "" || isTerminator(after)) ? quoted : undefined
-  }
-
-  let end = start
-
-  while (end < source.length && !isTerminator(source.charAt(end))) {
-    if (source.charAt(end) === '"') return undefined
-    end += 1
-  }
-
-  return { value: source.slice(start, end), next: end }
-}
+/** Whether the header, read with this delimiter, names the column that every layout has. */
+const separates = (text: string, delimiter: string) =>
+  read(text, { delimiter, to: 1 }).pipe(
+    Effect.map(([header = []]) => header.some((name) => name.trim().toLowerCase() === "source_id")),
+    Effect.orElseSucceed(() => false),
+  )
 
 /**
- * Parses RFC 4180 CSV: quoted fields with doubled quotes, CRLF, LF, or CR line ends, and an
- * optional byte order mark. Blank lines are skipped. Returns `undefined` for an unterminated quote
- * or a quote inside an unquoted field, so a damaged export is rejected rather than guessed at.
+ * Parses RFC 4180 CSV separated by commas, or by semicolons as Excel writes it with Indonesian
+ * settings. The header decides which, so the other character is plain text in the rows. An
+ * unterminated quote, or a quote inside an unquoted field, fails the file rather than being guessed
+ * at. A line that holds only an empty field is blank.
  */
-export const parseCsv = (text: string): ReadonlyArray<ReadonlyArray<string>> | undefined => {
-  const source = text.startsWith("﻿") ? text.slice(1) : text
-  const records: Array<ReadonlyArray<string>> = []
-  let record: Array<string> = []
-  let index = 0
+export const parseCsv = Effect.fn("Onboarding.parseCsv")(function* (text: string) {
+  const semicolons = !(yield* separates(text, ",")) && (yield* separates(text, ";"))
 
-  const endRecord = () => {
-    if (record.length > 1 || record[0] !== "") records.push(record)
-    record = []
-  }
+  const records = yield* read(text, { delimiter: semicolons ? ";" : "," })
 
-  while (index < source.length) {
-    const field = readField(source, index)
-
-    if (field === undefined) return undefined
-    record.push(field.value)
-    index = field.next
-
-    if (source.charAt(index) === ",") {
-      index += 1
-
-      if (index >= source.length) record.push("")
-      continue
-    }
-
-    index += source.startsWith("\r\n", index) ? 2 : 1
-    endRecord()
-  }
-
-  if (record.length > 0) endRecord()
-
-  return records
-}
+  return records.filter((record) => record.length > 1 || record[0] !== "")
+})

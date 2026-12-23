@@ -213,6 +213,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0180`](./0180-let-each-module-own-the-words-of-its-codes.md)                                        | Let Each Module Own the Words of Its Codes                                                       | Proposed   | Not built      |
 | [`0181`](./0181-date-the-prices-of-a-price-list.md)                                                   | Date the Prices of a Price List                                                                  | Accepted   | Implemented    |
 | [`0182`](./0182-deliver-committed-events-through-pgque-by-default.md)                                 | Deliver Committed Events Through PgQue by Default                                                | Accepted   | Partial        |
+| [`0183`](./0183-read-import-files-with-csv-parse-and-read-excel-file.md)                              | Read Import Files with csv-parse and read-excel-file                                             | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 
