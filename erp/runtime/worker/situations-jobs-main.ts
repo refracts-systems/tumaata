@@ -5,12 +5,14 @@ import * as Effect from "effect/Effect"
 import { isMain } from "../../../tooling/entrypoint.ts"
 import { readRuntimeConfiguration } from "../config.ts"
 import { startSituationsWorker } from "./mod.ts"
+import { startQuotationExpiry } from "./quotation-expiry.ts"
 
 /**
- * Runs the situations worker as its own process. SITUATIONS_SWEEP_USER_ID is a service account that
- * holds the detect capability and may read accounting configurations. SITUATIONS_LEGAL_ENTITY_IDS is
+ * Runs the scheduled work of one tenant as its own process: the situations worker, and the expiry of
+ * quotations. SITUATIONS_SWEEP_USER_ID is a service account that holds the detect capability and
+ * `sales.quotation.decide`, and may read accounting configurations. SITUATIONS_LEGAL_ENTITY_IDS is
  * an optional comma-separated list; omitted, every legal entity with accounting configured is run.
- * SITUATIONS_SWEEP_INTERVAL_MS is how often each detector runs.
+ * SITUATIONS_SWEEP_INTERVAL_MS is how often each detector and the expiry run.
  */
 if (isMain(import.meta.url)) {
   const url = process.env["DATABASE_URL"]
@@ -42,10 +44,16 @@ if (isMain(import.meta.url)) {
       windowMs,
     }
 
-    yield* startSituationsWorker(
-      url,
-      legalEntityIds.length > 0 ? { ...input, legalEntityIds } : input,
-      configuration,
+    yield* Effect.all(
+      [
+        startSituationsWorker(
+          url,
+          legalEntityIds.length > 0 ? { ...input, legalEntityIds } : input,
+          configuration,
+        ),
+        startQuotationExpiry(url, input, configuration, windowMs),
+      ],
+      { concurrency: "unbounded", discard: true },
     )
   }).pipe(NodeRuntime.runMain)
 }

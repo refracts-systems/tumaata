@@ -148,7 +148,8 @@ Sending needs `sales.quotation.send`; accepting, rejecting, and expiring need
 other starting state fails with `QuotationInvalidState`. `expireQuotations` marks sent quotations
 whose `validUntil` is before the given date as expired and leaves drafts and decided quotations
 alone. `POST /sales/quotation-documents/expire` gives today's date in the tenant's time zone; the
-caller cannot choose one.
+caller cannot choose one. The `situations-worker` process does the same at every interval, as its
+service account.
 
 ### `SAL-QUOT-3` Only an accepted quotation converts, once
 

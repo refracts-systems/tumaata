@@ -64,7 +64,8 @@ and refuses one that someone else owns unless the request sets `reassign`.
 A separate process (`pnpm run situations-worker`) runs them as jobs on the job table (ADR-0129): one
 detector job per type and legal entity per window, which schedules its next window, and one escalation
 job per step of a situation, scheduled at its working-day due time. It runs as a service account
-(`SITUATIONS_SWEEP_USER_ID`) that holds the detect capability, for every legal entity with accounting
+(`SITUATIONS_SWEEP_USER_ID`) that holds the detect capability and `sales.quotation.decide`, because the
+same process also expires quotations (`SAL-QUOT-2`), for every legal entity with accounting
 configured or those in `SITUATIONS_LEGAL_ENTITY_IDS`. E-mail is queued
 and recorded but not sent until a deployment adds a provider and a worker (ADR-0141).
 
