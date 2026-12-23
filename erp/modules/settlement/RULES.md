@@ -1,7 +1,7 @@
 # Settlement Rules
 
 > **Status:** Current rules owned by the Settlement module (ADR-0123). This file wins over ADR text
-> for what the module does now. It covers bank statements, reconciliation, and receipt withholding;
+> for what the module does now. It covers payment terms, bank statements, reconciliation, and receipt withholding;
 > ledger posting rules are owned by [`financial-ledger.md`](../../../docs/architecture/financial-ledger.md).
 
 Each rule has an identifier that the test enforcing it names as `[ID]`, in a comment above the test
@@ -10,6 +10,14 @@ names an unknown rule. A rule no test enforces says `unenforced`.
 
 Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),
 [ADR-0116](../../../docs/decisions/0116-import-bank-statements-and-record-receipt-withholding.md).
+
+### `SET-TERM-1` A payment term keeps its code; its name and days can change
+
+A term is unique by its uppercase code in a tenant (`PaymentTermAlreadyExists`). `changePaymentTerm`
+(`settlement.payment_term.configure`) changes the name and the net days. Orders already confirmed
+keep the terms frozen on them, and items without a recorded due date follow the new days
+(`SET-AGING-1`). `listPaymentTerms` (`settlement.payment_term.read`) returns every term with the
+number of parties on it per side.
 
 ### `SET-BANK-1` A bank statement has one CSV profile and is rejected whole
 

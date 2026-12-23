@@ -72,7 +72,7 @@ const capabilities = [
   ...Object.values(TaxCapabilities),
 ].filter((capability) => !setupCapabilities.some((withheld) => withheld === capability))
 
-// [SAL-CUST-2] [SAL-PRICE-1] [SAL-QUOT-1] [SAL-QUOT-2] [SAL-TERM-1]
+// [SAL-CUST-2] [SAL-PRICE-1] [SAL-QUOT-1] [SAL-QUOT-2] [SAL-TERM-1] [SET-TERM-1]
 it.live.skipIf(databaseUrl === undefined)(
   "buys, stocks, sells and collects through the API with no step outside it",
   () =>
@@ -201,6 +201,13 @@ it.live.skipIf(databaseUrl === undefined)(
           payload: { code: "net30", name: "Net 30", netDays: 30 },
         })
 
+        const changeTerm = (id: string) =>
+          api.Settlement.changePaymentTerm({
+            headers,
+            params: { id },
+            payload: { name: "Net 30 days", netDays: 30 },
+          })
+
         const assignTerm = (partyId: string, paymentTermId: string) =>
           api.Settlement.assignPartyTerm({
             headers,
@@ -227,6 +234,7 @@ it.live.skipIf(databaseUrl === undefined)(
           setPrice(unknownId),
           assignPriceList(unknownId, unknownId),
           createTerm,
+          changeTerm(unknownId),
           assignTerm(buyer.partyId, unknownId),
           configurePolicy,
           expireQuotations,
@@ -406,6 +414,12 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.instanceOf(missingParty, ApiNotFound)
         assert.strictEqual(missingParty.code, "PaymentTermPartyNotFound")
         yield* assignTerm(buyer.partyId, term.id)
+        assert.instanceOf(yield* Effect.flip(changeTerm(unknownId)), ApiNotFound)
+
+        const changedTerm = yield* changeTerm(term.id)
+        assert.deepStrictEqual(yield* api.Settlement.listPaymentTerms({ headers }), [
+          { ...changedTerm, code: "NET30", receivableParties: 1, payableParties: 0 },
+        ])
 
         // Only the sent quotation whose validity has passed expires.
         const lapsed = yield* api.Sales.draftQuotation({
@@ -467,7 +481,7 @@ it.live.skipIf(databaseUrl === undefined)(
         })
 
         assert.strictEqual(printed.issuance?.dueDate, "2026-11-04")
-        assert.strictEqual(printed.issuance?.paymentTerms, "Net 30")
+        assert.strictEqual(printed.issuance?.paymentTerms, "Net 30 days")
         yield* api.Settlement.receivePayment({
           headers,
           payload: {

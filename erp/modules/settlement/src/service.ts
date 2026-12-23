@@ -43,6 +43,8 @@ import {
   OverdueInput,
   type OverdueReceivable,
   AssignPartyTermInput,
+  ChangePaymentTermInput,
+  ListPaymentTermsInput,
   BankReconciliationInput,
   CreatePaymentTermInput,
   ImportBankStatementInput,
@@ -482,6 +484,14 @@ export const makeSettlementService = Effect.gen(function* () {
     )
   })
 
+  const paymentTermSelection = {
+    id: paymentTerms.id,
+    tenantId: paymentTerms.tenantId,
+    code: paymentTerms.code,
+    name: paymentTerms.name,
+    netDays: paymentTerms.netDays,
+  }
+
   const createPaymentTerm = Effect.fn("SettlementService.createPaymentTerm")(function* (
     input: Schema.Codec.Encoded<typeof CreatePaymentTermInput>,
   ) {
@@ -503,13 +513,7 @@ export const makeSettlementService = Effect.gen(function* () {
               name: decoded.name,
               netDays: decoded.netDays,
             })
-            .returning({
-              id: paymentTerms.id,
-              tenantId: paymentTerms.tenantId,
-              code: paymentTerms.code,
-              name: paymentTerms.name,
-              netDays: paymentTerms.netDays,
-            }),
+            .returning(paymentTermSelection),
         "settlement.payment_term.create",
       )
       .pipe(
@@ -521,6 +525,70 @@ export const makeSettlementService = Effect.gen(function* () {
       )
 
     return rows[0]!
+  })
+
+  const listPaymentTerms = Effect.fn("SettlementService.listPaymentTerms")(function* (
+    input: Schema.Codec.Encoded<typeof ListPaymentTermsInput>,
+  ) {
+    const { tenantId } = yield* authorized(
+      ListPaymentTermsInput,
+      SettlementCapabilities.paymentTermRead,
+    )(input)
+
+    const read = yield* database.transaction(
+      async (tx) => ({
+        terms: await tx
+          .select(paymentTermSelection)
+          .from(paymentTerms)
+          .where(eq(paymentTerms.tenantId, tenantId))
+          .orderBy(asc(paymentTerms.netDays), asc(paymentTerms.code)),
+        usage: await tx
+          .select({
+            paymentTermId: partyPaymentTerms.paymentTermId,
+            side: partyPaymentTerms.side,
+            parties: count(),
+          })
+          .from(partyPaymentTerms)
+          .where(eq(partyPaymentTerms.tenantId, tenantId))
+          .groupBy(partyPaymentTerms.paymentTermId, partyPaymentTerms.side),
+      }),
+      "settlement.payment_term.list",
+    )
+
+    const parties = new Map(
+      read.usage.map((row) => [`${row.paymentTermId}/${row.side}`, row.parties]),
+    )
+
+    return read.terms.map((term) => ({
+      ...term,
+      receivableParties: parties.get(`${term.id}/receivable`) ?? 0,
+      payableParties: parties.get(`${term.id}/payable`) ?? 0,
+    }))
+  })
+
+  const changePaymentTerm = Effect.fn("SettlementService.changePaymentTerm")(function* (
+    input: Schema.Codec.Encoded<typeof ChangePaymentTermInput>,
+  ) {
+    const { tenantId, paymentTermId, name, netDays } = yield* authorized(
+      ChangePaymentTermInput,
+      SettlementCapabilities.paymentTermConfigure,
+    )(input)
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .update(paymentTerms)
+          .set({ name, netDays, updatedAt: new Date() })
+          .where(and(eq(paymentTerms.tenantId, tenantId), eq(paymentTerms.id, paymentTermId)))
+          .returning(paymentTermSelection),
+      "settlement.payment_term.change",
+    )
+
+    if (rows[0] === undefined) {
+      return yield* Effect.fail(new PaymentTermNotFound({ tenantId, paymentTermId }))
+    }
+
+    return rows[0]
   })
 
   const assignPartyTerm = Effect.fn("SettlementService.assignPartyTerm")(function* (
@@ -1377,6 +1445,8 @@ export const makeSettlementService = Effect.gen(function* () {
 
   return {
     createPaymentTerm,
+    listPaymentTerms,
+    changePaymentTerm,
     assignPartyTerm,
     receivePayment,
     makePayment,

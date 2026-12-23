@@ -45,6 +45,16 @@ export const PaymentTerm = Schema.Struct({
 
 export type PaymentTerm = Schema.Schema.Type<typeof PaymentTerm>
 
+export const PaymentTermUsage = Schema.Struct({
+  ...PaymentTerm.fields,
+  /** Parties that pay the tenant on this term. */
+  receivableParties: Schema.Int,
+  /** Parties the tenant pays on this term. */
+  payableParties: Schema.Int,
+})
+
+export type PaymentTermUsage = Schema.Schema.Type<typeof PaymentTermUsage>
+
 export const Allocation = Schema.Struct({ invoiceId: Uuid, amount: FinancialMajorAmount })
 
 const PositiveAmount = FinancialMajorAmount.check(
@@ -129,6 +139,16 @@ export const CreatePaymentTermInput = Schema.Struct({
   code: Text,
   name: Text,
   netDays: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 })),
+})
+
+export const ListPaymentTermsInput = Schema.Struct(ScopedInput)
+
+/** The code identifies the term and cannot change. */
+export const ChangePaymentTermInput = Schema.Struct({
+  ...ScopedInput,
+  paymentTermId: Uuid,
+  name: CreatePaymentTermInput.fields.name,
+  netDays: CreatePaymentTermInput.fields.netDays,
 })
 
 export const AssignPartyTermInput = Schema.Struct({
@@ -368,6 +388,13 @@ export interface SettlementService {
   readonly createPaymentTerm: (
     input: Schema.Codec.Encoded<typeof CreatePaymentTermInput>,
   ) => Effect.Effect<PaymentTerm, SettlementErrors.PaymentTermAlreadyExists | CommonFailure>
+  /** Every term with the number of parties on it, by net days and then code. */
+  readonly listPaymentTerms: (
+    input: Schema.Codec.Encoded<typeof ListPaymentTermsInput>,
+  ) => Effect.Effect<ReadonlyArray<PaymentTermUsage>, CommonFailure>
+  readonly changePaymentTerm: (
+    input: Schema.Codec.Encoded<typeof ChangePaymentTermInput>,
+  ) => Effect.Effect<PaymentTerm, SettlementErrors.PaymentTermNotFound | CommonFailure>
   readonly assignPartyTerm: (
     input: Schema.Codec.Encoded<typeof AssignPartyTermInput>,
   ) => Effect.Effect<
