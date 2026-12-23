@@ -16,6 +16,8 @@ export {
   ListApprovalsInput,
   ListDelegationsInput,
   ListPoliciesInput,
+  PersonDay,
+  PersonDayInput,
   PolicyDraftInput,
   PolicySimulation,
   PolicyStepInput,

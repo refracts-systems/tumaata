@@ -65,14 +65,17 @@ export const makeAuthService = Effect.gen(function* () {
       )
   })
 
-  const currentTenantDate = Effect.fn("auth.currentTenantDate")(function* (tenantId: string) {
+  const currentTenantDay = Effect.fn("auth.currentTenantDay")(function* (tenantId: string) {
     const tenant = yield* store.findTenantById(tenantId)
 
     if (tenant === undefined) return undefined
     const now = yield* Clock.currentTimeMillis
 
-    return yield* tenantDate(tenant, now)
+    return { date: yield* tenantDate(tenant, now), timeZone: tenant.timezone }
   })
+
+  const currentTenantDate = (tenantId: string) =>
+    Effect.map(currentTenantDay(tenantId), (day) => day?.date)
 
   const createTenant = Effect.fn("auth.createTenant")(function* (
     input: Schema.Codec.Encoded<typeof CreateTenantInput>,
@@ -211,6 +214,7 @@ export const makeAuthService = Effect.gen(function* () {
 
   return {
     findTenantBySlug,
+    currentTenantDay,
     currentTenantDate,
     createTenant,
     issueSession,

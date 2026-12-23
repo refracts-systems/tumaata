@@ -38,13 +38,19 @@ export const makeMemoryAuthLayer = (
         )
       })
 
-      const currentTenantDate = Effect.fn("auth.currentTenantDate")(function* (tenantId: string) {
+      const currentTenantDay = Effect.fn("auth.currentTenantDay")(function* (tenantId: string) {
         const tenant = storedTenants.get(tenantId)
 
         if (tenant === undefined) return undefined
 
-        return yield* tenantDate(tenant, clock.currentTimeMillisUnsafe())
+        return {
+          date: yield* tenantDate(tenant, clock.currentTimeMillisUnsafe()),
+          timeZone: tenant.timezone,
+        }
       })
+
+      const currentTenantDate = (tenantId: string) =>
+        Effect.map(currentTenantDay(tenantId), (day) => day?.date)
 
       const createTenant = Effect.fn("auth.createTenant")(function* (
         input: Schema.Codec.Encoded<typeof CreateTenantInput>,
@@ -133,6 +139,7 @@ export const makeMemoryAuthLayer = (
 
       return {
         findTenantBySlug,
+        currentTenantDay,
         currentTenantDate,
         createTenant,
         issueSession,

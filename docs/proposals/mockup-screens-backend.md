@@ -254,13 +254,13 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Finance and the day (E6, F-series)
 
-| Board | What it needs                                    | State                                                                            |
-| ----- | ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| E6    | What I decided today and what waits for tomorrow | open (a recap of one person's day, ADR-0161)                                     |
-|       | Opening receivables and payables                 | built: `POST /billing/opening-items`, and the import kind `open_item`            |
-|       | Opening stock over HTTP                          | built: `POST /inventory/warehouses/{id}/opening-stock`; it is not an import kind |
-|       | Posting cut-off at the end of a day              | owner: needs the legal entity's time zone, see [day close](./day-close.md)       |
-| E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                                |
+| Board | What it needs                                    | State                                                                                                         |
+| ----- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| E6    | What I decided today and what waits for tomorrow | built: `GET /approvals/my-day?date=`; the person's open situations are `GET /situations?ownerId=&status=open` |
+|       | Opening receivables and payables                 | built: `POST /billing/opening-items`, and the import kind `open_item`                                         |
+|       | Opening stock over HTTP                          | built: `POST /inventory/warehouses/{id}/opening-stock`; it is not an import kind                              |
+|       | Posting cut-off at the end of a day              | owner: needs the legal entity's time zone, see [day close](./day-close.md)                                    |
+| E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                                                             |
 
 ### Boards without markers (E2 to E10, A1 to A7)
 

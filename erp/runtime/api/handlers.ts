@@ -79,6 +79,7 @@ const coreApiErrorPolicy = {
   TeamNotFound: "not_found",
   SelfApprovalForbidden: "conflict",
   IdentityAuthorizationDenied: "forbidden",
+  TenantTimeZoneUnknown: "service_unavailable",
   TenantMembershipAlreadyExists: "conflict",
   TenantMembershipNotActive: "conflict",
   TenantMembershipNotFound: "not_found",
@@ -856,8 +857,11 @@ export const MembershipManagerHandlers = HttpApiBuilder.group(
     }),
 )
 
+const unknownTenantDay = { date: "1970-01-01", timeZone: "UTC" }
+
 export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (handlers) =>
   Effect.gen(function* () {
+    const auth = yield* AuthService
     const approvals = yield* ApprovalService
     const authorization = yield* AuthorizationService
     const userAccounts = yield* UserAccountService
@@ -954,6 +958,27 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               requestId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getMyApprovalDay",
+        Effect.fn("Http.Approvals.getMyApprovalDay")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+          const tenantId = headers["x-tenant-id"]
+
+          return yield* coreApiEffect(
+            Effect.gen(function* () {
+              // A tenant that does not exist has no members, so the service refuses the caller.
+              const today = (yield* auth.currentTenantDay(tenantId)) ?? unknownTenantDay
+
+              return yield* approvals.personDay({
+                principal,
+                tenantId,
+                date: query.date ?? today.date,
+                timeZone: today.timeZone,
+              })
             }),
           )
         }),
