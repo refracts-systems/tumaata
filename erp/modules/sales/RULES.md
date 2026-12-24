@@ -200,6 +200,18 @@ service account.
 order under a lock on the quotation; converting again returns the same order, and any other state
 fails with `QuotationInvalidState`.
 
+### `SAL-QUOT-4` A quotation is sent only with the approval its policy asks for
+
+A quotation states two things to its approval policy (`sales.quotation`): its total and
+`discount_percent`, the highest discount of its lines. When a step covers them, `sendQuotation` fails with
+`QuotationApprovalRequired` until an approved request stands for exactly that total and that discount. The
+first refusal submits the request, and the refusal carries its status. The check comes before sending,
+because that is when the price is promised; an accepted quotation gives its order the same lines
+(`SAL-QUOT-3`). A quotation cannot be changed after it is drafted, so a rejected one stays unsent and a new
+one is drafted. Without a policy nothing is asked.
+Why: [ADR-0195](../../../docs/decisions/0195-match-approval-steps-on-released-measures.md),
+[ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md) (decision 5).
+
 ### `SAL-DLV-1` Deliveries never exceed the confirmed order
 
 `recordDelivery` (`sales.delivery.record`) locks the order, requires it to be confirmed

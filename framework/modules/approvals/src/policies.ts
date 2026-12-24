@@ -17,7 +17,7 @@ import {
   Capability,
   scopedCommand,
 } from "../../authorization/mod.ts"
-import { covers, minor, normalize } from "./amounts.ts"
+import { minor, normalize } from "./amounts.ts"
 import { type Approvers, qualified } from "./approvers.ts"
 import { ApprovalCapabilities } from "./capabilities.ts"
 import {
@@ -25,6 +25,7 @@ import {
   type ApprovalPolicyDraft,
   ApprovalPolicyStep,
   type ApprovalResolver,
+  type ApprovalSubject,
   ConfigurePolicyInput,
   ListPoliciesInput,
   PolicyDraftInput,
@@ -38,6 +39,7 @@ import {
   ApprovalPolicyInvalid,
   ApprovalSimulationRequired,
 } from "./errors.ts"
+import { type ApprovalMeasure, covers, type Facts, testProblem } from "./measures.ts"
 
 const simulatedDays = 90
 const dayMillis = 86_400_000
@@ -51,8 +53,7 @@ type DraftRow = typeof approvalPolicyDrafts.$inferSelect
 type SimulationRow = typeof approvalPolicySimulations.$inferSelect
 
 /** A request of the past, as far as a policy looks at it. */
-type PastRequest = {
-  readonly amount: string
+type PastRequest = Facts & {
   readonly requestedBy: string
   readonly legalEntityId: string | null
 }
@@ -62,8 +63,9 @@ const decodeSimulated = Schema.decodeUnknownEffect(Schema.Array(SimulatedStep))
 
 const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPolicyStep => ({
   stepNumber: row.stepNumber,
-  above: normalize(row.above),
+  above: row.above === null ? null : normalize(row.above),
   upTo: row.upTo === null ? null : normalize(row.upTo),
+  tests: row.tests,
   approverCapability: row.approverCapability,
   scopeLegalEntityId: row.scopeLegalEntityId,
   resolver: row.resolver,
@@ -71,8 +73,9 @@ const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPol
 
 const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
   stepNumber: index + 1,
-  above: normalize(step.above),
+  above: step.above === undefined ? null : normalize(step.above),
   upTo: step.upTo === undefined ? null : normalize(step.upTo),
+  tests: step.tests ?? [],
   approverCapability: step.approverCapability,
   scopeLegalEntityId: null,
   resolver: step.resolver ?? null,
@@ -89,14 +92,27 @@ const toSimulation = (row: SimulationRow) =>
   }))
 
 /** Why a step cannot be part of a policy, if it cannot. */
-const stepProblem = (step: StepInput, resolvers: ReadonlyArray<ApprovalResolver>) => {
+const stepProblem = (
+  step: StepInput,
+  resolvers: ReadonlyArray<ApprovalResolver>,
+  measures: ReadonlyArray<ApprovalMeasure> | undefined,
+) => {
   if (step.scopeLegalEntityId !== undefined) {
     return "a step cannot name a legal entity: approvers are found in the document's own"
   }
 
-  if (step.upTo !== undefined && minor(step.upTo) <= minor(step.above)) {
+  if (
+    step.upTo !== undefined &&
+    (step.above === undefined || minor(step.upTo) <= minor(step.above))
+  ) {
     return "a step must end above where it starts"
   }
+
+  const problem = step.tests
+    ?.map((test) => testProblem(test, measures))
+    .find((found) => found !== undefined)
+
+  if (problem !== undefined) return problem
 
   if (!Schema.is(Capability)(step.approverCapability)) return "unknown capability"
 
@@ -119,8 +135,11 @@ export const makePolicies = (
   authorization: AuthorizationServiceContract,
   approvers: Approvers,
   resolvers: ReadonlyArray<ApprovalResolver>,
-  subjects: ReadonlyArray<string> | null,
+  subjects: ReadonlyArray<ApprovalSubject> | null,
 ) => {
+  const subjectOf = (subjectType: string) =>
+    subjects?.find((subject) => subject.subjectType === subjectType)
+
   const authorized = scopedCommand(authorization)
 
   /** The steps in use, for one subject type or for all; a draft is never among them. */
@@ -240,7 +259,7 @@ export const makePolicies = (
     const types =
       subjectType === undefined
         ? new Set([
-            ...(subjects ?? []),
+            ...(subjects ?? []).map((subject) => subject.subjectType),
             ...teams.keys(),
             ...[...steps, ...drafts].map((row) => row.subjectType),
           ])
@@ -253,6 +272,7 @@ export const makePolicies = (
         return {
           tenantId,
           subjectType: type,
+          measures: subjectOf(type)?.measures ?? [],
           steps: steps.filter((row) => row.subjectType === type).map(toPolicyStep),
           draft: draft === undefined ? null : yield* toDraft(draft, simulations),
           exceptionTeamId: teams.get(type) ?? null,
@@ -330,7 +350,7 @@ export const makePolicies = (
     const invalid = (reason: string) => Effect.fail(new ApprovalPolicyInvalid({ tenantId, reason }))
 
     // A policy of a type nobody asks about would be stored and never apply.
-    if (subjects !== null && !subjects.includes(subjectType)) {
+    if (subjects !== null && subjectOf(subjectType) === undefined) {
       return yield* invalid("unknown subject type")
     }
 
@@ -341,7 +361,7 @@ export const makePolicies = (
     if (requested.length === 0) return yield* invalid("a policy needs at least one step")
 
     const problem = requested
-      .map((step) => stepProblem(step, resolvers))
+      .map((step) => stepProblem(step, resolvers, subjectOf(subjectType)?.measures))
       .find((found) => found !== undefined)
 
     if (problem !== undefined) return yield* invalid(problem)
@@ -380,7 +400,7 @@ export const makePolicies = (
 
     const invalid = (reason: string) => Effect.fail(new ApprovalPolicyInvalid({ tenantId, reason }))
 
-    if (subjects !== null && !subjects.includes(subjectType)) {
+    if (subjects !== null && subjectOf(subjectType) === undefined) {
       return yield* invalid("unknown subject type")
     }
 
@@ -467,11 +487,12 @@ export const makePolicies = (
     )
 
     /** Who could have decided each step that covers the request, in order. */
-    const decidersOf = ({ amount, requestedBy, legalEntityId }: PastRequest) => {
+    const decidersOf = (request: PastRequest) => {
+      const { requestedBy, legalEntityId } = request
       const excluded = new Set([requestedBy])
 
       return steps.flatMap((step) => {
-        if (!covers(step, amount)) return []
+        if (!covers(step, request)) return []
 
         const holding = holders({ legalEntityId, approverCapability: step.approverCapability })
         const answer = answers.get(`${step.resolver}:${requestedBy}`) ?? []
@@ -515,6 +536,7 @@ export const makePolicies = (
         db
           .select({
             amount: approvalRequests.amount,
+            measures: approvalRequests.measures,
             requestedBy: approvalRequests.requestedBy,
             legalEntityId: approvalRequests.legalEntityId,
           })

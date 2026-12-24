@@ -25,6 +25,16 @@ export const basisPoints = (percent: string) => {
 export const formatPercent = (points: bigint) =>
   `${points / 100n}.${(points % 100n).toString().padStart(2, "0")}`
 
+/** The highest discount of the lines, which an approval policy looks at. */
+export const highestDiscount = (lines: ReadonlyArray<{ readonly discountPercent: string }>) =>
+  formatPercent(
+    lines.reduce((highest, line) => {
+      const discount = basisPoints(line.discountPercent)
+
+      return discount > highest ? discount : highest
+    }, 0n),
+  )
+
 /** Net unit price after a discount, rounded half up to the cent. */
 export const discountedPrice = (listPrice: string, discountPercent: string) => {
   const numerator = minor(listPrice) * (10_000n - basisPoints(discountPercent))

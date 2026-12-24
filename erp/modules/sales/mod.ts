@@ -110,6 +110,7 @@ export {
   ListPriceListsInput,
   ListPricesInput,
   SavePricesInput,
+  QuotationApprovalSubject,
   QuotationCommandInput,
   RecordDeliveryInput,
   SalesDocumentService,
@@ -150,6 +151,7 @@ export {
   PriceProductNotFound,
   ProductPriceNotFound,
   QuotationInvalidState,
+  QuotationApprovalRequired,
   QuotationLapsed,
 } from "./src/errors.ts"
 

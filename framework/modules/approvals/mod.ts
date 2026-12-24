@@ -10,6 +10,7 @@ export {
   ApprovalStatus,
   ApprovalSubjects,
   ConfigurePolicyInput,
+  DecisionReason,
   CreateDelegationInput,
   DecideApprovalInput,
   Delegation,
@@ -39,10 +40,13 @@ export type {
   ApprovalPolicy as ApprovalPolicyType,
   ApprovalRequest as ApprovalRequestType,
   ApprovalResolver,
+  ApprovalSubject,
   ApprovalService as ApprovalServiceContract,
   Delegation as DelegationType,
   SubjectApproval,
 } from "./src/contract.ts"
+
+export { ApprovalMeasure, standsFor } from "./src/measures.ts"
 
 export {
   ApprovalAlreadyDecided,

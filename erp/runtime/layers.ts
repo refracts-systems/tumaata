@@ -60,6 +60,7 @@ import {
 import {
   SalesCustomerFieldsLive,
   CustomerGroupsLive,
+  QuotationApprovalSubject,
   SalesDocumentsLive,
   SalesLive as SalesServiceLayer,
   OrderReceivableTerms,
@@ -262,7 +263,13 @@ export const serviceLayers = (
   const ApprovalServiceLive = ApprovalsLive.pipe(
     Layer.provide(BusinessRequirements),
     Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
-    Layer.provide(Layer.succeed(ApprovalSubjects, [PurchaseApprovalSubject, BillVarianceSubject])),
+    Layer.provide(
+      Layer.succeed(ApprovalSubjects, [
+        { subjectType: PurchaseApprovalSubject, measures: [] },
+        { subjectType: BillVarianceSubject, measures: [] },
+        QuotationApprovalSubject,
+      ]),
+    ),
   )
 
   const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
@@ -363,6 +370,7 @@ export const serviceLayers = (
         PartyLive,
         TaxServiceLive,
         NumberingServiceLive,
+        ApprovalServiceLive,
       ),
     ),
   )

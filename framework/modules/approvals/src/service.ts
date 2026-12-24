@@ -29,7 +29,7 @@ import {
   Capability,
   reachingCommand,
 } from "../../authorization/mod.ts"
-import { covers, normalize } from "./amounts.ts"
+import { normalize } from "./amounts.ts"
 import { makeApprovers, type StepApprovers, stepKey, type StepRow } from "./approvers.ts"
 import { ApprovalCapabilities } from "./capabilities.ts"
 import {
@@ -67,6 +67,7 @@ import {
   DistinctApproverRequired,
   SelfApprovalForbidden,
 } from "./errors.ts"
+import { covers, type MeasureValues, normalizeMeasures } from "./measures.ts"
 import { makePersonDay } from "./person-day.ts"
 import { makePolicies } from "./policies.ts"
 import { makeWithdrawal } from "./withdrawal.ts"
@@ -99,6 +100,7 @@ const toStep = (
   decidedBy: row.decidedBy,
   onBehalfOf: row.onBehalfOf,
   decidedAt: row.decidedAt?.toISOString() ?? null,
+  decisionReason: row.decisionReason,
   delegates:
     row.status === "pending"
       ? inForce.flatMap((delegation) =>
@@ -130,6 +132,7 @@ const toRequest = (
   subjectId: row.subjectId,
   legalEntityId: row.legalEntityId,
   amount: normalize(row.amount),
+  measures: row.measures,
   reason: row.reason,
   status: row.status,
   requestedBy: row.requestedBy,
@@ -138,6 +141,12 @@ const toRequest = (
   withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
   steps,
 })
+
+/** What the owner stated, as it is stored and compared. */
+const factsOf = (input: {
+  readonly amount: string
+  readonly measures?: MeasureValues | undefined
+}) => ({ amount: input.amount, measures: normalizeMeasures(input.measures ?? {}) })
 
 const countsForSubject = (request: ApprovalRequest): request is SubjectApproval =>
   request.status !== "withdrawn"
@@ -289,7 +298,7 @@ export const makeApprovalService = Effect.gen(function* () {
     const decoded = yield* Schema.decodeUnknownEffect(RequirementInput)(input)
     const steps = yield* activeSteps(decoded.tenantId, decoded.subjectType)
 
-    return steps.some((step) => covers(step, decoded.amount))
+    return steps.some((step) => covers(step, factsOf(decoded)))
   })
 
   /** Stores the request unless the subject has one that counts. */
@@ -307,7 +316,7 @@ export const makeApprovalService = Effect.gen(function* () {
                 subjectType: decoded.subjectType,
                 subjectId: decoded.subjectId,
                 legalEntityId: decoded.legalEntityId,
-                amount: decoded.amount,
+                ...factsOf(decoded),
                 reason: decoded.reason,
                 requestedBy: decoded.principal.userAccountId,
               })
@@ -321,7 +330,7 @@ export const makeApprovalService = Effect.gen(function* () {
         // The steps that cover the amount are copied now, so a later policy change leaves this
         // request as it was.
         const matching = (yield* activeSteps(decoded.tenantId, decoded.subjectType)).filter(
-          (step) => covers(step, decoded.amount),
+          (step) => covers(step, factsOf(decoded)),
         )
 
         if (matching.length === 0) return
@@ -550,7 +559,13 @@ export const makeApprovalService = Effect.gen(function* () {
           (db) =>
             db
               .update(approvalRequestSteps)
-              .set({ status, decidedBy: decider, onBehalfOf, decidedAt })
+              .set({
+                status,
+                decidedBy: decider,
+                onBehalfOf,
+                decidedAt,
+                decisionReason: decoded.reason ?? null,
+              })
               .where(
                 and(
                   eq(approvalRequestSteps.tenantId, decoded.tenantId),
@@ -716,7 +731,7 @@ export const makeApprovalService = Effect.gen(function* () {
 
     const rows = found.filter((row) => row.createdAt < olderThan || stuck.has(row.id))
 
-    const lastSteps = new Map<string, { above: string; upTo: string | null } | undefined>()
+    const lastSteps = new Map<string, Parameters<typeof covers>[0] | undefined>()
 
     for (const subjectType of new Set(rows.map((row) => row.subjectType))) {
       lastSteps.set(subjectType, (yield* activeSteps(decoded.tenantId, subjectType)).at(-1))
@@ -742,7 +757,7 @@ export const makeApprovalService = Effect.gen(function* () {
         subjectId: row.subjectId,
         amount: normalize(row.amount),
         requestedAt: row.createdAt.toISOString(),
-        reachesLastStep: last !== undefined && covers(last, row.amount),
+        reachesLastStep: last !== undefined && covers(last, row),
         noApprover: stuck.has(row.id),
         exceptionTeam: stuck.has(row.id) ? (told.get(row.subjectType) ?? []) : [],
       }

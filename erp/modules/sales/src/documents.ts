@@ -22,6 +22,7 @@ import {
   requireExactMajorToMinor,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
+import { ApprovalService, standsFor } from "../../../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationService,
   reachingCommand,
@@ -53,6 +54,7 @@ import {
   type DeliverySummary,
   UndeliveredInput,
   type UndeliveredOrders,
+  QuotationApprovalSubject,
   QuotationCommandInput,
   RecordDeliveryInput,
   SalesDocumentService,
@@ -73,6 +75,7 @@ import {
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
   QuotationInvalidState,
+  QuotationApprovalRequired,
   QuotationLapsed,
   QuotationNotFound,
   SalesOrderInvalidState,
@@ -87,6 +90,7 @@ import {
   isPastValidity,
   discountedPrice,
   formatPercent,
+  highestDiscount,
   lineTotal,
   LinePricing,
   normalizeMoney,
@@ -150,6 +154,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const tax = yield* TaxService
   const exposure = yield* CreditExposure
   const numbering = yield* NumberingService
+  const approvals = yield* ApprovalService
   const clock = yield* Clock.Clock
   const priceListOperations = yield* makePriceListOperations
 
@@ -301,6 +306,48 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       }),
       "sales.quotation.transition.atomic",
     )
+
+  /**
+   * Refuses a quotation whose policy asks for an approval it does not have. Its lines never change
+   * after the draft, so this runs before the transition, and the request it makes is kept.
+   */
+  const requireApproval = Effect.fnUntraced(function* (
+    { principal, tenantId, quotationId }: Schema.Schema.Type<typeof QuotationCommandInput>,
+    mayChange: MayUseEntity,
+  ) {
+    const quotation = yield* loadQuotation(tenantId, quotationId, false)
+    yield* mayChange(quotation.legalEntityId)
+
+    if (quotation.status !== "draft") return
+
+    const scope = { principal, tenantId }
+    const { subjectType } = QuotationApprovalSubject
+
+    const facts = {
+      amount: quotation.total,
+      measures: { discount_percent: highestDiscount(quotation.lines) },
+    }
+
+    if (!(yield* approvals.isRequired({ ...scope, subjectType, ...facts }))) return
+
+    const subject = { subjectType, subjectId: quotationId }
+
+    const request =
+      (yield* approvals.getForSubject({ ...scope, ...subject })) ??
+      (yield* approvals.submit({
+        ...scope,
+        ...subject,
+        ...facts,
+        legalEntityId: quotation.legalEntityId,
+        reason: `Quotation with a discount of up to ${facts.measures.discount_percent}%`,
+      }))
+
+    if (request.status === "approved" && standsFor(request, facts)) return
+
+    return yield* Effect.fail(
+      new QuotationApprovalRequired({ tenantId, quotationId, status: request.status }),
+    )
+  })
 
   const creditStanding = Effect.fn("SalesDocumentService.creditStanding")(function* (
     tenantId: string,
@@ -1373,6 +1420,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         QuotationCommandInput,
         SalesCapabilities.quotationSend,
       )(input)
+
+      yield* requireApproval(decoded, require)
 
       return yield* transition(decoded, "draft", "sent", require)
     }),

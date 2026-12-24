@@ -425,6 +425,8 @@ export const SalesHttpErrors = apiErrorMapping({
   SalesPriceCurrencyRequired: "invalid_request",
   QuotationCustomerMismatch: "conflict",
   QuotationInvalidState: "conflict",
+  ApprovalLegalEntityMismatch: "conflict",
+  QuotationApprovalRequired: "conflict",
   QuotationLapsed: "conflict",
   QuotationNotFound: "not_found",
   SalesOrderConfirmationIdempotencyConflict: "conflict",

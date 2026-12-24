@@ -147,8 +147,10 @@ export const erpChainLayers = (
 
   const creditExposure = BillingCreditExposureLive.pipe(Layer.provide(platform))
 
+  const approvals = ApprovalsLive.pipe(Layer.provide(platform))
+
   const sales = SalesDocumentsLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, party, tax, numbering, creditExposure)),
+    Layer.provide(Layer.mergeAll(platform, party, tax, numbering, creditExposure, approvals)),
   )
 
   const legacySales = SalesLive.pipe(
@@ -166,7 +168,6 @@ export const erpChainLayers = (
     ),
   )
 
-  const approvals = ApprovalsLive.pipe(Layer.provide(platform))
   const inventory = InventoryLive.pipe(Layer.provide(Layer.merge(platform, messaging)))
 
   const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
