@@ -394,6 +394,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "tenant",
     "legal_entity",
   ]),
+  definition("procurement.purchase_order.create", "procurement", "purchase_order", "create", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition(
     "procurement.purchase_order_date.record",
     "procurement",
@@ -401,10 +405,6 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "record",
     ["tenant", "legal_entity"],
   ),
-  definition("procurement.purchase_order.create", "procurement", "purchase_order", "create", [
-    "tenant",
-    "legal_entity",
-  ]),
   definition("procurement.purchase_order.confirm", "procurement", "purchase_order", "confirm", [
     "tenant",
     "legal_entity",
