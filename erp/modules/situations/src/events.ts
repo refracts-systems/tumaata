@@ -9,6 +9,8 @@ export const SituationEventPayload = Schema.Struct({
   type: Schema.String,
   severity: Schema.Literals(["low", "medium", "high"]),
   escalationLevel: Schema.Int,
+  /** The entity whose people are told; events before 2026-12-24 do not carry it. */
+  legalEntityId: Schema.optionalKey(Uuid),
 })
 
 const situationEvent = (name: "opened" | "escalated" | "resolved", description: string) =>

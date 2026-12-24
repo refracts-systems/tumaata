@@ -117,9 +117,16 @@ export const ListSituationsInput = Schema.Struct({
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
-/** All or nothing: up to 100 open situations to one owner who holds the flow-owner capability. */
-export const ListAssigneesInput = Schema.Struct({ ...ScopedInput })
+/** Who may own situations: of the entity named, or of every entity when none is named. */
+export const ListAssigneesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Schema.optionalKey(Uuid),
+})
 
+/**
+ * All or nothing: up to 100 open situations to one owner, who holds the flow-owner capability in the
+ * legal entity of each.
+ */
 export const AssignSituationsInput = Schema.Struct({
   ...ScopedInput,
   situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),

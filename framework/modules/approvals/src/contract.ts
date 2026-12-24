@@ -281,6 +281,8 @@ export const WaitingInput = Schema.Struct({
   ...ScopedInput,
   /** Requests submitted before this instant. */
   olderThan: InstantString,
+  /** Only the requests of this entity and, for a tenant-wide reader, those without one. */
+  legalEntityId: Schema.optionalKey(Uuid),
 })
 
 /**

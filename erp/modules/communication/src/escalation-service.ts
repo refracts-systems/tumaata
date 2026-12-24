@@ -210,6 +210,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
 
       const holders = yield* authorization.listCapabilityHolders({
         tenantId: event.tenantId,
+        legalEntityId: facts.legalEntityId ?? null,
         capability: escalationCapability(facts.escalationLevel),
       })
 

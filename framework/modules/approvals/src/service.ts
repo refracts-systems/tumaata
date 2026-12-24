@@ -651,10 +651,14 @@ export const makeApprovalService = Effect.gen(function* () {
   const listWaiting = Effect.fn("ApprovalService.listWaiting")(function* (
     input: Schema.Codec.Encoded<typeof WaitingInput>,
   ) {
-    const { decoded, within } = yield* reaching(
+    const { decoded, within, require } = yield* reaching(
       WaitingInput,
       ApprovalCapabilities.requestRead,
     )(input)
+
+    const { legalEntityId } = decoded
+
+    if (legalEntityId !== undefined) yield* require(legalEntityId)
 
     const olderThan = new Date(decoded.olderThan)
 
@@ -668,6 +672,12 @@ export const makeApprovalService = Effect.gen(function* () {
               eq(approvalRequests.tenantId, decoded.tenantId),
               eq(approvalRequests.status, "pending"),
               within(approvalRequests.legalEntityId),
+              legalEntityId === undefined
+                ? undefined
+                : or(
+                    eq(approvalRequests.legalEntityId, legalEntityId),
+                    isNull(approvalRequests.legalEntityId),
+                  ),
               or(
                 lt(approvalRequests.createdAt, olderThan),
                 inArray(
