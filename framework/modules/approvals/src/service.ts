@@ -159,7 +159,7 @@ export const makeApprovalService = Effect.gen(function* () {
   const approvers = makeApprovers(database, authorization, resolvers)
   const reaching = reachingCommand(authorization)
 
-  const { activeSteps, ...policies } = makePolicies(
+  const { activeSteps, exceptionTeams, ...policies } = makePolicies(
     database,
     authorization,
     approvers,
@@ -722,6 +722,17 @@ export const makeApprovalService = Effect.gen(function* () {
       lastSteps.set(subjectType, (yield* activeSteps(decoded.tenantId, subjectType)).at(-1))
     }
 
+    const teams =
+      stuck.size === 0 ? new Map<string, string>() : yield* exceptionTeams(decoded.tenantId)
+
+    const told = new Map<string, ReadonlyArray<string>>()
+
+    for (const [subjectType, teamId] of teams) {
+      // A team removed since then tells nobody; the policy's owners still hear of it.
+      const members = yield* authorization.listTeamMemberIds({ tenantId: decoded.tenantId, teamId })
+      told.set(subjectType, members ?? [])
+    }
+
     return rows.map((row): WaitingApproval => {
       const last = lastSteps.get(row.subjectType)
 
@@ -733,6 +744,7 @@ export const makeApprovalService = Effect.gen(function* () {
         requestedAt: row.createdAt.toISOString(),
         reachesLastStep: last !== undefined && covers(last, row.amount),
         noApprover: stuck.has(row.id),
+        exceptionTeam: stuck.has(row.id) ? (told.get(row.subjectType) ?? []) : [],
       }
     })
   })

@@ -117,5 +117,7 @@ Partially implemented as of 2026-12-24. The current contract is in
       [ADR-0185](./0185-let-a-sole-administrator-grant-to-themselves.md) decides (decision 4)
 - [ ] Step-up for `authorization.role.assign`: waits for the sign-in provider of ADR-0169
       (decision 4)
-- [ ] Separation of Duties rules: a typed evaluator exists, and no command calls it (decision 1)
+- [ ] Separation of Duties rules that block: a typed evaluator exists, and no command calls it. A report of
+      conflicting grants exists ([ADR-0191](./0191-report-conflicting-duties-before-blocking-them.md),
+      decision 1)
 - [x] No access lists, tenant policy language, or classification labels (decisions 3, 5, and 6)

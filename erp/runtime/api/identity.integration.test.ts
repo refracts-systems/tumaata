@@ -95,6 +95,7 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
         addMember: unused,
         listAccessibleTenants: () =>
           Effect.succeed([{ userAccountId: accountId, tenantId, status: "active" as const }]),
+        listTeamMemberIds: () => Effect.succeed(null),
         listMembers: (input) =>
           Effect.sync(() => {
             if (input.userAccountIds !== undefined) membersAsked.push(input)

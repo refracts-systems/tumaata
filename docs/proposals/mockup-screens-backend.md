@@ -147,8 +147,8 @@ posting cut-off is separate; [day close](./day-close.md) holds the owner's decis
 
 What the mockup boards need from the backend that the code did not have when they were compared on
 2026-12-23. A gap is **built**, **open** (the rule is decided, the code is missing), or **owner**
-(someone must decide first; the question is stated). The "Status backend" markers on the boards are
-older than this list.
+(someone must decide first; the question is stated). The "Status backend" markers on boards A1 to A7
+match this list since 2026-12-24; the markers on the other boards are older than it.
 
 Markers that were already built when compared: G-01 to G-03, G-06 to G-11, G-13, G-18, B-07
 (approval policies over HTTP), B-23 (a ticket's creation time), the boards E14 and E15, and
@@ -203,12 +203,12 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Stock (L5, L8)
 
-| Gap  | Board | What it needs                                      | State                                                                                                                                                                                                                          |
-| ---- | ----- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| B-15 | L5    | Item and warehouse names in the serial trace       | built: `GET /documents/serial`                                                                                                                                                                                                 |
-| B-16 | L8    | Changing how an item is tracked while it has stock | owner: ADR-0131 locks it; may stock be counted into lots first?                                                                                                                                                                |
-| B-17 | L8    | Receipt number in the reply of a receipt           | already built: `number` in `POST /procurement/purchase-orders/:id/valued-receipts`, the route that takes lots and serials. `POST /inventory/receipts` makes no document and refuses tracked items; L8 names the first          |
-|      | L8    | Lots with their expiry, stock, and reservations    | built: `GET /inventory/lots?expiry=expired\|expiring`                                                                                                                                                                          |
+| Gap  | Board | What it needs                                      | State                                                                                                                                                                                                                 |
+| ---- | ----- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-15 | L5    | Item and warehouse names in the serial trace       | built: `GET /documents/serial`                                                                                                                                                                                        |
+| B-16 | L8    | Changing how an item is tracked while it has stock | owner: ADR-0131 locks it; may stock be counted into lots first?                                                                                                                                                       |
+| B-17 | L8    | Receipt number in the reply of a receipt           | already built: `number` in `POST /procurement/purchase-orders/:id/valued-receipts`, the route that takes lots and serials. `POST /inventory/receipts` makes no document and refuses tracked items; L8 names the first |
+|      | L8    | Lots with their expiry, stock, and reservations    | built: `GET /inventory/lots?expiry=expired\|expiring`                                                                                                                                                                 |
 
 ### Helpdesk (L6)
 
@@ -231,7 +231,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | ----- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | E12   | Clearing a customer's price list or payment term                                  | built: `priceListId: null`, and `DELETE /settlement/parties/:id/payment-terms/:side`                                                                              |
 | E12   | Customer group, document language, and send channel                               | built: `/sales/customer-groups`, `…/customers/:id/group`, `PUT /parties/:id/document-preferences`                                                                 |
-| E11c  | Named layouts and their selection rules                                           | built, also by group and language; a currency rule waits for invoices in another currency than the legal entity's                                   |
+| E11c  | Named layouts and their selection rules                                           | built, also by group and language; a currency rule waits for invoices in another currency than the legal entity's                                                 |
 | E13   | Fields that reference a document; retiring an option; filtering a list by a field | built: `kind: reference`, `PUT …/custom-fields/:key/options`, `…/custom-fields/references`, `…/:key/candidates`, and `?fields=` on the customer and product lists |
 | E13   | How many documents use a field or an option                                       | built: `GET /sales/custom-fields/usage` and `/product/custom-fields/usage`                                                                                        |
 | E13   | A switch per field for "can be filtered"                                          | owner: should a tenant switch off filtering for one field? Every choice, reference, and yes/no field can be filtered now                                          |

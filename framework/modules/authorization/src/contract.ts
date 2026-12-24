@@ -156,6 +156,11 @@ export interface AuthorizationService {
   readonly listActiveMemberIds: (
     tenantId: string,
   ) => Effect.Effect<readonly string[], DatabaseFailure>
+  /** The active members of a team now, or null when the tenant has no such team (ADR-0171). */
+  readonly listTeamMemberIds: (team: {
+    readonly tenantId: string
+    readonly teamId: string
+  }) => Effect.Effect<ReadonlyArray<string> | null, DatabaseFailure>
   /**
    * Where a person holds a capability, for a list that is filtered by legal entity or a record whose
    * legal entity is not known yet (ADR-0187). Someone who holds it nowhere is denied.

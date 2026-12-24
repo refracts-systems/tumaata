@@ -19,6 +19,7 @@ export {
   PersonDay,
   PersonDayInput,
   PolicyDraftInput,
+  SetExceptionTeamInput,
   PolicySimulation,
   PolicyStepInput,
   RequestSubject,

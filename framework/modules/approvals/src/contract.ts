@@ -98,6 +98,8 @@ export const ApprovalPolicy = Schema.Struct({
   subjectType: SubjectType,
   steps: Schema.Array(ApprovalPolicyStep),
   draft: Schema.NullOr(ApprovalPolicyDraft),
+  /** The team that is also told when nobody can decide a step. */
+  exceptionTeamId: Schema.NullOr(Uuid),
 })
 
 export type ApprovalPolicy = Schema.Schema.Type<typeof ApprovalPolicy>
@@ -215,6 +217,13 @@ export const ConfigurePolicyInput = Schema.Struct({
 
 export const ListPoliciesInput = Schema.Struct(ScopedInput)
 
+/** Names the team that also receives a policy's exceptions, or none with null. */
+export const SetExceptionTeamInput = Schema.Struct({
+  ...ScopedInput,
+  subjectType: SubjectType,
+  teamId: Schema.NullOr(Uuid),
+})
+
 export const PolicyDraftInput = Schema.Struct({ ...ScopedInput, draftId: Uuid })
 
 export const ResolveApproversInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
@@ -297,6 +306,8 @@ export const WaitingApproval = Schema.Struct({
   requestedAt: InstantString,
   reachesLastStep: Schema.Boolean,
   noApprover: Schema.Boolean,
+  /** The active members of the policy's exception team; empty unless `noApprover`. */
+  exceptionTeam: Schema.Array(Schema.String),
 })
 
 export type WaitingApproval = Schema.Schema.Type<typeof WaitingApproval>
@@ -378,6 +389,10 @@ export interface ApprovalService {
     input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
   ) => Effect.Effect<PolicySimulation, ApprovalDraftNotFound | CommonFailure>
   /** Puts the open draft into use; refused until that draft was simulated. */
+  /** Takes effect at once: it changes who hears of an exception, never who decides. */
+  readonly setExceptionTeam: (
+    input: Schema.Codec.Encoded<typeof SetExceptionTeamInput>,
+  ) => Effect.Effect<ApprovalPolicy, ApprovalPolicyInvalid | CommonFailure>
   readonly activatePolicy: (
     input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
   ) => Effect.Effect<
