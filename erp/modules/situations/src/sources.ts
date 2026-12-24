@@ -1,5 +1,6 @@
 import * as Context from "effect/Context"
-import type * as Effect from "effect/Effect"
+import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import type * as Schema from "effect/Schema"
 
 import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
@@ -50,7 +51,7 @@ export type SituationSource =
   | { readonly type: LegalEntitySituationType; readonly read: Read<string> }
   | { readonly type: TenantSituationType; readonly read: Read<null> }
 
-/** What modules above Situations detect. The composition root lists them, like approval subjects. */
+/** What modules above Situations detect; each adds its own with `contributeSituations`. */
 export const SituationSources = Context.Service<ReadonlyArray<SituationSource>>(
   "tumaata/SituationSources",
 )
@@ -59,3 +60,19 @@ export const isTenantSource = (
   source: SituationSource,
 ): source is Extract<SituationSource, { readonly type: TenantSituationType }> =>
   TenantSituationTypes.some((type) => type === source.type)
+
+/** Adds the situations of one owner to those that the Layers under it contribute. */
+export const contributeSituations = <E, R>(
+  sources: Effect.Effect<ReadonlyArray<SituationSource>, E, R>,
+) =>
+  Layer.effect(
+    SituationSources,
+    Effect.gen(function* () {
+      const others = yield* SituationSources
+
+      return [...others, ...(yield* sources)]
+    }),
+  )
+
+/** The bottom of the pile: nobody contributes. */
+export const NoSituationSourcesLive = Layer.succeed(SituationSources, [])

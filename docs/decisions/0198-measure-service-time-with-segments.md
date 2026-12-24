@@ -83,5 +83,5 @@ Partially implemented as of 2026-12-24. The current rules are `HD-SLA-1`, `HD-AS
 - [x] Targets by category and priority, by priority, and by default (decision 5)
 - [ ] A target from the customer's contract; contracts do not promise service times yet (decision 5)
 - [x] Priority changes, and reopening as a new cycle (decision 6)
-- [ ] A Situation at 50%, 75%, and 100%; the instants are computed and shown (decision 7)
+- [x] A Situation at 50%, 75%, and 100% (decision 7, [ADR-0202](./0202-let-owners-contribute-situation-types.md))
 - [x] A pure clock that knows no ticket (decision 8)

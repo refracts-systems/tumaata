@@ -57,7 +57,9 @@ the mockup's zoom from group to entity to branch is not built.
 
 **Situations (gaps G-08 to G-10, ADR-0129).** The `situations` module lists what needs a person:
 an open situation per subject for a receivable past due (Settlement), a supplier bill that differs
-from what was received (Billing), and an approval pending past 2 working days (Approvals). `detect`
+from what was received (Billing), an approval pending past 2 working days (Approvals), a ticket at 50%, 75%,
+or 100% of its promise (Helpdesk), and, for the whole tenant, an ending duty exception or an access review
+that is due or unanswered (Authorization, ADR-0202). `detect`
 opens, updates, and resolves them idempotently; `advanceEscalations` raises an untaken one to the
 flow owner after 2 working days (1 when high) and to the supervisor 2 later, over a per-legal-entity
 working calendar. Escalation notifies and never assigns. Following a flow or a subject is read-only

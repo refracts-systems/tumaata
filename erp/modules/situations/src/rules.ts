@@ -27,7 +27,9 @@ export const TenantSituationTypes = [
 export const SituationTypes = [...LegalEntitySituationTypes, ...TenantSituationTypes] as const
 
 export type LegalEntitySituationType = (typeof LegalEntitySituationTypes)[number]
+
 export type TenantSituationType = (typeof TenantSituationTypes)[number]
+
 export type SituationType = LegalEntitySituationType | TenantSituationType
 
 const order: Readonly<Record<Severity, number>> = { low: 0, medium: 1, high: 2 }

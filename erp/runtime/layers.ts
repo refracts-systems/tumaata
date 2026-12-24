@@ -83,7 +83,7 @@ import {
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
-import { SituationSourcesLive } from "./adapters/situation-sources.ts"
+import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
@@ -105,8 +105,12 @@ import {
 } from "../modules/settlement/mod.ts"
 import { DocumentsLive } from "../modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
-import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
-import { SituationsLive, WorkingCalendarLive } from "../modules/situations/mod.ts"
+import { HelpdeskLive, TicketSituationSourcesLive } from "../../extensions/helpdesk/mod.ts"
+import {
+  NoSituationSourcesLive,
+  SituationsLive,
+  WorkingCalendarLive,
+} from "../modules/situations/mod.ts"
 import {
   CommunicationAttemptLogLive,
   EscalationEmailLive,
@@ -512,7 +516,9 @@ export const serviceLayers = (
         SettlementServiceLive,
         ProcessJobEnqueuerLive,
         ProcessJobTimesLive.pipe(Layer.provide(DatabaseLive)),
-        SituationSourcesLive.pipe(
+        TicketSituationSourcesLive.pipe(
+          Layer.provide(AccessSituationSourcesLive),
+          Layer.provide(NoSituationSourcesLive),
           Layer.provide(Layer.mergeAll(BusinessRequirements, DutyRulesLive, AccessReviewsLive)),
         ),
       ),

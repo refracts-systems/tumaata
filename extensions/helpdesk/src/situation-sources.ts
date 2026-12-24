@@ -1,7 +1,12 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import type { Found, SituationScope, SituationSource } from "../../../erp/modules/situations/mod.ts"
+import {
+  contributeSituations,
+  type Found,
+  type SituationScope,
+  type SituationSource,
+} from "../../../erp/modules/situations/mod.ts"
 import { Database, Uuid } from "../../../framework/foundation/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import {
@@ -24,8 +29,7 @@ const deadlines = [
 export const deadlineSeverity = (usedPercent: number) =>
   deadlines.find(({ from }) => usedPercent >= from)?.severity
 
-/** Tickets whose promise is half used or more, for the person who works on them. */
-export const makeTicketSituationSources = Effect.gen(function* () {
+const makeTicketSituations = Effect.gen(function* () {
   const authorized = legalEntityCommand(yield* AuthorizationService)
   const database = yield* Database
 
@@ -55,3 +59,6 @@ export const makeTicketSituationSources = Effect.gen(function* () {
 
   return sources
 })
+
+/** Tickets whose promise is half used or more, for the person who works on them. */
+export const TicketSituationSourcesLive = contributeSituations(makeTicketSituations)

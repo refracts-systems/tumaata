@@ -33,8 +33,12 @@ import {
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
-import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
-import { SituationsLive, WorkingCalendarLive } from "../../erp/modules/situations/mod.ts"
+import { HelpdeskLive, TicketSituationSourcesLive } from "../../extensions/helpdesk/mod.ts"
+import {
+  NoSituationSourcesLive,
+  SituationsLive,
+  WorkingCalendarLive,
+} from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
 import { ExchangeRatesLive } from "../../erp/modules/accounting/mod.ts"
 import { OrgUnitsLive } from "../../erp/modules/party/mod.ts"
@@ -79,7 +83,7 @@ import { makeMessagingService, MessagingService } from "../../framework/modules/
 import { MembershipManagersLive } from "../../framework/modules/identity/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
-import { SituationSourcesLive } from "../../erp/runtime/adapters/situation-sources.ts"
+import { AccessSituationSourcesLive } from "../../erp/runtime/adapters/access-situation-sources.ts"
 import { XlsxReaderLive } from "../../erp/runtime/spreadsheet/xlsx-reader.ts"
 
 type Grant = {
@@ -301,7 +305,9 @@ export const erpChainLayers = (
     Layer.provide(MemberManagersLive.pipe(Layer.provide(managers))),
   )
 
-  const situationSources = SituationSourcesLive.pipe(
+  const situationSources = TicketSituationSourcesLive.pipe(
+    Layer.provide(AccessSituationSourcesLive),
+    Layer.provide(NoSituationSourcesLive),
     Layer.provide(Layer.mergeAll(platform, duties, reviews)),
   )
 

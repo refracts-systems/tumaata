@@ -88,14 +88,14 @@ Partial as of 2026-12-24. The current rules are in
 
 - [x] Emergency access: hours per tenant, uses, and a review (decision 3)
 - [x] A conflict of duties stops the change, and exceptions with an owner and an end date (decision 6)
-- [ ] The owner of an exception told when it ends (decision 6); today the report shows the conflict as open.
-      It waits for situations about a tenant instead of a legal entity
+- [x] The owner of an exception told before and after it ends (decision 6,
+      [ADR-0202](./0202-let-owners-contribute-situation-types.md))
 - [ ] The check that compares documents (decision 7)
 - [x] Grants for a warehouse (decision 2)
 - [ ] Grants for a branch (decision 2). No document or warehouse names one of the
       branches that Party keeps, so nothing could be checked against it
 - [x] Review campaigns (decisions 4 and 5)
-- [ ] Someone told that a review is due or that items are unanswered; it waits for the same situations
+- [x] Someone told that a review is due or that items are unanswered (ADR-0202)
 - [x] Role templates and suggested duty pairs (decision 8)
 - [ ] Sign-in with the provider of the pilot (decision 9), which needs that provider
 

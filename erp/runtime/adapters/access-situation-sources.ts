@@ -6,11 +6,12 @@ import {
   type DutyConflict,
   DutyRuleService,
 } from "../../../framework/modules/authorization/mod.ts"
-import type {
-  Finding,
-  Found,
-  SituationScope,
-  SituationSource,
+import {
+  contributeSituations,
+  type Finding,
+  type Found,
+  type SituationScope,
+  type SituationSource,
 } from "../../modules/situations/mod.ts"
 
 const dayMillis = 86_400_000
@@ -21,13 +22,15 @@ const dayAfter = (at: Date, days: number) =>
 
 /** How long before an exception ends its owner is told, so that there is time to decide. */
 const exceptionNoticeDays = 7
+
 /** How long before the last day of a review the managers who have not answered are told. */
 const reviewNoticeDays = 3
+
 /** A review this late is no longer a matter of days. */
 const lateReviewDays = 30
 
 /** The exception a conflict rests on, or rested on: the one that lasts longest. */
-export const endingException = ({ open, exceptions }: DutyConflict, at: Date) => {
+const endingException = ({ open, exceptions }: DutyConflict, at: Date) => {
   const last = exceptions.toSorted((a, b) => b.validTo.localeCompare(a.validTo))[0]
 
   if (last === undefined) return undefined
@@ -39,11 +42,7 @@ export const endingException = ({ open, exceptions }: DutyConflict, at: Date) =>
     : undefined
 }
 
-/**
- * What access asks of people (ADR-0199): an exception whose end nobody handled, and a review that is due
- * or unanswered. Authorization is a framework module and knows no Situations, so the application reads it.
- */
-export const makeAccessSituationSources = Effect.gen(function* () {
+const makeAccessSituations = Effect.gen(function* () {
   const duties = yield* DutyRuleService
   const reviews = yield* AccessReviewService
 
@@ -133,3 +132,9 @@ export const makeAccessSituationSources = Effect.gen(function* () {
 
   return sources
 })
+
+/**
+ * What access asks of people (ADR-0199): an exception whose end nobody handled, and a review that is due
+ * or unanswered. Authorization is a framework module and knows no Situations, so the application reads it.
+ */
+export const AccessSituationSourcesLive = contributeSituations(makeAccessSituations)

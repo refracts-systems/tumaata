@@ -232,6 +232,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0199`](./0199-compose-access-from-scope-time-and-exception.md)                                      | Compose Access from Scope, Time, and Exception                                                   | Accepted   | Partial        |
 | [`0200`](./0200-keep-each-sales-obligation-as-its-own-fact.md)                                        | Keep Each Sales Obligation as Its Own Fact                                                       | Accepted   | Not built      |
 | [`0201`](./0201-version-targets-and-recheck-before-sending.md)                                        | Version Targets and Recheck Before Sending                                                       | Accepted   | Not built      |
+| [`0202`](./0202-let-owners-contribute-situation-types.md)                                             | Let Owners Contribute Situation Types                                                            | Accepted   | Built          |
 
 <!-- adr-index:end -->
 

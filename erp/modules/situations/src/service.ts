@@ -11,7 +11,6 @@ import {
   workingCalendars,
 } from "../../../../db/schema/situations.ts"
 import {
-  type DatabaseFailure,
   Database,
   DurableJobEnqueuer,
   omitUndefined,
@@ -86,7 +85,6 @@ import {
   nextEscalation,
   nextStepOf,
   type NextStepRule,
-  type Severity,
   type SituationType,
   TenantSituationTypes,
 } from "./rules.ts"
