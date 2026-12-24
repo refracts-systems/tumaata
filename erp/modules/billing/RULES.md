@@ -104,6 +104,16 @@ entities' documents out. Asking for the billed quantity of order lines is refuse
 billed one of them, because a missing line would read as not billed. An imported file without an invoice
 has no legal entity and needs a tenant-wide grant.
 
+### `BIL-ENT-1` A document is issued, credited, and settled in its own legal entity
+
+The capabilities to invoice, bill, credit, settle, load opening items, and import a file can be given
+for one legal entity ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)).
+The entity is that of the order, the purchase order, or the document, never of the request. An id the
+caller chose that already names a document of another entity is refused. An imported file without an
+invoice needs a tenant-wide grant, and so do print layouts of the tenant.
+Enforced by: `src/service.ts`, `src/opening-items.ts`, and `src/render-service.ts`;
+`tests/chains/limited-billing-commands.postgres.test.ts`.
+
 ### `BIL-OPEN-1` Open items are as of a date
 
 `listOpenItems` reports each document's total less the settlements dated on or before the as-of

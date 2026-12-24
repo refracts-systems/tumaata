@@ -20,7 +20,7 @@ import {
 import {
   type AuthorizationServiceContract,
   legalEntityCommand,
-  scopedCommand,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
 import { type BankLineRepeatStatus, BankRepeatsInput, DecideBankRepeatsInput } from "./contract.ts"
@@ -176,8 +176,6 @@ export const makeBankRepeats = (
   database: DatabaseService,
   authorization: AuthorizationServiceContract,
 ) => {
-  const authorized = scopedCommand(authorization)
-
   /** The suspected lines of an account or a statement that nobody decided about. */
   const countSuspected = (
     scope: BankAccountScope | { readonly tenantId: string; readonly statementId: string },
@@ -349,7 +347,7 @@ export const makeBankRepeats = (
   const decideBankRepeats = Effect.fn("SettlementService.decideBankRepeats")(function* (
     input: Schema.Codec.Encoded<typeof DecideBankRepeatsInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reachingCommand(authorization)(
       DecideBankRepeatsInput,
       SettlementCapabilities.bankStatementReconcile,
     )(input)
@@ -360,6 +358,7 @@ export const makeBankRepeats = (
     return yield* database.withTransaction(
       Effect.gen(function* () {
         const scope = yield* accountOf(decoded)
+        yield* require(scope.legalEntityId)
 
         yield* database.transaction(
           (tx) => lockBankAccount(tx, scope),

@@ -239,8 +239,8 @@ selectors. tumaata resolves the tenant through active membership and scope befor
 business data. PostgreSQL composite keys and RLS remain an independent tenant boundary.
 
 The first narrower scope is the legal entity
-([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). The ledger and stock follow it; in
-the other modules the reads do, and their commands follow one module at a time. The rules:
+([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). The ledger, stock, Billing,
+and Settlement follow it; in Sales and Procurement the reads do, and their commands follow. The rules:
 
 - `scopedCommand` accepts only a tenant-wide grant; `legalEntityCommand`, for input that names one
   legal entity, also accepts a grant for that entity;

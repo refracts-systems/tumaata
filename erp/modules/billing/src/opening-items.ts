@@ -19,7 +19,8 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   type AuthorizationDenied,
   AuthorizationService,
-  scopedCommand,
+  legalEntityCommand,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import {
   type AccountingLegalEntityNotFound,
@@ -121,7 +122,7 @@ const currencyKey = (item: Pick<OpeningFields, "legalEntityId" | "currency">) =>
 
 export const makeBillingOpeningService = Effect.gen(function* () {
   const database = yield* Database
-  const authorized = scopedCommand(yield* AuthorizationService)
+  const authorization = yield* AuthorizationService
   const ledger = yield* GeneralLedgerService
   const parties = yield* PartyService
   const loadDocument = yield* makeBillingDocumentLoader
@@ -183,7 +184,11 @@ export const makeBillingOpeningService = Effect.gen(function* () {
   const loadItem = Effect.fn("BillingOpeningService.loadItem")(function* (
     input: Schema.Codec.Encoded<typeof LoadOpeningItemInput>,
   ) {
-    const item = yield* authorized(LoadOpeningItemInput, BillingCapabilities.openingItemLoad)(input)
+    const item = yield* legalEntityCommand(authorization)(
+      LoadOpeningItemInput,
+      BillingCapabilities.openingItemLoad,
+    )(input)
+
     const { principal, tenantId, legalEntityId, invoiceId } = item
 
     const load = Effect.gen(function* () {
@@ -259,10 +264,16 @@ export const makeBillingOpeningService = Effect.gen(function* () {
   const checkItems = Effect.fn("BillingOpeningService.checkItems")(function* (
     input: Schema.Codec.Encoded<typeof CheckOpeningItemsInput>,
   ) {
-    const { principal, tenantId, items } = yield* authorized(
+    const { decoded, require } = yield* reachingCommand(authorization)(
       CheckOpeningItemsInput,
       BillingCapabilities.openingItemLoad,
     )(input)
+
+    const { principal, tenantId, items } = decoded
+
+    yield* Effect.forEach(new Set(items.map((item) => item.legalEntityId)), require, {
+      discard: true,
+    })
 
     if (items.length === 0) return []
 
