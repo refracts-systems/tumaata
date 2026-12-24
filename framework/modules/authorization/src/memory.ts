@@ -47,38 +47,41 @@ export const makeMemoryAuthorizationService = (
       : Effect.succeed(found)
   }
 
-  return {
-    authorize: Effect.fn("AuthorizationService.authorize")(
-      (input: Schema.Codec.Encoded<typeof AuthorizationInput>) =>
-        Effect.gen(function* () {
-          const decoded = yield* Schema.decodeUnknownEffect(AuthorizationInput)(input)
+  const authorize = Effect.fn("AuthorizationService.authorize")(
+    (input: Schema.Codec.Encoded<typeof AuthorizationInput>) =>
+      Effect.gen(function* () {
+        const decoded = yield* Schema.decodeUnknownEffect(AuthorizationInput)(input)
 
-          const current = membershipsStore.get(
-            membershipKey(decoded.principal.userAccountId, decoded.tenantId),
+        const current = membershipsStore.get(
+          membershipKey(decoded.principal.userAccountId, decoded.tenantId),
+        )
+
+        const key = `${membershipKey(
+          decoded.principal.userAccountId,
+          decoded.tenantId,
+        )}:${decoded.capability}`
+
+        if (current?.status !== "active" || !grants.has(key)) {
+          return yield* Effect.fail(
+            new AuthorizationDenied({
+              tenantId: decoded.tenantId,
+              capability: decoded.capability,
+            }),
           )
+        }
 
-          const key = `${membershipKey(
-            decoded.principal.userAccountId,
-            decoded.tenantId,
-          )}:${decoded.capability}`
+        return {
+          allowed: true as const,
+          tenantId: decoded.tenantId,
+          capability: decoded.capability,
+          grant: "membership" as const,
+        } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
+      }),
+  )
 
-          if (current?.status !== "active" || !grants.has(key)) {
-            return yield* Effect.fail(
-              new AuthorizationDenied({
-                tenantId: decoded.tenantId,
-                capability: decoded.capability,
-              }),
-            )
-          }
-
-          return {
-            allowed: true as const,
-            tenantId: decoded.tenantId,
-            capability: decoded.capability,
-            grant: "membership" as const,
-          } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
-        }),
-    ),
+  return {
+    authorize,
+    legalEntityReach: (input) => authorize(input).pipe(Effect.as("tenant" as const)),
     addMember: Effect.fn("AuthorizationService.addMember")(
       (input: Schema.Codec.Encoded<typeof AddTenantMembershipInput>) =>
         Effect.gen(function* () {

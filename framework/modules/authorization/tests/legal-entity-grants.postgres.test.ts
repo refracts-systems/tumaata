@@ -80,6 +80,8 @@ it.effect.skipIf(databaseUrl === undefined)(
         const limited = yield* roles.grant(toClerk)
         assert.deepStrictEqual([limited.scope, limited.legalEntityId], ["legal_entity", here])
         assert.deepStrictEqual(yield* reaches, ["denied", here, "denied"])
+        const listReach = authorization.legalEntityReach({ ...as(people.clerk), capability })
+        assert.deepStrictEqual(yield* listReach, [here])
         assert.deepStrictEqual(yield* holders, [])
         assert.deepStrictEqual(yield* effective, {
           tenant: [],
@@ -106,6 +108,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         // ---- A tenant-wide grant beside it covers everything, and stops alone.
         const { legalEntityId: _limit, ...everywhere } = toClerk
         const wide = yield* roles.grant(everywhere)
+        assert.strictEqual(yield* listReach, "tenant")
         assert.deepStrictEqual(yield* reaches, ["tenant", "tenant", "tenant"])
         assert.deepStrictEqual(yield* holders, [people.clerk])
         yield* roles.revoke({ ...admin, grantId: wide.id })
@@ -150,6 +153,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         // ---- It stops at once, and works the same through a team.
         yield* authorization.suspendMember({ tenantId, userAccountId: people.clerk })
         assert.deepStrictEqual(yield* reaches, ["denied", "denied", "denied"])
+        assert.instanceOf(yield* Effect.flip(listReach), AuthorizationDenied)
         yield* authorization.activateMember({ tenantId, userAccountId: people.clerk })
         assert.deepStrictEqual(yield* reaches, ["denied", here, "denied"])
         yield* Effect.promise(

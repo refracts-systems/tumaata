@@ -140,7 +140,7 @@ such as amount, accounting period, inventory state, credit limit, or approval li
 ## Current implementation versus target architecture
 
 The current repository proves active tenant membership, direct capability grants, roles and role
-grants, limited to one legal entity for the ledger reports, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
+grants, limited to one legal entity for the ledger, billing, and settlement reads, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
 documented here adds scoped grants, an effective permission matrix, relationship/object
 evaluation, first-class SoD, machine/delegated principal context, and explainable decision evidence.
 
@@ -170,8 +170,8 @@ contract, failure mapping, invariant tests, and activation gate before productio
 - A role grant covers the whole tenant or one legal entity
   ([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). A direct grant covers the
   tenant. A narrower scope than a legal entity is refused.
-- Only a capability whose catalog scope includes `legal_entity` can be limited; today that is
-  `accounting.ledger.read`. A role that holds any other capability cannot be given for one legal
+- Only a capability whose catalog scope includes `legal_entity` can be limited; today those are
+  `accounting.ledger.read`, `billing.document.read`, and `settlement.report.read`. A role that holds any other capability cannot be given for one legal
   entity, and such a capability cannot be added to a role that is.
 - `GET /auth/session` returns what the person may do in the whole tenant as `capabilities`, and what
   they may do in one legal entity as `legalEntityCapabilities`.
@@ -244,7 +244,9 @@ other modules follow one at a time. The rules:
 
 - `scopedCommand` accepts only a tenant-wide grant; `legalEntityRead`, for a read that asks for one
   legal entity, also accepts a grant for that entity;
-- a capability gets the scope `legal_entity` only when every check of it names the entity, with a test
+- `reachingRead` is for a read that names no entity: the owner filters a list inside its query with
+  `within`, and checks the stored entity of a single record with `require`;
+- a capability gets the scope `legal_entity` only when the owner's checks of it name the entity, with a test
   that a limited person is refused in another;
 - a check that names no legal entity accepts only a tenant-wide grant;
 - the legal entity comes from the stored record, and a record without one needs a tenant-wide grant;

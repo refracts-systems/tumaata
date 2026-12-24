@@ -1,10 +1,13 @@
+import { and, eq } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
+import { invoices } from "../../../../db/schema/billing.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
+  reachingRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { PartyService } from "../../party/mod.ts"
@@ -25,6 +28,29 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
   const loadDocument = yield* makeBillingDocumentLoader
   const authorized = scopedCommand(authorization)
   const store = yield* makePostgresInvoiceRenderStore
+
+  /** The request, once its invoice is in a legal entity the caller may read. */
+  const readable = Effect.fnUntraced(function* (
+    input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
+  ) {
+    const { decoded, require } = yield* reachingRead(authorization)(
+      GetInvoiceRenderInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    const [invoice] = yield* database.query(
+      (db) =>
+        db
+          .select({ legalEntityId: invoices.legalEntityId })
+          .from(invoices)
+          .where(and(eq(invoices.tenantId, decoded.tenantId), eq(invoices.id, decoded.invoiceId))),
+      "billing.render_input.legal_entity",
+    )
+
+    if (invoice !== undefined) yield* require(invoice.legalEntityId)
+
+    return decoded
+  })
 
   return {
     stage: Effect.fn("BillingRenderEvaluation.stage")(function* (
@@ -93,30 +119,21 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
     get: Effect.fn("BillingRenderEvaluation.get")(function* (
       input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
     ) {
-      const decoded = yield* authorized(
-        GetInvoiceRenderInput,
-        BillingCapabilities.documentRead,
-      )(input)
+      const decoded = yield* readable(input)
 
       return yield* store.find(decoded.tenantId, decoded.invoiceId)
     }),
     getIssuedSnapshot: Effect.fn("BillingRenderEvaluation.getIssuedSnapshot")(function* (
       input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
     ) {
-      const decoded = yield* authorized(
-        GetInvoiceRenderInput,
-        BillingCapabilities.documentRead,
-      )(input)
+      const decoded = yield* readable(input)
 
       return yield* store.findIssued(decoded.tenantId, decoded.invoiceId)
     }),
     getArtifact: Effect.fn("BillingRenderEvaluation.getArtifact")(function* (
       input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
     ) {
-      const decoded = yield* authorized(
-        GetInvoiceRenderInput,
-        BillingCapabilities.documentRead,
-      )(input)
+      const decoded = yield* readable(input)
 
       return yield* store.findArtifact(decoded.tenantId, decoded.invoiceId)
     }),

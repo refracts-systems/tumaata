@@ -95,6 +95,15 @@ and records the source (a Settlement payment or a credit note). More than the op
 `SettlementExceedsOpenAmount`; the same source again returns the document when the amount is the
 same and fails with `SettlementConflict` otherwise.
 
+### `BIL-READ-1` A document is read in its own legal entity
+
+`billing.document.read` can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). A document, its files,
+its print layout, and a report of another entity are refused. A search by number or id leaves the other
+entities' documents out. Asking for the billed quantity of order lines is refused when another entity
+billed one of them, because a missing line would read as not billed. An imported file without an invoice
+has no legal entity and needs a tenant-wide grant.
+
 ### `BIL-OPEN-1` Open items are as of a date
 
 `listOpenItems` reports each document's total less the settlements dated on or before the as-of

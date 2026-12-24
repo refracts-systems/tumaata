@@ -1,7 +1,7 @@
 # ADR-0187: Limit Role Grants to a Legal Entity
 
 - Status: Accepted
-- Implementation: Partial (role grants and the ledger reports)
+- Implementation: Partial (role grants; ledger, billing, and settlement reads)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 1: which grants carry a scope, and which scopes exist first)
 - Compatible with: ADR-0006, ADR-0021, ADR-0128, ADR-0130, ADR-0162, ADR-0171, ADR-0185
@@ -152,10 +152,12 @@ Partially implemented as of 2026-12-24. The current rules are in
       cannot be limited, to every role that reads the ledger: to give such a role for one legal entity,
       take that capability out of it first, or make a separate role.
 - [x] The decision, the session, and the explanation of access name the legal entity (decision 12)
-- [ ] The set of entities that filters a list: built with the first list, in Billing (decision 9)
+- [x] The set of entities that filters a list (decision 9)
 - [ ] The HTTP refusal of a role that cannot be limited names the reason, not the capabilities. A client
       finds them in the capability catalog (decision 3)
-- [ ] Reads of Billing and Settlement
+- [x] Reads of Billing and Settlement. Sending an invoice, its render worker, and the next step of a
+      situation still need `billing.document.read` for the whole tenant; they follow with the commands and
+      the situations.
 - [ ] Reads of Sales and Procurement, after their drafts store the legal entity (decision 7)
 - [ ] Commands, including those that touch two entities (decision 8)
 - [ ] Approval steps in the document's legal entity (decision 11)

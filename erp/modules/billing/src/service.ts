@@ -26,6 +26,8 @@ import type { Principal as PrincipalSchema } from "../../../../framework/modules
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationService,
+  legalEntityRead,
+  reachingRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -254,6 +256,8 @@ export const makeBillingService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
+  const readsEntity = legalEntityRead(authorization)
+  const reaching = reachingRead(authorization)
   const ledger = yield* GeneralLedgerService
   const numbering = yield* NumberingService
   const tax = yield* TaxService
@@ -1137,12 +1141,15 @@ export const makeBillingService = Effect.gen(function* () {
   const getDocument = Effect.fn("BillingService.getDocument")(function* (
     input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       GetBillingDocumentInput,
       BillingCapabilities.documentRead,
     )(input)
 
-    return yield* loadDocument(decoded.tenantId, decoded.invoiceId)
+    const document = yield* loadDocument(decoded.tenantId, decoded.invoiceId)
+    yield* require(document.legalEntityId)
+
+    return document
   })
 
   /** The layout an issued document prints with: the chosen one for this print, else its own. */
@@ -1175,12 +1182,13 @@ export const makeBillingService = Effect.gen(function* () {
   const getPrintedDocument = Effect.fn("BillingService.getPrintedDocument")(function* (
     input: Schema.Codec.Encoded<typeof PrintBillingDocumentInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       PrintBillingDocumentInput,
       BillingCapabilities.documentRead,
     )(input)
 
     const document = yield* loadDocument(decoded.tenantId, decoded.invoiceId)
+    yield* require(document.legalEntityId)
     yield* issuedHere(document)
 
     const [row] = yield* database.query(
@@ -1227,7 +1235,7 @@ export const makeBillingService = Effect.gen(function* () {
   const listDocuments = Effect.fn("BillingService.listDocuments")(function* (
     input: Schema.Codec.Encoded<typeof ListBillingDocumentsInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* readsEntity(
       ListBillingDocumentsInput,
       BillingCapabilities.documentRead,
     )(input)
@@ -1265,7 +1273,10 @@ export const makeBillingService = Effect.gen(function* () {
   const findByNumber = Effect.fn("BillingService.findByNumber")(function* (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) {
-    const decoded = yield* authorized(NumberLookupInput, BillingCapabilities.documentRead)(input)
+    const { decoded, within } = yield* reaching(
+      NumberLookupInput,
+      BillingCapabilities.documentRead,
+    )(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -1277,7 +1288,13 @@ export const makeBillingService = Effect.gen(function* () {
             legalEntityId: invoices.legalEntityId,
           })
           .from(invoices)
-          .where(and(eq(invoices.tenantId, decoded.tenantId), eq(invoices.number, decoded.number)))
+          .where(
+            and(
+              eq(invoices.tenantId, decoded.tenantId),
+              eq(invoices.number, decoded.number),
+              within(invoices.legalEntityId),
+            ),
+          )
           .limit(20),
       "billing.number.lookup",
     )
@@ -1293,7 +1310,10 @@ export const makeBillingService = Effect.gen(function* () {
   const findReferences = Effect.fn("BillingService.findReferences")(function* (
     input: Schema.Codec.Encoded<typeof FindReferencesInput>,
   ) {
-    const decoded = yield* authorized(FindReferencesInput, BillingCapabilities.documentRead)(input)
+    const { decoded, within } = yield* reaching(
+      FindReferencesInput,
+      BillingCapabilities.documentRead,
+    )(input)
 
     if (decoded.ids.length === 0) return []
 
@@ -1312,7 +1332,11 @@ export const makeBillingService = Effect.gen(function* () {
           })
           .from(invoices)
           .where(
-            and(eq(invoices.tenantId, decoded.tenantId), inArray(invoices.id, [...decoded.ids])),
+            and(
+              eq(invoices.tenantId, decoded.tenantId),
+              inArray(invoices.id, [...decoded.ids]),
+              within(invoices.legalEntityId),
+            ),
           ),
       "billing.document.references",
     )
@@ -1323,7 +1347,7 @@ export const makeBillingService = Effect.gen(function* () {
   const netSales = Effect.fn("BillingService.netSales")(function* (
     input: Schema.Codec.Encoded<typeof NetSalesInput>,
   ) {
-    const decoded = yield* authorized(NetSalesInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(NetSalesInput, BillingCapabilities.documentRead)(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -1362,7 +1386,10 @@ export const makeBillingService = Effect.gen(function* () {
   const largestInvoices = Effect.fn("BillingService.largestInvoices")(function* (
     input: Schema.Codec.Encoded<typeof LargestInvoicesInput>,
   ) {
-    const decoded = yield* authorized(LargestInvoicesInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(
+      LargestInvoicesInput,
+      BillingCapabilities.documentRead,
+    )(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -1396,7 +1423,7 @@ export const makeBillingService = Effect.gen(function* () {
   const counterpartyTrade = Effect.fn("BillingService.counterpartyTrade")(function* (
     input: Schema.Codec.Encoded<typeof CounterpartyTradeInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* readsEntity(
       CounterpartyTradeInput,
       BillingCapabilities.documentRead,
     )(input)
@@ -1446,7 +1473,7 @@ export const makeBillingService = Effect.gen(function* () {
   const listBillMismatches = Effect.fn("BillingService.listBillMismatches")(function* (
     input: Schema.Codec.Encoded<typeof BillMismatchInput>,
   ) {
-    const decoded = yield* authorized(BillMismatchInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(BillMismatchInput, BillingCapabilities.documentRead)(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -1507,7 +1534,7 @@ export const makeBillingService = Effect.gen(function* () {
   const getPipelineFacts = Effect.fn("BillingService.getPipelineFacts")(function* (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,
   ) {
-    const decoded = yield* authorized(PipelineFactsInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(PipelineFactsInput, BillingCapabilities.documentRead)(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -1553,7 +1580,7 @@ export const makeBillingService = Effect.gen(function* () {
   const listStage = Effect.fn("BillingService.listStage")(function* (
     input: Schema.Codec.Encoded<typeof BillingStageInput>,
   ) {
-    const decoded = yield* authorized(BillingStageInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(BillingStageInput, BillingCapabilities.documentRead)(input)
     const { open } = decoded
 
     const rows = yield* database.query(
@@ -1581,15 +1608,47 @@ export const makeBillingService = Effect.gen(function* () {
     return rows.map((row) => ({ ...row, value: normalize(row.value) }))
   })
 
+  /** The legal entities that billed any of these order lines. */
+  const billingEntitiesOf = (tenantId: string, lineIds: ReadonlyArray<string>) =>
+    lineIds.length === 0
+      ? Effect.succeed([])
+      : database
+          .query(
+            (db) =>
+              db
+                .selectDistinct({ legalEntityId: invoices.legalEntityId })
+                .from(invoiceLines)
+                .innerJoin(
+                  invoices,
+                  and(
+                    eq(invoices.tenantId, invoiceLines.tenantId),
+                    eq(invoices.id, invoiceLines.invoiceId),
+                  ),
+                )
+                .where(
+                  and(
+                    eq(invoiceLines.tenantId, tenantId),
+                    inArray(invoiceLines.sourceLineId, [...lineIds]),
+                  ),
+                ),
+            "billing.billed_lines.legal_entities",
+          )
+          .pipe(Effect.map((rows) => rows.map((row) => row.legalEntityId)))
+
   const billedQuantitiesOf = Effect.fn("BillingService.billedQuantities")(function* (
     input: Schema.Codec.Encoded<typeof BilledQuantitiesInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, wholeTenant, require } = yield* reaching(
       BilledQuantitiesInput,
       BillingCapabilities.documentRead,
     )(input)
 
     const lineIds = [...decoded.sourceLineIds]
+
+    // A line left out would read as not billed, so another entity's line refuses the whole read.
+    if (!wholeTenant) {
+      yield* Effect.forEach(yield* billingEntitiesOf(decoded.tenantId, lineIds), require)
+    }
 
     if (decoded.side === "receivable") {
       const invoiced = yield* billedQuantities(decoded.tenantId, "customer_invoice", lineIds)
@@ -1612,7 +1671,7 @@ export const makeBillingService = Effect.gen(function* () {
   const listOpenItems = Effect.fn("BillingService.listOpenItems")(function* (
     input: Schema.Codec.Encoded<typeof ListOpenItemsInput>,
   ) {
-    const decoded = yield* authorized(ListOpenItemsInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(ListOpenItemsInput, BillingCapabilities.documentRead)(input)
 
     // The open amount on the as-of date: the total less what was settled by then.
     const openAsOf = sql<string>`${invoices.total} - coalesce((
@@ -1753,7 +1812,7 @@ export const makeBillingService = Effect.gen(function* () {
   const getImportedArtifact = Effect.fn("BillingService.getImportedArtifact")(function* (
     input: Schema.Codec.Encoded<typeof GetImportedArtifactInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       GetImportedArtifactInput,
       BillingCapabilities.documentRead,
     )(input)
@@ -1761,8 +1820,18 @@ export const makeBillingService = Effect.gen(function* () {
     const rows = yield* database.query(
       (db) =>
         db
-          .select({ ...importedArtifactColumns, content: importedArtifacts.content })
+          .select({
+            artifact: { ...importedArtifactColumns, content: importedArtifacts.content },
+            legalEntityId: invoices.legalEntityId,
+          })
           .from(importedArtifacts)
+          .leftJoin(
+            invoices,
+            and(
+              eq(invoices.tenantId, importedArtifacts.tenantId),
+              eq(invoices.id, importedArtifacts.invoiceId),
+            ),
+          )
           .where(
             and(
               eq(importedArtifacts.tenantId, decoded.tenantId),
@@ -1781,8 +1850,10 @@ export const makeBillingService = Effect.gen(function* () {
       })
     }
 
+    yield* require(row.legalEntityId)
+
     // The driver returns a Buffer; callers get plain bytes.
-    return { ...row, content: new Uint8Array(row.content) }
+    return { ...row.artifact, content: new Uint8Array(row.artifact.content) }
   })
 
   return {
