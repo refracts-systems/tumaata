@@ -165,13 +165,13 @@ Pelajaran (ASUMSI):
 
 PO sintetis 200 baris di Windows, Node 24, dengan file font yang sama (Noto Sans, JP, KR). Kode spike ada di luar repo (`tumaata-engine-spike`), jadi angka ini belum bisa diulang dari repo ini.
 
-| Engine | Halaman | veraPDF PDF/A-2u | Blok posisi absolut |
-| --- | --- | --- | --- |
-| pdfnative 1.9.0 | 5 | lolos | tidak ada di API-nya; tidak diuji |
-| Typst 0.14.2 native (typst.ts 0.7.0) | 7 | lolos | ya |
-| Typst 0.14.2 WASM (typst.ts 0.7.0) | 7 | gagal: opsi PDF/A tidak ditemukan di build ini | ya |
-| Typst 0.15.1 native (typst.ts 0.8.0-rc4, pra-rilis) | 7 | lolos | ya |
-| Typst 0.15.1 WASM (typst.ts 0.8.0-rc4, pra-rilis) | 7 | lolos | ya |
+| Engine                                              | Halaman | veraPDF PDF/A-2u                               | Blok posisi absolut               |
+| --------------------------------------------------- | ------- | ---------------------------------------------- | --------------------------------- |
+| pdfnative 1.9.0                                     | 5       | lolos                                          | tidak ada di API-nya; tidak diuji |
+| Typst 0.14.2 native (typst.ts 0.7.0)                | 7       | lolos                                          | ya                                |
+| Typst 0.14.2 WASM (typst.ts 0.7.0)                  | 7       | gagal: opsi PDF/A tidak ditemukan di build ini | ya                                |
+| Typst 0.15.1 native (typst.ts 0.8.0-rc4, pra-rilis) | 7       | lolos                                          | ya                                |
+| Typst 0.15.1 WASM (typst.ts 0.8.0-rc4, pra-rilis)   | 7       | lolos                                          | ya                                |
 
 Lolos di kelimanya: 200 baris lengkap dan berurutan, header tabel berulang, tidak ada baris terbelah, "Halaman x dari y", total sama dengan fixture, teks Jepang dan Korea terekstrak, teks mirip kode tercetak apa adanya, render ulang menghasilkan hash sama. Selisih jumlah halaman berasal dari spasi dan gaya, bukan kemampuan.
 
@@ -183,11 +183,11 @@ Temuan:
 
 Pengukuran (median tiga kali, sebelum dua perbaikan kecil di template Typst):
 
-| | pdfnative | Typst native | Typst WASM |
-| --- | --- | --- | --- |
-| Render pertama | 0,4 detik | 0,2–0,3 detik | 0,6–1,0 detik |
-| Memori puncak proses | 278 MB | 147–148 MB | 252–268 MB |
-| Memori WASM | - | - | 56–57 MB |
+|                      | pdfnative | Typst native  | Typst WASM    |
+| -------------------- | --------- | ------------- | ------------- |
+| Render pertama       | 0,4 detik | 0,2–0,3 detik | 0,6–1,0 detik |
+| Memori puncak proses | 278 MB    | 147–148 MB    | 252–268 MB    |
+| Memori WASM          | -         | -             | 56–57 MB      |
 
 Untuk preview di browser (Typst 0.15.1): engine 29 MB (sekitar 11 MB gzip), font 22 MB sebelum kompresi.
 
