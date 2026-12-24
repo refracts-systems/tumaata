@@ -1,6 +1,6 @@
 # ADR-0188: Record Purchase Order Facts at Issuance
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Not built
 - Date: 2026-12-24
 - Amends: ADR-0104 (decision 1: what a priced purchase order records, and when it takes its legal entity)
