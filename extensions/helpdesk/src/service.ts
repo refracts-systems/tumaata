@@ -29,6 +29,7 @@ import {
   type Ticket,
   type TicketEvent,
   type TicketEventKind,
+  ticketPriorityOf,
   TicketQueryInput,
   TransitionTicketInput,
 } from "./contract.ts"
@@ -84,6 +85,8 @@ export const makeHelpdeskService = Effect.gen(function* () {
     description: row.description,
     category: row.category,
     priority: row.priority,
+    impact: row.impact,
+    urgency: row.urgency,
     status: row.status,
     requester: row.requester,
     assignee: row.assignee,
@@ -177,7 +180,12 @@ export const makeHelpdeskService = Effect.gen(function* () {
       )
     }
 
-    const priority = decoded.priority ?? "normal"
+    const { impact, urgency } = decoded
+
+    const priority =
+      impact === undefined || urgency === undefined
+        ? (decoded.priority ?? "normal")
+        : ticketPriorityOf[impact][urgency]
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
@@ -215,6 +223,8 @@ export const makeHelpdeskService = Effect.gen(function* () {
                 description: decoded.description ?? "",
                 category: decoded.category ?? "general",
                 priority,
+                impact: impact ?? null,
+                urgency: urgency ?? null,
                 requester: decoded.principal.userAccountId,
                 dueAt: new Date(dueAt),
                 subjectType: decoded.subjectType ?? null,

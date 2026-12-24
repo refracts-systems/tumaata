@@ -28,6 +28,18 @@ is the creation instant plus 1, 2, 5, or 10 working days for critical, high, nor
 on the legal entity's working calendar. A ticket past its due instant and not resolved is `breached`
 in the queue, which orders open tickets by due instant.
 
+### `HD-PRI-1` Impact and urgency give the priority
+
+A ticket created with an impact and an urgency (high, medium, or low) takes its priority from the two,
+and keeps both. A priority beside them, or one of them alone, is refused. A caller may name a priority
+instead; with neither, the priority is normal.
+
+| Impact \ urgency | High     | Medium | Low    |
+| ---------------- | -------- | ------ | ------ |
+| High             | critical | high   | normal |
+| Medium           | high     | normal | low    |
+| Low              | normal   | low    | low    |
+
 ### `HD-VIS-1` A person reads their own tickets
 
 A requester and an assignee read their own tickets without `helpdesk.ticket.read`; another person's

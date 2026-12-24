@@ -39,7 +39,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           () => client`select name from system.extension_migrations_helpdesk`,
         )
 
-        assert.lengthOf(journal, 2)
+        assert.lengthOf(journal, 3)
 
         const coreJournal = yield* Effect.promise(
           () => client`select 1 from system.schema_migrations where name like '%helpdesk%'`,
@@ -403,6 +403,47 @@ it.effect.skipIf(databaseUrl === undefined)(
             )
 
             assert.match(String(refused), /append-only/)
+          }
+
+          // ---- [HD-PRI-1] The pair gives the priority; a priority beside it is refused.
+          const levels = ["high", "medium", "low"] as const
+          const given: Array<string> = []
+
+          for (const impact of levels) {
+            for (const urgency of levels) {
+              const made = yield* helpdesk.createTicket({
+                ...scope,
+                principal: other,
+                legalEntityId,
+                title: `${impact} ${urgency}`,
+                impact,
+                urgency,
+              })
+
+              assert.deepStrictEqual([made.impact, made.urgency], [impact, urgency])
+              given.push(made.priority)
+            }
+          }
+
+          assert.strictEqual(given.join(" "), "critical high normal high normal low normal low low")
+
+          for (const input of [
+            { impact: "high" as const },
+            { urgency: "low" as const },
+            { impact: "low" as const, urgency: "low" as const, priority: "critical" as const },
+          ]) {
+            assert.strictEqual(
+              (yield* Effect.flip(
+                helpdesk.createTicket({
+                  ...scope,
+                  principal: other,
+                  legalEntityId,
+                  title: "Refused",
+                  ...input,
+                }),
+              ))._tag,
+              "SchemaError",
+            )
           }
 
           // ---- The database refuses an approval subject whatever the service does.

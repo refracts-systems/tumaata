@@ -26,6 +26,20 @@ export const TicketPriority = Schema.Literals(["critical", "high", "normal", "lo
 
 export type TicketPriority = Schema.Schema.Type<typeof TicketPriority>
 
+/** How far a problem reaches (impact) or how soon it hurts (urgency). */
+export const TicketLevel = Schema.Literals(["high", "medium", "low"])
+
+export type TicketLevel = Schema.Schema.Type<typeof TicketLevel>
+
+/** The priority of each pair, first by impact and then by urgency (ADR-0190 decision 2). */
+export const ticketPriorityOf: Readonly<
+  Record<TicketLevel, Readonly<Record<TicketLevel, TicketPriority>>>
+> = {
+  high: { high: "critical", medium: "high", low: "normal" },
+  medium: { high: "high", medium: "normal", low: "low" },
+  low: { high: "normal", medium: "low", low: "low" },
+}
+
 export const TicketStatus = Schema.Literals([
   "open",
   "in_progress",
@@ -51,6 +65,9 @@ export const Ticket = Schema.Struct({
   description: Schema.String,
   category: Schema.String,
   priority: TicketPriority,
+  /** What the priority was derived from; null when the caller named a priority. */
+  impact: Schema.NullOr(TicketLevel),
+  urgency: Schema.NullOr(TicketLevel),
   status: TicketStatus,
   requester: Schema.String,
   assignee: Schema.NullOr(Schema.String),
@@ -99,10 +116,20 @@ export const CreateTicketInput = Schema.Struct({
   description: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(5000))),
   category: Schema.optionalKey(TrimmedText(60)),
   priority: Schema.optionalKey(TicketPriority),
+  /** Both or neither, and never beside a priority: the two give it. */
+  impact: Schema.optionalKey(TicketLevel),
+  urgency: Schema.optionalKey(TicketLevel),
   /** A document the work is about, for context. An approval is refused. */
   subjectType: Schema.optionalKey(Schema.String),
   subjectId: Schema.optionalKey(Uuid),
-})
+}).check(
+  Schema.makeFilter(
+    ({ priority, impact, urgency }) =>
+      (impact === undefined) === (urgency === undefined) &&
+      (priority === undefined || impact === undefined),
+    { message: "Give impact and urgency together, or a priority" },
+  ),
+)
 
 export const TicketQueryInput = Schema.Struct({ ...ScopedInput, ticketId: Uuid })
 
