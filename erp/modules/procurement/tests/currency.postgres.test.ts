@@ -323,8 +323,9 @@ it.effect.skipIf(databaseUrl === undefined)(
           [
             ["approver", "accounting.legal_entity.read"],
             ["approver", "party.party_relationship.read"],
+            ["approver", "party.read"],
             ["approver", "procurement.purchase_order.confirm"],
-            // ADR-0188 adds these two in a later migration.
+            // Later migrations of ADR-0188 add party.read and the two below.
             ["approver", "product.product.read"],
             ["approver", "tax.tax_code.read"],
             ["member", "accounting.legal_entity.read"],

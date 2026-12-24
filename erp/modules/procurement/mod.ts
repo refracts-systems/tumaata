@@ -8,7 +8,9 @@ export {
 
 export {
   ProcurementPurchaseOrderConfirmedEvent,
+  ProcurementPurchaseOrderConfirmedEventV1,
   PurchaseOrderConfirmedEventPayload,
+  PurchaseOrderConfirmedEventPayloadV1,
 } from "./src/events.ts"
 
 export {

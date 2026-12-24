@@ -210,7 +210,7 @@ export const makePartyPostgresStore = Effect.gen(function* () {
     tenantId: string,
     legalEntityId: string,
     counterpartyId: string,
-    includeBillingAddress: boolean,
+    include: { readonly billingAddress: boolean; readonly identity: boolean },
   ) {
     const loaded = yield* database.transaction(async (tx) => {
       const [entity] = await tx
@@ -221,41 +221,58 @@ export const makePartyPostgresStore = Effect.gen(function* () {
 
       if (entity === undefined) return undefined
 
+      const partyIds = [entity.organizationId, counterpartyId]
+
       const rows = await tx
         .select({ party: partySelection, documentLanguage: parties.documentLanguage })
         .from(parties)
-        .where(
-          and(
-            eq(parties.tenantId, tenantId),
-            inArray(parties.id, [entity.organizationId, counterpartyId]),
-          ),
-        )
+        .where(and(eq(parties.tenantId, tenantId), inArray(parties.id, partyIds)))
         .orderBy(asc(parties.id))
         .for("share")
 
-      const [billingAddress] = includeBillingAddress
+      const billingAddresses =
+        include.billingAddress || include.identity
+          ? await tx
+              .select({
+                partyId: partyAddresses.partyId,
+                id: partyAddresses.id,
+                line1: partyAddresses.line1,
+                line2: partyAddresses.line2,
+                city: partyAddresses.city,
+                region: partyAddresses.region,
+                postalCode: partyAddresses.postalCode,
+                countryCode: partyAddresses.countryCode,
+              })
+              .from(partyAddresses)
+              .where(
+                and(
+                  eq(partyAddresses.tenantId, tenantId),
+                  inArray(partyAddresses.partyId, partyIds),
+                  eq(partyAddresses.purpose, "billing"),
+                  eq(partyAddresses.primary, true),
+                ),
+              )
+          : []
+
+      const identifiers = include.identity
         ? await tx
-            .select({
-              id: partyAddresses.id,
-              line1: partyAddresses.line1,
-              line2: partyAddresses.line2,
-              city: partyAddresses.city,
-              region: partyAddresses.region,
-              postalCode: partyAddresses.postalCode,
-              countryCode: partyAddresses.countryCode,
-            })
-            .from(partyAddresses)
+            .select(identifierSelection)
+            .from(partyIdentifiers)
             .where(
               and(
-                eq(partyAddresses.tenantId, tenantId),
-                eq(partyAddresses.partyId, counterpartyId),
-                eq(partyAddresses.purpose, "billing"),
-                eq(partyAddresses.primary, true),
+                eq(partyIdentifiers.tenantId, tenantId),
+                inArray(partyIdentifiers.partyId, partyIds),
               ),
+            )
+            .orderBy(
+              asc(partyIdentifiers.provider),
+              asc(partyIdentifiers.scheme),
+              asc(partyIdentifiers.scope),
+              asc(partyIdentifiers.value),
             )
         : []
 
-      return { entity, rows, billingAddress }
+      return { entity, rows, billingAddresses, identifiers }
     }, "party.document_parties.lock")
 
     if (loaded === undefined)
@@ -278,9 +295,37 @@ export const makePartyPostgresStore = Effect.gen(function* () {
       documentLanguage: counterparty.documentLanguage,
     }
 
-    return includeBillingAddress
-      ? { ...names, billingAddress: loaded.billingAddress ?? null }
+    const billingAddressOf = (partyId: string) => {
+      const found = loaded.billingAddresses.find((address) => address.partyId === partyId)
+
+      if (found === undefined) return null
+
+      const { partyId: _partyId, ...address } = found
+
+      return address
+    }
+
+    const identityOf = (partyId: string) => ({
+      billingAddress: billingAddressOf(partyId),
+      identifiers: loaded.identifiers.flatMap(
+        ({ id: _id, tenantId: _tenantId, partyId: owner, ...identifier }) =>
+          owner === partyId ? [identifier] : [],
+      ),
+    })
+
+    const addressed = include.billingAddress
+      ? { ...names, billingAddress: billingAddressOf(counterpartyId) }
       : names
+
+    return include.identity
+      ? {
+          ...addressed,
+          identity: {
+            issuer: identityOf(loaded.entity.organizationId),
+            counterparty: identityOf(counterpartyId),
+          },
+        }
+      : addressed
   })
 
   const getDetail = Effect.fn("PartyStore.getDetail")(function* (

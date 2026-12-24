@@ -25,7 +25,10 @@ import {
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import { EventEnvelope } from "../../../../framework/modules/messaging/mod.ts"
-import { ProcurementPurchaseOrderConfirmedEvent } from "../../procurement/mod.ts"
+import {
+  ProcurementPurchaseOrderConfirmedEvent,
+  ProcurementPurchaseOrderConfirmedEventV1,
+} from "../../procurement/mod.ts"
 import { CommunicationAttemptLog } from "./attempt-log.ts"
 import {
   CommunicationConfiguration,
@@ -154,7 +157,8 @@ export const makeCommunicationTestLayer = (options: CommunicationTestLayerOption
 
       if (
         event.eventType !== ProcurementPurchaseOrderConfirmedEvent.id ||
-        event.eventVersion !== ProcurementPurchaseOrderConfirmedEvent.version
+        (event.eventVersion !== ProcurementPurchaseOrderConfirmedEvent.version &&
+          event.eventVersion !== ProcurementPurchaseOrderConfirmedEventV1.version)
       ) {
         return yield* Effect.fail(
           new UnsupportedCommunicationEvent({

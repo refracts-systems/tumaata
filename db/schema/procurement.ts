@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   numeric,
   pgSchema,
   primaryKey,
@@ -84,6 +85,8 @@ export const purchaseOrders = procurementSchema.table(
     // on an order confirmed before they were recorded.
     taxTotal: confirmedMoney("tax_total"),
     grandTotal: confirmedMoney("grand_total"),
+    // What the order said when it was confirmed (ADR-0188). Null on one confirmed before it was kept.
+    issuedSnapshot: jsonb("issued_snapshot"),
     // What every amount on the order is stated in (ADR-0188). Null only on orders created before it
     // was recorded: a draft records it before it can be confirmed, a confirmed order never does.
     currency: text("currency"),
@@ -119,6 +122,14 @@ export const purchaseOrders = procurementSchema.table(
       table.confirmationIdempotencyKey,
     ),
     check("purchase_orders_total_check", sql`${table.total} >= 0`),
+    check(
+      "purchase_orders_issued_snapshot_check",
+      sql`${table.issuedSnapshot} is null or (${table.status} <> 'draft'
+        and ${table.issuedSnapshot}->>'schemaVersion' = '2'
+        and ${table.issuedSnapshot}->>'tenantId' = ${table.tenantId}::text
+        and ${table.issuedSnapshot} #>> '{source,id}' = ${table.id}::text
+        and ${table.issuedSnapshot} #>> '{payload,number}' is not distinct from ${table.number}) is true`,
+    ),
     check(
       "purchase_orders_tax_check",
       sql`(${table.taxTotal} is null and ${table.grandTotal} is null) or

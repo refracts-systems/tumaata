@@ -32,7 +32,11 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { CommunicationAttemptLog } from "./attempt-log.ts"
 import { CommunicationCapabilities } from "./capabilities.ts"
-import { PurchaseOrderConfirmedEventPayload } from "../../procurement/mod.ts"
+import {
+  ProcurementPurchaseOrderConfirmedEventV1,
+  PurchaseOrderConfirmedEventPayload,
+  PurchaseOrderConfirmedEventPayloadV1,
+} from "../../procurement/mod.ts"
 import {
   CommunicationConfiguration,
   CommunicationPolicy,
@@ -53,7 +57,9 @@ import {
   CommunicationStateFailure,
 } from "./errors.ts"
 
-type PurchaseOrderConfirmedPayload = Schema.Schema.Type<typeof PurchaseOrderConfirmedEventPayload>
+type PurchaseOrderConfirmedPayload =
+  | Schema.Schema.Type<typeof PurchaseOrderConfirmedEventPayload>
+  | Schema.Schema.Type<typeof PurchaseOrderConfirmedEventPayloadV1>
 
 const purchaseOrderConsumerId = "communication.purchase-order-confirmed.v1"
 const purchaseOrderContextType = "purchase-order-confirmed-context"
@@ -94,6 +100,15 @@ const historicalFailureCodes = {
 const eventKey = (event: Pick<EventEnvelope, "tenantId" | "eventId">) =>
   `${event.tenantId}:${event.eventId}`
 
+/** Version 1 of the event, which may still be delivered, states neither a currency nor a tax. */
+const amountEntries = (payload: PurchaseOrderConfirmedPayload) =>
+  "currency" in payload
+    ? [
+        { label: "Total before tax", value: `${payload.currency} ${payload.total}` },
+        { label: "Estimated tax", value: `${payload.currency} ${payload.taxTotal}` },
+      ]
+    : [{ label: "Total", value: payload.total }]
+
 const makeEmailMessage = (
   event: EventEnvelope,
   payload: PurchaseOrderConfirmedPayload,
@@ -103,13 +118,13 @@ const makeEmailMessage = (
   nodes: [
     EmailHeadingNode.make({ level: 1, text: "Purchase order confirmed" }),
     EmailTextNode.make({
-      text: `Purchase order ${event.aggregateId} was confirmed for ${payload.total}.`,
+      text: `Purchase order ${event.aggregateId} was confirmed for ${amountEntries(payload)[0]!.value}.`,
     }),
     EmailKeyValueNode.make({
       entries: [
         { label: "Purchase order", value: event.aggregateId },
         { label: "Supplier", value: payload.supplierAccountId },
-        { label: "Total", value: payload.total },
+        ...amountEntries(payload),
       ],
     }),
   ],
@@ -182,9 +197,10 @@ export const makeCommunicationService = Effect.gen(function* () {
     Effect.gen(function* () {
       const intent = yield* policy.derivePurchaseOrderConfirmed(event)
 
-      const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderConfirmedEventPayload)(
-        event.payload,
-      )
+      const payload: PurchaseOrderConfirmedPayload =
+        event.eventVersion === ProcurementPurchaseOrderConfirmedEventV1.version
+          ? yield* Schema.decodeUnknownEffect(PurchaseOrderConfirmedEventPayloadV1)(event.payload)
+          : yield* Schema.decodeUnknownEffect(PurchaseOrderConfirmedEventPayload)(event.payload)
 
       const intentKey = communicationIdempotencyKey(intent)
       const existingId = byIdempotency.get(intentKey)

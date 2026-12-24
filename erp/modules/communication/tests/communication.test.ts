@@ -53,6 +53,8 @@ const event: EventEnvelopeContract = {
     purchaseOrderId,
     supplierAccountId,
     total: "125.50",
+    currency: "IDR",
+    taxTotal: "13.81",
   },
   publishedAt: null,
   attempts: 0,
@@ -161,6 +163,41 @@ it.effect("derives one intent and refuses to retry an unknown delivery", () =>
       })
 
       assert.strictEqual(attempts.length, 1)
+    }),
+  ),
+)
+
+// Events committed before ADR-0188 may be delivered after it.
+it.effect("still writes about an order confirmed with version 1 of the event", () =>
+  withCommunication(
+    Effect.gen(function* () {
+      const messaging = yield* MessagingService
+      const service = yield* CommunicationService
+
+      const earlier = {
+        ...event,
+        eventVersion: 1,
+        payload: { purchaseOrderId, supplierAccountId, total: "125.50" },
+      }
+
+      yield* messaging.append(earlier)
+      const { artifact } = yield* service.processPurchaseOrderConfirmed({ event: earlier })
+      assert.include(artifact.text, "125.50")
+      assert.notInclude(artifact.text, "IDR")
+    }),
+  ),
+)
+
+it.effect("states the currency and the estimated tax of a confirmed order", () =>
+  withCommunication(
+    Effect.gen(function* () {
+      const messaging = yield* MessagingService
+      const service = yield* CommunicationService
+      yield* messaging.append(event)
+      const { artifact } = yield* service.processPurchaseOrderConfirmed({ event })
+
+      assert.include(artifact.text, "IDR 125.50")
+      assert.include(artifact.text, "IDR 13.81")
     }),
   ),
 )

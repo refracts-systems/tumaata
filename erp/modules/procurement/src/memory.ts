@@ -360,6 +360,8 @@ export const makeProcurementTestLayer = () =>
               purchaseOrderId: confirmed.id,
               supplierAccountId: confirmed.supplierAccountId,
               total: confirmed.total,
+              currency: order.currency,
+              taxTotal: estimate.taxTotal,
             })
 
             yield* messaging.append({

@@ -35,7 +35,8 @@ names an unknown rule. The sections after the rules describe the module around t
 
 A draft has no confirmation key or time; a confirmed order has both; a cancelled order keeps them.
 After confirmation the order, its Supplier Account, number, legal entity, currency, confirmation
-identity, lines with their tax terms, total, tax total, grand total, and creation time cannot change, and cancellation (`confirmed -> cancelled`,
+identity, lines with their tax terms, total, tax total, grand total, snapshot, and creation time
+cannot change, and cancellation (`confirmed -> cancelled`,
 idempotent) preserves them.
 PostgreSQL enforces these invariants. A cancelled order never reconfirms, and cancelling an order
 that has a receipt fails with `PurchaseOrderHasReceipts`.
@@ -145,8 +146,22 @@ recorded receipt, and an over-receipt cancellation is blocked.
 
 ### `PRC-DOC-1` Only a confirmed purchase order is rendered
 
-The document snapshot is owner-local, its checksum is stable across capture times, and an unconfirmed
-order is not rendered.
+Confirmation stores one versioned snapshot with a checksum, in its own transaction: number, currency,
+the names, primary billing addresses, and identifiers of the issuer and the supplier, the supplier's
+document language, the lines with the code and name of their product, and the totals. A failed
+confirmation stores nothing, and a replay returns the order without writing another. Later changes to a
+party, product, or tax rate do not reach it. A missing address does not stop the confirmation; the
+snapshot records that there is none. It keeps every identifier with its scheme and the legal entity that
+uses it.
+
+Confirming therefore needs `party.read`, which is tenant-wide, besides the reads of `PRC-PO-5`.
+PostgreSQL refuses a confirmation without a snapshot. An order confirmed before snapshots were kept has
+none, and none is made for it. The memory store keeps no snapshot. The checksum does not depend on the
+capture time, and an unconfirmed order is not rendered.
+Why: [ADR-0188](../../../docs/decisions/0188-record-purchase-order-facts-at-issuance.md).
+Enforced by: `src/document.ts`, used by `src/postgres.ts`; the `purchase_order_mutation_trigger` trigger
+and the `purchase_orders_issued_snapshot_check` constraint; `tests/document.test.ts`;
+`tests/order-snapshot.postgres.test.ts`.
 
 ### `PRC-READ-2` Purchase documents are read in their own legal entity
 
@@ -451,7 +466,9 @@ evidence beyond the current authorization decision and stored business state.
 ## Publication and Integration Boundary
 
 The Procurement package publishes the bounded PUBLIC
-`procurement.purchase_order.confirm` action and `procurement.purchase_order.confirmed` event.
+`procurement.purchase_order.confirm` action and `procurement.purchase_order.confirmed` event. Version 2 of
+the event adds the currency and the estimated tax total. Version 1 is no longer published, but stays in
+the catalog because committed events may still be delivered.
 Purchase Order creation and cancellation remain private. Confirmation appends the owner event
 through the public Messaging contract inside the same transaction as the status change; an
 idempotent replay returns the original order without appending a second event.

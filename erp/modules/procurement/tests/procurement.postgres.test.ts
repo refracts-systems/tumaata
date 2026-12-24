@@ -59,6 +59,7 @@ const capabilities = [
   PartyCapabilities.partyRoleAssign,
   PartyCapabilities.partyRelationshipCreate,
   PartyCapabilities.partyRelationshipRead,
+  PartyCapabilities.partyRead,
   ProcurementCapabilities.supplierAccountCreate,
   ProcurementCapabilities.purchaseOrderCreate,
   ProcurementCapabilities.purchaseOrderConfirm,
@@ -361,7 +362,13 @@ it.effect.skipIf(databaseUrl === undefined)(
                   correlation_id: string
                   causation_id: string | null
                   idempotency_key: string
-                  payload: { purchaseOrderId: string; supplierAccountId: string; total: string }
+                  payload: {
+                    purchaseOrderId: string
+                    supplierAccountId: string
+                    total: string
+                    currency: string
+                    taxTotal: string
+                  }
                 }[]
               >`
               select event_type, event_version, aggregate_type, aggregate_id,
@@ -386,6 +393,8 @@ it.effect.skipIf(databaseUrl === undefined)(
               purchaseOrderId: confirmed.id,
               supplierAccountId: confirmed.supplierAccountId,
               total: confirmed.total,
+              currency: "IDR",
+              taxTotal: "0.00",
             },
           })
           assert.strictEqual(
@@ -539,7 +548,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             () =>
               client`
                   update procurement.purchase_orders
-                  set status = 'confirmed', tax_total = 0, grand_total = total
+                  set status = 'confirmed', tax_total = 0, grand_total = total,
+                    issued_snapshot = jsonb_build_object(
+                      'schemaVersion', 2, 'tenantId', tenant_id,
+                      'source', jsonb_build_object('id', id), 'payload', '{}'::jsonb
+                    )
                   where tenant_id = ${tenant.id} and id = ${metadataOrder.id}
                 `,
           ]) {
@@ -841,6 +854,10 @@ it.effect.skipIf(databaseUrl === undefined)(
                 set status = 'confirmed',
                   tax_total = 0,
                   grand_total = total,
+                  issued_snapshot = jsonb_build_object(
+                      'schemaVersion', 2, 'tenantId', tenant_id,
+                      'source', jsonb_build_object('id', id), 'payload', '{}'::jsonb
+                    ),
                   confirmation_idempotency_key = 'inconsistent-confirmation',
                   confirmed_at = now()
                 where tenant_id = ${tenant.id} and id = ${inconsistentOrder!.id}
@@ -945,6 +962,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             PartyCapabilities.partyRoleAssign,
             PartyCapabilities.partyRelationshipCreate,
             PartyCapabilities.partyRelationshipRead,
+            PartyCapabilities.partyRead,
             ProcurementCapabilities.supplierAccountCreate,
             ProcurementCapabilities.purchaseOrderCreate,
             ProcurementCapabilities.purchaseOrderConfirm,

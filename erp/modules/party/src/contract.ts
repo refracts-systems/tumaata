@@ -200,6 +200,8 @@ export const LockDocumentPartiesInput = Schema.Struct({
   legalEntityId: Uuid,
   counterpartyId: Uuid,
   includeBillingAddress: Schema.optionalKey(Schema.Boolean),
+  /** Also what identifies both parties on a document: their billing addresses and identifiers. */
+  includeIdentity: Schema.optionalKey(Schema.Boolean),
 })
 
 export const DocumentBillingAddress = Schema.Struct({
@@ -212,12 +214,33 @@ export const DocumentBillingAddress = Schema.Struct({
   countryCode: PartyAddress.fields.countryCode,
 })
 
+/** What identifies a party on a document besides its name. */
+export const DocumentPartyIdentity = Schema.Struct({
+  /** The primary billing address, or null when Party records none. */
+  billingAddress: Schema.NullOr(DocumentBillingAddress),
+  identifiers: Schema.Array(
+    Schema.Struct({
+      provider: ExternalIdentifier.fields.provider,
+      scheme: ExternalIdentifier.fields.scheme,
+      scope: ExternalIdentifier.fields.scope,
+      /** The legal entity that uses it, or null when every one does. */
+      legalEntityId: ExternalIdentifier.fields.legalEntityId,
+      value: ExternalIdentifier.fields.value,
+    }),
+  ),
+})
+
+export type DocumentPartyIdentity = Schema.Schema.Type<typeof DocumentPartyIdentity>
+
 export const DocumentParties = Schema.Struct({
   issuer: Party,
   counterparty: Party,
   /** The language the counterparty wants its documents in, when Party records one. */
   documentLanguage: Schema.NullOr(DocumentLanguage),
   billingAddress: Schema.optionalKey(Schema.NullOr(DocumentBillingAddress)),
+  identity: Schema.optionalKey(
+    Schema.Struct({ issuer: DocumentPartyIdentity, counterparty: DocumentPartyIdentity }),
+  ),
 })
 
 export type DocumentParties = Schema.Schema.Type<typeof DocumentParties>

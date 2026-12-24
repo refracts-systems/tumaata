@@ -169,5 +169,5 @@ and
       cancelling (decision 17)
 - [x] Line position and unit, and the draft completion of them (decisions 4 and 15)
 - [x] Tax amounts and the protection of tax terms (decisions 5, 6, and 17)
-- [ ] The snapshot at confirmation, the new event version, and printing (decisions 8 to 10 and 12
-      to 14)
+- [x] The snapshot at confirmation and the new event version (decisions 8 to 10 and 12)
+- [ ] Printing (decisions 13 and 14)

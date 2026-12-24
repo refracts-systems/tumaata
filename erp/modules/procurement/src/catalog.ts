@@ -13,7 +13,10 @@ import {
   PurchaseOrderInvalidState,
   PurchaseOrderNotFound,
 } from "./errors.ts"
-import { ProcurementPurchaseOrderConfirmedEvent } from "./events.ts"
+import {
+  ProcurementPurchaseOrderConfirmedEvent,
+  ProcurementPurchaseOrderConfirmedEventV1,
+} from "./events.ts"
 
 export const ProcurementConfirmPurchaseOrderAction = defineActionCatalogEntry({
   kind: "DomainAction",
@@ -51,4 +54,8 @@ export const ProcurementConfirmPurchaseOrderAction = defineActionCatalogEntry({
 })
 
 export const ProcurementTypedActionCatalog = [ProcurementConfirmPurchaseOrderAction] as const
-export const ProcurementTypedEventCatalog = [ProcurementPurchaseOrderConfirmedEvent] as const
+
+export const ProcurementTypedEventCatalog = [
+  ProcurementPurchaseOrderConfirmedEventV1,
+  ProcurementPurchaseOrderConfirmedEvent,
+] as const

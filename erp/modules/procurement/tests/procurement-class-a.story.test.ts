@@ -21,6 +21,11 @@ import {
 import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
 import { untaxedPieces } from "../../../../tests/support/purchase-facts.ts"
 import {
+  confirmedAt,
+  confirmedOrder,
+  snapshotInput,
+} from "../../../../tests/support/purchase-order-document.ts"
+import {
   CancelPurchaseOrder,
   ConfirmPurchaseOrder,
   DraftPurchaseOrder,
@@ -555,41 +560,26 @@ describe("supplier price on the domain model", () => {
 })
 
 describe("purchase order document on the production function", () => {
-  const ids = {
-    id: "018f0000-0000-7000-8000-000000000010",
-    tenantId: "018f0000-0000-7000-8000-000000000001",
-    supplierAccountId: "018f0000-0000-7000-8000-000000000011",
-  }
-
-  const line = {
-    id: "018f0000-0000-7000-8000-000000000012",
-    itemId: "018f0000-0000-7000-8000-000000000013",
-    quantity: "2",
-    unitPrice: "12.50",
-  }
-
-  const confirmedAt = "2026-09-06T00:00:00.000Z"
-  const input = { snapshotId: "018f0000-0000-7000-8000-000000000014", capturedAt: confirmedAt }
-
   const withStatus = (status: "draft" | "confirmed" | "cancelled") => ({
-    ...ids,
+    ...confirmedOrder,
     status,
-    number: status === "draft" ? null : "PO/2026/00001",
+    number: status === "draft" ? null : confirmedOrder.number,
     confirmedAt: status === "draft" ? null : confirmedAt,
-    total: "25.00",
-    lines: [line],
   })
 
   // [PRC-DOC-1]
   it.effect("renders only a confirmed purchase order", () =>
     Effect.gen(function* () {
-      const snapshot = yield* makePurchaseOrderDocumentSnapshot(withStatus("confirmed"), input)
+      const snapshot = yield* makePurchaseOrderDocumentSnapshot(
+        withStatus("confirmed"),
+        snapshotInput,
+      )
 
-      assert.strictEqual(snapshot.source.id, ids.id)
+      assert.strictEqual(snapshot.source.id, confirmedOrder.id)
 
       for (const status of ["draft", "cancelled"] as const) {
         const error = yield* Effect.flip(
-          makePurchaseOrderDocumentSnapshot(withStatus(status), input),
+          makePurchaseOrderDocumentSnapshot(withStatus(status), snapshotInput),
         )
 
         assert.instanceOf(error, PurchaseOrderInvalidStateError)
@@ -601,10 +591,10 @@ describe("purchase order document on the production function", () => {
   // [PRC-DOC-1]
   it.effect("a document's checksum does not depend on when it was captured", () =>
     Effect.gen(function* () {
-      const first = yield* makePurchaseOrderDocumentSnapshot(withStatus("confirmed"), input)
+      const first = yield* makePurchaseOrderDocumentSnapshot(withStatus("confirmed"), snapshotInput)
 
       const later = yield* makePurchaseOrderDocumentSnapshot(withStatus("confirmed"), {
-        ...input,
+        ...snapshotInput,
         capturedAt: "2026-09-07T10:00:00.000Z",
       })
 
