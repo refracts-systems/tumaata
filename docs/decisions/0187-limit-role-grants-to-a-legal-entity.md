@@ -1,7 +1,8 @@
 # ADR-0187: Limit Role Grants to a Legal Entity
 
 - Status: Accepted
-- Implementation: Partial (role grants; reads; commands of the modules; approvals)
+- Implementation: Partial (role grants; reads; commands of the modules; approvals; KPIs,
+  consolidated reads, and situations)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 1: which grants carry a scope, and which scopes exist first)
 - Compatible with: ADR-0006, ADR-0021, ADR-0128, ADR-0130, ADR-0162, ADR-0171, ADR-0185
@@ -155,9 +156,8 @@ Partially implemented as of 2026-12-24. The current rules are in
 - [x] The set of entities that filters a list (decision 9)
 - [ ] The HTTP refusal of a role that cannot be limited names the reason, not the capabilities. A client
       finds them in the capability catalog (decision 3)
-- [x] Reads of Billing and Settlement. Sending an invoice, its render worker, and the next step of a
-      situation still need `billing.document.read` for the whole tenant; they follow with the commands and
-      the situations.
+- [x] Reads of Billing and Settlement. Sending an invoice and its render worker still need
+      `billing.document.read` for the whole tenant.
 - [x] Reads of Sales and Procurement. Their drafts store the legal entity (decision 7), and a supplier
       account keeps the one of its Party relationship. Customer custom fields still need a tenant-wide grant.
 - [x] Ledger and stock commands, which the other modules call. A warehouse gives stock its legal entity.
@@ -174,4 +174,5 @@ Partially implemented as of 2026-12-24. The current rules are in
       nor ADR-0128 says whether it selects the documents of that entity or the place where the approver
       holds the capability, and nobody has asked for it. The delegations of others are listed only for a
       tenant-wide reader.
-- [ ] KPIs, consolidated reads, and situations (decision 10)
+- [x] KPIs, consolidated reads, and situations (decision 10). Detecting situations, and reading or resolving
+      the e-mails of an escalation in Communication, still need a tenant-wide grant.

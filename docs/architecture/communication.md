@@ -411,7 +411,8 @@ situation to the people it escalates to. Followers are told in the application o
    fail an escalation.
 2. The consumer records its receipt and one row per recipient in `communication.escalation_messages`
    in one transaction. Recipients are the holders, at that moment, of the capability Situations names
-   for the level (`escalationCapability`). A row is unique per tenant, situation, level, and
+   for the level (`escalationCapability`) in the situation's legal entity, which the event carries; for an
+   event without one, only tenant-wide holders. A row is unique per tenant, situation, level, and
    recipient, and freezes the content and the address Identity holds. A recipient with no account, a
    disabled account, or an address outside the SMTP mailbox profile is stored as `skipped` with the
    reason.

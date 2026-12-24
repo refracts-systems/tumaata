@@ -16,7 +16,10 @@ import {
 } from "../../../framework/modules/identity/mod.ts"
 import { EventDeliveryLive } from "../../../framework/modules/messaging/mod.ts"
 import { runMigrations } from "../../../framework/platform/mod.ts"
-import { seedErpFixture } from "../../../tests/support/erp-fixture.ts"
+import { AuthorizationCapabilities } from "../../../framework/modules/authorization/mod.ts"
+import { accessFixture } from "../../../tests/support/access-fixture.ts"
+import { seedErpFixture, seedLegalEntity } from "../../../tests/support/erp-fixture.ts"
+import { partial } from "../../../tests/support/partial.ts"
 import { erpChainLayers } from "../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../tests/support/postgres-database.ts"
 import { postgresConstraint } from "../../../tests/support/postgres-error.ts"
@@ -101,6 +104,32 @@ const withScenario = <A, E>(
     }),
   )
 
+/** The escalation e-mails and the jobs they run as, over the module layers of a test. */
+const emailLayers = (chain: ReturnType<typeof erpChainLayers>) => {
+  const accounting = Layer.succeed(
+    AccountingService,
+    unusedService<AccountingServiceContract>("accounting"),
+  )
+
+  const process = ProcessLive.pipe(Layer.provide(Layer.merge(chain, accounting)))
+
+  const identity = IdentityLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(chain, IdentityAccountAuthorizerLive, IdentityEventPublisherLive).pipe(
+        Layer.provideMerge(chain),
+      ),
+    ),
+  )
+
+  const attempts = CommunicationAttemptLogLive.pipe(Layer.provide(chain))
+
+  const emails = EscalationEmailLive.pipe(
+    Layer.provide(Layer.mergeAll(chain, process, identity, attempts)),
+  )
+
+  return { process, emails }
+}
+
 const makeScenario = (client: Sql) =>
   Effect.gen(function* () {
     const { tenantId, legalEntityId } = yield* seedErpFixture(client)
@@ -137,27 +166,7 @@ const makeScenario = (client: Sql) =>
       grant(people.reader, CommunicationCapabilities.communicationRead),
     ])
 
-    const accounting = Layer.succeed(
-      AccountingService,
-      unusedService<AccountingServiceContract>("accounting"),
-    )
-
-    const process = ProcessLive.pipe(Layer.provide(Layer.merge(chain, accounting)))
-
-    const identity = IdentityLive.pipe(
-      Layer.provide(
-        Layer.mergeAll(chain, IdentityAccountAuthorizerLive, IdentityEventPublisherLive).pipe(
-          Layer.provideMerge(chain),
-        ),
-      ),
-    )
-
-    const attempts = CommunicationAttemptLogLive.pipe(Layer.provide(chain))
-
-    const emails = EscalationEmailLive.pipe(
-      Layer.provide(Layer.mergeAll(chain, process, identity, attempts)),
-    )
-
+    const { process, emails } = emailLayers(chain)
     const reply: ReplySetting = { now: "accepted" }
     const provider = makeProvider(reply)
     const delivery = EventDeliveryLive.pipe(Layer.provide(chain))
@@ -266,6 +275,118 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(
           sent.slice(1).map((submission) => submission.message.to),
           [[{ address: "supervisor@example.com" }]],
+        )
+      }),
+    ),
+  60_000,
+)
+
+// ADR-0187 decision 10.
+it.effect.skipIf(databaseUrl === undefined)(
+  "writes to the people who hold the capability in the legal entity of the situation",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        const { authorization, roles, tenantId, people, allow, as } = yield* accessFixture(client, [
+          "admin",
+          "everywhere",
+          "here",
+          "elsewhere",
+        ])
+
+        yield* allow(people.admin, [
+          AuthorizationCapabilities.roleConfigure,
+          AuthorizationCapabilities.roleAssign,
+          SituationsCapabilities.situationDetect,
+        ])
+        yield* allow(people.everywhere, [SituationsCapabilities.flowOwn])
+
+        const admin = as(people.admin)
+
+        const role = yield* roles.create({
+          ...admin,
+          name: "Pemilik alur",
+          capabilities: [SituationsCapabilities.flowOwn],
+        })
+
+        const entityOf = Effect.fnUntraced(function* (userAccountId: string, name: string) {
+          const { legalEntityId } = yield* Effect.promise(() =>
+            seedLegalEntity(client, tenantId, name),
+          )
+
+          yield* roles.grant({
+            ...admin,
+            roleId: role.id,
+            userAccountId,
+            legalEntityId,
+            reason: "Jabatan",
+          })
+
+          return legalEntityId
+        })
+
+        const here = yield* entityOf(people.here, "PT Sini")
+        yield* entityOf(people.elsewhere, "PT Sana")
+
+        const [situation] = yield* rows(client<{ id: string }[]>`
+          insert into situations.situations
+            (tenant_id, legal_entity_id, type, subject_type, subject_id, severity, escalation_due_at)
+          values (${tenantId}, ${here}, 'receivable_overdue', 'billing.document', ${uuidv7()},
+            'high', now() - interval '10 days')
+          returning id
+        `)
+
+        const situationId = situation!.id
+
+        yield* Effect.gen(function* () {
+          const emails = yield* EscalationEmailService
+          const situations = yield* SituationsService
+          yield* situations.advanceSituation({ ...admin, situationId, level: 0 })
+
+          const [stored] = yield* rows(client<
+            { id: string; payload: { legalEntityId?: string } }[]
+          >`
+            select id, payload from messaging.event_outbox
+            where event_type = 'situations.situation.escalated'
+          `)
+
+          assert.strictEqual(stored!.payload.legalEntityId, here)
+
+          // Messages stay, so each call gives everybody written to so far.
+          const recipientsAfter = Effect.fnUntraced(function* (payload: {
+            readonly legalEntityId?: string
+          }) {
+            yield* emails.queue(
+              partial<Parameters<typeof emails.queue>[0]>()({
+                eventId: stored!.id,
+                tenantId,
+                occurredAt: "2026-12-24T00:00:00.000Z",
+                payload,
+              }),
+            )
+
+            const found = yield* rows(client<{ recipient_id: string }[]>`
+              select recipient_id from communication.escalation_messages
+            `)
+
+            return found.map((row) => row.recipient_id).toSorted()
+          })
+
+          // An event committed before events carried the entity.
+          const { legalEntityId: _legalEntityId, ...earlier } = stored!.payload
+          assert.deepStrictEqual(yield* recipientsAfter(earlier), [people.everywhere])
+
+          assert.deepStrictEqual(
+            yield* recipientsAfter(stored!.payload),
+            [people.everywhere, people.here].toSorted(),
+          )
+        }).pipe(
+          Effect.provide(
+            Effect.sync(() => erpChainLayers(client, [], authorization)).pipe(
+              Effect.map((chain) => Layer.merge(chain, emailLayers(chain).emails)),
+              Layer.unwrap,
+            ),
+          ),
         )
       }),
     ),

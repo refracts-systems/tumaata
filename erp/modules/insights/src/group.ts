@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
+import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { ExchangeRateService, GeneralLedgerService } from "../../accounting/mod.ts"
 import { BillingService, type CounterpartyTradeType } from "../../billing/mod.ts"
 import { OrgUnitService, PartyService } from "../../party/mod.ts"
@@ -127,10 +128,26 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     Effect.gen(function* () {
       const unit = yield* units.resolve({ ...scope, unitId })
 
-      const currencies = yield* exchange.legalEntityCurrencies({
-        ...scope,
-        legalEntityIds: unit.legalEntityIds,
-      })
+      const refused: Array<AuthorizationDenied> = []
+
+      // Asked per entity, so one the caller may not read is marked and does not fail the whole read.
+      const found = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId) =>
+        exchange.legalEntityCurrencies({ ...scope, legalEntityIds: [legalEntityId] }).pipe(
+          Effect.catchTag("AuthorizationDenied", (denial) => {
+            refused.push(denial)
+
+            return Effect.succeed(null)
+          }),
+        ),
+      )
+
+      // Someone who may read none of them is refused instead of shown an empty group.
+      if (refused.length > 0 && refused.length === found.length) {
+        return yield* Effect.fail(refused[0]!)
+      }
+
+      const currencies = new Map(found.flatMap((entry) => [...(entry ?? [])]))
+      const unread = unit.legalEntityIds.filter((_id, index) => found[index] === null)
 
       const names = yield* party
         .findNames({
@@ -147,7 +164,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
         unit.parties.map((entry) => [entry.legalEntityId, names.get(entry.partyId) ?? null]),
       )
 
-      return { unit, currencies, nameOf }
+      return { unit, currencies, unread, nameOf }
     })
 
   /** Cost of goods sold is the account its posting role names; null when the entity has no rule. */
@@ -301,7 +318,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(GroupKpisInput)(input)
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-    const { unit, currencies, nameOf } = yield* resolve(scope, decoded.unitId)
+    const { unit, currencies, unread, nameOf } = yield* resolve(scope, decoded.unitId)
     const dates = periodDates(decoded.period)
 
     const read = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId) =>
@@ -312,7 +329,11 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       ),
     )
 
-    const denied = new Set(unit.legalEntityIds.filter((_id, index) => read[index] === null))
+    const denied = new Set([
+      ...unread,
+      ...unit.legalEntityIds.filter((_id, index) => read[index] === null),
+    ])
+
     const rateOf = ratesTo(scope, unit.currency, denied)
 
     const pairs = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId, index) =>
@@ -370,10 +391,10 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(GroupStatementsInput)(input)
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-    const { unit, currencies, nameOf } = yield* resolve(scope, decoded.unitId)
+    const { unit, currencies, unread, nameOf } = yield* resolve(scope, decoded.unitId)
 
     const entities: Array<EntityFigures> = []
-    const denied = new Set<string>()
+    const denied = new Set(unread)
     const rateOf = ratesTo(scope, unit.currency, denied)
 
     for (const legalEntityId of unit.legalEntityIds) {

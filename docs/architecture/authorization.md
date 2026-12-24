@@ -240,7 +240,8 @@ business data. PostgreSQL composite keys and RLS remain an independent tenant bo
 
 The first narrower scope is the legal entity
 ([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). The ledger, stock, Billing,
-Settlement, Sales, and Procurement follow it. The rules:
+Settlement, Sales, Procurement, Approvals, and Situations follow it, and the KPIs through the modules that own
+their figures. The rules:
 
 - `scopedCommand` accepts only a tenant-wide grant; `legalEntityCommand`, for input that names one
   legal entity, also accepts a grant for that entity;
@@ -251,7 +252,12 @@ Settlement, Sales, and Procurement follow it. The rules:
   yet refuses a limited grant;
 - a check that names no legal entity accepts only a tenant-wide grant;
 - the legal entity comes from the stored record, and a record without one needs a tenant-wide grant;
-- a list is filtered to the entities the person may see, and a total names the entities it counted.
+- a list is filtered to the entities the person may see, and a total names the entities it counted. A
+  consolidated read marks an entity the person may not read as `denied`, without its currency or figures, and
+  marks each total it is missing from as incomplete; someone who may read none is refused;
+- a notice goes to people who hold its capability in the entity it is about. Situations tells followers and
+  the people it escalates to this way, and an owner of a situation needs `situations.flow.own` there. A
+  situation is detected for the whole tenant, by a principal with a tenant-wide grant.
 
 Scopes are never encoded into role or capability IDs. Do not create role variants such as
 `FINANCE_MANAGER_PT_A_JAKARTA`; use one role plus explicit scoped grants.

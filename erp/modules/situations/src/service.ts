@@ -23,6 +23,8 @@ import {
 } from "../../../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationService,
+  legalEntityCommand,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
@@ -130,6 +132,8 @@ export const makeSituationsService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
+  const authorizedIn = legalEntityCommand(authorization)
+  const reaching = reachingCommand(authorization)
   const messaging = yield* MessagingService
   const jobs = yield* DurableJobEnqueuer
   const jobTimes = yield* ProcessJobTimes
@@ -215,6 +219,7 @@ export const makeSituationsService = Effect.gen(function* () {
           principal: { userAccountId: userId, sessionId: "notification" },
           tenantId: row.tenantId,
           capability: SituationsCapabilities.situationRead,
+          legalEntityId: row.legalEntityId,
         })
         .pipe(
           Effect.as(true),
@@ -277,6 +282,7 @@ export const makeSituationsService = Effect.gen(function* () {
       payload: {
         situationId: row.id,
         type: row.type,
+        legalEntityId: row.legalEntityId,
         severity: row.severity,
         escalationLevel: row.escalationLevel,
       },
@@ -290,9 +296,11 @@ export const makeSituationsService = Effect.gen(function* () {
     return eventId
   })
 
-  const holdersOf = (tenantId: string, capability: string) =>
+  /** Who holds a capability for the situations of an entity (ADR-0187), or tenant-wide for none. */
+  const holdersOf = (tenantId: string, legalEntityId: string | null, capability: string) =>
     authorization.listCapabilityHolders({
       tenantId,
+      legalEntityId,
       // SAFETY: callers pass only capabilities of SituationsCapabilities, which are registered.
       capability: capability as Parameters<
         typeof authorization.listCapabilityHolders
@@ -345,6 +353,7 @@ export const makeSituationsService = Effect.gen(function* () {
       .listWaiting({
         principal: scope.principal,
         tenantId: scope.tenantId,
+        legalEntityId: scope.legalEntityId,
         olderThan: waitingCutoff(at, calendar).toISOString(),
       })
       .pipe(
@@ -426,7 +435,9 @@ export const makeSituationsService = Effect.gen(function* () {
     if (row === undefined) return false
 
     const told =
-      finding.notify === undefined ? [] : yield* holdersOf(scope.tenantId, finding.notify)
+      finding.notify === undefined
+        ? []
+        : yield* holdersOf(scope.tenantId, scope.legalEntityId, finding.notify)
 
     yield* publish(scope.principal.userAccountId, row, "opened", at, told)
     yield* scheduleEscalation(row)
@@ -615,7 +626,12 @@ export const makeSituationsService = Effect.gen(function* () {
     // Someone else moved it first: nothing to publish, and the run stays a no-op.
     if (raised === undefined) return false
 
-    const holders = yield* holdersOf(row.tenantId, escalationCapability(step.level))
+    const holders = yield* holdersOf(
+      row.tenantId,
+      row.legalEntityId,
+      escalationCapability(step.level),
+    )
+
     yield* publish(principalId, raised, "escalated", at, holders)
     yield* scheduleEscalation(raised)
 
@@ -707,10 +723,12 @@ export const makeSituationsService = Effect.gen(function* () {
   const list = Effect.fn("SituationsService.list")(function* (
     input: Schema.Codec.Encoded<typeof ListSituationsInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, within, require } = yield* reaching(
       ListSituationsInput,
       SituationsCapabilities.situationRead,
     )(input)
+
+    if (decoded.legalEntityId !== undefined) yield* require(decoded.legalEntityId)
 
     const rows = yield* database.query(
       (db) =>
@@ -720,6 +738,7 @@ export const makeSituationsService = Effect.gen(function* () {
           .where(
             and(
               eq(situations.tenantId, decoded.tenantId),
+              within(situations.legalEntityId),
               decoded.legalEntityId === undefined
                 ? undefined
                 : eq(situations.legalEntityId, decoded.legalEntityId),
@@ -739,7 +758,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const suggestNextSteps = Effect.fn("SituationsService.suggestNextSteps")(function* (
     input: Schema.Codec.Encoded<typeof SuggestNextStepsInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, within } = yield* reaching(
       SuggestNextStepsInput,
       SituationsCapabilities.situationRead,
     )(input)
@@ -753,6 +772,7 @@ export const makeSituationsService = Effect.gen(function* () {
             and(
               eq(situations.tenantId, decoded.tenantId),
               inArray(situations.id, [...new Set(decoded.situationIds)]),
+              within(situations.legalEntityId),
               isNull(situations.resolvedAt),
             ),
           )
@@ -763,23 +783,27 @@ export const makeSituationsService = Effect.gen(function* () {
     // Seeing a suggestion needs the right to read its subject; a denial leaves it out.
     const mayRead = new Map<string, boolean>()
 
-    const canRead = (capability: NextStepRule["readCapability"]) =>
-      mayRead.has(capability)
-        ? Effect.succeed(mayRead.get(capability)!)
-        : authorization
-            .authorize({ principal: decoded.principal, tenantId: decoded.tenantId, capability })
-            .pipe(
-              Effect.as(true),
-              Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
-              Effect.tap((allowed) => Effect.sync(() => mayRead.set(capability, allowed))),
-            )
+    const canRead = (capability: NextStepRule["readCapability"], legalEntityId: string) => {
+      const key = `${legalEntityId}:${capability}`
+      const known = mayRead.get(key)
+
+      if (known !== undefined) return Effect.succeed(known)
+
+      const { principal, tenantId } = decoded
+
+      return authorization.authorize({ principal, tenantId, capability, legalEntityId }).pipe(
+        Effect.as(true),
+        Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
+        Effect.tap((allowed) => Effect.sync(() => mayRead.set(key, allowed))),
+      )
+    }
 
     const steps: Array<NextStep> = []
 
     for (const situation of rows.map(toSituation)) {
       const step = nextStepOf(situation)
 
-      if (step === null || !(yield* canRead(step.readCapability))) continue
+      if (step === null || !(yield* canRead(step.readCapability, situation.legalEntityId))) continue
 
       steps.push({
         situationId: situation.id,
@@ -801,29 +825,25 @@ export const makeSituationsService = Effect.gen(function* () {
   const listAssignees = Effect.fn("SituationsService.listAssignees")(function* (
     input: Schema.Codec.Encoded<typeof ListAssigneesInput>,
   ) {
-    const { tenantId } = yield* authorized(
+    const { decoded, require } = yield* reaching(
       ListAssigneesInput,
       SituationsCapabilities.situationAssign,
     )(input)
 
-    return yield* holdersOf(tenantId, SituationsCapabilities.flowOwn)
+    const { tenantId, legalEntityId } = decoded
+
+    if (legalEntityId !== undefined) yield* require(legalEntityId)
+
+    return yield* holdersOf(tenantId, legalEntityId ?? null, SituationsCapabilities.flowOwn)
   })
 
   const assign = Effect.fn("SituationsService.assign")(function* (
     input: Schema.Codec.Encoded<typeof AssignSituationsInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       AssignSituationsInput,
       SituationsCapabilities.situationAssign,
     )(input)
-
-    const eligible = yield* holdersOf(decoded.tenantId, SituationsCapabilities.flowOwn)
-
-    if (!eligible.includes(decoded.ownerId)) {
-      return yield* Effect.fail(
-        new OwnerNotEligible({ tenantId: decoded.tenantId, ownerId: decoded.ownerId }),
-      )
-    }
 
     const ids = [...new Set(decoded.situationIds)]
 
@@ -856,6 +876,23 @@ export const makeSituationsService = Effect.gen(function* () {
           )
         }
 
+        // The person who assigns and the new owner both need their right in every entity it touches.
+        for (const legalEntityId of new Set(found.map((row) => row.legalEntityId))) {
+          yield* require(legalEntityId)
+
+          const eligible = yield* holdersOf(
+            decoded.tenantId,
+            legalEntityId,
+            SituationsCapabilities.flowOwn,
+          )
+
+          if (!eligible.includes(decoded.ownerId)) {
+            return yield* Effect.fail(
+              new OwnerNotEligible({ tenantId: decoded.tenantId, ownerId: decoded.ownerId }),
+            )
+          }
+        }
+
         // Read under the lock: of two people who take it at once, the second is told.
         const owned = found.find((row) => row.ownerId !== null && row.ownerId !== decoded.ownerId)
 
@@ -885,7 +922,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const configureCalendar = Effect.fn("SituationsService.configureCalendar")(function* (
     input: Schema.Codec.Encoded<typeof ConfigureCalendarInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* authorizedIn(
       ConfigureCalendarInput,
       SituationsCapabilities.calendarConfigure,
     )(input)
@@ -968,7 +1005,10 @@ export const makeSituationsService = Effect.gen(function* () {
   const getCalendar = Effect.fn("SituationsService.getCalendar")(function* (
     input: Schema.Codec.Encoded<typeof GetCalendarInput>,
   ) {
-    const decoded = yield* authorized(GetCalendarInput, SituationsCapabilities.situationRead)(input)
+    const decoded = yield* authorizedIn(
+      GetCalendarInput,
+      SituationsCapabilities.situationRead,
+    )(input)
 
     return yield* getCalendarOf(decoded.tenantId, decoded.legalEntityId)
   })
@@ -976,7 +1016,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const detectionTimes = Effect.fn("SituationsService.detectionTimes")(function* (
     input: Schema.Codec.Encoded<typeof DetectionTimesInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* authorizedIn(
       DetectionTimesInput,
       SituationsCapabilities.situationRead,
     )(input)
@@ -1001,8 +1041,8 @@ export const makeSituationsService = Effect.gen(function* () {
   const follow = Effect.fn("SituationsService.follow")(function* (
     input: Schema.Codec.Encoded<typeof FollowInput>,
   ) {
-    // A user follows only what they can read.
-    const decoded = yield* authorized(
+    // Reading situations of one entity is enough: each event is delivered only to who reads its own.
+    const { decoded } = yield* reaching(
       FollowInput,
       SituationsCapabilities.situationRead,
     )(input).pipe(
