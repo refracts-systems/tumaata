@@ -5,6 +5,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 
+import { CalendarDate } from "../../framework/foundation/mod.ts"
 import {
   ApiErrors,
   BaseApiErrorPolicy,
@@ -21,7 +22,10 @@ import {
   HandoverTicket,
   HelpdeskService,
   Incident,
+  ServiceAgreement,
+  ServiceReportLine,
   ServiceTarget,
+  SignAgreementPayload,
   Ticket,
   TicketClock,
   TicketEvent,
@@ -48,6 +52,7 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
         priority: Schema.optionalKey(TicketPriority),
         impact: Schema.optionalKey(TicketLevel),
         urgency: Schema.optionalKey(TicketLevel),
+        customerId: Schema.optionalKey(Uuid),
         subjectType: Schema.optionalKey(Schema.String),
         subjectId: Schema.optionalKey(Uuid),
       }),
@@ -249,6 +254,40 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.post("signServiceAgreement", "/helpdesk/service-agreements", {
+      headers: TenantHeaders,
+      payload: SignAgreementPayload,
+      success: ServiceAgreement,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listServiceAgreements", "/helpdesk/service-agreements", {
+      headers: TenantHeaders,
+      query: { legalEntityId: Uuid, customerId: Schema.optionalKey(Uuid) },
+      success: Schema.Array(ServiceAgreement),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("endServiceAgreement", "/helpdesk/service-agreements/:id/end", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ endsOn: CalendarDate, reason: Schema.String }),
+      success: ServiceAgreement,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("serviceReport", "/helpdesk/legal-entities/:id/service-report", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      query: { from: CalendarDate, to: CalendarDate, customerId: Schema.optionalKey(Uuid) },
+      success: Schema.Array(ServiceReportLine),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("listHandovers", "/helpdesk/handovers", {
       query: { status: Schema.optionalKey(HandoverStatus), limit: Schema.optionalKey(limit) },
       headers: TenantHeaders,
@@ -326,9 +365,13 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   HandoverTicketRefused: "conflict",
   IncidentInvalidState: "conflict",
   IncidentNotFound: "not_found",
+  ServiceAgreementNotFound: "not_found",
+  ServiceAgreementOverlaps: "conflict",
+  ServiceAgreementPeriodInvalid: "conflict",
   TicketAlreadyInIncident: "conflict",
   TicketAskRefused: "conflict",
   TicketAssigneeRefused: "conflict",
+  TicketCustomerRefused: "conflict",
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
   TicketSubjectRefused: "conflict",
@@ -621,6 +664,56 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
               tenantId: headers["x-tenant-id"],
               legalEntityId: params.id,
               ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "signServiceAgreement",
+        Effect.fn("Http.Helpdesk.signServiceAgreement")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.signAgreement({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "listServiceAgreements",
+        Effect.fn("Http.Helpdesk.listServiceAgreements")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listAgreements({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "endServiceAgreement",
+        Effect.fn("Http.Helpdesk.endServiceAgreement")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.endAgreement({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              agreementId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "serviceReport",
+        Effect.fn("Http.Helpdesk.serviceReport")(function* ({ headers, params, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.serviceReport({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+              ...query,
             }),
           )
         }),

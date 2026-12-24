@@ -13,8 +13,10 @@ import {
   reachingCommand,
   scopedCommand,
 } from "../../../framework/modules/authorization/mod.ts"
+import { CustomFieldReferences } from "../../../framework/modules/custom-fields/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
 import { WorkingCalendar } from "../../../erp/modules/situations/mod.ts"
+import { makeServiceAgreements, requireCustomer } from "./agreements.ts"
 import { HelpdeskCapabilities } from "./capabilities.ts"
 import { makeTicketClocks } from "./clocks.ts"
 import {
@@ -126,7 +128,14 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const inLegalEntity = legalEntityCommand(authorization)
   const reaching = reachingCommand(authorization)
   const numbering = yield* NumberingService
-  const clocks = makeTicketClocks(database, yield* WorkingCalendar)
+  const calendar = yield* WorkingCalendar
+  const customers = (yield* CustomFieldReferences).target("party.party")
+
+  // The application registers Party's documents; without them nobody can be named.
+  if (customers === undefined) return yield* Effect.die("party.party is not referenceable")
+
+  const clocks = makeTicketClocks(database, calendar)
+  const agreements = makeServiceAgreements(database, authorization, calendar, customers)
 
   const history = makeTicketHistory(database)
   const { databaseNow, record } = history
@@ -152,6 +161,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     resolution: row.resolution,
     resolvedAt: row.resolvedAt?.toISOString() ?? null,
     incidentId: row.incidentId,
+    customerId: row.customerId,
     subjectType: row.subjectType,
     subjectId: row.subjectId,
     createdAt: row.createdAt.toISOString(),
@@ -228,6 +238,10 @@ export const makeHelpdeskService = Effect.gen(function* () {
       )
     }
 
+    if (decoded.customerId !== undefined) {
+      yield* requireCustomer(customers, decoded, decoded.customerId)
+    }
+
     return yield* database.withTransaction(
       Effect.gen(function* () {
         const now = yield* databaseNow
@@ -260,6 +274,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
                 requester: decoded.principal.userAccountId,
                 // The clock that starts below says when it is due.
                 dueAt: now,
+                customerId: decoded.customerId ?? null,
                 subjectType: decoded.subjectType ?? null,
                 subjectId: decoded.subjectId ?? null,
                 createdAt: now,
@@ -1153,6 +1168,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     getTargets,
     setTargets,
     ...handovers,
+    ...agreements,
     resolve,
     close,
     reopen,

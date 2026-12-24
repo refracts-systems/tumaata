@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -15,11 +15,12 @@ import {
   retargeted,
   started,
 } from "./clock.ts"
+import { agreedPromise } from "./agreed-promise.ts"
 import { type ClockMetric, slaWorkingDays, type TicketClock } from "./contract.ts"
 import type { TicketRow } from "./history.ts"
 
 type StoredClock = Clock &
-  Pick<typeof ticketClocks.$inferSelect, "id" | "metric" | "cycle" | "targetSource">
+  Pick<typeof ticketClocks.$inferSelect, "id" | "metric" | "cycle" | "targetSource" | "agreementId">
 
 const decodeHours = Schema.decodeUnknownEffect(ServiceHours)
 
@@ -103,6 +104,54 @@ export const runningClocks = Effect.fnUntraced(function* (
   }))
 })
 
+/** The clocks that ended in a period, and whether each kept its promise. */
+export const endedClocks = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  scope: {
+    readonly tenantId: string
+    readonly legalEntityId: string
+    readonly customerId: string | undefined
+  },
+  from: Date,
+  before: Date,
+) {
+  const { tenantId, legalEntityId, customerId } = scope
+
+  const found = yield* database.query(
+    (db) =>
+      db
+        .select({ clock: ticketClocks, priority: tickets.priority })
+        .from(ticketClocks)
+        .innerJoin(
+          tickets,
+          and(eq(tickets.tenantId, ticketClocks.tenantId), eq(tickets.id, ticketClocks.ticketId)),
+        )
+        .where(
+          and(
+            eq(ticketClocks.tenantId, tenantId),
+            gte(ticketClocks.finishedAt, from),
+            lt(ticketClocks.finishedAt, before),
+            eq(tickets.legalEntityId, legalEntityId),
+            customerId === undefined ? undefined : eq(tickets.customerId, customerId),
+          ),
+        ),
+    "helpdesk.clock.ended",
+  )
+
+  const clocks = yield* withSegments(
+    database,
+    tenantId,
+    found.map(({ clock }) => clock),
+  )
+
+  return clocks.map((clock, index) => ({
+    metric: clock.metric,
+    priority: found[index]!.priority,
+    promised: clock.targetMinutes !== null,
+    breached: measure(clock, before).breachedAt !== null,
+  }))
+})
+
 /** The clocks of tickets as they are stored; every change happens under the ticket's lock. */
 export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCalendar) => {
   const load = (tenantId: string, ticketId: string) =>
@@ -129,6 +178,7 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
           .set({
             targetMinutes,
             targetSource: clock.targetSource,
+            agreementId: clock.agreementId,
             targetSince,
             finishedAt,
             breachedAt,
@@ -169,9 +219,29 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
     )
   })
 
-  /** The most specific promise: for the category and priority, for the priority, or the default. */
-  const promiseFor = Effect.fnUntraced(function* (ticket: TicketRow, hours: ServiceHours) {
+  /**
+   * The most specific promise: the customer's agreement, then the legal entity's for the category and
+   * priority or for the priority, then the default. An agreement may bring hours of its own.
+   */
+  const promiseFor = Effect.fnUntraced(function* (
+    ticket: TicketRow,
+    hours: ServiceHours,
+    at: Date,
+  ) {
     const { tenantId, legalEntityId, category, priority } = ticket
+    const agreed = yield* agreedPromise(database, ticket, hours, at)
+
+    if (agreed !== undefined) {
+      return {
+        source: "agreement" as const,
+        agreementId: agreed.agreementId,
+        hours: agreed.hours,
+        minutes: {
+          first_response: agreed.target.firstResponseMinutes,
+          resolution: agreed.target.resolutionMinutes,
+        },
+      }
+    }
 
     const promises = yield* database.query(
       (db) =>
@@ -195,6 +265,8 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
     if (promise === undefined) {
       return {
         source: "default" as const,
+        agreementId: null,
+        hours,
         minutes: {
           first_response: null,
           resolution: slaWorkingDays[priority] * hours.nominalDayMinutes,
@@ -204,6 +276,8 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
 
     return {
       source: own === undefined ? ("priority" as const) : ("category" as const),
+      agreementId: null,
+      hours,
       minutes: {
         first_response: promise.firstResponseMinutes,
         resolution: promise.resolutionMinutes,
@@ -219,8 +293,10 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
     at: Date,
   ) {
     const { tenantId, legalEntityId } = ticket
-    const hours = yield* calendar.hoursOf({ tenantId, legalEntityId })
-    const { source, minutes } = yield* promiseFor(ticket, hours)
+    const entityHours = yield* calendar.hoursOf({ tenantId, legalEntityId })
+
+    const { source, agreementId, hours, minutes } = yield* promiseFor(ticket, entityHours, at)
+
     const segments = started(actor, at)
 
     return yield* Effect.forEach(
@@ -237,6 +313,7 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
                 cycle,
                 targetMinutes: minutes[metric],
                 targetSource: source,
+                agreementId,
                 targetSince: at,
                 hours,
               })
@@ -368,7 +445,8 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
       const { tenantId, legalEntityId } = ticket
       const running = yield* open(ticket)
       const hours = yield* calendar.hoursOf({ tenantId, legalEntityId })
-      const { source, minutes } = yield* promiseFor(ticket, hours)
+      // The clock keeps its hours, also when the new target comes from an agreement.
+      const { source, agreementId, minutes } = yield* promiseFor(ticket, hours, at)
 
       return yield* settle(
         ticket,
@@ -377,6 +455,7 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
           running.map((clock) => ({
             ...retargeted(clock, minutes[clock.metric], actor, at),
             targetSource: source,
+            agreementId,
           })),
         ),
       )
@@ -389,6 +468,7 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
             metric: clock.metric,
             cycle: clock.cycle,
             targetSource: clock.targetSource,
+            agreementId: clock.agreementId,
             ...measure(clock, now),
           })),
         ),

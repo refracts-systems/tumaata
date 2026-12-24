@@ -258,6 +258,18 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "settlement.report.read",
     "situations.situation.read",
   ]),
+  first("service_agent", "legal_entity", [
+    "helpdesk.ticket.create",
+    "helpdesk.ticket.read",
+    "helpdesk.ticket.resolve",
+  ]),
+  first("service_manager", "legal_entity", [
+    "helpdesk.service_agreement.configure",
+    "helpdesk.target.configure",
+    "helpdesk.ticket.assign",
+    "helpdesk.ticket.read",
+    "situations.situation.read",
+  ]),
   extended(
     first("access_administrator", "tenant", [
       "authorization.access_review.decide",

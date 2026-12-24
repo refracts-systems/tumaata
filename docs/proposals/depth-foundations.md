@@ -129,7 +129,6 @@ This list is about depth in the areas above. Whole modules are in the
 | Gap | Why it matters | Where it goes |
 | --- | --- | --- |
 | No trace from a lot to every customer | A recall needs it within hours | Documents reads Inventory and Sales, after ADR-0196 |
-| No contract for service | Every customer gets the same promise | Helpdesk, after ADR-0198 |
 | No sampling or supplier quality level | Every receipt is checked fully or not at all | A quality module, after ADR-0197 |
 
 ## Order

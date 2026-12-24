@@ -160,6 +160,7 @@ describe("capability naming contract", () => {
         "helpdesk.ticket.assign",
         "helpdesk.ticket.resolve",
         "helpdesk.target.configure",
+        "helpdesk.service_agreement.configure",
         "quality.inspection.read",
         "quality.inspection.perform",
         "quality.inspection.release",

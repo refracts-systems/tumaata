@@ -168,7 +168,7 @@ export const retargeted = <C extends Clock>(
   }
 }
 
-type Measured = Omit<TicketClock, "metric" | "cycle" | "targetSource">
+type Measured = Omit<TicketClock, "metric" | "cycle" | "targetSource" | "agreementId">
 
 /** What a clock shows at an instant. */
 export const measure = (clock: Clock, now: Date): Measured => {

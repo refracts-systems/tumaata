@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -118,6 +119,8 @@ export const tickets = helpdeskSchema.table(
     resolution: text("resolution"),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
     incidentId: uuid("incident_id"),
+    // The customer the work is for, whose agreement gives the promise (ADR-0198).
+    customerId: uuid("customer_id"),
     // A document the work is about, for context; never an approval (ADR-0132).
     subjectType: text("subject_type"),
     subjectId: uuid("subject_id"),
@@ -213,6 +216,7 @@ export const ticketMessages = helpdeskSchema.table(
 export const clockMetric = helpdeskSchema.enum("clock_metric", ["first_response", "resolution"])
 
 export const targetSource = helpdeskSchema.enum("target_source", [
+  "agreement",
   "category",
   "priority",
   "default",
@@ -243,6 +247,67 @@ export const serviceTargets = helpdeskSchema.table(
   ],
 )
 
+/**
+ * What a legal entity promised one customer for a period (ADR-0198 decision 5). The terms are never
+ * edited; only its last day can be made earlier, once. The migration refuses two that overlap.
+ */
+export const serviceAgreements = helpdeskSchema.table(
+  "service_agreements",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    customerId: uuid("customer_id").notNull(),
+    reference: text("reference").notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }),
+    /** Hours of its own; null for those of the legal entity. */
+    hours: jsonb("hours"),
+    signedBy: text("signed_by").notNull(),
+    endedBy: text("ended_by"),
+    endReason: text("end_reason"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("service_agreements_tenant_id_id_key").on(table.tenantId, table.id),
+    check("service_agreements_reference_check", sql`${table.reference} ~ '[^[:space:]]'`),
+    check("service_agreements_period_check", sql`${table.endsOn} >= ${table.startsOn}`),
+    check(
+      "service_agreements_ended_check",
+      sql`(${table.endedBy} is null) = (${table.endReason} is null) and
+      (${table.endedBy} is null or ${table.endsOn} is not null)`,
+    ),
+  ],
+)
+
+/** The promises of an agreement, by priority and, when it promises more, by category. */
+export const serviceAgreementTargets = helpdeskSchema.table(
+  "service_agreement_targets",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    agreementId: uuid("agreement_id").notNull(),
+    category: text("category"),
+    priority: ticketPriority("priority").notNull(),
+    firstResponseMinutes: integer("first_response_minutes"),
+    resolutionMinutes: integer("resolution_minutes").notNull(),
+  },
+  (table) => [
+    unique("service_agreement_targets_promise_key")
+      .on(table.tenantId, table.agreementId, table.category, table.priority)
+      .nullsNotDistinct(),
+    check(
+      "service_agreement_targets_minutes_check",
+      sql`${table.resolutionMinutes} > 0 and (${table.firstResponseMinutes} is null or ${table.firstResponseMinutes} > 0)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.agreementId],
+      foreignColumns: [serviceAgreements.tenantId, serviceAgreements.id],
+      name: "service_agreement_targets_agreement_fkey",
+    }),
+  ],
+)
+
 /** A clock of a ticket: what was promised, by which hours, and when it ended (ADR-0198). */
 export const ticketClocks = helpdeskSchema.table(
   "ticket_clocks",
@@ -256,6 +321,8 @@ export const ticketClocks = helpdeskSchema.table(
     /** Null when nothing was promised: the clock still measures. */
     targetMinutes: integer("target_minutes"),
     targetSource: targetSource("target_source").notNull(),
+    /** The agreement the target comes from. */
+    agreementId: uuid("agreement_id"),
     /** Since when the target counts; a shorter one is not breached before it was given. */
     targetSince: timestamp("target_since", { withTimezone: true }).notNull(),
     /** The hours the clock started with, complete, so later ones do not change it. */
@@ -268,6 +335,16 @@ export const ticketClocks = helpdeskSchema.table(
     unique("ticket_clocks_tenant_id_id_key").on(table.tenantId, table.id),
     unique("ticket_clocks_cycle_key").on(table.tenantId, table.ticketId, table.metric, table.cycle),
     check("ticket_clocks_target_check", sql`${table.targetMinutes} > 0`),
+    check(
+      "ticket_clocks_agreement_check",
+      sql`(${table.targetSource}::text = 'agreement') = (${table.agreementId} is not null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.agreementId],
+      foreignColumns: [serviceAgreements.tenantId, serviceAgreements.id],
+      name: "ticket_clocks_agreement_fkey",
+    }),
+    index("ticket_clocks_finished_idx").on(table.tenantId, table.finishedAt),
     foreignKey({
       columns: [table.tenantId, table.ticketId],
       foreignColumns: [tickets.tenantId, tickets.id],

@@ -344,7 +344,12 @@ export const erpChainLayers = (
 
   const helpdesk = HelpdeskLive.pipe(
     Layer.provide(
-      Layer.mergeAll(platform, numbering, WorkingCalendarLive.pipe(Layer.provide(platform))),
+      Layer.mergeAll(
+        platform,
+        numbering,
+        customFieldReferences,
+        WorkingCalendarLive.pipe(Layer.provide(platform)),
+      ),
     ),
   )
 

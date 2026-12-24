@@ -7,5 +7,7 @@ export const HelpdeskCapabilities = {
   ticketResolve: "helpdesk.ticket.resolve",
   /** Sets what a legal entity promises for each priority and category. */
   targetConfigure: "helpdesk.target.configure",
+  /** Signs and ends the service agreements of customers. */
+  serviceAgreementConfigure: "helpdesk.service_agreement.configure",
   incidentCoordinate: "helpdesk.incident.coordinate",
 } as const
