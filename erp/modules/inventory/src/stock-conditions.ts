@@ -49,7 +49,6 @@ import {
   TrackedIdentityUnavailable,
 } from "./errors.ts"
 import {
-  type Condition,
   holdsOf,
   lockBalance,
   lockLots,
