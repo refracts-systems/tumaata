@@ -454,7 +454,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 it.effect.skipIf(databaseUrl === undefined)(
   "lists lots in stock by expiry with what is reserved",
   () =>
-    withTrackedStock(({ client, tenantId, from, to, milk }) =>
+    withTrackedStock(({ client, tenantId, from, to, milk, laptop }) =>
       Effect.gen(function* () {
         const inventory = yield* InventoryService
         const stock = yield* StockKeepingService
@@ -509,6 +509,71 @@ it.effect.skipIf(databaseUrl === undefined)(
           ],
         )
         assert.isTrue((yield* stock.listLots({ ...scope, limit: 2 })).more)
+
+        // ---- [INV-TRK-9] What to take: L1 has four free units, and expires first.
+        const propose = (on: string, quantity: string, daysLeft = 0) =>
+          stock
+            .proposeLots({
+              ...scope,
+              warehouseId: from,
+              on,
+              daysLeft,
+              lines: [
+                { itemId: milk, quantity },
+                { itemId: laptop, quantity: "1" },
+              ],
+            })
+            .pipe(
+              Effect.map(({ lines: [first, second] }) => {
+                assert.deepStrictEqual([second!.tracking, second!.short], ["serial", null])
+
+                return [
+                  first!.lots.map((lot) => [lot.code, lot.quantity]),
+                  first!.short,
+                  first!.passedOver.map((lot) => [lot.code, lot.free]),
+                ]
+              }),
+            )
+
+        assert.deepStrictEqual(yield* propose("2027-01-10", "3"), [[["L1", "3"]], "0", []])
+        assert.deepStrictEqual(yield* propose("2027-01-10", "9"), [
+          [
+            ["L1", "4"],
+            ["L2", "4"],
+          ],
+          "1",
+          [],
+        ])
+        assert.deepStrictEqual(yield* propose("2027-01-11", "3"), [
+          [["L2", "3"]],
+          "0",
+          [["L1", "4"]],
+        ])
+        // A customer who wants thirty more days gets L2, and with ninety there is nothing.
+        assert.deepStrictEqual(yield* propose("2027-01-05", "1", 30), [
+          [["L2", "1"]],
+          "0",
+          [["L1", "4"]],
+        ])
+        assert.deepStrictEqual(yield* propose("2027-01-05", "1", 90), [
+          [],
+          "1",
+          [
+            ["L1", "4"],
+            ["L2", "4"],
+          ],
+        ])
+        assert.strictEqual(
+          yield* tagOf(
+            stock.proposeLots({
+              ...scope,
+              warehouseId: from,
+              on: "2027-01-05",
+              lines: [{ itemId: uuidv7(), quantity: "1" }],
+            }),
+          ),
+          "InventoryReferenceNotFound",
+        )
         assert.lengthOf((yield* stock.listLots({ ...scope, warehouseId: to })).lots, 1)
         assert.lengthOf((yield* stock.listLots({ ...scope, itemId: uuidv7() })).lots, 0)
 

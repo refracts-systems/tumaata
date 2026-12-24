@@ -275,6 +275,18 @@ document that the caller may not read is marked and names nobody.
 Why: [ADR-0210](../../../docs/decisions/0210-follow-a-lot-from-supplier-to-customer.md).
 Enforced by: `src/lot-trace.ts`; `../documents/src/lot-trace.ts`; `tests/chains/lot-serial-tracking.postgres.test.ts`.
 
+### `INV-TRK-9` Lots are proposed by expiry, and a person decides
+
+`proposeLots` (`inventory.stock.read`) answers which lots of a warehouse to take for goods that leave on a day: the
+first to expire first, then lots without an expiry, the first known first. It counts only units that are
+available and not held by a named reservation. A lot that expires before the day the goods leave, plus
+`daysLeft` when the customer wants more, is passed over and named, with what is free of it. `short` is what the
+lots do not cover. A quantity hold (`INV-TRK-5`) names no lot, so it does not reduce the proposal.
+
+It reserves and moves nothing. The delivery names its lots as before (`INV-TRK-1`) and checks them again.
+Why: [ADR-0213](../../../docs/decisions/0213-propose-the-lots-that-expire-first.md).
+Enforced by: `src/lot-proposal.ts`; `tests/reservation-identity.postgres.test.ts`.
+
 ### `INV-RET-1` Goods of a customer come back at the cost they left with
 
 `receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the

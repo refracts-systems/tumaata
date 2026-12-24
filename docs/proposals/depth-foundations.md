@@ -70,8 +70,8 @@ The first version is behind it on contracts. Its own strength is the evidence fo
 | Level | Content |
 | --- | --- |
 | First | Identity for stock on hand, three conditions, release by quality, block a lot everywhere |
-| Built since | Trace from a lot to its supplier, its remaining stock, and its customers (ADR-0210) |
-| Then | A recall as a record, with who was called and what came back; supplier lot number, production and best-before date; first expired first out as a proposal a person can change; inspection of returns and of lots near expiry |
+| Built since | Trace from a lot to its supplier, its remaining stock, and its customers (ADR-0210); first expired first out as a proposal a person can change (ADR-0213) |
+| Then | A recall as a record, with who was called and what came back; supplier lot number, production and best-before date; inspection of returns and of lots near expiry |
 | Built | Sampling plans, results per characteristic, and a level per supplier and item that tightens or relaxes inspections ([ADR-0203](../decisions/0203-choose-inspection-effort-from-supplier-history.md)) |
 | Later | Split and merge a lot with its ancestry, bins, handling units, stock owned by someone else, attributes and grade of a lot, cost per lot |
 | Kept open by | Conditions that are no place, a trace that reads movements with their source, and lot ancestry as its own relation |
