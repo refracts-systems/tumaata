@@ -426,6 +426,21 @@ it.effect.skipIf(databaseUrl === undefined)(
           "ReminderSubjectNotFound",
         )
         assert.strictEqual(
+          yield* tagOf(reminders.hold({ ...hold, partyId: uuidv7(), invoiceId: null })),
+          "ReminderSubjectNotFound",
+        )
+        assert.strictEqual(
+          yield* tagOf(
+            reminders.setPolicy({
+              ...admin,
+              legalEntityId: uuidv7(),
+              levelFromDays: [1],
+              intervalDays: 7,
+            }),
+          ),
+          "ReminderSubjectNotFound",
+        )
+        assert.strictEqual(
           yield* tagOf(reminders.releaseHold({ ...clerk, holdId })),
           "ReminderHoldNotFound",
         )
