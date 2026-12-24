@@ -483,6 +483,7 @@ export const makeProcurementService = Effect.gen(function* () {
                 legalEntityId,
                 currency: decoded.currency,
                 total,
+                createdBy: decoded.principal.userAccountId,
               })
               .returning(purchaseOrderSelection)
 

@@ -244,7 +244,7 @@ Release first checks that the amount is at least the total, then confirms throug
 `confirmPurchaseOrder`, which requires equality, so an approval granted for more than the total is
 also refused (with the request status `approved`). The refusal carries the request status, or
 `missing` when no request exists; the older command also leaves a pending request for an approver.
-The requester cannot decide their own request (`SelfApprovalForbidden`, also enforced by the
+The requester and who drafted the order cannot decide the request (`SelfApprovalForbidden`, also enforced by the
 database), and decisions are final. The request takes the order's legal entity, and its approvers must
 hold the capability there or in the whole tenant
 ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md) decision 11).

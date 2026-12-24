@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, type SQL } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, isNull, lt, lte, type SQL } from "drizzle-orm"
+import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -6,6 +7,7 @@ import {
   approvalDelegations,
   approvalRequests,
   approvalRequestSteps,
+  approvalStepAgreements,
 } from "../../../../db/schema/approvals.ts"
 import { calendarDateIn, type DatabaseService } from "../../../foundation/mod.ts"
 import { type AuthorizationServiceContract, reachingCommand } from "../../authorization/mod.ts"
@@ -38,7 +40,7 @@ type Shared<Failure> = {
     steps: ReadonlyArray<StepRow>,
     decider: string,
     onBehalfOf: string | null,
-    earlier: ReadonlyArray<string>,
+    tookPart: ReadonlyArray<string>,
   ) => boolean
 }
 
@@ -58,7 +60,10 @@ export const makePersonDay = <Failure>(
     // No zone is more than a day from UTC, so the query reads around the date and the zone decides.
     const utcDay = Date.parse(`${date}T00:00:00.000Z`)
 
-    const near = yield* database.query(
+    const around = (column: AnyPgColumn) =>
+      and(gte(column, new Date(utcDay - dayMillis)), lt(column, new Date(utcDay + 2 * dayMillis)))
+
+    const decided = yield* database.query(
       (db) =>
         db
           .select()
@@ -67,18 +72,40 @@ export const makePersonDay = <Failure>(
             and(
               eq(approvalRequestSteps.tenantId, tenantId),
               eq(approvalRequestSteps.decidedBy, person),
-              gte(approvalRequestSteps.decidedAt, new Date(utcDay - dayMillis)),
-              lt(approvalRequestSteps.decidedAt, new Date(utcDay + 2 * dayMillis)),
+              around(approvalRequestSteps.decidedAt),
             ),
-          )
-          .orderBy(desc(approvalRequestSteps.decidedAt), desc(approvalRequestSteps.requestId)),
+          ),
       "approvals.person_day.decided",
     )
 
-    const steps = near.filter(
-      (step) =>
-        step.decidedAt !== null && calendarDateIn(timeZone, step.decidedAt.getTime()) === date,
+    const agreed = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(approvalStepAgreements)
+          .where(
+            and(
+              eq(approvalStepAgreements.tenantId, tenantId),
+              eq(approvalStepAgreements.decidedBy, person),
+              around(approvalStepAgreements.createdAt),
+            ),
+          ),
+      "approvals.person_day.agreed",
     )
+
+    // The last agreement also decides its step, so the two can name the same one.
+    const steps = [
+      ...new Map(
+        [...agreed.map((row) => ({ ...row, decidedAt: row.createdAt })), ...decided].map(
+          ({ requestId, stepNumber, decidedAt }) => [
+            stepKey({ requestId, stepNumber }),
+            { requestId, stepNumber, decidedAt: decidedAt!.getTime() },
+          ],
+        ),
+      ).values(),
+    ]
+      .filter(({ decidedAt }) => calendarDateIn(timeZone, decidedAt) === date)
+      .toSorted((a, b) => b.decidedAt - a.decidedAt || b.requestId.localeCompare(a.requestId))
 
     if (steps.length === 0) return []
 
@@ -158,7 +185,7 @@ export const makePersonDay = <Failure>(
     const steps = yield* shared.stepsOf(tenantId, ids)
     const byRequest = Map.groupBy(steps, (step) => step.requestId)
     const named = yield* approvers.approversOf(steps)
-    const earlier = yield* approvers.earlierRequesters(tenantId, ids)
+    const tookPart = yield* approvers.participants(tenantId, ids)
 
     const holders = yield* approvers.holdersOf(tenantId, steps)
 
@@ -188,7 +215,7 @@ export const makePersonDay = <Failure>(
           own,
           person,
           decider === person ? null : decider,
-          earlier.get(row.id) ?? [],
+          tookPart.get(row.id) ?? [],
         )
       )
     })

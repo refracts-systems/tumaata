@@ -100,7 +100,7 @@ const setup = Effect.fnUntraced(function* (client: Sql) {
     })
 
   const decide = (who: string, requestId: string, decision: "approve" | "reject" = "approve") =>
-    approvals.decide({ ...as(who), requestId, decision })
+    approvals.decide({ ...as(who), requestId, decision, reason: "checked" })
 
   /** Puts these steps into use, through the draft and its simulation. */
   const usePolicy = Effect.fnUntraced(function* (steps: ReadonlyArray<typeof byManager>) {

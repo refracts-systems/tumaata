@@ -18,7 +18,7 @@ import {
   scopedCommand,
 } from "../../authorization/mod.ts"
 import { minor, normalize } from "./amounts.ts"
-import { type Approvers, qualified } from "./approvers.ts"
+import { type Approvers, qualified, teamOf } from "./approvers.ts"
 import { ApprovalCapabilities } from "./capabilities.ts"
 import {
   type ApprovalPolicy,
@@ -69,6 +69,7 @@ const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPol
   approverCapability: row.approverCapability,
   scopeLegalEntityId: row.scopeLegalEntityId,
   resolver: row.resolver,
+  agreement: row.agreement,
 })
 
 const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
@@ -79,6 +80,7 @@ const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
   approverCapability: step.approverCapability,
   scopeLegalEntityId: null,
   resolver: step.resolver ?? null,
+  agreement: step.agreement ?? "one",
 })
 
 const toSimulation = (row: SimulationRow) =>
@@ -91,12 +93,8 @@ const toSimulation = (row: SimulationRow) =>
     simulatedAt: row.createdAt.toISOString(),
   }))
 
-/** Why a step cannot be part of a policy, if it cannot. */
-const stepProblem = (
-  step: StepInput,
-  resolvers: ReadonlyArray<ApprovalResolver>,
-  measures: ReadonlyArray<ApprovalMeasure> | undefined,
-) => {
+/** Why a step cannot cover what it says, if it cannot. */
+const coverageProblem = (step: StepInput, measures: ReadonlyArray<ApprovalMeasure> | undefined) => {
   if (step.scopeLegalEntityId !== undefined) {
     return "a step cannot name a legal entity: approvers are found in the document's own"
   }
@@ -108,17 +106,36 @@ const stepProblem = (
     return "a step must end above where it starts"
   }
 
-  const problem = step.tests
-    ?.map((test) => testProblem(test, measures))
-    .find((found) => found !== undefined)
+  return step.tests?.map((test) => testProblem(test, measures)).find((found) => found !== undefined)
+}
 
-  if (problem !== undefined) return problem
+/** Why nobody could be named for a step; whether a team exists is asked of Authorization. */
+const approverProblem = (
+  { resolver, agreement }: StepInput,
+  resolvers: ReadonlyArray<ApprovalResolver>,
+) => {
+  if (resolver === undefined) {
+    return agreement === "all"
+      ? "a step where everyone must agree needs a resolver that names them"
+      : undefined
+  }
 
-  if (!Schema.is(Capability)(step.approverCapability)) return "unknown capability"
-
-  return step.resolver === undefined || resolvers.some(({ name }) => name === step.resolver)
+  return teamOf(resolver) !== undefined || resolvers.some(({ name }) => name === resolver)
     ? undefined
     : "unknown resolver"
+}
+
+/** Why a step cannot be part of a policy, if it cannot. */
+const stepProblem = (
+  step: StepInput,
+  resolvers: ReadonlyArray<ApprovalResolver>,
+  measures: ReadonlyArray<ApprovalMeasure> | undefined,
+) => {
+  return (
+    coverageProblem(step, measures) ??
+    (Schema.is(Capability)(step.approverCapability) ? undefined : "unknown capability") ??
+    approverProblem(step, resolvers)
+  )
 }
 
 /** How often each member appears, most first. */
@@ -142,6 +159,9 @@ export const makePolicies = (
 
   const authorized = scopedCommand(authorization)
 
+  const teamExists = (tenantId: string, teamId: string) =>
+    Effect.map(authorization.listTeamMemberIds({ tenantId, teamId }), (members) => members !== null)
+
   /** The steps in use, for one subject type or for all; a draft is never among them. */
   const activeSteps = (tenantId: string, subjectType?: string) =>
     database.query(
@@ -160,6 +180,13 @@ export const makePolicies = (
           .orderBy(asc(approvalPolicySteps.stepNumber)),
       "approvals.policy.steps",
     )
+
+  /** Whether every team the steps name exists. */
+  const teamsExist = (tenantId: string, steps: ReadonlyArray<StepInput>) =>
+    Effect.forEach(
+      steps.flatMap(({ resolver }) => teamOf(resolver ?? "") ?? []),
+      (teamId) => teamExists(tenantId, teamId),
+    ).pipe(Effect.map((found) => found.every(Boolean)))
 
   const openDrafts = (tenantId: string, only: { subjectType?: string; draftId?: string } = {}) =>
     database.query(
@@ -366,6 +393,8 @@ export const makePolicies = (
 
     if (problem !== undefined) return yield* invalid(problem)
 
+    if (!(yield* teamsExist(tenantId, requested))) return yield* invalid("unknown team")
+
     const steps = requested.map(numbered)
 
     yield* database.withTransaction(
@@ -404,10 +433,7 @@ export const makePolicies = (
       return yield* invalid("unknown subject type")
     }
 
-    if (
-      teamId !== null &&
-      (yield* authorization.listTeamMemberIds({ tenantId, teamId })) === null
-    ) {
+    if (teamId !== null && !(yield* teamExists(tenantId, teamId))) {
       return yield* invalid("unknown team")
     }
 
@@ -496,12 +522,21 @@ export const makePolicies = (
 
         const holding = holders({ legalEntityId, approverCapability: step.approverCapability })
         const answer = answers.get(`${step.resolver}:${requestedBy}`) ?? []
-        const able = qualified(step.resolver === null ? holding : answer, holding, excluded)
+        const asked = step.resolver === null ? [...holding] : answer
+        const able = qualified(asked, holding, excluded)
+        const missing = asked.some((member) => !excluded.has(member) && !holding.has(member))
+        const everyone = step.agreement === "all"
 
-        // The only person who can decide this step cannot decide a later one of the same request.
-        if (able.length === 1) excluded.add(able[0]!)
+        // Whoever has to decide this step cannot decide a later one of the same request.
+        if (everyone || able.length === 1) for (const member of able) excluded.add(member)
 
-        return [{ stepNumber: step.stepNumber, able }]
+        return [
+          {
+            stepNumber: step.stepNumber,
+            able,
+            stuck: able.length === 0 || (everyone && missing),
+          },
+        ]
       })
     }
 
@@ -513,7 +548,7 @@ export const makePolicies = (
       return {
         stepNumber,
         requests: reached.length,
-        withoutApprover: reached.filter((step) => step.able.length === 0).length,
+        withoutApprover: reached.filter((step) => step.stuck).length,
         approvers: tally(reached.flatMap((step) => step.able)),
       }
     })

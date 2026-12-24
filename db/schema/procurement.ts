@@ -96,6 +96,8 @@ export const purchaseOrders = procurementSchema.table(
     // The supplier's legal entity, recorded when the order is drafted (ADR-0188): the scope of its
     // number and the filter of per-legal-entity reads. Null on orders confirmed before it existed.
     legalEntityId: uuid("legal_entity_id"),
+    // Who drafted it, and so does not approve it (ADR-0195). Null on orders from before it was kept.
+    createdBy: text("created_by"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

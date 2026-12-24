@@ -51,12 +51,15 @@ export const listApprovals = Effect.fn("Frontend.Approvals.listApprovals")(funct
 export const decideApproval = Effect.fn("Frontend.Approvals.decideApproval")(function* (
   id: string,
   decision: Decision,
+  reason?: string,
 ) {
   const decodedId = yield* decodeInput(Uuid, id)
   const decodedDecision = yield* decodeInput(Decision, decision)
 
   const body = yield* mutationRequest(routeWithId("/approvals/requests/:id/decision", decodedId), {
     decision: decodedDecision,
+    // JSON leaves an undefined value out.
+    reason,
   })
 
   return yield* decodeResponse(ApprovalRequest, body, "unknown-outcome")
@@ -72,6 +75,7 @@ export const listUserAccounts = Effect.fn("Frontend.Approvals.listUserAccounts")
 /** What the user is told for the business failures a decision can return. */
 export const decisionFailureMessages = {
   SelfApprovalForbidden: "You requested this approval yourself, so someone else has to decide it.",
+  ApprovalReasonRequired: "Say why the request is rejected.",
   ApprovalAlreadyDecided: "This request was already decided. Reload to see the result.",
   ApprovalPolicyNotFound: "The approval policy for this kind of request no longer exists.",
   ApprovalRequestNotFound: "This request is no longer available. Reload the workspace.",

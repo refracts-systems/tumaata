@@ -23,9 +23,15 @@ export class ApprovalLegalEntityMismatch extends Schema.TaggedError<ApprovalLega
   { tenantId: Uuid, subjectType: Schema.String, subjectId: Uuid },
 ) {}
 
-/** Separation of duties: a requester never decides their own request. */
+/** Separation of duties: nobody who asked for a request or took part in its document decides it. */
 export class SelfApprovalForbidden extends Schema.TaggedError<SelfApprovalForbidden>()(
   "SelfApprovalForbidden",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
+/** A rejection says why (ADR-0195). */
+export class ApprovalReasonRequired extends Schema.TaggedError<ApprovalReasonRequired>()(
+  "ApprovalReasonRequired",
   { tenantId: Uuid, requestId: Uuid },
 ) {}
 

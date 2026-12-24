@@ -134,6 +134,8 @@ export const quotations = salesSchema.table(
     number: text("number"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // Who drafted it, and so does not approve it (ADR-0195). Null on quotations from before it was kept.
+    createdBy: text("created_by"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

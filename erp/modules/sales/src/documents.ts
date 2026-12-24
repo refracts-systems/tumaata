@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, lte, sql, sum } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, lt, lte, sql, sum } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -333,12 +333,28 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
     const subject = { subjectType, subjectId: quotationId }
 
+    const drafter = yield* database.query(
+      (db) =>
+        db
+          .select({ createdBy: quotations.createdBy })
+          .from(quotations)
+          .where(
+            and(
+              eq(quotations.tenantId, tenantId),
+              eq(quotations.id, quotationId),
+              isNotNull(quotations.createdBy),
+            ),
+          ),
+      "sales.quotation.drafter",
+    )
+
     const request =
       (yield* approvals.getForSubject({ ...scope, ...subject })) ??
       (yield* approvals.submit({
         ...scope,
         ...subject,
         ...facts,
+        contributors: drafter.map(({ createdBy }) => createdBy!),
         legalEntityId: quotation.legalEntityId,
         reason: `Quotation with a discount of up to ${facts.measures.discount_percent}%`,
       }))
@@ -731,6 +747,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         legalEntityId: customer.legalEntityId,
         validUntil: decoded.validUntil,
         currency,
+        createdBy: decoded.principal.userAccountId,
       })
       await tx.insert(quotationLines).values(
         priced.map((line) => ({

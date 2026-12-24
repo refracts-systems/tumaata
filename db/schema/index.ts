@@ -235,6 +235,7 @@ export {
   approvalPolicySimulations,
   approvalsSchema,
   approvalStatus,
+  approvalStepAgreements,
   approvalStepResolutions,
 } from "./approvals.ts"
 

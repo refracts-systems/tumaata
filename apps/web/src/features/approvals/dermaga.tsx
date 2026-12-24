@@ -3,9 +3,14 @@ import { CommandFeedback, QueryBoundary, reloaded } from "../../shared/request-f
 import { ApiRuntime } from "../../shared/runtime.ts"
 import { layout } from "../../ui/foundations/layout.ts"
 import { surface } from "../../ui/recipes/surface.ts"
-import { type ApprovalRequest, type Decision, decisionFailureMessages } from "./service.ts"
+import { type ApprovalRequest, decisionFailureMessages } from "./service.ts"
 import { RequestTable } from "./approvals.tsx"
-import { createApprovalsQuery, createDecisionMutation, createUserAccountsQuery } from "./queries.ts"
+import {
+  createApprovalsQuery,
+  createDecisionMutation,
+  createUserAccountsQuery,
+  type DecisionCommand,
+} from "./queries.ts"
 
 /** The most requests the home page lists; the Approvals workspace shows the rest. */
 const shown = 5
@@ -17,7 +22,7 @@ const shown = 5
 function PendingQueue(props: {
   requests: readonly ApprovalRequest[]
   busy: boolean
-  onDecide: (id: string, decision: Decision) => void
+  onDecide: (command: DecisionCommand) => void
 }) {
   const scope = useContext(ApiRuntime)
   const accounts = createUserAccountsQuery(scope)
@@ -75,8 +80,8 @@ export default function Dermaga() {
           <PendingQueue
             requests={query.data}
             busy={decision.isPending}
-            onDecide={(id, choice) => {
-              if (!decision.isPending) decision.mutate({ id, decision: choice })
+            onDecide={(command) => {
+              if (!decision.isPending) decision.mutate(command)
             }}
           />
         </Show>

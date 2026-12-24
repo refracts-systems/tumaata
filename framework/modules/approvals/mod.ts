@@ -51,6 +51,7 @@ export { ApprovalMeasure, standsFor } from "./src/measures.ts"
 export {
   ApprovalAlreadyDecided,
   ApprovalDraftNotFound,
+  ApprovalReasonRequired,
   ApprovalLegalEntityMismatch,
   ApprovalSimulationRequired,
   ApproverNotDesignated,
