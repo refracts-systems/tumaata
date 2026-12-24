@@ -69,6 +69,14 @@ const minor = (value: string) => requireExactMajorToMinor(value, 2)
 const major = (value: bigint) => formatSignedMinor(value, 2)
 const normalize = (value: string) => major(minor(value))
 
+const orderTotal = (matching: PurchaseMatching) =>
+  major(
+    matching.lines.reduce(
+      (amount, line) => amount + minor(line.unitPrice) * BigInt(line.ordered),
+      0n,
+    ),
+  )
+
 export const makePurchaseDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
@@ -329,6 +337,25 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     }
   })
 
+  /** Submits the approval request the policy asks for at this total; `approval` is null for none. */
+  const submitWhenRequired = Effect.fnUntraced(function* (
+    scope: { readonly principal: Principal; readonly tenantId: string },
+    purchaseOrderId: string,
+    total: string,
+  ) {
+    const subject = { ...scope, subjectType: PurchaseApprovalSubject, amount: total }
+
+    const approval = (yield* approvals.isRequired(subject))
+      ? yield* approvals.submit({
+          ...subject,
+          subjectId: purchaseOrderId,
+          reason: "Purchase order total exceeds the approval threshold",
+        })
+      : null
+
+    return { purchaseOrderId, total, approval }
+  })
+
   const draftPurchaseOrder = Effect.fn("PurchaseDocumentService.draftPurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof DraftPurchaseOrderInput>,
   ) {
@@ -438,27 +465,39 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           )
         }, "procurement.purchase_order.draft")
 
-        const required = yield* approvals.isRequired({
-          ...scope,
-          subjectType: PurchaseApprovalSubject,
-          amount: total,
-        })
-
-        const approval = required
-          ? yield* approvals.submit({
-              ...scope,
-              subjectType: PurchaseApprovalSubject,
-              subjectId: purchaseOrderId,
-              amount: total,
-              reason: "Purchase order total exceeds the approval threshold",
-            })
-          : null
-
-        return { purchaseOrderId, total, approval }
+        return yield* submitWhenRequired(scope, purchaseOrderId, total)
       }),
       "procurement.purchase_order.draft.atomic",
     )
   })
+
+  const requestPurchaseApproval = Effect.fn("PurchaseDocumentService.requestPurchaseApproval")(
+    function* (input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>) {
+      const { principal, tenantId, purchaseOrderId } = yield* authorized(
+        PurchaseOrderQueryInput,
+        ProcurementCapabilities.purchaseOrderCreate,
+      )(input)
+
+      return yield* database.withTransaction(
+        Effect.gen(function* () {
+          const matching = yield* loadMatching(principal, tenantId, purchaseOrderId, true)
+
+          if (matching.status !== "draft") {
+            return yield* Effect.fail(
+              new PurchaseOrderInvalidState({ tenantId, purchaseOrderId, status: matching.status }),
+            )
+          }
+
+          return yield* submitWhenRequired(
+            { principal, tenantId },
+            purchaseOrderId,
+            orderTotal(matching),
+          )
+        }),
+        "procurement.purchase_order.approval.atomic",
+      )
+    },
+  )
 
   const releasePurchaseOrder = Effect.fn("PurchaseDocumentService.releasePurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof ReleasePurchaseOrderInput>,
@@ -476,12 +515,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       decoded.purchaseOrderId,
     )
 
-    const total = major(
-      matching.lines.reduce(
-        (amount, line) => amount + minor(line.unitPrice) * BigInt(line.ordered),
-        0n,
-      ),
-    )
+    const total = orderTotal(matching)
 
     const required = yield* approvals.isRequired({
       ...scope,
@@ -862,6 +896,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     listSupplierPrices,
     listPurchaseReturns,
     draftPurchaseOrder,
+    requestPurchaseApproval,
     releasePurchaseOrder,
     getMatching,
     ...(yield* makePipeline),

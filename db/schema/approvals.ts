@@ -25,6 +25,7 @@ export const approvalStatus = approvalsSchema.enum("approval_status", [
   "pending",
   "approved",
   "rejected",
+  "withdrawn",
 ])
 
 /** The policy of a subject type; its steps decide who approves which amounts (ADR-0128). */
@@ -174,16 +175,24 @@ export const approvalRequests = approvalsSchema.table(
     requestedBy: text("requested_by").notNull(),
     decidedBy: text("decided_by"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // When the requester took it back; the subject may then be submitted again (ADR-0174).
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (table) => [
     unique("approval_requests_tenant_id_id_key").on(table.tenantId, table.id),
-    unique("approval_requests_subject_key").on(table.tenantId, table.subjectType, table.subjectId),
+    uniqueIndex("approval_requests_subject_key")
+      .on(table.tenantId, table.subjectType, table.subjectId)
+      .where(sql`${table.withdrawnAt} is null`),
+    check(
+      "approval_requests_withdrawn_check",
+      sql`(${table.status}::text = 'withdrawn') = (${table.withdrawnAt} is not null)`,
+    ),
     check("approval_requests_amount_check", sql`${table.amount} >= 0`),
     check(
       "approval_requests_decision_check",
-      sql`(${table.status} = 'pending' and ${table.decidedBy} is null and ${table.decidedAt} is null) or
-      (${table.status} <> 'pending' and ${table.decidedBy} is not null and ${table.decidedAt} is not null)`,
+      sql`(${table.status}::text in ('pending', 'withdrawn') and ${table.decidedBy} is null and ${table.decidedAt} is null) or
+      (${table.status}::text in ('approved', 'rejected') and ${table.decidedBy} is not null and ${table.decidedAt} is not null)`,
     ),
     // Separation of duties: the requester never decides their own request.
     check(
@@ -224,8 +233,8 @@ export const approvalRequestSteps = approvalsSchema.table(
     check("approval_request_steps_number_check", sql`${table.stepNumber} >= 1`),
     check(
       "approval_request_steps_decision_check",
-      sql`(${table.status} = 'pending' and ${table.decidedBy} is null and ${table.onBehalfOf} is null and ${table.decidedAt} is null) or
-      (${table.status} <> 'pending' and ${table.decidedBy} is not null and ${table.decidedAt} is not null)`,
+      sql`(${table.status}::text in ('pending', 'withdrawn') and ${table.decidedBy} is null and ${table.onBehalfOf} is null and ${table.decidedAt} is null) or
+      (${table.status}::text in ('approved', 'rejected') and ${table.decidedBy} is not null and ${table.decidedAt} is not null)`,
     ),
     // Separation of duties at every step, also through a delegation.
     check(

@@ -161,6 +161,12 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     success: CreatedPricedPurchaseOrder,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestPurchaseApproval", "/procurement/purchase-orders/:id/approval", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: PricedPurchaseOrder,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("releasePurchaseOrder", "/procurement/purchase-orders/:id/release", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -431,6 +437,20 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "requestPurchaseApproval",
+          Effect.fn("Http.Procurement.requestPurchaseApproval")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.requestPurchaseApproval({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                purchaseOrderId: params.id,
               }),
             )
           }),

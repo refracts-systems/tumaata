@@ -11,6 +11,7 @@ import * as Path from "effect/Path"
 import { partial } from "../../../tests/support/partial.ts"
 import {
   ApprovalService,
+  ApprovalWithdrawalForbidden,
   SelfApprovalForbidden,
   type ApprovalRequestType,
   type ApprovalServiceContract,
@@ -66,6 +67,7 @@ const request: ApprovalRequestType = {
   decidedBy: null,
   steps: [],
   decidedAt: null,
+  withdrawnAt: null,
 }
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
@@ -94,6 +96,16 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
 
             return [request]
           }),
+        withdraw: (input: Parameters<ApprovalServiceContract["withdraw"]>[0]) =>
+          input.requestId === requestId
+            ? Effect.succeed({
+                ...request,
+                status: "withdrawn" as const,
+                withdrawnAt: "2026-12-24T00:00:00.000Z",
+              })
+            : Effect.fail(
+                new ApprovalWithdrawalForbidden({ tenantId, requestId: input.requestId }),
+              ),
         decide: (input: Parameters<ApprovalServiceContract["decide"]>[0]) =>
           input.decision === "approve"
             ? Effect.succeed({
@@ -153,6 +165,12 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
         })).status,
         "approved",
       )
+
+      const withdraw = (id: string) =>
+        client.Approvals.withdrawApprovalRequest({ params: { id }, headers })
+
+      assert.strictEqual((yield* withdraw(requestId)).status, "withdrawn")
+      assert.instanceOf(yield* Effect.flip(withdraw(subjectId)), ApiForbidden)
 
       const forbidden = yield* Effect.flip(
         client.Approvals.decideApprovalRequest({

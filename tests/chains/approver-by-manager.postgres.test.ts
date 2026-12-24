@@ -12,10 +12,13 @@ import {
   ApprovalDraftNotFound,
   ApprovalPolicyInvalid,
   ApprovalService,
+  ApprovalRequestNotFound,
   ApprovalSimulationRequired,
   ApprovalsLive,
+  ApprovalWithdrawalForbidden,
   ApproverNotDesignated,
   ApproversAlreadyResolved,
+  SelfApprovalForbidden,
 } from "../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationDenied,
@@ -95,8 +98,15 @@ const setup = Effect.fnUntraced(function* (client: Sql) {
       reason: "order",
     })
 
-  const decide = (who: string, requestId: string) =>
-    approvals.decide({ ...as(who), requestId, decision: "approve" })
+  const decide = (who: string, requestId: string, decision: "approve" | "reject" = "approve") =>
+    approvals.decide({ ...as(who), requestId, decision })
+
+  /** Puts these steps into use, through the draft and its simulation. */
+  const usePolicy = Effect.fnUntraced(function* (steps: ReadonlyArray<typeof byManager>) {
+    const { draft } = yield* approvals.configurePolicy({ ...admin, subjectType, steps })
+    yield* approvals.simulatePolicy({ ...admin, draftId: draft!.id })
+    yield* approvals.activatePolicy({ ...admin, draftId: draft!.id })
+  })
 
   yield* setManager(people.buyer, people.boss)
 
@@ -111,6 +121,7 @@ const setup = Effect.fnUntraced(function* (client: Sql) {
     setManager,
     submit,
     decide,
+    usePolicy,
   }
 })
 
@@ -380,6 +391,189 @@ it.effect.skipIf(databaseUrl === undefined)(
             [[people.other], people.admin],
           ],
         )
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+// ADR-0174 decision 5: the requester withdraws, and the subject is submitted again.
+it.effect.skipIf(databaseUrl === undefined)(
+  "lets the requester withdraw a request nobody can decide, and submit the subject again",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        const {
+          approvals,
+          authorization,
+          tenantId,
+          people,
+          as,
+          admin,
+          setManager,
+          decide,
+          usePolicy,
+        } = yield* setup(client)
+
+        yield* usePolicy([byManager])
+
+        const subject = { subjectType, subjectId: uuidv7() }
+
+        const ask = (who: string, amount: string) =>
+          approvals.submit({ ...as(who), ...subject, amount, reason: "order" })
+
+        const withdraw = (who: string, requestId: string) =>
+          approvals.withdraw({ ...as(who), requestId })
+
+        const stuck = yield* ask(people.orphan, "500.00")
+        assert.isTrue(stuck.steps[0]?.noApprover)
+
+        // ---- Only the requester, while a member, and only a request that exists.
+        assert.instanceOf(
+          yield* Effect.flip(withdraw(people.buyer, stuck.id)),
+          ApprovalWithdrawalForbidden,
+        )
+        assert.instanceOf(
+          yield* Effect.flip(withdraw(people.orphan, uuidv7())),
+          ApprovalRequestNotFound,
+        )
+        yield* authorization.suspendMember({ tenantId, userAccountId: people.orphan })
+        assert.instanceOf(
+          yield* Effect.flip(withdraw(people.orphan, stuck.id)),
+          ApprovalWithdrawalForbidden,
+        )
+        yield* authorization.activateMember({ tenantId, userAccountId: people.orphan })
+
+        const withdrawn = yield* withdraw(people.orphan, stuck.id)
+        assert.deepStrictEqual(
+          [
+            withdrawn.status,
+            withdrawn.decidedBy,
+            withdrawn.withdrawnAt === null,
+            withdrawn.steps.map((step) => [step.status, step.noApprover]),
+          ],
+          ["withdrawn", null, false, [["withdrawn", false]]],
+        )
+
+        // ---- It no longer counts or waits, and nobody decides or withdraws it.
+        assert.isNull(yield* approvals.getForSubject({ ...admin, ...subject }))
+        assert.deepStrictEqual(
+          yield* approvals.listWaiting({ ...admin, olderThan: "2100-01-01T00:00:00.000Z" }),
+          [],
+        )
+        assert.instanceOf(
+          yield* Effect.flip(withdraw(people.orphan, stuck.id)),
+          ApprovalAlreadyDecided,
+        )
+        assert.instanceOf(
+          yield* Effect.flip(approvals.resolveApprovers({ ...admin, requestId: stuck.id })),
+          ApprovalAlreadyDecided,
+        )
+
+        // ---- The next one has the amount and the manager of this moment.
+        yield* setManager(people.orphan, people.boss)
+        const again = yield* ask(people.orphan, "650.00")
+        assert.notStrictEqual(again.id, stuck.id)
+        assert.deepStrictEqual(
+          [again.amount, again.steps[0]?.approvers, again.steps[0]?.noApprover],
+          ["650.00", [people.boss], false],
+        )
+        assert.strictEqual((yield* ask(people.orphan, "650.00")).id, again.id)
+
+        const history = yield* approvals.list(admin)
+        assert.deepStrictEqual(
+          history.map((request) => [request.id, request.status]),
+          [
+            [again.id, "pending"],
+            [stuck.id, "withdrawn"],
+          ],
+        )
+
+        // ---- The simulation counts the subject once.
+        const { draft } = yield* approvals.configurePolicy({
+          ...admin,
+          subjectType,
+          steps: [byManager],
+        })
+
+        const simulation = yield* approvals.simulatePolicy({ ...admin, draftId: draft!.id })
+        assert.strictEqual(simulation.requests, 1)
+
+        // ---- Two people cannot swap roles: who asked first does not decide the second request.
+        yield* withdraw(people.orphan, again.id)
+        yield* authorization.grant({ userAccountId: people.orphan, tenantId, capability: approve })
+        yield* setManager(people.buyer, people.orphan)
+        const swapped = yield* ask(people.buyer, "650.00")
+        assert.deepStrictEqual(
+          [swapped.steps[0]?.approvers, swapped.steps[0]?.noApprover],
+          [[people.orphan], true],
+        )
+        assert.instanceOf(
+          yield* Effect.flip(decide(people.orphan, swapped.id)),
+          SelfApprovalForbidden,
+        )
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "withdraws a partly approved request or one without steps, but no decided one",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        const { approvals, people, as, admin, submit, decide } = yield* setup(client)
+
+        const withdraw = (requestId: string) =>
+          approvals.withdraw({ ...as(people.buyer), requestId })
+
+        // No policy covers it, so it has no step.
+        const bare = yield* submit(people.buyer)
+        assert.deepStrictEqual(bare.steps, [])
+        assert.strictEqual((yield* withdraw(bare.id)).status, "withdrawn")
+
+        yield* approvals.configurePolicy({
+          ...admin,
+          subjectType,
+          steps: [
+            { above: "100.00", approverCapability: approve },
+            { above: "400.00", approverCapability: approve },
+          ],
+        })
+
+        const half = yield* submit(people.buyer)
+        yield* decide(people.boss, half.id)
+        assert.deepStrictEqual(
+          (yield* withdraw(half.id)).steps.map((step) => [step.status, step.decidedBy]),
+          [
+            ["approved", people.boss],
+            ["withdrawn", null],
+          ],
+        )
+
+        // Asked again, the subject starts at the first step.
+        const { subjectId } = half
+
+        const again = yield* approvals.submit({
+          ...as(people.buyer),
+          subjectType,
+          subjectId,
+          amount: "500.00",
+          reason: "order",
+        })
+
+        assert.deepStrictEqual(
+          again.steps.map((step) => step.status),
+          ["pending", "pending"],
+        )
+
+        yield* decide(people.boss, again.id)
+        const approved = yield* decide(people.other, again.id)
+        const rejected = yield* decide(people.boss, (yield* submit(people.buyer)).id, "reject")
+        assert.deepStrictEqual([approved.status, rejected.status], ["approved", "rejected"])
+
+        for (const { id } of [approved, rejected]) {
+          assert.instanceOf(yield* Effect.flip(withdraw(id)), ApprovalAlreadyDecided)
+        }
       }),
     ),
   { timeout: 120_000 },

@@ -29,6 +29,7 @@ export {
   SubmitApprovalInput,
   WaitingApproval,
   WaitingInput,
+  WithdrawApprovalInput,
 } from "./src/contract.ts"
 
 export type {
@@ -37,6 +38,7 @@ export type {
   ApprovalResolver,
   ApprovalService as ApprovalServiceContract,
   Delegation as DelegationType,
+  SubjectApproval,
 } from "./src/contract.ts"
 
 export {
@@ -48,6 +50,7 @@ export {
   ApprovalPolicyInvalid,
   ApprovalPolicyNotFound,
   ApprovalRequestNotFound,
+  ApprovalWithdrawalForbidden,
   DelegationAlreadyRevoked,
   DelegationInvalid,
   DelegationNotFound,

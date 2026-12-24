@@ -368,13 +368,19 @@ holders. The request stays pending and says so (`noApprover`); the next detectio
 situation for it, whatever its age, and puts it in the inbox of the holders of
 `approvals.policy.configure`. A holder may re-run the resolver after the cause is fixed: each run is
 kept, and it is refused while someone can still decide, so a request in flight never moves to another
-approver. Not built yet: naming a team that also receives the exception, and letting the requester
-withdraw and resubmit. The first resolver, `direct_manager`, returns the requester's manager from
+approver. Not built yet: naming a team that also receives the exception. The first resolver, `direct_manager`, returns the requester's manager from
 the tenant membership ([identity-and-principals.md](./identity-and-principals.md#provisioning-and-deprovisioning))
 and does not climb further. Steps without a resolver are used as soon as they are configured. Steps
 with one wait as a draft that never changes, while the policy in use stays; configuring again
 replaces the draft. A draft cannot be activated until a simulation of it has replayed Approvals' own
 requests of the last 90 days; the activation records which one.
+
+The requester may withdraw a pending request, for as long as they are an active member
+(`POST /approvals/requests/{id}/withdraw`). The request, its steps, and its decisions stay as history,
+and it no longer counts for its subject. The subject's owner then submits a new one, which takes the
+amount, policy, and approvers of that moment, starts at the first step, and starts the waiting time
+used for escalation again. Nobody who asked for the subject before decides the new request. A rejected
+or approved request cannot be withdrawn.
 
 An approver may delegate one capability they hold to one other user for a range of days (UTC). The
 delegation is created and revoked, never edited or deleted; it is not transitive; and it works only

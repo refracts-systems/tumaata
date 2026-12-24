@@ -114,6 +114,15 @@ that total (strictly above the threshold) and returns it with the order.
 Why: [ADR-0103](../../../docs/decisions/0103-adopt-threshold-approvals-with-separation-of-duties.md),
 [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
+### `PRC-APR-1` A draft order can be submitted for approval again after its request was withdrawn
+
+`requestPurchaseApproval` (`procurement.purchase_order.create`) submits an approval request for the
+order's total at that moment when the policy requires one, and returns the request that counts when
+there is one already. An order that is not a draft fails with `PurchaseOrderInvalidState`. Withdrawing
+is Approvals' own command, for the requester of a pending request; a withdrawn request never lets an
+order be released.
+Why: [ADR-0174](../../../docs/decisions/0174-narrow-approval-steps-with-resolvers.md) (decision 5).
+
 ### `PRC-REL-1` Releasing needs an approval granted for exactly the total, decided by someone else
 
 When the policy requires approval for the order total, `releasePurchaseOrder`

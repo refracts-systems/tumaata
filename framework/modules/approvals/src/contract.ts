@@ -14,6 +14,7 @@ import type {
   ApprovalAlreadyDecided,
   ApprovalDraftNotFound,
   ApprovalSimulationRequired,
+  ApprovalWithdrawalForbidden,
   ApproverNotDesignated,
   ApproversAlreadyResolved,
   ApprovalPolicyInvalid,
@@ -32,7 +33,7 @@ const Uuid = Schema.String.check(Schema.isUUID())
 export const SubjectType = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_.]*$/))
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
-export const ApprovalStatus = Schema.Literals(["pending", "approved", "rejected"])
+export const ApprovalStatus = Schema.Literals(["pending", "approved", "rejected", "withdrawn"])
 
 const CapabilityId = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/),
@@ -116,7 +117,8 @@ export const ApprovalRequestStep = Schema.Struct({
   stepNumber: Schema.Int,
   approverCapability: Schema.String,
   scopeLegalEntityId: Schema.NullOr(Uuid),
-  status: Schema.Literals(["pending", "approved", "rejected"]),
+  /** `withdrawn` when the request was withdrawn before this step was decided. */
+  status: ApprovalStatus,
   decidedBy: Schema.NullOr(Schema.String),
   onBehalfOf: Schema.NullOr(Schema.String),
   decidedAt: Schema.NullOr(InstantString),
@@ -141,10 +143,17 @@ export const ApprovalRequest = Schema.Struct({
   requestedBy: Schema.String,
   decidedBy: Schema.NullOr(Schema.String),
   decidedAt: Schema.NullOr(InstantString),
+  /** When the requester took it back, or null. */
+  withdrawnAt: Schema.NullOr(InstantString),
   steps: Schema.Array(ApprovalRequestStep),
 })
 
 export type ApprovalRequest = Schema.Schema.Type<typeof ApprovalRequest>
+
+/** The request that counts for a subject: never one that was withdrawn. */
+export type SubjectApproval = ApprovalRequest & {
+  readonly status: "pending" | "approved" | "rejected"
+}
 
 /**
  * The subject types whose owners ask for approval. The composition root provides them, because this
@@ -205,6 +214,8 @@ export const ListPoliciesInput = Schema.Struct(ScopedInput)
 export const PolicyDraftInput = Schema.Struct({ ...ScopedInput, draftId: Uuid })
 
 export const ResolveApproversInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
+
+export const WithdrawApprovalInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
 
 export const Delegation = Schema.Struct({
   id: Uuid,
@@ -363,10 +374,21 @@ export interface ApprovalService {
   readonly isRequired: (
     input: Schema.Codec.Encoded<typeof RequirementInput>,
   ) => Effect.Effect<boolean, CommonFailure>
-  /** Submits a request, or returns the subject's existing request. */
+  /** Submits a request, or returns the one that counts for the subject; a withdrawn one does not. */
   readonly submit: (
     input: Schema.Codec.Encoded<typeof SubmitApprovalInput>,
-  ) => Effect.Effect<ApprovalRequest, CommonFailure>
+  ) => Effect.Effect<SubjectApproval, CommonFailure>
+  /**
+   * Takes back a pending request, by the person who asked. Its steps and decisions stay as history,
+   * and the subject's owner may submit again, from the first step and with the amount and approvers
+   * of that moment.
+   */
+  readonly withdraw: (
+    input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>,
+  ) => Effect.Effect<
+    ApprovalRequest,
+    ApprovalRequestNotFound | ApprovalAlreadyDecided | ApprovalWithdrawalForbidden | CommonFailure
+  >
   readonly decide: (
     input: Schema.Codec.Encoded<typeof DecideApprovalInput>,
   ) => Effect.Effect<
@@ -385,7 +407,7 @@ export interface ApprovalService {
   ) => Effect.Effect<ReadonlyArray<ApprovalRequest>, CommonFailure>
   readonly getForSubject: (
     input: Schema.Codec.Encoded<typeof SubjectInput>,
-  ) => Effect.Effect<ApprovalRequest | null, CommonFailure>
+  ) => Effect.Effect<SubjectApproval | null, CommonFailure>
   /**
    * Pending requests submitted before an instant, and those nobody can decide whatever their age,
    * oldest first; needs the request-read capability.

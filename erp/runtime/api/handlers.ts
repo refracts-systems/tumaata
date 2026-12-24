@@ -49,6 +49,7 @@ const coreApiErrorPolicy = {
   ApprovalAlreadyDecided: "conflict",
   ApprovalDraftNotFound: "not_found",
   ApprovalSimulationRequired: "conflict",
+  ApprovalWithdrawalForbidden: "forbidden",
   ApproverNotDesignated: "conflict",
   ApproversAlreadyResolved: "conflict",
   ManagedMemberNotFound: "not_found",
@@ -936,6 +937,20 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
 
           return yield* coreApiEffect(
             approvals.resolveApprovers({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              requestId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "withdrawApprovalRequest",
+        Effect.fn("Http.Approvals.withdrawApprovalRequest")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.withdraw({
               principal,
               tenantId: headers["x-tenant-id"],
               requestId: params.id,

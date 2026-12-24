@@ -28,11 +28,17 @@ const statusOptions = [
   { value: "pending", label: "Waiting for a decision" },
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
+  { value: "withdrawn", label: "Withdrawn" },
 ]
 
 const subjectName = (request: ApprovalRequest): string => subjectLabel(request.subjectType)
 
-const statusTones = { pending: "warning", approved: "success", rejected: "danger" } as const
+const statusTones = {
+  pending: "warning",
+  approved: "success",
+  rejected: "danger",
+  withdrawn: "neutral",
+} as const
 
 function StatusFilter(props: { status: ApprovalStatus | undefined }) {
   const navigate = useNavigate()
