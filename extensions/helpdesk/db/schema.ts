@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   pgSchema,
+  smallint,
   text,
   timestamp,
   unique,
@@ -48,6 +49,8 @@ export const ticketEventKind = helpdeskSchema.enum("ticket_event_kind", [
   "closed",
   "reopened",
   "linked",
+  "raised",
+  "returned",
 ])
 
 export const incidentStatus = helpdeskSchema.enum("incident_status", ["open", "resolved"])
@@ -91,6 +94,8 @@ export const tickets = helpdeskSchema.table(
     priority: ticketPriority("priority").notNull().default("normal"),
     impact: ticketLevel("impact"),
     urgency: ticketLevel("urgency"),
+    // Which tier works on it: 1 takes it first, 3 is the last (ADR-0190).
+    tier: smallint("tier").notNull().default(1),
     status: ticketStatus("status").notNull().default("open"),
     requester: text("requester").notNull(),
     assignee: text("assignee"),
@@ -123,6 +128,7 @@ export const tickets = helpdeskSchema.table(
       "tickets_subject_check",
       sql`(${table.subjectType} is null) = (${table.subjectId} is null)`,
     ),
+    check("tickets_tier_check", sql`${table.tier} between 1 and 3`),
     check(
       "tickets_impact_urgency_check",
       sql`(${table.impact} is null) = (${table.urgency} is null)`,
@@ -152,6 +158,7 @@ export const ticketEvents = helpdeskSchema.table(
     // The ticket as the change left it.
     status: ticketStatus("status").notNull(),
     assignee: text("assignee"),
+    tier: smallint("tier").notNull().default(1),
     note: text("note"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
   },

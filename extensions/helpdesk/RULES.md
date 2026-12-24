@@ -56,6 +56,13 @@ it to an unknown or unauthorized account would disclose it or leave it with nobo
 A ticket is `open`, `in_progress`, `waiting`, `resolved`, or `closed`. A resolved ticket can reopen,
 which clears its resolution; a closed ticket cannot move (`TicketInvalidState`).
 
+### `HD-TIER-1` A ticket moves one tier at a time, with a note
+
+A ticket starts at tier 1. Its assignee, or whoever may resolve tickets, raises it to the next tier with
+a note, up to tier 3, or returns it one tier with a reason, down to tier 1 (`TicketTierInvalid`). Either
+way it is `open` again without an assignee, and its due instant stays. The queue can be read for one
+tier.
+
 ### `HD-SUB-1` A ticket never stands for a document
 
 A ticket whose subject type starts with `approvals.` is refused (`TicketSubjectRefused`), and the
@@ -72,7 +79,8 @@ fails (`IncidentInvalidState`, `IncidentNotFound`). Closing a ticket never close
 Creating, assigning, moving, resolving, closing, reopening, and linking a ticket each write one row in
 the same transaction: who, when, the status and assignee it left, and the resolution or the incident's
 title. Resolving an incident writes one row for each ticket it resolves. Whoever may read the ticket
-reads its history. The database refuses to change, delete, or truncate the rows.
+reads its history; a requester without the read right does not get the notes agents wrote for each other
+when they raised or returned the ticket. The database refuses to change, delete, or truncate the rows.
 
 ### `HD-MIG-1` The extension owns its migration chain
 

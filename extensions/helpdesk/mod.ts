@@ -9,6 +9,7 @@ export {
   Incident,
   LinkTicketInput,
   ListTicketsInput,
+  MoveTicketTierInput,
   ResolveIncidentInput,
   ResolveTicketInput,
   slaWorkingDays,
@@ -20,6 +21,7 @@ export {
   ticketPriorityOf,
   TicketQueryInput,
   TicketStatus,
+  TicketTier,
   TransitionTicketInput,
 } from "./src/contract.ts"
 
@@ -31,6 +33,7 @@ export {
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
+  TicketTierInvalid,
 } from "./src/errors.ts"
 
 export { HelpdeskLive, makeHelpdeskService } from "./src/layers.ts"

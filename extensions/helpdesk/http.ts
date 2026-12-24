@@ -22,6 +22,7 @@ import {
   TicketEvent,
   TicketLevel,
   TicketPriority,
+  TicketTier,
 } from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
@@ -62,6 +63,7 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
       query: {
         legalEntityId: Schema.optionalKey(Uuid),
         assignee: Schema.optionalKey(Schema.String),
+        tier: Schema.optionalKey(Schema.NumberFromString.pipe(Schema.decodeTo(TicketTier))),
         limit: Schema.optionalKey(limit),
       },
       success: Schema.Array(Ticket),
@@ -123,6 +125,24 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
       params: { id: Uuid },
       headers: TenantHeaders,
       payload: Schema.Struct({ to: Schema.Literals(["in_progress", "waiting"]) }),
+      success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("raiseTicket", "/helpdesk/tickets/:id/raise", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ note: Schema.String }),
+      success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("returnTicket", "/helpdesk/tickets/:id/return", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ note: Schema.String }),
       success: Ticket,
       error: ApiErrors,
     }).middleware(BearerAuth),
@@ -198,6 +218,7 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
   TicketSubjectRefused: "conflict",
+  TicketTierInvalid: "conflict",
 })
 
 export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpdesk", (handlers) =>
@@ -315,6 +336,36 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
 
           return yield* HelpdeskHttpErrors.apiEffect(
             helpdesk.transition({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "raiseTicket",
+        Effect.fn("Http.Helpdesk.raiseTicket")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.raise({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "returnTicket",
+        Effect.fn("Http.Helpdesk.returnTicket")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.returnTicket({
               principal,
               tenantId: headers["x-tenant-id"],
               ticketId: params.id,

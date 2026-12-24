@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
+import type { PgUpdateSetSource } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
@@ -23,6 +24,7 @@ import {
   type Incident,
   LinkTicketInput,
   ListTicketsInput,
+  MoveTicketTierInput,
   ResolveIncidentInput,
   ResolveTicketInput,
   slaWorkingDays,
@@ -31,6 +33,7 @@ import {
   type TicketEventKind,
   ticketPriorityOf,
   TicketQueryInput,
+  TicketTier,
   TransitionTicketInput,
 } from "./contract.ts"
 import {
@@ -41,6 +44,7 @@ import {
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
+  TicketTierInvalid,
 } from "./errors.ts"
 
 type TicketRow = typeof tickets.$inferSelect
@@ -48,6 +52,12 @@ type TicketRow = typeof tickets.$inferSelect
 const unresolved = ["open", "in_progress", "waiting"] as const
 
 const isUnresolved = (status: TicketRow["status"]) => unresolved.some((open) => open === status)
+
+/** The database keeps a tier between 1 and 3. */
+const tierOf = Schema.decodeUnknownSync(TicketTier)
+
+/** Written by one agent for another, so a requester does not read them (ADR-0190 decision 5). */
+const betweenAgents: ReadonlyArray<TicketEventKind> = ["raised", "returned"]
 
 const toIncident = (
   row: typeof incidents.$inferSelect,
@@ -87,6 +97,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     priority: row.priority,
     impact: row.impact,
     urgency: row.urgency,
+    tier: tierOf(row.tier),
     status: row.status,
     requester: row.requester,
     assignee: row.assignee,
@@ -119,6 +130,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
                   actor: event.actor,
                   status: row.status,
                   assignee: row.assignee,
+                  tier: row.tier,
                   note: event.note ?? null,
                   occurredAt: now,
                 })),
@@ -276,7 +288,12 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const listEvents = Effect.fn("HelpdeskService.listEvents")(function* (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) {
-    const ticket = yield* readTicket(yield* Schema.decodeUnknownEffect(TicketQueryInput)(input))
+    const { principal, ...query } = yield* Schema.decodeUnknownEffect(TicketQueryInput)(input)
+    const ticket = yield* readTicket({ principal, ...query })
+
+    const isAgent =
+      ticket.assignee === principal.userAccountId ||
+      (yield* holds(principal, ticket.tenantId, HelpdeskCapabilities.ticketRead))
 
     const rows = yield* database.query(
       (db) =>
@@ -296,7 +313,8 @@ export const makeHelpdeskService = Effect.gen(function* () {
       actor: row.actor,
       status: row.status,
       assignee: row.assignee,
-      note: row.note,
+      tier: tierOf(row.tier),
+      note: isAgent || !betweenAgents.includes(row.kind) ? row.note : null,
       occurredAt: row.occurredAt.toISOString(),
     }))
   })
@@ -349,6 +367,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
                 ? undefined
                 : eq(tickets.legalEntityId, decoded.legalEntityId),
               decoded.assignee === undefined ? undefined : eq(tickets.assignee, decoded.assignee),
+              decoded.tier === undefined ? undefined : eq(tickets.tier, decoded.tier),
             ),
           )
           .orderBy(asc(tickets.dueAt), asc(tickets.id))
@@ -366,7 +385,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     tenantId: string,
     ticketId: string,
     permitted: (row: TicketRow) => Effect.Effect<boolean, E>,
-    set: (now: Date) => Partial<typeof tickets.$inferInsert>,
+    set: (now: Date) => PgUpdateSetSource<typeof tickets>,
     from: ReadonlyArray<TicketRow["status"]>,
     event: { readonly kind: TicketEventKind; readonly actor: string; readonly note?: string },
   ) =>
@@ -429,6 +448,50 @@ export const makeHelpdeskService = Effect.gen(function* () {
     )
   })
 
+  /** The assignee, or whoever may resolve tickets. */
+  const byAssigneeOrResolver =
+    (principal: { readonly userAccountId: string; readonly sessionId: string }, tenantId: string) =>
+    (row: TicketRow) =>
+      row.assignee === principal.userAccountId
+        ? Effect.succeed(true)
+        : holds(principal, tenantId, HelpdeskCapabilities.ticketResolve)
+
+  /** Moves a ticket one tier, where it waits in the queue for someone to take it. */
+  const moveTier = Effect.fnUntraced(function* (
+    input: Schema.Codec.Encoded<typeof MoveTicketTierInput>,
+    kind: "raised" | "returned",
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(MoveTicketTierInput)(input)
+    const { principal, tenantId, ticketId, note } = decoded
+    const step = kind === "raised" ? 1 : -1
+    const last = kind === "raised" ? 3 : 1
+    const permitted = byAssigneeOrResolver(principal, tenantId)
+
+    return yield* change(
+      tenantId,
+      ticketId,
+      (row) =>
+        permitted(row).pipe(
+          Effect.tap((allowed) =>
+            allowed && row.tier === last
+              ? Effect.fail(new TicketTierInvalid({ tenantId, ticketId, tier: last }))
+              : Effect.void,
+          ),
+        ),
+      () => ({ tier: sql`${tickets.tier} + ${step}`, status: "open", assignee: null }),
+      unresolved,
+      { kind, actor: principal.userAccountId, note },
+    )
+  })
+
+  const raise = Effect.fn("HelpdeskService.raise")(
+    (input: Schema.Codec.Encoded<typeof MoveTicketTierInput>) => moveTier(input, "raised"),
+  )
+
+  const returnTicket = Effect.fn("HelpdeskService.returnTicket")(
+    (input: Schema.Codec.Encoded<typeof MoveTicketTierInput>) => moveTier(input, "returned"),
+  )
+
   const transition = Effect.fn("HelpdeskService.transition")(function* (
     input: Schema.Codec.Encoded<typeof TransitionTicketInput>,
   ) {
@@ -437,10 +500,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     return yield* change(
       decoded.tenantId,
       decoded.ticketId,
-      (row) =>
-        row.assignee === decoded.principal.userAccountId
-          ? Effect.succeed(true)
-          : holds(decoded.principal, decoded.tenantId, HelpdeskCapabilities.ticketResolve),
+      byAssigneeOrResolver(decoded.principal, decoded.tenantId),
       () => ({ status: decoded.to }),
       unresolved,
       { kind: "transitioned", actor: decoded.principal.userAccountId },
@@ -796,6 +856,8 @@ export const makeHelpdeskService = Effect.gen(function* () {
     queue,
     assign,
     transition,
+    raise,
+    returnTicket,
     resolve,
     close,
     reopen,

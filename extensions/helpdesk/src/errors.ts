@@ -28,6 +28,12 @@ export class TicketAssigneeRefused extends Schema.TaggedError<TicketAssigneeRefu
   { tenantId: Uuid, ticketId: Uuid, assignee: Schema.String },
 ) {}
 
+/** There is no tier above 3 or below 1. */
+export class TicketTierInvalid extends Schema.TaggedError<TicketTierInvalid>()(
+  "TicketTierInvalid",
+  { tenantId: Uuid, ticketId: Uuid, tier: Schema.Literals([1, 2, 3]) },
+) {}
+
 export class IncidentNotFound extends Schema.TaggedError<IncidentNotFound>()("IncidentNotFound", {
   tenantId: Uuid,
   incidentId: Uuid,
