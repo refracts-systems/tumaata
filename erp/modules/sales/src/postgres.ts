@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -7,6 +7,8 @@ import {
   customers,
   orderLines,
   orders,
+  priceListItems,
+  priceLists,
   quotations,
   customerSearchText,
 } from "../../../../db/schema/sales.ts"
@@ -19,6 +21,8 @@ import {
   wordsMatch,
 } from "../../../../framework/foundation/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import { orderPricing } from "./order-approval.ts"
+import { pricesInEffect } from "./price-plan.ts"
 import type {
   CancelConfirmedOrderCommand,
   ConfirmOrderCommand,
@@ -394,6 +398,48 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     return currency === undefined ? resolveUndeclaredCurrency(tx, decoded) : { currency }
   }
 
+  /** What the customer's price list asks today, when it is in the currency of the order. */
+  const listedPrices = async (
+    tx: DrizzleTransaction,
+    { tenantId, customerId, lines }: CreateOrderCommand,
+    currency: string | undefined,
+  ) => {
+    if (currency === undefined) return new Map<string, string>()
+    const today = now().toISOString().slice(0, 10)
+
+    const rows = await tx
+      .select({
+        productId: priceListItems.productId,
+        effectiveFrom: priceListItems.effectiveFrom,
+        effectiveTo: priceListItems.effectiveTo,
+        unitPrice: priceListItems.unitPrice,
+      })
+      .from(customers)
+      .innerJoin(
+        priceLists,
+        and(
+          eq(priceLists.tenantId, customers.tenantId),
+          eq(priceLists.id, customers.priceListId),
+          eq(priceLists.currency, currency),
+        ),
+      )
+      .innerJoin(
+        priceListItems,
+        and(
+          eq(priceListItems.tenantId, priceLists.tenantId),
+          eq(priceListItems.priceListId, priceLists.id),
+          inArray(
+            priceListItems.productId,
+            lines.map(({ itemId }) => itemId),
+          ),
+          lte(priceListItems.effectiveFrom, today),
+        ),
+      )
+      .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId)))
+
+    return pricesInEffect(rows, today)
+  }
+
   const createOrder = Effect.fn("SalesStore.createOrder")(function* (decoded: CreateOrderCommand) {
     const result = yield* database
       .transaction(async (tx) => {
@@ -404,6 +450,8 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
         const [order] = await tx
           .insert(orders)
           .values({
+            ...orderPricing(decoded.lines, await listedPrices(tx, decoded, pricing.currency)),
+            createdBy: decoded.principal.userAccountId,
             tenantId: decoded.tenantId,
             customerId: decoded.customerId,
             quotationId: decoded.quotationId,

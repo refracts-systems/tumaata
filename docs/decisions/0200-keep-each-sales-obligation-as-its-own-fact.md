@@ -90,7 +90,8 @@ Partial as of 2026-12-24. The rules are `SAL-OBL-1`, `SAL-POD-1`, and `SAL-RET-1
 - [x] Proof of delivery, and a worklist of differences without a decision (decision 2)
 - [x] Invoicing after delivery or after proof, as a term copied into the order (decision 3)
 - [x] Returns with their goods, credit, or replacement, and paying the money back (decision 4)
-- [x] Approval by discount for a quotation and by credit for a return (decision 5)
+- [x] Approval by discount for a quotation, for an order without one (ADR-0214), and by credit for a return
+      (decision 5)
 - [x] Advances for sales and purchase orders: requested, received or paid, used, and refunded (decision 7)
 - [x] One invoice for the deliveries of a month, proposed and then posted by a person (decision 6)
 - [ ] Tax documents of advances and joined invoices (decision 8), after a tax adviser confirmed them

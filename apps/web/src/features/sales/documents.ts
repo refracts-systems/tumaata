@@ -218,6 +218,8 @@ export const setCreditLimit = Effect.fn("Frontend.Sales.setCreditLimit")(functio
 
 /** What the user is told when confirming an order is refused. */
 export const confirmFailureMessages = {
+  SalesOrderApprovalRequired:
+    "This order needs an approval before it is confirmed. See Approvals for its request.",
   CreditLimitExceeded:
     "Confirming this order would take the customer past their credit limit. Raise the limit in the customer's detail or collect what is open first.",
   CustomerLegalEntityRequired:

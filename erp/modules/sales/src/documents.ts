@@ -84,6 +84,7 @@ import {
 } from "./errors.ts"
 import { orderValue, readObligations, settledFor } from "./obligations.ts"
 import { makePriceListOperations } from "./price-lists.ts"
+import { makeRequestOrderApproval } from "./order-approval.ts"
 import { pricesInEffect } from "./price-plan.ts"
 import {
   basisPoints,
@@ -165,6 +166,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const clock = yield* Clock.Clock
   const priceListOperations = yield* makePriceListOperations
+  const requestOrderApproval = yield* makeRequestOrderApproval
 
   const loadCustomer = (tenantId: string, customerId: string) =>
     Effect.gen(function* () {
@@ -876,6 +878,9 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             tenantId: decoded.tenantId,
             customerId: quotation.customerId,
             quotationId: quotation.id,
+            priceBasis: "quotation",
+            discountPercent: highestDiscount(quotation.lines),
+            createdBy: decoded.principal.userAccountId,
             total: quotation.total,
             currency: quotation.currency,
             legalEntityId: quotation.legalEntityId,
@@ -1459,6 +1464,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     assignCustomerPriceList,
     draftQuotation,
     getQuotation,
+    requestOrderApproval,
     sendQuotation: Effect.fn("SalesDocumentService.sendQuotation")(function* (
       input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
     ) {

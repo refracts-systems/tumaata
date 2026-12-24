@@ -38,6 +38,7 @@ import {
 } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
 import {
+  OrderApprovalSubject,
   QuotationApprovalSubject,
   ReturnApprovalSubject,
   SalesCapabilities,
@@ -453,6 +454,13 @@ it.live.skipIf(databaseUrl === undefined)(
           {
             tenantId,
             ...ReturnApprovalSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
+          {
+            tenantId,
+            ...OrderApprovalSubject,
             steps: [],
             draft: null,
             exceptionTeamId: null,
