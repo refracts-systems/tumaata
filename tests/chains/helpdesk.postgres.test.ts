@@ -39,7 +39,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           () => client`select name from system.extension_migrations_helpdesk`,
         )
 
-        assert.lengthOf(journal, 3)
+        assert.lengthOf(journal, 4)
 
         const coreJournal = yield* Effect.promise(
           () => client`select 1 from system.schema_migrations where name like '%helpdesk%'`,
@@ -445,6 +445,68 @@ it.effect.skipIf(databaseUrl === undefined)(
               "SchemaError",
             )
           }
+
+          // ---- [HD-TIER-1] One tier at a time, with a note the requester does not read.
+          const hard = yield* helpdesk.createTicket({
+            ...scope,
+            principal: requester,
+            legalEntityId,
+            title: "Wi-Fi gudang lambat",
+          })
+
+          const move = (note: string) => ({ ...scope, principal: agent, ticketId: hard.id, note })
+
+          yield* helpdesk.assign({
+            ...scope,
+            principal: lead,
+            ticketId: hard.id,
+            assignee: agent.userAccountId,
+          })
+
+          assert.strictEqual(
+            (yield* Effect.flip(helpdesk.returnTicket(move("no tier below"))))._tag,
+            "TicketTierInvalid",
+          )
+          assert.strictEqual((yield* Effect.flip(helpdesk.raise(move("  "))))._tag, "SchemaError")
+          assert.strictEqual(
+            (yield* Effect.flip(helpdesk.raise({ ...move("mine"), principal: requester })))._tag,
+            "TicketNotFound",
+          )
+
+          const raised = yield* helpdesk.raise(move("Titik akses sudah dinyalakan ulang"))
+
+          assert.deepStrictEqual(
+            [raised.tier, raised.status, raised.assignee, raised.dueAt],
+            [2, "open", null, hard.dueAt],
+          )
+          assert.deepStrictEqual(
+            (yield* helpdesk.queue({ ...scope, principal: agent, tier: 2 })).map(({ id }) => id),
+            [hard.id],
+          )
+          assert.strictEqual((yield* helpdesk.raise(move("Perlu vendor"))).tier, 3)
+          assert.strictEqual(
+            (yield* Effect.flip(helpdesk.raise(move("no tier above"))))._tag,
+            "TicketTierInvalid",
+          )
+          assert.strictEqual((yield* helpdesk.returnTicket(move("Bukan bagian kami"))).tier, 2)
+
+          const moves = (who: typeof requester) =>
+            history(who, hard.id).pipe(
+              Effect.map((events) =>
+                events.slice(2).map(({ kind, tier, note }) => [kind, tier, note]),
+              ),
+            )
+
+          assert.deepStrictEqual(yield* moves(agent), [
+            ["raised", 2, "Titik akses sudah dinyalakan ulang"],
+            ["raised", 3, "Perlu vendor"],
+            ["returned", 2, "Bukan bagian kami"],
+          ])
+          assert.deepStrictEqual(yield* moves(requester), [
+            ["raised", 2, null],
+            ["raised", 3, null],
+            ["returned", 2, null],
+          ])
 
           // ---- The database refuses an approval subject whatever the service does.
           const direct = yield* Effect.tryPromise({

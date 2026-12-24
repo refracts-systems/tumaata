@@ -18,6 +18,7 @@ import type {
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
+  TicketTierInvalid,
 } from "./errors.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
@@ -39,6 +40,11 @@ export const ticketPriorityOf: Readonly<
   medium: { high: "high", medium: "normal", low: "low" },
   low: { high: "normal", medium: "low", low: "low" },
 }
+
+/** Tier 1 takes a ticket first; a harder one is raised to tier 2 and then 3 (ADR-0190). */
+export const TicketTier = Schema.Literals([1, 2, 3])
+
+export type TicketTier = Schema.Schema.Type<typeof TicketTier>
 
 export const TicketStatus = Schema.Literals([
   "open",
@@ -68,6 +74,7 @@ export const Ticket = Schema.Struct({
   /** What the priority was derived from; null when the caller named a priority. */
   impact: Schema.NullOr(TicketLevel),
   urgency: Schema.NullOr(TicketLevel),
+  tier: TicketTier,
   status: TicketStatus,
   requester: Schema.String,
   assignee: Schema.NullOr(Schema.String),
@@ -92,17 +99,21 @@ export const TicketEventKind = Schema.Literals([
   "closed",
   "reopened",
   "linked",
+  "raised",
+  "returned",
 ])
 
 export type TicketEventKind = Schema.Schema.Type<typeof TicketEventKind>
 
-/** One change of a ticket: who made it, when, and the status and assignee it left. */
+/** One change of a ticket: who made it, when, and the status, assignee, and tier it left. */
 export const TicketEvent = Schema.Struct({
   id: Uuid,
   kind: TicketEventKind,
   actor: Schema.String,
   status: TicketStatus,
   assignee: Schema.NullOr(Schema.String),
+  tier: TicketTier,
+  /** Null too when a note between agents is not for the caller. */
   note: Schema.NullOr(Schema.String),
   occurredAt: InstantString,
 })
@@ -137,6 +148,7 @@ export const ListTicketsInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Schema.optionalKey(Uuid),
   assignee: Schema.optionalKey(Schema.String),
+  tier: Schema.optionalKey(TicketTier),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
@@ -151,6 +163,13 @@ export const TransitionTicketInput = Schema.Struct({
   ...ScopedInput,
   ticketId: Uuid,
   to: Schema.Literals(["in_progress", "waiting"]),
+})
+
+/** Moves a ticket one tier up with what was tried, or one tier down with why. */
+export const MoveTicketTierInput = Schema.Struct({
+  ...ScopedInput,
+  ticketId: Uuid,
+  note: TrimmedText(2000),
 })
 
 export const ResolveTicketInput = Schema.Struct({
@@ -232,6 +251,20 @@ export interface HelpdeskService {
   readonly transition: (
     input: Schema.Codec.Encoded<typeof TransitionTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  /** Raises a ticket to the next tier, whose queue it joins without an assignee. */
+  readonly raise: (
+    input: Schema.Codec.Encoded<typeof MoveTicketTierInput>,
+  ) => Effect.Effect<
+    Ticket,
+    TicketTierInvalid | TicketNotFound | TicketInvalidState | CommonFailure
+  >
+  /** Returns a ticket to the tier below, whose queue it joins without an assignee. */
+  readonly returnTicket: (
+    input: Schema.Codec.Encoded<typeof MoveTicketTierInput>,
+  ) => Effect.Effect<
+    Ticket,
+    TicketTierInvalid | TicketNotFound | TicketInvalidState | CommonFailure
+  >
   readonly resolve: (
     input: Schema.Codec.Encoded<typeof ResolveTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
