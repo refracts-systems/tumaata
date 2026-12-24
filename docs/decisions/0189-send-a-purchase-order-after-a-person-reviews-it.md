@@ -58,7 +58,7 @@ contact of a supplier receives orders, so an automatic e-mail would also have to
 
 ## Consequences
 
-- Nobody can forget that an order is unsent by relying on automation; a screen has to show it.
+- Nothing sends an order by itself, so a screen has to show which orders are unsent.
 - The escalation e-mail stays the only consumer of committed events. The event itself stays public.
 - The account of the worker also needs `procurement.purchase_order.read`.
 

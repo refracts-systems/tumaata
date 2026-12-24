@@ -45,7 +45,7 @@ const readsEmail = [
   PartyCapabilities.partyRead,
 ]
 
-const grantsFor = (tenantId: string) =>
+const tenantGrants = (tenantId: string) =>
   [
     ...[
       AccountingCapabilities.legalEntityRead,
@@ -63,10 +63,10 @@ const grantsFor = (tenantId: string) =>
 
 const emailLayers = (
   client: Sql,
-  tenantId: string,
+  tenantIds: ReadonlyArray<string>,
   authorization?: Parameters<typeof erpChainLayers>[2],
 ) => {
-  const chain = erpChainLayers(client, grantsFor(tenantId), authorization)
+  const chain = erpChainLayers(client, tenantIds.flatMap(tenantGrants), authorization)
 
   const process = ProcessLive.pipe(
     Layer.provide(
@@ -154,9 +154,10 @@ const makeScenario = (client: Sql) =>
   Effect.gen(function* () {
     yield* runMigrations(client)
     const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+    const { tenantId: otherTenantId } = yield* seedErpFixture(client)
     const reply: EmailReplySetting = { now: "accepted" }
     const provider = makeEmailProvider(reply)
-    const layers = Layer.merge(emailLayers(client, tenantId), provider.layer)
+    const layers = Layer.merge(emailLayers(client, [tenantId, otherTenantId]), provider.layer)
     const run = (query: string) => Effect.promise(async () => await client.unsafe(query))
 
     return yield* Effect.gen(function* () {
@@ -169,6 +170,7 @@ const makeScenario = (client: Sql) =>
 
       return {
         ...order,
+        otherTenantId,
         client,
         run,
         reply,
@@ -250,9 +252,14 @@ it.effect.skipIf(databaseUrl === undefined)(
           previewedContentHash: reviewed.contentHash,
         })
 
+        // The same request twice at the same moment, and once more later, is one e-mail.
+        const together = yield* Effect.all([send, send], { concurrency: "unbounded" })
+        assert.deepStrictEqual(
+          together.map(({ status }) => status),
+          ["queued", "queued"],
+        )
         assert.strictEqual((yield* send).status, "queued")
-        // A repeated request, also at the same moment, is the same e-mail.
-        yield* Effect.all([send, send], { concurrency: "unbounded" })
+        assert.strictEqual(yield* scenario.count("process.jobs"), 1)
         assert.strictEqual(yield* scenario.count("communication.purchase_order_messages"), 1)
         assert.strictEqual(yield* tagOf(scenario.send(uuidv7())), "PurchaseOrderEmailInProgress")
 
@@ -347,6 +354,37 @@ it.effect.skipIf(databaseUrl === undefined)(
           ),
           "AuthorizationDenied",
         )
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+it.effect.skipIf(databaseUrl === undefined)(
+  "an order of another tenant does not exist, whatever the caller may do in their own",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        const { emails, contactId } = scenario
+        yield* scenario.confirm
+        const { contentHash } = yield* scenario.preview
+        const foreign = { ...scenario.scope, tenantId: scenario.otherTenantId }
+
+        assert.deepStrictEqual(
+          [
+            yield* tagOf(emails.preview({ ...foreign, contactId })),
+            yield* tagOf(emails.list(foreign)),
+            yield* tagOf(
+              emails.send({
+                ...foreign,
+                contactId,
+                emailId: uuidv7(),
+                previewedContentHash: contentHash,
+              }),
+            ),
+          ],
+          Array(3).fill("PurchaseOrderNotFound"),
+        )
+        assert.strictEqual(yield* scenario.count("communication.purchase_order_messages"), 0)
       }),
     ),
   { timeout: 120_000 },
@@ -500,7 +538,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           return order
-        }).pipe(Effect.provide(emailLayers(client, tenantId)))
+        }).pipe(Effect.provide(emailLayers(client, [tenantId])))
 
         const role = yield* roles.create({
           ...as(people.admin),
@@ -563,7 +601,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             refusals.map(({ _tag }) => _tag),
             Array(4).fill("AuthorizationDenied"),
           )
-        }).pipe(Effect.provide(emailLayers(client, tenantId, authorization)))
+        }).pipe(Effect.provide(emailLayers(client, [tenantId], authorization)))
       }),
     ),
   { timeout: 120_000 },
