@@ -1,4 +1,4 @@
-import { and, eq, gte, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { and, eq, gt, gte, isNotNull, isNull, or, sql } from "drizzle-orm"
 import { type AnyPgColumn, unionAll } from "drizzle-orm/pg-core"
 
 import {
@@ -15,8 +15,12 @@ export const currentDay = sql<string>`(now() at time zone 'utc')::date`
 
 const holdsUntil = (validTo: AnyPgColumn) => or(isNull(validTo), gte(validTo, currentDay))
 
-/** A role grant that is neither revoked nor past its last day. */
-export const roleGrantInForce = and(isNull(roleGrants.revokedAt), holdsUntil(roleGrants.validTo))
+/** A role grant that is neither revoked, past its last day, nor past the end of an emergency. */
+export const roleGrantInForce = and(
+  isNull(roleGrants.revokedAt),
+  holdsUntil(roleGrants.validTo),
+  or(isNull(roleGrants.endsAt), gt(roleGrants.endsAt, sql`now()`)),
+)
 
 /** A team membership that is neither removed nor past its last day. */
 export const teamMembershipInForce = and(
@@ -34,6 +38,7 @@ export const roleHolders = (db: DrizzleDatabase) =>
         roleGrantId: sql<string>`${roleGrants.id}`.as("role_grant_id"),
         teamId: roleGrants.teamId,
         legalEntityId: roleGrants.legalEntityId,
+        emergency: roleGrants.emergency,
         userAccountId: sql<string>`${roleGrants.userAccountId}`.as("user_account_id"),
       })
       .from(roleGrants)
@@ -45,6 +50,7 @@ export const roleHolders = (db: DrizzleDatabase) =>
         roleGrantId: sql<string>`${roleGrants.id}`.as("role_grant_id"),
         teamId: roleGrants.teamId,
         legalEntityId: roleGrants.legalEntityId,
+        emergency: roleGrants.emergency,
         userAccountId: sql<string>`${teamMemberships.userAccountId}`.as("user_account_id"),
       })
       .from(roleGrants)
@@ -79,6 +85,7 @@ export const effectiveGrants = (db: DrizzleDatabase, alias = "held") => {
         roleGrantId: sql<string | null>`null::uuid`.as("role_grant_id"),
         teamId: sql<string | null>`null::uuid`.as("team_id"),
         legalEntityId: sql<string | null>`null::uuid`.as("legal_entity_id"),
+        emergency: sql<boolean>`false`.as("emergency"),
       })
       .from(memberships),
     db
@@ -92,6 +99,7 @@ export const effectiveGrants = (db: DrizzleDatabase, alias = "held") => {
         roleGrantId: sql<string | null>`${holders.roleGrantId}`.as("role_grant_id"),
         teamId: sql<string | null>`${holders.teamId}`.as("team_id"),
         legalEntityId: sql<string | null>`${holders.legalEntityId}`.as("legal_entity_id"),
+        emergency: sql<boolean>`${holders.emergency}`.as("emergency"),
       })
       .from(holders)
       .innerJoin(

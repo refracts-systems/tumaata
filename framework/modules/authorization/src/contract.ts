@@ -108,6 +108,8 @@ export const AuthorizationDecision = Schema.Struct({
   grant: Schema.Literals(["membership", "role", "team"]),
   /** The team the grant came through, when it did. */
   teamId: Schema.optionalKey(Schema.String),
+  /** The emergency grant it came through, when no other grant allowed it (ADR-0199). */
+  emergencyGrantId: Schema.optionalKey(Schema.String),
   /** The one legal entity the grant covers; left out when it covers the whole tenant. */
   legalEntityId: Schema.optionalKey(Schema.String),
 })
@@ -208,6 +210,7 @@ export interface AuthorizationService {
   ) => Effect.Effect<
     void,
     | import("./errors.ts").CapabilityAlreadyGranted
+    | import("./errors.ts").DutyConflictOpen
     | import("./errors.ts").SelfGrantForbidden
     | import("./errors.ts").TenantMembershipNotFound
     | import("./errors.ts").TenantMembershipNotActive

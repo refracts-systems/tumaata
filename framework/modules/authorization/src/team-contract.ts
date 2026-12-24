@@ -6,6 +6,7 @@ import { CalendarDate, type DatabaseFailure, InstantString } from "../../../foun
 import { Principal } from "../../auth/mod.ts"
 import type {
   AuthorizationDenied,
+  DutyConflictOpen,
   GrantEndsInPast,
   SelfTeamMembershipForbidden,
   TeamInUse,
@@ -109,6 +110,7 @@ export interface TeamService {
     | TeamNotFound
     | TeamMemberAlreadyAdded
     | SelfTeamMembershipForbidden
+    | DutyConflictOpen
     | GrantEndsInPast
     | MemberFailure
     | CommonFailure

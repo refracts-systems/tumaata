@@ -12,6 +12,7 @@ import {
 import { Database, type DatabaseFailure, isDatabaseConstraint } from "../../../foundation/mod.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
+import { guardDuties } from "./duty-conflicts.ts"
 import { roleGrantInForce, teamMembershipInForce } from "./effective-grants.ts"
 import {
   SelfTeamMembershipForbidden,
@@ -268,7 +269,7 @@ export const makeTeamService = Effect.gen(function* () {
         )
 
         return toMember(added!)
-      }),
+      }).pipe((change) => guardDuties(database, tenantId, change)),
       "authorization.team_membership.add.atomic",
     )
   })

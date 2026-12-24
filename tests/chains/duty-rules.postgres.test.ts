@@ -14,7 +14,7 @@ const databaseUrl = process.env["DATABASE_URL"]
 const refusal = <A, E extends { readonly _tag: string }>(effect: Effect.Effect<A, E>) =>
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
 
-// ADR-0191.
+// ADR-0191 and ADR-0199.
 it.effect.skipIf(databaseUrl === undefined)(
   "reports who holds two duties that should be apart, and where",
   () =>
@@ -42,21 +42,6 @@ it.effect.skipIf(databaseUrl === undefined)(
         const here = yield* addLegalEntity
         const there = yield* addLegalEntity
 
-        // ---- Rules: one per pair, whatever the order, and only for who may configure them.
-        const risk = "Mengganti rekening pemasok lalu membayar ke sana"
-        const rule = yield* duties.create({ ...admin, first: pay, second: bank, risk })
-
-        assert.deepStrictEqual(
-          [
-            yield* refusal(duties.create({ ...admin, first: bank, second: pay, risk })),
-            yield* refusal(duties.create({ ...admin, first: pay, second: pay, risk })),
-            yield* refusal(duties.create({ ...auditor, first: bank, second: pay, risk })),
-            yield* refusal(duties.conflicts(as(people.both))),
-          ],
-          ["DutyRuleExists", "DutyRuleInvalid", "AuthorizationDenied", "AuthorizationDenied"],
-        )
-        assert.lengthOf(yield* duties.conflicts(auditor), 0)
-
         // ---- Holding both directly, through a team, and in one legal entity.
         yield* allow(people.both, [bank, pay])
         yield* allow(people.teamed, [bank])
@@ -79,6 +64,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           reason,
         })
 
+        // ---- Rules: one per pair, whatever the order, and only for who may configure them.
+        const risk = "Mengganti rekening pemasok lalu membayar ke sana"
+        const rule = yield* duties.create({ ...admin, first: pay, second: bank, risk })
+
+        assert.deepStrictEqual(
+          [
+            yield* refusal(duties.create({ ...admin, first: bank, second: pay, risk })),
+            yield* refusal(duties.create({ ...admin, first: pay, second: pay, risk })),
+            yield* refusal(duties.create({ ...auditor, first: bank, second: pay, risk })),
+            yield* refusal(duties.conflicts(as(people.both))),
+          ],
+          ["DutyRuleExists", "DutyRuleInvalid", "AuthorizationDenied", "AuthorizationDenied"],
+        )
+
         const report = duties
           .conflicts(auditor)
           .pipe(
@@ -94,6 +93,15 @@ it.effect.skipIf(databaseUrl === undefined)(
             [people.limited, [here]],
           ]),
         )
+
+        // ---- An open conflict stops only what would open another one.
+        assert.strictEqual(
+          yield* refusal(
+            authorization.grant({ tenantId, userAccountId: people.limited, capability: pay }),
+          ),
+          "DutyConflictOpen",
+        )
+        yield* allow(people.both, [AuthorizationCapabilities.dutyRuleRead])
 
         // ---- A revoked grant and a removed rule leave the report.
         yield* roles.revoke({ ...admin, grantId: limitedGrant.id })
@@ -119,10 +127,30 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* give(billers.id, there)
         assert.lengthOf(yield* duties.conflicts(auditor), 0)
 
+        assert.strictEqual(yield* refusal(give(billers.id, here)), "DutyConflictOpen")
+        assert.lengthOf(yield* duties.conflicts(auditor), 0)
+
+        yield* duties.giveException({
+          ...admin,
+          ruleId: billRule.id,
+          userAccountId: people.apart,
+          legalEntityId: here,
+          owner: people.auditor,
+          reason,
+          validTo: "2999-01-01",
+        })
         yield* give(billers.id, here)
-        assert.deepStrictEqual(yield* duties.conflicts(auditor), [
-          { ruleId: billRule.id, userAccountId: people.apart, legalEntityIds: [here] },
-        ])
+
+        const [found, ...others] = yield* duties.conflicts(auditor)
+        assert.lengthOf(others, 0)
+        assert.deepStrictEqual(
+          [found!.ruleId, found!.userAccountId, found!.legalEntityIds, found!.open],
+          [billRule.id, people.apart, [here], false],
+        )
+        assert.deepStrictEqual(
+          found!.exceptions.map(({ owner, inForce }) => [owner, inForce]),
+          [[people.auditor, true]],
+        )
       }),
     ),
   { timeout: 300_000 },

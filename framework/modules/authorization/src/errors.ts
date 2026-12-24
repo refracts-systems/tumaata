@@ -73,6 +73,49 @@ export class DutyRuleNotFound extends Schema.TaggedError<DutyRuleNotFound>()("Du
   ruleId: Schema.String,
 }) {}
 
+/**
+ * The change would give someone two duties that a rule keeps apart, and no exception covers it
+ * (ADR-0199). Nothing was changed. A legal entity of null is the whole tenant.
+ */
+export class DutyConflictOpen extends Schema.TaggedError<DutyConflictOpen>()("DutyConflictOpen", {
+  tenantId: Schema.String,
+  conflicts: Schema.Array(
+    Schema.Struct({
+      ruleId: Schema.String,
+      risk: Schema.String,
+      userAccountId: Schema.String,
+      legalEntityId: Schema.NullOr(Schema.String),
+    }),
+  ),
+}) {}
+
+export class DutyExceptionNotFound extends Schema.TaggedError<DutyExceptionNotFound>()(
+  "DutyExceptionNotFound",
+  { tenantId: Schema.String, exceptionId: Schema.String },
+) {}
+
+/** The person who gets an exception does not give it or own it, while another member could. */
+export class DutyExceptionOwnerInvalid extends Schema.TaggedError<DutyExceptionOwnerInvalid>()(
+  "DutyExceptionOwnerInvalid",
+  { tenantId: Schema.String, userAccountId: Schema.String },
+) {}
+
+/** Emergency access lasts at most the hours the tenant allows. */
+export class EmergencyTooLong extends Schema.TaggedError<EmergencyTooLong>()("EmergencyTooLong", {
+  tenantId: Schema.String,
+  allowedHours: Schema.Int,
+}) {}
+
+/** Emergency access is reviewed once, after it ended, by someone other than the person who had it. */
+export class EmergencyReviewRefused extends Schema.TaggedError<EmergencyReviewRefused>()(
+  "EmergencyReviewRefused",
+  {
+    tenantId: Schema.String,
+    grantId: Schema.String,
+    reason: Schema.Literals(["still_in_force", "own_access", "already_reviewed"]),
+  },
+) {}
+
 export class RoleNameTaken extends Schema.TaggedError<RoleNameTaken>()("RoleNameTaken", {
   tenantId: Schema.String,
   name: Schema.String,

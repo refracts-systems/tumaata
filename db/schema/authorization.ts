@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   date,
   foreignKey,
   index,
+  integer,
   pgSchema,
   primaryKey,
   text,
@@ -150,6 +152,7 @@ export const dutyRules = authorizationSchema.table(
     removedBy: text("removed_by"),
   },
   (table) => [
+    unique("duty_rules_tenant_id_id_key").on(table.tenantId, table.id),
     uniqueIndex("duty_rules_pair_key")
       .on(table.tenantId, table.firstCapability, table.secondCapability)
       .where(sql`${table.removedAt} is null`),
@@ -163,6 +166,49 @@ export const dutyRules = authorizationSchema.table(
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
       name: "duty_rules_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * Lets one person hold both duties of a rule for a time, in the whole tenant or in one legal entity
+ * (ADR-0199). After its last day (UTC, inclusive) the conflict is open again and the grants stay.
+ */
+export const dutyExceptions = authorizationSchema.table(
+  "duty_exceptions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ruleId: uuid("rule_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    legalEntityId: uuid("legal_entity_id"),
+    /** Who answers for the risk while the exception holds. */
+    owner: uuid("owner").notNull(),
+    reason: text("reason").notNull(),
+    validTo: date("valid_to", { mode: "string" }).notNull(),
+    givenBy: text("given_by").notNull(),
+    createdAt: createdAt(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    endedBy: text("ended_by"),
+  },
+  (table) => [
+    index("duty_exceptions_rule_idx")
+      .on(table.tenantId, table.ruleId, table.userAccountId)
+      .where(sql`${table.endedAt} is null`),
+    check("duty_exceptions_reason_check", sql`${table.reason} ~ '\\S'`),
+    check(
+      "duty_exceptions_end_check",
+      sql`(${table.endedAt} is null) = (${table.endedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.ruleId],
+      foreignColumns: [dutyRules.tenantId, dutyRules.id],
+      name: "duty_exceptions_rule_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "duty_exceptions_member_fkey",
     }).onDelete("cascade"),
   ],
 )
@@ -253,6 +299,9 @@ export const roleGrants = authorizationSchema.table(
     /** Party owns legal entities; it confirms that this one exists before the grant is stored. */
     legalEntityId: uuid("legal_entity_id"),
     validTo: date("valid_to", { mode: "string" }),
+    /** Emergency access: a grant to one person that ends at a moment, not at the end of a day (ADR-0199). */
+    emergency: boolean("emergency").notNull().default(false),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
     reason: text("reason").notNull(),
     grantedBy: text("granted_by").notNull(),
     createdAt: createdAt(),
@@ -270,6 +319,13 @@ export const roleGrants = authorizationSchema.table(
     check(
       "role_grants_recipient_check",
       sql`num_nonnulls(${table.userAccountId}, ${table.teamId}) = 1`,
+    ),
+    unique("role_grants_tenant_id_id_key").on(table.tenantId, table.id),
+    check(
+      "role_grants_emergency_check",
+      sql`(${table.endsAt} is not null) = ${table.emergency} and
+      (not ${table.emergency} or (${table.userAccountId} is not null and ${table.validTo} is null
+      and ${table.endsAt} <= ${table.createdAt} + interval '72 hours'))`,
     ),
     check("role_grants_reason_check", sql`${table.reason} ~ '\\S'`),
     // Nobody gives a role to themselves (ADR-0170 decision 4).
@@ -292,6 +348,67 @@ export const roleGrants = authorizationSchema.table(
       columns: [table.userAccountId, table.tenantId],
       foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
       name: "role_grants_tenant_membership_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** What a person did with emergency access: a capability that only the emergency grant gave them. */
+export const emergencyUses = authorizationSchema.table(
+  "emergency_uses",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    grantId: uuid("grant_id").notNull(),
+    capability: text("capability").notNull(),
+    firstUsedAt: timestamp("first_used_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.grantId, table.capability] }),
+    foreignKey({
+      columns: [table.tenantId, table.grantId],
+      foreignColumns: [roleGrants.tenantId, roleGrants.id],
+      name: "emergency_uses_grant_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** The look back at one emergency grant, by someone other than the person who had it. */
+export const emergencyReviews = authorizationSchema.table(
+  "emergency_reviews",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    grantId: uuid("grant_id").notNull(),
+    justified: boolean("justified").notNull(),
+    note: text("note").notNull(),
+    reviewedBy: text("reviewed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.grantId] }),
+    check("emergency_reviews_note_check", sql`${table.note} ~ '\\S'`),
+    foreignKey({
+      columns: [table.tenantId, table.grantId],
+      foreignColumns: [roleGrants.tenantId, roleGrants.id],
+      name: "emergency_reviews_grant_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** What a tenant allows for access; one without a row uses the defaults of the code. */
+export const accessPolicies = authorizationSchema.table(
+  "access_policies",
+  {
+    tenantId: uuid("tenant_id").primaryKey(),
+    emergencyHours: integer("emergency_hours").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    check("access_policies_emergency_hours_check", sql`${table.emergencyHours} between 1 and 72`),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "access_policies_tenant_id_fkey",
     }).onDelete("cascade"),
   ],
 )

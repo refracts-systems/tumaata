@@ -37,6 +37,17 @@ export class ApiConflict extends Schema.TaggedError<ApiConflict>()(
     code: Schema.String,
     /** The capabilities a role cannot have for one legal entity, with `RoleCannotBeLimited`. */
     capabilities: Schema.optionalKey(Schema.Array(Schema.String)),
+    /** Which duties clash, for whom, and in which legal entity, with `DutyConflictOpen`. */
+    dutyConflicts: Schema.optionalKey(
+      Schema.Array(
+        Schema.Struct({
+          ruleId: Schema.String,
+          risk: Schema.String,
+          userAccountId: Schema.String,
+          legalEntityId: Schema.NullOr(Schema.String),
+        }),
+      ),
+    ),
   },
   { httpApiStatus: 409 },
 ) {}

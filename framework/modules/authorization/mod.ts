@@ -54,6 +54,11 @@ export {
   GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
+  DutyConflictOpen,
+  DutyExceptionNotFound,
+  DutyExceptionOwnerInvalid,
+  EmergencyReviewRefused,
+  EmergencyTooLong,
   DutyRuleExists,
   DutyRuleInvalid,
   DutyRuleNotFound,
@@ -118,11 +123,25 @@ export {
   CreateDutyRuleInput,
   CreateDutyRulePayload,
   DutyConflict,
+  DutyException,
+  DutyExceptionInput,
   DutyRule,
   DutyRuleInput,
   DutyRuleService,
   DutyScopeInput,
+  GiveDutyExceptionInput,
+  GiveDutyExceptionPayload,
 } from "./src/duty-contract.ts"
+
+export {
+  AccessPolicy,
+  EmergencyAccess,
+  EmergencyAccessService,
+  GiveEmergencyAccessPayload,
+  ReviewEmergencyAccessPayload,
+} from "./src/emergency-contract.ts"
+
+export { EmergencyAccessLive, makeEmergencyAccessService } from "./src/emergency-service.ts"
 
 export { DutyRulesLive, makeDutyRuleService } from "./src/duty-service.ts"
 
@@ -146,16 +165,5 @@ export type { TeamService as TeamServiceContract } from "./src/team-contract.ts"
 export { makeTeamService, TeamsLive } from "./src/team-service.ts"
 
 export { makeAuthorizationService } from "./src/service.ts"
-
-export {
-  evaluateSeparationOfDuties,
-  SeparationOfDutiesDecision,
-  SeparationOfDutiesInput,
-} from "./src/sod.ts"
-
-export type {
-  SeparationOfDutiesDecision as SeparationOfDutiesDecisionType,
-  SeparationOfDutiesInput as SeparationOfDutiesInputType,
-} from "./src/sod.ts"
 
 export { legalEntityCommand, reachingCommand, scopedCommand } from "./src/scoped-command.ts"
