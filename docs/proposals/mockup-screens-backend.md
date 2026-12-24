@@ -195,9 +195,9 @@ Accounting's; without them the field is null and `party` says `denied`.
 |      | L7    | Names of recipients and deciders, and waiting count | built: `POST /user-accounts/names`, `waitingCount`      |
 |      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out                           |
 | B-11 | L3    | When detection last ran and runs next               | built: `GET /situations/detection-times?legalEntityId=` |
-|      | all   | A person's display name                             | owner: an account has only an e-mail address            |
+|      | all   | A person's display name                             | built: `PUT /user-accounts/me/display-name`             |
 
-An account is named by its e-mail address, the only name it has. `POST /user-accounts/names` turns up to
+A person sets their own display name; without one, screens show the e-mail address. `POST /user-accounts/names` turns up to
 100 ids into names for a holder of `identity.directory.read`; an id outside the tenant is left out. The
 pick lists return ids, except delegates, which come by name because the caller searches in them.
 

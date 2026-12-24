@@ -47,6 +47,7 @@ const accounts = [
   {
     id: "018f5000-0000-7000-8000-000000000012",
     email: "budi@example.test",
+    displayName: "Budi Santoso",
     status: "active" as const,
   },
   {
@@ -205,14 +206,19 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
 
       assert.deepStrictEqual(yield* delegates(), {
         people: [
-          { userAccountId: accounts[2]!.id, name: "budi@example.test" },
-          { userAccountId: accounts[1]!.id, name: "sari@example.test" },
+          { userAccountId: accounts[2]!.id, name: "Budi Santoso", email: "budi@example.test" },
+          { userAccountId: accounts[1]!.id, name: "sari@example.test", email: "sari@example.test" },
         ],
         more: false,
       })
       assert.deepStrictEqual(
         (yield* delegates("SARI")).people.map((found) => found.name),
         ["sari@example.test"],
+      )
+      // A display name is searched as well as the e-mail.
+      assert.deepStrictEqual(
+        (yield* delegates("santoso")).people.map((found) => found.email),
+        ["budi@example.test"],
       )
       assert.instanceOf(yield* Effect.flip(delegates(undefined, notHeld)), ApiForbidden)
 

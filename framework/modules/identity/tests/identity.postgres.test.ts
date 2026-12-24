@@ -1,6 +1,7 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Schema from "effect/Schema"
 
 import { Database, uuidv7 } from "../../../foundation/mod.ts"
 import { makePostgresDatabase, runMigrations } from "../../../platform/mod.ts"
@@ -82,6 +83,34 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.strictEqual(
           postgresConstraint(blankEmail),
           "user_accounts_email_normalization_check",
+        )
+
+        const own = { userAccountId: created.id, sessionId: "own-session" }
+        const named = yield* service.setDisplayName({ principal: own, displayName: "Sari Wijaya" })
+        assert.strictEqual(named.displayName, "Sari Wijaya")
+        assert.deepStrictEqual(yield* service.getById(created.id), named)
+
+        for (const displayName of [
+          "",
+          " Sari",
+          "Sari\nWijaya",
+          "Sari\u202Eayajiw",
+          "x".repeat(101),
+        ]) {
+          assert.instanceOf(
+            yield* Effect.flip(service.setDisplayName({ principal: own, displayName })),
+            Schema.SchemaError,
+          )
+        }
+
+        const paddedName = yield* postgresFailure(
+          () => client`update identity.user_accounts set display_name = ' Sari'`,
+        )
+
+        assert.strictEqual(postgresConstraint(paddedName), "user_accounts_display_name_check")
+        assert.notProperty(
+          yield* service.setDisplayName({ principal: own, displayName: null }),
+          "displayName",
         )
 
         yield* service.remove(created.id)

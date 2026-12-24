@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect"
 
-import { uuidv7 } from "../../../foundation/mod.ts"
+import { omitUndefined, uuidv7 } from "../../../foundation/mod.ts"
 import type { UserAccount, UserAccountAuthenticationState } from "./contract.ts"
 import {
   ExternalSubjectAlreadyBound,
@@ -69,6 +69,24 @@ export const makeUserAccountMemoryStore = (): UserAccountStore => {
     emails.add(email)
     const userAccount = { ...current, email }
     stored.set(userAccount.id, userAccount)
+
+    return userAccount
+  })
+
+  const setDisplayName = Effect.fn("UserAccountStore.memory.setDisplayName")(function* (
+    id: string,
+    displayName: string | null,
+  ) {
+    const { email, status } = yield* find(id)
+
+    const userAccount = {
+      id,
+      email,
+      status,
+      ...omitUndefined({ displayName: displayName ?? undefined }),
+    }
+
+    stored.set(id, userAccount)
 
     return userAccount
   })
@@ -142,6 +160,7 @@ export const makeUserAccountMemoryStore = (): UserAccountStore => {
     getAuthenticationState,
     list,
     update,
+    setDisplayName,
     disable,
     enable,
     remove,

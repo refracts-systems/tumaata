@@ -38,9 +38,27 @@ export const UpdateUserAccountInput = Schema.Struct({
   email: Schema.String.check(Schema.isPattern(/\S/)),
 })
 
+/** A name on one line. Direction marks are refused, because they can make a name read as another. */
+export const DisplayName = Schema.String.check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(100),
+  Schema.isTrimmed(),
+  Schema.isPattern(/^[^\p{Cc}\u202A-\u202E\u2066-\u2069]*$/u),
+)
+
+/** `null` clears the name, so that screens show the e-mail again. */
+export const SetDisplayNamePayload = Schema.Struct({ displayName: Schema.NullOr(DisplayName) })
+
+export const SetDisplayNameInput = Schema.Struct({
+  principal: IdentityPrincipal,
+  ...SetDisplayNamePayload.fields,
+})
+
 export const UserAccount = Schema.Struct({
   id: Uuid,
   email: LowercaseTrimmedNonEmptyString,
+  /** Chosen by the person and not unique: show the e-mail beside it where a mix-up matters. */
+  displayName: Schema.optionalKey(DisplayName),
   status: UserAccountStatus,
 })
 
@@ -134,6 +152,15 @@ export interface UserAccountService {
   ) => Effect.Effect<
     UserAccount,
     | import("./errors.ts").UserAccountAlreadyExists
+    | import("./errors.ts").UserAccountNotFound
+    | import("effect/Schema").SchemaError
+    | import("../../../foundation/mod.ts").DatabaseFailure
+  >
+  /** Sets the caller's own name. Nobody names another person: an account may be in many tenants. */
+  readonly setDisplayName: (
+    input: Schema.Codec.Encoded<typeof SetDisplayNameInput>,
+  ) => Effect.Effect<
+    UserAccount,
     | import("./errors.ts").UserAccountNotFound
     | import("effect/Schema").SchemaError
     | import("../../../foundation/mod.ts").DatabaseFailure

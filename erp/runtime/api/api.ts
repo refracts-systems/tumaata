@@ -50,6 +50,7 @@ import {
   Uuid,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  SetDisplayNamePayload,
   UserAccount,
   MembershipManager,
   SetManagerPayload,
@@ -135,8 +136,15 @@ const Health = HttpApiGroup.make("Health").add(
   }),
 )
 
-/** A member of the tenant as a screen names them. An account has no display name but its e-mail. */
-export const Person = Schema.Struct({ userAccountId: Uuid, name: Schema.String })
+/**
+ * A member of the tenant as a screen names them: their display name, or else their e-mail. The
+ * e-mail always comes along, because two people may choose the same name.
+ */
+export const Person = Schema.Struct({
+  userAccountId: Uuid,
+  name: Schema.String,
+  email: Schema.String,
+})
 
 const UserAccounts = HttpApiGroup.make("UserAccounts").add(
   HttpApiEndpoint.post("create", "/user-accounts", {
@@ -156,6 +164,12 @@ const UserAccounts = HttpApiGroup.make("UserAccounts").add(
       userAccountIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
     }),
     success: Schema.Array(Person),
+    error: errors,
+  }).middleware(BearerAuth),
+  // One's own name needs no capability and no tenant: the account may be in several.
+  HttpApiEndpoint.put("setDisplayName", "/user-accounts/me/display-name", {
+    payload: SetDisplayNamePayload,
+    success: UserAccount,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("get", "/user-accounts/:id", {

@@ -3,7 +3,12 @@ import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 
 import { externalSubjectMappings, userAccounts } from "../../../../db/schema/identity.ts"
-import { Database, DatabaseFailure, isDatabaseConstraint } from "../../../foundation/mod.ts"
+import {
+  Database,
+  DatabaseFailure,
+  isDatabaseConstraint,
+  omitUndefined,
+} from "../../../foundation/mod.ts"
 import type { UserAccount, UserAccountAuthenticationState, UserAccountStatus } from "./contract.ts"
 import {
   ExternalSubjectAlreadyBound,
@@ -16,6 +21,7 @@ import type { UserAccountStore } from "./store.ts"
 const selectUserAccount = {
   id: userAccounts.id,
   email: userAccounts.email,
+  displayName: userAccounts.displayName,
   status: userAccounts.status,
 }
 
@@ -28,11 +34,13 @@ const selectAuthenticationState = {
 const toUserAccount = (row: {
   readonly id: string
   readonly email: string
+  readonly displayName: string | null
   readonly status: UserAccountStatus
 }): UserAccount => ({
   id: row.id,
   email: row.email,
   status: row.status,
+  ...omitUndefined({ displayName: row.displayName ?? undefined }),
 })
 
 const toAuthenticationState = (row: {
@@ -262,6 +270,27 @@ export const makeUserAccountPostgresStore = Effect.gen(function* () {
       : toUserAccount(row)
   })
 
+  const setDisplayName = Effect.fn("UserAccountStore.setDisplayName")(function* (
+    id: string,
+    displayName: string | null,
+  ) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .update(userAccounts)
+          .set({ displayName, updatedAt: now() })
+          .where(eq(userAccounts.id, id))
+          .returning(selectUserAccount),
+      "user-account.set-display-name",
+    )
+
+    const row = rows[0]
+
+    return row === undefined
+      ? yield* Effect.fail(new UserAccountNotFound({ id }))
+      : toUserAccount(row)
+  })
+
   const disable = Effect.fn("UserAccountStore.disable")(function* (id: string) {
     const timestamp = now()
 
@@ -324,6 +353,7 @@ export const makeUserAccountPostgresStore = Effect.gen(function* () {
     getAuthenticationState,
     list,
     update,
+    setDisplayName,
     disable,
     enable,
     remove,
