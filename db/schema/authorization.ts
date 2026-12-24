@@ -87,6 +87,9 @@ export const roles = authorizationSchema.table(
     tenantId: uuid("tenant_id").notNull(),
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
+    /** The template it was copied from and the version an administrator last compared it with (ADR-0199). */
+    templateKey: text("template_key"),
+    templateVersion: integer("template_version"),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -98,6 +101,10 @@ export const roles = authorizationSchema.table(
     uniqueIndex("roles_name_key")
       .on(table.tenantId, sql`lower(${table.name})`)
       .where(sql`${table.removedAt} is null`),
+    check(
+      "roles_template_check",
+      sql`(${table.templateKey} is null) = (${table.templateVersion} is null)`,
+    ),
     check("roles_name_check", sql`${table.name} ~ '\\S'`),
     check("roles_removal_check", sql`(${table.removedAt} is null) = (${table.removedBy} is null)`),
     foreignKey({
@@ -400,15 +407,114 @@ export const accessPolicies = authorizationSchema.table(
   {
     tenantId: uuid("tenant_id").primaryKey(),
     emergencyHours: integer("emergency_hours").notNull(),
+    /** How many months after one access review the next is due. */
+    reviewMonths: integer("review_months").notNull().default(3),
     updatedBy: text("updated_by").notNull(),
     updatedAt: updatedAt(),
   },
   (table) => [
     check("access_policies_emergency_hours_check", sql`${table.emergencyHours} between 1 and 72`),
+    check("access_policies_review_months_check", sql`${table.reviewMonths} between 1 and 12`),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
       name: "access_policies_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** A look at who has which access, taken at one moment; a tenant has one open at a time (ADR-0199). */
+export const accessReviews = authorizationSchema.table(
+  "access_reviews",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    /** The last day (UTC) for the managers; what nobody answered by then counts as not reviewed. */
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    openedBy: text("opened_by").notNull(),
+    createdAt: createdAt(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by"),
+  },
+  (table) => [
+    unique("access_reviews_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("access_reviews_open_key")
+      .on(table.tenantId)
+      .where(sql`${table.closedAt} is null`),
+    check(
+      "access_reviews_close_check",
+      sql`(${table.closedAt} is null) = (${table.closedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "access_reviews_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * One way a person had access when the review was opened: a role grant, a team, or their direct grants.
+ * It keeps the capabilities of that moment, so an answer always says what it was about.
+ */
+export const accessReviewItems = authorizationSchema.table(
+  "access_review_items",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    reviewId: uuid("review_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    /** The person's manager then; null when an administrator has to answer. */
+    reviewerId: uuid("reviewer_id"),
+    roleGrantId: uuid("role_grant_id"),
+    teamMembershipId: uuid("team_membership_id"),
+    capabilities: text("capabilities").array().notNull(),
+  },
+  (table) => [
+    unique("access_review_items_tenant_id_id_key").on(table.tenantId, table.id),
+    index("access_review_items_review_idx").on(table.tenantId, table.reviewId),
+    index("access_review_items_reviewer_idx").on(table.tenantId, table.reviewerId),
+    // Neither means the person's direct grants.
+    check(
+      "access_review_items_source_check",
+      sql`num_nonnulls(${table.roleGrantId}, ${table.teamMembershipId}) <= 1`,
+    ),
+    check("access_review_items_not_self_check", sql`${table.reviewerId} <> ${table.userAccountId}`),
+    foreignKey({
+      columns: [table.tenantId, table.reviewId],
+      foreignColumns: [accessReviews.tenantId, accessReviews.id],
+      name: "access_review_items_review_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** What a reviewer said about an item, kept in order; keep and remove are final. */
+export const accessReviewAnswers = authorizationSchema.table(
+  "access_review_answers",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    answer: text("answer", { enum: ["keep", "remove", "ask"] }).notNull(),
+    note: text("note"),
+    answeredBy: uuid("answered_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("access_review_answers_item_idx").on(table.tenantId, table.itemId),
+    uniqueIndex("access_review_answers_final_key")
+      .on(table.tenantId, table.itemId)
+      .where(sql`${table.answer} <> 'ask'`),
+    check("access_review_answers_answer_check", sql`${table.answer} in ('keep', 'remove', 'ask')`),
+    // Somebody else has to know what the question is.
+    check(
+      "access_review_answers_note_check",
+      sql`${table.answer} <> 'ask' or coalesce(${table.note}, '') ~ '\\S'`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.itemId],
+      foreignColumns: [accessReviewItems.tenantId, accessReviewItems.id],
+      name: "access_review_answers_item_fkey",
     }).onDelete("cascade"),
   ],
 )

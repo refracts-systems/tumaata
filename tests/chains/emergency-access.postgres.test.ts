@@ -55,8 +55,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           ["EmergencyTooLong", "SchemaError", "SelfGrantForbidden", "AuthorizationDenied"],
         )
 
-        yield* emergencies.setPolicy({ ...admin, emergencyHours: 8 })
-        assert.deepStrictEqual(yield* emergencies.policy(admin), { emergencyHours: 8 })
+        yield* emergencies.setPolicy({ ...admin, emergencyHours: 8, reviewMonths: 6 })
+        assert.deepStrictEqual(yield* emergencies.policy(admin), {
+          emergencyHours: 8,
+          reviewMonths: 6,
+        })
 
         const rule = yield* duties.create({ ...admin, first: pay, second: bank, risk: "Risiko" })
         assert.strictEqual(yield* refusal(emergencies.give(ask)), "DutyConflictOpen")

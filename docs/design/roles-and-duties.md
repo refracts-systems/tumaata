@@ -5,7 +5,9 @@
 > who holds them, how often, and on which device is a guess that no user has confirmed.
 >
 > **Used by:** the role homes (S7) and the role templates of
-> [ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md), which are not built.
+> [ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md), in
+> `framework/modules/authorization/src/role-templates.ts`. The templates split posting journals from closing
+> periods, so an accountant is a role of its own there.
 >
 > **Related:** [`refusals-on-screen.md`](./refusals-on-screen.md) ·
 > [`../architecture/authorization.md`](../architecture/authorization.md)
@@ -37,7 +39,7 @@ work queue on a tablet (warehouse), and one status page (president director).
 ## Duties one person should not combine
 
 The code refuses the first two. The others are proposals for a company's own duty rules (ADR-0191), which
-report a conflict and do not block it yet.
+stop a grant that would open a conflict (ADR-0199).
 
 | Duties | Why | State |
 | --- | --- | --- |

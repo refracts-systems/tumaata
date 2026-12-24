@@ -54,7 +54,11 @@ export {
   GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
+  AccessReviewNotFound,
+  AccessReviewRefused,
   DutyConflictOpen,
+  RoleTemplateAdditionInvalid,
+  RoleTemplateNotFound,
   DutyExceptionNotFound,
   DutyExceptionOwnerInvalid,
   EmergencyReviewRefused,
@@ -140,6 +144,32 @@ export {
   GiveEmergencyAccessPayload,
   ReviewEmergencyAccessPayload,
 } from "./src/emergency-contract.ts"
+
+export {
+  AccessReview,
+  AccessReviewItem,
+  AccessReviews,
+  AccessReviewService,
+  AnswerAccessReviewPayload,
+  MemberManagers,
+  OpenAccessReviewPayload,
+} from "./src/review-contract.ts"
+
+export { AccessReviewsLive, makeAccessReviewService } from "./src/review-service.ts"
+
+export { reviewItemState } from "./src/review-store.ts"
+
+export { compareWithTemplate, RoleTemplates, SuggestedDutyPairs } from "./src/role-templates.ts"
+
+export {
+  AcceptRoleTemplatePayload,
+  CopyRoleTemplatePayload,
+  RoleTemplateCatalog,
+  RoleTemplateDifference,
+  RoleTemplateService,
+} from "./src/template-contract.ts"
+
+export { makeRoleTemplateService, RoleTemplatesLive } from "./src/template-service.ts"
 
 export { EmergencyAccessLive, makeEmergencyAccessService } from "./src/emergency-service.ts"
 

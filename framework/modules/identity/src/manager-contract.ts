@@ -54,6 +54,10 @@ export interface MembershipManagerService {
     readonly tenantId: string
     readonly userAccountId: string
   }) => Effect.Effect<string | null, DatabaseFailure>
+  /** The manager now of every member who has one, by member. For the same services as `managerOf`. */
+  readonly managersIn: (
+    tenantId: string,
+  ) => Effect.Effect<ReadonlyMap<string, string>, DatabaseFailure>
 }
 
 export const MembershipManagerService = Context.Service<MembershipManagerService>(

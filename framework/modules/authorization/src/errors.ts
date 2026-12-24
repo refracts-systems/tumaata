@@ -116,6 +116,40 @@ export class EmergencyReviewRefused extends Schema.TaggedError<EmergencyReviewRe
   },
 ) {}
 
+/** A tenant looks at its access in one review at a time (ADR-0199). */
+export class AccessReviewRefused extends Schema.TaggedError<AccessReviewRefused>()(
+  "AccessReviewRefused",
+  {
+    tenantId: Schema.String,
+    reason: Schema.Literals([
+      "already_open",
+      "closed",
+      "due_in_past",
+      "own_access",
+      "already_answered",
+      "waits_for_manager",
+      "nobody_to_ask",
+      "last_administrator",
+    ]),
+  },
+) {}
+
+export class AccessReviewNotFound extends Schema.TaggedError<AccessReviewNotFound>()(
+  "AccessReviewNotFound",
+  { tenantId: Schema.String, id: Schema.String },
+) {}
+
+export class RoleTemplateNotFound extends Schema.TaggedError<RoleTemplateNotFound>()(
+  "RoleTemplateNotFound",
+  { tenantId: Schema.String, template: Schema.String },
+) {}
+
+/** Only what the new version of the template adds can be accepted from it (ADR-0199). */
+export class RoleTemplateAdditionInvalid extends Schema.TaggedError<RoleTemplateAdditionInvalid>()(
+  "RoleTemplateAdditionInvalid",
+  { tenantId: Schema.String, roleId: Schema.String, capabilities: Schema.Array(Schema.String) },
+) {}
+
 export class RoleNameTaken extends Schema.TaggedError<RoleNameTaken>()("RoleNameTaken", {
   tenantId: Schema.String,
   name: Schema.String,

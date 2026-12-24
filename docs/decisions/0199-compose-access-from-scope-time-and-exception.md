@@ -92,8 +92,9 @@ Partial as of 2026-12-24. The current rules are in
       It waits for situations about a tenant instead of a legal entity
 - [ ] The check that compares documents (decision 7)
 - [ ] Grants for a warehouse, then for a branch (decision 2)
-- [ ] Review campaigns (decisions 4 and 5)
-- [ ] Role templates (decision 8)
+- [x] Review campaigns (decisions 4 and 5)
+- [ ] Someone told that a review is due or that items are unanswered; it waits for the same situations
+- [x] Role templates and suggested duty pairs (decision 8)
 - [ ] Sign-in with the provider of the pilot (decision 9), which needs that provider
 
 Decided while building:
@@ -103,3 +104,8 @@ Decided while building:
   on without stopping its work first.
 - Emergency access needs an exception as well when it opens a conflict. A quick grant is not a way around the
   rule, and the exception takes the same administrator one more step.
+- A manager answers without a capability, because the manager link already says whose access it is. The
+  answer ends access and never gives any.
+- A person's direct grants are one question, because they carry no reason or end date to judge one by one.
+- An addition that is not accepted counts as declined and moves to what the copy leaves out, so the same
+  question does not come back with every version.

@@ -172,6 +172,23 @@ contract, failure mapping, invariant tests, and activation gate before productio
   A decision that nothing else would have allowed names the emergency grant and is kept as a use of it.
   After it ended, someone else with `authorization.emergency_access.review` says once whether it was
   justified (`POST /emergency-access/{id}/review`).
+- A role can be copied from a template that tumaata ships
+  (`framework/modules/authorization/src/role-templates.ts`, `GET /role-templates`). The copy belongs to the
+  tenant and remembers the template and its version. `GET /roles/{id}/template` shows what a newer version
+  adds, what the tenant left out, and what it added; `POST /roles/{id}/template/accept` takes the additions
+  an administrator names, as an ordinary change of the role, and declines the others. An update of tumaata
+  changes no role. The same list suggests duty rules; no template holds both halves of one.
+- An access review ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)) lists every
+  access of the active members when it is opened (`authorization.access_review.open`): a role grant, a team
+  membership, or a person's direct grants, each with what it gave then. Emergency access has its own review.
+  - The person's direct manager answers until the last day, without any capability
+    (`GET /access-reviews/mine`): `keep`, `remove`, or `ask` with a question.
+  - A holder of `authorization.access_review.decide` answers what has no active manager, what was asked, and
+    anything after the last day. Nobody answers about themselves.
+  - `remove` ends that one access at once, except where nobody would be left who can give access. No answer
+    changes nothing and shows as `not_reviewed`, never as kept.
+  - `PUT /access-policy` sets the months between two reviews, 3 by default. The list says when the next one
+    is due; nothing opens it by itself.
 - A decision names the team its grant came through. When a person holds a capability in several ways,
   it names the direct grant first, then a personal role.
 - A role grant covers the whole tenant or one legal entity

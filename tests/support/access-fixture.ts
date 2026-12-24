@@ -5,15 +5,25 @@ import type { Sql } from "postgres"
 import { Database, uuidv7 } from "../../framework/foundation/mod.ts"
 import { makePostgresDatabase, runMigrations } from "../../framework/platform/mod.ts"
 import { PartyGrantLegalEntitiesLive } from "../../erp/modules/party/mod.ts"
+import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
+import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
 import {
   AuthorizationService,
   type CapabilityType,
   makeAuthorizationService,
+  makeAccessReviewService,
   makeDutyRuleService,
   makeEmergencyAccessService,
   makeRoleService,
+  makeRoleTemplateService,
+  RoleService,
   makeTeamService,
 } from "../../framework/modules/authorization/mod.ts"
+
+import {
+  makeMembershipManagerService,
+  MembershipManagerService,
+} from "../../framework/modules/identity/mod.ts"
 
 type Access = "membership" | "role" | "team" | "denied"
 
@@ -37,6 +47,25 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
 
   const emergencies = yield* makeEmergencyAccessService.pipe(
     Effect.provide(PartyGrantLegalEntitiesLive),
+    Effect.provideService(Database, database),
+    Effect.provideService(AuthorizationService, authorization),
+  )
+
+  const templates = yield* makeRoleTemplateService.pipe(
+    Effect.provideService(RoleService, roles),
+    Effect.provideService(Database, database),
+    Effect.provideService(AuthorizationService, authorization),
+  )
+
+  const managers = yield* makeMembershipManagerService.pipe(
+    Effect.provide(IdentityMembershipAccessLive),
+    Effect.provideService(Database, database),
+    Effect.provideService(AuthorizationService, authorization),
+  )
+
+  const reviews = yield* makeAccessReviewService.pipe(
+    Effect.provide(MemberManagersLive),
+    Effect.provideService(MembershipManagerService, managers),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )
@@ -110,6 +139,9 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     roles,
     duties,
     emergencies,
+    templates,
+    managers,
+    reviews,
     teams,
     tenantId,
     people,

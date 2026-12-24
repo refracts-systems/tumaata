@@ -81,6 +81,16 @@ export const readHeldPairs = (
   { alsoSuspended = false } = {},
 ) => database.query((db) => heldPairs(db, tenantId, alsoSuspended), "authorization.duty.held_pairs")
 
+/** Makes the changes of one tenant's access wait for each other until the transaction ends. */
+export const lockAccess = (database: DatabaseService, tenantId: string) =>
+  database.query(
+    (db) =>
+      db.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`authorization.access:${tenantId}`}, 0))`,
+      ),
+    "authorization.access.lock",
+  )
+
 /**
  * Runs a change of access and refuses it when somebody then holds a pair of duties they did not hold
  * before and no exception covers it (ADR-0199). A conflict that was there already does not stand in
@@ -94,13 +104,7 @@ export const guardDuties = <A, E, R>(
   change: Effect.Effect<A, E, R>,
 ) =>
   Effect.gen(function* () {
-    yield* database.query(
-      (db) =>
-        db.execute(
-          sql`select pg_advisory_xact_lock(hashtextextended(${`authorization.access:${tenantId}`}, 0))`,
-        ),
-      "authorization.duty.lock",
-    )
+    yield* lockAccess(database, tenantId)
 
     const everyone = { alsoSuspended: true }
     const before = yield* readHeldPairs(database, tenantId, everyone)
