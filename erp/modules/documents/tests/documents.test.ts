@@ -1,5 +1,7 @@
 import { assert, describe, it } from "@effect/vitest"
 
+import type { LotTrace } from "../src/contract.ts"
+import { partiesOf } from "../src/lot-trace.ts"
 import { arrangeChain, billingState, type FlowNode } from "../src/chain.ts"
 import { DocumentsModule } from "../mod.ts"
 
@@ -25,6 +27,38 @@ describe("documents module", () => {
       "settlement",
     ])
     assert.deepStrictEqual(DocumentsModule.http, ["Documents"])
+  })
+
+  // [INV-TRK-8] ADR-0210: who gave a lot back is not called in a recall.
+  it("counts what each party still has of a lot", () => {
+    const move = (type: string, quantity: string, partyName: string | null) =>
+      ({
+        source: { type, id: `${type}-${quantity}-${partyName}` },
+        warehouseName: "Main",
+        quantity,
+        reason: null,
+        movedAt: "2026-10-01T00:00:00.000Z",
+        document: partyName === null ? "denied" : "shown",
+        number: null,
+        date: null,
+        partyId: partyName === null ? null : `id-${partyName}`,
+        partyName,
+      }) satisfies LotTrace["moves"][number]
+
+    const moves = [
+      move("procurement.receipt", "40", "Pemasok"),
+      move("sales.delivery", "-10", "Andi"),
+      move("sales.delivery", "-5", "Budi"),
+      move("sales.delivery", "-15", "Budi"),
+      move("sales.customer_return_receipt", "10", "Andi"),
+      move("sales.delivery", "-7", null),
+    ]
+
+    const types = new Set(["sales.delivery", "sales.customer_return_receipt"])
+
+    assert.deepStrictEqual(partiesOf(moves, types, -1n), [
+      { partyId: "id-Budi", partyName: "Budi", quantity: "20" },
+    ])
   })
 
   it("orders a chain by stage, then date, and marks the requested document", () => {

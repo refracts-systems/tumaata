@@ -38,6 +38,7 @@ import {
 import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
+import { makeLotTrace } from "./lot-trace.ts"
 import { makeOpeningStockCheck } from "./opening-stock-check.ts"
 import {
   firstUncarried,
@@ -1778,6 +1779,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     setItemTracking,
     lookupSerial,
     listLots,
+    traceLot: makeLotTrace(database, authorization),
     receiveValued,
     issueValued,
     receiveReturned,

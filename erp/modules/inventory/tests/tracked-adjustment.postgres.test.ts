@@ -129,6 +129,22 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* adjust(milk, "3", { lots: [{ code: "L2", quantity: "3" }] })
           yield* adjust(milk, "-2", { lots: [{ code: "L1", quantity: "2" }] })
 
+          // [INV-TRK-8] A correction has no document, so the trace gives its reason.
+          const trace = yield* stock.traceLot({ ...scope, itemId: milk.id, code: "L1" })
+          assert.deepStrictEqual(
+            [
+              trace?.moves.map(({ quantity, reason, source }) => [quantity, reason, source?.type]),
+              trace?.namedOnHand,
+            ],
+            [
+              [
+                ["6", "opening stock", "inventory.opening_stock_load"],
+                ["-2", "count correction", undefined],
+              ],
+              "0",
+            ],
+          )
+
           // A lost serial becomes missing, and only a missing serial can come back.
           const lost = yield* adjust(laptop, "-1", { serials: ["SN-2"] }, "lose-sn2")
 

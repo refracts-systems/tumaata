@@ -22,6 +22,7 @@ import {
   DocumentReference,
   DocumentsService,
   FlowEntryType,
+  LotTrace,
   Lookup,
   PayableStage,
   Pipeline,
@@ -63,6 +64,14 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       headers: TenantHeaders,
       query: { serial: TrimmedText(64) },
       success: Schema.Array(SerialTrace),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("documentLot", "/documents/lot", {
+      headers: TenantHeaders,
+      query: { itemId: Uuid, code: TrimmedText(64) },
+      success: Schema.NullOr(LotTrace),
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -144,6 +153,16 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
 
             return yield* DocumentsHttpErrors.apiEffect(
               documents.serialLookup({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "documentLot",
+          Effect.fn("Http.Documents.documentLot")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              documents.lotTrace({ principal, tenantId: headers["x-tenant-id"], ...query }),
             )
           }),
         )
