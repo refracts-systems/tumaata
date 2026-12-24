@@ -42,11 +42,11 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         assert.lengthOf(journal, 1)
 
-        const { decisionDecide, decisionRead, decisionRequest, noteRead, noteWrite, auditRead } =
+        const { decisionDecide, decisionRead, decisionRequest, noteRead, noteAdd, auditRead } =
           GovernanceCapabilities
 
-        yield* allow(people.secretary, [decisionRequest, decisionRead, noteRead, noteWrite])
-        yield* allow(people.director, [decisionDecide, decisionRead, noteRead, noteWrite])
+        yield* allow(people.secretary, [decisionRequest, decisionRead, noteRead, noteAdd])
+        yield* allow(people.director, [decisionDecide, decisionRead, noteRead, noteAdd])
         yield* allow(people.counsel, [noteRead])
         yield* allow(people.auditor, [auditRead, noteRead])
 

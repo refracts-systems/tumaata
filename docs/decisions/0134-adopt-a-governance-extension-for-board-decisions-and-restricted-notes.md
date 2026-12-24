@@ -46,7 +46,7 @@ reads. Authorization is by tenant capability, so "visible to these five people" 
    not readable through the note's own endpoints; a separate capability `governance.audit.read`
    reads it, and reading the log is itself recorded.
 6. **Capabilities, deny by default:** `governance.decision.request`, `.decide`, `.read`;
-   `governance.note.write`, `.read`; `governance.audit.read`. A capability alone never opens a note:
+   `governance.note.add`, `.read`; `governance.audit.read`. A capability alone never opens a note:
    the access list decides.
 
 ## Alternatives Considered

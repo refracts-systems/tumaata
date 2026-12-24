@@ -15,7 +15,7 @@ Why: [ADR-0134](../../docs/decisions/0134-adopt-a-governance-extension-for-board
 
 Requesting and withdrawing a decision need `governance.decision.request`, deciding
 `governance.decision.decide`, and reading `governance.decision.read`. Writing a note and changing its
-list need `governance.note.write`, opening one `governance.note.read`, and the read log
+list need `governance.note.add`, opening one `governance.note.read`, and the read log
 `governance.audit.read`. Every grant is for the whole tenant.
 
 ### `GOV-DEC-1` A decision record is fixed when requested and final when closed

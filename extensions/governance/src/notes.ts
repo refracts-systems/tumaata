@@ -96,7 +96,7 @@ export const makeNotes = (
   ) {
     const { principal, tenantId, readers, ...text } = yield* authorized(
       WriteNoteInput,
-      GovernanceCapabilities.noteWrite,
+      GovernanceCapabilities.noteAdd,
     )(input)
 
     const author = principal.userAccountId
@@ -111,7 +111,7 @@ export const makeNotes = (
               .insert(restrictedNotes)
               .values({ tenantId, author, ...text })
               .returning(),
-          "governance.note.write",
+          "governance.note.add",
         )
 
         yield* database.query(
@@ -124,12 +124,12 @@ export const makeNotes = (
                 addedBy: author,
               })),
             ),
-          "governance.note.write_readers",
+          "governance.note.add_readers",
         )
 
         return toSummary(note!)
       }),
-      "governance.note.write.atomic",
+      "governance.note.add.atomic",
     )
   })
 
@@ -242,7 +242,7 @@ export const makeNotes = (
   const addNoteReader = Effect.fn("GovernanceService.addNoteReader")(function* (
     input: Schema.Codec.Encoded<typeof NoteReaderInput>,
   ) {
-    const decoded = yield* authorized(NoteReaderInput, GovernanceCapabilities.noteWrite)(input)
+    const decoded = yield* authorized(NoteReaderInput, GovernanceCapabilities.noteAdd)(input)
     const { principal, tenantId, noteId, userAccountId } = decoded
 
     yield* database.withTransaction(
@@ -267,7 +267,7 @@ export const makeNotes = (
   const removeNoteReader = Effect.fn("GovernanceService.removeNoteReader")(function* (
     input: Schema.Codec.Encoded<typeof NoteReaderInput>,
   ) {
-    const decoded = yield* authorized(NoteReaderInput, GovernanceCapabilities.noteWrite)(input)
+    const decoded = yield* authorized(NoteReaderInput, GovernanceCapabilities.noteAdd)(input)
     const { principal, tenantId, noteId, userAccountId } = decoded
 
     yield* database.withTransaction(
