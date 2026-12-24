@@ -8,6 +8,11 @@ import {
   purchaseReceipts,
   supplierAccounts,
 } from "../../../../db/schema/procurement.ts"
+import {
+  AccountingLegalEntityNotFound,
+  DocumentCurrencyMismatch,
+  type ExchangeRateService,
+} from "../../accounting/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import type {
   CreateSupplierAccountInput,
@@ -65,6 +70,7 @@ export const purchaseOrderSelection = {
   status: purchaseOrders.status,
   number: purchaseOrders.number,
   confirmedAt: purchaseOrders.confirmedAt,
+  currency: purchaseOrders.currency,
   total: purchaseOrders.total,
 }
 
@@ -172,6 +178,7 @@ export const toPurchaseOrder = (
     readonly status: "draft" | "confirmed" | "cancelled"
     readonly number: string | null
     readonly confirmedAt: Date | null
+    readonly currency: string | null
     readonly total: string
   },
   lines: ReadonlyArray<PurchaseOrderLineSnapshot>,
@@ -182,6 +189,7 @@ export const toPurchaseOrder = (
   status: row.status,
   number: row.number,
   confirmedAt: row.confirmedAt?.toISOString() ?? null,
+  currency: row.currency,
   total: row.total,
   lines,
 })
@@ -222,3 +230,35 @@ export const withProcurementOperationNames = (service: ProcurementStore): Procur
       service.receivePurchaseOrder(input),
   ),
 })
+
+/**
+ * Fails unless `currency` is the legal entity's base currency (ADR-0188), which Accounting answers
+ * to whoever may read a legal entity, so that a purchaser need not be allowed to post journals. A
+ * base currency is set once and never changes, so reading it takes no lock.
+ */
+export const checkBaseCurrency = (
+  rates: ExchangeRateService,
+  input: {
+    readonly principal: CreateSupplierAccount["principal"]
+    readonly tenantId: string
+    readonly legalEntityId: string
+    readonly currency: string
+  },
+) =>
+  Effect.gen(function* () {
+    const { principal, tenantId, legalEntityId, currency } = input
+
+    const baseCurrency = (yield* rates.legalEntityCurrencies({
+      principal,
+      tenantId,
+      legalEntityIds: [legalEntityId],
+    })).get(legalEntityId)
+
+    if (baseCurrency === undefined) {
+      return yield* Effect.fail(new AccountingLegalEntityNotFound({ tenantId, legalEntityId }))
+    }
+
+    if (baseCurrency !== currency) {
+      return yield* Effect.fail(new DocumentCurrencyMismatch({ currency, baseCurrency }))
+    }
+  })

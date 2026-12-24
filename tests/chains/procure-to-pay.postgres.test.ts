@@ -147,6 +147,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...scope,
             supplierAccountId: supplier.id,
             productId: widget.id,
+            currency: "IDR",
             unitPrice: "6.00",
           })
 
@@ -155,11 +156,19 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...scope,
             supplierAccountId: supplier.id,
             productId: widget.id,
+            currency: "IDR",
             unitPrice: "6.00",
           })
           assert.deepStrictEqual(
             yield* purchasing.listSupplierPrices({ ...scope, supplierAccountId: supplier.id }),
-            [{ supplierAccountId: supplier.id, productId: widget.id, unitPrice: "6.00" }],
+            [
+              {
+                supplierAccountId: supplier.id,
+                productId: widget.id,
+                unitPrice: "6.00",
+                currency: "IDR",
+              },
+            ],
           )
 
           yield* approvals.configurePolicy({
@@ -173,6 +182,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const drafted = yield* purchasing.draftPurchaseOrder({
             ...scope,
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ productId: widget.id, quantity: "100" }],
           })
 
@@ -203,6 +213,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const legacyOrder = yield* procurement.createPurchaseOrder({
             ...scope,
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ itemId: widget.id, quantity: "100", unitPrice: "6.00" }],
           })
 

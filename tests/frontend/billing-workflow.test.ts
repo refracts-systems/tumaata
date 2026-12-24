@@ -514,6 +514,7 @@ it.effect(
                 status: "confirmed",
                 number: "PO/2026/00001",
                 confirmedAt: "2026-10-20T00:00:00.000Z",
+                currency: "IDR",
                 total: "25.00",
                 lines: [{ id: orderLineId, itemId: productId, quantity: "2", unitPrice: "12.50" }],
               },
@@ -525,6 +526,7 @@ it.effect(
               partyId,
               legalEntityId,
               status: "confirmed",
+              currency: "IDR",
               lines: [
                 {
                   purchaseOrderLineId: orderLineId,

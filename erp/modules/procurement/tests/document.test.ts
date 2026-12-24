@@ -30,6 +30,7 @@ const confirmedOrder: PurchaseOrder = {
   status: "confirmed",
   number: "PO/2026/00001",
   confirmedAt,
+  currency: "IDR",
   total: "25.00",
   lines: [{ id: lineId, itemId, quantity: "2", unitPrice: "12.50" }],
 }

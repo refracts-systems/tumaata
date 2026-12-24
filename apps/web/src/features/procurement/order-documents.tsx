@@ -12,13 +12,20 @@ import { Form } from "../../ui/primitives/form.tsx"
 import { Input } from "../../ui/primitives/input.tsx"
 import { Select } from "../../ui/primitives/select.tsx"
 import { surface } from "../../ui/recipes/surface.ts"
-import { receivable, returnable, stockPayload } from "./documents-payloads.ts"
+import { CurrencyField } from "./currency-field.tsx"
+import { currencyOf, receivable, returnable, stockPayload } from "./documents-payloads.ts"
 import {
+  createOrderCurrencyMutation,
   createPurchaseMatchingQuery,
   createReleaseMutation,
   createStockMutation,
 } from "./documents-queries.ts"
-import { type PurchaseMatching, releaseFailureMessages, stockFailureMessages } from "./documents.ts"
+import {
+  currencyFailureMessages,
+  type PurchaseMatching,
+  releaseFailureMessages,
+  stockFailureMessages,
+} from "./documents.ts"
 
 type Kind = "receipt" | "return"
 
@@ -208,6 +215,46 @@ function ReleaseButton(props: { id: string; reload: () => Promise<void> }) {
   )
 }
 
+/** A draft made before orders stated a currency records one before it can be released. */
+function CurrencyForm(props: { id: string; legalEntityId: string; reload: () => Promise<void> }) {
+  const scope = useContext(ApiRuntime)
+  const id = untrack(() => props.id)
+  const mutation = createOrderCurrencyMutation(scope, id)
+  const [invalid, setInvalid] = createSignal(false)
+
+  return (
+    <Form
+      class={layout.stack}
+      aria-label="Record the order currency"
+      onSubmit={(value) => {
+        const currency = currencyOf(value)
+        setInvalid(currency === undefined)
+
+        if (currency !== undefined && !mutation.isPending) mutation.mutate(currency)
+      }}
+    >
+      <p>This order has no currency. Record it before releasing the order.</p>
+      <CurrencyField legalEntityId={props.legalEntityId} disabled={mutation.isPending} />
+      <Show when={invalid()}>
+        <p role="alert">Enter a three-letter currency code.</p>
+      </Show>
+      <Button variant="primary" type="submit" loading={mutation.isPending}>
+        Record currency
+      </Button>
+      <CommandFeedback
+        error={mutation.error}
+        messages={currencyFailureMessages}
+        pending={mutation.isPending}
+        success={mutation.isSuccess}
+        successMessage="Currency recorded."
+        area="purchase order"
+        reload={props.reload}
+        reset={() => mutation.reset()}
+      />
+    </Form>
+  )
+}
+
 /** Ordered, received, and returned quantities, and the steps the order's status allows. */
 export function OrderDocuments(props: { id: string; reloadOrder: () => Promise<void> }) {
   const scope = useContext(ApiRuntime)
@@ -260,7 +307,18 @@ export function OrderDocuments(props: { id: string; reloadOrder: () => Promise<v
               </div>
               <div class={layout.row}>
                 <Show when={matching.status === "draft"}>
-                  <ReleaseButton id={matching.purchaseOrderId} reload={reload} />
+                  <Show
+                    when={matching.currency !== null}
+                    fallback={
+                      <CurrencyForm
+                        id={matching.purchaseOrderId}
+                        legalEntityId={matching.legalEntityId}
+                        reload={reload}
+                      />
+                    }
+                  >
+                    <ReleaseButton id={matching.purchaseOrderId} reload={reload} />
+                  </Show>
                 </Show>
                 <Show when={matching.status === "confirmed"}>
                   <Show

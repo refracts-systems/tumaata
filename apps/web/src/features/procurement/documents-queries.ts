@@ -4,6 +4,7 @@ import { type ApiScope, runRequest } from "../../shared/runtime.ts"
 import { createServerQuery, serverQueryKey } from "../../shared/server-query.ts"
 import {
   draftPurchaseOrder,
+  getBaseCurrency,
   getPurchaseMatching,
   listSupplierPrices,
   type PricedPurchaseOrder,
@@ -11,6 +12,7 @@ import {
   receiveValued,
   releasePurchaseOrder,
   returnToSupplier,
+  setPurchaseOrderCurrency,
   setSupplierPrice,
   type SupplierPrice,
 } from "./documents.ts"
@@ -51,6 +53,25 @@ export function createReleaseMutation(scope: ApiScope, id: string) {
 
   return useMutation<PurchaseMatching, RequestFailure, void>(() => ({
     mutationFn: () => runRequest(scope, releasePurchaseOrder(id)),
+    onSuccess: () => refresh(client, scope),
+  }))
+}
+
+export function createBaseCurrencyQuery(scope: ApiScope, legalEntityId: string) {
+  return createServerQuery<string | null, RequestFailure>({
+    tenantId: scope.tenantId,
+    key: [...procurementKey, "base_currency", legalEntityId],
+    cache: "detail",
+    load: ({ signal }) => runRequest(scope, getBaseCurrency(legalEntityId), signal),
+  })
+}
+
+export function createOrderCurrencyMutation(scope: ApiScope, id: string) {
+  const client = useQueryClient()
+
+  return useMutation<PurchaseMatching, RequestFailure, string>(() => ({
+    mutationFn: (currency) =>
+      runRequest(scope, setPurchaseOrderCurrency({ purchaseOrderId: id, currency })),
     onSuccess: () => refresh(client, scope),
   }))
 }

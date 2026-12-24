@@ -49,6 +49,7 @@ import {
   SupplierAccountNotFound,
   SupplierRelationshipNotEligible,
 } from "../mod.ts"
+import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
 
 const principal = { userAccountId: "procurement-admin", sessionId: "session" }
 const tenantId = "00000000-0000-4000-8000-000000000001"
@@ -104,7 +105,9 @@ const withProcurement = <A, E>(
   ).pipe(Layer.provide(makeMessagingTestLayer()))
 
   const procurement = makeProcurementTestLayer().pipe(
-    Layer.provide(Layer.mergeAll(authorization, party, messaging, makeNumberingTestLayer())),
+    Layer.provide(
+      Layer.mergeAll(authorization, party, messaging, makeNumberingTestLayer(), rupiahBaseCurrency),
+    ),
   )
 
   const inventory = makeInventoryTestLayer().pipe(
@@ -212,6 +215,7 @@ const makeProcurementPostgresTestLayer = (
     Layer.provide(
       Layer.mergeAll(
         authorization,
+        rupiahBaseCurrency,
         messaging,
         party,
         inventory,
@@ -230,6 +234,7 @@ const readFixtureOrder: PurchaseOrder = {
   status: "draft",
   number: null,
   confirmedAt: null,
+  currency: "IDR",
   total: "12.50",
   lines: [
     {
@@ -249,6 +254,7 @@ const createPurchaseOrder = Effect.gen(function* () {
     principal,
     tenantId,
     supplierAccountId: supplierAccount.id,
+    currency: "IDR",
     lines: [
       {
         itemId: "00000000-0000-4000-8000-000000000010",
@@ -376,6 +382,7 @@ describe("procurement contract", () => {
           principal,
           tenantId,
           supplierAccountId: supplierAccount.id,
+          currency: "IDR",
           lines,
         })
 
@@ -795,6 +802,7 @@ describe("procurement contract", () => {
               principal,
               tenantId,
               supplierAccountId: "00000000-0000-4000-8000-000000000099",
+              currency: "IDR",
               lines: [
                 {
                   itemId: "00000000-0000-4000-8000-000000000010",
@@ -823,6 +831,7 @@ describe("procurement contract", () => {
               principal,
               tenantId,
               supplierAccountId: supplierAccount.id,
+              currency: "IDR",
               lines,
             }),
           )
@@ -890,6 +899,7 @@ describe("procurement contract", () => {
               principal,
               tenantId,
               supplierAccountId: supplierAccount.id,
+              currency: "IDR",
               lines: [
                 {
                   itemId: "00000000-0000-4000-8000-000000000010",
@@ -981,6 +991,7 @@ describe("procurement contract", () => {
             principal,
             tenantId,
             supplierAccountId: supplierAccount.id,
+            currency: "IDR",
             lines: [{ itemId: item.id, quantity: "3", unitPrice: "1.00" }],
           })
 

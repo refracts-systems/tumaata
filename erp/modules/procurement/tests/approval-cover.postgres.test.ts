@@ -9,6 +9,7 @@ import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
+import { AccountingCapabilities } from "../../accounting/mod.ts"
 import { InventoryCapabilities, StockKeepingService } from "../../inventory/mod.ts"
 import { PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { ProductCapabilities, ProductService } from "../../product/mod.ts"
@@ -36,6 +37,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
         const capabilities = [
+          AccountingCapabilities.legalEntityRead,
           ...Object.values(ApprovalCapabilities),
           ...Object.values(InventoryCapabilities),
           ...Object.values(PartyCapabilities),
@@ -99,6 +101,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               const order = yield* procurement.createPurchaseOrder({
                 ...scope,
                 supplierAccountId: supplier.id,
+                currency: "IDR",
                 lines: [{ itemId: widget.id, quantity: "100", unitPrice: "6.00" }],
               })
 
@@ -178,6 +181,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const drafted = yield* purchasing.draftPurchaseOrder({
             ...scope,
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ productId: widget.id, quantity: "100", unitPrice: "6.00" }],
           })
 

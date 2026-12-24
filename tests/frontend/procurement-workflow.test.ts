@@ -38,6 +38,8 @@ const directory = [
 
 const product = { id: productId, tenantId, code: "WIDGET", name: "Widget", type: "stockable" }
 
+const configurations = [{ baseCurrency: "IDR" }]
+
 const legacyOrder = (status: string) => ({
   id: orderId,
   tenantId,
@@ -45,6 +47,7 @@ const legacyOrder = (status: string) => ({
   status,
   number: status === "draft" ? null : "PO/2026/00001",
   confirmedAt: status === "draft" ? null : "2026-09-13T12:00:00.000Z",
+  currency: "IDR",
   total: "25.00",
   lines: [{ id: orderLineId, itemId: productId, quantity: "2", unitPrice: "12.50" }],
 })
@@ -55,6 +58,7 @@ const matching = (status: string, received: string, returned: string) => ({
   partyId,
   legalEntityId,
   status,
+  currency: "IDR",
   lines: [
     {
       purchaseOrderLineId: orderLineId,
@@ -93,6 +97,7 @@ it.effect(
           "GET /user-accounts": (route) => fulfillJson(route, 200, []),
           "GET /parties": (route) => fulfillJson(route, 200, directory),
           "GET /product/products": (route) => fulfillJson(route, 200, [product]),
+          "GET /accounting/configurations": (route) => fulfillJson(route, 200, configurations),
           "GET /procurement/supplier-accounts": (route) =>
             fulfillJson(route, 200, [supplierAccount]),
           "GET /procurement/purchase-orders": (route) =>
@@ -185,6 +190,7 @@ it.effect(
         assert.equal(new URL(page.url()).pathname, `/procurement/${orderId}`)
         assert.deepEqual(draftBody, {
           supplierAccountId,
+          currency: "IDR",
           lines: [{ productId, quantity: "2", unitPrice: "12.50" }],
         })
 
@@ -250,4 +256,71 @@ it.effect(
       })
     }),
   { timeout: 120_000 },
+)
+
+it.effect(
+  "records the currency of a draft that has none before it can be released",
+  () =>
+    Effect.gen(function* () {
+      const { page, url, errors } = yield* builtApp
+      let currency: string | null = null
+      const posted: unknown[] = []
+      const draft = () => ({ ...matching("draft", "0", "0"), currency })
+
+      yield* Effect.promise(async () => {
+        await mockRoutes(page, {
+          "GET /user-accounts": (route) => fulfillJson(route, 200, []),
+          "GET /parties": (route) => fulfillJson(route, 200, directory),
+          "GET /product/products": (route) => fulfillJson(route, 200, [product]),
+          "GET /accounting/configurations": (route) => fulfillJson(route, 200, configurations),
+          "GET /procurement/supplier-accounts": (route) =>
+            fulfillJson(route, 200, [supplierAccount]),
+          "GET /procurement/purchase-orders": (route) =>
+            fulfillJson(route, 200, [{ ...legacyOrder("draft"), currency }]),
+          [`GET /procurement/purchase-orders/${orderId}`]: (route) =>
+            fulfillJson(route, 200, { ...legacyOrder("draft"), currency }),
+          [`GET /procurement/purchase-orders/${orderId}/receipts`]: (route) =>
+            fulfillJson(route, 200, []),
+          [`GET /procurement/purchase-orders/${orderId}/matching`]: (route) =>
+            fulfillJson(route, 200, draft()),
+          [`POST /procurement/purchase-orders/${orderId}/currency`]: (route) => {
+            posted.push(route.request().postDataJSON())
+
+            if (posted.length === 1) {
+              return fulfillJson(route, 409, conflictBody("DocumentCurrencyMismatch"))
+            }
+
+            currency = "IDR"
+
+            return fulfillJson(route, 200, draft())
+          },
+        })
+
+        await connectAndOpenProcurement(page, url)
+        await page.locator(`a[href="/procurement/${orderId}"]`).first().click()
+
+        const form = page.getByRole("form", { name: "Record the order currency" })
+        await form.waitFor()
+        assert.equal(
+          await page.getByRole("button", { name: "Release purchase order", exact: true }).count(),
+          0,
+        )
+        assert.deepEqual(
+          (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
+          [],
+        )
+
+        const field = form.getByRole("textbox", { name: "Currency" })
+        await field.fill("usd")
+        await form.getByRole("button", { name: "Record currency", exact: true }).click()
+        await form.getByRole("alert").waitFor()
+        await field.fill("IDR")
+        await form.getByRole("button", { name: "Record currency", exact: true }).click()
+        await page.getByRole("button", { name: "Release purchase order", exact: true }).waitFor()
+        assert.deepEqual(posted, [{ currency: "USD" }, { currency: "IDR" }])
+      })
+
+      assert.deepEqual(errors, [])
+    }),
+  { timeout: 150_000 },
 )

@@ -14,6 +14,7 @@ const matching: PurchaseMatching = {
   partyId: "01900000-0000-7000-8000-000000000003",
   legalEntityId: "01900000-0000-7000-8000-000000000004",
   status: "confirmed",
+  currency: "IDR",
   lines: [
     {
       purchaseOrderLineId: "line-a",
@@ -42,6 +43,7 @@ describe("purchase order draft payload", () => {
       draftPayload(
         {
           supplierAccountId: "s1",
+          currency: "idr",
           "productId-0": "p1",
           "quantity-0": "10",
           "unitPrice-0": "6.50",
@@ -54,6 +56,7 @@ describe("purchase order draft payload", () => {
       ),
       {
         supplierAccountId: "s1",
+        currency: "IDR",
         lines: [
           { productId: "p1", quantity: "10", unitPrice: "6.50" },
           { productId: "p2", quantity: "1" },
@@ -63,7 +66,8 @@ describe("purchase order draft payload", () => {
   })
 
   it("rejects a missing supplier, no rows, or a malformed row", () => {
-    const row = { "productId-0": "p1", "quantity-0": "1" }
+    const row = { currency: "IDR", "productId-0": "p1", "quantity-0": "1" }
+    assert.isUndefined(draftPayload({ supplierAccountId: "s1", ...row, currency: "RP" }, 1))
     assert.isUndefined(draftPayload(row, 1))
     assert.isUndefined(draftPayload({ supplierAccountId: "s1" }, 1))
     assert.isUndefined(draftPayload({ supplierAccountId: "s1", ...row, "quantity-0": "0" }, 1))
@@ -115,17 +119,20 @@ describe("pricePayload", () => {
   const productId = "01900000-0000-7000-8000-000000000011"
 
   it("sets one price for the chosen product", () => {
-    assert.deepStrictEqual(pricePayload({ productId, unitPrice: " 6.5 " }, supplierAccountId), {
-      supplierAccountId,
-      productId,
-      unitPrice: "6.5",
-    })
+    assert.deepStrictEqual(
+      pricePayload({ productId, unitPrice: " 6.5 ", currency: "idr" }, supplierAccountId),
+      { supplierAccountId, productId, unitPrice: "6.5", currency: "IDR" },
+    )
   })
 
   it("rejects a missing product and a price that is not an amount", () => {
-    assert.isUndefined(pricePayload({ productId: "", unitPrice: "6.50" }, supplierAccountId))
-    assert.isUndefined(pricePayload({ productId, unitPrice: "" }, supplierAccountId))
-    assert.isUndefined(pricePayload({ productId, unitPrice: "6.505" }, supplierAccountId))
-    assert.isUndefined(pricePayload({ productId, unitPrice: "-1" }, supplierAccountId))
+    const price = (values: Record<string, string>) =>
+      pricePayload({ productId, unitPrice: "6.50", currency: "IDR", ...values }, supplierAccountId)
+
+    assert.isUndefined(price({ productId: "" }))
+    assert.isUndefined(price({ unitPrice: "" }))
+    assert.isUndefined(price({ unitPrice: "6.505" }))
+    assert.isUndefined(price({ unitPrice: "-1" }))
+    assert.isUndefined(price({ currency: "" }))
   })
 })

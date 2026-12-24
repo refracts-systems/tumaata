@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 
 import { FinancialMajorAmount, uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
+import { ExchangeRateService } from "../../accounting/mod.ts"
 import { InventoryService } from "../../inventory/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -50,6 +51,7 @@ import {
   loadSupplierRelationship,
   sameReceiptLines,
   withProcurementOperationNames,
+  checkBaseCurrency,
 } from "./store.ts"
 import {
   CancellationDecision,
@@ -63,6 +65,7 @@ export const makeProcurementTestLayer = () =>
   Layer.effect(
     ProcurementService,
     Effect.gen(function* () {
+      const rates = yield* ExchangeRateService
       const authorization = yield* AuthorizationService
       const messaging = yield* MessagingService
       const party = yield* PartyService
@@ -143,9 +146,9 @@ export const makeProcurementTestLayer = () =>
             const total = deriveTotal(decoded.lines)
             yield* Schema.decodeUnknownEffect(FinancialMajorAmount)(total)
 
-            if (
-              storedSupplierAccounts.get(decoded.supplierAccountId)?.tenantId !== decoded.tenantId
-            ) {
+            const supplier = storedSupplierAccounts.get(decoded.supplierAccountId)
+
+            if (supplier?.tenantId !== decoded.tenantId) {
               return yield* Effect.fail(
                 new SupplierAccountNotFound({
                   tenantId: decoded.tenantId,
@@ -154,6 +157,13 @@ export const makeProcurementTestLayer = () =>
               )
             }
 
+            yield* checkBaseCurrency(rates, {
+              principal: decoded.principal,
+              tenantId: decoded.tenantId,
+              legalEntityId: supplier.legalEntityId,
+              currency: decoded.currency,
+            })
+
             const order: PurchaseOrder = {
               id: uuidv7(),
               tenantId: decoded.tenantId,
@@ -161,6 +171,7 @@ export const makeProcurementTestLayer = () =>
               status: "draft",
               number: null,
               confirmedAt: null,
+              currency: decoded.currency,
               total,
               lines: decoded.lines.map((line) => ({ id: uuidv7(), ...line })),
             }

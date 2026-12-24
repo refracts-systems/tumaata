@@ -43,3 +43,11 @@ lines. This holds for a posted entry, a manual entry, and a financial journal in
 not balance fails with `UnbalancedJournal` and records nothing. A deferred database constraint
 (`journal_entries_balanced_check`) enforces it for posted entries as well, but the typed error is
 the contract.
+
+## Base currency read by other modules
+
+Another module learns a legal entity's base currency through
+`ExchangeRateService.legalEntityCurrencies`, under `accounting.legal_entity.read`; it does not read
+Accounting's tables. A legal entity without accounting configuration has no base currency. Procurement
+uses it to refuse another currency on a purchase order
+([`PRC-CUR-1`](../procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency)).

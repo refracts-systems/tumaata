@@ -2,10 +2,12 @@ import { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { defineActionCatalogEntry } from "../../../../framework/modules/module/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import { AccountingLegalEntityNotFound, DocumentCurrencyMismatch } from "../../accounting/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { ConfirmPurchaseOrderInput, PurchaseOrder } from "./contract.ts"
 import {
   PurchaseOrderConfirmationIdempotencyConflict,
+  PurchaseOrderCurrencyRequired,
   PurchaseOrderInvalidState,
   PurchaseOrderNotFound,
 } from "./errors.ts"
@@ -23,10 +25,13 @@ export const ProcurementConfirmPurchaseOrderAction = defineActionCatalogEntry({
   inputSchema: ConfirmPurchaseOrderInput,
   outputSchema: PurchaseOrder,
   errorSchemas: [
+    AccountingLegalEntityNotFound,
     AuthorizationDenied,
     DatabaseFailure,
+    DocumentCurrencyMismatch,
     EventIdempotencyConflict,
     PurchaseOrderConfirmationIdempotencyConflict,
+    PurchaseOrderCurrencyRequired,
     PurchaseOrderInvalidState,
     PurchaseOrderNotFound,
   ],

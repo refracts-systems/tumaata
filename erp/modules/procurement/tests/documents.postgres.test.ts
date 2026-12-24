@@ -128,6 +128,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               tenantId,
               supplierAccountId: supplier.id,
               productId: widget.id,
+              currency: "IDR",
               unitPrice: "5.00",
             }),
           )
@@ -137,6 +138,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...scope,
             supplierAccountId: supplier.id,
             productId: widget.id,
+            currency: "IDR",
             unitPrice: "5.00",
           })
 
@@ -145,6 +147,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             purchasing.draftPurchaseOrder({
               ...scope,
               supplierAccountId: supplier.id,
+              currency: "IDR",
               lines: [{ productId: service.id, quantity: "1", unitPrice: "1.00" }],
             }),
           )
@@ -155,6 +158,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             purchasing.draftPurchaseOrder({
               ...scope,
               supplierAccountId: supplier.id,
+              currency: "IDR",
               lines: [{ productId: unpriced.id, quantity: "1" }],
             }),
           )
@@ -172,6 +176,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const drafted = yield* purchasing.draftPurchaseOrder({
             ...scope,
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ productId: widget.id, quantity: "100" }],
           })
 

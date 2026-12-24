@@ -10,6 +10,11 @@ import {
   requireExactMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
+import type {
+  AccountingLegalEntityNotFound,
+  DocumentCurrencyMismatch,
+} from "../../accounting/mod.ts"
+import type { PartyRelationshipNotFound } from "../../party/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
   InventoryService,
@@ -20,6 +25,7 @@ import { EventIdempotencyConflict } from "../../../../framework/modules/messagin
 import {
   PurchaseOrderApprovalRequired,
   PurchaseOrderConfirmationIdempotencyConflict,
+  PurchaseOrderCurrencyRequired,
   PurchaseOrderHasReceipts,
   PurchaseOrderInvalidState,
   PurchaseOrderNotFound,
@@ -73,6 +79,9 @@ export const PurchaseOrderLineSnapshot = Schema.Struct({
 
 export const PurchaseOrderStatus = Schema.Literals(["draft", "confirmed", "cancelled"])
 
+/** An ISO 4217 code, as an order and a supplier price state what their amounts are in (ADR-0188). */
+export const PurchaseCurrency = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/))
+
 export const PurchaseOrder = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -81,6 +90,10 @@ export const PurchaseOrder = Schema.Struct({
   /** The ADR-0095 number, allocated at confirmation; a record without the key decodes as null. */
   number: Schema.NullOr(NonEmptyString).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
   confirmedAt: Schema.NullOr(InstantString),
+  /** Null on an order created before it was recorded; such a key is optional when decoding. */
+  currency: Schema.NullOr(PurchaseCurrency).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+  ),
   total: FinancialMajorAmount,
   lines: Schema.Array(PurchaseOrderLineSnapshot).check(Schema.isMinLength(1)),
 })
@@ -146,6 +159,7 @@ export const CreatePurchaseOrderInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
   supplierAccountId: Uuid,
+  currency: PurchaseCurrency,
   lines: Schema.Array(PurchaseOrderLine).check(Schema.isMinLength(1)),
 })
 
@@ -271,7 +285,14 @@ export interface ProcurementService {
   >
   readonly createPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof CreatePurchaseOrderInput>,
-  ) => Effect.Effect<PurchaseOrder, SupplierAccountNotFound | CommonFailure>
+  ) => Effect.Effect<
+    PurchaseOrder,
+    | SupplierAccountNotFound
+    | PartyRelationshipNotFound
+    | AccountingLegalEntityNotFound
+    | DocumentCurrencyMismatch
+    | CommonFailure
+  >
   readonly getPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof GetPurchaseOrderInput>,
   ) => Effect.Effect<
@@ -290,8 +311,11 @@ export interface ProcurementService {
     PurchaseOrder,
     | PurchaseOrderApprovalRequired
     | PurchaseOrderConfirmationIdempotencyConflict
+    | PurchaseOrderCurrencyRequired
     | PurchaseOrderInvalidState
     | PurchaseOrderNotFound
+    | AccountingLegalEntityNotFound
+    | DocumentCurrencyMismatch
     | CommonFailure
   >
   readonly cancelPurchaseOrder: (

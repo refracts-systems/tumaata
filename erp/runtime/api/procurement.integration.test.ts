@@ -42,6 +42,7 @@ const order = {
   status: "draft" as const,
   number: null,
   confirmedAt: null,
+  currency: "IDR",
   total: "12.50",
   lines: [
     {
@@ -99,6 +100,7 @@ const matching: PurchaseMatchingType = {
   partyId: "018f0000-0000-7000-8000-000000000005",
   legalEntityId: "018f0000-0000-7000-8000-000000000006",
   status: "confirmed",
+  currency: "IDR",
   lines: [],
 }
 
@@ -156,6 +158,7 @@ it.layer(TestHttpServices)("procurement API consistency headers", (it) => {
         headers: { "x-tenant-id": tenantId },
         payload: {
           supplierAccountId,
+          currency: "IDR",
           lines: [{ itemId: order.lines[0]!.itemId, quantity: "1", unitPrice: "12.50" }],
         },
         responseMode: "decoded-and-response",

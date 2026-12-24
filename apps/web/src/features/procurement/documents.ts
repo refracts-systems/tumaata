@@ -27,6 +27,8 @@ export const PurchaseMatching = Schema.Struct({
   partyId: Uuid,
   legalEntityId: Uuid,
   status: Schema.Literals(["draft", "confirmed", "cancelled"]),
+  /** Null on an order created before orders recorded one. */
+  currency: Schema.NullOr(Schema.String),
   lines: Schema.Array(MatchingLine).check(Schema.isMaxLength(200)),
 })
 
@@ -43,8 +45,11 @@ export type PricedPurchaseOrder = Schema.Schema.Type<typeof PricedPurchaseOrder>
 
 const StockDocument = Schema.Struct({ id: Uuid, purchaseOrderId: Uuid, number: Schema.String })
 
+const Currency = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/))
+
 const DraftPurchaseOrderInput = Schema.Struct({
   supplierAccountId: Uuid,
+  currency: Currency,
   lines: Schema.Array(
     Schema.Struct({
       productId: Uuid,
@@ -98,6 +103,38 @@ export const releasePurchaseOrder = Effect.fn("Frontend.Procurement.releasePurch
   },
 )
 
+const SetPurchaseOrderCurrencyInput = Schema.Struct({ purchaseOrderId: Uuid, currency: Currency })
+
+export const setPurchaseOrderCurrency = Effect.fn("Frontend.Procurement.setPurchaseOrderCurrency")(
+  function* (input: Schema.Codec.Encoded<typeof SetPurchaseOrderCurrencyInput>) {
+    const decoded = yield* decodeInput(SetPurchaseOrderCurrencyInput, input)
+
+    const body = yield* mutationRequest(
+      routeWithId(`${orders}/:id/currency`, decoded.purchaseOrderId),
+      { currency: decoded.currency },
+    )
+
+    return yield* decodeResponse(PurchaseMatching, body, "unknown-outcome")
+  },
+)
+
+const AccountingConfigurations = Schema.Array(Schema.Struct({ baseCurrency: Schema.String }))
+
+/** The currency the legal entity keeps its books in, which its purchase orders are stated in. */
+export const getBaseCurrency = Effect.fn("Frontend.Procurement.getBaseCurrency")(function* (
+  legalEntityId: string,
+) {
+  const decoded = yield* decodeInput(Uuid, legalEntityId)
+
+  const body = yield* requestJson(
+    `/accounting/configurations${querySuffix({ legalEntityId: decoded })}`,
+  )
+
+  const [configuration] = yield* decodeResponse(AccountingConfigurations, body)
+
+  return configuration?.baseCurrency ?? null
+})
+
 export const receiveValued = Effect.fn("Frontend.Procurement.receiveValued")(function* (
   input: Schema.Codec.Encoded<typeof StockDocumentInput>,
 ) {
@@ -133,6 +170,12 @@ export const draftFailureMessages = {
   PurchaseLineNotStockable: "A product on this order cannot be received into stock.",
   ProductNotFound: "A product on this order no longer exists.",
   PartyRelationshipNotFound: "This supplier is no longer an active supplier relationship.",
+  DocumentCurrencyMismatch:
+    "An order is stated in the base currency of the supplier’s legal entity. Enter that currency.",
+  AccountingLegalEntityNotFound:
+    "This legal entity has no base currency yet. Configure it in Finance first.",
+  SupplierPriceCurrencyMismatch:
+    "A supplier price is in another currency or has none recorded. Enter a unit price on that line, or save the supplier price again.",
 } as const
 
 /** What the user is told for the business failures releasing an order can return. */
@@ -140,9 +183,25 @@ export const releaseFailureMessages = {
   PurchaseOrderApprovalRequired:
     "This order is above the approval limit and has an approval request pending. It can be released once the request is approved.",
   PurchaseOrderInvalidState: "Only draft orders can be released.",
+  PurchaseOrderCurrencyRequired: "Record the order’s currency before releasing it.",
+  DocumentCurrencyMismatch:
+    "The order’s currency is not the base currency of the supplier’s legal entity.",
+  AccountingLegalEntityNotFound:
+    "This legal entity has no base currency yet. Configure it in Finance first.",
   PurchaseOrderNotFound: "This purchase order is no longer available. Reload the workspace.",
   PurchaseOrderConfirmationIdempotencyConflict:
     "This order was released with different details. Reload the workspace.",
+  PartyRelationshipNotFound: "This supplier is no longer an active supplier relationship.",
+} as const
+
+/** What the user is told for the business failures recording an order’s currency can return. */
+export const currencyFailureMessages = {
+  DocumentCurrencyMismatch:
+    "An order is stated in the base currency of the supplier’s legal entity. Enter that currency.",
+  AccountingLegalEntityNotFound:
+    "This legal entity has no base currency yet. Configure it in Finance first.",
+  PurchaseOrderInvalidState: "Only a draft order can record a currency.",
+  PurchaseOrderNotFound: "This purchase order is no longer available. Reload the workspace.",
   PartyRelationshipNotFound: "This supplier is no longer an active supplier relationship.",
 } as const
 
@@ -160,7 +219,13 @@ export const stockFailureMessages = {
     "A posting rule is missing for this legal entity. Apply a chart template in Finance first.",
 } as const
 
-const SupplierPrice = Schema.Struct({ supplierAccountId: Uuid, productId: Uuid, unitPrice: Amount })
+const SupplierPrice = Schema.Struct({
+  supplierAccountId: Uuid,
+  productId: Uuid,
+  unitPrice: Amount,
+  /** Null on a price saved before prices stated a currency. */
+  currency: Schema.NullOr(Schema.String),
+})
 
 export type SupplierPrice = Schema.Schema.Type<typeof SupplierPrice>
 
@@ -170,6 +235,7 @@ const SetSupplierPriceInput = Schema.Struct({
   supplierAccountId: Uuid,
   productId: Uuid,
   unitPrice: Schema.String.check(Schema.isPattern(/^\d+(\.\d{1,2})?$/)),
+  currency: Currency,
 })
 
 export const listSupplierPrices = Effect.fn("Frontend.Procurement.listSupplierPrices")(function* (

@@ -23,6 +23,7 @@ export {
   ListPurchaseReceiptsInput,
   ListSupplierAccountsInput,
   ProcurementService,
+  PurchaseCurrency,
   PurchaseOrder,
   PurchaseOrderLine,
   PurchaseOrderLineSnapshot,
@@ -66,6 +67,7 @@ export type {
 
 export {
   PurchaseOrderConfirmationIdempotencyConflict,
+  PurchaseOrderCurrencyRequired,
   PurchaseOrderHasReceipts,
   PurchaseOrderInvalidState,
   PurchaseOrderNotFound,
@@ -77,6 +79,7 @@ export {
   PurchaseReceiptWarehouseLegalEntityMismatch,
   SupplierAccountAlreadyExists,
   SupplierAccountNotFound,
+  SupplierPriceCurrencyMismatch,
   SupplierRelationshipNotEligible,
 } from "./src/errors.ts"
 
