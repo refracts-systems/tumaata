@@ -7,6 +7,7 @@ import { Principal } from "../../auth/mod.ts"
 import { Capability, TenantMembershipStatus } from "./contract.ts"
 import type {
   AuthorizationDenied,
+  DutyConflictOpen,
   GrantLegalEntityNotFound,
   RoleAlreadyGranted,
   RoleCannotBeLimited,
@@ -55,12 +56,14 @@ export const RoleGrant = Schema.Struct({
   legalEntityId: Schema.NullOr(Uuid),
   /** The last day it holds (UTC); null until it is revoked. */
   validTo: Schema.NullOr(CalendarDate),
+  /** Emergency access ends by itself at this moment (ADR-0199); null for an ordinary grant. */
+  endsAt: Schema.NullOr(InstantString),
   reason: Schema.String,
   grantedBy: Schema.String,
   grantedAt: InstantString,
   revokedAt: Schema.NullOr(InstantString),
   revokedBy: Schema.NullOr(Schema.String),
-  /** Neither revoked nor past its last day. */
+  /** Neither revoked nor past its end. */
   inForce: Schema.Boolean,
 })
 
@@ -189,13 +192,19 @@ export interface RoleService {
   /**
    * A capability added to a role that people have widens what they may do, so it needs the
    * role-assign capability too, and is refused when the caller is one of them. One that cannot be
-   * limited is refused while the role is given for a single legal entity.
+   * limited is refused while the role is given for a single legal entity, and one that gives a holder
+   * a pair of duties without an exception is refused too (ADR-0199).
    */
   readonly update: (
     input: Schema.Codec.Encoded<typeof UpdateRoleInput>,
   ) => Effect.Effect<
     Role,
-    RoleNotFound | RoleNameTaken | RoleCannotBeLimited | SelfGrantForbidden | CommonFailure
+    | RoleNotFound
+    | RoleNameTaken
+    | RoleCannotBeLimited
+    | DutyConflictOpen
+    | SelfGrantForbidden
+    | CommonFailure
   >
   readonly remove: (
     input: Schema.Codec.Encoded<typeof RoleInput>,
@@ -207,6 +216,7 @@ export interface RoleService {
     | RoleNotFound
     | RoleAlreadyGranted
     | RoleCannotBeLimited
+    | DutyConflictOpen
     | GrantLegalEntityNotFound
     | GrantEndsInPast
     | SelfGrantForbidden

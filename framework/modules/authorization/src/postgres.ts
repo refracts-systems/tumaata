@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
+  emergencyUses,
   memberships,
   teamMemberships,
   teams,
@@ -24,6 +25,7 @@ import {
   AuthorizationService,
   type DirectCapabilityGrant,
   GrantCapabilityInput,
+  type LegalEntityReach,
   ListAccessibleTenantsInput,
   ListTenantMembershipsInput,
   TenantMembership,
@@ -37,6 +39,7 @@ import {
   TenantMembershipNotFound,
   TenantMembershipUserAccountNotFound,
 } from "./errors.ts"
+import { guardDuties } from "./duty-conflicts.ts"
 import { effectiveGrants, teamMembershipInForce } from "./effective-grants.ts"
 import { requireSoleAdministrator } from "./self-grant.ts"
 import { toTenantMembership } from "./store.ts"
@@ -66,6 +69,32 @@ const readHolders = (
         .orderBy(asc(held.userAccountId))
     }, "authorization.holders.list")
     .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId)))
+
+/** Where a set of grants of one capability reaches. */
+const reachOf = (
+  grants: ReadonlyArray<{ readonly legalEntityId: string | null }>,
+): LegalEntityReach =>
+  grants.some(({ legalEntityId }) => legalEntityId === null)
+    ? "tenant"
+    : [...new Set(grants.flatMap(({ legalEntityId }) => legalEntityId ?? []))]
+
+/** Keeps that a capability was used that only emergency access gave, for its review (ADR-0199). */
+const recordEmergencyUse = (
+  database: DatabaseService,
+  { tenantId, capability }: { readonly tenantId: string; readonly capability: string },
+  grantIds: ReadonlyArray<string>,
+) =>
+  database.query(
+    (db) =>
+      db
+        .insert(emergencyUses)
+        .values(grantIds.map((grantId) => ({ tenantId, grantId, capability })))
+        .onConflictDoUpdate({
+          target: [emergencyUses.tenantId, emergencyUses.grantId, emergencyUses.capability],
+          set: { lastUsedAt: sql`now()` },
+        }),
+    "authorization.emergency_access.use",
+  )
 
 const readMember = (
   database: DatabaseService,
@@ -115,6 +144,8 @@ export const makePostgresAuthorizationService = (
               .select({
                 source: held.source,
                 teamId: held.teamId,
+                roleGrantId: held.roleGrantId,
+                emergency: held.emergency,
                 legalEntityId: held.legalEntityId,
               })
               .from(held)
@@ -127,8 +158,13 @@ export const makePostgresAuthorizationService = (
                   covers(decoded.legalEntityId),
                 ),
               )
-              // The widest grant names the reach of the decision.
-              .orderBy(sql`${held.legalEntityId} nulls first`, asc(held.source))
+              // The widest grant names the reach of the decision, and an emergency one only when no
+              // other grant would do.
+              .orderBy(
+                asc(held.emergency),
+                sql`${held.legalEntityId} nulls first`,
+                asc(held.source),
+              )
               .limit(1)
           )
         }, "authorization.check")
@@ -141,12 +177,19 @@ export const makePostgresAuthorizationService = (
           )
         }
 
+        const emergencyGrantId = found.emergency ? (found.roleGrantId ?? undefined) : undefined
+
+        if (emergencyGrantId !== undefined) {
+          yield* recordEmergencyUse(database, decoded, [emergencyGrantId])
+        }
+
         return {
           allowed: true as const,
           tenantId: decoded.tenantId,
           capability: decoded.capability,
           grant: found.source,
           ...omitUndefined({
+            emergencyGrantId,
             teamId: found.teamId ?? undefined,
             legalEntityId: found.legalEntityId ?? undefined,
           }),
@@ -163,7 +206,11 @@ export const makePostgresAuthorizationService = (
           const { held, active } = effectiveGrants(db)
 
           return db
-            .selectDistinct({ legalEntityId: held.legalEntityId })
+            .selectDistinct({
+              legalEntityId: held.legalEntityId,
+              emergency: held.emergency,
+              roleGrantId: held.roleGrantId,
+            })
             .from(held)
             .innerJoin(tenantMemberships, active)
             .where(
@@ -179,9 +226,21 @@ export const makePostgresAuthorizationService = (
           return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
         }
 
-        const limited = rows.flatMap(({ legalEntityId }) => legalEntityId ?? [])
+        const ordinary = reachOf(rows.filter(({ emergency }) => !emergency))
+        const reach = reachOf(rows)
 
-        return limited.length === rows.length ? limited : "tenant"
+        // Emergency access counts as used when it is what lets the person see more.
+        if (reach.length !== ordinary.length || (reach === "tenant") !== (ordinary === "tenant")) {
+          yield* recordEmergencyUse(
+            database,
+            decoded,
+            rows.flatMap(({ emergency, roleGrantId }) =>
+              emergency && roleGrantId !== null ? [roleGrantId] : [],
+            ),
+          )
+        }
+
+        return reach
       }),
   ),
   addMember: Effect.fn("AuthorizationService.addMember")(
@@ -469,7 +528,7 @@ export const makePostgresAuthorizationService = (
           )
         }
 
-        yield* database
+        const insert = database
           .query((db) => db.insert(memberships).values(decoded), "authorization.grant")
           .pipe(
             Effect.mapError((error) =>
@@ -483,6 +542,11 @@ export const makePostgresAuthorizationService = (
                   : error,
             ),
           )
+
+        yield* database.withTransaction(
+          guardDuties(database, decoded.tenantId, insert),
+          "authorization.grant.atomic",
+        )
       }),
   ),
 })

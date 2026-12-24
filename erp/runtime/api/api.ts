@@ -23,10 +23,16 @@ import {
   AddTeamMemberPayload,
   Capability,
   CapabilityCatalog,
+  AccessPolicy,
   CreateDutyRulePayload,
   CreateRolePayload,
   DutyConflict,
+  DutyException,
   DutyRule,
+  EmergencyAccess,
+  GiveDutyExceptionPayload,
+  GiveEmergencyAccessPayload,
+  ReviewEmergencyAccessPayload,
   CreateTeamPayload,
   DirectCapabilityGrant,
   GrantRolePayload,
@@ -330,6 +336,9 @@ const Roles = HttpApiGroup.make("Roles").add(
 
 const CreatedDutyRule = DutyRule.pipe(HttpApiSchema.status(201))
 
+const CreatedDutyException = DutyException.pipe(HttpApiSchema.status(201))
+const CreatedEmergencyAccess = EmergencyAccess.pipe(HttpApiSchema.status(201))
+
 const DutyRules = HttpApiGroup.make("DutyRules").add(
   HttpApiEndpoint.get("listDutyRules", "/duty-rules", {
     headers: tenantHeaders,
@@ -347,9 +356,61 @@ const DutyRules = HttpApiGroup.make("DutyRules").add(
     headers: tenantHeaders,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("giveDutyException", "/duty-exceptions", {
+    headers: tenantHeaders,
+    payload: GiveDutyExceptionPayload,
+    success: CreatedDutyException,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("endDutyException", "/duty-exceptions/:id/end", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listDutyConflicts", "/duty-conflicts", {
     headers: tenantHeaders,
     success: Schema.Array(DutyConflict),
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
+const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
+  HttpApiEndpoint.get("listEmergencyAccess", "/emergency-access", {
+    headers: tenantHeaders,
+    query: {
+      toReview: Schema.optionalKey(Schema.Literals(["true", "false"])),
+      limit: Schema.optionalKey(
+        Schema.NumberFromString.pipe(
+          Schema.check(Schema.isInt()),
+          Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+        ),
+      ),
+    },
+    success: Schema.Array(EmergencyAccess),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("giveEmergencyAccess", "/emergency-access", {
+    headers: tenantHeaders,
+    payload: GiveEmergencyAccessPayload,
+    success: CreatedEmergencyAccess,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("reviewEmergencyAccess", "/emergency-access/:id/review", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: ReviewEmergencyAccessPayload,
+    success: EmergencyAccess,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getAccessPolicy", "/access-policy", {
+    headers: tenantHeaders,
+    success: AccessPolicy,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setAccessPolicy", "/access-policy", {
+    headers: tenantHeaders,
+    payload: AccessPolicy,
+    success: AccessPolicy,
     error: errors,
   }).middleware(BearerAuth),
 )
@@ -550,6 +611,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     Authorization,
     Roles,
     DutyRules,
+    EmergencyAccessGroup,
     Teams,
     MembershipManagers,
     Approvals,

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import type * as Schema from "effect/Schema"
@@ -11,27 +11,19 @@ import {
   tenantMemberships,
 } from "../../../../db/schema/authorization.ts"
 import { Database, type DatabaseFailure, isDatabaseConstraint } from "../../../foundation/mod.ts"
-import {
-  AuthorizationCapabilities,
-  isKnownCapability,
-  tenantOnlyCapabilities,
-} from "./capabilities.ts"
+import { AuthorizationCapabilities, isKnownCapability } from "./capabilities.ts"
 import { AuthorizationService, type Capability } from "./contract.ts"
-import { effectiveGrants, roleGrantInForce, roleHolders } from "./effective-grants.ts"
+import { guardDuties } from "./duty-conflicts.ts"
+import { effectiveGrants, roleHolders } from "./effective-grants.ts"
 import {
-  GrantLegalEntityNotFound,
-  RoleAlreadyGranted,
-  RoleCannotBeLimited,
   RoleGrantAlreadyRevoked,
   RoleGrantNotFound,
   RoleInUse,
   RoleNameTaken,
-  RoleNotFound,
   SelfGrantForbidden,
 } from "./errors.ts"
 import {
   CreateRoleInput,
-  GrantLegalEntities,
   GrantRoleInput,
   ListRoleGrantsInput,
   ListRolesInput,
@@ -39,50 +31,13 @@ import {
   MemberAccessInput,
   RevokeRoleGrantInput,
   type Role,
-  type RoleGrant,
   RoleInput,
   RoleService,
   UpdateRoleInput,
 } from "./role-contract.ts"
-import { isInTeam, lockTeam, requireActiveMember, requireNotPast, teamsOf } from "./recipients.ts"
+import { requireNotPast, teamsOf } from "./recipients.ts"
+import { makeRoleGrants, type RoleKey, thisRole } from "./role-grants.ts"
 import { scopedCommand } from "./scoped-command.ts"
-
-const grantSelection = {
-  grant: roleGrants,
-  roleName: roles.name,
-  teamName: teams.name,
-  inForce: sql<boolean>`${roleGrantInForce}`,
-}
-
-type GrantRow = {
-  readonly grant: typeof roleGrants.$inferSelect
-  readonly roleName: string
-  readonly teamName: string | null
-  readonly inForce: boolean
-}
-
-const toGrant = ({ grant, roleName, teamName, inForce }: GrantRow): RoleGrant => ({
-  id: grant.id,
-  tenantId: grant.tenantId,
-  roleId: grant.roleId,
-  roleName,
-  userAccountId: grant.userAccountId,
-  team: grant.teamId === null ? null : { id: grant.teamId, name: teamName ?? "" },
-  scope: grant.legalEntityId === null ? "tenant" : "legal_entity",
-  legalEntityId: grant.legalEntityId,
-  validTo: grant.validTo,
-  reason: grant.reason,
-  grantedBy: grant.grantedBy,
-  grantedAt: grant.createdAt.toISOString(),
-  revokedAt: grant.revokedAt?.toISOString() ?? null,
-  revokedBy: grant.revokedBy,
-  inForce,
-})
-
-type RoleKey = { readonly tenantId: string; readonly roleId: string }
-
-const thisRole = ({ tenantId, roleId }: RoleKey) =>
-  and(eq(roles.tenantId, tenantId), eq(roles.id, roleId), isNull(roles.removedAt))
 
 const nameTaken = (tenantId: string, name: string) =>
   Effect.mapError((error: DatabaseFailure) =>
@@ -92,30 +47,9 @@ const nameTaken = (tenantId: string, name: string) =>
 export const makeRoleService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
-  const legalEntities = yield* GrantLegalEntities
   const authorized = scopedCommand(authorization)
-
-  const readGrants = (filter: SQL | undefined, limit: number) =>
-    database
-      .query(
-        (db) =>
-          db
-            .select(grantSelection)
-            .from(roleGrants)
-            .innerJoin(
-              roles,
-              and(eq(roles.tenantId, roleGrants.tenantId), eq(roles.id, roleGrants.roleId)),
-            )
-            .leftJoin(
-              teams,
-              and(eq(teams.tenantId, roleGrants.tenantId), eq(teams.id, roleGrants.teamId)),
-            )
-            .where(filter)
-            .orderBy(asc(roleGrants.id))
-            .limit(limit),
-        "authorization.role_grant.list",
-      )
-      .pipe(Effect.map((rows) => rows.map(toGrant)))
+  const grants = yield* makeRoleGrants
+  const { grantsInForce, holdsRole, lockRole, requireLimitable } = grants
 
   /** The roles with their capabilities and holders; one role when an id is given. */
   const readRoles = Effect.fnUntraced(function* (tenantId: string, roleId?: string) {
@@ -192,65 +126,6 @@ export const makeRoleService = Effect.gen(function* () {
     }))
   })
 
-  const roleNotFound = ({ tenantId, roleId }: RoleKey) =>
-    Effect.fail(new RoleNotFound({ tenantId, roleId }))
-
-  /** Locks the role, so that giving it and changing it happen one after the other. */
-  const lockRole = Effect.fnUntraced(function* (key: RoleKey) {
-    const [role] = yield* database.query(
-      (db) => db.select().from(roles).where(thisRole(key)).for("update"),
-      "authorization.role.lock",
-    )
-
-    return role ?? (yield* roleNotFound(key))
-  })
-
-  const grantsInForce = ({ tenantId, roleId }: RoleKey) =>
-    database.query(
-      (db) =>
-        db
-          .select({
-            id: roleGrants.id,
-            userAccountId: roleGrants.userAccountId,
-            teamId: roleGrants.teamId,
-            legalEntityId: roleGrants.legalEntityId,
-          })
-          .from(roleGrants)
-          .where(
-            and(eq(roleGrants.tenantId, tenantId), eq(roleGrants.roleId, roleId), roleGrantInForce),
-          ),
-      "authorization.role.grants_in_force",
-    )
-
-  /** Whether a grant in force reaches the person, also through a team. */
-  const holdsRole = ({ tenantId, roleId }: RoleKey, userAccountId: string) =>
-    database
-      .query((db) => {
-        const reached = roleHolders(db)
-
-        return db
-          .select({ roleId: reached.roleId })
-          .from(reached)
-          .where(
-            and(
-              eq(reached.tenantId, tenantId),
-              eq(reached.roleId, roleId),
-              eq(reached.userAccountId, userAccountId),
-            ),
-          )
-          .limit(1)
-      }, "authorization.role.held_by")
-      .pipe(Effect.map((rows) => rows.length > 0))
-
-  /** Refuses capabilities that a grant for one legal entity cannot give. */
-  const requireLimitable = ({ tenantId, roleId }: RoleKey, capabilities: Iterable<Capability>) => {
-    const tenantOnly = tenantOnlyCapabilities(capabilities)
-
-    return tenantOnly.length === 0
-      ? Effect.void
-      : Effect.fail(new RoleCannotBeLimited({ tenantId, roleId, capabilities: tenantOnly }))
-  }
-
   const addCapabilities = (key: RoleKey, capabilities: ReadonlyArray<Capability>, by: string) =>
     capabilities.length === 0
       ? Effect.void
@@ -279,13 +154,13 @@ export const makeRoleService = Effect.gen(function* () {
     const removed = [...current.difference(wanted)]
 
     if (added.length > 0) {
-      const grants = yield* grantsInForce(decoded)
+      const given = yield* grantsInForce(decoded)
 
       if (yield* holdsRole(decoded, principal.userAccountId)) {
         return yield* Effect.fail(new SelfGrantForbidden({ tenantId, roleId }))
       }
 
-      if (grants.length > 0) {
+      if (given.length > 0) {
         yield* authorization.authorize({
           principal,
           tenantId,
@@ -293,7 +168,7 @@ export const makeRoleService = Effect.gen(function* () {
         })
       }
 
-      if (grants.some(({ legalEntityId }) => legalEntityId !== null)) {
+      if (given.some(({ legalEntityId }) => legalEntityId !== null)) {
         yield* requireLimitable(decoded, added)
       }
     }
@@ -368,28 +243,32 @@ export const makeRoleService = Effect.gen(function* () {
       AuthorizationCapabilities.roleConfigure,
     )(input)
 
+    const { tenantId, roleId, capabilities } = decoded
+
+    const change = Effect.gen(function* () {
+      const role = yield* lockRole(decoded)
+      const { name = role.name, description = role.description } = decoded
+
+      if (capabilities !== undefined) {
+        yield* replaceCapabilities(decoded, new Set(capabilities))
+      }
+
+      yield* database
+        .query(
+          (db) =>
+            db
+              .update(roles)
+              .set({ name, description, updatedAt: sql`now()` })
+              .where(thisRole(decoded)),
+          "authorization.role.update",
+        )
+        .pipe(nameTaken(tenantId, name))
+
+      return (yield* readRoles(tenantId, roleId))[0]!
+    })
+
     return yield* database.withTransaction(
-      Effect.gen(function* () {
-        const role = yield* lockRole(decoded)
-        const { name = role.name, description = role.description, capabilities } = decoded
-
-        if (capabilities !== undefined) {
-          yield* replaceCapabilities(decoded, new Set(capabilities))
-        }
-
-        yield* database
-          .query(
-            (db) =>
-              db
-                .update(roles)
-                .set({ name, description, updatedAt: sql`now()` })
-                .where(thisRole(decoded)),
-            "authorization.role.update",
-          )
-          .pipe(nameTaken(decoded.tenantId, name))
-
-        return (yield* readRoles(decoded.tenantId, decoded.roleId))[0]!
-      }),
+      capabilities === undefined ? change : guardDuties(database, tenantId, change),
       "authorization.role.update.atomic",
     )
   })
@@ -421,97 +300,13 @@ export const makeRoleService = Effect.gen(function* () {
     )
   })
 
-  /** Refuses a recipient that is the caller, that holds nothing now, or that does not exist. */
-  const requireRecipient = Effect.fnUntraced(function* (
-    decoded: Schema.Schema.Type<typeof GrantRoleInput>,
-  ) {
-    const { principal, tenantId, roleId, userAccountId, teamId } = decoded
-    const toOneself = Effect.fail(new SelfGrantForbidden({ tenantId, roleId }))
-
-    if (userAccountId !== undefined) {
-      return yield* userAccountId === principal.userAccountId
-        ? toOneself
-        : requireActiveMember(authorization, tenantId, userAccountId)
-    }
-
-    if (teamId !== undefined) {
-      yield* lockTeam(database, { tenantId, teamId })
-
-      if (yield* isInTeam(database, { tenantId, teamId }, principal.userAccountId)) {
-        return yield* toOneself
-      }
-    }
-  })
-
-  /** Refuses a legal entity that does not exist, or a role that cannot be limited to one. */
-  const requireLegalEntity = Effect.fnUntraced(function* (
-    key: RoleKey,
-    legalEntityId: string | undefined,
-  ) {
-    if (legalEntityId === undefined) return
-    const { tenantId, roleId } = key
-
-    if (!(yield* legalEntities.exists(tenantId, legalEntityId))) {
-      return yield* Effect.fail(new GrantLegalEntityNotFound({ tenantId, legalEntityId }))
-    }
-
-    const [role] = yield* readRoles(tenantId, roleId)
-    yield* requireLimitable(key, role?.capabilities ?? [])
-  })
-
   const grant = Effect.fn("RoleService.grant")(function* (
     input: Schema.Codec.Encoded<typeof GrantRoleInput>,
   ) {
     const decoded = yield* authorized(GrantRoleInput, AuthorizationCapabilities.roleAssign)(input)
-    const { principal, tenantId, roleId, validTo } = decoded
+    yield* requireNotPast(database, decoded.tenantId, decoded.validTo)
 
-    const recipient = {
-      userAccountId: decoded.userAccountId ?? null,
-      teamId: decoded.teamId ?? null,
-      legalEntityId: decoded.legalEntityId ?? null,
-    }
-
-    yield* requireNotPast(database, tenantId, validTo)
-
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        yield* lockRole(decoded)
-        yield* requireRecipient(decoded)
-        yield* requireLegalEntity(decoded, decoded.legalEntityId)
-
-        const existing = (yield* grantsInForce(decoded)).find(
-          (found) =>
-            found.userAccountId === recipient.userAccountId &&
-            found.teamId === recipient.teamId &&
-            found.legalEntityId === recipient.legalEntityId,
-        )
-
-        if (existing !== undefined) {
-          return yield* Effect.fail(
-            new RoleAlreadyGranted({ tenantId, roleId, grantId: existing.id }),
-          )
-        }
-
-        const [created] = yield* database.query(
-          (db) =>
-            db
-              .insert(roleGrants)
-              .values({
-                tenantId,
-                roleId,
-                ...recipient,
-                validTo: validTo ?? null,
-                reason: decoded.reason,
-                grantedBy: principal.userAccountId,
-              })
-              .returning({ id: roleGrants.id }),
-          "authorization.role_grant.create",
-        )
-
-        return (yield* readGrants(eq(roleGrants.id, created!.id), 1))[0]!
-      }),
-      "authorization.role_grant.create.atomic",
-    )
+    return yield* grants.give(decoded)
   })
 
   const revoke = Effect.fn("RoleService.revoke")(function* (
@@ -535,7 +330,7 @@ export const makeRoleService = Effect.gen(function* () {
       "authorization.role_grant.revoke",
     )
 
-    const [found] = yield* readGrants(thisGrant, 1)
+    const [found] = yield* grants.read(thisGrant, 1)
 
     if (found === undefined) return yield* Effect.fail(new RoleGrantNotFound({ tenantId, grantId }))
 
@@ -557,7 +352,7 @@ export const makeRoleService = Effect.gen(function* () {
     const inTeams =
       userAccountId === undefined ? [] : yield* teamsOf(database, tenantId, userAccountId)
 
-    return yield* readGrants(
+    return yield* grants.read(
       and(
         eq(roleGrants.tenantId, tenantId),
         teamId === undefined ? undefined : eq(roleGrants.teamId, teamId),

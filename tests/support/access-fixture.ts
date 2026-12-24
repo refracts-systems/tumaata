@@ -10,6 +10,7 @@ import {
   type CapabilityType,
   makeAuthorizationService,
   makeDutyRuleService,
+  makeEmergencyAccessService,
   makeRoleService,
   makeTeamService,
 } from "../../framework/modules/authorization/mod.ts"
@@ -34,7 +35,14 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     Effect.provideService(AuthorizationService, authorization),
   )
 
+  const emergencies = yield* makeEmergencyAccessService.pipe(
+    Effect.provide(PartyGrantLegalEntitiesLive),
+    Effect.provideService(Database, database),
+    Effect.provideService(AuthorizationService, authorization),
+  )
+
   const duties = yield* makeDutyRuleService.pipe(
+    Effect.provide(PartyGrantLegalEntitiesLive),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )
@@ -101,6 +109,7 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     authorization,
     roles,
     duties,
+    emergencies,
     teams,
     tenantId,
     people,

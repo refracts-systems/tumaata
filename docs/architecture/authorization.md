@@ -165,6 +165,13 @@ contract, failure mapping, invariant tests, and activation gate before productio
 - A team has a name, an owner to ask about it, and members, each with an optional last day. Owning a
   team grants nothing. `authorization.team.read` reads teams, and `authorization.team.update`
   renames, hands over, or removes one. A team that still receives a role is not removed.
+- Emergency access ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)) is a role
+  grant to one person that ends by itself after whole hours: at most what `PUT /access-policy` allows, 4 by
+  default and never more than 72. `authorization.emergency_access.grant` gives it, never to oneself, and it
+  passes every check of an ordinary grant, duty conflicts included. It lifts no business rule.
+  A decision that nothing else would have allowed names the emergency grant and is kept as a use of it.
+  After it ended, someone else with `authorization.emergency_access.review` says once whether it was
+  justified (`POST /emergency-access/{id}/review`).
 - A decision names the team its grant came through. When a person holds a capability in several ways,
   it names the direct grant first, then a personal role.
 - A role grant covers the whole tenant or one legal entity
@@ -384,8 +391,27 @@ A tenant can also name duties that one person should not hold together
 ([ADR-0191](../decisions/0191-report-conflicting-duties-before-blocking-them.md)). A duty rule is a pair of
 capabilities with the risk of holding both. `GET /duty-conflicts` lists the active members who hold a pair
 now, through any grant, role, or team, and in which legal entities; a tenant-wide grant counts in every
-entity. The report blocks no grant and no command. Reading it needs `authorization.duty_rule.read`, and
-changing the rules `authorization.duty_rule.configure`. A removed rule is kept as history.
+entity. Reading it needs `authorization.duty_rule.read`, and changing the rules
+`authorization.duty_rule.configure`. A removed rule is kept as history.
+
+A conflict of duties stops the change that would open it
+([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)):
+
+- a direct grant, a role grant, a new team member, or a capability added to a role is refused as
+  `DutyConflictOpen` when somebody then holds a pair they did not hold before, and nothing is written. The
+  refusal names the rule, the person, and the legal entity. Suspended members count, because they may come
+  back;
+- a conflict that is there already, for example because the rule is newer than the grants, is only reported
+  and stops no other change;
+- an exception (`POST /duty-exceptions`, `authorization.duty_exception.configure`) lets one person hold one
+  pair, in the whole tenant or in one legal entity, with a reason, an owner who answers for it, and a last
+  day (UTC). The person neither gives nor owns it, unless they are the only active member;
+- after that day, or when it is ended, the report shows the conflict as `open` again. The access stays:
+  nobody loses it in the middle of a working day;
+- changes to one tenant's access run one after the other, so two halves of a pair cannot both get in.
+
+It stops a grant, not a command. An owner-domain rule such as "nobody approves their own request" holds
+whether or not there is a duty rule.
 
 ### Approval steps and delegation
 

@@ -1,7 +1,7 @@
 # ADR-0199: Compose Access from Scope, Time, and Exception
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-24
 - Amends: ADR-0187 (decision 1, a grant covers the tenant or one legal entity); ADR-0191 (decision 2, no blocking)
 - Compatible with: ADR-0169, ADR-0170, ADR-0171, ADR-0185
@@ -83,5 +83,23 @@ answer "may this person do this?" in their own way.
 
 ## Implementation status
 
-Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
-change that builds each part updates them.
+Partial as of 2026-12-24. The current rules are in
+[`authorization.md`](../architecture/authorization.md).
+
+- [x] Emergency access: hours per tenant, uses, and a review (decision 3)
+- [x] A conflict of duties stops the change, and exceptions with an owner and an end date (decision 6)
+- [ ] The owner of an exception told when it ends (decision 6); today the report shows the conflict as open.
+      It waits for situations about a tenant instead of a legal entity
+- [ ] The check that compares documents (decision 7)
+- [ ] Grants for a warehouse, then for a branch (decision 2)
+- [ ] Review campaigns (decisions 4 and 5)
+- [ ] Role templates (decision 8)
+- [ ] Sign-in with the provider of the pilot (decision 9), which needs that provider
+
+Decided while building:
+
+- An exception for one legal entity does not cover somebody who holds both duties in the whole tenant.
+- A rule made after the grants reports the conflicts it finds and stops nothing, so a tenant can turn rules
+  on without stopping its work first.
+- Emergency access needs an exception as well when it opens a conflict. A quick grant is not a way around the
+  rule, and the exception takes the same administrator one more step.

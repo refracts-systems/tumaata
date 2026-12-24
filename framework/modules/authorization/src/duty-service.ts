@@ -1,22 +1,34 @@
-import { and, asc, eq, isNull, or, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, type SQL, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { dutyRules, tenantMemberships } from "../../../../db/schema/authorization.ts"
+import { dutyExceptions, dutyRules } from "../../../../db/schema/authorization.ts"
 import { Database, isDatabaseConstraint } from "../../../foundation/mod.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService, Capability } from "./contract.ts"
 import {
   CreateDutyRuleInput,
   type DutyConflict,
+  type DutyException,
+  DutyExceptionInput,
   type DutyRule,
   DutyRuleInput,
   DutyRuleService,
   DutyScopeInput,
+  GiveDutyExceptionInput,
 } from "./duty-contract.ts"
-import { effectiveGrants } from "./effective-grants.ts"
-import { DutyRuleExists, DutyRuleInvalid, DutyRuleNotFound } from "./errors.ts"
+import { dutyExceptionInForce, readHeldPairs } from "./duty-conflicts.ts"
+import {
+  DutyExceptionNotFound,
+  DutyExceptionOwnerInvalid,
+  DutyRuleExists,
+  DutyRuleInvalid,
+  DutyRuleNotFound,
+  GrantLegalEntityNotFound,
+} from "./errors.ts"
+import { requireActiveMember, requireNotPast } from "./recipients.ts"
+import { GrantLegalEntities } from "./role-contract.ts"
 import { scopedCommand } from "./scoped-command.ts"
 
 const isCapability = Schema.is(Capability)
@@ -37,9 +49,31 @@ const toRule = (row: typeof dutyRules.$inferSelect): ReadonlyArray<DutyRule> =>
       ]
     : []
 
+const notEnded = isNull(dutyExceptions.endedAt)
+
+const toException = ({
+  exception,
+  inForce,
+}: {
+  readonly exception: typeof dutyExceptions.$inferSelect
+  readonly inForce: boolean
+}): DutyException => ({
+  id: exception.id,
+  ruleId: exception.ruleId,
+  userAccountId: exception.userAccountId,
+  legalEntityId: exception.legalEntityId,
+  owner: exception.owner,
+  reason: exception.reason,
+  validTo: exception.validTo,
+  givenBy: exception.givenBy,
+  givenAt: exception.createdAt.toISOString(),
+  inForce,
+})
+
 export const makeDutyRuleService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
+  const legalEntities = yield* GrantLegalEntities
   const authorized = scopedCommand(authorization)
 
   const list = Effect.fn("DutyRuleService.list")(function* (
@@ -139,61 +173,151 @@ export const makeDutyRuleService = Effect.gen(function* () {
       AuthorizationCapabilities.dutyRuleRead,
     )(input)
 
-    const rows = yield* database.query((db) => {
-      const { held: first, active } = effectiveGrants(db)
-      const { held: second } = effectiveGrants(db, "other_held")
-
-      return db
-        .selectDistinct({
-          ruleId: dutyRules.id,
-          userAccountId: first.userAccountId,
-          // A tenant-wide grant applies in every entity, so the pair applies where the other does.
-          legalEntityId: sql<
-            string | null
-          >`coalesce(${first.legalEntityId}, ${second.legalEntityId})`.as("applies_in"),
-        })
-        .from(dutyRules)
-        .innerJoin(
-          first,
-          and(
-            eq(first.tenantId, dutyRules.tenantId),
-            eq(first.capability, dutyRules.firstCapability),
-          ),
-        )
-        .innerJoin(
-          second,
-          and(
-            eq(second.tenantId, dutyRules.tenantId),
-            eq(second.capability, dutyRules.secondCapability),
-            eq(second.userAccountId, first.userAccountId),
-            or(
-              isNull(first.legalEntityId),
-              isNull(second.legalEntityId),
-              eq(first.legalEntityId, second.legalEntityId),
-            ),
-          ),
-        )
-        .innerJoin(tenantMemberships, active)
-        .where(and(eq(dutyRules.tenantId, tenantId), isNull(dutyRules.removedAt)))
-        .orderBy(asc(dutyRules.id), asc(first.userAccountId), sql`applies_in`)
-    }, "authorization.duty_rule.conflicts")
-
-    const people = Map.groupBy(rows, (row) => `${row.ruleId}/${row.userAccountId}`)
+    const pairs = yield* readHeldPairs(database, tenantId)
+    const given = yield* readExceptions(and(eq(dutyExceptions.tenantId, tenantId), notEnded))
+    const people = Map.groupBy(pairs, (pair) => `${pair.ruleId}/${pair.userAccountId}`)
 
     return [...people.values()].map((found): DutyConflict => {
+      const { ruleId, userAccountId } = found[0]!
+
       const entities = found.flatMap(({ legalEntityId }) =>
         legalEntityId === null ? [] : [legalEntityId],
       )
 
       return {
-        ruleId: found[0]!.ruleId,
-        userAccountId: found[0]!.userAccountId,
+        ruleId,
+        userAccountId,
         legalEntityIds: entities.length < found.length ? null : entities,
+        open: found.some(({ excepted }) => !excepted),
+        exceptions: given.filter(
+          (exception) => exception.ruleId === ruleId && exception.userAccountId === userAccountId,
+        ),
       }
     })
   })
 
-  return { list, create, remove, conflicts } satisfies DutyRuleService
+  const readExceptions = (filter: SQL | undefined) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select({ exception: dutyExceptions, inForce: sql<boolean>`${dutyExceptionInForce}` })
+            .from(dutyExceptions)
+            .where(filter)
+            .orderBy(asc(dutyExceptions.id)),
+        "authorization.duty_exception.list",
+      )
+      .pipe(Effect.map((rows) => rows.map(toException)))
+
+  /** Refuses the person as giver or owner of their own exception while another member could be it. */
+  const requireOthers = Effect.fnUntraced(function* (
+    decoded: Schema.Schema.Type<typeof GiveDutyExceptionInput>,
+  ) {
+    const { principal, tenantId, userAccountId, owner } = decoded
+
+    if (principal.userAccountId !== userAccountId && owner !== userAccountId) return
+    const members = yield* authorization.listActiveMemberIds(tenantId)
+
+    if (members.some((member) => member !== userAccountId)) {
+      return yield* Effect.fail(new DutyExceptionOwnerInvalid({ tenantId, userAccountId }))
+    }
+  })
+
+  const giveException = Effect.fn("DutyRuleService.giveException")(function* (
+    input: Schema.Codec.Encoded<typeof GiveDutyExceptionInput>,
+  ) {
+    const decoded = yield* authorized(
+      GiveDutyExceptionInput,
+      AuthorizationCapabilities.dutyExceptionConfigure,
+    )(input)
+
+    const { principal, tenantId, ruleId, userAccountId, owner, legalEntityId } = decoded
+    yield* requireNotPast(database, tenantId, decoded.validTo)
+    yield* requireOthers(decoded)
+    yield* authorization.getMember({ tenantId, userAccountId })
+    yield* requireActiveMember(authorization, tenantId, owner)
+
+    if (legalEntityId !== undefined && !(yield* legalEntities.exists(tenantId, legalEntityId))) {
+      return yield* Effect.fail(new GrantLegalEntityNotFound({ tenantId, legalEntityId }))
+    }
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        // The rule stays while its exception is written.
+        const [rule] = yield* database.query(
+          (db) =>
+            db
+              .select({ id: dutyRules.id })
+              .from(dutyRules)
+              .where(
+                and(
+                  eq(dutyRules.tenantId, tenantId),
+                  eq(dutyRules.id, ruleId),
+                  isNull(dutyRules.removedAt),
+                ),
+              )
+              .for("share"),
+          "authorization.duty_rule.lock",
+        )
+
+        if (rule === undefined) {
+          return yield* Effect.fail(new DutyRuleNotFound({ tenantId, ruleId }))
+        }
+
+        const [created] = yield* database.query(
+          (db) =>
+            db
+              .insert(dutyExceptions)
+              .values({
+                tenantId,
+                ruleId,
+                userAccountId,
+                legalEntityId: legalEntityId ?? null,
+                owner,
+                reason: decoded.reason,
+                validTo: decoded.validTo,
+                givenBy: principal.userAccountId,
+              })
+              .returning({ id: dutyExceptions.id }),
+          "authorization.duty_exception.give",
+        )
+
+        return (yield* readExceptions(eq(dutyExceptions.id, created!.id)))[0]!
+      }),
+      "authorization.duty_exception.give.atomic",
+    )
+  })
+
+  const endException = Effect.fn("DutyRuleService.endException")(function* (
+    input: Schema.Codec.Encoded<typeof DutyExceptionInput>,
+  ) {
+    const { principal, tenantId, exceptionId } = yield* authorized(
+      DutyExceptionInput,
+      AuthorizationCapabilities.dutyExceptionConfigure,
+    )(input)
+
+    const ended = yield* database.query(
+      (db) =>
+        db
+          .update(dutyExceptions)
+          .set({ endedAt: sql`now()`, endedBy: principal.userAccountId })
+          .where(
+            and(
+              eq(dutyExceptions.tenantId, tenantId),
+              eq(dutyExceptions.id, exceptionId),
+              notEnded,
+            ),
+          )
+          .returning({ id: dutyExceptions.id }),
+      "authorization.duty_exception.end",
+    )
+
+    if (ended.length === 0) {
+      return yield* Effect.fail(new DutyExceptionNotFound({ tenantId, exceptionId }))
+    }
+  })
+
+  return { list, create, remove, giveException, endException, conflicts } satisfies DutyRuleService
 })
 
 export const DutyRulesLive = Layer.effect(DutyRuleService, makeDutyRuleService)

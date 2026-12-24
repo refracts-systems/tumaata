@@ -16,7 +16,9 @@ import {
   AuthorizationService,
   CapabilityDefinitions,
   RoleCannotBeLimited,
+  DutyConflictOpen,
   DutyRuleService,
+  EmergencyAccessService,
   RoleService,
   TeamService,
 } from "../../../framework/modules/authorization/mod.ts"
@@ -72,6 +74,11 @@ const coreApiErrorPolicy = {
   GrantEndsInPast: "conflict",
   RoleGrantNotFound: "not_found",
   RoleInUse: "conflict",
+  DutyConflictOpen: "conflict",
+  DutyExceptionNotFound: "not_found",
+  DutyExceptionOwnerInvalid: "conflict",
+  EmergencyReviewRefused: "conflict",
+  EmergencyTooLong: "conflict",
   DutyRuleExists: "conflict",
   DutyRuleInvalid: "conflict",
   DutyRuleNotFound: "not_found",
@@ -100,10 +107,13 @@ export type CoreApiFailure = ApiFailure<typeof coreApiErrorPolicy>
 const coreApiMapping = apiErrorMapping(coreApiErrorPolicy)
 
 export const toCoreApiError = (error: CoreApiFailure) =>
-  error instanceof RoleCannotBeLimited
-    ? // An administrator has to know which capabilities to move to a tenant-wide role (ADR-0187).
-      new ApiConflict({ code: "RoleCannotBeLimited", capabilities: error.capabilities })
-    : coreApiMapping.toApiError(error)
+  error instanceof DutyConflictOpen
+    ? // An administrator has to know which duties clash, and for whom, to give an exception (ADR-0199).
+      new ApiConflict({ code: "DutyConflictOpen", dutyConflicts: error.conflicts })
+    : error instanceof RoleCannotBeLimited
+      ? // An administrator has to know which capabilities to move to a tenant-wide role (ADR-0187).
+        new ApiConflict({ code: "RoleCannotBeLimited", capabilities: error.capabilities })
+      : coreApiMapping.toApiError(error)
 
 const coreApiEffect = <A, E extends CoreApiFailure, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.mapError(toCoreApiError))
@@ -654,6 +664,30 @@ export const DutyRuleHandlers = HttpApiBuilder.group(TumaataApi, "DutyRules", (h
         }),
       )
       .handle(
+        "giveDutyException",
+        Effect.fn("Http.DutyRules.giveDutyException")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            duties.giveException({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "endDutyException",
+        Effect.fn("Http.DutyRules.endDutyException")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            duties.endException({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              exceptionId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
         "listDutyConflicts",
         Effect.fn("Http.DutyRules.listDutyConflicts")(function* ({ headers }) {
           const principal = yield* CurrentPrincipal
@@ -664,6 +698,82 @@ export const DutyRuleHandlers = HttpApiBuilder.group(TumaataApi, "DutyRules", (h
         }),
       )
   }),
+)
+
+export const EmergencyAccessHandlers = HttpApiBuilder.group(
+  TumaataApi,
+  "EmergencyAccess",
+  (handlers) =>
+    Effect.gen(function* () {
+      const emergencies = yield* EmergencyAccessService
+
+      return handlers
+        .handle(
+          "listEmergencyAccess",
+          Effect.fn("Http.EmergencyAccess.listEmergencyAccess")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+            const { toReview, ...page } = query
+
+            return yield* coreApiEffect(
+              emergencies.list({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                toReview: toReview === "true",
+                ...page,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "giveEmergencyAccess",
+          Effect.fn("Http.EmergencyAccess.giveEmergencyAccess")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.give({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "reviewEmergencyAccess",
+          Effect.fn("Http.EmergencyAccess.reviewEmergencyAccess")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.review({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                grantId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getAccessPolicy",
+          Effect.fn("Http.EmergencyAccess.getAccessPolicy")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.policy({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "setAccessPolicy",
+          Effect.fn("Http.EmergencyAccess.setAccessPolicy")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.setPolicy({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+    }),
 )
 
 export const RoleHandlers = HttpApiBuilder.group(TumaataApi, "Roles", (handlers) =>
@@ -1182,6 +1292,7 @@ export const ApiHandlers = Layer.mergeAll(
   AuthorizationHandlers,
   RoleHandlers,
   DutyRuleHandlers,
+  EmergencyAccessHandlers,
   TeamHandlers,
   MembershipManagerHandlers,
   ApprovalHandlers,
