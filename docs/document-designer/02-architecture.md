@@ -1206,7 +1206,7 @@ Selama gate render belum lolos, langkah 1 hanya berlaku di non-produksi. Modul p
 3. **Engine** (setelah spike di `03`), dan jika preview dibutuhkan di produksi sebelum gate penuh, amandemen ADR-0122.
 4. **Klien native**: client OIDC desktop dan redirect loopback (pelengkap ADR-0169).
 
-Nomor berikutnya saat ini 0186 (TERVERIFIKASI: `docs/decisions/`).
+ADR penerbitan PO sekarang [ADR-0188](../decisions/0188-record-purchase-order-facts-at-issuance.md) (Proposed). Yang lain belum ditulis.
 
 ## 6. Kontrak API
 
@@ -1269,12 +1269,12 @@ Usulan: **Tauri 2** (MIT/Apache-2.0, TERVERIFIKASI) dengan UI SolidJS; permintaa
 
 ## 8. Celah yang sudah ada: pekerjaan terpisah
 
-| ID  | Pekerjaan                                                                         | Wajib sebelum render produksi?                                                          | Alasan                                                                                                                                              | Ukuran |
-| --- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| S1  | Akses per legal entity (grant berscope belum ada; ADR-0130)                       | **Ya**                                                                                  | Render dari `recordId` menghasilkan salinan dokumen yang bisa dibawa keluar; hari ini pembaca PO melihat semua legal entity                         | L      |
-| S2  | Audit cetak, unduh, preview, publish                                              | **Ya**                                                                                  | Setelah PDF keluar, tanpa catatan tidak ada jejak                                                                                                   | S–M    |
-| S3  | RLS                                                                               | **Tidak** untuk tenant tunggal/self-host; **ya** sebelum layanan terkelola multi-tenant | RLS adalah pekerjaan seluruh repo; jalur render memakai query bertenant yang sama. Sebagai ganti: tes lintas tenant untuk tiap tabel dan route baru | L–XL   |
-| S4  | Trigger: `number`, `legal_entity_id` saat cancel; `line_terms` setelah konfirmasi | **Ya**                                                                                  | Fakta yang dicetak harus tidak bisa berubah                                                                                                         | S      |
+| ID  | Pekerjaan                                                                                                                          | Wajib sebelum render produksi?                                                          | Alasan                                                                                                                                              | Ukuran |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| S1  | Akses per legal entity (grant role per legal entity sudah dibangun, ADR-0187; pembacaan dan perintah Procurement belum memakainya) | **Ya**                                                                                  | Render dari `recordId` menghasilkan salinan dokumen yang bisa dibawa keluar; hari ini pembaca PO melihat semua legal entity                         | L      |
+| S2  | Audit cetak, unduh, preview, publish                                                                                               | **Ya**                                                                                  | Setelah PDF keluar, tanpa catatan tidak ada jejak                                                                                                   | S–M    |
+| S3  | RLS                                                                                                                                | **Tidak** untuk tenant tunggal/self-host; **ya** sebelum layanan terkelola multi-tenant | RLS adalah pekerjaan seluruh repo; jalur render memakai query bertenant yang sama. Sebagai ganti: tes lintas tenant untuk tiap tabel dan route baru | L–XL   |
+| S4  | Trigger: `number`, `legal_entity_id` saat cancel; `line_terms` setelah konfirmasi                                                  | **Ya**                                                                                  | Fakta yang dicetak harus tidak bisa berubah                                                                                                         | S      |
 
 Jika pilot pertama hanya satu legal entity, Anda bisa memilih menunda S1; itu keputusan Anda, dan konsekuensinya berlaku begitu legal entity kedua ditambahkan.
 
