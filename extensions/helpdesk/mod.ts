@@ -13,6 +13,7 @@ export {
   HelpdeskService,
   Incident,
   LinkTicketInput,
+  ListAgentsInput,
   ListHandoversInput,
   ListTicketsInput,
   MoveTicketTierInput,

@@ -92,6 +92,7 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
   .add(
     HttpApiEndpoint.get("listHelpdeskAgents", "/helpdesk/agents", {
       headers: TenantHeaders,
+      query: { legalEntityId: Schema.optionalKey(Uuid) },
       success: Schema.Array(Schema.String),
       error: ApiErrors,
     }).middleware(BearerAuth),
@@ -268,11 +269,11 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
     return handlers
       .handle(
         "listHelpdeskAgents",
-        Effect.fn("Http.Helpdesk.listHelpdeskAgents")(function* ({ headers }) {
+        Effect.fn("Http.Helpdesk.listHelpdeskAgents")(function* ({ headers, query }) {
           const principal = yield* CurrentPrincipal
 
           return yield* HelpdeskHttpErrors.apiEffect(
-            helpdesk.listAgents({ principal, tenantId: headers["x-tenant-id"] }),
+            helpdesk.listAgents({ principal, tenantId: headers["x-tenant-id"], ...query }),
           )
         }),
       )

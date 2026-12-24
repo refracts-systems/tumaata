@@ -5,9 +5,12 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { incidents, ticketEvents, tickets } from "../db/schema.ts"
-import { Database, uuidv7 } from "../../../framework/foundation/mod.ts"
+import { Database, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
 import {
+  type AuthorizationDenied,
   AuthorizationService,
+  legalEntityCommand,
+  reachingCommand,
   scopedCommand,
 } from "../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
@@ -19,6 +22,7 @@ import {
   CreateTicketInput,
   GetIncidentInput,
   HelpdeskScopeInput,
+  ListAgentsInput,
   ListIncidentsInput,
   HelpdeskService,
   type Incident,
@@ -77,7 +81,10 @@ const toIncident = (
 export const makeHelpdeskService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
+  // Incidents group tickets of any legal entity, so they need a tenant-wide grant (ADR-0187).
   const authorized = scopedCommand(authorization)
+  const inLegalEntity = legalEntityCommand(authorization)
+  const reaching = reachingCommand(authorization)
   const numbering = yield* NumberingService
   const calendar = yield* WorkingCalendar
 
@@ -110,16 +117,31 @@ export const makeHelpdeskService = Effect.gen(function* () {
     createdAt: row.createdAt.toISOString(),
   })
 
-  /** Whether the caller holds a capability, as a plain answer. */
+  /** Whether the caller holds a capability in the ticket's legal entity, as a plain answer. */
   const holds = (
     principal: { readonly userAccountId: string; readonly sessionId: string },
-    tenantId: string,
+    { tenantId, legalEntityId }: Pick<TicketRow, "tenantId" | "legalEntityId">,
     capability: (typeof HelpdeskCapabilities)[keyof typeof HelpdeskCapabilities],
   ) =>
-    authorization.authorize({ principal, tenantId, capability }).pipe(
+    authorization.authorize({ principal, tenantId, capability, legalEntityId }).pipe(
       Effect.as(true),
       Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
     )
+
+  /** A record in a legal entity the caller does not reach is hidden, not forbidden. */
+  const reaches = (check: Effect.Effect<void, AuthorizationDenied>) =>
+    check.pipe(
+      Effect.as(true),
+      Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
+    )
+
+  /** Who may work a ticket of a legal entity; without one, whoever may work every ticket. */
+  const agentsOf = (tenantId: string, legalEntityId: string | undefined) =>
+    authorization.listCapabilityHolders({
+      tenantId,
+      capability: HelpdeskCapabilities.ticketResolve,
+      ...omitUndefined({ legalEntityId }),
+    })
 
   const loadTicket = (tenantId: string, ticketId: string) =>
     database
@@ -147,12 +169,15 @@ export const makeHelpdeskService = Effect.gen(function* () {
   ) =>
     row.requester === principal.userAccountId || row.assignee === principal.userAccountId
       ? Effect.succeed(true)
-      : holds(principal, row.tenantId, HelpdeskCapabilities.ticketRead)
+      : holds(principal, row, HelpdeskCapabilities.ticketRead)
 
   const createTicket = Effect.fn("HelpdeskService.createTicket")(function* (
     input: Schema.Codec.Encoded<typeof CreateTicketInput>,
   ) {
-    const decoded = yield* authorized(CreateTicketInput, HelpdeskCapabilities.ticketCreate)(input)
+    const decoded = yield* inLegalEntity(
+      CreateTicketInput,
+      HelpdeskCapabilities.ticketCreate,
+    )(input)
 
     if (decoded.subjectType?.startsWith("approvals.") === true) {
       return yield* Effect.fail(
@@ -264,7 +289,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
 
     const isAgent =
       ticket.assignee === principal.userAccountId ||
-      (yield* holds(principal, ticket.tenantId, HelpdeskCapabilities.ticketRead))
+      (yield* holds(principal, ticket, HelpdeskCapabilities.ticketRead))
 
     const rows = yield* database.query(
       (db) =>
@@ -323,7 +348,10 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const queue = Effect.fn("HelpdeskService.queue")(function* (
     input: Schema.Codec.Encoded<typeof ListTicketsInput>,
   ) {
-    const decoded = yield* authorized(ListTicketsInput, HelpdeskCapabilities.ticketRead)(input)
+    const { decoded, within } = yield* reaching(
+      ListTicketsInput,
+      HelpdeskCapabilities.ticketRead,
+    )(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -333,6 +361,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
           .where(
             and(
               eq(tickets.tenantId, decoded.tenantId),
+              within(tickets.legalEntityId),
               inArray(tickets.status, [...unresolved]),
               decoded.legalEntityId === undefined
                 ? undefined
@@ -396,23 +425,28 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const assign = Effect.fn("HelpdeskService.assign")(function* (
     input: Schema.Codec.Encoded<typeof AssignTicketInput>,
   ) {
-    const decoded = yield* authorized(AssignTicketInput, HelpdeskCapabilities.ticketAssign)(input)
+    const { decoded, require } = yield* reaching(
+      AssignTicketInput,
+      HelpdeskCapabilities.ticketAssign,
+    )(input)
 
     const { tenantId, ticketId, assignee } = decoded
 
-    const agents = yield* authorization.listCapabilityHolders({
-      tenantId,
-      capability: HelpdeskCapabilities.ticketResolve,
-    })
+    const permitted = Effect.fnUntraced(function* (row: TicketRow) {
+      if (!(yield* reaches(require(row.legalEntityId)))) return false
 
-    if (!agents.includes(assignee)) {
-      return yield* Effect.fail(new TicketAssigneeRefused({ tenantId, ticketId, assignee }))
-    }
+      const agents = yield* agentsOf(tenantId, row.legalEntityId)
+
+      return (
+        agents.includes(assignee) ||
+        (yield* Effect.fail(new TicketAssigneeRefused({ tenantId, ticketId, assignee })))
+      )
+    })
 
     return yield* change(
       tenantId,
       ticketId,
-      () => Effect.succeed(true),
+      permitted,
       () => ({ assignee, status: "in_progress" }),
       unresolved,
       { kind: "assigned", actor: decoded.principal.userAccountId },
@@ -421,11 +455,11 @@ export const makeHelpdeskService = Effect.gen(function* () {
 
   /** The assignee, or whoever may resolve tickets. */
   const byAssigneeOrResolver =
-    (principal: { readonly userAccountId: string; readonly sessionId: string }, tenantId: string) =>
+    (principal: { readonly userAccountId: string; readonly sessionId: string }) =>
     (row: TicketRow) =>
       row.assignee === principal.userAccountId
         ? Effect.succeed(true)
-        : holds(principal, tenantId, HelpdeskCapabilities.ticketResolve)
+        : holds(principal, row, HelpdeskCapabilities.ticketResolve)
 
   /** Moves a ticket one tier, where it waits in the queue for someone to take it. */
   const moveTier = Effect.fnUntraced(function* (
@@ -436,7 +470,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     const { principal, tenantId, ticketId, note } = decoded
     const step = kind === "raised" ? 1 : -1
     const last = kind === "raised" ? 3 : 1
-    const permitted = byAssigneeOrResolver(principal, tenantId)
+    const permitted = byAssigneeOrResolver(principal)
 
     return yield* change(
       tenantId,
@@ -471,7 +505,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     return yield* change(
       decoded.tenantId,
       decoded.ticketId,
-      byAssigneeOrResolver(decoded.principal, decoded.tenantId),
+      byAssigneeOrResolver(decoded.principal),
       () => ({ status: decoded.to }),
       unresolved,
       { kind: "transitioned", actor: decoded.principal.userAccountId },
@@ -481,12 +515,15 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const resolve = Effect.fn("HelpdeskService.resolve")(function* (
     input: Schema.Codec.Encoded<typeof ResolveTicketInput>,
   ) {
-    const decoded = yield* authorized(ResolveTicketInput, HelpdeskCapabilities.ticketResolve)(input)
+    const { decoded, require } = yield* reaching(
+      ResolveTicketInput,
+      HelpdeskCapabilities.ticketResolve,
+    )(input)
 
     return yield* change(
       decoded.tenantId,
       decoded.ticketId,
-      () => Effect.succeed(true),
+      (row) => reaches(require(row.legalEntityId)),
       (now) => ({ status: "resolved", resolution: decoded.resolution, resolvedAt: now }),
       unresolved,
       { kind: "resolved", actor: decoded.principal.userAccountId, note: decoded.resolution },
@@ -495,11 +532,11 @@ export const makeHelpdeskService = Effect.gen(function* () {
 
   /** The requester of the ticket, or a resolver, may close or reopen it. */
   const byRequesterOrResolver =
-    (principal: { readonly userAccountId: string; readonly sessionId: string }, tenantId: string) =>
+    (principal: { readonly userAccountId: string; readonly sessionId: string }) =>
     (row: TicketRow) =>
       row.requester === principal.userAccountId
         ? Effect.succeed(true)
-        : holds(principal, tenantId, HelpdeskCapabilities.ticketResolve)
+        : holds(principal, row, HelpdeskCapabilities.ticketResolve)
 
   const close = Effect.fn("HelpdeskService.close")(function* (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
@@ -509,7 +546,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     return yield* change(
       decoded.tenantId,
       decoded.ticketId,
-      byRequesterOrResolver(decoded.principal, decoded.tenantId),
+      byRequesterOrResolver(decoded.principal),
       () => ({ status: "closed" }),
       ["resolved"],
       { kind: "closed", actor: decoded.principal.userAccountId },
@@ -524,7 +561,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     return yield* change(
       decoded.tenantId,
       decoded.ticketId,
-      byRequesterOrResolver(decoded.principal, decoded.tenantId),
+      byRequesterOrResolver(decoded.principal),
       () => ({ status: "open", resolution: null, resolvedAt: null }),
       ["resolved"],
       { kind: "reopened", actor: decoded.principal.userAccountId },
@@ -776,33 +813,33 @@ export const makeHelpdeskService = Effect.gen(function* () {
   })
 
   const listAgents = Effect.fn("HelpdeskService.listAgents")(function* (
-    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+    input: Schema.Codec.Encoded<typeof ListAgentsInput>,
   ) {
-    const { tenantId } = yield* authorized(
-      HelpdeskScopeInput,
-      HelpdeskCapabilities.ticketAssign,
-    )(input)
+    const decoded = yield* Schema.decodeUnknownEffect(ListAgentsInput)(input)
+    const { tenantId, legalEntityId } = decoded
 
-    return yield* authorization.listCapabilityHolders({
-      tenantId,
-      capability: HelpdeskCapabilities.ticketResolve,
+    yield* authorization.authorize({
+      ...decoded,
+      capability: HelpdeskCapabilities.ticketAssign,
     })
+
+    return yield* agentsOf(tenantId, legalEntityId)
   })
 
   const listCategories = Effect.fn("HelpdeskService.listCategories")(function* (
     input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
   ) {
-    const { tenantId } = yield* authorized(
-      HelpdeskScopeInput,
-      HelpdeskCapabilities.ticketCreate,
-    )(input)
+    const {
+      decoded: { tenantId },
+      within,
+    } = yield* reaching(HelpdeskScopeInput, HelpdeskCapabilities.ticketCreate)(input)
 
     const rows = yield* database.query(
       (db) =>
         db
           .selectDistinct({ category: tickets.category })
           .from(tickets)
-          .where(eq(tickets.tenantId, tenantId))
+          .where(and(eq(tickets.tenantId, tenantId), within(tickets.legalEntityId)))
           .orderBy(asc(tickets.category))
           .limit(200),
       "helpdesk.ticket.categories",

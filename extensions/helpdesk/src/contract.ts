@@ -255,6 +255,12 @@ export const ListIncidentsInput = Schema.Struct({
 
 export const HelpdeskScopeInput = Schema.Struct(ScopedInput)
 
+/** With a legal entity, also those who may work only its tickets. */
+export const ListAgentsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Schema.optionalKey(Uuid),
+})
+
 export const GetIncidentInput = Schema.Struct({ ...ScopedInput, incidentId: Uuid })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
@@ -280,7 +286,7 @@ export interface HelpdeskService {
   ) => Effect.Effect<ReadonlyArray<Ticket>, CommonFailure>
   /** Who may work a ticket: holders of `helpdesk.ticket.resolve`, for whoever may assign one. */
   readonly listAgents: (
-    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+    input: Schema.Codec.Encoded<typeof ListAgentsInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
   /** The categories tickets already use; a category is free text, for whoever may create one. */
   readonly listCategories: (

@@ -4,7 +4,10 @@ import * as Schema from "effect/Schema"
 
 import { shiftHandovers, shiftHandoverTickets, tickets } from "../db/schema.ts"
 import { type DatabaseService, isDatabaseConstraint } from "../../../framework/foundation/mod.ts"
-import type { AuthorizationService } from "../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationService,
+  reachingCommand,
+} from "../../../framework/modules/authorization/mod.ts"
 import { HelpdeskCapabilities } from "./capabilities.ts"
 import {
   CreateHandoverInput,
@@ -78,14 +81,9 @@ export const makeHandovers = (
     const { principal, tenantId, recipient } = decoded
     const sender = principal.userAccountId
 
-    const agents = yield* authorization.listCapabilityHolders({
-      tenantId,
-      capability: HelpdeskCapabilities.ticketResolve,
-    })
+    const refuseRecipient = Effect.fail(new HandoverRecipientRefused({ tenantId, recipient }))
 
-    if (recipient === sender || !agents.includes(recipient)) {
-      return yield* Effect.fail(new HandoverRecipientRefused({ tenantId, recipient }))
-    }
+    if (recipient === sender) return yield* refuseRecipient
 
     const notes = new Map(decoded.tickets.map(({ ticketId, note }) => [ticketId, note]))
     const ticketIds = [...notes.keys()].toSorted()
@@ -95,7 +93,7 @@ export const makeHandovers = (
         const held = yield* database.query(
           (db) =>
             db
-              .select({ id: tickets.id })
+              .select({ id: tickets.id, legalEntityId: tickets.legalEntityId })
               .from(tickets)
               .where(
                 and(
@@ -116,6 +114,17 @@ export const makeHandovers = (
         // Another person's ticket, a missing one, and a resolved one give the same answer.
         if (refused.length > 0) {
           return yield* Effect.fail(new HandoverTicketRefused({ tenantId, ticketIds: refused }))
+        }
+
+        // The recipient has to be able to work every ticket, each in its own legal entity.
+        for (const legalEntityId of new Set(held.map((ticket) => ticket.legalEntityId))) {
+          const agents = yield* authorization.listCapabilityHolders({
+            tenantId,
+            legalEntityId,
+            capability: HelpdeskCapabilities.ticketResolve,
+          })
+
+          if (!agents.includes(recipient)) return yield* refuseRecipient
         }
 
         const sentAt = yield* databaseNow
@@ -209,15 +218,13 @@ export const makeHandovers = (
   const acceptHandover = Effect.fn("HelpdeskService.acceptHandover")(function* (
     input: Schema.Codec.Encoded<typeof HandoverInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(HandoverInput)(input)
-    const { principal, tenantId } = decoded
+    // The recipient may have lost the right, or a legal entity, since the handover was sent.
+    const { decoded, within } = yield* reachingCommand(authorization)(
+      HandoverInput,
+      HelpdeskCapabilities.ticketResolve,
+    )(input)
 
-    // The recipient may have lost the right since the handover was sent.
-    yield* authorization.authorize({
-      principal,
-      tenantId,
-      capability: HelpdeskCapabilities.ticketResolve,
-    })
+    const { principal, tenantId } = decoded
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
@@ -238,6 +245,7 @@ export const makeHandovers = (
                     handover.tickets.map(({ ticketId }) => ticketId),
                   ),
                   eq(tickets.assignee, handover.sender),
+                  within(tickets.legalEntityId),
                   inArray(tickets.status, [...unresolved]),
                 ),
               )
