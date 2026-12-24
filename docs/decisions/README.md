@@ -244,6 +244,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0211`](./0211-ask-for-a-decision-on-missing-and-returned-goods.md)                                  | Ask for a Decision on Missing and Returned Goods                                                 | Accepted   | Implemented    |
 | [`0212`](./0212-tell-who-took-a-promise-that-it-was-not-kept.md)                                      | Tell Who Took a Promise That It Was Not Kept                                                     | Accepted   | Implemented    |
 | [`0213`](./0213-propose-the-lots-that-expire-first.md)                                                | Propose the Lots That Expire First                                                               | Accepted   | Implemented    |
+| [`0215`](./0215-state-the-balances-of-a-bank-statement.md)                                            | State the Balances of a Bank Statement                                                           | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

@@ -47,7 +47,21 @@ const parseAmount = (written: string, decimalComma: boolean) => {
   return minor === 0n ? Effect.fail("amount must not be zero") : Effect.succeed(minor)
 }
 
-const parseRow = (fields: ReadonlyArray<string>, lineNumber: number, decimalComma: boolean) =>
+/** The days that the stated balances of a statement cover. */
+interface StatementPeriod {
+  readonly from: string
+  readonly to: string
+}
+
+const outside = (day: string, period: StatementPeriod | undefined) =>
+  period !== undefined && (day < period.from || day > period.to)
+
+const parseRow = (
+  fields: ReadonlyArray<string>,
+  lineNumber: number,
+  decimalComma: boolean,
+  period: StatementPeriod | undefined,
+) =>
   Effect.gen(function* () {
     // The header is row 1, so the first statement line is row 2.
     const reject = (reason: string) =>
@@ -66,6 +80,8 @@ const parseRow = (fields: ReadonlyArray<string>, lineNumber: number, decimalComm
 
     if (!Schema.is(CalendarDate)(date)) return yield* reject("date must be YYYY-MM-DD")
 
+    if (outside(date, period)) return yield* reject("date is outside the days of the balances")
+
     if (description === "" || description.length > 512)
       return yield* reject("description is required, at most 512 characters")
 
@@ -82,8 +98,11 @@ const parseRow = (fields: ReadonlyArray<string>, lineNumber: number, decimalComm
     } satisfies ParsedBankLine
   })
 
-/** Parses statement text into lines, or fails with the first row that breaks the profile. */
-export const parseBankStatement = (content: string) =>
+/**
+ * Parses statement text into lines, or fails with the first row that breaks the profile. Only a
+ * statement with balances, and so with a period, may have no lines.
+ */
+export const parseBankStatement = (content: string, period?: StatementPeriod) =>
   Effect.gen(function* () {
     const reject = (row: number, reason: string) =>
       Effect.fail(new InvalidBankStatement({ row, reason }))
@@ -99,7 +118,7 @@ export const parseBankStatement = (content: string) =>
     if (!isHeader(header))
       return yield* reject(1, `the header must be ${bankStatementHeader.join(",")}`)
 
-    if (rows.length === 0) return yield* reject(1, "no statement lines")
+    if (rows.length === 0 && period === undefined) return yield* reject(1, "no statement lines")
 
     if (rows.length > maxBankStatementLines)
       return yield* reject(
@@ -108,7 +127,7 @@ export const parseBankStatement = (content: string) =>
       )
 
     return yield* Effect.forEach(rows, (fields, index) =>
-      parseRow(fields, index + 1, separator === ";"),
+      parseRow(fields, index + 1, separator === ";", period),
     )
   })
 
@@ -142,9 +161,19 @@ export const bankStatementFromRows = (rows: ReadonlyArray<ReadonlyArray<Spreadsh
     )
   }).pipe(Effect.map((lines) => lines.join("\n")))
 
-/** The SHA-256 checksum of the statement text: the identity SET-BANK-2 imports a statement by. */
-export const bankStatementChecksum = (content: string) =>
-  sha256Hex(content).pipe(Effect.catchTag("DocumentHashFailure", Effect.die))
+/**
+ * The SHA-256 checksum of the statement text and its balances: the identity SET-BANK-2 imports a
+ * statement by. Two quiet days have the same empty text, and only their balances tell them apart.
+ */
+export const bankStatementChecksum = (
+  content: string,
+  balances?: StatementPeriod & { readonly opening: string; readonly closing: string },
+) =>
+  sha256Hex(
+    balances === undefined
+      ? content
+      : [content, balances.from, balances.to, balances.opening, balances.closing].join("\n"),
+  ).pipe(Effect.catchTag("DocumentHashFailure", Effect.die))
 
 /**
  * The Alchemy instance key of a statement: the four values that make an import unique (SET-BANK-2).

@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema"
 
+import { SignedAmount } from "../../../../framework/foundation/mod.ts"
+
 const Uuid = Schema.String.check(Schema.isUUID())
 
 export class PaymentTermAlreadyExists extends Schema.TaggedError<PaymentTermAlreadyExists>()(
@@ -69,6 +71,12 @@ export class InvalidWithholding extends Schema.TaggedError<InvalidWithholding>()
 export class InvalidBankStatement extends Schema.TaggedError<InvalidBankStatement>()(
   "InvalidBankStatement",
   { row: Schema.Int, reason: Schema.String },
+) {}
+
+/** The opening balance plus the lines is not the closing balance; nothing is imported. */
+export class BankStatementUnbalanced extends Schema.TaggedError<BankStatementUnbalanced>()(
+  "BankStatementUnbalanced",
+  { tenantId: Uuid, closing: SignedAmount, computed: SignedAmount },
 ) {}
 
 export class BankLineNotFound extends Schema.TaggedError<BankLineNotFound>()("BankLineNotFound", {

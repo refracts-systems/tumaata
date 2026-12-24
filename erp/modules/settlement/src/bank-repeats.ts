@@ -108,13 +108,13 @@ const statusFilter = {
   separate: sql`not ${lastDecision}`,
 } satisfies Record<BankLineRepeatStatus, SQL>
 
-interface BankAccountScope {
+export interface BankAccountScope {
   readonly tenantId: string
   readonly legalEntityId: string
   readonly bankAccountId: string
 }
 
-const ofAccount = (scope: BankAccountScope) =>
+export const ofAccount = (scope: BankAccountScope) =>
   and(
     eq(bankStatements.tenantId, scope.tenantId),
     eq(bankStatements.legalEntityId, scope.legalEntityId),
@@ -251,8 +251,13 @@ export const makeBankRepeats = (
               bankAccountId: bankStatements.bankAccountId,
             })
             .from(bankStatements)
-            .innerJoin(bankStatementLines, statementOfLine)
-            .where(chosenLines(decision))
+            // A statement with only balances has no line, and nothing to decide.
+            .leftJoin(bankStatementLines, statementOfLine)
+            .where(
+              lineId === undefined
+                ? and(eq(bankStatements.tenantId, tenantId), eq(bankStatements.id, statementId!))
+                : chosenLines(decision),
+            )
             .limit(1),
         "settlement.bank_repeats.scope",
       )

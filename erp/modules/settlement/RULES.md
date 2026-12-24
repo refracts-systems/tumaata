@@ -32,7 +32,7 @@ Why: [ADR-0115](../../../docs/decisions/0115-stage-and-apply-csv-imports-in-an-o
 UTF-8 CSV with the header `date,description,reference,amount`, RFC 4180 quoting, `YYYY-MM-DD` dates,
 signed amounts with a dot and at most two decimals, no thousands separators (positive is money in,
 negative is money out, zero rejected), a required description, blank
-lines ignored, at most 5000 lines. A file that breaks the profile is rejected at its first failing
+lines ignored, at most 5000 lines, and at least one unless the statement has balances. A file that breaks the profile is rejected at its first failing
 row and nothing is stored.
 
 The same columns may come in two other forms (ADR-0183). In CSV separated by semicolons the amount may
@@ -45,8 +45,9 @@ is rejected, because a stored line cannot be corrected.
 
 ### `SET-BANK-2` A statement is imported once and never changes
 
-A SHA-256 checksum, unique per tenant, legal entity, and bank account, makes a repeated import return
-the stored statement. A database trigger forbids updating or deleting statements and lines.
+A SHA-256 checksum of the text and its balances, unique per tenant, legal entity, and bank account, makes
+a repeated import return the stored statement. Two quiet days have the same empty text and are told apart
+by their balances. A database trigger forbids updating or deleting statements and lines.
 
 ### `SET-BANK-3` Matching is manual, records only cash, and is reversed, not deleted
 
@@ -79,6 +80,20 @@ can be changed; each change is a new record. A line with an active match cannot 
 
 Imports and decisions lock the bank account, so overlapping files cannot both count as new. Lines stored
 before 2026-12-23 are compared with, but not marked themselves.
+
+### `SET-BANK-5` Balances must add up, and a gap between statements is shown
+
+A statement may state the opening balance of its first day and the closing balance of its last day, for
+whole days. The opening balance plus the lines is the closing balance (`BankStatementUnbalanced`), every
+line is dated on one of those days, and nothing is stored otherwise. Only such a statement may have no lines.
+
+`bankReconciliation` shows a gap where a statement opens with another balance than an earlier one leads to.
+The earlier one starts before it and reaches furthest; when it goes on past that day, only its lines before
+the day count. So a month does not contradict its own days, and files may come in any order. The newest
+statement of the same days replaces the balances of the others. It also shows the last balance of the bank
+beside the ledger balance of that day, and how many statements have no balances. Why:
+[ADR-0215](../../../docs/decisions/0215-state-the-balances-of-a-bank-statement.md).
+Enforced by: `src/bank-balances.ts`; `tests/chains/bank-balances.postgres.test.ts`.
 
 ### `SET-WHT-1` A receipt may record withholding, allocated in the same command
 

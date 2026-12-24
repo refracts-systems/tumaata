@@ -372,6 +372,14 @@ export const StatementInput = Schema.Struct({
   to: CalendarDate,
 })
 
+/** What the bank states for whole days: before the first line of `from`, after the last of `to`. */
+export const BankStatementBalances = Schema.Struct({
+  from: CalendarDate,
+  to: CalendarDate,
+  opening: SignedAmount,
+  closing: SignedAmount,
+}).check(Schema.makeFilter(({ from, to }) => from <= to, { expected: "from not after to" }))
+
 export const BankStatement = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -379,8 +387,10 @@ export const BankStatement = Schema.Struct({
   /** The ledger account of the bank the statement belongs to. */
   bankAccountId: Uuid,
   sourceName: Schema.String,
-  /** SHA-256 of the imported file content; the same content is never imported twice. */
+  /** SHA-256 of the file content and its balances; the same statement is never imported twice. */
   checksum: Schema.String,
+  /** Null when the statement was imported without balances. */
+  balances: Schema.NullOr(BankStatementBalances),
   lineCount: Schema.Int,
   /** Lines that seem to repeat an earlier statement and wait for a decision (SET-BANK-4). */
   suspectedCount: Schema.Int,
@@ -399,9 +409,42 @@ export const BankLineMatch = Schema.Struct({
 
 export type BankLineMatch = Schema.Schema.Type<typeof BankLineMatch>
 
+/** What the statements of a bank account say about its balance (SET-BANK-5). */
+export const BankBalances = Schema.Struct({
+  /** The last balance the bank stated, and the ledger balance of that day. */
+  last: Schema.NullOr(
+    Schema.Struct({
+      statementId: Uuid,
+      sourceName: Schema.String,
+      on: CalendarDate,
+      bank: SignedAmount,
+      book: SignedAmount,
+    }),
+  ),
+  /** Statements that open with another balance than an earlier one leads to, newest first. */
+  gaps: Schema.Array(
+    Schema.Struct({
+      statementId: Uuid,
+      sourceName: Schema.String,
+      from: CalendarDate,
+      opening: SignedAmount,
+      expected: SignedAmount,
+      /** The earlier statement tells the balance up to this day. */
+      knownThrough: CalendarDate,
+      earlierStatementId: Uuid,
+      earlierSourceName: Schema.String,
+    }),
+  ),
+  /** Statements without balances; what they miss is not in `gaps`. */
+  withoutBalances: Schema.Int,
+})
+
+export type BankBalances = Schema.Schema.Type<typeof BankBalances>
+
 export const BankReconciliation = Schema.Struct({
   legalEntityId: Uuid,
   bankAccountId: Uuid,
+  balances: BankBalances,
   /** Suspected repeats waiting for a decision; `lines` leaves them out (SET-BANK-4). */
   suspectedCount: Schema.Int,
   /** Statement lines with an amount still unmatched, oldest first, without repeats. */
@@ -496,6 +539,8 @@ export const ImportBankStatementInput = Schema.Struct({
   content: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(2_000_000))),
   /** The same columns in the first sheet of an XLSX file. */
   xlsx: Schema.optionalKey(XlsxFile),
+  /** The balances the bank states for the file. With them the file may have no lines. */
+  balances: Schema.optionalKey(BankStatementBalances),
 }).check(
   Schema.makeFilter(({ content, xlsx }) => (content === undefined) !== (xlsx === undefined), {
     expected: "either content or xlsx",
@@ -682,6 +727,7 @@ export interface SettlementService {
   ) => Effect.Effect<
     BankStatement,
     | SettlementErrors.InvalidBankStatement
+    | SettlementErrors.BankStatementUnbalanced
     | AccountNotFound
     | AccountingLegalEntityNotFound
     | CommonFailure
@@ -711,7 +757,7 @@ export interface SettlementService {
   readonly reverseBankMatch: (
     input: Schema.Codec.Encoded<typeof ReverseBankMatchInput>,
   ) => Effect.Effect<BankLineMatch, SettlementErrors.BankMatchNotFound | CommonFailure>
-  /** Unmatched statement lines and unmatched payment cash of one bank account. */
+  /** Unmatched statement lines, unmatched payment cash, and the balances of one bank account. */
   readonly bankReconciliation: (
     input: Schema.Codec.Encoded<typeof BankReconciliationInput>,
   ) => Effect.Effect<BankReconciliation, CommonFailure>

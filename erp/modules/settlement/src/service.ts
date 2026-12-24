@@ -42,6 +42,7 @@ import {
   GeneralLedgerService,
 } from "../../accounting/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
+import { balanceColumns, balancesOf, makeBankBalances, requireBalanced } from "./bank-balances.ts"
 import {
   bankStatementChecksum,
   bankStatementFromRows,
@@ -464,6 +465,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const numbering = yield* NumberingService
   const spreadsheets = yield* SpreadsheetReader
   const bankRepeats = makeBankRepeats(database, authorization)
+  const bankBalances = makeBankBalances(database, ledger)
 
   /** The capability for the payment's direction, in the legal entity it was recorded in. */
   const authorizePayment = (
@@ -1533,10 +1535,11 @@ export const makeSettlementService = Effect.gen(function* () {
     )(input)
 
     const content = yield* bankStatementText(decoded)
-    const lines = yield* parseBankStatement(content)
-    const checksum = yield* bankStatementChecksum(content)
+    const { tenantId, legalEntityId, bankAccountId, balances } = decoded
+    const lines = yield* parseBankStatement(content, balances)
+    yield* requireBalanced(tenantId, balances, lines)
+    const checksum = yield* bankStatementChecksum(content, balances)
 
-    const { tenantId, legalEntityId, bankAccountId } = decoded
     const scope = { tenantId, legalEntityId, bankAccountId }
 
     const statement = yield* database
@@ -1551,6 +1554,7 @@ export const makeSettlementService = Effect.gen(function* () {
             bankAccountId,
             sourceName: decoded.sourceName,
             checksum,
+            ...balanceColumns(balances),
             importedBy: decoded.principal.userAccountId,
           })
           .onConflictDoNothing({
@@ -1566,6 +1570,8 @@ export const makeSettlementService = Effect.gen(function* () {
         const created = inserted[0]
 
         if (created !== undefined) {
+          if (lines.length === 0) return { header: created, lineCount: 0 }
+
           const earlier = await storedLines(
             tx,
             scope,
@@ -1638,6 +1644,7 @@ export const makeSettlementService = Effect.gen(function* () {
           bankAccountId: header.bankAccountId,
           sourceName: header.sourceName,
           checksum: header.checksum,
+          balances: balancesOf(header),
           lineCount,
         })),
         Effect.mapError((error) =>
@@ -2084,6 +2091,7 @@ export const makeSettlementService = Effect.gen(function* () {
     return {
       legalEntityId,
       bankAccountId,
+      balances: yield* bankBalances.read({ tenantId, legalEntityId, bankAccountId }),
       suspectedCount,
       lines: lines.map((line) => ({
         id: line.id,
