@@ -102,7 +102,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // The screen can say when each detector ran and runs again.
           const situations = yield* SituationsService
           const times = yield* situations.detectionTimes({ principal, tenantId, legalEntityId })
-          assert.lengthOf(times, 5)
+          assert.lengthOf(times, 6)
 
           for (const { lastRunAt, nextRunAt } of times) {
             assert.isNotNull(lastRunAt)
@@ -117,7 +117,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.deepStrictEqual(
             elsewhere.flatMap(({ lastRunAt, nextRunAt }) => [lastRunAt, nextRunAt]),
-            Array.from({ length: 10 }, () => null),
+            Array.from({ length: 12 }, () => null),
           )
 
           const [opened] = yield* rows(
