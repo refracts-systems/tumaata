@@ -13,7 +13,7 @@
 > - ADR index: [`./README.md`](./README.md)
 > - Framework, ERP, and extensions: [`./0091-adopt-framework-and-flagship-erp.md`](./0091-adopt-framework-and-flagship-erp.md)
 > - Module manifest: [`./0094-adopt-module-manifest-registry-and-generator.md`](./0094-adopt-module-manifest-registry-and-generator.md)
-> - Numbering: [`./0095-adopt-gapless-document-numbering.md`](./0095-number-documents-per-legal-entity-and-fiscal-year.md)
+> - Numbering: [`./0095-adopt-gapless-document-numbering.md`](./0095-adopt-gapless-document-numbering.md)
 > - Situations and the working calendar: [`./0129-adopt-situations-escalation-and-follow.md`](./0129-adopt-situations-escalation-and-follow.md)
 > - Extensions: [`../../extensions/README.md`](../../extensions/README.md)
 
