@@ -26,6 +26,9 @@ import {
   omitUndefined,
 } from "../../../framework/foundation/mod.ts"
 import {
+  AssignIdentityInput,
+  IdentityAssignment,
+  IdentityAssignmentService,
   InventoryService,
   Item,
   LotExpiryFilter,
@@ -277,6 +280,24 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
     }),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listIdentityAssignments", "/inventory/items/:id/identity-assignments", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Array(IdentityAssignment),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("assignIdentity", "/inventory/items/:id/identity-assignments", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      tracking: AssignIdentityInput.fields.tracking,
+      reason: AssignIdentityInput.fields.reason,
+      countedBy: AssignIdentityInput.fields.countedBy,
+      lines: AssignIdentityInput.fields.lines,
+    }),
+    success: IdentityAssignment.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("countStock", "/inventory/warehouses/:id/counts", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -356,6 +377,8 @@ export const InventoryHttpErrors = apiErrorMapping({
   LegalEntityNotFound: "not_found",
   StockDayClosed: "conflict",
   StockDayInvalid: "conflict",
+  StockIdentityCountDiffers: "conflict",
+  StockIdentityWorkOpen: "conflict",
   JournalIdempotencyConflict: "conflict",
   OpeningStockAlreadyLoaded: "conflict",
   OpeningStockConflict: "conflict",
@@ -396,6 +419,7 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
       const inventory = yield* InventoryService
       const stockKeeping = yield* StockKeepingService
       const stockDays = yield* StockDayService
+      const identities = yield* IdentityAssignmentService
       const auth = yield* AuthService
 
       const businessDate = (tenantId: string) =>
@@ -429,6 +453,31 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 itemId: params.id,
                 tracking: payload.tracking,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listIdentityAssignments",
+          Effect.fn("Http.Inventory.listIdentityAssignments")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              identities.list({ principal, tenantId: headers["x-tenant-id"], itemId: params.id }),
+            )
+          }),
+        )
+        .handle(
+          "assignIdentity",
+          Effect.fn("Http.Inventory.assignIdentity")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              identities.assign({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                itemId: params.id,
+                ...payload,
               }),
             )
           }),

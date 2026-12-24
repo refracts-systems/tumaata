@@ -91,6 +91,17 @@ export const SerialRecord = Schema.Struct({
   warehouseName: Schema.NullOr(Schema.String),
   issuedBy: Schema.NullOr(StockSource),
   issuedAt: Schema.NullOr(InstantString),
+  /**
+   * The assignment that first named this unit while it was on hand (ADR-0196): nothing is known of
+   * it from before. Null when the unit was received by its serial.
+   */
+  knownFrom: Schema.NullOr(
+    Schema.Struct({
+      assignmentId: Uuid,
+      number: Schema.Int,
+      assignedAt: InstantString,
+    }),
+  ),
 })
 
 export type SerialRecord = Schema.Schema.Type<typeof SerialRecord>
@@ -328,7 +339,7 @@ export interface StockKeepingService {
   readonly registerProductItem: (
     input: Schema.Codec.Encoded<typeof RegisterProductItemInput>,
   ) => Effect.Effect<Item, ProductNotFound | StockNotStockable | CommonFailure>
-  /** Sets how an item is tracked; refused once it has stock or a movement. */
+  /** Sets how an unused item is tracked; once it has stock or a movement, an assignment does it. */
   readonly setItemTracking: (
     input: Schema.Codec.Encoded<typeof SetItemTrackingInput>,
   ) => Effect.Effect<

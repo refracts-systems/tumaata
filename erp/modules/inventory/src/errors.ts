@@ -257,6 +257,30 @@ export class ItemTrackingLocked extends Schema.TaggedError<ItemTrackingLocked>()
   { tenantId: Uuid, itemId: Uuid },
 ) {}
 
+/** The item has reservations or transfers in transit; they are settled before its stock is identified. */
+export class StockIdentityWorkOpen extends Schema.TaggedError<StockIdentityWorkOpen>()(
+  "StockIdentityWorkOpen",
+  {
+    tenantId: Uuid,
+    itemId: Uuid,
+    /** At most 100 of each. */
+    reservationIds: Schema.Array(Uuid),
+    transferIds: Schema.Array(Uuid),
+  },
+) {}
+
+/** The units named in a warehouse are not the units it holds; a stock count settles that first. */
+export class StockIdentityCountDiffers extends Schema.TaggedError<StockIdentityCountDiffers>()(
+  "StockIdentityCountDiffers",
+  {
+    tenantId: Uuid,
+    itemId: Uuid,
+    warehouseId: Uuid,
+    onHand: Schema.String,
+    named: Schema.String,
+  },
+) {}
+
 /** The stock day is closed for the legal entity; it accepts movements again once reopened (ADR-0192). */
 export class StockDayClosed extends Schema.TaggedError<StockDayClosed>()("StockDayClosed", {
   tenantId: Uuid,

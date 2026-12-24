@@ -149,8 +149,9 @@ rolls the journal back with it.
 
 ### `INV-TRK-1` A tracked item moves only with its lot or serial
 
-An item is `none`, `lot`, or `serial` tracked (ADR-0131); the mode changes only while the item has no
-stock and no movement (`ItemTrackingLocked`). `receiveValued` and `issueValued` of a lot item need
+An item is `none`, `lot`, or `serial` tracked (ADR-0131). `setItemTracking` changes the mode only while the
+item has no stock and no movement (`ItemTrackingLocked`); a used item needs an assignment (`INV-TRK-7`).
+`receiveValued` and `issueValued` of a lot item need
 lots whose quantities add up to the line, and of a serial item exactly as many distinct serials as
 units; a missing, mismatched, or repeated identity fails with `TrackedIdentityRequired` or
 `TrackedIdentityInvalid`, and an unknown lot, a lot without enough stock, a serial not in stock in
@@ -221,3 +222,25 @@ client: they use today in the tenant's default time zone, which `auth` owns. Tre
 date is this module's reading of the ADR. Issues without `deliveredOn` (returns to suppliers),
 adjustments, counts, and transfers may move expired stock, so it can be removed. The list of lots
 uses the same tenant date: "expired" is before it, "expiring" is from it to 60 days after it.
+
+### `INV-TRK-7` An assignment names the stock on hand without moving it
+
+Why: [ADR-0196](../../../docs/decisions/0196-give-stock-on-hand-an-identity.md).
+An identity assignment turns an item from `none` to `lot` or `serial` and names every unit on hand, in
+every warehouse of the tenant, in one transaction. It keeps its number, reason, who counted, and who
+posted it, and is never edited. It writes no movement, no value, and no journal. When the units named in a
+warehouse are not the units it holds, it fails with `StockIdentityCountDiffers`; a stock count comes first.
+A serial named twice, or a lot given two expiry dates, fails with `TrackedIdentityInvalid`.
+
+Active reservations and confirmed transfers of the item are settled first (`StockIdentityWorkOpen` lists
+them). A draft transfer does not block it, but its line names no identity, so it can no longer be
+confirmed (`TrackedIdentityRequired`). A closed stock day refuses it (`INV-DAY-1`). It covers every legal
+entity, so `inventory.stock_identity.assign` is a tenant-wide grant.
+
+Movements before the assignment name no lot or serial. The record of a serial says in `knownFrom` which
+assignment first named it, and nothing is known from before. A movement keeps its item locked from the
+moment it reads the mode, so a receipt either commits first and makes the count differ, or waits and
+needs an identity. The database refuses any other change of the mode of a used item
+(`item_tracking_locked`).
+Enforced by: `src/identity-assignments.ts`; triggers of the migration `stock_identity_assignment`;
+`tests/chains/stock-identity-assignment.postgres.test.ts`.

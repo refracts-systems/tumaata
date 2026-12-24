@@ -15,6 +15,9 @@ import {
 } from "./errors.ts"
 import type { StockIdentity } from "./stock-identity.ts"
 
+/** What names a unit that an assignment identified (ADR-0196). */
+export const ASSIGNMENT_SOURCE_TYPE = "inventory.identity_assignment"
+
 export type Tracking = "none" | "lot" | "serial"
 
 /** Why a tracked line cannot move; the caller turns each into its typed error (ADR-0131). */
@@ -115,7 +118,10 @@ export const identityMismatch = (
     : serialMismatch(itemId, units, identity)
 }
 
-/** The tracking mode of each of these items. */
+/**
+ * The tracking mode of each of these items, which stays as read until the transaction ends: a
+ * change of the mode locks the item and so waits for this reader (ADR-0196).
+ */
 export const trackingOf = async (
   tx: DrizzleTransaction,
   tenantId: string,
@@ -125,6 +131,8 @@ export const trackingOf = async (
     .select({ id: items.id, tracking: items.tracking })
     .from(items)
     .where(and(eq(items.tenantId, tenantId), inArray(items.id, [...itemIds])))
+    .orderBy(items.id)
+    .for("key share")
 
   return new Map(rows.map((row) => [row.id, row.tracking]))
 }
@@ -243,52 +251,67 @@ type Written = {
   readonly line: Line
 }
 
+type LotOfItem = NonNullable<StockIdentity["lots"]>[number]
+
+/** The lot with this code, created on first sight; a known lot keeps its expiry. */
+const ensureLot = async (
+  tx: DrizzleTransaction,
+  tenantId: string,
+  itemId: string,
+  lot: LotOfItem,
+) => {
+  await tx
+    .insert(lots)
+    .values({ tenantId, itemId, code: lot.code, expiryDate: lot.expiry ?? null })
+    .onConflictDoNothing()
+
+  return (
+    await tx
+      .select({ id: lots.id })
+      .from(lots)
+      .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), eq(lots.code, lot.code)))
+  )[0]!.id
+}
+
+const addToLot = (
+  tx: DrizzleTransaction,
+  held: { readonly tenantId: string; readonly warehouseId: string; readonly lotId: string },
+  quantity: string,
+) =>
+  tx
+    .insert(lotBalances)
+    .values({ ...held, onHand: quantity })
+    .onConflictDoUpdate({
+      target: [lotBalances.tenantId, lotBalances.warehouseId, lotBalances.lotId],
+      set: { onHand: sql`${lotBalances.onHand} + ${quantity}`, updatedAt: new Date() },
+    })
+
 /** Receives or issues each lot of a line: balance and lot movement, creating a new lot on receipt. */
 const writeLots = async (tx: DrizzleTransaction, written: Written) => {
   const { tenantId, warehouseId, movementId, line } = written
   const received = line.quantity > 0n
 
   for (const lot of line.identity?.lots ?? []) {
-    await tx
-      .insert(lots)
-      .values({ tenantId, itemId: line.itemId, code: lot.code, expiryDate: lot.expiry ?? null })
-      .onConflictDoNothing()
-
-    const row = (
-      await tx
-        .select({ id: lots.id })
-        .from(lots)
-        .where(
-          and(eq(lots.tenantId, tenantId), eq(lots.itemId, line.itemId), eq(lots.code, lot.code)),
-        )
-    )[0]!
-
+    const lotId = await ensureLot(tx, tenantId, line.itemId, lot)
     const signed = ((received ? 1n : -1n) * BigInt(lot.quantity)).toString()
-    const change = sql`${lotBalances.onHand} + ${signed}`
 
     if (received) {
-      await tx
-        .insert(lotBalances)
-        .values({ tenantId, warehouseId, lotId: row.id, onHand: signed })
-        .onConflictDoUpdate({
-          target: [lotBalances.tenantId, lotBalances.warehouseId, lotBalances.lotId],
-          set: { onHand: change, updatedAt: new Date() },
-        })
+      await addToLot(tx, { tenantId, warehouseId, lotId }, signed)
     } else {
       // The row exists and was checked for enough stock under the balance lock.
       await tx
         .update(lotBalances)
-        .set({ onHand: change, updatedAt: new Date() })
+        .set({ onHand: sql`${lotBalances.onHand} + ${signed}`, updatedAt: new Date() })
         .where(
           and(
             eq(lotBalances.tenantId, tenantId),
             eq(lotBalances.warehouseId, warehouseId),
-            eq(lotBalances.lotId, row.id),
+            eq(lotBalances.lotId, lotId),
           ),
         )
     }
 
-    await tx.insert(lotMovements).values({ tenantId, movementId, lotId: row.id, quantity: signed })
+    await tx.insert(lotMovements).values({ tenantId, movementId, lotId, quantity: signed })
   }
 }
 
@@ -300,7 +323,7 @@ const issuedStatus = (sourceType: string) => {
 }
 
 /** Puts each serial in stock on receipt, or marks it issued (or returned to the supplier). */
-const writeSerials = async (tx: DrizzleTransaction, written: Written) => {
+const writeSerials = async (tx: DrizzleTransaction, written: Omit<Written, "movementId">) => {
   const { tenantId, warehouseId, source, line } = written
   const now = new Date()
 
@@ -344,6 +367,24 @@ const writeSerials = async (tx: DrizzleTransaction, written: Written) => {
         )
     }
   }
+}
+
+/**
+ * Gives units that are on hand already their lots or serials (ADR-0196). Nothing moves, so there is
+ * no movement to record; the source is the assignment.
+ */
+export const identifyOnHand = async (
+  tx: DrizzleTransaction,
+  units: Omit<Written, "movementId">,
+) => {
+  const { tenantId, warehouseId, line } = units
+
+  for (const lot of line.identity?.lots ?? []) {
+    const lotId = await ensureLot(tx, tenantId, line.itemId, lot)
+    await addToLot(tx, { tenantId, warehouseId, lotId }, lot.quantity)
+  }
+
+  await writeSerials(tx, units)
 }
 
 /** Records what a written movement moved by identity: lot balances, or the state of each serial. */
