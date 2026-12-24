@@ -5,12 +5,13 @@ import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import { ItemTracking, type StockKeepingServiceContract } from "../../inventory/mod.ts"
 import { type ProductServiceContract, ProductType, UnitOfMeasure } from "../../product/mod.ts"
 import type { ImportRowError } from "./contract.ts"
-import { type FileLayout, rowError } from "./import-file.ts"
+import { codeErrors, type FileLayout, rowError } from "./import-file.ts"
+import { decodeRows, type ImportScope, planEach } from "./import-plan.ts"
+import type { StoredImportRow } from "./store.ts"
 
 /** The only mapping revision so far: fixed headers, named by the code that reads them. */
 export const ProductMappingRevision = "product-csv-v1"
 
-const MaxCodeLength = 64
 const MaxTextLength = 256
 
 /** What a valid row hands the owner commands; `tracking` is null unless the product is stockable. */
@@ -28,14 +29,6 @@ export type ProductRowFields = Schema.Schema.Type<typeof ProductRowFields>
 const isType = Schema.is(ProductType)
 const isUnit = Schema.is(UnitOfMeasure)
 const isTracking = Schema.is(ItemTracking)
-
-export const codeErrors = (column: string, code: string) => {
-  if (code === "") return [rowError(column, "code_blank", "The product code is required.")]
-
-  return code.length > MaxCodeLength
-    ? [rowError(column, "code_too_long", `The product code is longer than ${MaxCodeLength}.`)]
-    : []
-}
 
 const textErrors = (name: string, category: string) => {
   const errors: Array<ImportRowError> = []
@@ -85,7 +78,7 @@ const kindErrors = (type: string, unitOfMeasure: string, tracking: string) => {
   return errors
 }
 
-export const productCodeTaken = rowError(
+const productCodeTaken = rowError(
   "code",
   "code_taken",
   "A product with this code already exists and was not created by this source.",
@@ -106,7 +99,7 @@ export const ProductLayout: FileLayout<ProductRowFields> = {
     const tracking = cell("tracking").toLowerCase() || "none"
 
     const errors = [
-      ...codeErrors("code", code),
+      ...codeErrors("code", "product code", code),
       ...textErrors(name, category),
       ...kindErrors(type, unitOfMeasure, tracking),
     ]
@@ -136,7 +129,7 @@ export const ProductLayout: FileLayout<ProductRowFields> = {
  * Creates the product through its owner command, and registers a stockable one as a stock item, so
  * that opening stock and receipts can name it.
  */
-export const applyProductRow = Effect.fn("Onboarding.applyProductRow")(function* (
+const applyProductRow = Effect.fn("Onboarding.applyProductRow")(function* (
   products: ProductServiceContract,
   stock: StockKeepingServiceContract,
   principal: Schema.Codec.Encoded<typeof Principal>,
@@ -156,4 +149,28 @@ export const applyProductRow = Effect.fn("Onboarding.applyProductRow")(function*
   }
 
   return created.id
+})
+
+/** Creates each product whose code is free. */
+export const planProducts = Effect.fn("Onboarding.planProducts")(function* (
+  products: ProductServiceContract,
+  stock: StockKeepingServiceContract,
+  { principal, tenantId }: ImportScope,
+  stored: ReadonlyArray<StoredImportRow>,
+) {
+  const rows = yield* decodeRows(ProductRowFields, stored)
+
+  const found = yield* products.findByCodes({
+    principal,
+    tenantId,
+    codes: rows.map(({ fields }) => fields.code),
+  })
+
+  const taken = new Set(found.map(({ code }) => code))
+
+  return planEach(rows, (fields) =>
+    taken.has(fields.code)
+      ? [productCodeTaken]
+      : applyProductRow(products, stock, principal, tenantId, fields),
+  )
 })

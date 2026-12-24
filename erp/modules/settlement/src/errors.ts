@@ -12,6 +12,12 @@ export class PaymentTermNotFound extends Schema.TaggedError<PaymentTermNotFound>
   { tenantId: Uuid, paymentTermId: Uuid },
 ) {}
 
+/** The party already has a payment term for the side, and the caller asked to keep it. */
+export class PartyTermAlreadyAssigned extends Schema.TaggedError<PartyTermAlreadyAssigned>()(
+  "PartyTermAlreadyAssigned",
+  { tenantId: Uuid, partyId: Uuid, side: Schema.String },
+) {}
+
 /** Payment terms were assigned to a party the tenant does not have. */
 export class PaymentTermPartyNotFound extends Schema.TaggedError<PaymentTermPartyNotFound>()(
   "PaymentTermPartyNotFound",

@@ -2,12 +2,12 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import { CalendarDate, majorToMinor, minorToMajor } from "../../../../framework/foundation/mod.ts"
-import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { ProductServiceContract } from "../../product/mod.ts"
 import type { ProductPriceType, SalesDocumentServiceContract } from "../../sales/mod.ts"
 import type { ImportRowError } from "./contract.ts"
-import { type FileLayout, rowError } from "./import-file.ts"
-import { codeErrors } from "./product-import.ts"
+import { codeErrors, type FileLayout, rowError } from "./import-file.ts"
+import { decodeRows, type ImportScope, planEach } from "./import-plan.ts"
+import type { StoredImportRow } from "./store.ts"
 
 /** The only mapping revision so far: fixed headers, named by the code that reads them. */
 export const PriceMappingRevision = "price-csv-v1"
@@ -26,7 +26,7 @@ export const PriceRowFields = Schema.Struct({
 export type PriceRowFields = Schema.Schema.Type<typeof PriceRowFields>
 
 /** A checked row, ready for the owner command. */
-export interface ResolvedPrice {
+interface ResolvedPrice {
   readonly priceListId: string
   readonly productId: string
   readonly unitPrice: string
@@ -75,7 +75,7 @@ export const PriceLayout: FileLayout<PriceRowFields> = {
 
     const errors = [
       ...listErrors(priceList),
-      ...codeErrors("product_code", productCode),
+      ...codeErrors("product_code", "product code", productCode),
       // A separator is refused rather than guessed: `1.500` can be 1500 or 1.5.
       ...(unitPrice === undefined
         ? [
@@ -145,16 +145,10 @@ const priceFrom = (price: ProductPriceType, date: string) => {
   return change === undefined ? price.unitPrice : change.unitPrice
 }
 
-interface PriceScope {
-  readonly principal: Schema.Codec.Encoded<typeof Principal>
-  readonly tenantId: string
-  readonly today: string
-}
-
 /** Every price of a list by product id. */
 const readPrices = Effect.fn("Onboarding.readPrices")(function* (
   sales: SalesDocumentServiceContract,
-  scope: PriceScope,
+  scope: ImportScope,
   priceListId: string,
 ) {
   const query = { ...scope, priceListId, limit: 1_000 }
@@ -224,17 +218,13 @@ const resolveRow = (
  * Resolves names and codes to ids, and reports the rows the owner would refuse. A regular price that
  * is already the same on the start date is no conflict, as in the owner command.
  */
-export const resolvePriceRows = Effect.fn("Onboarding.resolvePriceRows")(function* (
+export const planPrices = Effect.fn("Onboarding.planPrices")(function* (
   sales: SalesDocumentServiceContract,
   products: ProductServiceContract,
-  scope: PriceScope,
-  rows: ReadonlyArray<{ readonly rowNumber: number; readonly fields: PriceRowFields }>,
+  scope: ImportScope,
+  stored: ReadonlyArray<StoredImportRow>,
 ) {
-  const resolved = new Map<number, ResolvedPrice>()
-  const refused: Array<{ rowNumber: number; errors: ReadonlyArray<ImportRowError> }> = []
-
-  if (rows.length === 0) return { resolved, refused }
-
+  const rows = yield* decodeRows(PriceRowFields, stored)
   const named = new Set(rows.map(({ fields }) => fields.priceList))
   const lists = (yield* sales.listPriceLists(scope)).filter((list) => named.has(list.name))
 
@@ -255,12 +245,11 @@ export const resolvePriceRows = Effect.fn("Onboarding.resolvePriceRows")(functio
     prices: new Map(prices),
   }
 
-  for (const { rowNumber, fields } of rows) {
+  return planEach(rows, (fields) => {
     const outcome = resolveRow(facts, fields)
 
-    if ("priceListId" in outcome) resolved.set(rowNumber, outcome)
-    else refused.push({ rowNumber, errors: outcome })
-  }
-
-  return { resolved, refused }
+    return "priceListId" in outcome
+      ? Effect.map(sales.setPrice({ ...scope, ...outcome, expectedPrice: null }), ({ id }) => id)
+      : outcome
+  })
 })

@@ -248,6 +248,7 @@ export const PartyHttpErrors = apiErrorMapping({
   OrgUnitInvalid: "conflict",
   OrgUnitNotFound: "not_found",
   PartyBankAccountAlreadyExists: "conflict",
+  PartyPrimaryAddressExists: "conflict",
   PartyNotFound: "not_found",
   PartyRelationshipAlreadyExists: "conflict",
   PartyRelationshipRoleNotAssigned: "conflict",
