@@ -36,7 +36,7 @@ BEGIN
   END IF;
 
   RAISE EXCEPTION 'a registered place only ever gets its end'
-    USING ERRCODE = 'integrity_constraint_violation', CONSTRAINT = 'registered_places_immutable';
+    USING ERRCODE = 'check_violation', CONSTRAINT = 'registered_places_immutable';
 END;
 $$;--> statement-breakpoint
 CREATE TRIGGER registered_places_immutable_trigger
