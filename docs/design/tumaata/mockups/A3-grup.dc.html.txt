@@ -521,6 +521,30 @@ body,[class*="d-"]{background:#E9E9EC}
 .tabsbar~.actas~div>#spine-nav~main{border-radius:0 0 16px 16px}
 }
 
+
+/* Antrean bersama: satu tabel lintas entitas, entitas disebut di baris dan di tombolnya */
+.qbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.qchip{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#F3F3F5;color:#1C1C1E;font:600 14px 'Inter Tight',Arial,sans-serif}
+.qchip:hover{background:#ECECEF}
+.qchip.on{background:#1C1C1E;color:#fff}
+.qsel{min-height:44px;max-width:100%;padding:0 10px;border:0;border-radius:10px;background:#F3F3F5;color:#1C1C1E;font:600 14px 'Inter Tight',Arial,sans-serif}
+.qact{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:#F7F7F9;border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.qact ul{flex:1 1 100%;margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.6}
+.qscr{overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px #EBEBEF}
+.qt{width:100%;min-width:1000px;border-collapse:separate;border-spacing:0;font-size:14px}
+.qt th{text-align:left;font:600 13px 'Inter Tight',Arial,sans-serif;color:#5C5C64;padding:10px 12px;white-space:nowrap}
+.qt td{border-top:1px solid #EFEFF2;padding:10px 12px;vertical-align:middle}
+.qt .num{text-align:right;font-variant-numeric:tabular-nums}
+.qt .q1{font-weight:600}
+.qt .echip{margin-left:0;white-space:nowrap}
+.qt .late{color:#B23B12;font-weight:700}
+.qck{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-6px -8px;cursor:pointer}
+.qck input{width:18px;height:18px;accent-color:#1C1C1E}
+.qdo{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 14px/1.25 'Inter Tight',Arial,sans-serif;text-align:left}
+.qdo:hover{background:#3A3A40}
+.qdo.g{background:#F3F3F5;color:#1C1C1E}.qdo.g:hover{background:#ECECEF}
+.qchip:focus-visible,.qsel:focus-visible,.qdo:focus-visible,.qck input:focus-visible,.qscr:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.stOn .qscr{outline:2px dashed #6E4E00;outline-offset:2px}
 </style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
@@ -583,7 +607,7 @@ body,[class*="d-"]{background:#E9E9EC}
 <div class="wt {{t.cls}}"><button class="wtb" type="button" aria-current="{{t.cur}}" onClick="{{ t.pick }}">{{t.name}}</button><sc-if value="{{ t.closable }}" hint-placeholder-val="{{ true }}"><button class="wtx" type="button" aria-label="{{t.al}}" onClick="{{ t.close }}">×</button></sc-if></div>
 </sc-for>
 </nav>
-<div class="actas" role="status" style="border-left-color:{{actas.color}}"><span class="mono" style="font-size:12px;color:#4A4A52;text-transform:uppercase">{{actas.label}}</span><b>{{actas.name}}</b><span class="sub">{{actas.bu}} · {{actas.cur}}</span><span class="sub" style="flex:1 1 100%">{{actas.loc}}</span><span class="sub" style="flex:1 1 260px">{{actas.note}}</span><button class="b g" type="button" onClick="{{ toggleEnt }}">{{actas.change}}</button></div>
+<div class="actas" role="status" style="border-left-color:{{actas.color}}"><span class="mono" style="font-size:12px;color:#4A4A52;text-transform:uppercase">{{actas.label}}</span><b>{{actas.name}}</b><span class="sub">{{actas.bu}} · {{actas.cur}}</span><span class="sub" style="flex:1 1 100%">{{actas.loc}}</span><span class="sub" style="flex:1 1 260px">{{actas.note}}</span><sc-if value="{{ actas.canChange }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ toggleEnt }}">{{actas.change}}</button></sc-if></div>
 <sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}">
 <div class="lockbar" role="status"><b>{{ui.lockTitle}}</b> {{ui.lockText}}</div>
 </sc-if>
@@ -593,6 +617,7 @@ body,[class*="d-"]{background:#E9E9EC}
 <sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="mono" style="font-size:12px;color:#4A4A52;text-transform:uppercase;padding-left:8px">{{ui.flowFor}}</span><button class="railbtn" type="button" aria-label="{{ui.collapseAl}}" onClick="{{ toggleRail }}">«</button></div>
 <button class="pl {{homeCls}}" type="button" aria-current="{{homeCur}}" onClick="{{ goHome }}" style="margin-top:10px"><span>{{ui.home}}</span><span class="ct hot">{{homeN}}</span></button>
+<sc-if value="{{ sq.has }}" hint-placeholder-val="{{ true }}"><button class="pl {{sq.navCls}}" type="button" aria-current="{{sq.navCur}}" onClick="{{ sq.go }}"><span>{{sq.name}}</span><span class="ct hot">{{sq.total}}</span></button></sc-if>
 <sc-for list="{{chains}}" as="c" hint-placeholder-count="3">
 <div role="group" aria-label="{{c.name}}">
 <div class="chead"><button class="cht" type="button" aria-expanded="{{ c.openStr }}" aria-label="{{u2.collapseAl}}{{c.name}}" onClick="{{ c.toggle }}"><span class="cc" aria-hidden="true">{{c.caret}}</span><span>{{c.name}}</span><span class="ct hot">{{c.hotTxt}}</span></button><button class="yl" type="button" aria-label="{{c.yardAl}}" onClick="{{ c.yard }}">{{ui.yard}}</button></div>
@@ -623,6 +648,7 @@ body,[class*="d-"]{background:#E9E9EC}
 <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
 <button class="railbtn" type="button" aria-label="{{ui.expandAl}}" onClick="{{ toggleRail }}">»</button>
 <button class="rb {{homeCls}}" type="button" aria-label="{{ui.homeRailAl}}" onClick="{{ goHome }}"><span>{{ui.homeShort}}</span><span class="rb-n">{{homeN}}</span></button>
+<sc-if value="{{ sq.has }}" hint-placeholder-val="{{ true }}"><button class="rb {{sq.navCls}}" type="button" aria-label="{{sq.name}}, {{sq.total}}" aria-current="{{sq.navCur}}" onClick="{{ sq.go }}"><span>{{sq.short}}</span><span class="rb-n">{{sq.total}}</span></button></sc-if>
 <sc-for list="{{chains}}" as="c" hint-placeholder-count="3"><button class="rb {{c.cls}}" type="button" aria-label="{{c.name}}" onClick="{{ c.first }}"><span>{{c.short}}</span><span class="rb-n">{{c.hotN}}</span></button></sc-for>
 <button class="rb {{extCls}}" type="button" aria-label="{{ui.extRailAl}}" onClick="{{ goExt }}"><span>{{ui.extShort}}</span></button>
 <button class="rb" type="button" aria-label="{{ui.searchRailAl}}" onClick="{{ openPal }}"><span>{{ui.searchShort}}</span></button>
@@ -792,6 +818,42 @@ body,[class*="d-"]{background:#E9E9EC}
 <sc-for list="{{reps}}" as="t" hint-placeholder-count="3"><button class="dtab {{t.cls}}" type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{t.name}}</button></sc-for>
 </div>
 </sc-if>
+<sc-if value="{{ p.isQueue }}" hint-placeholder-val="{{ false }}">
+<div class="qbar" role="group" aria-label="{{sq.filterAl}}">
+<sc-for list="{{sq.chips}}" as="c" hint-placeholder-count="4"><button class="qchip {{c.cls}}" type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{c.name}} · {{c.n}}</button></sc-for>
+<select class="qsel" aria-label="{{sq.entAl}}" value="{{ sq.ent }}" onChange="{{ sq.onEnt }}"><sc-for list="{{sq.ents}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.name}}</option></sc-for></select>
+<select class="qsel" aria-label="{{sq.typeAl}}" value="{{ sq.type }}" onChange="{{ sq.onType }}"><sc-for list="{{sq.types}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.name}}</option></sc-for></select>
+</div>
+<sc-if value="{{ sq.anySel }}" hint-placeholder-val="{{ false }}">
+<div class="qact" role="region" aria-label="{{sq.selAl}}"><b>{{sq.selTxt}}</b>
+<sc-if value="{{ sq.asking }}" hint-placeholder-val="{{ false }}">
+<ul><sc-for list="{{sq.plan}}" as="x" hint-placeholder-count="2"><li><b>{{x.ent}}</b>: {{x.what}}</li></sc-for></ul>
+<button class="qdo" type="button" onClick="{{ sq.run }}">{{sq.runL}}</button><button class="qdo g" type="button" onClick="{{ sq.cancel }}">{{sq.cancelL}}</button>
+</sc-if>
+<sc-if value="{{ sq.idle }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ sq.canTake }}" hint-placeholder-val="{{ true }}"><button class="qdo g" type="button" onClick="{{ sq.take }}">{{sq.takeL}}</button></sc-if>
+<sc-if value="{{ sq.canRun }}" hint-placeholder-val="{{ true }}"><button class="qdo" type="button" onClick="{{ sq.ask }}">{{sq.askL}}</button></sc-if>
+<button class="qdo g" type="button" onClick="{{ sq.clear }}">{{sq.clearL}}</button>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ sq.none }}" hint-placeholder-val="{{ false }}"><section class="card"><p style="margin:0;font-size:16px">{{sq.noneTxt}}</p></section></sc-if>
+<sc-if value="{{ sq.some }}" hint-placeholder-val="{{ true }}">
+<div class="qscr" role="region" tabindex="0" aria-label="{{sq.name}}">
+<table class="qt"><thead><tr><th scope="col" style="width:4%"><span class="vh">{{sq.hSel}}</span></th><th scope="col" style="width:12%">{{sq.hDue}}</th><th scope="col" style="width:26%">{{sq.hDoc}}</th><th scope="col" style="width:19%">{{sq.hEnt}}</th><th scope="col" class="num" style="width:14%">{{sq.hAmt}}</th><th scope="col" style="width:9%">{{sq.hWho}}</th><th scope="col" style="width:16%">{{sq.hAct}}</th></tr></thead>
+<tbody><sc-for list="{{sq.rows}}" as="w" hint-placeholder-count="8"><tr>
+<td><sc-if value="{{ w.canSel }}" hint-placeholder-val="{{ true }}"><label class="qck"><input type="checkbox" checked="{{ w.sel }}" onChange="{{ w.toggle }}" aria-label="{{w.selAl}}"></label></sc-if></td>
+<td><div class="{{w.dueCls}}">{{w.due}}</div><div class="kc">{{w.dueAt}}</div></td>
+<td><button class="codeb" type="button" onClick="{{ w.open }}">{{w.code}}</button><div>{{w.what}}</div></td>
+<td><span class="echip">{{w.ent}}</span><div class="kc" style="margin-top:4px">{{w.bu}}</div></td>
+<td class="num"><div class="q1">{{w.amt}}</div><div class="kc">{{w.idr}}</div></td>
+<td>{{w.who}}</td>
+<td><sc-if value="{{ w.canDo }}" hint-placeholder-val="{{ true }}"><button class="qdo g" type="button" aria-label="{{w.doAl}}" onClick="{{ w.doIt }}">{{w.act}}</button></sc-if><sc-if value="{{ w.canTake }}" hint-placeholder-val="{{ false }}"><button class="qdo g" type="button" aria-label="{{w.takeAl}}" onClick="{{ w.take }}">{{sq.takeOne}}</button></sc-if><sc-if value="{{ w.done }}" hint-placeholder-val="{{ false }}"><div style="display:flex;align-items:center;gap:8px"><b role="status">{{w.doneTxt}}</b><button class="qdo g" type="button" aria-label="{{w.undoAl}}" onClick="{{ w.undo }}">{{ui.undo}}</button></div></sc-if><sc-if value="{{ w.idleTxt }}" hint-placeholder-val="{{ false }}"><span class="kc">{{w.idleTxt}}</span></sc-if></td>
+</tr></sc-for></tbody></table>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px"><span class="sub">{{sq.shown}}</span><sc-if value="{{ sq.more }}" hint-placeholder-val="{{ true }}"><button class="qdo g" type="button" onClick="{{ sq.addMore }}">{{sq.moreL}}</button></sc-if></div>
+</sc-if>
+</sc-if>
 <sc-if value="{{ p.isPlain }}" hint-placeholder-val="{{ true }}">
 <section class="card"><p style="margin:0 0 16px;font-size:16px;line-height:1.5">{{p.note}}</p><button class="b" type="button" onClick="{{ goHome }}">{{ui.backHome}}</button></section>
 </sc-if>
@@ -924,6 +986,55 @@ class Component extends DCLogic {
     DOCS['PO/2026/00405'] = { tag: 'PRC', chain: 'p2p', step: 'po', ent: 2, title: ['Pesanan pembelian ketel uap ke PT Cipta Ketel', 'Steam boiler purchase order to PT Cipta Ketel'], owner: 'Dewi S. (PT Maju Kimia)', status: ['Menunggu Group CFO', 'Waiting for the Group CFO'], amount: 'Rp 1.350.000.000', party: 'PT Cipta Ketel', links: [['PR/2026/01164', OK, 'done'], ['PO/2026/00405', WAIT, 'now'], ['GR', NY, ''], [T('TGH', 'BILL'), NY, '']],
       hist: [['24 Nov 16:10', ['Disetujui Hendra T. (CFO BU Manufaktur)', 'Approved by Hendra T. (Manufacturing BU CFO)']], ['24 Nov 09:30', ['Diajukan Dewi S. untuk PT Maju Kimia', 'Submitted by Dewi S. for PT Maju Kimia']]],
       appr: [['PT Maju Kimia', 'Dewi S.', 'done'], [T('CFO BU Manufaktur', 'Manufacturing BU CFO'), 'Hendra T.', 'done'], ['Group CFO', 'Rina K.', 'now']] };
+    // The shared queue: 64 finance jobs for the group, one list whatever entity is acting.
+    // Foreign bills carry the BI rate of 24 Nov; hours are counted from 25 Nov 09:00 WIB.
+    const FX = { MYR: 3580, SGD: 12250, THB: 465, VND: 0.64, PHP: 280 };
+    const JOB = {
+      bill: { step: 'bill', chain: 'p2p', name: ['Tagihan pemasok', 'Supplier bill'], act: ['Cocokkan', 'Match'], done: ['Dicocokkan', 'Matched'], st: ['Belum dicocokkan', 'Not matched'] },
+      pay: { step: 'payout', chain: 'p2p', name: ['Pembayaran', 'Payment'], act: ['Ajukan', 'Submit'], done: ['Diajukan', 'Submitted'], st: ['Belum diajukan', 'Not submitted'] },
+      jrn: { step: 'journal', chain: 'gl', name: ['Jurnal', 'Journal'], act: ['Posting', 'Post'], done: ['Diposting', 'Posted'], st: ['Siap diposting', 'Ready to post'] }
+    };
+    const PARTY = { 1: ['PT Baja Prima', 'PT Maju Logam', 'CV Sinar Jaya'], 2: ['PT Cipta Ketel', 'PT Kimia Nusa'], 3: ['PT Boga Raya', 'PT Sentosa Raya', 'CV Tani Makmur'], 4: ['PT Griya Karya', 'PT Lift Andalan'], 5: ['Steelco Sdn Bhd', 'Penang Tools Sdn Bhd'], 6: ['Orchard Supplies Pte Ltd'], 7: ['Siam Metals Co., Ltd.'], 8: ['Saigon Mould JSC'], 9: ['Manila Foods Inc.'] };
+    const JTXT = [['Akrual sewa', 'Rent accrual'], ['Penyusutan aset', 'Asset depreciation'], ['Alokasi biaya bersama', 'Shared cost allocation'], ['Koreksi bank', 'Bank correction']];
+    // Entity per job. The first eleven bills are the foreign ones.
+    const QE = { bill: [5, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4], pay: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 6, 7], jrn: [3, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 7, 8, 9] };
+    const WHO = [].concat(...[['Agus P.', 12], ['Rani T.', 14], ['Bima R.', 13], ['Yoga P.', 11], ['', 14]].map(([w, n]) => Array(n).fill(w)));
+    const LATE = { 'Agus P.': 3, 'Rani T.': 2, 'Bima R.': 1, 'Yoga P.': 1, '': 2 };
+    const JOBS = [];
+    const nth = {};
+    Object.keys(QE).forEach((type) => QE[type].forEach((e, i) => {
+      const n = JOBS.length;
+      // 32 and 48 are the first journal and a fixed bill: both stay with Agus, as on the home screen.
+      const who = n === 0 || n === 48 ? 'Agus P.' : WHO[(n * 27 + 5) % 64];
+      JOBS.push({ n, type, ent: e, i, who });
+    }));
+    // Keep the staff totals exact after fixing those two jobs.
+    [['Agus P.', 12], ['Rani T.', 14], ['Bima R.', 13], ['Yoga P.', 11], ['', 14]].forEach(([w, want], k, all) => {
+      const have = () => JOBS.filter((j) => j.who === w).length;
+      const spare = () => all.find(([x, c]) => JOBS.filter((j) => j.who === x).length < c);
+      while (have() > want) JOBS.find((j) => j.who === w && j.n !== 0 && j.n !== 48).who = spare()[0];
+    });
+    const DAY = [['Min', 'Sun'], ['Sen', 'Mon'], ['Sel', 'Tue'], ['Rab', 'Wed'], ['Kam', 'Thu'], ['Jum', 'Fri'], ['Sab', 'Sat']];
+    JOBS.forEach((j) => {
+      const t = JOB[j.type];
+      nth[j.who] = (nth[j.who] || 0) + 1;
+      const late = nth[j.who] <= LATE[j.who];
+      j.rem = late ? [-1, -16, -17, -18, -19, -20, -22][(j.n * 5) % 7] : [2, 4, 6, 8, 24, 26, 28, 30, 48, 50, 52][(j.n * 7) % 11];
+      const at = new Date(Date.UTC(2026, 10, 25, 9 + j.rem));
+      j.at = P(DAY[at.getUTCDay()]) + ' ' + at.getUTCDate() + ' Nov ' + String(at.getUTCHours()).padStart(2, '0') + (en ? ':00' : '.00');
+      const cur = ENTS[j.ent][2];
+      const idr = (18 + (j.n * 37) % 290) * 1000000 + (j.n % 9) * 100000;
+      const num = (v) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '.');
+      const own = cur === 'IDR' ? idr : Math.round(idr / FX[cur] / 100) * 100;
+      j.cur = cur;
+      j.amt = (cur === 'IDR' ? 'Rp' : cur) + ' ' + num(own);
+      j.idr = cur === 'IDR' ? '' : '≈ Rp ' + num(own * FX[cur]);
+      j.party = j.type === 'jrn' ? P(JTXT[j.i % 4]) : PARTY[j.ent][j.i % PARTY[j.ent].length];
+      j.code = j.type === 'bill' ? 'BILL/2026/0' + (1100 + j.n) : j.type === 'pay' ? 'PAY/2026/00' + (400 + j.n) : 'JRN/2026/00' + (700 + j.n);
+      if (j.n === 0) { j.code = 'BILL/2026/00042'; j.amt = T('MYR 48.500', 'MYR 48,500'); j.idr = T('≈ Rp 173.630.000', '≈ Rp 173,630,000'); j.party = 'Steelco Sdn Bhd'; j.home = 's2'; }
+      if (j.n === 48) { j.code = 'Draf jurnal · akrual listrik'; j.amt = T('Rp 312.400.000', 'Rp 312,400,000'); j.party = T('Akrual listrik November', 'November electricity accrual'); j.home = 's3'; }
+      if (!DOCS[j.code]) DOCS[j.code] = { tag: 'FIN', chain: t.chain, step: t.step, ent: j.ent, title: [t.name[0] + ' · ' + j.party, t.name[1] + ' · ' + j.party], owner: (j.who || T('Belum diambil', 'Unclaimed')) + ' (SSC)', status: t.st, amount: j.amt + (j.idr ? ' ' + j.idr : ''), party: j.party, links: [[j.code, t.st, 'now']], hist: [['24 Nov', ['Masuk ke antrean bersama untuk ' + ENTS[j.ent][0], 'Entered the shared queue for ' + ENTS[j.ent][0]]]] };
+    });
     // The approval chain follows the decisions made on this screen: [row, role, step in the chain].
     const CHAIN = {
       'Draf PO · Baja Prima': [['b1', 'bucfo', 1], ['c1', 'gcfo', 2]],
@@ -974,6 +1085,85 @@ class Component extends DCLogic {
     const makeNew = (key) => set(Object.assign({}, shut, { view: 'create', make: key }));
 
     const defKeys = R.chains.map((x) => x[0]);
+
+    // ----- Shared queue: staff act in the entity of the row; managers only watch their own scope -----
+    const qHas = ['ssc', 'bucfo', 'gcfo'].indexOf(s.role) >= 0;
+    const qStaff = s.role === 'ssc';
+    const qScope = s.role === 'bucfo' ? [1, 2, 5, 7, 8] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    const qDone = s.qd || {};
+    const qOwn = s.qo || {};
+    const qSel = s.qs || {};
+    const jobs = JOBS.filter((j) => qScope.indexOf(j.ent) >= 0).map((j) => Object.assign({}, j, { who: qOwn[j.n] || j.who, done: j.home ? s.done[j.home] : qDone[j.n] }));
+    const live = jobs.filter((j) => !j.done);
+    const qLate = (l) => l.filter((j) => j.rem < 0).length;
+    const qFx = (j) => j.cur !== 'IDR';
+    const setJobs = (list, v) => {
+      const qd = Object.assign({}, qDone);
+      const done = Object.assign({}, s.done);
+      list.forEach((j) => { const m = j.home ? done : qd; const k = j.home || j.n; if (v) m[k] = v; else delete m[k]; });
+      return { qd, done };
+    };
+    const takeJobs = (list) => { const qo = Object.assign({}, qOwn); list.forEach((j) => { qo[j.n] = R.person; }); return { qo }; };
+    const goQueue = (o) => set(Object.assign({}, shut, { view: 'place', place: 'sscq', qf: qStaff ? 'mine' : 'all', qe: 'all', qt: 'all', qn: 12, qs: {}, qc: false }, o || {}));
+    const qEnts = qScope.length === 9 ? T('9 dari 18 entitas', '9 of 18 entities') : T(qScope.length + ' entitas', qScope.length + ' entities');
+    const inQueue = qHas && s.view === 'place' && s.place === 'sscq';
+    const q = (() => {
+      const FL = { mine: (j) => j.who === R.person, agus: (j) => j.who === 'Agus P.', free: (j) => !j.who, late: (j) => j.rem < 0, all: () => true };
+      const FN = { mine: T('Milik saya', 'Mine'), agus: 'Agus P.', free: T('Belum diambil', 'Unclaimed'), late: T('Lewat SLA', 'Past SLA'), all: T('Semua', 'All') };
+      const keys = qStaff ? ['mine', 'free', 'late', 'all'] : ['all', 'late', 'free', 'agus'];
+      const qf = keys.indexOf(s.qf) >= 0 ? s.qf : keys[0];
+      const qe = s.qe || 'all';
+      const qt = s.qt || 'all';
+      const okE = (j) => qe === 'all' || (qe === 'fx' ? qFx(j) : String(j.ent) === qe);
+      const okT = (j) => qt === 'all' || j.type === qt;
+      const base = live.filter((j) => okE(j) && okT(j));
+      const list = jobs.filter((j) => okE(j) && okT(j) && FL[qf](j)).sort((a, b) => a.rem - b.rem || a.n - b.n);
+      const n = s.qn || 12;
+      const page = list.slice(0, n);
+      const canAct = qStaff && !locked;
+      const picked = canAct ? list.filter((j) => qSel[j.n] && !j.done) : [];
+      const free = picked.filter((j) => !j.who);
+      const mine = picked.filter((j) => j.who === R.person);
+      const entsOf = (l) => l.map((j) => j.ent).filter((e, i, a) => a.indexOf(e) === i).sort((a, b) => a - b);
+      const cntE = (e) => live.filter((j) => j.ent === e && okT(j) && FL[qf](j)).length;
+      const reset = { qn: 12, qs: {}, qc: false };
+      return {
+        has: qHas, name: T('Antrean bersama', 'Shared queue'), short: T('Antre', 'Queue'), total: String(live.length), navCls: inQueue ? 'on' : '', navCur: inQueue ? 'page' : 'false', go: () => goQueue(),
+        filterAl: T('Saring antrean', 'Filter the queue'), entAl: T('Entitas', 'Entity'), typeAl: T('Jenis pekerjaan', 'Kind of work'), selAl: T('Tindakan untuk baris terpilih', 'Actions for the selected rows'),
+        chips: keys.map((k) => ({ name: FN[k], n: String(base.filter(FL[k]).length), on: qf === k ? 'true' : 'false', cls: qf === k ? 'on' : '', pick: () => set(Object.assign({ qf: k }, reset)) })),
+        ent: qe, onEnt: (e) => set(Object.assign({ qe: e.target.value }, reset)),
+        ents: [{ v: 'all', name: T('Semua entitas', 'All entities') }, { v: 'fx', name: T('Semua entitas valas', 'All foreign-currency entities') }].concat(qScope.map((e) => ({ v: String(e), name: ENTS[e][0] + ' (' + cntE(e) + ')' }))),
+        type: qt, onType: (e) => set(Object.assign({ qt: e.target.value }, reset)),
+        types: [{ v: 'all', name: T('Semua pekerjaan', 'All work') }].concat(Object.keys(JOB).map((k) => ({ v: k, name: P(JOB[k].name) }))),
+        anySel: picked.length > 0, asking: !!s.qc && mine.length > 0, idle: !(s.qc && mine.length > 0),
+        selTxt: T(picked.length + ' dipilih di ' + entsOf(picked).length + ' entitas', picked.length + ' selected in ' + entsOf(picked).length + (entsOf(picked).length === 1 ? ' entity' : ' entities')),
+        canTake: free.length > 0, takeL: T('Ambil ' + free.length, 'Take ' + free.length), take: () => set(Object.assign(takeJobs(free), { qs: {} })),
+        canRun: mine.length > 0, askL: T('Kerjakan ' + mine.length + '…', 'Process ' + mine.length + '…'), ask: () => set({ qc: true }),
+        plan: entsOf(mine).map((e) => ({ ent: ENTS[e][0], what: Object.keys(JOB).map((k) => [k, mine.filter((j) => j.ent === e && j.type === k).length]).filter((x) => x[1]).map(([k, c]) => P(JOB[k].act).toLowerCase() + ' ' + c + ' ' + P(JOB[k].name).toLowerCase()).join(', ') })),
+        runL: T('Jalankan di ' + entsOf(mine).length + ' entitas', 'Run in ' + entsOf(mine).length + (entsOf(mine).length === 1 ? ' entity' : ' entities')), run: () => set(Object.assign(setJobs(mine, 'ok'), { qs: {}, qc: false })),
+        cancelL: T('Batal', 'Cancel'), cancel: () => set({ qc: false }), clearL: T('Batalkan pilihan', 'Clear selection'), clear: () => set({ qs: {}, qc: false }),
+        none: list.length === 0, some: list.length > 0, noneTxt: T('Tidak ada pekerjaan untuk saringan ini.', 'No work matches these filters.'),
+        hSel: T('Pilih', 'Select'), hDue: T('Tenggat', 'Due'), hDoc: T('Pekerjaan', 'Work'), hEnt: T('Entitas', 'Entity'), hAmt: T('Nilai', 'Amount'), hWho: T('Petugas', 'Assignee'), hAct: T('Tindakan', 'Action'), takeOne: T('Ambil', 'Take'),
+        shown: T(page.length + ' dari ' + list.length + ' baris', page.length + ' of ' + list.length + ' rows'), more: list.length > n, moreL: T('Tampilkan ' + Math.min(12, list.length - n) + ' lagi', 'Show ' + Math.min(12, list.length - n) + ' more'), addMore: () => set({ qn: n + 12 }),
+        rows: page.map((j) => {
+          const t = JOB[j.type];
+          const ent = ENTS[j.ent][0];
+          const isMine = j.who === R.person;
+          const h = Math.abs(j.rem);
+          const dur = h >= 24 ? T(Math.floor(h / 24) + ' hari', Math.floor(h / 24) + (h < 48 ? ' day' : ' days')) : T(h + ' jam', h + (h === 1 ? ' hour' : ' hours'));
+          const act = P(t.act) + T(' di ', ' in ') + ent;
+          return {
+            code: j.code, what: P(t.name) + ' · ' + j.party, ent, bu: ENTS[j.ent][4], amt: j.amt, idr: j.idr, who: j.who || T('Belum ada', 'None'), open: () => openDoc(j.code),
+            due: j.done ? T('Selesai', 'Done') : j.rem < 0 ? T('Lewat ' + dur, dur + ' late') : T('Sisa ' + dur, dur + ' left'), dueCls: !j.done && j.rem < 0 ? 'late' : 'q1', dueAt: j.at,
+            canSel: canAct && !j.done && (isMine || !j.who), sel: !!qSel[j.n], selAl: T('Pilih ', 'Select ') + j.code, toggle: () => set({ qs: Object.assign({}, qSel, { [j.n]: !qSel[j.n] }), qc: false }),
+            canDo: canAct && !j.done && isMine, act, doAl: act + ', ' + j.code, doIt: () => set(Object.assign(setJobs([j], 'ok'), { qs: Object.assign({}, qSel, { [j.n]: false }) })),
+            canTake: canAct && !j.done && !j.who, takeAl: T('Ambil ', 'Take ') + j.code, take: () => set(Object.assign(takeJobs([j]), { qs: Object.assign({}, qSel, { [j.n]: false }) })),
+            done: !!j.done && canAct, doneTxt: j.done === 'no' ? T('Ditolak', 'Rejected') : P(t.done), undoAl: T('Urungkan ', 'Undo ') + j.code, undo: () => set(setJobs([j], '')),
+            idleTxt: locked ? T('Periode dikunci', 'Period closed') : j.done && !canAct ? (j.done === 'no' ? T('Ditolak', 'Rejected') : P(t.done)) : !j.done && !canAct ? T('Hanya baca', 'Read only') : !j.done && j.who && !isMine ? T('Dikerjakan ', 'With ') + j.who : ''
+          };
+        })
+      };
+    })();
     const follow = (s.follow && s.follow[s.role]) || defKeys;
     const openMap = s.open || {};
     const chains = Object.keys(CH).filter((k) => follow.indexOf(k) >= 0).map((k) => {
@@ -1060,7 +1250,7 @@ class Component extends DCLogic {
     }
 
     // Everything else is a place: a step of a flow, a flow board, settings, and so on.
-    const plain = (o) => Object.assign({ group: '', name: '', title: '', desc: '', note: '', isSettings: false, isPlain: true, isReport: false }, o);
+    const plain = (o) => Object.assign({ group: '', name: '', title: '', desc: '', note: '', isSettings: false, isPlain: true, isReport: false, isQueue: false }, o);
     let p = plain({});
     const stepInfo = s.view === 'place' ? stepOf(s.place) : null;
     const lockNote = locked ? T(' (dikunci, hanya baca)', ' (closed, read only)') : '';
@@ -1073,6 +1263,7 @@ class Component extends DCLogic {
       else if (adm) p = plain({ group: T('Pengaturan', 'Settings'), name: P(adm[1]), title: P(adm[1]), desc: P(adm[2]), note: T('Layar pengaturan ini belum dirancang di mockup. Yang dibandingkan di sini adalah shell-nya.', 'This settings screen is not designed in the mockup. What is compared here is the shell.') });
       else if (s.place.indexOf('yard:') === 0) { const nm = P(CH[s.place.slice(5)].name); p = plain({ group: nm, name: T('Pantau alur', 'Flow board'), title: T('Pantau alur', 'Flow board') + ' · ' + nm, desc: T('Tumpukan dokumen per tahap untuk ' + entName + '. Satu klik dari judul alur di navigasi.', 'Documents per stage for ' + entName + '. One click from the flow title in the navigation.'), note: T('Isi layar ini adalah E3 (Pantau alur) di halaman Series E.', 'This screen is E3 (Flow board) on the Series E page.') }); }
       else if (s.place === 'studio') p = plain({ group: T('Proses', 'Processes'), name: T('Atur alur', 'Workflows'), title: T('Atur alur', 'Workflows'), desc: T('Rancang aturan yang mengirim pekerjaan ke Perlu tindakan setiap orang.', 'Design the rules that send work to everyone’s Needs action.'), note: T('Isi layar ini adalah E4 (Atur alur) di halaman Series E.', 'This screen is E4 (Workflows) on the Series E page.') });
+      else if (inQueue) p = plain({ group: T('Layanan bersama', 'Shared services'), name: q.name, title: q.name, isPlain: false, isQueue: true, desc: T(live.length + ' pekerjaan di ' + qEnts + ', ' + qLate(live) + ' lewat SLA. Tenggat terdekat di atas.', live.length + ' jobs in ' + qEnts + ', ' + qLate(live) + ' past SLA. Nearest deadline first.') });
       else if (s.place === 'team') p = plain({ group: T('Tim', 'Team'), name: T('Antrean tim', 'Team queue'), title: T('Antrean tim', 'Team queue'), desc: T('Pekerjaan staf per orang, dengan umur dan SLA.', 'Staff work by person, with age and SLA.'), note: T('Di sini Direktur Keuangan melihat antrean Sari dan Bayu, lalu bisa mengalihkan pekerjaan antar orang. Layarnya belum dirancang di mockup.', 'Here the Finance Director sees Sari and Bayu’s queues and can reassign work between them. This screen is not designed in the mockup.') });
       else if (s.place === 'ext') p = plain({ group: T('Aplikasi tambahan', 'Add-ons'), name: 'Ekspedisi Kilat', title: 'Ekspedisi Kilat', desc: T('Modul partner dari folder extensions/. Ia memakai kerangka manifest dan unit grid yang sama, jadi tampil seperti modul bawaan, hanya diberi label partner.', 'Partner module from the extensions/ folder. It uses the same manifest frame and grid units, so it looks like a built-in module, only labelled partner.'), note: T('Layar modul partner belum dirancang di mockup.', 'The partner module screen is not designed in the mockup yet.') });
       else if (stepInfo && s.place === 'report') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(REPS[s.rep]) + ' · ' + perName, desc: entName + ' · ' + perName + lockNote, note: T('Laporan untuk ' + perName + '. Ganti periode lewat tombol entitas di kanan atas.', 'Report for ' + perName + '. Change the period with the entity button at the top right.'), isReport: true });
@@ -1087,7 +1278,7 @@ class Component extends DCLogic {
     const needle = s.q.trim().toLowerCase();
     const hit = (t) => needle === '' || t.toLowerCase().indexOf(needle) >= 0;
     const tri = (t, extra) => hit(t) || (extra && hit(extra));
-    const places = [{ name: T('Perlu tindakan', 'Needs action'), sub: T('Kerja', 'Work'), pick: goHome }];
+    const places = [{ name: T('Perlu tindakan', 'Needs action'), sub: T('Kerja', 'Work'), pick: goHome }].concat(qHas ? [{ name: q.name, sub: T('Layanan bersama', 'Shared services'), pick: () => goQueue() }] : []);
     Object.keys(CH).forEach((k) => CH[k].steps.forEach((x) => places.push({ name: P(x[1]), sub: P(CH[k].name), pick: () => goPlace(x[0]) })));
     ADMIN.forEach((a) => places.push({ name: P(a[1]), sub: T('Pengaturan', 'Settings'), pick: () => goPlace(a[0]) }));
     places.push({ name: T('Atur alur', 'Workflows'), sub: T('Proses', 'Processes'), pick: () => goPlace('studio') });
@@ -1149,7 +1340,7 @@ class Component extends DCLogic {
     const openSits = sits.filter((x) => x.open || x.confirming).length;
     const K = (label, val, cmp, place) => ({ label: P(label), val, cmp, pick: () => goPlace(place) });
     const KP = {
-      ssc: [K(['Antrean SSC', 'SSC queue'], N(64), T('di 18 entitas · 9 lewat SLA', 'across 18 entities · 9 past SLA'), 'bill'), K(['Faktur valas belum dicocokkan', 'Foreign-currency invoices not matched'], N(11), T('MYR, SGD, THB, VND, PHP', 'MYR, SGD, THB, VND, PHP'), 'bill')],
+      ssc: [Object.assign(K(['Antrean bersama', 'Shared queue'], String(live.length), T('di ' + qEnts + ' · ' + qLate(live) + ' lewat SLA', 'across ' + qEnts + ' · ' + qLate(live) + ' past SLA'), 'sscq'), { pick: () => goQueue({ qf: 'all' }) }), Object.assign(K(['Faktur valas belum dicocokkan', 'Foreign-currency invoices not matched'], String(live.filter((j) => j.type === 'bill' && qFx(j)).length), T('MYR, SGD, THB, VND, PHP', 'MYR, SGD, THB, VND, PHP'), 'sscq'), { pick: () => goQueue({ qf: 'all', qe: 'fx', qt: 'bill' }) })],
       bucfo: [K(['Belanja BU bulan ini', 'BU spend this month'], M(18400), T('5 entitas · 96% dari anggaran', '5 entities · 96% of budget'), 'po'), K(['PO menunggu Anda', 'POs waiting for you'], N(3), T('tertua 6 hari', 'oldest 6 days'), 'po'), K(['Kas tersedia BU', 'BU cash available'], M(7200), T('cukup untuk 41 hari', 'covers 41 days'), 'report')],
       gcfo: [K(['PO menunggu Anda', 'POs waiting for you'], String(R.rows.filter((r) => !s.done[r[0]]).length), T('di atas ambang grup Rp1 M', 'above the Rp1 bn group threshold'), 'po'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], G(48000), T('18 entitas, 6 mata uang', '18 entities, 6 currencies'), 'report')],
       gceo: [K(['Penjualan grup bulan ini', 'Group sales this month'], M(9400), T('4 BU · 94% dari target', '4 BUs · 94% of target'), 'yard:o2c'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], M(48000), T('18 entitas, 6 mata uang', '18 entities, 6 currencies'), 'report'), K(['Keputusan Board berikutnya', 'Next Board decision'], T('4 Des', '4 Dec'), T('Draf PO · Baja Prima dan 1 capex', 'Draf PO · Baja Prima and 1 capex'), 'report')]
@@ -1159,7 +1350,7 @@ class Component extends DCLogic {
     const hideOne = (k) => () => set({ hide: Object.assign({}, hid, { [k]: true }) });
     const watch = R.depth === 'watch';
     const team = R.depth === 'own' ? [
-      { name: 'Agus P.', role: T('Staf SSC · 18 entitas', 'SSC staff · 18 entities'), load: T('12 di antrean · 3 lewat SLA', '12 in queue · 3 past SLA'), pick: () => goPlace('team') },
+      { name: 'Agus P.', role: T('Staf SSC · 18 entitas', 'SSC staff · 18 entities'), load: ((l) => T(l.length + ' di antrean · ' + qLate(l) + ' lewat SLA', l.length + ' in queue · ' + qLate(l) + ' past SLA'))(live.filter((j) => j.who === 'Agus P.')), pick: () => goQueue({ qf: 'agus' }) },
       { name: 'Dewi S.', role: T('Finance Manager · PT Maju Kimia', 'Finance Manager · PT Maju Kimia'), load: T('4 di antrean', '4 in queue'), pick: () => goPlace('team') }
     ] : [];
     const intro = {
@@ -1234,17 +1425,17 @@ class Component extends DCLogic {
     };
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
-      followN: String(follow.length), ui, u2, sits, kpis, hm, pins, acts, team, homeN, followList, followOpen: !!s.followOpen, toggleFollow: () => set({ followOpen: !s.followOpen }),
+      sq: q, followN: String(follow.length), ui, u2, sits, kpis, hm, pins, acts, team, homeN, followList, followOpen: !!s.followOpen, toggleFollow: () => set({ followOpen: !s.followOpen }),
       goHome, openPal: () => set({ pal: true, q: '', menu: '' }), closePal: () => set({ pal: false, q: '' }),
       goSettings: () => goPlace('settings'), goStudio: () => goPlace('studio'), goExt: () => goPlace('ext'),
       toggleRail: () => set({ rail: !s.rail }),
-      actas: { name: entName, bu: ENTS[s.ent][4], cur: ENTS[s.ent][2], loc: LOC[s.ent], color: ENTS[s.ent][3], group: s.ent === 0, label: s.ent === 0 ? T('Melihat seluruh grup', 'Viewing the whole group') : T('Bertindak sebagai', 'Acting as'), note: s.ent === 0 ? T('Hanya baca: posting dan approval butuh satu entitas.', 'Read-only: posting and approval need one entity.') : T('Semua yang Anda posting dan setujui masuk ke entitas ini.', 'Everything you post or approve goes to this entity.'), change: T('Ganti entitas', 'Change entity') },
+      actas: inQueue ? { name: qEnts, bu: s.role === 'bucfo' ? T('BU Manufaktur', 'Manufacturing BU') : T('Seluruh grup', 'Whole group'), cur: T('mata uang per baris', 'currency per row'), loc: T('Tenggat dalam WIB. Kurs BI 24 Nov untuk padanan rupiah.', 'Deadlines in WIB. BI rate of 24 Nov for rupiah equivalents.'), color: '#1C1C1E', group: true, canChange: false, change: '', label: q.name, note: qStaff ? T('Setiap tindakan masuk ke entitas di barisnya, dan tombolnya menyebut entitas itu.', 'Every action goes to the entity on its row, and the button names that entity.') : T('Hanya baca: staf SSC yang mengerjakan antrean ini.', 'Read-only: SSC staff work this queue.') } : { canChange: true, name: entName, bu: ENTS[s.ent][4], cur: ENTS[s.ent][2], loc: LOC[s.ent], color: ENTS[s.ent][3], group: s.ent === 0, label: s.ent === 0 ? T('Melihat seluruh grup', 'Viewing the whole group') : T('Bertindak sebagai', 'Acting as'), note: s.ent === 0 ? T('Hanya baca: posting dan approval butuh satu entitas.', 'Read-only: posting and approval need one entity.') : T('Semua yang Anda posting dan setujui masuk ke entitas ini.', 'Everything you post or approve goes to this entity.'), change: T('Ganti entitas', 'Change entity') },
       u3: { apprAl: T('Rantai approval', 'Approval chain') },
       bs: {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('7 ada', '7 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('9 baru', '9 new'),
+        nOk: T('7 ada', '7 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('9 baru', '9 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
@@ -1256,6 +1447,7 @@ class Component extends DCLogic {
         { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
         { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: KPI dari laporan tetap berbasis SQL", "Insight: KPIs from fixed SQL reports") },
         { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
+        { gid: "·", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Antrean bersama: izin per badan hukum sudah ada (ADR-0187), daftar gabungannya belum", "Shared queue: grants per legal entity exist (ADR-0187), the combined list does not") },
         { gid: "G-06", kind: 'new', word: T('Baru', 'New'), label: T("Approval bertingkat (D10)", "Multi-step approval (D10)") },
         { gid: "G-08", kind: 'new', word: T('Baru', 'New'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
         { gid: "G-08", kind: 'new', word: T('Baru', 'New'), label: T("Tindakan massal pada situasi", "Bulk action on situations") },
