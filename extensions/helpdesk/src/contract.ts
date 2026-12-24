@@ -11,6 +11,10 @@ import {
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
 import type {
+  HandoverAlreadyDecided,
+  HandoverNotFound,
+  HandoverRecipientRefused,
+  HandoverTicketRefused,
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
@@ -101,6 +105,7 @@ export const TicketEventKind = Schema.Literals([
   "linked",
   "raised",
   "returned",
+  "handed_over",
 ])
 
 export type TicketEventKind = Schema.Schema.Type<typeof TicketEventKind>
@@ -176,6 +181,46 @@ export const ResolveTicketInput = Schema.Struct({
   ...ScopedInput,
   ticketId: Uuid,
   resolution: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(5000)),
+})
+
+export const HandoverStatus = Schema.Literals(["sent", "accepted", "returned"])
+
+/** A ticket in a handover, with what the next agent does first. */
+export const HandoverTicket = Schema.Struct({ ticketId: Uuid, note: TrimmedText(2000) })
+
+export const Handover = Schema.Struct({
+  id: Uuid,
+  tenantId: Uuid,
+  sender: Schema.String,
+  recipient: Schema.String,
+  status: HandoverStatus,
+  /** Why the recipient returned it. */
+  reason: Schema.NullOr(Schema.String),
+  sentAt: InstantString,
+  decidedAt: Schema.NullOr(InstantString),
+  tickets: Schema.Array(HandoverTicket),
+})
+
+export type Handover = Schema.Schema.Type<typeof Handover>
+
+export const CreateHandoverInput = Schema.Struct({
+  ...ScopedInput,
+  recipient: Schema.String.check(Schema.isPattern(/\S/)),
+  tickets: Schema.Array(HandoverTicket).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+})
+
+export const HandoverInput = Schema.Struct({ ...ScopedInput, handoverId: Uuid })
+
+export const ReturnHandoverInput = Schema.Struct({
+  ...ScopedInput,
+  handoverId: Uuid,
+  reason: TrimmedText(2000),
+})
+
+export const ListHandoversInput = Schema.Struct({
+  ...ScopedInput,
+  status: Schema.optionalKey(HandoverStatus),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
 export const Incident = Schema.Struct({
@@ -276,6 +321,22 @@ export interface HelpdeskService {
   readonly reopen: (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  /** Offers tickets the caller holds to another agent; the caller keeps them until it is accepted. */
+  readonly createHandover: (
+    input: Schema.Codec.Encoded<typeof CreateHandoverInput>,
+  ) => Effect.Effect<Handover, HandoverRecipientRefused | HandoverTicketRefused | CommonFailure>
+  /** The recipient takes every ticket the sender still holds. */
+  readonly acceptHandover: (
+    input: Schema.Codec.Encoded<typeof HandoverInput>,
+  ) => Effect.Effect<Handover, HandoverNotFound | HandoverAlreadyDecided | CommonFailure>
+  /** The recipient refuses with a reason; the sender keeps the tickets. */
+  readonly returnHandover: (
+    input: Schema.Codec.Encoded<typeof ReturnHandoverInput>,
+  ) => Effect.Effect<Handover, HandoverNotFound | HandoverAlreadyDecided | CommonFailure>
+  /** The handovers the caller sent or received, newest first. */
+  readonly listHandovers: (
+    input: Schema.Codec.Encoded<typeof ListHandoversInput>,
+  ) => Effect.Effect<ReadonlyArray<Handover>, CommonFailure>
   readonly createIncident: (
     input: Schema.Codec.Encoded<typeof CreateIncidentInput>,
   ) => Effect.Effect<Incident, IncidentNotFound | CommonFailure>

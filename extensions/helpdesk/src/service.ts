@@ -46,8 +46,8 @@ import {
   TicketSubjectRefused,
   TicketTierInvalid,
 } from "./errors.ts"
-
-type TicketRow = typeof tickets.$inferSelect
+import { makeHandovers } from "./handover.ts"
+import { makeTicketHistory, type TicketRow } from "./history.ts"
 
 const unresolved = ["open", "in_progress", "waiting"] as const
 
@@ -57,7 +57,7 @@ const isUnresolved = (status: TicketRow["status"]) => unresolved.some((open) => 
 const tierOf = Schema.decodeUnknownSync(TicketTier)
 
 /** Written by one agent for another, so a requester does not read them (ADR-0190 decision 5). */
-const betweenAgents: ReadonlyArray<TicketEventKind> = ["raised", "returned"]
+const betweenAgents: ReadonlyArray<TicketEventKind> = ["raised", "returned", "handed_over"]
 
 const toIncident = (
   row: typeof incidents.$inferSelect,
@@ -81,10 +81,9 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const numbering = yield* NumberingService
   const calendar = yield* WorkingCalendar
 
-  /** The database clock decides what is overdue (ADR-0126). */
-  const databaseNow = database
-    .query((db) => db.execute(sql`select now()::text as now`), "helpdesk.clock")
-    .pipe(Effect.map((rows) => new Date(String(rows[0]?.["now"]))))
+  const history = makeTicketHistory(database)
+  const { databaseNow, record } = history
+  const handovers = makeHandovers(database, authorization, history)
 
   const toTicket = (row: TicketRow, now: Date): Ticket => ({
     id: row.id,
@@ -110,34 +109,6 @@ export const makeHelpdeskService = Effect.gen(function* () {
     subjectId: row.subjectId,
     createdAt: row.createdAt.toISOString(),
   })
-
-  /** Writes one history row per changed ticket, in the caller's transaction (ADR-0190). */
-  const record = (
-    changed: ReadonlyArray<TicketRow>,
-    event: { readonly kind: TicketEventKind; readonly actor: string; readonly note?: string },
-    now: Date,
-  ) =>
-    changed.length === 0
-      ? Effect.void
-      : database
-          .query(
-            (db) =>
-              db.insert(ticketEvents).values(
-                changed.map((row) => ({
-                  tenantId: row.tenantId,
-                  ticketId: row.id,
-                  kind: event.kind,
-                  actor: event.actor,
-                  status: row.status,
-                  assignee: row.assignee,
-                  tier: row.tier,
-                  note: event.note ?? null,
-                  occurredAt: now,
-                })),
-              ),
-            "helpdesk.ticket.record",
-          )
-          .pipe(Effect.asVoid)
 
   /** Whether the caller holds a capability, as a plain answer. */
   const holds = (
@@ -858,6 +829,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     transition,
     raise,
     returnTicket,
+    ...handovers,
     resolve,
     close,
     reopen,

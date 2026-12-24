@@ -2,15 +2,22 @@ export { HelpdeskCapabilities } from "./src/capabilities.ts"
 
 export {
   AssignTicketInput,
+  CreateHandoverInput,
   CreateIncidentInput,
   CreateTicketInput,
   GetIncidentInput,
+  Handover,
+  HandoverInput,
+  HandoverStatus,
+  HandoverTicket,
   HelpdeskService,
   Incident,
   LinkTicketInput,
+  ListHandoversInput,
   ListTicketsInput,
   MoveTicketTierInput,
   ResolveIncidentInput,
+  ReturnHandoverInput,
   ResolveTicketInput,
   slaWorkingDays,
   Ticket,
@@ -26,6 +33,10 @@ export {
 } from "./src/contract.ts"
 
 export {
+  HandoverAlreadyDecided,
+  HandoverNotFound,
+  HandoverRecipientRefused,
+  HandoverTicketRefused,
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
