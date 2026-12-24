@@ -80,18 +80,20 @@ Mitigasi untuk keduanya: pin versi, simpan hasil render resmi sebagai artifact i
 
 ## 5. Spike dan kriteria lolos
 
+Versi yang diuji: pdfnative **1.9.0** (terbaru), dengan 1.7.0 (terpasang) sebagai pembanding. Jika hanya 1.9.0 yang lolos, kenaikan versi adalah perubahan dependency tersendiri yang juga mengubah hash render invoice yang ada. Typst: 0.15.1.
+
 Fixture: kontrak PO v1 sintetis dengan 200 baris, termasuk nama barang panjang (dua baris atau lebih), teks non-Latin, logo, blok penerima berposisi tetap, footer "Halaman x dari y".
 
-| #   | Kriteria                                                    | Cara uji                                                                               |
-| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 1   | 200 baris, tidak ada yang hilang atau ganda, urutan benar   | Ekstraksi teks                                                                         |
-| 2   | Header tabel di setiap halaman; tidak ada baris terbelah    | Inspeksi layout                                                                        |
-| 3   | Lebar kolom dan rata kanan sesuai template                  | Golden image                                                                           |
-| 4   | Blok posisi absolut di halaman pertama tanpa merusak aliran | Golden image                                                                           |
-| 5   | Lolos veraPDF PDF/A-2u                                      | veraPDF (GPLv3+/MPLv2+, TERVERIFIKASI; dipakai sebagai alat uji, tidak dibundel)       |
-| 6   | Deterministik: dua render, hash sama                        | Tes                                                                                    |
-| 7   | ≤ 10 detik dan ≤ 512 MiB per render (ASUMSI)                | Benchmark; batas child saat ini 30 detik (TERVERIFIKASI: `invoice-render-isolated.ts`) |
-| 8   | Input jahat (teks mirip markup/kode) tercetak sebagai teks  | Tes injeksi                                                                            |
+| #   | Kriteria                                                    | Cara uji                                                                                                                       |
+| --- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 200 baris, tidak ada yang hilang atau ganda, urutan benar   | Ekstraksi teks                                                                                                                 |
+| 2   | Header tabel di setiap halaman; tidak ada baris terbelah    | Inspeksi layout                                                                                                                |
+| 3   | Lebar kolom dan rata kanan sesuai template                  | Golden image                                                                                                                   |
+| 4   | Blok posisi absolut di halaman pertama tanpa merusak aliran | Golden image                                                                                                                   |
+| 5   | Lolos veraPDF PDF/A-2u                                      | [veraPDF](https://github.com/veraPDF/veraPDF-library) (GPLv3+/MPLv2+, TERVERIFIKASI; dipakai sebagai alat uji, tidak dibundel) |
+| 6   | Deterministik: dua render, hash sama                        | Tes                                                                                                                            |
+| 7   | ≤ 10 detik dan ≤ 512 MiB per render (ASUMSI)                | Benchmark; batas child saat ini 30 detik (TERVERIFIKASI: `invoice-render-isolated.ts`)                                         |
+| 8   | Input jahat (teks mirip markup/kode) tercetak sebagai teks  | Tes injeksi                                                                                                                    |
 
 ## 6. Apa yang hilang jika designer dibuat di `apps/web`
 

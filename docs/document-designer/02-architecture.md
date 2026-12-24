@@ -65,23 +65,24 @@ Harga pemasok dalam USD bisa saja diketik hari ini, dan sistem akan memperlakuka
 
 ### 3.2 Field baru
 
-| Tabel                                   | Kolom                                          | Aturan                                                                                                                                                                                                                 |
-| --------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `procurement.purchase_orders`           | `currency text`                                | ISO 4217. Wajib dikirim pemanggil untuk PO baru (UI boleh mengisi awal dengan mata uang dasar, **terlihat** oleh pengguna). Selama D6 terbuka, konfirmasi ditolak jika beda dari mata uang dasar legal entity pemasok. |
-| `procurement.supplier_prices`           | `currency text`                                | Sama. Draft menolak harga yang mata uangnya beda dari PO.                                                                                                                                                              |
-| `procurement.purchase_order_lines`      | `position integer`                             | Unik per order, mulai 1, ditetapkan server menurut urutan input.                                                                                                                                                       |
-| `procurement.purchase_order_lines`      | `unit_of_measure text`                         | Disalin dari `product.products.unit_of_measure` saat draft dibuat. Satuan produk bisa diubah (TERVERIFIKASI: `product/src/contract.ts`), jadi harus disalin.                                                           |
-| `procurement.purchase_order_line_terms` | `tax_rate`, `net_amount`, `tax_amount`         | Dihitung `TaxService.computeTax`. Draft: perkiraan. Konfirmasi: dihitung ulang lalu dibekukan.                                                                                                                         |
-| `procurement.purchase_orders`           | `tax_total`, `grand_total`                     | `total` **tetap sebelum pajak**: trigger database, ambang approval, dan event `purchase_order.confirmed` memakainya (TERVERIFIKASI).                                                                                   |
-| `procurement.purchase_orders`           | `issued_snapshot jsonb`, `template_version_id` | Ditulis di transaksi konfirmasi, mengikuti pola `billing.invoices.issued_snapshot`.                                                                                                                                    |
+| Tabel                                   | Kolom                                                                     | Aturan                                                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `procurement.purchase_orders`           | `currency text`                                                           | ISO 4217. Wajib dikirim pemanggil untuk PO baru (UI boleh mengisi awal dengan mata uang dasar, **terlihat** oleh pengguna). Selama D6 terbuka, konfirmasi ditolak jika beda dari mata uang dasar legal entity pemasok. |
+| `procurement.supplier_prices`           | `currency text`                                                           | Sama. Draft menolak harga yang mata uangnya beda dari PO.                                                                                                                                                              |
+| `procurement.purchase_order_lines`      | `position integer`                                                        | Unik per order, mulai 1, ditetapkan server menurut urutan input.                                                                                                                                                       |
+| `procurement.purchase_order_lines`      | `unit_of_measure text`                                                    | Disalin dari `product.products.unit_of_measure` saat draft dibuat. Satuan produk bisa diubah (TERVERIFIKASI: `product/src/contract.ts`), jadi harus disalin.                                                           |
+| `procurement.purchase_order_line_terms` | `tax_rate`, `net_amount`, `tax_amount`                                    | Dihitung `TaxService.computeTax`. Draft: perkiraan. Konfirmasi: dihitung ulang lalu dibekukan.                                                                                                                         |
+| `procurement.purchase_orders`           | `tax_total`, `grand_total`                                                | `total` **tetap sebelum pajak**: trigger database, ambang approval, dan event `purchase_order.confirmed` memakainya (TERVERIFIKASI).                                                                                   |
+| `procurement.purchase_orders`           | `issued_snapshot jsonb`, `template_version_id`, `print_layout_version_id` | Ditulis di transaksi konfirmasi, mengikuti pola `billing.invoices`. Paling banyak satu dari dua id versi terisi.                                                                                                       |
 
 Aturan pajak:
 
 - Pembulatan yang berlaku: half up per baris, lalu dijumlah per kode (TERVERIFIKASI: `tax/src/tax-decisions.ts` `computeTaxLines`).
 - Tanggal tarif untuk PO: tanggal konfirmasi. **Perlu konfirmasi Anda/bisnis.** Supplier bill memakai tanggal pajaknya sendiri, jadi pajaknya bisa berbeda dari PO.
-- Baris tanpa row di `line_terms` berarti "pajak tidak tercatat", bukan 0,00. Jalur lama `createPurchaseOrder` tidak menulis terms (TERVERIFIKASI: `procurement/src/postgres.ts`, `documents.ts`); jalur itu harus ikut menulis atau dihapus.
+- Baris tanpa row di `line_terms` berarti "pajak tidak tercatat", bukan 0,00. Jalur lama `createPurchaseOrder` tidak menulis terms (TERVERIFIKASI: satu-satunya `insert(purchaseOrderLineTerms)` ada di `draftPurchaseOrder`, `documents.ts`); jalur itu harus ikut menulis atau dihapus.
 - **Temuan:** `ComputeTaxInput` membatasi 500 baris, API menerima 1000 (TERVERIFIKASI: `tax/src/contract.ts`, `MaxApiCollectionItems`). Karena pajak dibulatkan per baris, perhitungan bisa dipecah per 500 tanpa mengubah hasil.
 - `createPurchaseOrder` dan `draftPurchaseOrder` sama-sama harus diubah. Payload API jadi mewajibkan `currency`: ini perubahan yang memutus klien lama.
+- Pemeriksaan mata uang terjadi **saat draft dan saat pengajuan approval** (`draftPurchaseOrder`, `requestPurchaseApproval`), bukan hanya saat konfirmasi: `PRC-DRAFT-1` mengajukan approval saat draft, sehingga total mata uang asing akan dibandingkan dengan ambang mata uang dasar.
 - Event `purchase_order.confirmed` v1 membawa `total` tanpa mata uang. Menambah mata uang butuh versi event baru.
 
 ### 3.3 Pembekuan saat konfirmasi
@@ -92,7 +93,7 @@ Aturan pajak:
   - draft: data langsung, watermark **DRAFT**, tidak disimpan sebagai artifact resmi;
   - confirmed: dari snapshot;
   - cancelled: dari snapshot, watermark **DIBATALKAN**.
-- Constraint database harus ikut: `issued_snapshot`, `currency`, `tax_total`, `grand_total`, `template_version_id` masuk daftar kolom yang tidak boleh berubah saat `confirmed → cancelled`.
+- Constraint database harus ikut: `issued_snapshot`, `currency`, `tax_total`, `grand_total`, `template_version_id`, `print_layout_version_id` masuk daftar kolom yang tidak boleh berubah saat `confirmed → cancelled`.
 
 **Celah yang sudah ada** (TERVERIFIKASI: `db/migrations/20260822032204_protect_cancelled_purchase_orders`): saat cancel, trigger tidak melindungi `number` dan `legal_entity_id`; tidak ada trigger pada `purchase_order_line_terms`, sehingga kode pajak order terkonfirmasi bisa diubah di level database. Dikerjakan sebagai S4 (§8).
 
@@ -110,13 +111,17 @@ Prinsip: **baris beku tidak ditulisi tebakan.** Kolom baru nullable untuk data l
 
 Laporan yang dijalankan sebelum migrasi: jumlah per tenant/legal entity untuk draft, confirmed, cancelled; yang tanpa `number`; yang tanpa `legal_entity_id`; yang sudah punya receipt atau bill (sebagai bukti untuk attestasi, bukan pengisian otomatis).
 
+**Harga pemasok lama** (`supplier_prices`): `currency` tetap NULL. Harga tanpa mata uang tidak dipakai; draft gagal dengan error yang menyebut harganya, sampai seseorang dengan `supplier_price.configure` menyimpan ulang harga itu dengan mata uang (atau memakai harga eksplisit di baris). Sediakan daftar dan konfirmasi massal yang menampilkan setiap harga dan tercatat di audit.
+
+**PO terkonfirmasi lama dengan `currency` NULL** tetap bisa diterima dan ditagih seperti hari ini (dalam mata uang dasar, perilaku yang tidak berubah). Aturan mata uang hanya berlaku untuk draft, approval, dan konfirmasi baru.
+
 **Penanganan PO lama saat dicetak:**
 
-| Kasus                                                    | Penanganan                                                                                                                                                          |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tanpa `legal_entity_id` (dikonfirmasi sebelum kolom ada) | Ditolak: tidak ada penerbit yang sah. Jalan keluar: batalkan dan buat ulang (hanya jika belum ada receipt)                                                          |
-| Ada legal entity, tanpa snapshot                         | PDF resmi ditolak. Boleh "SALINAN TIDAK RESMI" berwatermark, data pihak dibaca saat cetak, field tak tercatat ditulis "tidak tercatat", tidak disimpan, masuk audit |
-| Tanpa `number`                                           | Dicetak "tanpa nomor". Nomor tidak dialokasikan mundur (seri gapless)                                                                                               |
+| Kasus                                                    | Penanganan                                                                                                                                                           |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tanpa `legal_entity_id` (dikonfirmasi sebelum kolom ada) | PDF resmi ditolak: tidak ada penerbit yang sah. Hanya salinan tidak resmi dengan penerbit "tidak tercatat". Jika belum ada receipt, bisa dibatalkan dan dibuat ulang |
+| Ada legal entity, tanpa snapshot                         | PDF resmi ditolak. Boleh "SALINAN TIDAK RESMI" berwatermark, data pihak dibaca saat cetak, field tak tercatat ditulis "tidak tercatat", tidak disimpan, masuk audit  |
+| Tanpa `number`                                           | Dicetak "tanpa nomor". Nomor tidak dialokasikan mundur (seri gapless)                                                                                                |
 
 Catatan: komentar di `db/schema/procurement.ts` menyebut `number` null untuk pemasok tanpa legal entity, padahal `party_relationships.legal_entity_id` NOT NULL (TERVERIFIKASI). Komentar itu usang.
 
@@ -129,7 +134,7 @@ Catatan: komentar di `db/schema/procurement.ts` menyebut `number` null untuk pem
 - Menambah field opsional = versi minor di metadata; menghapus, mengganti nama, atau mengubah arti = versi baru. Template menunjuk satu versi. Server tetap merakit versi lama selama ada template aktif atau snapshot yang memakainya.
 - Uang: `{ "amount": "<desimal>", "currency": "<ISO 4217>" }`. Amount string 2 desimal (batas domain saat ini).
 - Kuantitas dan tarif juga string, tanpa floating point.
-- Field wajib tidak pernah diisi tebakan. `null` berarti "tidak tercatat".
+- Field wajib tidak pernah diisi tebakan. `null` hanya muncul di tempat yang diizinkan varian (§4.4) dan berarti "belum ada" (draft) atau "tidak tercatat" (data lama). Status pajak tidak pernah dinyatakan dengan `null`.
 
 ### 4.2 Asal field
 
@@ -156,8 +161,14 @@ Semua data sintetis. Angka dihitung dengan skrip memakai aturan `computeTaxLines
 
 ```json
 {
-  "contract": { "type": "procurement.purchase_order", "version": 1 },
-  "provenance": { "source": "snapshot", "capturedAt": "2026-12-24T03:00:00.000Z" },
+  "contract": {
+    "type": "procurement.purchase_order",
+    "version": 1
+  },
+  "provenance": {
+    "source": "snapshot",
+    "capturedAt": "2026-12-24T03:00:00.000Z"
+  },
   "document": {
     "id": "0199a000-0000-7000-8000-000000000001",
     "status": "confirmed",
@@ -176,7 +187,12 @@ Semua data sintetis. Angka dihitung dengan skrip memakai aturan `computeTaxLines
       "postalCode": "10110",
       "countryCode": "ID"
     },
-    "identifiers": [{ "scheme": "tax_id", "value": "00.000.000.0-000.000" }]
+    "identifiers": [
+      {
+        "scheme": "tax_id",
+        "value": "00.000.000.0-000.000"
+      }
+    ]
   },
   "supplier": {
     "accountId": "0199a000-0000-7000-8000-000000000020",
@@ -202,12 +218,22 @@ Semua data sintetis. Angka dihitung dengan skrip memakai aturan `computeTaxLines
       },
       "quantity": "10",
       "unit": "BOX",
-      "unitPrice": { "amount": "125000.00", "currency": "IDR" },
-      "netAmount": { "amount": "1250000.00", "currency": "IDR" },
+      "unitPrice": {
+        "amount": "125000.00",
+        "currency": "IDR"
+      },
+      "netAmount": {
+        "amount": "1250000.00",
+        "currency": "IDR"
+      },
       "tax": {
+        "status": "taxed",
         "code": "PPN11",
         "rate": "11.0000",
-        "amount": { "amount": "137500.00", "currency": "IDR" }
+        "amount": {
+          "amount": "137500.00",
+          "currency": "IDR"
+        }
       }
     },
     {
@@ -220,12 +246,22 @@ Semua data sintetis. Angka dihitung dengan skrip memakai aturan `computeTaxLines
       },
       "quantity": "3",
       "unit": "PCS",
-      "unitPrice": { "amount": "40000.50", "currency": "IDR" },
-      "netAmount": { "amount": "120001.50", "currency": "IDR" },
+      "unitPrice": {
+        "amount": "40000.50",
+        "currency": "IDR"
+      },
+      "netAmount": {
+        "amount": "120001.50",
+        "currency": "IDR"
+      },
       "tax": {
+        "status": "taxed",
         "code": "PPN11",
         "rate": "11.0000",
-        "amount": { "amount": "13200.17", "currency": "IDR" }
+        "amount": {
+          "amount": "13200.17",
+          "currency": "IDR"
+        }
       }
     },
     {
@@ -238,28 +274,864 @@ Semua data sintetis. Angka dihitung dengan skrip memakai aturan `computeTaxLines
       },
       "quantity": "5",
       "unit": "PCS",
-      "unitPrice": { "amount": "15000.00", "currency": "IDR" },
-      "netAmount": { "amount": "75000.00", "currency": "IDR" },
-      "tax": null
+      "unitPrice": {
+        "amount": "15000.00",
+        "currency": "IDR"
+      },
+      "netAmount": {
+        "amount": "75000.00",
+        "currency": "IDR"
+      },
+      "tax": {
+        "status": "untaxed"
+      }
     }
   ],
   "taxSummary": [
     {
       "code": "PPN11",
       "rate": "11.0000",
-      "base": { "amount": "1370001.50", "currency": "IDR" },
-      "amount": { "amount": "150700.17", "currency": "IDR" }
+      "base": {
+        "amount": "1370001.50",
+        "currency": "IDR"
+      },
+      "amount": {
+        "amount": "150700.17",
+        "currency": "IDR"
+      }
     }
   ],
   "totals": {
-    "net": { "amount": "1445001.50", "currency": "IDR" },
-    "tax": { "amount": "150700.17", "currency": "IDR" },
-    "gross": { "amount": "1595701.67", "currency": "IDR" }
+    "net": {
+      "amount": "1445001.50",
+      "currency": "IDR"
+    },
+    "tax": {
+      "amount": "150700.17",
+      "currency": "IDR"
+    },
+    "gross": {
+      "amount": "1595701.67",
+      "currency": "IDR"
+    }
   }
 }
 ```
 
-`"tax": null` pada baris 3 berarti baris tanpa kode pajak (tidak dikenai). Pada PO lama "tidak tercatat" dinyatakan dengan `taxSummary: null` dan `totals.tax: null`.
+Status pajak per baris selalu eksplisit: `taxed`, `untaxed` (tanpa kode pajak), atau `not_recorded` (hanya draft lama dan salinan tidak resmi).
+
+### 4.4 JSON Schema v1
+
+Diturunkan dari Effect Schema dengan `Schema.toJsonSchemaDocument`, dan contoh §4.3 di-decode dengan skema yang sama (TERVERIFIKASI untuk skema usulan ini; skema belum ada di kode repo). Tiga varian, dibedakan oleh `provenance.source`:
+
+| Varian            | Dipakai untuk                    | Yang boleh `null`                                                                            |
+| ----------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `snapshot`        | PDF resmi (confirmed, cancelled) | hanya alamat dan sebagian isinya                                                             |
+| `live_draft`      | Draft, watermark DRAFT           | `currency` (draft lama), `position`, `unit`, pajak; `number` dan `confirmedAt` selalu `null` |
+| `unofficial_copy` | PO lama tanpa snapshot           | `number`, `currency`, `issuer`, `position`, `unit`, pajak                                    |
+
+Aturan silang yang tidak bisa dinyatakan JSON Schema (total = jumlah baris, satu mata uang per dokumen) ditegakkan di server.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:tumaata:contract:procurement.purchase_order:1",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/OfficialDocument"
+    },
+    {
+      "$ref": "#/$defs/DraftDocument"
+    },
+    {
+      "$ref": "#/$defs/UnofficialCopy"
+    }
+  ],
+  "$defs": {
+    "Address": {
+      "type": "object",
+      "properties": {
+        "line1": {
+          "type": "string"
+        },
+        "line2": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "city": {
+          "type": "string"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "postalCode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "countryCode": {
+          "type": "string"
+        }
+      },
+      "required": ["line1", "line2", "city", "region", "postalCode", "countryCode"],
+      "additionalProperties": true
+    },
+    "Issuer": {
+      "type": "object",
+      "properties": {
+        "legalEntityId": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": ["scheme", "value"],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": ["legalEntityId", "name", "address", "identifiers"],
+      "additionalProperties": true
+    },
+    "Supplier": {
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Address"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scheme": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": ["scheme", "value"],
+            "additionalProperties": true
+          }
+        }
+      },
+      "required": ["accountId", "name", "address", "identifiers"],
+      "additionalProperties": true
+    },
+    "Item": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "code", "name"],
+      "additionalProperties": true
+    },
+    "Money": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        }
+      },
+      "required": ["amount", "currency"],
+      "additionalProperties": true
+    },
+    "Line": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+          "format": "uuid"
+        },
+        "item": {
+          "$ref": "#/$defs/Item"
+        },
+        "quantity": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer",
+          "maximum": 9007199254740991,
+          "exclusiveMinimum": 0
+        },
+        "unit": {
+          "type": "string"
+        },
+        "unitPrice": {
+          "$ref": "#/$defs/Money"
+        },
+        "netAmount": {
+          "$ref": "#/$defs/Money"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["taxed"]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "rate": {
+                  "type": "string"
+                },
+                "amount": {
+                  "$ref": "#/$defs/Money"
+                }
+              },
+              "required": ["status", "code", "rate", "amount"],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["untaxed"]
+                }
+              },
+              "required": ["status"],
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "required": ["id", "item", "quantity", "position", "unit", "unitPrice", "netAmount", "tax"],
+      "additionalProperties": true
+    },
+    "OfficialDocument": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["procurement.purchase_order"]
+            },
+            "version": {
+              "type": "number",
+              "enum": [1]
+            }
+          },
+          "required": ["type", "version"],
+          "additionalProperties": true
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": ["snapshot"]
+            },
+            "capturedAt": {
+              "type": "string"
+            }
+          },
+          "required": ["source", "capturedAt"],
+          "additionalProperties": true
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+              "format": "uuid"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["confirmed", "cancelled"]
+            },
+            "number": {
+              "type": "string"
+            },
+            "confirmedAt": {
+              "type": "string"
+            },
+            "currency": {
+              "type": "string"
+            }
+          },
+          "required": ["id", "status", "number", "confirmedAt", "currency"],
+          "additionalProperties": true
+        },
+        "issuer": {
+          "$ref": "#/$defs/Issuer"
+        },
+        "supplier": {
+          "$ref": "#/$defs/Supplier"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "minItems": 1
+        },
+        "taxSummary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "rate": {
+                "type": "string"
+              },
+              "base": {
+                "$ref": "#/$defs/Money"
+              },
+              "amount": {
+                "$ref": "#/$defs/Money"
+              }
+            },
+            "required": ["code", "rate", "base", "amount"],
+            "additionalProperties": true
+          }
+        },
+        "totals": {
+          "type": "object",
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/Money"
+            },
+            "tax": {
+              "$ref": "#/$defs/Money"
+            },
+            "gross": {
+              "$ref": "#/$defs/Money"
+            }
+          },
+          "required": ["net", "tax", "gross"],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "contract",
+        "provenance",
+        "document",
+        "issuer",
+        "supplier",
+        "lines",
+        "taxSummary",
+        "totals"
+      ],
+      "additionalProperties": true
+    },
+    "LegacyMoney": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "string"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["amount", "currency"],
+      "additionalProperties": true
+    },
+    "LegacyLine": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+          "format": "uuid"
+        },
+        "item": {
+          "$ref": "#/$defs/Item"
+        },
+        "quantity": {
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unitPrice": {
+          "$ref": "#/$defs/LegacyMoney"
+        },
+        "netAmount": {
+          "$ref": "#/$defs/LegacyMoney"
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["taxed"]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "rate": {
+                  "type": "string"
+                },
+                "amount": {
+                  "$ref": "#/$defs/LegacyMoney"
+                }
+              },
+              "required": ["status", "code", "rate", "amount"],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["untaxed"]
+                }
+              },
+              "required": ["status"],
+              "additionalProperties": true
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": ["not_recorded"]
+                },
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": ["status", "code"],
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "required": ["id", "item", "quantity", "position", "unit", "unitPrice", "netAmount", "tax"],
+      "additionalProperties": true
+    },
+    "DraftDocument": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["procurement.purchase_order"]
+            },
+            "version": {
+              "type": "number",
+              "enum": [1]
+            }
+          },
+          "required": ["type", "version"],
+          "additionalProperties": true
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": ["live_draft"]
+            },
+            "capturedAt": {
+              "type": "string"
+            }
+          },
+          "required": ["source", "capturedAt"],
+          "additionalProperties": true
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+              "format": "uuid"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["draft"]
+            },
+            "number": {
+              "type": "null"
+            },
+            "confirmedAt": {
+              "type": "null"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["id", "status", "number", "confirmedAt", "currency"],
+          "additionalProperties": true
+        },
+        "issuer": {
+          "$ref": "#/$defs/Issuer"
+        },
+        "supplier": {
+          "$ref": "#/$defs/Supplier"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LegacyLine"
+          },
+          "minItems": 1
+        },
+        "taxSummary": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "rate": {
+                    "type": "string"
+                  },
+                  "base": {
+                    "$ref": "#/$defs/LegacyMoney"
+                  },
+                  "amount": {
+                    "$ref": "#/$defs/LegacyMoney"
+                  }
+                },
+                "required": ["code", "rate", "base", "amount"],
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totals": {
+          "type": "object",
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/LegacyMoney"
+            },
+            "tax": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LegacyMoney"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gross": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LegacyMoney"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["net", "tax", "gross"],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "contract",
+        "provenance",
+        "document",
+        "issuer",
+        "supplier",
+        "lines",
+        "taxSummary",
+        "totals"
+      ],
+      "additionalProperties": true
+    },
+    "UnofficialCopy": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["procurement.purchase_order"]
+            },
+            "version": {
+              "type": "number",
+              "enum": [1]
+            }
+          },
+          "required": ["type", "version"],
+          "additionalProperties": true
+        },
+        "provenance": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "type": "string",
+              "enum": ["unofficial_copy"]
+            },
+            "capturedAt": {
+              "type": "string"
+            }
+          },
+          "required": ["source", "capturedAt"],
+          "additionalProperties": true
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+              "format": "uuid"
+            },
+            "status": {
+              "type": "string",
+              "enum": ["confirmed", "cancelled"]
+            },
+            "number": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "confirmedAt": {
+              "type": "string"
+            },
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["id", "status", "number", "confirmedAt", "currency"],
+          "additionalProperties": true
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Issuer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supplier": {
+          "$ref": "#/$defs/Supplier"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LegacyLine"
+          },
+          "minItems": 1
+        },
+        "taxSummary": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "rate": {
+                    "type": "string"
+                  },
+                  "base": {
+                    "$ref": "#/$defs/LegacyMoney"
+                  },
+                  "amount": {
+                    "$ref": "#/$defs/LegacyMoney"
+                  }
+                },
+                "required": ["code", "rate", "base", "amount"],
+                "additionalProperties": true
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "totals": {
+          "type": "object",
+          "properties": {
+            "net": {
+              "$ref": "#/$defs/LegacyMoney"
+            },
+            "tax": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LegacyMoney"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gross": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/LegacyMoney"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": ["net", "tax", "gross"],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "contract",
+        "provenance",
+        "document",
+        "issuer",
+        "supplier",
+        "lines",
+        "taxSummary",
+        "totals"
+      ],
+      "additionalProperties": true
+    }
+  }
+}
+```
 
 ## 5. Format template native
 
@@ -314,6 +1186,15 @@ Urutan yang berlaku, dicatat **satu** saat konfirmasi:
 1. Template Designer yang dipublikasikan dan ditetapkan untuk (tenant, legal entity, tipe dokumen) → `template_version_id`.
 2. Jika tidak ada: versi print layout (`print_layout_version_id`) pada lembar cetak browser.
 3. Jika tidak ada: lembar bawaan.
+
+Perender resmi untuk order yang sudah terkonfirmasi:
+
+| Kasus                                                       | Perender resmi                                                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `template_version_id` terisi                                | Versi template itu                                                                                                                    |
+| `print_layout_version_id` terisi                            | Lembar cetak browser dengan versi layout itu                                                                                          |
+| Keduanya kosong (belum ada yang ditetapkan saat konfirmasi) | Template bawaan yang dirilis procurement, versinya dicatat di artifact pada render pertama; sebelum gate lolos, lembar browser bawaan |
+| Gate belum lolos                                            | Lembar browser dari snapshot, walau `template_version_id` terisi                                                                      |
 
 Selama gate render belum lolos, langkah 1 hanya berlaku di non-produksi. Modul pemilik melepas tipe dokumennya lewat `extensionPoints` (`kind: "document-template"`).
 
@@ -370,6 +1251,8 @@ Authorization Code + PKCE S256 di browser sistem, listener `http://127.0.0.1:{po
 | Clerk         | Public client + PKCE; access token JWT; `aud` hanya ada jika "Include Audience" aktif **dan** klien mengirim `resource`                                                | Redirect loopback tidak dibahas di halaman yang dibaca                                                                        |
 | IdP pelanggan | RFC 8252 mewajibkan port bebas                                                                                                                                         | Kepatuhan tiap IdP. Sediakan daftar port tetap sebagai cadangan                                                               |
 
+Sumber: [RFC 8252](https://www.rfc-editor.org/rfc/rfc8252); ZITADEL [aplikasi](https://zitadel.com/docs/guides/manage/console/applications-overview), [scope](https://zitadel.com/docs/apis/openidoauth/scopes), [claim](https://zitadel.com/docs/apis/openidoauth/claims); Clerk [OAuth](https://clerk.com/docs/guides/configure/auth-strategies/oauth/how-clerk-implements-oauth), [verifikasi token](https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens); [Windows CREDENTIAL](https://learn.microsoft.com/en-us/windows/win32/api/wincred/ns-wincred-credentiala); [Tauri](https://github.com/tauri-apps/tauri) dan [plugin deep-link](https://v2.tauri.app/plugin/deep-linking/).
+
 ### 7.2 `tumaata://`
 
 `tumaata://designer/open?server=<origin>&tenant=<id>&documentType=<type>&templateId=<id>`
@@ -402,6 +1285,7 @@ Jika pilot pertama hanya satu legal entity, Anda bisa memilih menunda S1; itu ke
 | `erp/modules/procurement/src/{contract,documents-contract,documents,postgres,memory,errors}.ts`, `http.ts` | Mata uang, posisi, satuan, pajak, snapshot, payload API, query data dokumen                                                                        |
 | `erp/modules/procurement/src/document.ts`                                                                  | Kontrak v1 menggantikan `PurchaseOrderDocumentPayload`                                                                                             |
 | `erp/modules/procurement/{manifest.ts,RULES.md}`, tests                                                    | `extensionPoints`, aturan baru beserta tes ber-ID                                                                                                  |
+| `erp/modules/procurement/{manifest.ts,src/print-layout.ts}`                                                | Extension point `print-layout` untuk `procurement.purchase_order` (dijanjikan ADR-0173, belum ada) dan lembar cetak bawaan                         |
 | `apps/web/src/features/procurement`                                                                        | Input mata uang, tampilan pajak, cetak PO                                                                                                          |
 | `framework/modules/document-templates/` (baru), `db/schema/document-templates.ts`, `db/ownership.toml`     | Template, versi, penetapan, aset                                                                                                                   |
 | `framework/modules/module/src/manifest.ts`                                                                 | Extension point `document-template`                                                                                                                |
