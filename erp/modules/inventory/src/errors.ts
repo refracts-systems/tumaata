@@ -323,3 +323,9 @@ export class StockDayInvalid extends Schema.TaggedError<StockDayInvalid>()("Stoc
   day: Schema.String,
   reason: Schema.String,
 }) {}
+
+/** Goods come back that the named document did not issue, or more of them than it did. */
+export class ReturnedStockNotIssued extends Schema.TaggedError<ReturnedStockNotIssued>()(
+  "ReturnedStockNotIssued",
+  { tenantId: Uuid, itemId: Uuid, reason: Schema.String },
+) {}

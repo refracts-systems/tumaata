@@ -62,6 +62,8 @@ describe("capability naming contract", () => {
         "quality.inspection.read",
         "quality.inspection.perform",
         "sales.delivery.record",
+        "sales.delivery_proof.record",
+        "sales.customer_return.receive",
       ]),
     )
   })
@@ -122,6 +124,10 @@ describe("capability naming contract", () => {
         "sales.quotation.send",
         "sales.quotation.decide",
         "sales.delivery.record",
+        "sales.delivery_proof.record",
+        "sales.customer_return.request",
+        "sales.customer_return.receive",
+        "sales.invoicing_term.configure",
         "sales.credit_limit.configure",
         "billing.customer_invoice.create",
         "billing.credit_note.create",

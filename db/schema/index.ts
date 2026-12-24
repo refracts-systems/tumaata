@@ -180,6 +180,16 @@ export {
   priceLists,
   quotationLines,
   salesSchema,
+  customerReturnLines,
+  customerReturnReceiptLines,
+  customerReturnReceipts,
+  customerReturns,
+  deliveryProofLines,
+  deliveryProofs,
+  invoiceBasis,
+  returnOrigin,
+  returnResolution,
+  returnStatus,
 } from "./sales.ts"
 
 export {

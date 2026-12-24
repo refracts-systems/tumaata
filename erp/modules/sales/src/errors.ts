@@ -198,3 +198,57 @@ export class DeliveryIdInUse extends Schema.TaggedError<DeliveryIdInUse>()("Deli
   tenantId: Uuid,
   deliveryId: Uuid,
 }) {}
+
+export class DeliveryNotFound extends Schema.TaggedError<DeliveryNotFound>()("DeliveryNotFound", {
+  tenantId: Uuid,
+  deliveryId: Uuid,
+}) {}
+
+/** The delivery already has a proof that says something else; a return corrects what it missed. */
+export class DeliveryProofConflict extends Schema.TaggedError<DeliveryProofConflict>()(
+  "DeliveryProofConflict",
+  { tenantId: Uuid, deliveryId: Uuid },
+) {}
+
+export class DeliveryProofInvalid extends Schema.TaggedError<DeliveryProofInvalid>()(
+  "DeliveryProofInvalid",
+  { tenantId: Uuid, deliveryId: Uuid, reason: Schema.String },
+) {}
+
+/** The order is invoiced on proof, or a difference is decided, before there is a proof. */
+export class DeliveryNotProven extends Schema.TaggedError<DeliveryNotProven>()(
+  "DeliveryNotProven",
+  { tenantId: Uuid, deliveryId: Uuid },
+) {}
+
+export class ReturnNotFound extends Schema.TaggedError<ReturnNotFound>()("ReturnNotFound", {
+  tenantId: Uuid,
+  returnId: Uuid,
+}) {}
+
+/** The chosen id already names another return or another receipt of returned goods. */
+export class ReturnIdInUse extends Schema.TaggedError<ReturnIdInUse>()("ReturnIdInUse", {
+  tenantId: Uuid,
+  id: Uuid,
+}) {}
+
+export class ReturnInvalidState extends Schema.TaggedError<ReturnInvalidState>()(
+  "ReturnInvalidState",
+  {
+    tenantId: Uuid,
+    returnId: Uuid,
+    status: Schema.Literals(["requested", "accepted", "closed", "cancelled"]),
+  },
+) {}
+
+/** More units than the customer can return, than the proof misses, or than are expected back. */
+export class ReturnExceedsDelivery extends Schema.TaggedError<ReturnExceedsDelivery>()(
+  "ReturnExceedsDelivery",
+  { tenantId: Uuid, orderLineId: Uuid, available: Schema.String, requested: Schema.String },
+) {}
+
+/** A policy step covers the return and no approval stands for exactly its credit. */
+export class ReturnApprovalRequired extends Schema.TaggedError<ReturnApprovalRequired>()(
+  "ReturnApprovalRequired",
+  { tenantId: Uuid, returnId: Uuid, status: Schema.String },
+) {}

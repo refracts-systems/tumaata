@@ -42,6 +42,12 @@ import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
 import { billContent, makeBillVarianceRequests } from "./bill-variance.ts"
 import { type BillMatch, creditShare, firstUncoveredExcess, matchBill } from "./matching.ts"
+import {
+  makeReturnCredits,
+  RETURN_SOURCE,
+  returnCreditDue,
+  splitOverInvoices,
+} from "./return-credits.ts"
 import { decideSettlement, SettlementDecision } from "./settlement-decision.ts"
 import {
   ApplySettlementInput,
@@ -54,6 +60,7 @@ import {
   type BillingDocument,
   BillingService,
   CreditInvoiceInput,
+  CreditReturnInput,
   GetBillingDocumentInput,
   PrintBillingDocumentInput,
   type InvoiceKind,
@@ -85,6 +92,7 @@ import {
   ImportedArtifactNotFound,
   InvoiceIssuanceFactsMissing,
   InvoiceIssuanceConflict,
+  NothingToCredit,
   NothingToInvoice,
   SettlementConflict,
   BillingDocumentIdInUse,
@@ -367,6 +375,18 @@ export const makeBillingService = Effect.gen(function* () {
 
   const billedMatchedValues = (tenantId: string, kind: InvoiceKind, sourceLineIds: string[]) =>
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
+
+  const returnCredits = makeReturnCredits(database)
+
+  /** Order quantity on invoices, less what a return credited: that is owed or done with again. */
+  const netInvoiced = Effect.fnUntraced(function* (tenantId: string, orderLineIds: string[]) {
+    const invoiced = yield* billedQuantities(tenantId, "customer_invoice", orderLineIds)
+    const credited = yield* returnCredits.quantities(tenantId, orderLineIds)
+
+    return new Map(
+      [...invoiced].map(([lineId, quantity]) => [lineId, quantity - (credited.get(lineId) ?? 0n)]),
+    )
+  })
 
   /** Computes tax, numbers, posts, and stores a document in the caller's transaction. */
   const post = (draft: DraftDocument) =>
@@ -682,15 +702,14 @@ export const makeBillingService = Effect.gen(function* () {
           )
         }
 
-        const invoiced = yield* billedQuantities(
+        const invoiced = yield* netInvoiced(
           decoded.tenantId,
-          "customer_invoice",
           order.lines.map((line) => line.orderLineId),
         )
 
-        // Invoice policy: bill what was delivered and not yet invoiced.
+        // Bill what the order's basis lets us charge and nobody was charged for yet.
         const billable = order.lines.flatMap((line) => {
-          const quantity = BigInt(line.delivered) - (invoiced.get(line.orderLineId) ?? 0n)
+          const quantity = BigInt(line.chargeable) - (invoiced.get(line.orderLineId) ?? 0n)
 
           return quantity > 0n ? [{ line, quantity }] : []
         })
@@ -1084,6 +1103,59 @@ export const makeBillingService = Effect.gen(function* () {
       )
     })
 
+  /** Credits lines of a locked document, and applies the credit to what is still open of it. */
+  const issueCredit = Effect.fnUntraced(function* (
+    asked: Pick<
+      Schema.Schema.Type<typeof CreditInvoiceInput>,
+      "principal" | "tenantId" | "creditNoteId" | "creditDate" | "lines"
+    >,
+    invoice: BillingDocument,
+    /** What the credit is for, when it is not a correction of the document itself. */
+    source: { readonly type: string | null; readonly id: string | null } = {
+      type: invoice.sourceType,
+      id: invoice.sourceId,
+    },
+  ) {
+    yield* issuedHere(invoice)
+
+    const { principal, tenantId, creditDate } = asked
+    const receivable = invoice.kind === "customer_invoice"
+    const creditKind: InvoiceKind = receivable ? "customer_credit_note" : "supplier_credit_note"
+    const lineIds = invoice.lines.map((line) => line.id)
+    const credited = yield* billedQuantities(tenantId, creditKind, lineIds)
+    const creditedMatched = yield* billedMatchedValues(tenantId, creditKind, lineIds)
+    const built = creditLinesFor(invoice, asked.lines, credited, creditedMatched)
+
+    if (!("lines" in built)) {
+      return yield* Effect.fail(
+        new CreditExceedsInvoice({
+          tenantId,
+          invoiceLineId: built.invoiceLineId,
+          available: built.available.toString(),
+        }),
+      )
+    }
+
+    const creditNote = yield* post({
+      principal,
+      tenantId,
+      invoiceId: asked.creditNoteId ?? uuidv7(),
+      legalEntityId: invoice.legalEntityId,
+      kind: creditKind,
+      partyId: invoice.partyId,
+      invoiceDate: creditDate,
+      taxDate: invoice.invoiceDate,
+      sourceType: source.type,
+      sourceId: source.id,
+      creditedInvoiceId: invoice.id,
+      supplierReference: null,
+      lines: built.lines,
+      journal: creditJournal(receivable),
+    })
+
+    return yield* applyCredit(invoice, creditNote)
+  })
+
   const creditInvoice = Effect.fn("BillingService.creditInvoice")(function* (
     input: Schema.Codec.Encoded<typeof CreditInvoiceInput>,
   ) {
@@ -1122,55 +1194,63 @@ export const makeBillingService = Effect.gen(function* () {
           )
         }
 
-        yield* issuedHere(invoice)
-
-        const receivable = invoice.kind === "customer_invoice"
-        const creditKind: InvoiceKind = receivable ? "customer_credit_note" : "supplier_credit_note"
-
-        const credited = yield* billedQuantities(
-          decoded.tenantId,
-          creditKind,
-          invoice.lines.map((line) => line.id),
-        )
-
-        const creditedMatched = yield* billedMatchedValues(
-          decoded.tenantId,
-          creditKind,
-          invoice.lines.map((line) => line.id),
-        )
-
-        const built = creditLinesFor(invoice, decoded.lines, credited, creditedMatched)
-
-        if (!("lines" in built)) {
-          return yield* Effect.fail(
-            new CreditExceedsInvoice({
-              tenantId: decoded.tenantId,
-              invoiceLineId: built.invoiceLineId,
-              available: built.available.toString(),
-            }),
-          )
-        }
-
-        const creditNote = yield* post({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          invoiceId: decoded.creditNoteId ?? uuidv7(),
-          legalEntityId: invoice.legalEntityId,
-          kind: creditKind,
-          partyId: invoice.partyId,
-          invoiceDate: decoded.creditDate,
-          taxDate: invoice.invoiceDate,
-          sourceType: invoice.sourceType,
-          sourceId: invoice.sourceId,
-          creditedInvoiceId: invoice.id,
-          supplierReference: null,
-          lines: built.lines,
-          journal: creditJournal(receivable),
-        })
-
-        return yield* applyCredit(invoice, creditNote)
+        return yield* issueCredit(decoded, invoice)
       }),
       "billing.credit_note.atomic",
+    )
+  })
+
+  const creditReturn = Effect.fn("BillingService.creditReturn")(function* (
+    input: Schema.Codec.Encoded<typeof CreditReturnInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      CreditReturnInput,
+      BillingCapabilities.creditNoteCreate,
+    )(input)
+
+    const { principal, tenantId, returnId, creditDate } = decoded
+    const scope = { principal, tenantId }
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const { orderId, legalEntityId } = yield* sales.getReturn({ ...scope, returnId })
+        yield* require(legalEntityId)
+        // The same lock as an invoice of the order takes, so what is invoiced stands still.
+        yield* lockSource(tenantId, "sales.order", orderId)
+
+        const returned = yield* sales.getReturn({ ...scope, returnId })
+        const order = yield* sales.getFulfillment({ ...scope, orderId })
+        const lineIds = order.lines.map((line) => line.orderLineId)
+
+        const due = returnCreditDue({
+          lines: returned.lines,
+          chargeable: new Map(
+            order.lines.map((line) => [line.orderLineId, BigInt(line.chargeable)]),
+          ),
+          invoiced: yield* billedQuantities(tenantId, "customer_invoice", lineIds),
+          credited: yield* returnCredits.quantities(tenantId, lineIds),
+          creditedHere: yield* returnCredits.quantities(tenantId, lineIds, returnId),
+        })
+
+        const open = yield* returnCredits.openLines(tenantId, [...due.keys()])
+
+        for (const [invoiceId, lines] of splitOverInvoices(due, open)) {
+          const invoice = yield* loadDocument(tenantId, invoiceId, true)
+          yield* issueCredit({ ...scope, creditDate, lines }, invoice, {
+            type: RETURN_SOURCE,
+            id: returnId,
+          })
+        }
+
+        const notes = yield* Effect.forEach(yield* returnCredits.notes(tenantId, returnId), (id) =>
+          loadDocument(tenantId, id),
+        )
+
+        return notes.length === 0
+          ? yield* Effect.fail(new NothingToCredit({ tenantId, returnId }))
+          : notes
+      }),
+      "billing.return_credit.atomic",
     )
   })
 
@@ -1712,7 +1792,7 @@ export const makeBillingService = Effect.gen(function* () {
     }
 
     if (decoded.side === "receivable") {
-      const invoiced = yield* billedQuantities(decoded.tenantId, "customer_invoice", lineIds)
+      const invoiced = yield* netInvoiced(decoded.tenantId, lineIds)
 
       return [...invoiced].map(([sourceLineId, quantity]) => ({
         sourceLineId,
@@ -1932,6 +2012,7 @@ export const makeBillingService = Effect.gen(function* () {
     requestBillVariance,
     billPurchaseOrder,
     creditInvoice,
+    creditReturn,
     applySettlement,
     getDocument,
     getPrintedDocument,

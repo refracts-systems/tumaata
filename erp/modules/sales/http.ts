@@ -46,7 +46,14 @@ import {
   CustomerGroupName,
   CustomerGroupService,
   CustomerGroupSummary,
+  CustomerReturn,
+  DeliveryProof,
   DiscountPercent,
+  InvoiceBasis,
+  OpenReturnWork,
+  OrderObligations,
+  RecordDeliveryProofInput,
+  RequestReturnInput,
   DraftQuotationInput,
   OrderFulfillment,
   PartyCustomer,
@@ -72,6 +79,23 @@ const CreatedCustomer = Customer.pipe(HttpApiSchema.status(201))
 const CreatedPartyCustomer = PartyCustomer.pipe(HttpApiSchema.status(201))
 const CreatedOrder = SalesOrder.pipe(HttpApiSchema.status(201))
 const CreatedSalesQuotation = SalesQuotation.pipe(HttpApiSchema.status(201))
+
+const {
+  principal: _proofPrincipal,
+  tenantId: _proofTenant,
+  deliveryId: _provenDelivery,
+  ...proofFields
+} = RecordDeliveryProofInput.fields
+
+const {
+  principal: _returnPrincipal,
+  tenantId: _returnTenant,
+  deliveryId: _returnedDelivery,
+  ...returnFields
+} = RequestReturnInput.fields
+
+const ProofPayload = Schema.Struct(proofFields)
+const ReturnPayload = Schema.Struct(returnFields)
 
 export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.get("listCustomers", "/sales/customers", {
@@ -397,6 +421,63 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: OrderFulfillment,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setInvoiceBasis", "/sales/customers/:id/invoice-basis", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ basis: InvoiceBasis }),
+    success: Schema.Struct({ basis: InvoiceBasis }),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("recordDeliveryProof", "/sales/deliveries/:id/proof", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: ProofPayload,
+    success: DeliveryProof.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestReturn", "/sales/deliveries/:id/returns", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: ReturnPayload,
+    success: CustomerReturn.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getReturn", "/sales/returns/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: CustomerReturn,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("acceptReturn", "/sales/returns/:id/accept", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: CustomerReturn,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("cancelReturn", "/sales/returns/:id/cancel", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: CustomerReturn,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("closeReturn", "/sales/returns/:id/close", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: CustomerReturn,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getOrderObligations", "/sales/orders/:id/obligations", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: OrderObligations,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listOpenReturnWork", "/sales/open-return-work", {
+    headers: tenantHeaders,
+    query: { legalEntityId: Uuid },
+    success: OpenReturnWork,
+    error: errors,
+  }).middleware(BearerAuth),
 )
 
 const SalesHttpApi = moduleApi(SalesHttpGroup)
@@ -409,6 +490,15 @@ export const SalesHttpErrors = apiErrorMapping({
   CustomerPartyRoleInvalid: "conflict",
   DeliveryExceedsOrder: "conflict",
   DeliveryIdInUse: "conflict",
+  DeliveryNotFound: "not_found",
+  DeliveryNotProven: "conflict",
+  DeliveryProofConflict: "conflict",
+  DeliveryProofInvalid: "conflict",
+  ReturnApprovalRequired: "conflict",
+  ReturnExceedsDelivery: "conflict",
+  ReturnIdInUse: "conflict",
+  ReturnInvalidState: "conflict",
+  ReturnNotFound: "not_found",
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
@@ -960,6 +1050,135 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               tenantId: headers["x-tenant-id"],
               quotationId: params.id,
             }),
+          )
+        }),
+      )
+      .handle(
+        "setInvoiceBasis",
+        Effect.fn("Http.Sales.setInvoiceBasis")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents
+              .setInvoiceBasis({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                customerId: params.id,
+                ...payload,
+              })
+              .pipe(Effect.map((basis) => ({ basis }))),
+          )
+        }),
+      )
+      .handle(
+        "recordDeliveryProof",
+        Effect.fn("Http.Sales.recordDeliveryProof")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.recordDeliveryProof({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              deliveryId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "requestReturn",
+        Effect.fn("Http.Sales.requestReturn")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.requestReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              deliveryId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getReturn",
+        Effect.fn("Http.Sales.getReturn")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.getReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              returnId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "acceptReturn",
+        Effect.fn("Http.Sales.acceptReturn")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+          const today = yield* coreApiEffect(currentDate(headers["x-tenant-id"]))
+
+          return yield* coreApiEffect(
+            documents.acceptReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              returnId: params.id,
+              today,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "cancelReturn",
+        Effect.fn("Http.Sales.cancelReturn")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.cancelReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              returnId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "closeReturn",
+        Effect.fn("Http.Sales.closeReturn")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.closeReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              returnId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getOrderObligations",
+        Effect.fn("Http.Sales.getOrderObligations")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.getObligations({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              orderId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listOpenReturnWork",
+        Effect.fn("Http.Sales.listOpenReturnWork")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.listOpenReturnWork({ principal, tenantId: headers["x-tenant-id"], ...query }),
           )
         }),
       )

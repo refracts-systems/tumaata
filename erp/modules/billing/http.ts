@@ -198,6 +198,13 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: BillVarianceRequest,
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("creditReturn", "/billing/customer-returns/:id/credit-notes", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ creditDate: CalendarDate }),
+    success: Schema.Array(BillingDocument).pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("creditBillingDocument", "/billing/documents/:id/credit-notes", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -231,6 +238,8 @@ export const BillingHttpErrors = apiErrorMapping({
   BillVariancePolicyMissing: "conflict",
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",
+  NothingToCredit: "conflict",
+  ReturnNotFound: "not_found",
   DocumentNotIssuedHere: "conflict",
   OpeningItemAlreadyLoaded: "conflict",
   OpeningItemConflict: "conflict",
@@ -511,6 +520,21 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
             billing.requestBillVariance({
               principal,
               tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "creditReturn",
+        Effect.fn("Http.Billing.creditReturn")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.creditReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              returnId: params.id,
               ...payload,
             }),
           )

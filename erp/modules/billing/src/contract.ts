@@ -28,6 +28,7 @@ import type { DocumentCurrencyMismatch, PostEntryFailure } from "../../accountin
 import type { ProductNotFound } from "../../product/mod.ts"
 import type {
   CustomerLegalEntityRequired,
+  ReturnNotFound,
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "../../sales/mod.ts"
@@ -170,6 +171,12 @@ export const CreditInvoiceInput = Schema.Struct({
   lines: Schema.Array(Schema.Struct({ invoiceLineId: Uuid, quantity: Quantity })).check(
     Schema.isMinLength(1),
   ),
+})
+
+export const CreditReturnInput = Schema.Struct({
+  ...ScopedInput,
+  returnId: Uuid,
+  creditDate: CalendarDate,
 })
 
 export const ApplySettlementInput = Schema.Struct({
@@ -532,6 +539,25 @@ export interface BillingService {
     | BillingErrors.BillingDocumentIdInUse
     | BillingErrors.CreditExceedsInvoice
     | BillingErrors.DocumentNotIssuedHere
+    | TaxCodeNotFound
+    | PostEntryFailure
+    | CommonFailure
+  >
+  /**
+   * Credits what an accepted return settles and an invoice already charged, one credit note per
+   * invoice (BIL-RETURN-1). Asked again, it credits what was settled since and returns every note.
+   */
+  readonly creditReturn: (
+    input: Schema.Codec.Encoded<typeof CreditReturnInput>,
+  ) => Effect.Effect<
+    ReadonlyArray<BillingDocument>,
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.CreditExceedsInvoice
+    | BillingErrors.DocumentNotIssuedHere
+    | BillingErrors.NothingToCredit
+    | CustomerLegalEntityRequired
+    | ReturnNotFound
+    | SalesOrderNotFound
     | TaxCodeNotFound
     | PostEntryFailure
     | CommonFailure

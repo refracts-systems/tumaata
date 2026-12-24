@@ -262,6 +262,15 @@ Enforced by: `src/identity-assignments.ts`; triggers of the migrations `stock_id
 
 Why: [ADR-0197](../../../docs/decisions/0197-separate-stock-condition-from-identity-and-place.md).
 
+### `INV-RET-1` Goods of a customer come back at the cost they left with
+
+`receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the
+same legal entity. Never more comes back than that document issued, and a lot or serial must be one it
+issued (`ReturnedStockNotIssued`). The receipt reverses their cost of goods sold. The cost of several
+returns adds up to exactly the cost of the issue, however it is split. The goods wait in `inspection`: a
+quality rule opens its inspection for them, and without one a person releases them (`INV-COND-1`).
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+
 ### `INV-COND-1` Only available stock is promised or leaves
 
 Stock on hand is in one of three conditions: `available`, `inspection`, or `blocked`. A balance, of an item

@@ -37,7 +37,11 @@ import {
   PurchaseApprovalSubject,
 } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
-import { QuotationApprovalSubject, SalesCapabilities } from "../../erp/modules/sales/mod.ts"
+import {
+  QuotationApprovalSubject,
+  ReturnApprovalSubject,
+  SalesCapabilities,
+} from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { AuthSession, TumaataApi } from "../../erp/runtime/api/api.ts"
@@ -442,6 +446,13 @@ it.live.skipIf(databaseUrl === undefined)(
           {
             tenantId,
             ...InspectionReleaseSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
+          {
+            tenantId,
+            ...ReturnApprovalSubject,
             steps: [],
             draft: null,
             exceptionTeamId: null,

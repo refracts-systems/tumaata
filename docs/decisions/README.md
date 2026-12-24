@@ -230,7 +230,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0197`](./0197-separate-stock-condition-from-identity-and-place.md)                                  | Separate the Condition of Stock from Its Identity and Place                                      | Accepted   | Implemented    |
 | [`0198`](./0198-measure-service-time-with-segments.md)                                                | Measure Service Time with Segments and Evidence                                                  | Accepted   | Partial        |
 | [`0199`](./0199-compose-access-from-scope-time-and-exception.md)                                      | Compose Access from Scope, Time, and Exception                                                   | Accepted   | Partial        |
-| [`0200`](./0200-keep-each-sales-obligation-as-its-own-fact.md)                                        | Keep Each Sales Obligation as Its Own Fact                                                       | Accepted   | Not built      |
+| [`0200`](./0200-keep-each-sales-obligation-as-its-own-fact.md)                                        | Keep Each Sales Obligation as Its Own Fact                                                       | Accepted   | Partial        |
 | [`0201`](./0201-version-targets-and-recheck-before-sending.md)                                        | Version Targets and Recheck Before Sending                                                       | Accepted   | Not built      |
 | [`0202`](./0202-let-owners-contribute-situation-types.md)                                             | Let Owners Contribute Situation Types                                                            | Accepted   | Implemented    |
 

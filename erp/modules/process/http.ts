@@ -22,6 +22,7 @@ import {
   moduleApi,
   ReadLimit,
 } from "../../../framework/modules/http/mod.ts"
+import { StockIdentity } from "../inventory/mod.ts"
 import {
   OrderCancellationPayload,
   OrderCancellationResult,
@@ -41,6 +42,7 @@ import {
   ProcessStaticValidation,
   ProcessStudioService,
   ProcessWorkflowRun,
+  ReceivedReturn,
   ResolveProcessCatalogInput,
   WorkflowRun,
 } from "./mod.ts"
@@ -48,6 +50,7 @@ import {
 const CreatedOrderConfirmation = OrderConfirmationResult.pipe(HttpApiSchema.status(201))
 const CreatedOrderCancellation = OrderCancellationResult.pipe(HttpApiSchema.status(201))
 const CreatedOrderFulfillment = OrderFulfillmentResult.pipe(HttpApiSchema.status(201))
+const CreatedReceivedReturn = ReceivedReturn.pipe(HttpApiSchema.status(201))
 const CreatedOrderDelivery = OrderDelivery.pipe(HttpApiSchema.status(201))
 
 const ProcessInboxResponse = Schema.Struct({
@@ -83,11 +86,33 @@ export const ProcessHttpGroup = HttpApiGroup.make("Process").add(
       deliveryId: Schema.optionalKey(Uuid),
       warehouseId: Uuid,
       deliveryDate: CalendarDate,
-      lines: BoundedArray(Schema.Struct({ orderLineId: Uuid, quantity: PositiveQuantity })).check(
-        Schema.isMinLength(1),
-      ),
+      lines: BoundedArray(
+        Schema.Struct({
+          orderLineId: Uuid,
+          quantity: PositiveQuantity,
+          identity: Schema.optionalKey(StockIdentity),
+        }),
+      ).check(Schema.isMinLength(1)),
     }),
     success: CreatedOrderDelivery,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("receiveReturn", "/process/return-receipts", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      returnId: Uuid,
+      receiptId: Uuid,
+      warehouseId: Uuid,
+      receivedOn: CalendarDate,
+      lines: BoundedArray(
+        Schema.Struct({
+          orderLineId: Uuid,
+          quantity: PositiveQuantity,
+          identity: Schema.optionalKey(StockIdentity),
+        }),
+      ).check(Schema.isMinLength(1)),
+    }),
+    success: CreatedReceivedReturn,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("recoverOrder", "/process/order-confirmations/recover", {
@@ -198,6 +223,11 @@ export const ProcessHttpErrors = apiErrorMapping({
   StockReservationLegalEntityMismatch: "conflict",
   StockReservationNotFound: "not_found",
   StockUnavailable: "conflict",
+  ReturnedStockNotIssued: "conflict",
+  ReturnExceedsDelivery: "conflict",
+  ReturnIdInUse: "conflict",
+  ReturnInvalidState: "conflict",
+  ReturnNotFound: "not_found",
   LotExpired: "conflict",
   StockDayClosed: "conflict",
   TrackedIdentityInvalid: "conflict",
@@ -248,6 +278,16 @@ export const ProcessHttpHandlers = HttpApiBuilder.group(ProcessHttpApi, "Process
 
           return yield* coreApiEffect(
             orderToCash.deliverOrder({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "receiveReturn",
+        Effect.fn("Http.Process.receiveReturn")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            orderToCash.receiveReturn({ principal, tenantId: headers["x-tenant-id"], ...payload }),
           )
         }),
       )

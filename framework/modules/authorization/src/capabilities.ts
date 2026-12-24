@@ -113,6 +113,10 @@ export const CapabilityIds = [
   "sales.quotation.send",
   "sales.quotation.decide",
   "sales.delivery.record",
+  "sales.delivery_proof.record",
+  "sales.customer_return.request",
+  "sales.customer_return.receive",
+  "sales.invoicing_term.configure",
   "sales.credit_limit.configure",
   "sales.customer_group.configure",
   "sales.custom_field.configure",
@@ -587,6 +591,24 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "tenant",
     "legal_entity",
     "warehouse",
+  ]),
+  definition("sales.delivery_proof.record", "sales", "delivery_proof", "record", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
+  definition("sales.customer_return.request", "sales", "customer_return", "request", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("sales.customer_return.receive", "sales", "customer_return", "receive", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
+  definition("sales.invoicing_term.configure", "sales", "invoicing_term", "configure", [
+    "tenant",
+    "legal_entity",
   ]),
   definition("sales.credit_limit.configure", "sales", "credit_limit", "configure", [
     "tenant",

@@ -35,6 +35,19 @@ export const quotationStatus = salesSchema.enum("quotation_status", [
 
 export const orderStatus = salesSchema.enum("order_status", ["draft", "confirmed", "cancelled"])
 
+export const invoiceBasis = salesSchema.enum("invoice_basis", ["delivery", "proof"])
+
+export const returnOrigin = salesSchema.enum("return_origin", ["difference", "customer"])
+
+export const returnStatus = salesSchema.enum("return_status", [
+  "requested",
+  "accepted",
+  "closed",
+  "cancelled",
+])
+
+export const returnResolution = salesSchema.enum("return_resolution", ["credit", "replace", "none"])
+
 /** The tenant's own grouping of customers, such as retail or government (ADR-0186). */
 export const customerGroups = salesSchema.table(
   "customer_groups",
@@ -75,6 +88,8 @@ export const customers = salesSchema.table(
     customerGroupId: uuid("customer_group_id"),
     // The most this customer may owe on open invoices, confirmed orders included; null means no limit.
     creditLimit: numeric("credit_limit", { precision: 24, scale: 2 }),
+    // What an order of this customer is invoiced on (ADR-0200): the delivery, or its proof.
+    invoiceBasis: invoiceBasis("invoice_basis").notNull().default("delivery"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -180,6 +195,8 @@ export const orders = salesSchema.table(
     receivableTermId: uuid("receivable_term_id"),
     receivableTermName: text("receivable_term_name"),
     receivableNetDays: integer("receivable_net_days"),
+    // The customer's basis when the order was confirmed (ADR-0200).
+    invoiceBasis: invoiceBasis("invoice_basis").notNull().default("delivery"),
     total: money("total"),
     // The customer's legal entity from the first draft on (ADR-0187); null when the customer has none,
     // and on orders confirmed before it was recorded.
@@ -480,5 +497,202 @@ export const deliveryLines = salesSchema.table(
       name: "delivery_lines_order_line_fkey",
     }),
     check("delivery_lines_quantity_check", sql`${table.quantity} > 0`),
+  ],
+)
+
+/** What a customer received of one delivery (ADR-0200). It never changes the delivery. */
+export const deliveryProofs = salesSchema.table(
+  "delivery_proofs",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    orderId: uuid("order_id").notNull(),
+    deliveryId: uuid("delivery_id").notNull(),
+    receivedOn: date("received_on", { mode: "string" }).notNull(),
+    receivedBy: text("received_by").notNull(),
+    /** Where the signed paper or the carrier's record is found. */
+    evidence: text("evidence"),
+    note: text("note"),
+    recordedBy: text("recorded_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("delivery_proofs_tenant_id_id_key").on(table.tenantId, table.id),
+    unique("delivery_proofs_delivery_key").on(table.tenantId, table.deliveryId),
+    index("delivery_proofs_order_idx").on(table.tenantId, table.orderId),
+    foreignKey({
+      columns: [table.tenantId, table.orderId, table.deliveryId],
+      foreignColumns: [deliveries.tenantId, deliveries.orderId, deliveries.id],
+      name: "delivery_proofs_delivery_fkey",
+    }),
+  ],
+)
+
+export const deliveryProofLines = salesSchema.table(
+  "delivery_proof_lines",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    proofId: uuid("proof_id").notNull(),
+    deliveryId: uuid("delivery_id").notNull(),
+    orderLineId: uuid("order_line_id").notNull(),
+    delivered: bigint("delivered", { mode: "string" }).notNull(),
+    received: bigint("received", { mode: "string" }).notNull(),
+    /** Why less was received than delivered. */
+    reason: text("reason"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.proofId, table.orderLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.proofId],
+      foreignColumns: [deliveryProofs.tenantId, deliveryProofs.id],
+      name: "delivery_proof_lines_proof_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.deliveryId, table.orderLineId],
+      foreignColumns: [deliveryLines.tenantId, deliveryLines.deliveryId, deliveryLines.orderLineId],
+      name: "delivery_proof_lines_delivery_line_fkey",
+    }),
+    check(
+      "delivery_proof_lines_received_check",
+      sql`${table.received} between 0 and ${table.delivered}`,
+    ),
+    check(
+      "delivery_proof_lines_reason_check",
+      sql`(${table.received} < ${table.delivered}) = (${table.reason} is not null)`,
+    ),
+  ],
+)
+
+/**
+ * What becomes of delivered units a customer did not receive or does not keep (ADR-0200): whether
+ * the goods come back, and whether the customer gets credit, other units, or nothing.
+ */
+export const customerReturns = salesSchema.table(
+  "customer_returns",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    orderId: uuid("order_id").notNull(),
+    deliveryId: uuid("delivery_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    number: text("number").notNull(),
+    /** A difference in the proof of delivery, or goods the customer received and sends back. */
+    origin: returnOrigin("origin").notNull(),
+    status: returnStatus("status").notNull().default("requested"),
+    requestedOn: date("requested_on", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    requestedBy: text("requested_by").notNull(),
+    acceptedBy: text("accepted_by"),
+    acceptedOn: date("accepted_on", { mode: "string" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique("customer_returns_tenant_id_id_key").on(table.tenantId, table.id),
+    unique("customer_returns_tenant_delivery_id_key").on(
+      table.tenantId,
+      table.deliveryId,
+      table.id,
+    ),
+    index("customer_returns_order_idx").on(table.tenantId, table.orderId),
+    unique("customer_returns_legal_entity_number_key").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.number,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.orderId, table.deliveryId],
+      foreignColumns: [deliveries.tenantId, deliveries.orderId, deliveries.id],
+      name: "customer_returns_delivery_fkey",
+    }),
+    check(
+      "customer_returns_accepted_check",
+      sql`(${table.status} in ('accepted', 'closed')) = (${table.acceptedOn} is not null)
+        and (${table.acceptedOn} is null) = (${table.acceptedBy} is null)`,
+    ),
+  ],
+)
+
+export const customerReturnLines = salesSchema.table(
+  "customer_return_lines",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    returnId: uuid("return_id").notNull(),
+    deliveryId: uuid("delivery_id").notNull(),
+    orderLineId: uuid("order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    goodsBack: boolean("goods_back").notNull(),
+    resolution: returnResolution("resolution").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.returnId, table.orderLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.deliveryId, table.returnId],
+      foreignColumns: [customerReturns.tenantId, customerReturns.deliveryId, customerReturns.id],
+      name: "customer_return_lines_return_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.deliveryId, table.orderLineId],
+      foreignColumns: [deliveryLines.tenantId, deliveryLines.deliveryId, deliveryLines.orderLineId],
+      name: "customer_return_lines_delivery_line_fkey",
+    }),
+    check("customer_return_lines_quantity_check", sql`${table.quantity} > 0`),
+    check(
+      "customer_return_lines_goods_check",
+      sql`${table.resolution} <> 'none' or not ${table.goodsBack}`,
+    ),
+  ],
+)
+
+/** One arrival of returned goods; Inventory records the stock movement. */
+export const customerReturnReceipts = salesSchema.table(
+  "customer_return_receipts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    returnId: uuid("return_id").notNull(),
+    warehouseId: uuid("warehouse_id").notNull(),
+    receivedOn: date("received_on", { mode: "string" }).notNull(),
+    receivedBy: text("received_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("customer_return_receipts_tenant_id_id_key").on(table.tenantId, table.id),
+    index("customer_return_receipts_return_idx").on(table.tenantId, table.returnId),
+    foreignKey({
+      columns: [table.tenantId, table.returnId],
+      foreignColumns: [customerReturns.tenantId, customerReturns.id],
+      name: "customer_return_receipts_return_fkey",
+    }),
+  ],
+)
+
+export const customerReturnReceiptLines = salesSchema.table(
+  "customer_return_receipt_lines",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    receiptId: uuid("receipt_id").notNull(),
+    returnId: uuid("return_id").notNull(),
+    orderLineId: uuid("order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.receiptId, table.orderLineId] }),
+    index("customer_return_receipt_lines_return_idx").on(table.tenantId, table.returnId),
+    foreignKey({
+      columns: [table.tenantId, table.receiptId],
+      foreignColumns: [customerReturnReceipts.tenantId, customerReturnReceipts.id],
+      name: "customer_return_receipt_lines_receipt_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.returnId, table.orderLineId],
+      foreignColumns: [
+        customerReturnLines.tenantId,
+        customerReturnLines.returnId,
+        customerReturnLines.orderLineId,
+      ],
+      name: "customer_return_receipt_lines_line_fkey",
+    }),
+    check("customer_return_receipt_lines_quantity_check", sql`${table.quantity} > 0`),
   ],
 )

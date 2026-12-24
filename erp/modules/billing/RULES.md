@@ -43,11 +43,12 @@ compared: the reply shows what was posted.
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged
 Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
 
-### `BIL-INV-1` A customer invoice bills what was delivered and not yet invoiced
+### `BIL-INV-1` A customer invoice bills what may be charged and is not yet invoiced
 
 `invoiceSalesOrder` (`billing.customer_invoice.create`) locks the order, requires it to be confirmed
-(`SalesOrderInvalidState`), and invoices each line's delivered quantity less quantity already on
-customer invoices, at the order line's price and tax code; with nothing left it fails with
+(`SalesOrderInvalidState`), and invoices each line's chargeable quantity (`SAL-OBL-1`: delivered
+or proven, less what is replaced or credited) less quantity already on customer invoices that no return
+credited, at the order line's price and tax code; with nothing left it fails with
 `NothingToInvoice`, so of two simultaneous invoices for the same deliveries only one posts. The
 journal debits `receivable` with the total and credits `revenue` with the subtotal and `output_tax`
 with the tax.
@@ -207,3 +208,15 @@ delivered quantity invoiceable again.
 Enforced by: `src/matching.ts` (`creditShare`: the value returned after k credited units is rounded once, so no share is negative and the shares of any split sum to the matched value); the `invoice_lines_matched_value_check` constraint
 (`matched_value >= 0`); property test in `tests/matching.test.ts` (total returned); the
 procure-to-pay chain test.
+
+### `BIL-RETURN-1` A return credits what it settled and an invoice charged
+
+`creditReturn` (`billing.credit_note.create`) credits a customer return in Sales: the units its credit
+lines have settled, but only as far as more is invoiced than may be charged. Units that were never
+invoiced need no credit, so a return can end without one (`NothingToCredit`). The newest invoice is
+credited first, with one credit note per invoice, which names the return as its source and is otherwise
+`BIL-CREDIT-1`. Asked again, it credits only what came back since and returns every note of the return, so
+no unit is credited twice. It takes the lock of the order's invoices.
+Unlike a credit note without a return, it makes the quantity open again for what the order still owes.
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+Enforced by: `src/return-credits.ts`; `tests/chains/customer-returns.postgres.test.ts`.

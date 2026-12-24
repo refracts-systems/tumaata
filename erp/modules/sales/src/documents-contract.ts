@@ -20,6 +20,7 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
 import type { PartyNotFound, PartyRelationshipNotFound } from "../../party/mod.ts"
 import { OrderCurrency } from "./contract.ts"
 import type { CreditStanding } from "./credit.ts"
+import type { ReturnOperations } from "./returns-contract.ts"
 import type {
   CustomerAlreadyExists,
   CustomerLegalEntityRequired,
@@ -173,6 +174,10 @@ export const FulfillmentLine = Schema.Struct({
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
   delivered: NonNegativeQuantity,
+  /** Delivered units the customer gets again, which are owed beside the ordered quantity. */
+  reopened: NonNegativeQuantity,
+  /** What may be invoiced by the order's basis, whether or not it is yet (SAL-OBL-1). */
+  chargeable: NonNegativeQuantity,
 })
 
 export const OrderFulfillment = Schema.Struct({
@@ -491,7 +496,7 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
  * Order-to-Cash documents owned by Sales (ADR-0099, ADR-0101): customers as party roles, price
  * lists, quotations with lines and lifecycle, conversion to orders, and delivery evidence.
  */
-export interface SalesDocumentService {
+export interface SalesDocumentService extends ReturnOperations {
   readonly createPartyCustomer: (
     input: Schema.Codec.Encoded<typeof CreatePartyCustomerInput>,
   ) => Effect.Effect<

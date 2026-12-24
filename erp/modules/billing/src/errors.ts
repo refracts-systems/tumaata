@@ -110,3 +110,9 @@ export class BillingDocumentIdInUse extends Schema.TaggedError<BillingDocumentId
     invoiceId: Uuid,
   },
 ) {}
+
+/** The return settled nothing that an invoice charged: it is on no invoice, or still waits. */
+export class NothingToCredit extends Schema.TaggedError<NothingToCredit>()("NothingToCredit", {
+  tenantId: Uuid,
+  returnId: Uuid,
+}) {}

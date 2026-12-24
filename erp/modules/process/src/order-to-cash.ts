@@ -8,6 +8,7 @@ import {
   Database,
   type DatabaseFailure,
   omitUndefined,
+  PositiveQuantity,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
@@ -16,6 +17,7 @@ import type { PostEntryFailure } from "../../accounting/mod.ts"
 import {
   type InventoryReferenceNotFound,
   type LotExpired,
+  type ReturnedStockNotIssued,
   type StockDayClosed,
   StockIdentity,
   StockKeepingService,
@@ -33,6 +35,12 @@ import {
   type DeliveryExceedsOrder,
   type DeliveryIdInUse,
   type OrderLineNotFound,
+  RecordReturnReceiptInput,
+  type ReturnExceedsDelivery,
+  type ReturnIdInUse,
+  type ReturnInvalidState,
+  type ReturnNotFound,
+  ReturnReceipt,
   SalesDocumentService,
   type SalesOrderInvalidState,
   type SalesOrderNotFound,
@@ -66,16 +74,29 @@ export const OrderDelivery = Schema.Struct({
 
 export type OrderDelivery = Schema.Schema.Type<typeof OrderDelivery>
 
-export type DeliverOrderFailure =
-  | SalesOrderNotFound
-  | SalesOrderInvalidState
-  | CustomerLegalEntityRequired
-  | OrderLineNotFound
-  | DeliveryExceedsOrder
-  | DeliveryIdInUse
+export const ReceiveReturnInput = Schema.Struct({
+  ...RecordReturnReceiptInput.fields,
+  lines: Schema.Array(
+    Schema.Struct({
+      orderLineId: Uuid,
+      quantity: PositiveQuantity,
+      /** The lot or serials that came back, of a tracked item (ADR-0131). */
+      identity: Schema.optionalKey(StockIdentity),
+    }),
+  ).check(Schema.isMinLength(1)),
+})
+
+export const ReceivedReturn = Schema.Struct({
+  receipt: ReturnReceipt,
+  /** The valued receipt of stockable products; null when only services came back. */
+  stock: Schema.NullOr(ValuedStockMovement),
+})
+
+export type ReceivedReturn = Schema.Schema.Type<typeof ReceivedReturn>
+
+type StockFailure =
   | ProductNotFound
   | InventoryReferenceNotFound
-  | LotExpired
   | StockDayClosed
   | StockUnavailable
   | StockValuationUnavailable
@@ -87,6 +108,24 @@ export type DeliverOrderFailure =
   | DatabaseFailure
   | Schema.SchemaError
 
+export type DeliverOrderFailure =
+  | SalesOrderNotFound
+  | SalesOrderInvalidState
+  | CustomerLegalEntityRequired
+  | OrderLineNotFound
+  | DeliveryExceedsOrder
+  | DeliveryIdInUse
+  | LotExpired
+  | StockFailure
+
+export type ReceiveReturnFailure =
+  | ReturnNotFound
+  | ReturnInvalidState
+  | ReturnExceedsDelivery
+  | ReturnIdInUse
+  | ReturnedStockNotIssued
+  | StockFailure
+
 /**
  * The Order-to-Cash composite commands (ADR-0101). Delivery records Sales' delivery evidence and
  * Inventory's valued stock issue in one transaction; each owner authorizes its own part.
@@ -95,6 +134,13 @@ export interface OrderToCashService {
   readonly deliverOrder: (
     input: Schema.Codec.Encoded<typeof DeliverOrderInput>,
   ) => Effect.Effect<OrderDelivery, DeliverOrderFailure>
+  /**
+   * Receives goods of an accepted return (ADR-0200): Sales records what came back, and Inventory
+   * takes it into inspection at the cost of the delivery, in one transaction.
+   */
+  readonly receiveReturn: (
+    input: Schema.Codec.Encoded<typeof ReceiveReturnInput>,
+  ) => Effect.Effect<ReceivedReturn, ReceiveReturnFailure>
 }
 
 export const OrderToCashService = Context.Service<OrderToCashService>("tumaata/OrderToCashService")
@@ -104,6 +150,79 @@ export const makeOrderToCashService = Effect.gen(function* () {
   const sales = yield* SalesDocumentService
   const stock = yield* StockKeepingService
   const products = yield* ProductService
+
+  /** The lines Inventory moves, each with the lot or serials the caller named for it. */
+  const stockable = Effect.fnUntraced(function* <
+    Line extends { readonly orderLineId: string; readonly productId: string },
+  >(
+    scope: { readonly principal: Principal; readonly tenantId: string },
+    lines: ReadonlyArray<Line>,
+    given: ReadonlyArray<{
+      readonly orderLineId: string
+      readonly identity?: Schema.Schema.Type<typeof StockIdentity>
+    }>,
+  ) {
+    const identityByLine = new Map(given.map((line) => [line.orderLineId, line.identity]))
+
+    const moved = yield* Effect.forEach(lines, (line) =>
+      products.getProduct({ ...scope, productId: line.productId }).pipe(
+        Effect.map((product) =>
+          product.type === "stockable"
+            ? [
+                {
+                  line,
+                  itemId: line.productId,
+                  ...omitUndefined({ identity: identityByLine.get(line.orderLineId) }),
+                },
+              ]
+            : [],
+        ),
+      ),
+    )
+
+    return moved.flat()
+  })
+
+  const receiveReturn = Effect.fn("OrderToCashService.receiveReturn")(function* (
+    input: Schema.Codec.Encoded<typeof ReceiveReturnInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(ReceiveReturnInput)(input)
+    const { principal, tenantId, lines, ...asked } = decoded
+    const scope = { principal, tenantId }
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const receipt = yield* sales.recordReturnReceipt({
+          ...scope,
+          ...asked,
+          lines: lines.map(({ orderLineId, quantity }) => ({ orderLineId, quantity })),
+        })
+
+        const stockLines = (yield* stockable(scope, receipt.lines, lines)).map(
+          ({ line, ...identified }) => ({
+            ...identified,
+            quantity: line.quantity,
+            returnedBefore: line.returnedBefore,
+          }),
+        )
+
+        const received =
+          stockLines.length === 0
+            ? null
+            : yield* stock.receiveReturned({
+                ...scope,
+                warehouseId: receipt.warehouseId,
+                postingDate: receipt.receivedOn,
+                source: { type: "sales.customer_return_receipt", id: receipt.id },
+                issue: { type: "sales.delivery", id: receipt.deliveryId },
+                lines: stockLines,
+              })
+
+        return { receipt, stock: received }
+      }),
+      "process.order_to_cash.receive_return",
+    )
+  })
 
   const deliverOrder = Effect.fn("OrderToCashService.deliverOrder")(function* (
     input: Schema.Codec.Encoded<typeof DeliverOrderInput>,
@@ -125,23 +244,9 @@ export const makeOrderToCashService = Effect.gen(function* () {
           })),
         })
 
-        const identityByLine = new Map(
-          decoded.lines.map((line) => [line.orderLineId, line.identity]),
+        const stockLines = (yield* stockable(scope, delivery.lines, decoded.lines)).map(
+          ({ line, ...identified }) => ({ ...identified, quantity: line.quantity }),
         )
-
-        const stockLines = []
-
-        for (const line of delivery.lines) {
-          const product = yield* products.getProduct({ ...scope, productId: line.productId })
-
-          if (product.type === "stockable") {
-            stockLines.push({
-              itemId: line.productId,
-              quantity: line.quantity,
-              ...omitUndefined({ identity: identityByLine.get(line.orderLineId) }),
-            })
-          }
-        }
 
         // Inventory replays the recorded issue when the delivery is retried.
         const issued =
@@ -164,7 +269,7 @@ export const makeOrderToCashService = Effect.gen(function* () {
     )
   })
 
-  return { deliverOrder } satisfies OrderToCashService
+  return { deliverOrder, receiveReturn } satisfies OrderToCashService
 })
 
 export const OrderToCashLive = Layer.effect(OrderToCashService, makeOrderToCashService)

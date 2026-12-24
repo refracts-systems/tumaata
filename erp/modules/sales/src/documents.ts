@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, lt, lte, sql, sum } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, lt, lte, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -82,6 +82,7 @@ import {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
+import { orderValue, readObligations, settledFor } from "./obligations.ts"
 import { makePriceListOperations } from "./price-lists.ts"
 import { pricesInEffect } from "./price-plan.ts"
 import {
@@ -101,9 +102,12 @@ import {
 } from "./quotation.ts"
 import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
+import { makeReturnOperations } from "./returns.ts"
 import type { MayUseEntity } from "./store.ts"
 
 export { discountedPrice }
+
+const nothingDelivered = { delivered: 0n, reopened: 0n, chargeable: 0n }
 
 const customerSelection = {
   id: customers.id,
@@ -405,7 +409,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const confirmed = yield* database.query(
       (db) =>
         db
-          .select({ id: orders.id, total: orders.total })
+          .select({ id: orders.id, total: orderValue })
           .from(orders)
           .where(
             and(
@@ -957,13 +961,12 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           .where(and(eq(orderLines.tenantId, tenantId), eq(orderLines.orderId, orderId)))
           .orderBy(asc(orderLines.id))
 
-        const delivered = await tx
-          .select({ orderLineId: deliveryLines.orderLineId, quantity: sum(deliveryLines.quantity) })
-          .from(deliveryLines)
-          .where(and(eq(deliveryLines.tenantId, tenantId), eq(deliveryLines.orderId, orderId)))
-          .groupBy(deliveryLines.orderLineId)
-
-        return { order, customer, lines, delivered }
+        return {
+          order,
+          customer,
+          lines,
+          obligations: await readObligations(tx, tenantId, [orderId]),
+        }
       }, "sales.order.fulfillment")
 
       if (loaded === undefined) {
@@ -981,10 +984,6 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         )
       }
 
-      const deliveredByLine = new Map(
-        loaded.delivered.map((row) => [row.orderLineId, row.quantity ?? "0"]),
-      )
-
       const { currency, receivableNetDays, receivableTermId, receivableTermName } = loaded.order
 
       const fulfillment = {
@@ -995,14 +994,21 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         partyId: customer.partyId,
         customerGroupId: customer.customerGroupId,
         status: loaded.order.status,
-        lines: loaded.lines.map((line) => ({
-          orderLineId: line.orderLineId,
-          productId: line.productId,
-          quantity: line.quantity,
-          unitPrice: normalizeMoney(line.unitPrice),
-          taxCodeId: line.taxCodeId ?? null,
-          delivered: deliveredByLine.get(line.orderLineId) ?? "0",
-        })),
+        lines: loaded.lines.map((line) => {
+          const { delivered, reopened, chargeable } =
+            loaded.obligations.get(line.orderLineId) ?? nothingDelivered
+
+          return {
+            orderLineId: line.orderLineId,
+            productId: line.productId,
+            quantity: line.quantity,
+            unitPrice: normalizeMoney(line.unitPrice),
+            taxCodeId: line.taxCodeId ?? null,
+            delivered: delivered.toString(),
+            reopened: reopened.toString(),
+            chargeable: chargeable.toString(),
+          }
+        }),
       } satisfies OrderFulfillment
 
       const priced = currency === null ? fulfillment : { ...fulfillment, currency }
@@ -1258,11 +1264,13 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           and ${deliveries.deliveryDate} <= ${asOf}
       ), 0)`
 
+      const owedByThen = sql<string>`(${orderLines.quantity} + ${settledFor(orderLines, "replace", asOf)})`
+
       const rows = await tx
         .select({
           orderId: orderLines.orderId,
           unitPrice: orderLines.unitPrice,
-          remaining: sql<string>`${orderLines.quantity} - ${deliveredByThen}`,
+          remaining: sql<string>`${owedByThen} - ${deliveredByThen}`,
         })
         .from(orderLines)
         .innerJoin(
@@ -1279,7 +1287,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             eq(orders.status, "confirmed"),
             orderIn(legalEntityId, wholeTenant),
             sql`(${orders.confirmedAt} at time zone 'UTC')::date <= ${asOf}::date`,
-            sql`${orderLines.quantity} > ${deliveredByThen}`,
+            sql`${owedByThen} > ${deliveredByThen}`,
           ),
         )
 
@@ -1366,12 +1374,15 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             )
           }
 
-          if (BigInt(ordered.delivered) + BigInt(line.quantity) > BigInt(ordered.quantity)) {
+          // Units that are replaced are owed again, beside what was never delivered.
+          const owed = BigInt(ordered.quantity) + BigInt(ordered.reopened)
+
+          if (BigInt(ordered.delivered) + BigInt(line.quantity) > owed) {
             return yield* Effect.fail(
               new DeliveryExceedsOrder({
                 tenantId: decoded.tenantId,
                 orderLineId: line.orderLineId,
-                ordered: ordered.quantity,
+                ordered: owed.toString(),
                 requested: (BigInt(ordered.delivered) + BigInt(line.quantity)).toString(),
               }),
             )
@@ -1437,6 +1448,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     setCreditLimit,
     createPriceList,
     ...priceListOperations,
+    ...(yield* makeReturnOperations),
     assignCustomerPriceList,
     draftQuotation,
     getQuotation,

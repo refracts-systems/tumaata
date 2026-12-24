@@ -252,12 +252,15 @@ export type {
 export {
   DeliverOrderInput,
   OrderDelivery,
+  ReceivedReturn,
+  ReceiveReturnInput,
   OrderToCashLive,
   OrderToCashService,
 } from "./src/order-to-cash.ts"
 
 export type {
   DeliverOrderFailure,
+  ReceiveReturnFailure,
   OrderDelivery as OrderDeliveryType,
   OrderToCashService as OrderToCashServiceContract,
 } from "./src/order-to-cash.ts"

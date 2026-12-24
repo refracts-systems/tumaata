@@ -216,7 +216,7 @@ Why: [ADR-0195](../../../docs/decisions/0195-match-approval-steps-on-released-me
 
 `recordDelivery` (`sales.delivery.record`) locks the order, requires it to be confirmed
 (`SalesOrderInvalidState`), rejects unknown lines (`OrderLineNotFound`) and quantities beyond what is
-still undelivered (`DeliveryExceedsOrder`), numbers the delivery `DO/` per legal entity, and returns
+still undelivered or has to be replaced (`DeliveryExceedsOrder`), numbers the delivery `DO/` per legal entity, and returns
 the recorded delivery for a repeated delivery id. An id of a delivery of another order, warehouse, or
 date is refused (`DeliveryIdInUse`). Two simultaneous deliveries of the same remainder
 cannot both succeed. Sales records the delivery only; it writes no stock or ledger entry.
@@ -233,6 +233,55 @@ Why: [ADR-0101](../../../docs/decisions/0101-coordinate-sales-delivery-with-inve
 
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its pilot
 model and story were removed on 2026-11-24; they are in git history at `821d88ce`.
+
+### `SAL-OBL-1` What a line owes is a sum of its documents
+
+Per order line, Sales adds up what was delivered, proven, delivered again, and given up, from the
+deliveries, their proofs, and the returns. None of these figures is stored, and no document changes
+another one's. `chargeable` is what may be invoiced. An order on the basis `delivery` charges what was
+delivered, less the units that are replaced or credited. On the basis `proof` it charges what the proofs
+say was received, less what the customer sent back. A unit that is replaced is owed again beside the
+ordered quantity, so a delivery may carry it. The credit check leaves out what the customer does not pay for.
+
+The basis is a term of the customer (`setInvoiceBasis`, `sales.invoicing_term.configure`), copied into an
+order when it is confirmed.
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+
+### `SAL-POD-1` A delivery has one proof, which never changes it
+
+`recordDeliveryProof` (`sales.delivery_proof.record`, limited like a delivery) records the day, who received
+the goods, where the evidence is, and each line of which less was received, with a reason. It is refused before the delivery date, for more
+than was delivered, and for less than the customer already returned (`DeliveryProofInvalid`). The same proof
+again returns the recorded one; another one is refused (`DeliveryProofConflict`). PostgreSQL refuses every
+change. A mistake in it is corrected by a return: units found later are a difference with the outcome `none`.
+
+### `SAL-RET-1` A return decides about units nobody else decided about
+
+`requestReturn` (`sales.customer_return.request`) numbers a return `RET/` per legal entity for one delivery.
+Its origin is a difference in the proof or a request of the customer. Each line says apart from each other
+whether the goods come back and whether the customer gets a credit, other units, or nothing. A difference
+covers at most what the proof misses and nobody has decided; a customer returns at most what they received
+and have not asked to return (`ReturnExceedsDelivery`). A difference, and every return of an order invoiced
+on proof, needs the proof first (`DeliveryNotProven`).
+
+A line whose goods come back settles as they arrive (`SAL-RET-3`); any other settles when the return is
+accepted. `closeReturn` stops waiting for the rest, which the customer can then ask to return again.
+`listOpenReturnWork` lists the differences without a decision and the returns that wait for one or for goods.
+
+### `SAL-RET-2` A return is accepted with the approval its policy asks for
+
+A return states its credit at the order's prices, before tax, and whether it credits goods that stay behind
+(`credit_without_goods`) to the policy `sales.customer_return`. When no step covers them it is accepted at
+once. Otherwise it waits as `requested`, and `acceptReturn` fails with `ReturnApprovalRequired` until an
+approval stands for exactly that. Nothing is received, credited, or delivered again before. A return says
+the same from its request on, so another one needs its own approval; `cancelReturn` withdraws a request.
+
+### `SAL-RET-3` Returned goods come back through inspection
+
+Process's `OrderToCashService.receiveReturn` records the receipt in Sales (`sales.customer_return.receive`)
+and takes stockable products into Inventory in one transaction, never more than the return still expects.
+The stock waits in `inspection` at the cost of its delivery (`INV-RET-1`). A repeated receipt id returns the
+recorded receipt.
 
 ### `SAL-NUM-1` A quotation is numbered when sent, an order when confirmed
 
