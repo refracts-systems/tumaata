@@ -167,6 +167,8 @@ export {
   AdvanceRequestNotFound,
 } from "./src/errors.ts"
 
+export { DeliveredWork, InvoicingTerms } from "./src/invoicing-contract.ts"
+
 export { AdvanceRequest, RequestAdvanceInput } from "./src/advances-contract.ts"
 
 export { OrderAdvancesReceived } from "./src/order-advances.ts"
@@ -174,7 +176,6 @@ export { OrderAdvancesReceived } from "./src/order-advances.ts"
 export {
   CustomerReturn,
   DeliveryProof,
-  InvoiceBasis,
   OpenReturnWork,
   OrderObligations,
   RecordDeliveryProofInput,

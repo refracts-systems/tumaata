@@ -42,6 +42,7 @@ import {
   BillingService,
   BillingSide,
   BillVarianceRequest,
+  CombinedInvoiceProposals,
   InvoiceRenderEvaluationService,
   InvoiceRenderArtifact,
   OpenItem,
@@ -162,6 +163,31 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: BillingDocument.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("proposeCombinedInvoices", "/billing/combined-invoices/proposals", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      through: CalendarDate,
+      customerId: Schema.optionalKey(Uuid),
+      excludeDeliveryIds: Schema.optionalKey(Schema.Array(Uuid)),
+    }),
+    success: CombinedInvoiceProposals,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("postCombinedInvoice", "/billing/combined-invoices", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      customerId: Uuid,
+      through: CalendarDate,
+      excludeDeliveryIds: Schema.optionalKey(Schema.Array(Uuid)),
+      fingerprint: Schema.String,
+      invoiceDate: CalendarDate,
+      invoiceId: Schema.optionalKey(Uuid),
+    }),
+    success: BillingDocument.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("billPurchaseOrder", "/billing/supplier-bills", {
     headers: TenantHeaders,
     payload: Schema.Struct({
@@ -251,6 +277,7 @@ export const BillingHttpErrors = apiErrorMapping({
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",
   CreditNotApplicable: "conflict",
+  CombinedInvoiceChanged: "conflict",
   NothingToCredit: "conflict",
   ReturnNotFound: "not_found",
   DocumentNotIssuedHere: "conflict",
@@ -503,6 +530,34 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
 
           return yield* BillingHttpErrors.apiEffect(
             billing.invoiceSalesOrder({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "proposeCombinedInvoices",
+        Effect.fn("Http.Billing.proposeCombinedInvoices")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.proposeCombinedInvoices({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "postCombinedInvoice",
+        Effect.fn("Http.Billing.postCombinedInvoice")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.postCombinedInvoice({
               principal,
               tenantId: headers["x-tenant-id"],
               ...payload,

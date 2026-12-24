@@ -51,7 +51,7 @@ import {
   CustomerReturn,
   DeliveryProof,
   DiscountPercent,
-  InvoiceBasis,
+  InvoicingTerms,
   OpenReturnWork,
   OrderObligations,
   RecordDeliveryProofInput,
@@ -423,11 +423,11 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: OrderFulfillment,
     error: errors,
   }).middleware(BearerAuth),
-  HttpApiEndpoint.put("setInvoiceBasis", "/sales/customers/:id/invoice-basis", {
+  HttpApiEndpoint.put("setInvoicingTerms", "/sales/customers/:id/invoicing-terms", {
     params: { id: Uuid },
     headers: tenantHeaders,
-    payload: Schema.Struct({ basis: InvoiceBasis }),
-    success: Schema.Struct({ basis: InvoiceBasis }),
+    payload: InvoicingTerms,
+    success: InvoicingTerms,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("recordDeliveryProof", "/sales/deliveries/:id/proof", {
@@ -1077,19 +1077,17 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
         }),
       )
       .handle(
-        "setInvoiceBasis",
-        Effect.fn("Http.Sales.setInvoiceBasis")(function* ({ headers, params, payload }) {
+        "setInvoicingTerms",
+        Effect.fn("Http.Sales.setInvoicingTerms")(function* ({ headers, params, payload }) {
           const principal = yield* CurrentPrincipal
 
           return yield* coreApiEffect(
-            documents
-              .setInvoiceBasis({
-                principal,
-                tenantId: headers["x-tenant-id"],
-                customerId: params.id,
-                ...payload,
-              })
-              .pipe(Effect.map((basis) => ({ basis }))),
+            documents.setInvoicingTerms({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              customerId: params.id,
+              ...payload,
+            }),
           )
         }),
       )

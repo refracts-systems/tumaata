@@ -17,7 +17,6 @@ import type {
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type {
-  CustomerNotFound,
   DeliveryNotFound,
   DeliveryNotProven,
   DeliveryProofConflict,
@@ -29,6 +28,7 @@ import type {
   ReturnNotFound,
   SalesOrderNotFound,
 } from "./errors.ts"
+import { InvoiceBasis } from "./invoicing-contract.ts"
 
 /** What a return states to its approval policy: the credit it gives, and whether goods stay behind. */
 export const ReturnApprovalSubject = {
@@ -38,9 +38,6 @@ export const ReturnApprovalSubject = {
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 const Reason = TrimmedText(500)
-
-/** What an order of a customer is invoiced on: its delivery, or the proof that it arrived. */
-export const InvoiceBasis = Schema.Literals(["delivery", "proof"])
 
 export const ReturnOrigin = Schema.Literals(["difference", "customer"])
 export const ReturnStatus = Schema.Literals(["requested", "accepted", "closed", "cancelled"])
@@ -233,20 +230,10 @@ export const OrderObligationsInput = Schema.Struct({ ...ScopedInput, orderId: Uu
 
 export const OpenReturnWorkInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-export const SetInvoiceBasisInput = Schema.Struct({
-  ...ScopedInput,
-  customerId: Uuid,
-  basis: InvoiceBasis,
-})
-
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /** Proof of delivery and customer returns, which Sales owns (ADR-0200). */
 export interface ReturnOperations {
-  /** What later orders of a customer are invoiced on; a confirmed order keeps its own. */
-  readonly setInvoiceBasis: (
-    input: Schema.Codec.Encoded<typeof SetInvoiceBasisInput>,
-  ) => Effect.Effect<Schema.Schema.Type<typeof InvoiceBasis>, CustomerNotFound | CommonFailure>
   /** Records what the customer received of a delivery, once. */
   readonly recordDeliveryProof: (
     input: Schema.Codec.Encoded<typeof RecordDeliveryProofInput>,

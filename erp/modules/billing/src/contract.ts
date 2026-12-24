@@ -73,6 +73,9 @@ export const BillingDocumentLine = Schema.Struct({
   sourceLineId: Schema.NullOr(Uuid),
   /** Value cleared from goods received not invoiced; zero outside supplier documents. */
   matchedValue: FinancialMajorAmount,
+  /** On an invoice that joins several orders: what this line charges (BIL-MONTH-1). */
+  orderId: Schema.optionalKey(Uuid),
+  deliveryId: Schema.optionalKey(Uuid),
 })
 
 export const BillingDocument = Schema.Struct({
@@ -120,6 +123,82 @@ export const InvoiceSalesOrderInput = Schema.Struct({
   /** Client-chosen id that makes a retried command return the posted invoice. */
   invoiceId: Schema.optionalKey(Uuid),
 })
+
+const Fingerprint = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/))
+
+const CombinedInvoiceFields = {
+  legalEntityId: Uuid,
+  /** Only what could be invoiced on or before this day. */
+  through: CalendarDate,
+  /** Deliveries that somebody keeps off this invoice; the next proposal has them again. */
+  excludeDeliveryIds: Schema.optionalKey(Schema.Array(Uuid).check(Schema.isMaxLength(500))),
+}
+
+export const ProposeCombinedInvoicesInput = Schema.Struct({
+  ...ScopedInput,
+  ...CombinedInvoiceFields,
+  /** This customer, whatever its cadence; every customer with one invoice a month when omitted. */
+  customerId: Schema.optionalKey(Uuid),
+})
+
+export const CombinedInvoiceLine = Schema.Struct({
+  orderId: Uuid,
+  orderNumber: Schema.NullOr(Schema.String),
+  orderLineId: Uuid,
+  deliveryId: Uuid,
+  deliveryNumber: Schema.String,
+  productId: Uuid,
+  quantity: Quantity,
+  unitPrice: FinancialMajorAmount,
+  taxCodeId: Schema.NullOr(Uuid),
+})
+
+/** An invoice that could be posted now; it is computed again each time and stored nowhere. */
+export const CombinedInvoiceProposal = Schema.Struct({
+  customerId: Uuid,
+  partyId: Uuid,
+  currency: Schema.String,
+  /** Days until it is due. Orders on other terms or in another currency get their own invoice. */
+  netDays: Schema.Int,
+  /** Before tax. */
+  subtotal: FinancialMajorAmount,
+  lines: Schema.Array(CombinedInvoiceLine),
+  /** Names exactly these lines; posting refuses when they are no longer what is due. */
+  fingerprint: Fingerprint,
+})
+
+export type CombinedInvoiceProposal = Schema.Schema.Type<typeof CombinedInvoiceProposal>
+
+export const CombinedInvoiceProposals = Schema.Struct({
+  proposals: Schema.Array(CombinedInvoiceProposal),
+  leftOut: Schema.Array(
+    Schema.Struct({
+      customerId: Uuid,
+      orderId: Uuid,
+      orderLineId: Uuid,
+      deliveryId: Uuid,
+      deliveryNumber: Schema.String,
+      quantity: Schema.String,
+      reason: Schema.Literals(["after_cutoff", "not_proven", "excluded", "facts_missing"]),
+    }),
+  ),
+})
+
+export type CombinedInvoiceProposals = Schema.Schema.Type<typeof CombinedInvoiceProposals>
+
+export const PostCombinedInvoiceInput = Schema.Struct({
+  ...ScopedInput,
+  ...CombinedInvoiceFields,
+  customerId: Uuid,
+  fingerprint: Fingerprint,
+  invoiceDate: CalendarDate,
+  /** Client-chosen id that makes a retried command return the posted invoice. */
+  invoiceId: Schema.optionalKey(Uuid),
+}).check(
+  Schema.makeFilter(({ invoiceDate, through }) => invoiceDate >= through, {
+    expected: "an invoice date on or after the last day it covers",
+  }),
+)
 
 const SupplierBillFields = {
   purchaseOrderId: Uuid,
@@ -240,7 +319,7 @@ export const ListBillingDocumentsInput = Schema.Struct({
   partyId: Schema.optionalKey(Uuid),
   side: Schema.optionalKey(BillingSide),
   to: Schema.optionalKey(CalendarDate),
-  /** Only documents raised from this source document, or crediting this invoice. */
+  /** Only documents raised from this source document or charging this order, or crediting this invoice. */
   sourceId: Schema.optionalKey(Uuid),
   creditedInvoiceId: Schema.optionalKey(Uuid),
 })
@@ -495,6 +574,8 @@ export type InvoiceFailure =
   | PostEntryFailure
   | CommonFailure
 
+type CombinedReadFailure = SalesOrderNotFound | CustomerLegalEntityRequired | CommonFailure
+
 /**
  * Posted invoices, credit notes, and supplier bills with their open amounts (ADR-0102), and the
  * retained bytes of documents an incumbent system issued (ADR-0120).
@@ -504,6 +585,14 @@ export interface BillingService {
   readonly invoiceSalesOrder: (
     input: Schema.Codec.Encoded<typeof InvoiceSalesOrderInput>,
   ) => Effect.Effect<BillingDocument, InvoiceFailure>
+  /** The invoices that join the deliveries of a customer, and what each leaves out (BIL-MONTH-1). */
+  readonly proposeCombinedInvoices: (
+    input: Schema.Codec.Encoded<typeof ProposeCombinedInvoicesInput>,
+  ) => Effect.Effect<CombinedInvoiceProposals, CombinedReadFailure>
+  /** Posts a proposal as it was shown. */
+  readonly postCombinedInvoice: (
+    input: Schema.Codec.Encoded<typeof PostCombinedInvoiceInput>,
+  ) => Effect.Effect<BillingDocument, BillingErrors.CombinedInvoiceChanged | InvoiceFailure>
   /** Bills received purchase order quantities; the price difference posts as variance. */
   readonly billPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,

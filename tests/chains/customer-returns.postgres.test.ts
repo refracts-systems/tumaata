@@ -444,9 +444,19 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- Invoiced on proof: what is not proven waits, and what is found later is invoiced.
-          yield* documents.setInvoiceBasis({ ...scope, customerId: customer.id, basis: "proof" })
+          yield* documents.setInvoicingTerms({
+            ...scope,
+            customerId: customer.id,
+            basis: "proof",
+            cadence: "order",
+          })
           const second = yield* order(widget, "5")
-          yield* documents.setInvoiceBasis({ ...scope, customerId: customer.id, basis: "delivery" })
+          yield* documents.setInvoicingTerms({
+            ...scope,
+            customerId: customer.id,
+            basis: "delivery",
+            cadence: "order",
+          })
           const proving = yield* deliver(second, "5")
           assert.strictEqual(yield* refusal(invoice(second)), "NothingToInvoice")
           assert.strictEqual(

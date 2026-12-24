@@ -7,7 +7,6 @@ import {
   customerReturnReceiptLines,
   customerReturnReceipts,
   customerReturns,
-  customers,
   deliveries,
   deliveryProofLines,
   deliveryProofs,
@@ -29,7 +28,6 @@ import {
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import {
-  CustomerNotFound,
   DeliveryNotFound,
   DeliveryNotProven,
   DeliveryProofConflict,
@@ -63,7 +61,6 @@ import {
   ReturnCommandInput,
   type ReturnOperations,
   type ReturnReceipt,
-  SetInvoiceBasisInput,
 } from "./returns-contract.ts"
 
 type Request = Schema.Schema.Type<typeof RequestReturnInput>
@@ -347,47 +344,6 @@ export const makeReturnOperations = Effect.gen(function* () {
     }, "sales.customer_return.load")
 
     return found ?? (yield* Effect.fail(new ReturnNotFound({ tenantId, returnId })))
-  })
-
-  const setInvoiceBasis = Effect.fn("SalesDocumentService.setInvoiceBasis")(function* (
-    input: Schema.Codec.Encoded<typeof SetInvoiceBasisInput>,
-  ) {
-    const { decoded, require } = yield* reaching(
-      SetInvoiceBasisInput,
-      SalesCapabilities.invoicingTermConfigure,
-    )(input)
-
-    const { tenantId, customerId, basis } = decoded
-    const here = and(eq(customers.tenantId, tenantId), eq(customers.id, customerId))
-
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        const [customer] = yield* database.query(
-          (db) =>
-            db
-              .select({ legalEntityId: customers.legalEntityId })
-              .from(customers)
-              .where(here)
-              .for("update"),
-          "sales.customer.invoice_basis.lock",
-        )
-
-        if (customer === undefined) {
-          return yield* Effect.fail(new CustomerNotFound({ tenantId, customerId }))
-        }
-
-        yield* require(customer.legalEntityId)
-
-        yield* database.query(
-          (db) =>
-            db.update(customers).set({ invoiceBasis: basis, updatedAt: new Date() }).where(here),
-          "sales.customer.invoice_basis.set",
-        )
-
-        return basis
-      }),
-      "sales.customer.invoice_basis",
-    )
   })
 
   /** Why the proof does not fit its delivery, if it does not (SAL-POD-1). */
@@ -1042,7 +998,6 @@ export const makeReturnOperations = Effect.gen(function* () {
   })
 
   return {
-    setInvoiceBasis,
     recordDeliveryProof,
     requestReturn,
     acceptReturn,

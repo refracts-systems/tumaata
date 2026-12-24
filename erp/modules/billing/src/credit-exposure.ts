@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { invoices } from "../../../../db/schema/billing.ts"
+import { invoiceLines, invoices } from "../../../../db/schema/billing.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 import { CreditExposure } from "../../sales/mod.ts"
 
@@ -18,6 +18,9 @@ export const BillingCreditExposureLive = Layer.effect(
     const database = yield* Database
     /** A return takes its units out of the order's value, so its credit leaves the invoiced net too. */
     const returnCredits = alias(invoices, "return_credits")
+    const creditLines = alias(invoiceLines, "credit_lines")
+    /** An invoice for many orders names the order on each line instead of on its head (BIL-MONTH-1). */
+    const orderId = sql<string>`coalesce(${invoiceLines.orderId}, ${invoices.sourceId})`
 
     return {
       receivableBalance: (input) =>
@@ -49,20 +52,30 @@ export const BillingCreditExposureLive = Layer.effect(
                 (db) =>
                   db
                     .select({
-                      net: sql<string>`coalesce(sum(${invoices.subtotal} - coalesce((
-                        select sum(${returnCredits.subtotal}) from ${invoices} ${returnCredits}
-                        where ${returnCredits.tenantId} = ${invoices.tenantId}
-                          and ${returnCredits.creditedInvoiceId} = ${invoices.id}
+                      net: sql<string>`coalesce(sum(${invoiceLines.netAmount} - coalesce((
+                        select sum(${creditLines.netAmount}) from ${invoiceLines} ${creditLines}
+                        join ${invoices} ${returnCredits}
+                          on ${returnCredits.tenantId} = ${creditLines.tenantId}
+                          and ${returnCredits.id} = ${creditLines.invoiceId}
+                        where ${creditLines.tenantId} = ${invoiceLines.tenantId}
+                          and ${creditLines.sourceLineId} = ${invoiceLines.id}
                           and ${returnCredits.sourceType} = 'sales.customer_return'
                       ), 0)), 0)::numeric(24,2)::text`,
                     })
                     .from(invoices)
+                    .innerJoin(
+                      invoiceLines,
+                      and(
+                        eq(invoiceLines.tenantId, invoices.tenantId),
+                        eq(invoiceLines.invoiceId, invoices.id),
+                      ),
+                    )
                     .where(
                       and(
                         eq(invoices.tenantId, input.tenantId),
                         eq(invoices.kind, "customer_invoice"),
-                        eq(invoices.sourceType, "sales.order"),
-                        inArray(invoices.sourceId, [...input.orderIds]),
+                        inArray(invoices.sourceType, ["sales.order", "sales.customer"]),
+                        inArray(orderId, [...input.orderIds]),
                       ),
                     ),
                 "billing.credit_exposure.invoiced",

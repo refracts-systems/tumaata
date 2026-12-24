@@ -21,6 +21,7 @@ import type { PartyNotFound, PartyRelationshipNotFound } from "../../party/mod.t
 import { OrderCurrency } from "./contract.ts"
 import type { CreditStanding } from "./credit.ts"
 import type { AdvanceRequestOperations } from "./advances-contract.ts"
+import type { InvoicingOperations } from "./invoicing-contract.ts"
 import type { ReturnOperations } from "./returns-contract.ts"
 import type {
   AdvanceOutstanding,
@@ -498,7 +499,8 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
  * Order-to-Cash documents owned by Sales (ADR-0099, ADR-0101): customers as party roles, price
  * lists, quotations with lines and lifecycle, conversion to orders, and delivery evidence.
  */
-export interface SalesDocumentService extends ReturnOperations, AdvanceRequestOperations {
+export interface SalesDocumentService
+  extends ReturnOperations, AdvanceRequestOperations, InvoicingOperations {
   readonly createPartyCustomer: (
     input: Schema.Codec.Encoded<typeof CreatePartyCustomerInput>,
   ) => Effect.Effect<
