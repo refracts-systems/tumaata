@@ -1,7 +1,7 @@
 # ADR-0197: Separate the Condition of Stock from Its Identity and Place
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0100, ADR-0131, ADR-0137, ADR-0140, ADR-0195
@@ -77,18 +77,23 @@ Dynamics 365 blocks by status, by quality order, or by hand.
 
 ## Implementation status
 
-Partial as of 2026-12-24. Inventory's part is built; the current rules are `INV-COND-1` to `INV-COND-4` in
-[`RULES.md`](../../erp/modules/inventory/RULES.md).
+Implemented as of 2026-12-24. Inventory's rules are `INV-COND-1` to `INV-COND-4` in
+[`RULES.md`](../../erp/modules/inventory/RULES.md); those of inspections are in the Quality extension's
+[`RULES.md`](../../extensions/quality/RULES.md).
 
 - [x] The three conditions on balances, lots, and serials, enforced by the database (decisions 1 to 3)
-- [x] Recorded changes with a reason, a source, and a person; write-off by a count of one condition
-      (decision 4)
-- [x] Holding a lot everywhere, with its reservations and what already left (decision 7)
-- [ ] Inspections as documents (decision 5)
-- [ ] A second function that releases (decision 6); today holding and releasing are two capabilities
-- [ ] A quality module that owns inspections, plans, and samples (decision 8)
-- [x] Returning blocked goods to the supplier, and moving them between warehouses
-- [x] A list of reasons per tenant, next to the text; it groups reports and has no behavior
-- [x] A held lot that stays held for new receipts, until the lot is released as a whole
-- [x] Units under inspection leave only by the document that decides (`INV-COND-4`)
-- [x] Receipts that arrive in `inspection` when a quality module names them (`StockArrivalCheck`)
+- [x] Recorded changes with a reason, a source, and a person; a tenant's own list of reasons beside the
+      text; write-off by a count of one condition (decision 4)
+- [x] Holding a lot everywhere, with its reservations and what already left; the lot stays held for what
+      arrives later, until it is released as a whole (decision 7)
+- [x] Inspections as documents in `extensions/quality`: rules per item, receipts that arrive in
+      `inspection`, results, and one decision per part (decisions 5 and 8)
+- [x] A second function through Approvals, with the subject `quality.inspection_release` (decision 6)
+- [x] Unusable stock can move between warehouses and go back to the supplier
+
+Two things are left out on purpose until a tenant asks. Sampling plans, supplier quality levels, and
+skipped inspections change the quality module alone; today a decision says how many units were checked. A
+rule per category waits for a category that products share; today each item has its own.
+
+The quality module is an extension. Inventory asks it through two ports, `StockArrivalCheck` and
+`InspectionClaims`, so a company without inspections installs nothing and pays nothing for it.

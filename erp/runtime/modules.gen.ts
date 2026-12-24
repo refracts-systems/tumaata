@@ -39,6 +39,8 @@ import {
   LocalizationIdHttpHandlers,
 } from "../../extensions/localization_id/http.ts"
 import { LocalizationIdModule } from "../../extensions/localization_id/mod.ts"
+import { QualityHttpGroup, QualityHttpHandlers } from "../../extensions/quality/http.ts"
+import { QualityModule } from "../../extensions/quality/mod.ts"
 
 /** The installed ERP modules and extensions. */
 export const ErpModules: ReadonlyArray<ModuleManifest> = [
@@ -60,6 +62,7 @@ export const ErpModules: ReadonlyArray<ModuleManifest> = [
   GovernanceModule,
   HelpdeskModule,
   LocalizationIdModule,
+  QualityModule,
 ]
 
 /** HttpApi groups the runtime composes into TumaataApi. */
@@ -82,6 +85,7 @@ export const ErpHttpGroups = [
   GovernanceHttpGroup,
   HelpdeskHttpGroup,
   LocalizationIdHttpGroup,
+  QualityHttpGroup,
 ] as const
 
 /** Handler layers for ErpHttpGroups. */
@@ -104,4 +108,5 @@ export const ErpHttpHandlers = [
   GovernanceHttpHandlers,
   HelpdeskHttpHandlers,
   LocalizationIdHttpHandlers,
+  QualityHttpHandlers,
 ] as const

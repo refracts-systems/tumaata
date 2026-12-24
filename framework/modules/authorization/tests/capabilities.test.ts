@@ -59,6 +59,8 @@ describe("capability naming contract", () => {
         "inventory.stock_condition.release",
         "inventory.stock_condition.inspect",
         "procurement.purchase_receipt.receive",
+        "quality.inspection.read",
+        "quality.inspection.perform",
         "sales.delivery.record",
       ]),
     )
@@ -148,6 +150,9 @@ describe("capability naming contract", () => {
         "helpdesk.ticket.assign",
         "helpdesk.ticket.resolve",
         "helpdesk.target.configure",
+        "quality.inspection.read",
+        "quality.inspection.perform",
+        "quality.inspection.release",
         "procurement.supplier_price.configure",
         "procurement.supplier_price.read",
         "procurement.purchase_return.create",

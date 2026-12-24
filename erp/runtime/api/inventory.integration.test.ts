@@ -211,7 +211,7 @@ const stockConditions = Layer.succeed(
       Effect.sync(() => {
         conditionCalls.push(input)
 
-        return { change: conditionChange, reservationIds: [reservationId] }
+        return { legalEntityId, change: conditionChange, reservationIds: [reservationId] }
       }),
     holdLot: (input) =>
       Effect.sync(() => {
@@ -455,7 +455,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
           params: { id: warehouseId },
           payload: change,
         }),
-        { change: conditionChange, reservationIds: [reservationId] },
+        { legalEntityId, change: conditionChange, reservationIds: [reservationId] },
       )
       yield* client.Inventory.holdLot({ headers, params: { id: itemId }, payload: hold })
       yield* client.Inventory.listStockConditionChanges({ headers, query: { itemId, limit: 5 } })

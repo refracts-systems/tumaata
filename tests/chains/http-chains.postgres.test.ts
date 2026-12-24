@@ -2,6 +2,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 import * as FileSystem from "effect/FileSystem"
+import { InspectionReleaseSubject } from "../../extensions/quality/mod.ts"
 import { Etag, HttpPlatform } from "effect/http"
 import * as HttpApiClient from "effect/http-api/HttpApiClient"
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
@@ -25,7 +26,7 @@ import {
   BearerAuth,
 } from "../../framework/modules/http/mod.ts"
 import { IdentityCapabilities, UserAccountService } from "../../framework/modules/identity/mod.ts"
-import { runMigrations } from "../../framework/platform/mod.ts"
+import { runAllMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import { expireQuotationsOnce } from "../../erp/runtime/worker/quotation-expiry.ts"
 import { BillingCapabilities, BillVarianceSubject } from "../../erp/modules/billing/mod.ts"
@@ -84,7 +85,7 @@ it.live.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (database) =>
       Effect.gen(function* () {
-        yield* runMigrations(database)
+        yield* runAllMigrations(database)
         const { tenantId, legalEntityId } = yield* seedErpFixture(database)
 
         const account = yield* Effect.gen(function* () {
@@ -438,6 +439,13 @@ it.live.skipIf(databaseUrl === undefined)(
             exceptionTeamId: null,
           },
           policy,
+          {
+            tenantId,
+            ...InspectionReleaseSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
           {
             tenantId,
             ...QuotationApprovalSubject,

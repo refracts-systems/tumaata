@@ -1,0 +1,205 @@
+// HTTP adapter for this extension (ADR-0094, ADR-0197). Only the composition root imports this file.
+import * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
+import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
+import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
+import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
+
+import {
+  ApiErrors,
+  BaseApiErrorPolicy,
+  BearerAuth,
+  CurrentPrincipal,
+  TenantHeaders,
+  Uuid,
+  apiErrorMapping,
+  moduleApi,
+} from "../../framework/modules/http/mod.ts"
+import {
+  DecideInspectionInput,
+  Inspection,
+  InspectionRule,
+  InspectionStatus,
+  OpenInspectionInput,
+  QualityService,
+  SetInspectionRuleInput,
+} from "./mod.ts"
+
+const limit = Schema.NumberFromString.pipe(
+  Schema.check(Schema.isInt()),
+  Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+)
+
+export const QualityHttpGroup = HttpApiGroup.make("Quality")
+  .add(
+    HttpApiEndpoint.get("listInspectionRules", "/quality/inspection-rules", {
+      headers: TenantHeaders,
+      success: Schema.Array(InspectionRule),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("setInspectionRule", "/quality/items/:id/inspection-rule", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        onReceipt: SetInspectionRuleInput.fields.onReceipt,
+        secondRelease: SetInspectionRuleInput.fields.secondRelease,
+        characteristics: SetInspectionRuleInput.fields.characteristics,
+      }),
+      success: InspectionRule,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listInspections", "/quality/inspections", {
+      headers: TenantHeaders,
+      query: {
+        status: Schema.optionalKey(InspectionStatus),
+        itemId: Schema.optionalKey(Uuid),
+        warehouseId: Schema.optionalKey(Uuid),
+        limit: Schema.optionalKey(limit),
+      },
+      success: Schema.Array(Inspection),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("getInspection", "/quality/inspections/:id", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Inspection,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("openInspection", "/quality/inspections", {
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        inspectionId: OpenInspectionInput.fields.inspectionId,
+        warehouseId: OpenInspectionInput.fields.warehouseId,
+        itemId: OpenInspectionInput.fields.itemId,
+        quantity: OpenInspectionInput.fields.quantity,
+        from: OpenInspectionInput.fields.from,
+        identity: OpenInspectionInput.fields.identity,
+        reason: OpenInspectionInput.fields.reason,
+      }),
+      success: Inspection,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("decideInspection", "/quality/inspections/:id/decisions", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        checkedQuantity: DecideInspectionInput.fields.checkedQuantity,
+        findings: DecideInspectionInput.fields.findings,
+        parts: DecideInspectionInput.fields.parts,
+        note: DecideInspectionInput.fields.note,
+      }),
+      success: Inspection,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("completeInspection", "/quality/inspections/:id/complete", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Inspection,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+
+const QualityHttpApi = moduleApi(QualityHttpGroup)
+
+export const QualityHttpErrors = apiErrorMapping({
+  ...BaseApiErrorPolicy,
+  ApprovalLegalEntityMismatch: "conflict",
+  InspectionDecisionInvalid: "conflict",
+  InspectionInvalidState: "conflict",
+  InspectionNotFound: "not_found",
+  InspectionReleaseRequired: "conflict",
+  InventoryReferenceNotFound: "not_found",
+  LotOnHold: "conflict",
+  SecondReleaseNotConfigured: "conflict",
+  StockConditionChangeConflict: "conflict",
+  StockConditionReasonUnknown: "conflict",
+  StockUnavailable: "conflict",
+  TrackedIdentityInvalid: "conflict",
+  TrackedIdentityRequired: "conflict",
+  TrackedIdentityUnavailable: "conflict",
+})
+
+export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality", (handlers) =>
+  Effect.gen(function* () {
+    const quality = yield* QualityService
+
+    /** The tenant of the request with the person who makes it. */
+    const scoped = (headers: { readonly "x-tenant-id": string }) =>
+      Effect.map(CurrentPrincipal, (principal) => ({
+        principal,
+        tenantId: headers["x-tenant-id"],
+      }))
+
+    return handlers
+      .handle(
+        "listInspectionRules",
+        Effect.fn("Http.Quality.listInspectionRules")(function* ({ headers }) {
+          return yield* QualityHttpErrors.apiEffect(quality.listRules(yield* scoped(headers)))
+        }),
+      )
+      .handle(
+        "setInspectionRule",
+        Effect.fn("Http.Quality.setInspectionRule")(function* ({ headers, params, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.setRule({ ...(yield* scoped(headers)), itemId: params.id, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "listInspections",
+        Effect.fn("Http.Quality.listInspections")(function* ({ headers, query }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.list({ ...(yield* scoped(headers)), ...query }),
+          )
+        }),
+      )
+      .handle(
+        "getInspection",
+        Effect.fn("Http.Quality.getInspection")(function* ({ headers, params }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.get({ ...(yield* scoped(headers)), inspectionId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "openInspection",
+        Effect.fn("Http.Quality.openInspection")(function* ({ headers, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.open({ ...(yield* scoped(headers)), ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "decideInspection",
+        Effect.fn("Http.Quality.decideInspection")(function* ({ headers, params, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.decide({
+              ...(yield* scoped(headers)),
+              inspectionId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "completeInspection",
+        Effect.fn("Http.Quality.completeInspection")(function* ({ headers, params }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.complete({ ...(yield* scoped(headers)), inspectionId: params.id }),
+          )
+        }),
+      )
+  }),
+)

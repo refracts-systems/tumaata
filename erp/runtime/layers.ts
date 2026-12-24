@@ -107,6 +107,11 @@ import { DocumentsLive } from "../modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import { HelpdeskLive, TicketSituationSourcesLive } from "../../extensions/helpdesk/mod.ts"
 import {
+  InspectionReleaseSubject,
+  QualityLive,
+  QualityStockPortsLive,
+} from "../../extensions/quality/mod.ts"
+import {
   NoSituationSourcesLive,
   SituationsLive,
   WorkingCalendarLive,
@@ -216,7 +221,13 @@ export const serviceLayers = (
     ),
   )
 
+  // The quality module says which goods wait for an inspection when they arrive or leave.
+  const StockPortsLive = QualityStockPortsLive.pipe(
+    Layer.provide(Layer.merge(DatabaseLive, NumberingServiceLive)),
+  )
+
   const InventoryLive = InventoryServiceLayer.pipe(
+    Layer.provide(StockPortsLive),
     Layer.provide(Layer.merge(BusinessRequirements, MessagingLive)),
   )
 
@@ -294,6 +305,7 @@ export const serviceLayers = (
         { subjectType: PurchaseApprovalSubject, measures: [] },
         { subjectType: BillVarianceSubject, measures: [] },
         QuotationApprovalSubject,
+        InspectionReleaseSubject,
       ]),
     ),
   )
@@ -385,6 +397,7 @@ export const serviceLayers = (
   )
 
   const StockKeepingServiceLive = StockKeepingLive.pipe(
+    Layer.provide(StockPortsLive),
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, ProductServiceLive)),
   )
 
@@ -486,7 +499,21 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, LegalEntityDayServiceLive)),
   )
 
-  const StockConditionServiceLive = StockConditionsLive.pipe(Layer.provide(BusinessRequirements))
+  const StockConditionServiceLive = StockConditionsLive.pipe(
+    Layer.provide(StockPortsLive),
+    Layer.provide(BusinessRequirements),
+  )
+
+  const QualityServiceLive = QualityLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        NumberingServiceLive,
+        ApprovalServiceLive,
+        StockConditionServiceLive,
+      ),
+    ),
+  )
 
   const IdentityAssignmentServiceLive = IdentityAssignmentsLive.pipe(
     Layer.provide(BusinessRequirements),
@@ -632,6 +659,7 @@ export const serviceLayers = (
     PurchaseOrderEmailServiceLive,
     GovernanceServiceLive,
     HelpdeskServiceLive,
+    QualityServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,
     LegalEntityDayServiceLive,

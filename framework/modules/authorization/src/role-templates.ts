@@ -112,6 +112,20 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "inventory.stock_transfer.confirm",
     "inventory.warehouse.read",
   ]),
+  first("quality_inspector", "warehouse", [
+    "inventory.stock.read",
+    "inventory.stock_condition.inspect",
+    "inventory.warehouse.read",
+    "quality.inspection.perform",
+    "quality.inspection.read",
+  ]),
+  first("quality_manager", "legal_entity", [
+    "approvals.request.read",
+    "inventory.stock.read",
+    "inventory.stock_condition.release",
+    "quality.inspection.read",
+    "quality.inspection.release",
+  ]),
   first("receivables", "legal_entity", [
     "accounting.document_journal.post",
     "billing.credit_note.create",
