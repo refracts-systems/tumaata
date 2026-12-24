@@ -53,6 +53,8 @@ flowchart LR
 
 ## 3. Perubahan domain Purchase Order (sebelum vertical slice)
 
+[ADR-0188](../decisions/0188-record-purchase-order-facts-at-issuance.md) menetapkan perubahan ini lebih rinci. Jika berbeda dengan bagian ini, ADR-0188 yang berlaku.
+
 ### 3.1 Bisakah PO dalam mata uang asing?
 
 **Tidak dengan aman, saat ini.** TERVERIFIKASI:
