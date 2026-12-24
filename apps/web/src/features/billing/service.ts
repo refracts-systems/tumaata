@@ -306,6 +306,8 @@ export const billPurchaseOrder = Effect.fn("Frontend.Billing.billPurchaseOrder")
 export const billFailureMessages = {
   BillExceedsReceipt:
     "This bills more than was received and not yet billed. Receive the goods first, or lower the quantity.",
+  BillVarianceContentChanged:
+    "This bill differs from the one that was approved. Restore it, or ask for a new approval.",
   NothingToInvoice: "Nothing is left to bill on this order.",
   PurchaseOrderInvalidState: "Only released orders can be billed.",
   PurchaseOrderNotFound: "This purchase order is no longer available. Reload and choose another.",

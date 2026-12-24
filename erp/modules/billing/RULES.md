@@ -156,8 +156,14 @@ approver must not be the requester.
 matches the bill as `BIL-BILL-1` does, asks for exactly the excess value, and gives the approver the
 supplier's reference and a reason. It returns the request that counts when there is one, and none when
 nothing is in excess. When no policy step covers the excess it fails with `BillVariancePolicyMissing`,
-because nobody could decide the request. A withdrawn request can be asked for again
-([ADR-0174](../../../docs/decisions/0174-narrow-approval-steps-with-resolvers.md)).
+because nobody could decide the request. An excess priced at zero can never be approved and fails with
+`BillExcessWithoutValue`: the goods are received first, or the line leaves the bill.
+
+The approval covers that bill only: its purchase order, date, supplier's reference, and lines with
+their quantities and prices, in any order. Asking or posting with other content under the same bill id
+fails with `BillVarianceContentChanged`. A pending request can be withdrawn and asked for again
+([ADR-0174](../../../docs/decisions/0174-narrow-approval-steps-with-resolvers.md)); after a decision
+the changed bill needs a new id.
 
 ### `BIL-BILL-3` A supplier bill posts GRNI at the purchase price and the rest to variance
 

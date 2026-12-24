@@ -69,6 +69,8 @@ export type {
 
 export {
   BillExceedsReceipt,
+  BillExcessWithoutValue,
+  BillVarianceContentChanged,
   BillVariancePolicyMissing,
   BillingDocumentNotFound,
   InvoiceIssuanceConflict,

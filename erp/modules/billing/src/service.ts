@@ -38,6 +38,7 @@ import { SalesDocumentService, SalesOrderInvalidState } from "../../sales/mod.ts
 import { TaxService } from "../../tax/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
+import { billContent, makeBillVarianceRequests } from "./bill-variance.ts"
 import { type BillMatch, creditShare, firstUncoveredExcess, matchBill } from "./matching.ts"
 import { decideSettlement, SettlementDecision } from "./settlement-decision.ts"
 import {
@@ -72,6 +73,8 @@ import {
 } from "./contract.ts"
 import {
   BillExceedsReceipt,
+  BillExcessWithoutValue,
+  BillVarianceContentChanged,
   BillVariancePolicyMissing,
   BillingDocumentNotFound,
   CreditExceedsInvoice,
@@ -763,10 +766,25 @@ export const makeBillingService = Effect.gen(function* () {
   }
 
   /** Fails unless an approved variance covers the value billed beyond receipts. */
+  const varianceRequests = makeBillVarianceRequests(database)
+
+  /** An approval covers the bill that was shown to the approver, not another under the same id. */
+  const requireSameBill = Effect.fnUntraced(function* (
+    tenantId: string,
+    billId: string,
+    requestId: string,
+    content: string,
+  ) {
+    if (yield* varianceRequests.isFor(tenantId, requestId, content)) return
+
+    return yield* Effect.fail(new BillVarianceContentChanged({ tenantId, billId, requestId }))
+  })
+
   const requireVariance = (
     scope: { readonly principal: Principal; readonly tenantId: string },
     billId: string,
     match: BillMatch,
+    content: string,
   ) =>
     Effect.gen(function* () {
       if (match.excess.length === 0) return
@@ -776,6 +794,10 @@ export const makeBillingService = Effect.gen(function* () {
         subjectType: BillVarianceSubject,
         subjectId: billId,
       })
+
+      if (approval?.status === "approved") {
+        yield* requireSameBill(scope.tenantId, billId, approval.id, content)
+      }
 
       const first = firstUncoveredExcess(match, approval)
 
@@ -859,7 +881,16 @@ export const makeBillingService = Effect.gen(function* () {
         const { match } = yield* matchToReceipts(decoded)
         const excess = major(match.excessValue)
 
-        if (match.excess.length === 0) return { billId, excess, approval: null }
+        const first = match.excess[0]
+
+        if (first === undefined) return { billId, excess, approval: null }
+
+        // Policy steps cover amounts above zero, so nobody could approve this one.
+        if (match.excessValue === 0n) {
+          return yield* Effect.fail(
+            new BillExcessWithoutValue({ tenantId, billId, purchaseOrderLineId: first.lineId }),
+          )
+        }
 
         const subject = { principal, tenantId, subjectType: BillVarianceSubject, amount: excess }
 
@@ -874,6 +905,15 @@ export const makeBillingService = Effect.gen(function* () {
           // The bill does not exist yet, so the approver knows it by the supplier's number.
           reason: `${decoded.supplierReference}: ${decoded.reason}`,
         })
+
+        const content = billContent(decoded)
+
+        // Before a decision only: an older approval was given without a recorded content.
+        if (approval.status === "pending") {
+          yield* varianceRequests.record(tenantId, approval.id, billId, content)
+        }
+
+        yield* requireSameBill(tenantId, billId, approval.id, content)
 
         return { billId, excess, approval }
       }),
@@ -901,7 +941,7 @@ export const makeBillingService = Effect.gen(function* () {
         if (posted !== undefined) return posted
         const billId = decoded.billId ?? uuidv7()
         const { matching, match } = yield* matchToReceipts(decoded)
-        yield* requireVariance(scope, billId, match)
+        yield* requireVariance(scope, billId, match, billContent(decoded))
         const lines: DraftLine[] = []
 
         for (const { line, requested, matchedValue } of match.matched) {
