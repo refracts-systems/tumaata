@@ -619,6 +619,11 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.strictEqual(first.emails.length, 2)
         assert.strictEqual(rest.nextCursor, null)
 
+        // The count covers the tenant, not the page.
+        const undecided = yield* emails.list({ ...scope, waiting: true })
+        assert.strictEqual(first.waitingCount, undecided.emails.length)
+        assert.strictEqual(rest.waitingCount, undecided.emails.length)
+
         assert.deepStrictEqual(
           [...first.emails, ...rest.emails].map((email) => email.communicationId),
           all.map((email) => email.communicationId),

@@ -117,6 +117,9 @@ const Health = HttpApiGroup.make("Health").add(
   }),
 )
 
+/** A member of the tenant as a screen names them. An account has no display name but its e-mail. */
+export const Person = Schema.Struct({ userAccountId: Uuid, name: Schema.String })
+
 const UserAccounts = HttpApiGroup.make("UserAccounts").add(
   HttpApiEndpoint.post("create", "/user-accounts", {
     headers: tenantHeaders,
@@ -127,6 +130,14 @@ const UserAccounts = HttpApiGroup.make("UserAccounts").add(
   HttpApiEndpoint.get("list", "/user-accounts", {
     headers: tenantHeaders,
     success: Schema.Array(UserAccount),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("names", "/user-accounts/names", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      userAccountIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+    }),
+    success: Schema.Array(Person),
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("get", "/user-accounts/:id", {
@@ -270,6 +281,20 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     headers: tenantHeaders,
     query: { scope: Schema.optionalKey(Schema.Literals(["mine", "all"])) },
     success: Schema.Array(Delegation),
+    error: errors,
+  }).middleware(BearerAuth),
+  // Whom the caller may hand a capability they hold: every other active member, by name.
+  HttpApiEndpoint.get("listApprovalDelegates", "/approvals/delegates", {
+    headers: tenantHeaders,
+    query: {
+      capability: Capability,
+      search: Schema.optionalKey(Schema.Trim.check(Schema.isMaxLength(256))),
+    },
+    success: Schema.Struct({
+      people: Schema.Array(Person),
+      /** Whether more people match than the 50 returned; narrow the search to see them. */
+      more: Schema.Boolean,
+    }),
     error: errors,
   }).middleware(BearerAuth),
 )

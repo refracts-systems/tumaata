@@ -288,6 +288,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             AuthorizationDenied,
           )
 
+          // Nobody to act: the name is not a member of the tenant.
+          assert.strictEqual(
+            (yield* Effect.flip(delegate(lead, "tier-nobody", "2026-10-02", "2026-10-07")))._tag,
+            "DelegationInvalid",
+          )
+
           // A delegate cannot pass it on: they do not hold the capability themselves.
           const given = yield* delegate(lead, deputy.userAccountId, "2026-10-02", "2026-10-07")
 

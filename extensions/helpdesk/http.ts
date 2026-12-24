@@ -68,6 +68,31 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listHelpdeskAgents", "/helpdesk/agents", {
+      headers: TenantHeaders,
+      success: Schema.Array(Schema.String),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listTicketCategories", "/helpdesk/categories", {
+      headers: TenantHeaders,
+      success: Schema.Array(Schema.String),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listIncidents", "/helpdesk/incidents", {
+      headers: TenantHeaders,
+      query: {
+        status: Schema.optionalKey(Schema.Literals(["open", "resolved"])),
+        limit: Schema.optionalKey(limit),
+      },
+      success: Schema.Array(Incident),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.post("assignTicket", "/helpdesk/tickets/:id/assign", {
       params: { id: Uuid },
       headers: TenantHeaders,
@@ -162,6 +187,36 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
     const helpdesk = yield* HelpdeskService
 
     return handlers
+      .handle(
+        "listHelpdeskAgents",
+        Effect.fn("Http.Helpdesk.listHelpdeskAgents")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listAgents({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "listTicketCategories",
+        Effect.fn("Http.Helpdesk.listTicketCategories")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listCategories({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "listIncidents",
+        Effect.fn("Http.Helpdesk.listIncidents")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listIncidents({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
       .handle(
         "createTicket",
         Effect.fn("Http.Helpdesk.createTicket")(function* ({ headers, payload }) {

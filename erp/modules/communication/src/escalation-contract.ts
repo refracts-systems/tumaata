@@ -64,6 +64,8 @@ export const EscalationEmail = Schema.Struct({
 export const EscalationEmailPage = Schema.Struct({
   emails: Schema.Array(EscalationEmail),
   nextCursor: Schema.NullOr(Uuid),
+  /** Every e-mail of the tenant that waits for an operator, whatever the filters and page. */
+  waitingCount: Schema.Int,
 })
 
 export type EscalationEmail = Schema.Schema.Type<typeof EscalationEmail>

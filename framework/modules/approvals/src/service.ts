@@ -789,6 +789,14 @@ export const makeApprovalService = Effect.gen(function* () {
 
     if (decoded.validTo < decoded.validFrom) return yield* refuse("the dates run backwards")
 
+    const members = yield* authorization.listMembers({
+      tenantId: decoded.tenantId,
+      status: "active",
+      userAccountIds: [decoded.delegate],
+    })
+
+    if (members.length === 0) return yield* refuse("the delegate is not an active member")
+
     const created = yield* database.query(
       (db) =>
         db

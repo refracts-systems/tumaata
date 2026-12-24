@@ -16,7 +16,9 @@ Why: [ADR-0132](../../docs/decisions/0132-adopt-a-helpdesk-extension-for-work-wi
 
 Creating needs `helpdesk.ticket.create`, assigning `helpdesk.ticket.assign`, resolving
 `helpdesk.ticket.resolve`, reading every ticket or the queue `helpdesk.ticket.read`, and creating,
-linking, or resolving an incident `helpdesk.incident.coordinate`.
+linking, or resolving an incident `helpdesk.incident.coordinate`. Listing incidents needs the read
+right, listing who may work a ticket (the holders of `helpdesk.ticket.resolve`) the assign right, and
+listing the categories in use the create right.
 
 ### `HD-NUM-1` A ticket is numbered per legal entity and due in working days
 

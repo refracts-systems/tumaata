@@ -64,6 +64,8 @@ export const ListTenantMembershipsInput = Schema.Struct({
   tenantId: Schema.String,
   search: Schema.optionalKey(TenantMembershipSearch),
   status: Schema.optionalKey(TenantMembershipStatus),
+  /** Only these accounts; one that is not a member of the tenant is left out. */
+  userAccountIds: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMaxLength(200))),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
@@ -113,6 +115,10 @@ export interface AuthorizationService {
   readonly listAccessibleTenants: (
     input: Schema.Codec.Encoded<typeof ListAccessibleTenantsInput>,
   ) => Effect.Effect<readonly TenantMembership[], DatabaseFailure | Schema.SchemaError>
+  /** Every active member of a tenant, by user account id. */
+  readonly listActiveMemberIds: (
+    tenantId: string,
+  ) => Effect.Effect<readonly string[], DatabaseFailure>
   /** The active members of a tenant who hold a capability directly, by user account id. */
   readonly listCapabilityHolders: (
     input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>,

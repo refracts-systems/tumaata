@@ -56,6 +56,7 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
     Effect.gen(function* () {
       let allowedCapability: CapabilityType | null = IdentityCapabilities.userAccountRead
       const observed: CapabilityType[] = []
+      const membersAsked: unknown[] = []
 
       const authorization: AuthorizationServiceContract = {
         authorize: (input) => {
@@ -86,8 +87,13 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
         addMember: unused,
         listAccessibleTenants: () =>
           Effect.succeed([{ userAccountId: accountId, tenantId, status: "active" as const }]),
-        listMembers: () =>
-          Effect.succeed([{ userAccountId: accountId, tenantId, status: "active" as const }]),
+        listMembers: (input) =>
+          Effect.sync(() => {
+            if (input.userAccountIds !== undefined) membersAsked.push(input)
+
+            return [{ userAccountId: accountId, tenantId, status: "active" as const }]
+          }),
+        listActiveMemberIds: unused,
         listDirectGrants: unused,
         listCapabilityHolders: unused,
         suspendMember: unused,
@@ -137,6 +143,17 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
 
       assert.deepStrictEqual(updated, account(updatedEmail))
 
+      // Names need their own right; the answer has no more than the name.
+      allowedCapability = IdentityCapabilities.directoryRead
+
+      const named = yield* client.UserAccounts.names({
+        headers: { "x-tenant-id": tenantId },
+        payload: { userAccountIds: [accountId] },
+      })
+
+      assert.deepStrictEqual(named, [{ userAccountId: accountId, name: originalEmail }])
+      assert.deepStrictEqual(membersAsked, [{ tenantId, userAccountIds: [accountId] }])
+
       allowedCapability = null
 
       const denied = yield* Effect.flip(
@@ -163,6 +180,7 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
         IdentityCapabilities.userAccountRead,
         IdentityCapabilities.userAccountRead,
         IdentityCapabilities.userAccountUpdate,
+        IdentityCapabilities.directoryRead,
         IdentityCapabilities.userAccountUpdate,
         IdentityCapabilities.userAccountRead,
       ])

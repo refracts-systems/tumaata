@@ -186,13 +186,19 @@ Accounting's; without them the field is null and `party` says `denied`.
 
 ### People (L2, L3, L7, L6)
 
-| Gap  | Board | What it needs                                       | State                         |
-| ---- | ----- | --------------------------------------------------- | ----------------------------- |
-| B-06 | L2    | People a delegation may name                        | open                          |
-| B-11 | L3    | People a situation may be assigned to               | open                          |
-| B-19 | L6    | Agents and categories of a ticket                   | open                          |
-|      | L7    | Names of recipients and deciders, and waiting count | open                          |
-|      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out |
+| Gap  | Board | What it needs                                       | State                                                 |
+| ---- | ----- | --------------------------------------------------- | ----------------------------------------------------- |
+| B-06 | L2    | People a delegation may name                        | built: `GET /approvals/delegates?capability=`         |
+| B-11 | L3    | People a situation may be assigned to               | built: `GET /situations/assignees`                    |
+| B-19 | L6    | Agents and categories of a ticket                   | built: `GET /helpdesk/agents`, `/helpdesk/categories` |
+|      | L7    | Names of recipients and deciders, and waiting count | built: `POST /user-accounts/names`, `waitingCount`    |
+|      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out                         |
+| B-11 | L3    | When detection last ran and runs next               | open: a read in Process, which owns the jobs          |
+|      | all   | A person's display name                             | owner: an account has only an e-mail address          |
+
+An account is named by its e-mail address, the only name it has. `POST /user-accounts/names` turns up to
+100 ids into names for a holder of `identity.directory.read`; an id outside the tenant is left out. The
+pick lists return ids, except delegates, which come by name because the caller searches in them.
 
 ### Stock (L5)
 
@@ -207,7 +213,7 @@ Accounting's; without them the field is null and `party` says `denied`.
 
 | Gap  | Board | What it needs                                  | State                                                               |
 | ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------- |
-| B-18 | L6    | List of incidents                              | open                                                                |
+| B-18 | L6    | List of incidents                              | built: `GET /helpdesk/incidents`                                    |
 | B-24 | L6    | A response and a resolution clock, and a pause | owner: what stops the clock, and does a pause move the due instant? |
 
 ### Watching a flow (E3, L3)

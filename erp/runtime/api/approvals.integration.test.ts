@@ -15,13 +15,44 @@ import {
   type ApprovalRequestType,
   type ApprovalServiceContract,
 } from "../../../framework/modules/approvals/mod.ts"
-import { ApiConflict, BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
+import {
+  AuthorizationDenied,
+  AuthorizationService,
+  type AuthorizationServiceContract,
+} from "../../../framework/modules/authorization/mod.ts"
+import {
+  UserAccountService,
+  type UserAccountServiceContract,
+} from "../../../framework/modules/identity/mod.ts"
+import { ApiConflict, ApiForbidden, BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
 import { ApprovalHandlers } from "./handlers.ts"
 
 const tenantId = "018f5000-0000-7000-8000-000000000001"
 const requestId = "018f5000-0000-7000-8000-000000000002"
 const subjectId = "018f5000-0000-7000-8000-000000000003"
 const principal = { userAccountId: "approver-user", sessionId: "approver-session" }
+
+const held = "procurement.purchase_order.approve" as const
+const notHeld = "procurement.purchase_order.create" as const
+
+const accounts = [
+  { id: "approver-user", email: "me@example.test", status: "active" as const },
+  {
+    id: "018f5000-0000-7000-8000-000000000011",
+    email: "sari@example.test",
+    status: "active" as const,
+  },
+  {
+    id: "018f5000-0000-7000-8000-000000000012",
+    email: "budi@example.test",
+    status: "active" as const,
+  },
+  {
+    id: "018f5000-0000-7000-8000-000000000013",
+    email: "gone@example.test",
+    status: "disabled" as const,
+  },
+]
 
 const request: ApprovalRequestType = {
   id: requestId,
@@ -73,9 +104,29 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
             : Effect.fail(new SelfApprovalForbidden({ tenantId, requestId })),
       })
 
+      const authorization = partial<AuthorizationServiceContract>()({
+        authorize: (input: Parameters<AuthorizationServiceContract["authorize"]>[0]) =>
+          input.capability === held
+            ? Effect.succeed({
+                allowed: true as const,
+                tenantId,
+                capability: held,
+                grant: "membership" as const,
+              })
+            : Effect.fail(new AuthorizationDenied({ tenantId, capability: held })),
+        listActiveMemberIds: () => Effect.succeed(accounts.map((account) => account.id)),
+      })
+
+      const userAccounts = partial<UserAccountServiceContract>()({
+        getByIds: (ids: readonly string[]) =>
+          Effect.succeed(accounts.filter((account) => ids.includes(account.id))),
+      })
+
       const handlers = ApprovalHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(ApprovalService, approvals)),
+        Layer.provide(Layer.succeed(AuthorizationService, authorization)),
+        Layer.provide(Layer.succeed(UserAccountService, userAccounts)),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Approvals"]).pipe(
@@ -110,6 +161,26 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
           payload: { decision: "reject" },
         }),
       )
+
+      // Whom to hand a capability to: active others, by name, for a holder of that capability only.
+      const delegates = (search?: string, capability: typeof held | typeof notHeld = held) =>
+        client.Approvals.listApprovalDelegates({
+          headers,
+          query: search === undefined ? { capability } : { capability, search },
+        })
+
+      assert.deepStrictEqual(yield* delegates(), {
+        people: [
+          { userAccountId: accounts[2]!.id, name: "budi@example.test" },
+          { userAccountId: accounts[1]!.id, name: "sari@example.test" },
+        ],
+        more: false,
+      })
+      assert.deepStrictEqual(
+        (yield* delegates("SARI")).people.map((found) => found.name),
+        ["sari@example.test"],
+      )
+      assert.instanceOf(yield* Effect.flip(delegates(undefined, notHeld)), ApiForbidden)
 
       assert.instanceOf(forbidden, ApiConflict)
       assert.strictEqual(forbidden.code, "SelfApprovalForbidden")

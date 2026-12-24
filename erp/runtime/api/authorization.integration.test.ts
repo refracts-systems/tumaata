@@ -69,6 +69,7 @@ it.layer(TestHttpServices)("Authorization API", (it) => {
             : Effect.fail(new AuthorizationDenied(request))
         },
         getMember: () => Effect.succeed(membership),
+        listActiveMemberIds: unused,
         listDirectGrants: () => Effect.succeed([directGrant]),
         listCapabilityHolders: () => Effect.succeed([]),
         addMember: unused,

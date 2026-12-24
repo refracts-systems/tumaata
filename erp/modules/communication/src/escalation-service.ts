@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -99,6 +99,16 @@ const settledBy = {
 
 /** The statuses nothing moves a message out of, and that leave its delivery to an operator. */
 const waitingStatuses = ["failed", "reconciling"] as const
+
+const resolutionOfMessage = and(
+  eq(escalationResolutions.tenantId, escalationMessages.tenantId),
+  eq(escalationResolutions.messageId, escalationMessages.id),
+)
+
+const isWaiting = and(
+  inArray(escalationMessages.status, waitingStatuses),
+  isNull(escalationResolutions.id),
+)
 
 const resolutionOf = (row: ResolutionRow) => ({
   resolution: row.resolution,
@@ -464,13 +474,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
         db
           .select({ message: escalationMessages, resolution: escalationResolutions })
           .from(escalationMessages)
-          .leftJoin(
-            escalationResolutions,
-            and(
-              eq(escalationResolutions.tenantId, escalationMessages.tenantId),
-              eq(escalationResolutions.messageId, escalationMessages.id),
-            ),
-          )
+          .leftJoin(escalationResolutions, resolutionOfMessage)
           .where(
             and(
               eq(escalationMessages.tenantId, decoded.tenantId),
@@ -478,12 +482,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
                 ? undefined
                 : eq(escalationMessages.situationId, situationId),
               status === undefined ? undefined : eq(escalationMessages.status, status),
-              waiting === true
-                ? and(
-                    inArray(escalationMessages.status, waitingStatuses),
-                    isNull(escalationResolutions.id),
-                  )
-                : undefined,
+              waiting === true ? isWaiting : undefined,
               cursor === undefined ? undefined : gt(escalationMessages.id, cursor),
             ),
           )
@@ -513,7 +512,21 @@ export const makeEscalationEmailService = Effect.gen(function* () {
       }),
     )
 
-    return { emails, nextCursor: rows.length > limit ? (page.at(-1)?.message.id ?? null) : null }
+    const [waitingRow] = yield* database.query(
+      (db) =>
+        db
+          .select({ count: count() })
+          .from(escalationMessages)
+          .leftJoin(escalationResolutions, resolutionOfMessage)
+          .where(and(eq(escalationMessages.tenantId, decoded.tenantId), isWaiting)),
+      "communication.escalation.waiting",
+    )
+
+    return {
+      emails,
+      nextCursor: rows.length > limit ? (page.at(-1)?.message.id ?? null) : null,
+      waitingCount: waitingRow?.count ?? 0,
+    }
   })
 
   /**

@@ -83,6 +83,17 @@ it.effect.skipIf(databaseUrl === undefined)(
           [{ userAccountId: suspendedUser.id, tenantId: tenant.id, status: "suspended" }],
         )
         assert.deepStrictEqual(
+          (yield* authorization.listMembers({
+            tenantId: tenant.id,
+            userAccountIds: [suspendedUser.id, uuidv7(), "not-an-id"],
+          })).map(({ userAccountId }) => userAccountId),
+          [suspendedUser.id],
+        )
+        assert.deepStrictEqual(
+          yield* authorization.listActiveMemberIds(tenant.id),
+          [user.id, activeUser.id].sort(),
+        )
+        assert.deepStrictEqual(
           yield* authorization.listMembers({ tenantId: tenant.id, search: "%" }),
           [],
         )

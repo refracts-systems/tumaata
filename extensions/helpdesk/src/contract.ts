@@ -112,6 +112,7 @@ export const Incident = Schema.Struct({
   title: Schema.String,
   status: Schema.Literals(["open", "resolved"]),
   createdBy: Schema.String,
+  createdAt: InstantString,
   resolution: Schema.NullOr(Schema.String),
   resolvedAt: Schema.NullOr(InstantString),
   ticketIds: Schema.Array(Uuid),
@@ -128,6 +129,14 @@ export const ResolveIncidentInput = Schema.Struct({
   incidentId: Uuid,
   resolution: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(5000)),
 })
+
+export const ListIncidentsInput = Schema.Struct({
+  ...ScopedInput,
+  status: Schema.optionalKey(Schema.Literals(["open", "resolved"])),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
+})
+
+export const HelpdeskScopeInput = Schema.Struct(ScopedInput)
 
 export const GetIncidentInput = Schema.Struct({ ...ScopedInput, incidentId: Uuid })
 
@@ -148,6 +157,14 @@ export interface HelpdeskService {
   readonly queue: (
     input: Schema.Codec.Encoded<typeof ListTicketsInput>,
   ) => Effect.Effect<ReadonlyArray<Ticket>, CommonFailure>
+  /** Who may work a ticket: holders of `helpdesk.ticket.resolve`, for whoever may assign one. */
+  readonly listAgents: (
+    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
+  /** The categories tickets already use; a category is free text, for whoever may create one. */
+  readonly listCategories: (
+    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
@@ -182,6 +199,10 @@ export interface HelpdeskService {
   readonly resolveIncident: (
     input: Schema.Codec.Encoded<typeof ResolveIncidentInput>,
   ) => Effect.Effect<Incident, IncidentNotFound | IncidentInvalidState | CommonFailure>
+  /** Open incidents first, newest first within each; needs `helpdesk.ticket.read`. */
+  readonly listIncidents: (
+    input: Schema.Codec.Encoded<typeof ListIncidentsInput>,
+  ) => Effect.Effect<ReadonlyArray<Incident>, CommonFailure>
   readonly getIncident: (
     input: Schema.Codec.Encoded<typeof GetIncidentInput>,
   ) => Effect.Effect<Incident, IncidentNotFound | CommonFailure>

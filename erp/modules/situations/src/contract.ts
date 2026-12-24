@@ -107,6 +107,8 @@ export const ListSituationsInput = Schema.Struct({
 })
 
 /** All or nothing: up to 100 open situations to one owner who holds the flow-owner capability. */
+export const ListAssigneesInput = Schema.Struct({ ...ScopedInput })
+
 export const AssignSituationsInput = Schema.Struct({
   ...ScopedInput,
   situationIds: Schema.Array(Uuid).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
@@ -249,6 +251,10 @@ export interface SituationsService {
   readonly suggestNextSteps: (
     input: Schema.Codec.Encoded<typeof SuggestNextStepsInput>,
   ) => Effect.Effect<ReadonlyArray<NextStep>, CommonFailure>
+  /** Who may own a situation, by user account id; for whoever may assign one. */
+  readonly listAssignees: (
+    input: Schema.Codec.Encoded<typeof ListAssigneesInput>,
+  ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignSituationsInput>,
   ) => Effect.Effect<
