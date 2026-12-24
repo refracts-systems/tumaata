@@ -100,4 +100,15 @@ export {
   PurchaseOrderEmailService,
 } from "./src/purchase-order-email-service.ts"
 
+export {
+  EmailKind,
+  EmailPreference,
+  EmailRequirement,
+  EmailSeverity,
+  SetEmailRequirementInput,
+  SetMyEmailPreferenceInput,
+} from "./src/email-preference-contract.ts"
+
+export { EmailPreferenceLive, EmailPreferenceService } from "./src/email-preferences.ts"
+
 export { CommunicationModule } from "./manifest.ts"

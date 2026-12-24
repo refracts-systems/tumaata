@@ -8,12 +8,16 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
-import { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationDenied,
+  TenantMembershipNotFound,
+} from "../../../framework/modules/authorization/mod.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import {
   CommunicationNotFound,
   EscalationAlreadyResolved,
   type EscalationEmail,
+  EmailPreferenceService,
   EscalationEmailService,
   EscalationNotWaiting,
   type PurchaseOrderEmail,
@@ -139,10 +143,24 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
         list: () => Effect.succeed([orderEmail]),
       })
 
+      const mine = [{ kind: "situation_escalation", wanted: false, requiredFrom: "high" }] as const
+
+      const preferences = partial<EmailPreferenceService>()({
+        listMine: () => Effect.succeed([...mine]),
+        setMine: (input: Parameters<EmailPreferenceService["setMine"]>[0]) =>
+          Effect.fail(
+            new TenantMembershipNotFound({
+              tenantId,
+              userAccountId: input.principal.userAccountId,
+            }),
+          ),
+      })
+
       const handlers = CommunicationHttpHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(EscalationEmailService, emails)),
         Layer.provide(Layer.succeed(PurchaseOrderEmailService, orderEmails)),
+        Layer.provide(Layer.succeed(EmailPreferenceService, preferences)),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Communication"]).pipe(
@@ -150,6 +168,17 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
       )
 
       const headers = { "x-tenant-id": tenantId }
+
+      assert.deepStrictEqual(yield* client.Communication.listMyEmailPreferences({ headers }), mine)
+      assert.instanceOf(
+        yield* Effect.flip(
+          client.Communication.setMyEmailPreference({
+            headers,
+            payload: { kind: "situation_escalation", wanted: true },
+          }),
+        ),
+        ApiNotFound,
+      )
 
       const page = yield* client.Communication.listEscalationEmails({
         headers,

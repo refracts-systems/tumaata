@@ -179,6 +179,7 @@ export const CapabilityIds = [
   "communication.historical_dispatch.record",
   "communication.communication.read",
   "communication.communication.send",
+  "communication.email_requirement.configure",
   "procurement.supplier_price.configure",
   "procurement.supplier_price.read",
   "procurement.purchase_return.create",
@@ -761,6 +762,12 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   ),
   definition("communication.communication.read", "communication", "communication", "read"),
   definition("communication.communication.send", "communication", "communication", "send"),
+  definition(
+    "communication.email_requirement.configure",
+    "communication",
+    "email_requirement",
+    "configure",
+  ),
   definition("procurement.supplier_price.configure", "procurement", "supplier_price", "configure", [
     "tenant",
     "legal_entity",

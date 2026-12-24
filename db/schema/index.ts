@@ -293,4 +293,6 @@ export {
   invoiceMessages,
   invoicePreflightResumes,
   invoiceRecoveryObservations,
+  emailPreferences,
+  emailRequirements,
 } from "./communication.ts"

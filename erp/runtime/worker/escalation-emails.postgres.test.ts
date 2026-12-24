@@ -24,6 +24,8 @@ import { AccountingService, type AccountingServiceContract } from "../../modules
 import {
   CommunicationAttemptLogLive,
   CommunicationCapabilities,
+  EmailPreferenceLive,
+  EmailPreferenceService,
   EscalationEmailLive,
   EscalationEmailService,
 } from "../../modules/communication/mod.ts"
@@ -86,7 +88,9 @@ const emailLayers = (chain: ReturnType<typeof erpChainLayers>) => {
     Layer.provide(Layer.mergeAll(chain, process, identity, attempts)),
   )
 
-  return { process, emails }
+  const preferences = EmailPreferenceLive.pipe(Layer.provide(chain))
+
+  return { process, emails: Layer.merge(emails, preferences) }
 }
 
 const makeScenario = (client: Sql) =>
@@ -114,6 +118,7 @@ const makeScenario = (client: Sql) =>
       grant(worker.userAccountId, SituationsCapabilities.situationRead),
       grant(worker.userAccountId, CommunicationCapabilities.communicationSend),
       grant(worker.userAccountId, CommunicationCapabilities.communicationRead),
+      grant(worker.userAccountId, CommunicationCapabilities.emailRequirementConfigure),
       grant(people.owner, SituationsCapabilities.flowOwn),
       grant(people.disabled, SituationsCapabilities.flowOwn),
       grant(people.unreachable, SituationsCapabilities.flowOwn),
@@ -236,6 +241,62 @@ it.effect.skipIf(databaseUrl === undefined)(
           [[{ address: "supervisor@example.com" }]],
         )
       }),
+    ),
+  60_000,
+)
+
+// ADR-0201 decision 6.
+it.effect.skipIf(databaseUrl === undefined)(
+  "leaves out who turned the e-mail off, unless the tenant requires it for that severity",
+  () =>
+    withScenario((scenario) =>
+      Effect.gen(function* () {
+        const { people, sent, scope } = scenario
+
+        const own = (userAccountId: string) => ({
+          ...scope,
+          principal: { userAccountId, sessionId: "own-session" },
+          kind: "situation_escalation" as const,
+        })
+
+        const preferences = yield* EmailPreferenceService
+        const required = { kind: "situation_escalation" as const, requiredFrom: "high" as const }
+
+        assert.deepStrictEqual(yield* preferences.listMine(own(people.owner)), [
+          { kind: "situation_escalation", wanted: true, requiredFrom: null },
+        ])
+        yield* preferences.setMine({ ...own(people.owner), wanted: false })
+        yield* preferences.setMine({ ...own(people.supervisor), wanted: false })
+        assert.strictEqual(
+          (yield* Effect.flip(preferences.listMine(own("stranger"))))._tag,
+          "TenantMembershipNotFound",
+        )
+        // One user cannot decide for the others.
+        assert.strictEqual(
+          (yield* Effect.flip(preferences.setRequirement({ ...own(people.owner), ...required })))
+            ._tag,
+          "AuthorizationDenied",
+        )
+
+        yield* scenario.escalate(0)
+        yield* scenario.pass
+        assert.strictEqual(sent.length, 0)
+
+        const skipped = (yield* scenario.list).find((email) => email.recipientId === people.owner)
+        assert.deepStrictEqual([skipped?.status, skipped?.reason], ["skipped", "turned-off"])
+
+        // The situation is of high severity, so the requirement wins, and the setting says so.
+        yield* preferences.setRequirement({ ...scope, ...required })
+        yield* scenario.escalate(1)
+        yield* scenario.pass
+        assert.deepStrictEqual(
+          sent.map((submission) => submission.message.to),
+          [[{ address: "supervisor@example.com" }]],
+        )
+        assert.deepStrictEqual(yield* preferences.listMine(own(people.supervisor)), [
+          { kind: "situation_escalation", wanted: false, requiredFrom: "high" },
+        ])
+      }).pipe(Effect.provide(scenario.runtime)),
     ),
   60_000,
 )
