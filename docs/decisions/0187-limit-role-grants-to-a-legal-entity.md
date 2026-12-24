@@ -159,8 +159,9 @@ Partially implemented as of 2026-12-24. The current rules are in
       situation still need `billing.document.read` for the whole tenant; they follow with the commands and
       the situations.
 - [x] Reads of Sales and Procurement. Their drafts store the legal entity (decision 7), and a supplier
-      account keeps the one of its Party relationship. Customer custom fields and the order total that
-      Accounting reads while posting still need a tenant-wide grant; the total follows with the commands.
+      account keeps the one of its Party relationship. Customer custom fields, the order total that
+      Accounting reads while posting, and the order reads that the process module checks before it confirms
+      or cancels an order still need a tenant-wide grant; the last two follow with the commands.
 - [ ] Commands, including those that touch two entities (decision 8)
 - [ ] Approval steps in the document's legal entity (decision 11)
 - [ ] KPIs, consolidated reads, and situations (decision 10)

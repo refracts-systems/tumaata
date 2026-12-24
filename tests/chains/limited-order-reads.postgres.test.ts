@@ -527,6 +527,106 @@ it.effect.skipIf(databaseUrl === undefined)(
             undelivered: { orders: 1, value: "30.00" },
           })
 
+          // The same for a quotation, a customer without a Party role, and a supplier account.
+          const legacy = yield* sales.createCustomer({
+            ...admin,
+            name: "Lama",
+            email: "lama@buyer.test",
+          })
+
+          const unowned = yield* documents.draftQuotation({
+            ...admin,
+            customerId: here.customerId,
+            today: day,
+            validUntil: "2099-12-31",
+            currency: "IDR",
+            lines: [{ productId: widget.id, quantity: "1", listPrice: "7.00", taxCodeId: null }],
+          })
+
+          yield* run(`
+            update sales.quotations set legal_entity_id = null where id = '${unowned.id}';
+            update sales.quotations
+            set status = 'sent', number = 'QUO-OLD', sent_at = '2026-03-01'
+            where id = '${unowned.id}';
+            update procurement.supplier_accounts set legal_entity_id = null
+            where id = '${here.supplierAccountId}'`)
+
+          const unownedReads = (scope: typeof admin): ReadonlyArray<Read> => {
+            const customer = { ...scope, customerId: legacy.id }
+            const quotation = { ...scope, quotationId: unowned.id }
+
+            return [
+              sales.getCustomer(customer),
+              documents.getCreditStanding(customer),
+              groups.getGroupOfCustomer(customer),
+              sales.getQuotation(quotation),
+              purchasing.listSupplierPrices({
+                ...scope,
+                supplierAccountId: here.supplierAccountId,
+              }),
+            ]
+          }
+
+          assert.deepStrictEqual(
+            yield* refusals(unownedReads(admin)),
+            unownedReads(admin).map(() => null),
+          )
+          assert.deepStrictEqual(
+            yield* refusals(unownedReads(clerk)),
+            unownedReads(clerk).map(() => "AuthorizationDenied"),
+          )
+
+          const unownedListed = (scope: typeof admin) =>
+            Effect.gen(function* () {
+              const found = yield* Effect.all([
+                idsOf(sales.listCustomers(scope)),
+                idsOf(sales.listQuotations(scope)),
+                idsOf(
+                  documents.findReferences({
+                    ...scope,
+                    type: "sales.quotation",
+                    ids: [unowned.id],
+                  }),
+                ),
+                idsOf(procurement.listSupplierAccounts(scope)),
+              ])
+
+              const without = [legacy.id, unowned.id, here.supplierAccountId]
+
+              return found.map((ids) => ids.filter((id) => without.includes(id)))
+            })
+
+          assert.deepStrictEqual(yield* unownedListed(admin), [
+            [legacy.id],
+            [unowned.id],
+            [unowned.id],
+            [here.supplierAccountId],
+          ])
+          assert.deepStrictEqual(yield* unownedListed(clerk), [[], [], [], []])
+
+          // A document quotation always has an entity, so without one it is not a document at all.
+          const asDocument = (scope: typeof admin) =>
+            documents.getQuotation({ ...scope, quotationId: unowned.id })
+
+          assert.deepStrictEqual(yield* refusals([asDocument(admin), asDocument(clerk)]), [
+            "QuotationNotFound",
+            "QuotationNotFound",
+          ])
+
+          // A quotation without an entity counts in none, whoever asks.
+          const quotationsAt = (scope: typeof admin) =>
+            idsOf(
+              documents.listStage({
+                ...scope,
+                legalEntityId: here.legalEntityId,
+                stage: "quotation",
+                limit: 5,
+              }),
+            )
+
+          assert.deepStrictEqual(yield* quotationsAt(admin), [here.quotationId])
+          assert.deepStrictEqual(yield* quotationsAt(clerk), [here.quotationId])
+
           // A draft that an older server left without one records it when it is confirmed.
           const late = yield* orderFor(here.customerId)
           yield* run(`update sales.orders set legal_entity_id = null where id = '${late.id}'`)
