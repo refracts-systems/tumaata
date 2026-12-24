@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, or, gt, sql } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, lt, lte, or, gt, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
@@ -6,6 +6,8 @@ import * as Schema from "effect/Schema"
 import {
   items,
   itemValuations,
+  lotBalances,
+  lots,
   movements,
   serialUnits,
   openingStockPositions,
@@ -54,7 +56,10 @@ import {
   type OpeningRevaluation,
   OpeningStockInput,
   type OpeningStockLoad,
+  expiringWithinDays,
+  ListLotsInput,
   LookupSerialInput,
+  type LotStockPage,
   ReceiveValuedStockInput,
   RegisterProductItemInput,
   SetItemTrackingInput,
@@ -920,8 +925,25 @@ export const makeStockKeepingService = Effect.gen(function* () {
     const rows = yield* database.query(
       (db) =>
         db
-          .select()
+          .select({
+            unit: serialUnits,
+            sku: items.sku,
+            itemName: items.name,
+            warehouseName: warehouses.name,
+          })
           .from(serialUnits)
+          .innerJoin(
+            items,
+            and(eq(items.tenantId, serialUnits.tenantId), eq(items.id, serialUnits.itemId)),
+          )
+          // A unit that left has no warehouse.
+          .leftJoin(
+            warehouses,
+            and(
+              eq(warehouses.tenantId, serialUnits.tenantId),
+              eq(warehouses.id, serialUnits.warehouseId),
+            ),
+          )
           .where(
             and(eq(serialUnits.tenantId, decoded.tenantId), eq(serialUnits.serial, decoded.serial)),
           )
@@ -929,7 +951,8 @@ export const makeStockKeepingService = Effect.gen(function* () {
       "inventory.serial.lookup",
     )
 
-    return rows.map((row): SerialRecord => ({
+    return rows.map(({ unit: row, ...names }): SerialRecord => ({
+      ...names,
       itemId: row.itemId,
       serial: row.serial,
       status: row.status,
@@ -940,6 +963,70 @@ export const makeStockKeepingService = Effect.gen(function* () {
           : { type: row.issuedSourceType, id: row.issuedSourceId },
       issuedAt: row.issuedAt?.toISOString() ?? null,
     }))
+  })
+
+  const listLots = Effect.fn("StockKeepingService.listLots")(function* (
+    input: Schema.Codec.Encoded<typeof ListLotsInput>,
+  ) {
+    const decoded = yield* authorized(ListLotsInput, InventoryCapabilities.stockRead)(input)
+    const { businessDate, expiry, itemId, warehouseId, tenantId, limit = 100 } = decoded
+
+    // The expiry date itself is still in date (INV-TRK-6).
+    const inExpiry =
+      expiry === undefined || businessDate === undefined
+        ? undefined
+        : expiry === "expired"
+          ? lt(lots.expiryDate, businessDate)
+          : and(
+              gte(lots.expiryDate, businessDate),
+              lte(lots.expiryDate, sql`${businessDate}::date + ${expiringWithinDays}::int`),
+            )
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            lotId: lots.id,
+            code: lots.code,
+            itemId: items.id,
+            sku: items.sku,
+            itemName: items.name,
+            unitOfMeasure: items.unitOfMeasure,
+            warehouseId: warehouses.id,
+            warehouseName: warehouses.name,
+            onHand: lotBalances.onHand,
+            reserved: lotBalances.reserved,
+            expiryDate: lots.expiryDate,
+          })
+          .from(lotBalances)
+          .innerJoin(
+            lots,
+            and(eq(lots.tenantId, lotBalances.tenantId), eq(lots.id, lotBalances.lotId)),
+          )
+          .innerJoin(items, and(eq(items.tenantId, lots.tenantId), eq(items.id, lots.itemId)))
+          .innerJoin(
+            warehouses,
+            and(
+              eq(warehouses.tenantId, lotBalances.tenantId),
+              eq(warehouses.id, lotBalances.warehouseId),
+            ),
+          )
+          .where(
+            and(
+              eq(lotBalances.tenantId, tenantId),
+              gt(lotBalances.onHand, "0"),
+              itemId === undefined ? undefined : eq(lots.itemId, itemId),
+              warehouseId === undefined ? undefined : eq(lotBalances.warehouseId, warehouseId),
+              inExpiry,
+            ),
+          )
+          // Ascending puts a lot without an expiry last.
+          .orderBy(asc(lots.expiryDate), asc(lots.code), asc(lots.id), asc(warehouses.id))
+          .limit(limit + 1),
+      "inventory.lot.list",
+    )
+
+    return { lots: rows.slice(0, limit), more: rows.length > limit } satisfies LotStockPage
   })
 
   const receiveValued = Effect.fn("StockKeepingService.receiveValued")(function* (
@@ -1359,6 +1446,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     registerProductItem,
     setItemTracking,
     lookupSerial,
+    listLots,
     receiveValued,
     issueValued,
     countStock,

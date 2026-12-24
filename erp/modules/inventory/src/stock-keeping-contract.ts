@@ -82,14 +82,59 @@ export const LookupSerialInput = Schema.Struct({ ...ScopedInput, serial: Trackin
 /** Where a serial unit is and what issued it; the document's owner says who it went to. */
 export const SerialRecord = Schema.Struct({
   itemId: Uuid,
+  sku: Schema.String,
+  itemName: Schema.String,
   serial: Schema.String,
   status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing"]),
   warehouseId: Schema.NullOr(Uuid),
+  warehouseName: Schema.NullOr(Schema.String),
   issuedBy: Schema.NullOr(StockSource),
   issuedAt: Schema.NullOr(InstantString),
 })
 
 export type SerialRecord = Schema.Schema.Type<typeof SerialRecord>
+
+/** "expiring" is still in date and expires within this many days of the business date. */
+export const expiringWithinDays = 60
+
+export const LotExpiryFilter = Schema.Literals(["expired", "expiring"])
+
+export const ListLotsInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Schema.optionalKey(Uuid),
+  warehouseId: Schema.optionalKey(Uuid),
+  expiry: Schema.optionalKey(LotExpiryFilter),
+  businessDate: Schema.optionalKey(CalendarDate),
+  limit: Schema.optionalKey(
+    Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
+  ),
+}).check(
+  Schema.makeFilter((input) => input.expiry === undefined || input.businessDate !== undefined, {
+    expected: "a business date when lots are filtered by expiry",
+  }),
+)
+
+/**
+ * What a warehouse holds of one lot. `reserved` counts only reservations that name the lot; a
+ * reservation of a quantity alone is on the item's balance (INV-TRK-5).
+ */
+export const LotStock = Schema.Struct({
+  lotId: Uuid,
+  code: Schema.String,
+  itemId: Uuid,
+  sku: Schema.String,
+  itemName: Schema.String,
+  unitOfMeasure: Schema.String,
+  warehouseId: Uuid,
+  warehouseName: Schema.String,
+  onHand: PositiveQuantity,
+  reserved: NonNegativeQuantity,
+  expiryDate: Schema.NullOr(CalendarDate),
+})
+
+export const LotStockPage = Schema.Struct({ lots: Schema.Array(LotStock), more: Schema.Boolean })
+
+export type LotStockPage = Schema.Schema.Type<typeof LotStockPage>
 
 export const ReceiveValuedStockInput = Schema.Struct({
   ...ScopedInput,
@@ -292,6 +337,10 @@ export interface StockKeepingService {
   readonly lookupSerial: (
     input: Schema.Codec.Encoded<typeof LookupSerialInput>,
   ) => Effect.Effect<ReadonlyArray<SerialRecord>, CommonFailure>
+  /** Lots in stock, the first to expire first; lots without an expiry come last. */
+  readonly listLots: (
+    input: Schema.Codec.Encoded<typeof ListLotsInput>,
+  ) => Effect.Effect<LotStockPage, CommonFailure>
   readonly receiveValued: (
     input: Schema.Codec.Encoded<typeof ReceiveValuedStockInput>,
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>

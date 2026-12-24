@@ -244,6 +244,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(returned[0]!.status, "returned_to_supplier")
           assert.strictEqual(returned[0]!.issuedBy?.type, "procurement.return")
 
+          // A unit in stock says where it is.
+          const [held] = yield* documents.serialLookup({ ...scope, serial: "SN-2" })
+          assert.strictEqual(held!.status, "in_stock")
+          assert.strictEqual(held!.warehouseId, warehouse!.id)
+          assert.isNotNull(held!.warehouseName)
+
           // ---- A delivery names the serials and lots it ships; nothing ships twice.
           const buyer = yield* party.create({ ...scope, kind: "organization", name: "PT Pembeli" })
           yield* party.assignRole({ ...scope, partyId: buyer.id, role: "customer" })
@@ -345,6 +351,14 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(trace.length, 1)
           assert.strictEqual(trace[0]!.itemId, laptop.id)
           assert.strictEqual(trace[0]!.status, "issued")
+          assert.strictEqual(trace[0]!.itemName, laptop.name)
+          assert.isNull(trace[0]!.warehouseName)
+
+          // The lot that sold out is not listed.
+          assert.deepStrictEqual(
+            (yield* stock.listLots(scope)).lots.map(({ code, onHand }) => [code, onHand]),
+            [["L2", "1"]],
+          )
           assert.strictEqual(trace[0]!.delivery, "shown")
           assert.strictEqual(trace[0]!.customerName, customer.name)
           assert.strictEqual(trace[0]!.deliveryNumber, delivered.delivery.number)

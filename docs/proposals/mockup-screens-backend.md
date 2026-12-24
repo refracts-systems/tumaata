@@ -202,12 +202,12 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Stock (L5)
 
-| Gap  | Board | What it needs                                      | State                                                           |
-| ---- | ----- | -------------------------------------------------- | --------------------------------------------------------------- |
-| B-15 | L5    | Item and warehouse names in the serial trace       | open                                                            |
-| B-16 | L5    | Changing how an item is tracked while it has stock | owner: ADR-0131 locks it; may stock be counted into lots first? |
-| B-17 | L5    | Receipt number in the reply of a receipt           | open                                                            |
-|      | L5    | Lots with their expiry, stock, and reservations    | open                                                            |
+| Gap  | Board | What it needs                                      | State                                                                                                                                                                                                                          |
+| ---- | ----- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| B-15 | L5    | Item and warehouse names in the serial trace       | built: `GET /documents/serial`                                                                                                                                                                                                 |
+| B-16 | L5    | Changing how an item is tracked while it has stock | owner: ADR-0131 locks it; may stock be counted into lots first?                                                                                                                                                                |
+| B-17 | L5    | Receipt number in the reply of a receipt           | already built: `number` in `POST /procurement/purchase-orders/:id/valued-receipts`, the route that takes lots and serials. `POST /inventory/receipts` makes no document and refuses tracked items, so L5 should name the first |
+|      | L5    | Lots with their expiry, stock, and reservations    | built: `GET /inventory/lots?expiry=expired\|expiring`                                                                                                                                                                          |
 
 ### Helpdesk (L6)
 
