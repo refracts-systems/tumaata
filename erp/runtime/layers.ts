@@ -127,7 +127,7 @@ import {
   ReminderLive,
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
-import { ExchangeRatesLive } from "../modules/accounting/mod.ts"
+import { ExchangeRatesLive, MigrationSignOffLive } from "../modules/accounting/mod.ts"
 import { LegalEntityDaysLive, OrgUnitsLive } from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
@@ -317,6 +317,10 @@ export const serviceLayers = (
   )
 
   const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
+
+  const MigrationSignOffServiceLive = MigrationSignOffLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, LedgerLive)),
+  )
 
   const ProductServiceLive = ProductLive.pipe(Layer.provide(BusinessRequirements))
 
@@ -708,6 +712,7 @@ export const serviceLayers = (
     IdentityAssignmentServiceLive,
     StockConditionServiceLive,
     CashCloseServiceLive,
+    MigrationSignOffServiceLive,
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
     ApprovalServiceLive,

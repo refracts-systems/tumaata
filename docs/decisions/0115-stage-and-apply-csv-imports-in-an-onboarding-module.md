@@ -64,6 +64,12 @@ which the same source instance imported it, because parties have no code and nam
 - Known limits: a party entered by hand or imported from another source instance cannot be named, and a
   secondary address that a person already entered is added again.
 
+Opening stock is a kind too (ADR-0117). `opening-stock-csv-v1` reads `source_id`, `warehouse` (its exact name),
+`sku`, `quantity`, `value` (the total, not a unit cost), `cutoff_date`, and for a tracked item `lots`
+(`LOT-A=10@2027-01-31;LOT-B=5`) or `serials` (`S1;S2`). A row is one item in one warehouse. Apply runs
+Inventory's `loadOpeningStock`, one journal per row, so the operator needs `inventory.opening_stock.load` and
+`accounting.document_journal.post`. The source declares no reservations and no goods in transit by using it.
+
 Open receivables and payables of the previous system are one more kind, for the cutover (ADR-0117):
 
 - `open-item-csv-v1` reads `source_id`, `legal_entity` (its exact name), `party_source_id`, `kind`

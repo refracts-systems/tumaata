@@ -200,7 +200,10 @@ export {
   JournalIdempotencyConflict,
   JournalLine,
   JournalReferenceAlreadyExists,
+  MigrationAlreadySignedOff,
   MigrationClearingNotZero,
+  MigrationNotSignedOff,
+  MigrationSignedOff,
   ListFinancialStagingEvidenceInput,
   makeAccountingService,
   makeAccountingTestLayer,
@@ -291,3 +294,11 @@ export {
   RateText,
   SetExchangeRateInput,
 } from "./src/exchange-rates.ts"
+
+export {
+  MigrationSignOff,
+  MigrationSignOffLive,
+  MigrationSignOffService,
+  SignOffMigrationInput,
+  WithdrawMigrationSignOffInput,
+} from "./src/migration-sign-off.ts"

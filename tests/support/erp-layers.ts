@@ -40,7 +40,7 @@ import {
   WorkingCalendarLive,
 } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
-import { ExchangeRatesLive } from "../../erp/modules/accounting/mod.ts"
+import { ExchangeRatesLive, MigrationSignOffLive } from "../../erp/modules/accounting/mod.ts"
 import { OrgUnitsLive } from "../../erp/modules/party/mod.ts"
 import {
   IndonesianChartTemplatesLive,
@@ -199,6 +199,7 @@ export const erpChainLayers = (
 
   const inventory = InventoryLive.pipe(Layer.provide(Layer.merge(platform, messaging)))
 
+  const migrationSignOffs = MigrationSignOffLive.pipe(Layer.provide(Layer.merge(platform, ledger)))
   const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
 
   const procurement = ProcurementLive.pipe(
@@ -387,6 +388,7 @@ export const erpChainLayers = (
     helpdesk,
     insights,
     orgUnits,
+    migrationSignOffs,
     exchangeRates,
     localization,
     accounting,

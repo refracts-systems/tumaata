@@ -260,6 +260,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   FinancialEngineActivated: "conflict",
   InvalidJournalLine: "conflict",
   JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
   PostingRuleNotFound: "conflict",
   UnbalancedJournal: "conflict",
   PurchaseOrderConfirmationIdempotencyConflict: "conflict",

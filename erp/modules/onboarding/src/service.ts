@@ -9,7 +9,7 @@ import {
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { BillingOpeningService, OpeningItemAlreadyLoaded } from "../../billing/mod.ts"
-import { StockKeepingService } from "../../inventory/mod.ts"
+import { OpeningStockAlreadyLoaded, StockKeepingService } from "../../inventory/mod.ts"
 import { PartyContactService, PartyPrimaryAddressExists, PartyService } from "../../party/mod.ts"
 import { ProductAlreadyExists, ProductService } from "../../product/mod.ts"
 import { SalesDocumentService } from "../../sales/mod.ts"
@@ -48,6 +48,11 @@ import {
 } from "./errors.ts"
 import { readImportFile } from "./import-file.ts"
 import { OpenItemLayout, OpenItemMappingRevision, planOpenItems } from "./open-item-import.ts"
+import {
+  OpeningStockLayout,
+  OpeningStockMappingRevision,
+  planOpeningStock,
+} from "./opening-stock-import.ts"
 import { PartyLayout, PartyMappingRevision, planParties } from "./party-import.ts"
 import { planPrices, PriceLayout, PriceMappingRevision } from "./price-import.ts"
 import { planProducts, ProductLayout, ProductMappingRevision } from "./product-import.ts"
@@ -82,6 +87,10 @@ const ownerStateErrors: ReadonlySet<ImportRowError["code"]> = new Set([
   "legal_entity_unknown",
   "document_taken",
   "currency_mismatch",
+  "warehouse_unknown",
+  "item_unknown",
+  "identity_mismatch",
+  "position_taken",
 ])
 
 /** Every layout has this column, so it tells the header apart. */
@@ -97,6 +106,7 @@ const mappingRevisions = {
   payment_term: PaymentTermMappingRevision,
   party_term: PartyTermMappingRevision,
   open_item: OpenItemMappingRevision,
+  opening_stock: OpeningStockMappingRevision,
 } as const satisfies Record<ImportObjectKind, string>
 
 const readRows = (
@@ -119,6 +129,8 @@ const readRows = (
       return readImportFile(tenantId, records, PartyTermLayout)
     case "open_item":
       return readImportFile(tenantId, records, OpenItemLayout)
+    case "opening_stock":
+      return readImportFile(tenantId, records, OpeningStockLayout)
   }
 }
 
@@ -230,6 +242,8 @@ export const makeOnboardingServiceFromStore = <R>(
           return yield* planPartyTerms(settlement, findParties, scope, rows)
         case "open_item":
           return yield* planOpenItems(opening, party, findParties, scope, rows)
+        case "opening_stock":
+          return yield* planOpeningStock(stock, scope, rows)
       }
     })
 
@@ -494,7 +508,8 @@ export const makeOnboardingServiceFromStore = <R>(
               error instanceof PartyPrimaryAddressExists ||
               error instanceof PartyTermAlreadyAssigned ||
               error instanceof PaymentTermAlreadyExists ||
-              error instanceof OpeningItemAlreadyLoaded,
+              error instanceof OpeningItemAlreadyLoaded ||
+              error instanceof OpeningStockAlreadyLoaded,
           }),
           Effect.catchTag("SourceIdentityAlreadyMapped", () =>
             Effect.fail(

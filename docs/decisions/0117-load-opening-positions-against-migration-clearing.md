@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-19
-- Implementation: Partial (sign-off is not recorded, and opening stock has no import)
+- Implementation: Implemented
 - Amends: ADR-0096 (adds a posting role, a capability, and the opening journal), ADR-0100 (point 4: opening stock)
 - Compatible with: ADR-0015, ADR-0091, ADR-0095
 - Supersedes: None
@@ -104,5 +104,7 @@ As of 2026-12-24. The current rules are in the `RULES.md` of Accounting, Billing
       credit note
 - [x] Profit and loss, and balance sheet (decision 6)
 - [x] A route for opening stock
-- [ ] An import kind for opening stock
-- [ ] A recorded sign-off (decision 5 leaves it to the migration work)
+- [x] An import kind for opening stock (`opening-stock-csv-v1`): one row per item and warehouse, with the lots
+      or serials of a tracked item in that row
+- [x] A recorded sign-off (decision 5). It keeps the control figures that were accepted. While it stands, no
+      posting reaches the clearing account (`ACC-OPEN-5`), and a correction withdraws it first

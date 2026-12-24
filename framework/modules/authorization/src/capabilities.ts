@@ -86,6 +86,7 @@ export const CapabilityIds = [
   "accounting.document_journal.post",
   "accounting.ledger.read",
   "accounting.opening_balance.post",
+  "accounting.migration.sign_off",
   "party.party_address.add",
   "party.party_contact.add",
   "party.party_bank_account.add",
@@ -535,6 +536,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   ]),
   definition("accounting.ledger.read", "accounting", "ledger", "read", ["tenant", "legal_entity"]),
   definition("accounting.opening_balance.post", "accounting", "opening_balance", "post", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("accounting.migration.sign_off", "accounting", "migration", "sign_off", [
     "tenant",
     "legal_entity",
   ]),

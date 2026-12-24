@@ -20,6 +20,7 @@ import type { ProductNotFound } from "../../product/mod.ts"
 import type { Item } from "./contract.ts"
 import { StockCondition, UnusableCondition } from "./stock-condition.ts"
 import { StockIdentity, TrackingCode } from "./stock-identity.ts"
+import type { CheckedOpeningLine, CheckOpeningStockInput } from "./opening-stock-check.ts"
 import { revaluationApproved } from "./opening-stock-rules.ts"
 import type {
   InventoryReferenceNotFound,
@@ -449,6 +450,13 @@ export interface StockKeepingService {
   readonly countStock: (
     input: Schema.Codec.Encoded<typeof CountStockInput>,
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>
+  /**
+   * What each opening position of a file names, or why loading it would be refused, in the order of
+   * the lines. For an import that rehearses before it loads.
+   */
+  readonly checkOpeningStock: (
+    input: Schema.Codec.Encoded<typeof CheckOpeningStockInput>,
+  ) => Effect.Effect<ReadonlyArray<CheckedOpeningLine>, CommonFailure>
   /**
    * Loads the cutover position of a warehouse once (ADR-0118). One journal, dated at the cutoff,
    * debits inventory with the value held and credits the migration clearing account with the

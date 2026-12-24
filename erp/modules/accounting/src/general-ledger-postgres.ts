@@ -459,6 +459,10 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
             (error) => isDatabaseConstraint(error, "journal_lines_account_fkey", "23503"),
             () => Effect.succeed<PostEntryOutcome>(PostEntryOutcome.AccountMissing()),
           ),
+          Effect.catchIf(
+            (error) => isDatabaseConstraint(error, "migration_signed_off", "23514"),
+            () => Effect.succeed<PostEntryOutcome>(PostEntryOutcome.MigrationSignedOff()),
+          ),
         )
 
     const postEntry: GeneralLedgerStore["postEntry"] = (command) =>

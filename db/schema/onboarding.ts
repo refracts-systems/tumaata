@@ -25,6 +25,7 @@ export const importObjectKind = onboardingSchema.enum("import_object_kind", [
   "payment_term",
   "party_term",
   "open_item",
+  "opening_stock",
 ])
 
 export const importBatchStatus = onboardingSchema.enum("import_batch_status", [

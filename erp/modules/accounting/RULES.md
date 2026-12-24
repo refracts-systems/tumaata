@@ -30,6 +30,14 @@ An opening journal line that resolves to the receivable, payable, or inventory a
 and a zero clearing balance at the cutoff; otherwise it fails with `MigrationClearingNotZero` (with
 the balance) or `OpeningJournalNotPosted`.
 
+### `ACC-OPEN-5` A sign-off closes migration clearing until it is withdrawn
+
+`MigrationSignOffService.sign` needs `accounting.migration.sign_off`. It succeeds when `ACC-OPEN-3` holds at
+the cutoff and clearing is zero over every later day too, and it stores the receivable, payable, and inventory
+balances of the cutoff with a note. One sign-off stands per legal entity. While it does, a journal line on
+that clearing account fails with `MigrationSignedOff`, whichever path posts it; a database trigger holds this.
+Withdrawing needs a reason, opens the account again, and keeps the old sign-off, which is never edited.
+
 ### `ACC-OPEN-4` Journals are never deleted
 
 A wrong opening journal is corrected by a new, traceable entry, and the clearing check applies to

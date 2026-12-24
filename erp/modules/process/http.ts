@@ -211,6 +211,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   UnbalancedJournal: "conflict",
   FinancialEngineActivated: "conflict",
   JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
   RevenueJournalNotFound: "not_found",
   RevenuePostingProfileNotFound: "not_found",
   SalesOrderConfirmationIdempotencyConflict: "conflict",

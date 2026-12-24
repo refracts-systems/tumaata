@@ -265,3 +265,20 @@ export class AccountDayClosed extends Schema.TaggedError<AccountDayClosed>()("Ac
   legalEntityId: Uuid,
   closedThrough: Schema.String,
 }) {}
+
+/** The opening balances were signed off, so nothing posts to the migration clearing account. */
+export class MigrationSignedOff extends Schema.TaggedError<MigrationSignedOff>()(
+  "MigrationSignedOff",
+  { tenantId: Uuid, legalEntityId: Uuid },
+) {}
+
+/** A sign-off stands already; withdraw it before signing again. */
+export class MigrationAlreadySignedOff extends Schema.TaggedError<MigrationAlreadySignedOff>()(
+  "MigrationAlreadySignedOff",
+  { tenantId: Uuid, legalEntityId: Uuid },
+) {}
+
+export class MigrationNotSignedOff extends Schema.TaggedError<MigrationNotSignedOff>()(
+  "MigrationNotSignedOff",
+  { tenantId: Uuid, legalEntityId: Uuid },
+) {}

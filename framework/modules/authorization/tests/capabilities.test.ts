@@ -112,6 +112,7 @@ describe("capability naming contract", () => {
         "accounting.document_journal.post",
         "accounting.ledger.read",
         "accounting.opening_balance.post",
+        "accounting.migration.sign_off",
         "inventory.stock.issue",
         "inventory.stock.count",
         "inventory.stock_condition.hold",
