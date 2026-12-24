@@ -16,12 +16,16 @@ import {
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
 import {
+  AppliedInspectionRule,
+  CategoryInspectionRule,
+  CategoryRuleInput,
   DecideInspectionInput,
   Inspection,
   InspectionRule,
   InspectionStatus,
   OpenInspectionInput,
   QualityService,
+  SetCategoryRuleInput,
   SetInspectionRuleInput,
   SupplierQuality,
 } from "./mod.ts"
@@ -30,6 +34,15 @@ const limit = Schema.NumberFromString.pipe(
   Schema.check(Schema.isInt()),
   Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
 )
+
+/** What a rule asks, for an item and for a category alike. */
+const ruleFields = {
+  onReceipt: SetInspectionRuleInput.fields.onReceipt,
+  secondRelease: SetInspectionRuleInput.fields.secondRelease,
+  characteristics: SetInspectionRuleInput.fields.characteristics,
+  sampling: SetInspectionRuleInput.fields.sampling,
+  supplierLevels: SetInspectionRuleInput.fields.supplierLevels,
+}
 
 export const QualityHttpGroup = HttpApiGroup.make("Quality")
   .add(
@@ -43,14 +56,50 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
     HttpApiEndpoint.post("setInspectionRule", "/quality/items/:id/inspection-rule", {
       params: { id: Uuid },
       headers: TenantHeaders,
-      payload: Schema.Struct({
-        onReceipt: SetInspectionRuleInput.fields.onReceipt,
-        secondRelease: SetInspectionRuleInput.fields.secondRelease,
-        characteristics: SetInspectionRuleInput.fields.characteristics,
-        sampling: SetInspectionRuleInput.fields.sampling,
-        supplierLevels: SetInspectionRuleInput.fields.supplierLevels,
-      }),
+      payload: Schema.Struct(ruleFields),
       success: InspectionRule,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("getInspectionRule", "/quality/items/:id/inspection-rule", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: AppliedInspectionRule,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.delete("clearInspectionRule", "/quality/items/:id/inspection-rule", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: AppliedInspectionRule,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listCategoryInspectionRules", "/quality/category-inspection-rules", {
+      headers: TenantHeaders,
+      success: Schema.Array(CategoryInspectionRule),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("setCategoryInspectionRule", "/quality/category-inspection-rules", {
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        category: SetCategoryRuleInput.fields.category,
+        ...ruleFields,
+      }),
+      success: CategoryInspectionRule,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.delete("clearCategoryInspectionRule", "/quality/category-inspection-rules", {
+      headers: TenantHeaders,
+      // A category is free text, so it does not go in the path.
+      query: { category: CategoryRuleInput.fields.category },
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -129,6 +178,7 @@ const QualityHttpApi = moduleApi(QualityHttpGroup)
 export const QualityHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   ApprovalLegalEntityMismatch: "conflict",
+  InspectionCategoryUnknown: "not_found",
   InspectionDecisionInvalid: "conflict",
   InspectionInvalidState: "conflict",
   InspectionNotFound: "not_found",
@@ -168,6 +218,46 @@ export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality
         Effect.fn("Http.Quality.setInspectionRule")(function* ({ headers, params, payload }) {
           return yield* QualityHttpErrors.apiEffect(
             quality.setRule({ ...(yield* scoped(headers)), itemId: params.id, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "getInspectionRule",
+        Effect.fn("Http.Quality.getInspectionRule")(function* ({ headers, params }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.getRule({ ...(yield* scoped(headers)), itemId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "clearInspectionRule",
+        Effect.fn("Http.Quality.clearInspectionRule")(function* ({ headers, params }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.clearRule({ ...(yield* scoped(headers)), itemId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "listCategoryInspectionRules",
+        Effect.fn("Http.Quality.listCategoryInspectionRules")(function* ({ headers }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.listCategoryRules(yield* scoped(headers)),
+          )
+        }),
+      )
+      .handle(
+        "setCategoryInspectionRule",
+        Effect.fn("Http.Quality.setCategoryInspectionRule")(function* ({ headers, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.setCategoryRule({ ...(yield* scoped(headers)), ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "clearCategoryInspectionRule",
+        Effect.fn("Http.Quality.clearCategoryInspectionRule")(function* ({ headers, query }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.clearCategoryRule({ ...(yield* scoped(headers)), ...query }),
           )
         }),
       )

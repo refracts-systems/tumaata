@@ -94,7 +94,12 @@ import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situat
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
-import { productReferenceTarget, ProductFieldsLive, ProductLive } from "../modules/product/mod.ts"
+import {
+  ProductCategoriesLive,
+  ProductFieldsLive,
+  ProductLive,
+  productReferenceTarget,
+} from "../modules/product/mod.ts"
 import { TaxLive } from "../modules/tax/mod.ts"
 import {
   BillingCreditExposureLive,
@@ -265,7 +270,13 @@ export const serviceLayers = (
 
   // The quality module says which goods wait for an inspection when they arrive or leave.
   const StockPortsLive = QualityStockPortsLive.pipe(
-    Layer.provide(Layer.merge(DatabaseLive, NumberingServiceLive)),
+    Layer.provide(
+      Layer.mergeAll(
+        DatabaseLive,
+        NumberingServiceLive,
+        ProductCategoriesLive.pipe(Layer.provide(DatabaseLive)),
+      ),
+    ),
   )
 
   const InventoryLive = InventoryServiceLayer.pipe(
@@ -548,6 +559,7 @@ export const serviceLayers = (
         ApprovalServiceLive,
         StockConditionServiceLive,
         CustomFieldReferencesLive,
+        ProductCategoriesLive.pipe(Layer.provide(DatabaseLive)),
       ),
     ),
   )

@@ -7,6 +7,7 @@
 - Compatible with: ADR-0100, ADR-0131, ADR-0137, ADR-0140, ADR-0195
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0219 (whose rule an item follows)
 - Changes: `erp/modules/inventory/RULES.md`
 
 > **Related documents**

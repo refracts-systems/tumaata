@@ -31,6 +31,7 @@ import type { AuthorizationDenied } from "../../../framework/modules/authorizati
 import { Characteristics, Finding, InspectionResult } from "./characteristics.ts"
 import { InspectionLevel, SamplingPlan, SupplierLevels } from "./sampling.ts"
 import type {
+  InspectionCategoryUnknown,
   InspectionDecisionInvalid,
   InspectionInvalidState,
   InspectionNotFound,
@@ -59,7 +60,6 @@ export const InspectionStatus = Schema.Literals(["open", "proposed", "decided"])
 export const PartOutcome = Schema.Literals(["accept", "reject", "return"])
 
 const RuleFields = {
-  itemId: Uuid,
   /** Goods from a receipt wait for an inspection. */
   onReceipt: Schema.Boolean,
   /** Accepted goods are released by a second function, which the approval policy names. */
@@ -67,7 +67,7 @@ const RuleFields = {
   characteristics: Characteristics,
 }
 
-export const InspectionRule = Schema.Struct({
+const StoredRuleFields = {
   ...RuleFields,
   /** How many units to check; null leaves it to the inspector. */
   sampling: Schema.NullOr(SamplingPlan),
@@ -75,17 +75,56 @@ export const InspectionRule = Schema.Struct({
   supplierLevels: Schema.NullOr(SupplierLevels),
   updatedBy: Schema.String,
   updatedAt: InstantString,
-})
+}
+
+/** What a rule asks of an item, whether it is the item's own or that of its category. */
+export const RuleTerms = Schema.Struct(StoredRuleFields)
+
+export type RuleTerms = Schema.Schema.Type<typeof RuleTerms>
+
+export const InspectionRule = Schema.Struct({ itemId: Uuid, ...StoredRuleFields })
 
 export type InspectionRule = Schema.Schema.Type<typeof InspectionRule>
 
-export const SetInspectionRuleInput = Schema.Struct({
-  ...ScopedInput,
+const Category = TrimmedText(256)
+
+/** What the items of a category ask when they have no rule of their own (ADR-0219). */
+export const CategoryInspectionRule = Schema.Struct({ category: Category, ...StoredRuleFields })
+
+export type CategoryInspectionRule = Schema.Schema.Type<typeof CategoryInspectionRule>
+
+/** The rule that applies to an item now, and whether it is its own or that of its category. */
+export const AppliedInspectionRule = Schema.Struct({
+  itemId: Uuid,
+  category: Schema.NullOr(Schema.String),
+  from: Schema.Literals(["item", "category", "none"]),
+  rule: Schema.NullOr(RuleTerms),
+})
+
+export type AppliedInspectionRule = Schema.Schema.Type<typeof AppliedInspectionRule>
+
+const AskedRuleFields = {
   ...RuleFields,
   /** The whole rule is set at once, so what is left out no longer applies. */
-  sampling: Schema.optionalKey(InspectionRule.fields.sampling),
-  supplierLevels: Schema.optionalKey(InspectionRule.fields.supplierLevels),
+  sampling: Schema.optionalKey(StoredRuleFields.sampling),
+  supplierLevels: Schema.optionalKey(StoredRuleFields.supplierLevels),
+}
+
+export const SetInspectionRuleInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Uuid,
+  ...AskedRuleFields,
 })
+
+export const SetCategoryRuleInput = Schema.Struct({
+  ...ScopedInput,
+  category: Category,
+  ...AskedRuleFields,
+})
+
+export const ItemRuleInput = Schema.Struct({ ...ScopedInput, itemId: Uuid })
+
+export const CategoryRuleInput = Schema.Struct({ ...ScopedInput, category: Category })
 
 export const ListInspectionRulesInput = Schema.Struct(ScopedInput)
 
@@ -242,6 +281,23 @@ export interface QualityService {
   readonly setRule: (
     input: Schema.Codec.Encoded<typeof SetInspectionRuleInput>,
   ) => Effect.Effect<InspectionRule, Failure>
+  /** The rule an item follows now, and where it comes from. */
+  readonly getRule: (
+    input: Schema.Codec.Encoded<typeof ItemRuleInput>,
+  ) => Effect.Effect<AppliedInspectionRule, Failure>
+  /** Takes away an item's own rule, so that it follows its category; gives the rule it follows then. */
+  readonly clearRule: (
+    input: Schema.Codec.Encoded<typeof ItemRuleInput>,
+  ) => Effect.Effect<AppliedInspectionRule, Failure>
+  readonly listCategoryRules: (
+    input: Schema.Codec.Encoded<typeof ListInspectionRulesInput>,
+  ) => Effect.Effect<ReadonlyArray<CategoryInspectionRule>, Failure>
+  readonly setCategoryRule: (
+    input: Schema.Codec.Encoded<typeof SetCategoryRuleInput>,
+  ) => Effect.Effect<CategoryInspectionRule, InspectionCategoryUnknown | Failure>
+  readonly clearCategoryRule: (
+    input: Schema.Codec.Encoded<typeof CategoryRuleInput>,
+  ) => Effect.Effect<void, Failure>
   /** Inspections in the warehouses the caller reaches, the oldest that still wait first. */
   readonly list: (
     input: Schema.Codec.Encoded<typeof ListInspectionsInput>,
