@@ -56,8 +56,7 @@ The primary visual reference for the web application
   drawn in `DS-sistem-desain` (the three layers) and `DS-header-final` (the bar), which are the
   reference; these two boards are decision background. Page 0 lists its reference boards in its top
   row and its background boards in its bottom row, each with a note giving its status and owner.
-- The canvas also has a typography evidence page and one "Arsip" page that stacks every earlier
-  version in labelled rows; neither is a reference for new work.
+- The canvas also has a typography evidence page, which is not a reference for new work.
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
   were `Arketipe*` files, and the L boards were `R*` files titled 4.1 to 4.6 (RBeranda, RPersetujuan,
   RSituasi, RGrup, RLot, RHelpdesk). Older ADRs and proposals use those names.
@@ -67,6 +66,8 @@ The primary visual reference for the web application
   adapter that draws a skeleton over any `data-skullet="loading"` region;
   `skullet-tumaata.entry.js.txt` is its source. It is the reference for the application adapter
   ([`skeleton.md`](../../architecture/skeleton.md)), not a dependency.
+- `brand/tumaata-lockup-horizontal.svg`: the logo, symbol and name. Its meaning is in
+  [`name.md`](../../product/name.md).
 - `tokens.json`: the values observed in the mockups. Its `adopted` section equals
   `apps/web/src/ui/theme/tokens.css` (`tests/frontend/design-tokens.test.ts`); change both in one
   commit. The adopted values are still the earlier warm palette; moving them to the observed values

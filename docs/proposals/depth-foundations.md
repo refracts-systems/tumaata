@@ -2,7 +2,11 @@
 
 > **Status:** Direction, 24 December 2026. The owner accepted the 21 choices behind it and asked that
 > none of them close off later depth. The decisions are in ADR-0195 to ADR-0201. The levels and the order
-> below are a plan, not current rules, and nothing here is built yet unless a row says so.
+> below are a plan, not current rules. Built so far: approval measures with the discount of a quotation,
+> service hours with two clocks, and identity for stock on hand; each ADR says what is still missing.
+>
+> **Sources of the 21 choices:**
+> [`owner-decisions-erp-comparison.md`](../architecture/reference/owner-decisions-erp-comparison.md)
 >
 > **Related:** [`./erp-module-parity-plan.md`](./erp-module-parity-plan.md) ·
 > [`./extension-gaps.md`](./extension-gaps.md) ·

@@ -1,7 +1,9 @@
 # Company Org Charts for Ticketing and ERP Design
 
 > **Status:** Reference and brainstorming input. Not binding: nothing here changes a rule, a
-> contract, or the roadmap. Companies, headcounts, and ticket volumes are made up scenarios.
+> contract, or the roadmap. Companies, headcounts, and ticket volumes are made up scenarios. What
+> tumaata has was last checked against the code on 24 December 2026; the Odoo and SAP lines were
+> checked against the parity plan only.
 >
 > **Purpose:** Fourteen organization charts, from a four-person company to a global group, each
 > with the ticket flows that cross it and what tumaata does and does not offer today. It is the
@@ -18,74 +20,81 @@
 > - Search: [`../architecture/search-architecture.md`](../architecture/search-architecture.md)
 > - Design system and screens: [`../architecture/design-system.md`](../architecture/design-system.md), [`./tumaata/README.md`](./tumaata/README.md)
 
+The charts became the A boards of the [mockups](./tumaata/README.md): A1 (C1, C2), A2 (C3, C4, C5, C7),
+A3 (C8, C9, C10), A4 (C11), A5 (C6, C14), A6 (C12), and A7 (C13, and the Board of C9).
+
 ## 1. How to use this file
 
-Read section 2 once: it is the identity tumaata already has, with its sources. Then read the charts
-in order or jump to the size nearest the customer being designed for. Every chart has the same five
-parts, so two charts can be set side by side.
+Read section 2 once: it is the identity tumaata already has, with its sources. Then read the charts in order, or jump to the size nearest the customer being designed for. Every chart has the same five parts, so two charts can be set side by side.
 
 1. **Org chart.** Who reports to whom, and where the legal entities and sites are.
-2. **Ticket flows.** The kinds of ticket that exist at this size, who raises, approves, resolves,
-   and where it escalates.
-3. **In tumaata.** The scope tree, roles, approvals, and modules the chart would use, and what is
-   missing. Capability names are illustrative and follow the `module.object.verb` shape.
-4. **Odoo and SAP.** How the same company is usually covered, taken from the parity plan, not from
-   memory of either product.
+2. **Ticket flows.** The kinds of ticket that exist at this size, who raises, approves, resolves, and where it escalates.
+3. **In tumaata.** The scope tree, roles, approvals, and modules the chart would use, and what is missing. Capability names are illustrative and follow the `module.object.verb` shape.
+4. **Odoo and SAP.** How the same company is usually covered, taken from the parity plan, not from memory of either product.
 5. **Design hooks.** Questions a screen design has to answer for this size.
 
-Roles carry the Indonesian title where it is common (Direktur Utama, HRD, Komisaris), because that
-is how the people in these companies name themselves.
+Roles carry the Indonesian title where it is common (Direktur Utama, HRD, Komisaris), because that is how the people in these companies name themselves. Companies, headcounts, and ticket volumes are made up scenarios.
 
 ## 2. What tumaata already says about identity
 
-Everything below is existing, and each line names its source. A chart may use more than this, but
-the extra is marked as a gap in section 7.
+Everything below is existing, and each line names its source. A chart may use more than this, but the extra is marked as a gap in section 7.
 
-| Fact                                                                                                                                                                                      | Source                                                                                                      |
-| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| The scope tree is Tenant, then Legal Entity, then optional Branch and Warehouse. In P0 a legal entity is one-to-one with an organization, and a warehouse belongs to a legal entity.      | [Scope contract](../architecture/architecture-spec-v4.md#scope-and-user-account-contract)                   |
-| A grant may be limited to tenant, legal entity, branch, warehouse, department, cost center, project, owned records, one resource, or a hierarchy subtree.                                 | [Authorization, Scope](../architecture/authorization.md#scope)                                              |
-| Permissions are business capabilities (`accounting.invoice.approve`). Broad `manage`, `admin`, and `full_access` are forbidden.                                                           | [Authorization, Permission shape](../architecture/authorization.md#permission-shape)                        |
-| A role bundles capabilities, and scope is a property of the grant. Role variants such as `FINANCE_MANAGER_PT_A_JAKARTA` are not allowed: one role, several scoped grants.                 | [Authorization, Scope](../architecture/authorization.md#scope)                                              |
-| Separation of duties is a policy layer: the creator is not the approver, and an amount above a threshold needs a designated approver.                                                     | [Authorization, SoD](../architecture/authorization.md#process-execution-authority-and-separation-of-duties) |
-| Principals are human, service, process, or delegated. A delegated principal keeps the delegating authority, scope, expiry, and reason.                                                    | same                                                                                                        |
-| A party holds tenant-wide roles such as customer, supplier, employee, or partner. A role or relationship never grants authorization by itself.                                            | [ADR-0021](../decisions/0021-define-p0-scope-and-identity-model.md)                                         |
-| Approvals today are threshold policies per subject type, with self-approval refused. Approver resolution beyond that, delegation, and the link to human tasks in a process are open.      | `framework/modules/approvals`; parity plan decision D10                                                     |
-| The process engine is deferred until order-to-cash and procure-to-pay run end to end.                                                                                                     | [`AGENTS.md`](../../AGENTS.md#framework-and-erp), [Process Studio](../architecture/process-studio.md)       |
-| Messages go through an outbox, with an activity timeline as a projection.                                                                                                                 | [Communication](../architecture/communication.md)                                                           |
-| Support tickets are named as lexical search content. A search result is a candidate, never proof of authorization.                                                                        | [Search](../architecture/search-architecture.md)                                                            |
-| Helpdesk is "no in flagship; candidate for `extensions/`". HR core and leave are an extension. Payroll is not in the flagship. Group consolidation is not planned; intercompany is later. | [Parity plan](../proposals/erp-module-parity-plan.md)                                                       |
-| Employees are a party role. Projects, expenses, quality, and maintenance are later modules or extensions.                                                                                 | same                                                                                                        |
+| Fact | Source |
+| --- | --- |
+| The scope tree is Tenant, then Legal Entity, then optional Branch and Warehouse. In P0 a legal entity is one-to-one with an organization, and a warehouse belongs to a legal entity. A tree of organization units (group, business unit) sits above legal entities. A unit selects entities for reading and never acts. | `docs/architecture/architecture-spec-v4.md`, Scope and User Account Contract; ADR-0130 |
+| The model lets a grant be limited to tenant, legal entity, branch, warehouse, department, cost center, project, owned records, one resource, or a hierarchy subtree. Built today: a role grant covers the whole tenant or one legal entity. Warehouse comes next, then branch. | `docs/architecture/authorization.md`, Scope; ADR-0187 |
+| Permissions are business capabilities (`accounting.invoice.approve`). Broad `manage`, `admin`, and `full_access` are forbidden. | `authorization.md`, Permission Shape |
+| A role bundles capabilities, and scope is a property of the grant. Role variants such as `FINANCE_MANAGER_PT_A_JAKARTA` are not allowed: one role, several scoped grants. A role is granted to a person or to a flat team. | `authorization.md`, Scope and Teams; ADR-0171 |
+| Separation of duties is a policy layer: the creator is not the approver, and an amount above a threshold needs a designated approver. | `authorization.md`, Process Execution Authority and Separation of Duties |
+| Principals are human, service, process, or delegated. A delegated principal keeps the delegating authority, scope, expiry, and reason. Machine and delegated principal context is still target design; approval delegation is built. | same |
+| A party holds tenant-wide roles such as customer, supplier, employee, or partner. A role or relationship never grants authorization by itself. | `docs/decisions/0021-define-p0-scope-and-identity-model.md` |
+| An approval policy is an ordered list of up to ten steps, each with an amount range and an approver capability. The requester decides no step, and one person decides only one step. An approver can delegate for a range of days, and a step can be narrowed to the requester's direct manager. Purchase orders, supplier bill variances, and the discount of a quotation ask for approval, the last by percent instead of amount. The link to human tasks in a process is open. | `framework/modules/approvals`; ADR-0128, ADR-0174, ADR-0195 |
+| The process engine is deferred until order-to-cash and procure-to-pay run end to end. | `AGENTS.md`; `docs/architecture/process-studio.md` |
+| Messages go through an outbox, and delivery attempts are kept in an append-only log. No production e-mail provider is configured. The activity timeline is designed as a projection and is not built. | `docs/architecture/communication.md`; ADR-0138 |
+| Support tickets are named as lexical search content. A search result is a candidate, never proof of authorization. | `docs/architecture/search-architecture.md` |
+| Helpdesk is an extension with working code. HR core and leave belong in an extension that does not exist yet. Payroll is not in the flagship. Group figures are a read in the group currency; statutory consolidation is not planned, and intercompany transactions are later. | `extensions/helpdesk`; ADR-0130, ADR-0132, ADR-0139; `docs/proposals/erp-module-parity-plan.md` |
+| Employees are a party role. Manufacturing and projects have an accepted first scope and no code. Expenses, quality, and maintenance are later modules or extensions. | Parity plan; ADR-0135 |
 
-So: **there is no ticketing module.** A ticket in these charts is a design object that would live in
-an extension, built on the party roles, the approvals service, the scoped grants, the outbox, and
-the numbering service that exist.
+So: **tumaata has a small ticketing module, the `extensions/helpdesk` extension.** A ticket has a number per legal entity, a free-text category, a priority (also from impact and urgency), an assignee, a status, three tiers, a history that cannot be changed, and two clocks in service time: first response and resolution. A question to the requester pauses the resolution clock. Incidents group tickets, and a shift hands its tickets over when the next person accepts. It is reachable over HTTP only: the web application has no ticket screen. Team queues, problem and change records, on-call, and requesters without a user account do not exist, so those parts of the charts remain design objects.
 
 ## 3. Vocabulary used in the charts
 
-| Term        | Meaning here                                                                                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ticket      | A request or a problem with an owner, a state, a queue, and a history.                                                                                                       |
-| Requester   | The person, or the service principal, that raises it.                                                                                                                        |
-| Queue       | The set of tickets a team may pick up. A queue is scoped, not global.                                                                                                        |
-| Resolver    | The person who does the work.                                                                                                                                                |
-| Approver    | The person whose approval a rule requires before the work or the payment.                                                                                                    |
-| Escalation  | Moving a ticket to a higher tier, a more senior person, or another team.                                                                                                     |
-| Dotted line | A reporting or approval line that crosses the formal hierarchy.                                                                                                              |
-| SoD         | Separation of duties: the same person may not raise and approve.                                                                                                             |
-| Scope tag   | `[T]` tenant, `[LE]` legal entity, `[BR]` branch, `[WH]` warehouse, `[DEP]` department, `[CC]` cost center, `[PRJ]` project, `[REC]` own records, `[SUB]` hierarchy subtree. |
+| Term | Meaning here |
+| --- | --- |
+| Ticket | A request or a problem with an owner, a state, a queue, and a history. Used only when no business document carries the work (see "Not everything is a ticket" below). |
+| Requester | The person, or the service principal, that raises it. |
+| Queue | The set of tickets a team may pick up. A queue is scoped, not global. |
+| Resolver | The person who does the work. |
+| Approver | The person whose approval a rule requires before the work or the payment. |
+| Escalation | Moving a ticket to a higher tier, a more senior person, or another team. |
+| Dotted line | A reporting or approval line that crosses the formal hierarchy. |
+| SoD | Separation of duties: the same person may not raise and approve. |
+| Scope tag | `[T]` tenant, `[LE]` legal entity, `[BR]` branch, `[WH]` warehouse, `[DEP]` department, `[CC]` cost center, `[PRJ]` project, `[REC]` own records, `[SUB]` hierarchy subtree. |
+| Situation | A problem the system detects that has no owner yet, such as invoices held past 30 days. Once someone takes it or is assigned it, it becomes a task on the documents it concerns, or a ticket only if no document carries it. |
+| Depth | How far a person goes into a flow: operate (does the steps), own (answers for the flow and its team), or oversee (watches across flows and decides the rare, large things). One role can follow a flow at any depth. |
 
-Ticket kinds used across the charts: **access** (account, role, permission), **device** (laptop,
-phone), **leave and HR**, **purchase request**, **expense claim**, **finance exception** (invoice
-variance, payment hold), **incident** (something is broken), **problem** (why it keeps breaking),
-**change** (a planned risky change), **security**, **audit finding**, **legal and compliance**.
+Ticket kinds used across the charts: **access** (account, role, permission), **device** (laptop, phone), **leave and HR**, **purchase request**, **expense claim**, **finance exception** (invoice variance, payment hold), **incident** (something is broken), **problem** (why it keeps breaking), **change** (a planned risky change), **security**, **audit finding**, **legal and compliance**.
+
+### Not everything is a ticket
+
+Most work in an ERP already has a home: the business document whose state it changes. If a document carries the state, the work is a task on that document; a ticket is only for work that has no document of its own. The charts draw every arrow as a flow, but in tumaata most of those arrows are not tickets.
+
+| What arrives | What it becomes in tumaata | Where the person sees it | Examples in the charts |
+| --- | --- | --- | --- |
+| A step on a business document: approve, review, confirm, post | A task on that document (PO, invoice, sales order, journal), with the rule that routed it | Needs action; the history stays in the document's timeline | C3 PO above Rp 100 jt; C3 supplier bill that differs from receipt; C13 manual journal needing a second person |
+| An exception the system detects | A situation, until someone takes it; then a task on the documents it concerns | Unowned situations, escalating by depth on a clock | C3 stock exceptions; C4 cash differences; C9 invoices held past 30 days |
+| A request with no business document behind it | A ticket, in the helpdesk extension | The ticket queue, and the requester's own list | C1 laptop broke; access for a new hire; leave and HR requests |
+| IT operations work: incident, problem, change | A ticket with a due date, grouped under an incident; problem and change records are a gap | The ticket queue by tier | C6 and C14 incidents and change board |
+| A control record: audit finding, whistleblower report | A record with an owner, a due date, and restricted visibility; ticket-like, but owned by audit or compliance | The owner's Needs action; the committee's list | C9 and C13 audit findings; C13 whistleblower report |
+| An announcement or a policy change | A message through the outbox, with no owner state | Notifications and the activity timeline | C9 Group HRD policy change |
+
+A test for any arrow: if closing it means changing a document's state, it is a task on that document, not a ticket.
 
 ## 4. The charts
 
 ### C1. Four-person company
 
-Scenario: a software studio. Four people, one legal entity, no branch, no warehouse. Everyone does
-everything, and the owner approves what matters.
+Scenario: a software studio. Four people, one legal entity, no branch, no warehouse. Everyone does everything, and the owner approves what matters.
 
 ```text
 CEO (Direktur Utama)
@@ -110,29 +119,21 @@ CEO ──"approve the contract"─────────────▶ CEO s
 **In tumaata**
 
 - Scope: tenant only `[T]`; one legal entity; no branch. A single `employee` party role per person.
-- Grants: four roles at tenant scope. The Director holds the purchase and bill capabilities; the CEO
-  holds the approval capability for amounts above a small threshold; the Senior Engineer holds
-  `authorization.role.assign` only if the studio accepts that an engineer grants access (the
-  alternative is the CEO).
-- Approvals: one threshold policy per subject type. SoD still applies: the CEO cannot approve a
-  purchase the CEO raised, so in a four-person company the Director raises and the CEO approves, or
-  the reverse.
-- Gap: no ticket object. Today the only way to record "laptop broke" is outside tumaata.
+- Grants: four roles at tenant scope. The Director holds the purchase and bill capabilities; the CEO holds the approval capability for amounts above a small threshold; the Senior Engineer holds `authorization.role.assign` only if the studio accepts that an engineer grants access (the alternative is the CEO).
+- Approvals: one threshold policy per subject type. SoD still applies: the CEO cannot approve a purchase the CEO raised, so in a four-person company the Director raises and the CEO approves, or the reverse.
+- Tickets: helpdesk can record "laptop broke" with a category, a priority, and a due date. Gap: there is no ticket screen in the web application.
 
-**Odoo and SAP.** Odoo covers this with a few apps and one company; SAP Business One is the nearest
-SAP fit. Helpdesk would be a separate Odoo app, which the parity plan marks as outside the flagship.
+**Odoo and SAP.** Odoo covers this with a few apps and one company; SAP Business One is the nearest SAP fit. Helpdesk would be a separate Odoo app, which the parity plan marks as outside the flagship.
 
 **Design hooks**
 
 - One inbox, not four workspaces. Is "my tickets" the home screen?
-- With so few people, SoD forces a person to switch hats. How does a screen show "you raised this,
-  so someone else must approve" without a dead end?
+- With so few people, SoD forces a person to switch hats. How does a screen show "you raised this, so someone else must approve" without a dead end?
 - Does a tiny company need roles at all, or only a list of people with a short list of powers?
 
 ### C2. Startup, 25 people
 
-Scenario: a product startup. One legal entity, one office. Engineers outnumber everyone, and a part
-time accountant keeps the books.
+Scenario: a product startup. One legal entity, one office. Engineers outnumber everyone, and a part time accountant keeps the books.
 
 ```text
 CEO
@@ -163,12 +164,10 @@ Head of Operations ─▶ Finance ─▶ CEO                        purchase abo
 
 **In tumaata**
 
-- Scope: tenant `[T]`, plus `[DEP]` for Engineering and Support, once departments exist as a scope.
-- Approvals: purchase threshold in two steps (Head of Operations up to a limit, CEO above it). The
-  existing policy has one threshold per subject type, so the second step is a gap (D10).
+- Scope: tenant `[T]`. Engineering and Support can be teams that receive roles. `[DEP]` is named in the model and cannot limit a grant yet.
+- Approvals: a purchase policy with two amount bands covers this (Head of Operations up to a limit, CEO above it). Each band is a step with its own approver capability.
 - External accountant: a human principal with read and post capabilities and no approval capability.
-- Customer tickets: the requester is a customer party, not a user. That is a different identity
-  from every internal ticket.
+- Customer tickets: the requester is a customer party, not a user. That is a different identity from every internal ticket. Helpdesk takes tickets from signed-in users only, so a customer cannot raise one.
 
 **Odoo and SAP.** Odoo Helpdesk plus Approvals; SAP is rarely chosen at this size.
 
@@ -180,8 +179,7 @@ Head of Operations ─▶ Finance ─▶ CEO                        purchase abo
 
 ### C3. Trading and distribution SME, 120 people
 
-Scenario: the flagship segment of the parity plan. One legal entity, head office and two
-warehouses, quote-to-cash and procure-to-pay every day.
+Scenario: the flagship segment of the parity plan. One legal entity, head office and two warehouses, quote-to-cash and procure-to-pay every day.
 
 ```text
 Direktur Utama
@@ -200,6 +198,8 @@ Direktur Utama
 └── IT ── IT Support (x2), Senior Engineer (internal systems)
 ```
 
+Depth in this chart: the same finance exception starts with AR or AP staff, goes to the Finance Manager, and reaches the Direktur Keuangan only above the threshold.
+
 **Ticket flows**
 
 ```text
@@ -212,24 +212,17 @@ Anyone ─"give me the AR report"────▶ Finance Manager ─▶ IT (acce
 Customer Service ─"customer disputes an invoice"─▶ AR ─▶ Finance Manager       dispute
 ```
 
-- Most tickets here are approvals that come from a document (discount, PO, bill), not a free text
-  request.
+- Most tickets here are approvals that come from a document (discount, PO, bill), not a free text request.
 - A dispute crosses three departments and ends in a credit note.
 
 **In tumaata**
 
-- Scope: tenant, legal entity, two warehouses `[WH]`, department scope for Sales, Purchasing,
-  Finance. Warehouse staff hold stock capabilities scoped to their warehouse only.
-- Approvals that exist today: purchase order above its limit, and supplier bill above its
-  receipt. These two are the first tickets this company would see in "Needs action".
-- Modules touched: `sales`, `procurement`, `inventory`, `billing`, `settlement`, `accounting`,
-  `party`, `product`, `tax`, `localization_id`.
-- Gaps: a two-step approval chain, delegation when a director travels, and the ticket object for
-  IT and finance disputes.
+- Scope: tenant, legal entity, two warehouses `[WH]`, department scope for Sales, Purchasing, Finance. Warehouse staff should hold stock capabilities for their warehouse only; today a stock grant can be limited to the legal entity, and warehouse grants come next.
+- Approvals that exist today: purchase order above its limit, and supplier bill above its receipt. These two are the first tickets this company would see in "Needs action".
+- Modules touched: `sales`, `procurement`, `inventory`, `billing`, `settlement`, `accounting`, `party`, `product`, `tax`, `localization_id`.
+- Approval chains and delegation for a travelling director are built. Overdue receivables, bill mismatches, and waiting approvals are detected as situations. A quotation with a discount above the limit waits for approval (ADR-0195). Gaps: the same review on a sales order, detection of stock exceptions, grants per warehouse, and a ticket screen for IT and finance disputes.
 
-**Odoo and SAP.** The parity plan names this segment as the target: Odoo Community's Sales,
-Purchase, Inventory, and Invoicing, and SAP Business One. Odoo Approvals and Helpdesk are separate
-apps; SAP uses flexible workflow for approvals.
+**Odoo and SAP.** The parity plan names this segment as the target: Odoo Community's Sales, Purchase, Inventory, and Invoicing, and SAP Business One. Odoo Approvals and Helpdesk are separate apps; SAP uses flexible workflow for approvals.
 
 **Design hooks**
 
@@ -239,8 +232,7 @@ apps; SAP uses flexible workflow for approvals.
 
 ### C4. Multi-branch retail company, 600 people
 
-Scenario: one legal entity, a head office, five regional offices, and 40 branches. Branches sell and
-hold small stock; the regions manage them.
+Scenario: one legal entity, a head office, five regional offices, and 40 branches. Branches sell and hold small stock; the regions manage them.
 
 ```text
 Direktur Utama
@@ -272,29 +264,21 @@ Regional Manager ─"new branch"─────▶ Direktur Operasional ─▶ D
 
 **In tumaata**
 
-- Scope: tenant, legal entity, branches `[BR]` as a first-class scope, warehouses `[WH]`, and a
-  region as a hierarchy subtree `[SUB]`. The scope contract has branches today. A region above
-  branches is not a defined level; it would be a hierarchy subtree of branches.
-- Grants: a Branch Manager holds capabilities on one branch; a Regional Manager on a subtree of
-  eight. One role, scoped grants, never "Branch Manager Jakarta 3" as a role.
-- Gaps: a hierarchy subtree needs the hierarchy graph, which is a design in the references
-  ([graph models](../architecture/reference/graph-models.md),
-  [ltree notes](../architecture/reference/ltree-notes.md)), not a shipped scope.
+- Scope: tenant, legal entity, branches `[BR]`, warehouses `[WH]`, and a region as a hierarchy subtree `[SUB]`. Branches exist as records, but a grant cannot be limited to one yet. Organization units sit above legal entities, so they do not give a region over branches.
+- Grants, as the model intends: a Branch Manager holds capabilities on one branch; a Regional Manager on a subtree of eight. One role, scoped grants, never "Branch Manager Jakarta 3" as a role.
+- Gaps: branch grants are planned after warehouse grants, and a region over branches has no design beyond the references (`docs/architecture/reference/graph-models.md`, `ltree-notes.md`). A cash count per legal entity, with a second person for the difference, is built (ADR-0193); a drawer per branch is not, and a cash difference is not a detected situation.
 
-**Odoo and SAP.** Odoo uses companies and warehouses; SAP uses company code, plant, and sales or
-purchasing organization. A branch maps to a plant or a warehouse in both.
+**Odoo and SAP.** Odoo uses companies and warehouses; SAP uses company code, plant, and sales or purchasing organization. A branch maps to a plant or a warehouse in both.
 
 **Design hooks**
 
-- A regional manager works over eight branches. Is the main screen a map of branches with counts of
-  open tickets, a list, or a queue?
+- A regional manager works over eight branches. Is the main screen a map of branches with counts of open tickets, a list, or a queue?
 - Repetition: the same incident in 12 branches is one problem. How does a screen show that?
 - Switching scope should be one gesture, and the current scope must always be visible.
 
 ### C5. Manufacturer, 900 people, two plants
 
-Scenario: one legal entity with two plants and a distribution warehouse. Production, quality, and
-maintenance matter as much as sales.
+Scenario: one legal entity with two plants and a distribution warehouse. Production, quality, and maintenance matter as much as sales.
 
 ```text
 Direktur Utama
@@ -321,22 +305,17 @@ Anyone ─"safety incident"──────────▶ Safety (K3) ─▶ 
 Planner ─"change a recipe"─────────▶ Quality Manager + Plant Manager (two approvers)   change
 ```
 
-- Two tickets have no equivalent in the trading company: the quality hold and the change of a
-  recipe or routing, which need two approvers from different functions.
+- Two tickets have no equivalent in the trading company: the quality hold and the change of a recipe or routing, which need two approvers from different functions.
 - A machine stoppage is a ticket and also an inventory and cost event.
 
 **In tumaata**
 
 - Scope: tenant, legal entity, plants as branches or warehouses `[BR]` `[WH]`, cost centers `[CC]`.
-- Modules: manufacturing, quality, and maintenance are later or extensions in the parity plan. Only
-  the procurement, inventory, and accounting parts exist.
-- Approvals: a change needs two approvers from different functions, which one threshold per
-  subject type cannot express (D10).
-- Gap: OT systems (plant floor) would connect through the integration surface as service
-  principals, with no human at the keyboard.
+- Modules: manufacturing has an accepted first scope (bill of materials, work order, one-step completion; ADR-0135) and starts when a pilot asks for it. Quality and maintenance are later or extensions. Only the procurement, inventory, and accounting parts exist.
+- Approvals: two steps with different capabilities and different people can express "two approvers from two functions". They are decided in order, not side by side, and a policy works on an amount. A recipe change has neither an amount nor a document to approve yet.
+- Gap: OT systems (plant floor) would connect through the integration surface as service principals, with no human at the keyboard.
 
-**Odoo and SAP.** Odoo MRP, Quality, and Maintenance apps; SAP PP, QM, and PM. The parity plan
-marks all three "later, evidence-gated".
+**Odoo and SAP.** Odoo MRP, Quality, and Maintenance apps; SAP PP, QM, and PM. The parity plan marks all three "later, evidence-gated".
 
 **Design hooks**
 
@@ -346,9 +325,7 @@ marks all three "later, evidence-gated".
 
 ### C6. Software company with tiered support, 400 people
 
-Scenario: a SaaS company. One legal entity, two offices, and a 24-hour product. Ticketing is part
-of the product and of the company: customers raise tickets, engineers fix them, and a change board
-approves risky releases.
+Scenario: a SaaS company. One legal entity, two offices, and a 24-hour product. Ticketing is part of the product and of the company: customers raise tickets, engineers fix them, and a change board approves risky releases.
 
 ```text
 CEO
@@ -358,8 +335,8 @@ CEO
 │   └── Head of Security ── Security Engineers (x4)
 ├── Chief Customer Officer
 │   ├── Support Director ─┬─ L1 Support (x20)
-│   │                     ├─ L2 Support (x8)
-│   │                     └─ Customer Success Managers (x6)
+│   │                   ├─ L2 Support (x8)
+│   │                   └─ Customer Success Managers (x6)
 │   └── Solutions Engineers (x4)
 ├── CFO ── Finance, Billing Operations, Revenue Operations
 ├── CHRO ── HRD, Talent, People Operations
@@ -377,35 +354,27 @@ Customer ─"data deletion request"─▶ Legal ─▶ Security ─▶ Support  
 Support ─"refund, Rp 50 jt"──▶ Support Director ─▶ CFO                                finance exception
 ```
 
-- Three kinds are different objects with links, not one list: **incident** (one customer),
-  **problem** (the cause), **change** (the fix that is risky).
+- Three kinds are different objects with links, not one list: **incident** (one customer), **problem** (the cause), **change** (the fix that is risky).
 - On-call is a schedule, not a person: the owner of a major incident changes every shift.
 
 **In tumaata**
 
-- Scope: tenant, one legal entity. Customers are parties with the customer role, so a ticket's
-  requester is a party and an internal ticket's requester is a user account: two identities.
-- Roles: one Support role with L1 and L2 queues expressed as scoped grants on the queue, not as two
-  roles.
-- This is the one chart where tumaata would also be the ticketing product's host, and the product's
-  own customers would be tenants of tumaata. That is a different scale question: ticket volume and
-  search load ([search](../architecture/search-architecture.md): bounded top-k, tenant scope).
-- Gaps: on-call schedules, SLA timers, and the problem-incident-change links. Timers would need
-  the process engine.
+- Scope: tenant, one legal entity. Customers are parties with the customer role, so a customer ticket's requester is a party and an internal ticket's requester is a user account: two identities. Helpdesk supports the second one only.
+- Roles: one Support role with L1 and L2 queues expressed as scoped grants on the queue, not as two roles. Helpdesk has one queue, ordered by due time, that can be read for one tier. Grants limit it to a legal entity, not to a tier.
+- This is the one chart where tumaata would also be the ticketing product's host, and the product's own customers would be tenants of tumaata. That is a different scale question: ticket volume and search load (`docs/architecture/search-architecture.md`: bounded top-k, tenant scope).
+- Built: an incident groups many tickets, and resolving it resolves the open ones. SLA clocks count service time and pause on a question to the requester (ADR-0198). Without targets of its own, a company resolves in 1, 2, 5, or 10 working days by priority. Gaps: on-call schedules, targets per customer contract, and problem and change records.
 
 **Odoo and SAP.** Odoo Helpdesk is a separate app. For SAP the parity plan lists helpdesk among the "various LoB clouds", not the core.
 
 **Design hooks**
 
-- The owner of a ticket changes by tier and by shift. Does the screen show "who has it now" and "who
-  had it", and is that the same view?
+- The owner of a ticket changes by tier and by shift. Does the screen show "who has it now" and "who had it", and is that the same view?
 - A problem record collects incidents. The link must be visible from both sides.
 - A major incident needs a different screen: one place, one timeline, everyone watching.
 
 ### C7. Professional services firm, 350 people
 
-Scenario: an engineering consultancy that sells projects. One legal entity, three offices. Revenue,
-cost, and people are organized by project, not by department.
+Scenario: an engineering consultancy that sells projects. One legal entity, three offices. Revenue, cost, and people are organized by project, not by department.
 
 ```text
 Managing Partner (Direktur Utama)
@@ -425,7 +394,7 @@ Engineer ─"need a licence for project X"──▶ Project Manager ─▶ Proje
 Project Manager ─"extra 200 hours"────────▶ Project Director ─▶ Partner           change order
 Engineer ─"expense claim, travel"──────────▶ Project Manager ─▶ Finance            expense
 Resourcing ─"move an engineer"─────────────▶ both Project Managers agree           staffing
-Client ─"scope change"─────────────────────▶ Project Manager ─▶ Project Director ─▶ Finance (invoice)
+Client ─"scope change"───────────────────▶ Project Manager ─▶ Project Director ─▶ Finance (invoice)
 Project Manager ─"timesheet incomplete"────▶ Engineer ─▶ Project Manager           reminder
 ```
 
@@ -434,12 +403,10 @@ Project Manager ─"timesheet incomplete"────▶ Engineer ─▶ Project
 
 **In tumaata**
 
-- Scope: `[PRJ]` is a named grant scope. A Project Manager holds approval capabilities on the
-  projects they manage, and nothing else.
-- Cost center `[CC]` and project would be dimensions on journal lines (parity plan: analytic
-  dimensions later). Projects, timesheets, and service billing are a later module.
-- Approvals: a change order is amount-based and project-based at once.
-- Gap: there is no project module, so every project ticket here is hypothetical.
+- Scope: `[PRJ]` is a named grant scope that is not built. A Project Manager would hold approval capabilities on the projects they manage, and nothing else.
+- Cost center `[CC]` and project would be dimensions on journal lines (parity plan: analytic dimensions later). Projects, timesheets, and service billing are a later module.
+- Approvals: a change order is amount-based and project-based at once. A policy step chooses by amount, and the only resolver is the requester's direct manager, so "the director of this project" cannot be named yet.
+- Gap: there is no project module, so every project ticket here is hypothetical. Projects and timesheets have an accepted first scope and are first in the release order (ADR-0135), waiting for a pilot.
 
 **Odoo and SAP.** Odoo Project and Timesheets; SAP PS and CATS. Both are later in the parity plan.
 
@@ -451,8 +418,7 @@ Project Manager ─"timesheet incomplete"────▶ Engineer ─▶ Project
 
 ### C8. Holding with four subsidiaries, 1,500 people
 
-Scenario: a family holding that owns four operating companies in Indonesia, each its own legal
-entity. The holding runs finance, legal, HR policy, and IT as shared services.
+Scenario: a family holding that owns four operating companies in Indonesia, each its own legal entity. The holding runs finance, legal, HR policy, and IT as shared services.
 
 ```text
 Komisaris Utama
@@ -472,8 +438,8 @@ Komisaris Utama
 
 ```text
 Subsidiary Finance ─"intercompany invoice"──────▶ counterpart Finance ─▶ Group Controller   intercompany
-Subsidiary HRD ─"hire a director"───────────────▶ Corporate HR ─▶ Direktur Utama Holding    HR
-Any subsidiary ─"new user in ERP"───────────────▶ Shared Service Desk ─▶ Subsidiary admin    access
+Subsidiary HRD ─"hire a director"──────────────▶ Corporate HR ─▶ Direktur Utama Holding    HR
+Any subsidiary ─"new user in ERP"───────────▶ Shared Service Desk ─▶ Subsidiary admin    access
 Subsidiary Direktur ─"loan above Rp 5 miliar"───▶ Corporate Finance ─▶ Board                finance
 Corporate Legal ─"contract template change"─────▶ all subsidiaries' Legal contacts          legal
 Shared Service Desk ─"ERP incident"─────────────▶ Corporate IT Senior Engineer              incident
@@ -484,16 +450,12 @@ Shared Service Desk ─"ERP incident"─────────────▶ 
 
 **In tumaata**
 
-- Scope: one tenant and four legal entities, or four tenants. The scope contract has several legal
-  entities in one tenant ("multi-company"), but a group above them is explicitly deferred in
-  ADR-0021, and group consolidation is "not planned" in the parity plan.
-- Grants: the Group Controller holds read capabilities on all four entities and approval on none.
-  A subsidiary's finance staff hold post capabilities on their own entity only.
-- Intercompany: decision D11 is open. An intercompany invoice is two documents in two entities.
-- Gap: no group level, so "all four" is four grants, not one scope.
+- Scope: one tenant with a legal entity for each company, or one tenant per company. In one tenant, a group unit above the entities gives group figures in one currency (ADR-0130). A unit is for reading only: every command still names one legal entity.
+- Grants: the Group Controller holds read capabilities on all four entities and approval on none. A subsidiary's finance staff hold post capabilities on their own entity only.
+- Intercompany: an invoice between two subsidiaries is two documents in two entities, and linking them is open (decision D11). Group reads eliminate intercompany net sales, receivables, and payables, and show any mismatch (ADR-0139). Profit and loss and balance sheet lines are not eliminated.
+- Gap: a grant cannot name the group. "All four" is four grants or one tenant-wide grant.
 
-**Odoo and SAP.** Odoo multi-company with inter-company rules; SAP company codes with Intercompany
-and Group Reporting. The parity plan lists intercompany as later and consolidation as not planned.
+**Odoo and SAP.** Odoo multi-company with inter-company rules; SAP company codes with Intercompany and Group Reporting. The parity plan lists intercompany as later and consolidation as not planned.
 
 **Design hooks**
 
@@ -503,8 +465,7 @@ and Group Reporting. The parity plan lists intercompany as later and consolidati
 
 ### C9. Conglomerate, 8,000 people, 18 legal entities
 
-Scenario: a conglomerate in four industries (manufacturing, retail, property, energy), each a
-business unit with several legal entities, a shared service center, and a board with committees.
+Scenario: a conglomerate in four industries (manufacturing, retail, property, energy), each a business unit with several legal entities, a shared service center, and a board with committees.
 
 ```text
 Komisaris Utama ── Board of Commissioners
@@ -524,6 +485,8 @@ Group CEO
 └── Group General Counsel
 ```
 
+The Shared Service Center works for all 18 entities but only operates; every decision above it climbs to a BU or group owner, and only the largest reach the Board.
+
 **Ticket flows**
 
 ```text
@@ -536,37 +499,27 @@ Group HRD ─"policy change"──────▶ all BU HRD ─▶ entity HRD  
 ```
 
 - Approval chains reach four levels and depend on amount, BU, and entity at once.
-- The shared service center is a team that works for 18 entities: its queue is scoped to many
-  entities, and its people may act in each one.
+- The shared service center is a team that works for 18 entities: its queue is scoped to many entities, and its people may act in each one.
 
 **In tumaata**
 
-- Scope: 18 legal entities in one tenant, or one tenant per BU for isolation. The scope tree stops
-  at legal entity; BU and group are not levels. A hierarchy subtree `[SUB]` could express a BU.
-- Grants: an SSC clerk holds scoped grants on 18 entities, which means 18 grants, kept in sync by
-  the tenant admin. This is the case where a hierarchy scope would pay off.
+- Scope: 18 legal entities in one tenant, or one tenant per BU for isolation. Group and business unit exist as units above the legal entities, for reading. They cannot limit a grant or carry an approval.
+- Grants: an SSC clerk needs grants on 18 entities. Given to a team, those are 18 grants once, and a new clerk only joins the team. A unit grant that means "every entity under this BU" is the intended next form and is not built.
 - SoD: the SSC clerk who posts must not be the one who approves in the same entity.
-- Approvals: four-level chains are decision D10 (approver resolution, delegation). Today there is
-  one threshold.
-- Gap: the board and audit committee approve outside the ERP, but the record of the decision
-  would be an object in it.
+- Approvals: a four-step chain with delegation is built for purchase orders. Each approver needs the capability in the document's legal entity or tenant-wide, so choosing "the CFO of this BU" by rule is still a gap.
+- Gap: the board and audit committee approve outside the ERP. The governance extension keeps the record of a board decision (ADR-0134), over HTTP and without a screen.
 
-**Odoo and SAP.** The parity plan maps this to Odoo multi-company and SAP company codes, profit
-centers, and flexible workflow. It scopes tumaata to the SME first and lists consolidation as not
-planned.
+**Odoo and SAP.** The parity plan maps this to Odoo multi-company and SAP company codes, profit centers, and flexible workflow. It scopes tumaata to the SME first and lists consolidation as not planned.
 
 **Design hooks**
 
-- A person with 18 grants needs "act as entity X" visible all the time, or they will post to the
-  wrong entity.
+- A person with 18 grants needs "act as entity X" visible all the time, or they will post to the wrong entity.
 - A four-level approval needs a screen that shows the chain, the current step, and who is next.
 - The board is a user class with a tiny number of very high-stakes actions. Design for rarity.
 
 ### C10. Regional group, six countries in Southeast Asia, 5,000 people
 
-Scenario: a company headquartered in Jakarta with legal entities in Indonesia, Malaysia, Singapore,
-Thailand, Vietnam, and the Philippines. A regional headquarters and a shared service center. Local
-law differs per country: tax, language, currency, working days.
+Scenario: a company headquartered in Jakarta with legal entities in Indonesia, Malaysia, Singapore, Thailand, Vietnam, and the Philippines. A regional headquarters and a shared service center. Local law differs per country: tax, language, currency, working days.
 
 ```text
 Group CEO (Jakarta)
@@ -595,30 +548,23 @@ Regional Application Support ─"e-invoice rejected in Vietnam"─▶ localizati
 
 **In tumaata**
 
-- Scope: a legal entity per country. Currency and fiscal rules are per legal entity (`accounting`
-  owns base currency and precision). Localization is outside the primitive core:
-  `localization_id` is the Indonesian one, and each other country is another localization module.
-- Timezone: tenant default, branch override, and warehouse override exist; a ticket SLA across six
-  timezones uses them.
-- Multi-currency and revaluation are post-pilot. A threshold across currencies needs it first.
-- Language: one language per screen is a design choice, not a stored property of a ticket.
+- Scope: a legal entity per country. Currency and fiscal rules are per legal entity (`accounting` owns base currency and precision). Localization is outside the primitive core: `localization_id` is the Indonesian one, and each other country is another localization module.
+- Timezone: a tenant default and a branch override exist; the warehouse override is decided and not stored yet. Helpdesk clocks use the service hours each legal entity publishes, with its own time zone, weekdays, and holidays.
+- Multi-currency posting and revaluation are post-pilot. Exchange rates entered by hand exist for group reads only. An approval threshold is a plain amount without a currency, so a threshold across currencies needs multi-currency first.
+- Language: each user chooses Indonesian or English for the interface, as decided in ADR-0144. Text that people write, such as a ticket, stays as entered. The other languages of this chart are not planned.
 - Gap: five of the six localizations do not exist.
 
-**Odoo and SAP.** The parity plan names Odoo's `l10n_*` localizations as the comparison. tumaata starts with
-Indonesia only.
+**Odoo and SAP.** The parity plan names Odoo's `l10n_*` localizations as the comparison. tumaata starts with Indonesia only.
 
 **Design hooks**
 
-- The same ticket is read by people in three languages. What is translated, and what stays as the
-  author wrote it?
+- The same ticket is read by people in three languages. What is translated, and what stays as the author wrote it?
 - The Service Desk hours do not cover all six timezones. Does the ticket show "next person online"?
 - A threshold in USD, an amount in VND: show both, and show the rate and date used.
 
 ### C11. Global matrix multinational, 60,000 people
 
-Scenario: a company in 60 countries, organized as a matrix. Every person has a function (finance,
-engineering, sales), a business line, and a country. Reporting lines cross, and approvals follow
-whichever line owns the decision.
+Scenario: a company in 60 countries, organized as a matrix. Every person has a function (finance, engineering, sales), a business line, and a country. Reporting lines cross, and approvals follow whichever line owns the decision.
 
 ```text
 Group CEO ── Executive Committee
@@ -647,39 +593,28 @@ Employee ─"works council question"─▶ Country HRD ─▶ Regional CHRO ─�
 Anyone ─"suspected data breach"─▶ Security Operations ─▶ Chief Risk Officer ─▶ General Counsel ─▶ regulators  security
 ```
 
-- A single approval can have three valid approvers (function, line, country). The rule that picks
-  one is part of the policy, and it differs per ticket kind.
-- Regulation is per country, so who may see a ticket depends on where the person who raised it
-  works, not only on who they report to.
+- A single approval can have three valid approvers (function, line, country). The rule that picks one is part of the policy, and it differs per ticket kind.
+- Regulation is per country, so who may see a ticket depends on where the person who raised it works, not only on who they report to.
 
 **In tumaata**
 
-- Scope: today, tenant, legal entity, branch, warehouse. A matrix needs at least three independent
-  dimensions on one person. The scope list has department, cost center, project, and hierarchy
-  subtree, which together can express function, line, and country, but a grant carries one scope.
-- Tenancy: one tenant for 60 countries, or one per region for data residency. The architecture
-  isolates by tenant and by legal entity; residency by region is a deployment question, not a scope.
-- Approvals: this is the hardest case for D10. The approver is resolved from a function, a line, and
-  a country at once, with delegation and SoD on top.
-- Scale: the target designs for workload isolation, an analytic plane, and an entity runtime are
-  inactive in the architecture documents and would be the first things this customer asks about. The
-  charts are input for that evidence, not a reason to activate them.
-- Consolidation: not planned. A customer of this size keeps its consolidation system.
+- Scope: a matrix needs at least three independent dimensions on one person. The model names department, cost center, project, and hierarchy subtree, which together could express function, line, and country, but a grant carries one scope, and only tenant and legal entity are built. The organization-unit tree allows one parent, so it cannot hold a matrix either.
+- Tenancy: one tenant for 60 countries, or one per region for data residency. The architecture isolates by tenant and by legal entity; residency by region is a deployment question, not a scope.
+- Approvals: this is the hardest case. Steps, delegation, and SoD are built, and a resolver can follow the solid line to the direct manager. No resolver combines a function, a line, and a country.
+- Scale: the target designs for workload isolation, an analytic plane, and an entity runtime are inactive in the architecture documents and would be the first things this customer asks about. The charts are input for that evidence, not a reason to activate them.
+- Consolidation: group figures are a management read, not a statutory consolidation, which is not planned. A customer of this size keeps its consolidation system.
 
-**Odoo and SAP.** The parity plan lists company codes, profit centers, flexible workflow, and Group
-Reporting as the SAP side of these needs. It does not target this size.
+**Odoo and SAP.** The parity plan lists company codes, profit centers, flexible workflow, and Group Reporting as the SAP side of these needs. It does not target this size.
 
 **Design hooks**
 
 - A person has three bosses. Which one does "my manager" mean on each screen?
-- The matrix produces ties: two valid approvers disagree. Does the screen show both and the rule
-  that decides?
+- The matrix produces ties: two valid approvers disagree. Does the screen show both and the rule that decides?
 - A global user navigates by country, line, and function. One of the three must be the default.
 
 ### C12. Franchise and dealer network, 300 own staff, 1,200 partner sites
 
-Scenario: a company that sells through franchisees and dealers. Few employees, many outside
-parties that use the system and are not employees.
+Scenario: a company that sells through franchisees and dealers. Few employees, many outside parties that use the system and are not employees.
 
 ```text
 Direktur Utama
@@ -702,25 +637,20 @@ Outside the company
 ```text
 Franchise Store Manager ─"stock out"──────▶ Area Manager ─▶ Distribution Center                 order
 Franchise Owner ─"royalty invoice is wrong"─▶ Franchise Accounting ─▶ Credit Control             dispute
-Franchisee ─"change store layout"─────────▶ Franchise Business Consultant ─▶ Head of Brand       change
-Dealer ─"warranty claim"──────────────────▶ Partner Support Desk ─▶ Head of Supply                claim
-Partner app ─"shipment status"────────────▶ service principal ─▶ Distribution Center              automated
+Franchisee ─"change store layout"───────▶ Franchise Business Consultant ─▶ Head of Brand       change
+Dealer ─"warranty claim"──────────────▶ Partner Support Desk ─▶ Head of Supply                claim
+Partner app ─"shipment status"────────▶ service principal ─▶ Distribution Center              automated
 ```
 
-- Most requesters are not employees and have no account in the company's HR. They are parties
-  with the partner or customer role.
+- Most requesters are not employees and have no account in the company's HR. They are parties with the partner or customer role.
 - A partner sees only its own tickets and its own data. Nothing else may leak.
 
 **In tumaata**
 
-- Scope: a franchisee is a party; if it has its own legal identity it can be a legal entity of the
-  tenant or only a party with a relationship to the company's entity. Party relationships are
-  scoped records that do not grant authorization by themselves.
-- Grants: a store manager of a franchisee holds capabilities scoped to their own records `[REC]`
-  or their own branch `[BR]`. The partner is a different kind of user from an employee.
-- Extensions: the partner app is exactly what `extensions/` and service principals are for. It
-  holds machine capabilities and no administrator rights.
-- Gap: a partner portal is a different product surface from the employee application.
+- Scope: a franchisee is a party; if it has its own legal identity it can be a legal entity of the tenant or only a party with a relationship to the company's entity. Party relationships are scoped records that do not grant authorization by themselves.
+- Grants: a store manager of a franchisee would hold capabilities scoped to their own records `[REC]` or their own branch `[BR]`; neither scope is built. The partner is a different kind of user from an employee.
+- Extensions: the partner app is exactly what `extensions/` and service principals are for. It holds machine capabilities and no administrator rights.
+- Gap: a partner portal is a different product surface from the employee application. Its design is accepted (ADR-0133) and not built: a partner sees only its own party's data, and a warranty claim or royalty dispute becomes a helpdesk ticket.
 
 **Odoo and SAP.** The parity plan does not cover partner portals, so no comparison is drawn.
 
@@ -732,8 +662,7 @@ Partner app ─"shipment status"────────────▶ service 
 
 ### C13. Listed company with three lines of defense, 12,000 people
 
-Scenario: a company listed on an exchange. The board has committees, internal audit reports to the
-board, and compliance is a standing function. The structure exists to show control.
+Scenario: a company listed on an exchange. The board has committees, internal audit reports to the board, and compliance is a standing function. The structure exists to show control.
 
 ```text
 Shareholders
@@ -753,6 +682,8 @@ Board of Directors (Direksi)
 Internal Audit ── reports to the Audit Committee, not to the Direktur Utama    (3rd line)
 ```
 
+Here oversight is the structure itself: the commissioners and their committees act rarely, on records owned by the second and third lines.
+
 **Ticket flows**
 
 ```text
@@ -764,36 +695,28 @@ Risk ─"new risk accepted"─▶ Risk Committee                                
 Corporate Secretary ─"related party transaction"─▶ Audit Committee ─▶ disclosure                    governance
 ```
 
-- Evidence matters more than speed: who did what, who approved, with which authority, on which
-  date, and that nobody did both.
+- Evidence matters more than speed: who did what, who approved, with which authority, on which date, and that nobody did both.
 - Some tickets must be invisible to the line that is being investigated.
 
 **In tumaata**
 
-- Scope and SoD are the core of this chart. tumaata states static and dynamic separation of duties
-  as a policy layer, with audit and explainability as architecture sections of their own.
-- Process authority: a process or a ticket does not become a superuser; delegated authority keeps
-  the delegating person, scope, expiry, and reason.
-- Access tickets for time-boxed privileges need delegated principals with expiry.
-- Audit trail: committed facts go through the outbox, and compensation is a new command, never a
-  deletion. A ticket must not be edited away either.
-- Gap: restricted visibility (a ticket only the Audit Committee may read) is an object-level
-  authorization case. The relationship layer exists; the ticket does not.
+- Scope and SoD are the core of this chart. tumaata states static and dynamic separation of duties as a policy layer, with audit and explainability as architecture sections of their own.
+- Process authority: a process or a ticket does not become a superuser; delegated authority keeps the delegating person, scope, expiry, and reason.
+- Time-boxed access: a role grant can carry a last day and a reason, and it ends by itself. It counts whole days in UTC, so "privileged access for 4 hours" is not covered.
+- Audit trail: committed facts go through the outbox, and compensation is a new command, never a deletion. A ticket must not be edited away either.
+- Gap: restricted visibility. Helpdesk already answers "not found" for another person's ticket, but anyone with the read-all capability sees every ticket. Notes that only named people may read, with a log of every read, are in the governance extension; for anyone else such a note does not exist (ADR-0134, ADR-0194). A ticket itself cannot be restricted that way.
 
-**Odoo and SAP.** The parity plan maps approvals to Odoo Approvals and SAP flexible workflow, and
-places approvals and SoD in the tumaata framework as core.
+**Odoo and SAP.** The parity plan maps approvals to Odoo Approvals and SAP flexible workflow, and places approvals and SoD in the tumaata framework as core.
 
 **Design hooks**
 
 - Evidence screens: one page that proves a control was followed, printable, with names and times.
-- Invisible tickets: how does a user know a ticket exists that they cannot read? (Usually they do
-  not, and the design must not leak it.)
+- Invisible tickets: how does a user know a ticket exists that they cannot read? (Usually they do not, and the design must not leak it.)
 - A time-boxed privilege needs a visible clock and a visible end.
 
 ### C14. The ticket operation itself, at global scale
 
-Scenario: the organization that runs tickets, drawn on its own. It is the service operation of C11
-and C13 seen from inside, with the same ticket moving across tiers, regions, and vendors.
+Scenario: the organization that runs tickets, drawn on its own. It is the service operation of C11 and C13 seen from inside, with the same ticket moving across tiers, regions, and vendors.
 
 ```text
 Head of Service Operations
@@ -804,7 +727,7 @@ Head of Service Operations
 ├── Resolver groups (one queue each)
 │   ├── Identity and Access        ├── Network and Infrastructure
 │   ├── Business Applications      ├── End User Devices
-│   ├── Security Operations        └── Data and Reporting
+│   └── Security Operations        └── Data and Reporting
 ├── Vendor management ── contracted resolver groups with their own SLA
 ├── Problem Management ── Problem Managers
 ├── Change Management ── Change Manager ── Change Advisory Board
@@ -826,115 +749,110 @@ Handoff between desks: the ticket keeps its history, and the next desk sees the 
 Close: requester confirms, or the ticket closes itself after a period (and says so).
 ```
 
-- Time is the main subject: shifts, SLA clocks, business calendars per country, and pauses while
-  waiting for the requester.
+- Time is the main subject: shifts, SLA clocks, business calendars per country, and pauses while waiting for the requester.
 - Quality is measured on the ticket history, so history must be complete and not editable.
 
 **In tumaata**
 
-- Scope: the resolver groups are queues scoped to entities or to the tenant. A vendor group is a
-  party with a partner role and a service principal or a user account of its own.
-- Time: timers, calendars, and pauses are durable work. The architecture notes that a workflow
-  fiber is not durable, and durable execution is its own document; an SLA clock would use the job
-  table or the process engine, not an in-memory timer.
-- Search and knowledge: ticket text is lexical search content; knowledge articles too. Results are
-  candidates and the owner revalidates access.
-- Notifications: through the communication outbox, with recipient resolution and snapshots, so
-  "who was told, and when" is evidence.
-- Gap: all of it. This is the part of the product that does not exist and is largest in volume.
+- Scope: the resolver groups are queues scoped to entities or to the tenant. Helpdesk has one queue that can be filtered by legal entity and assignee, and a ticket is assigned to a person, not to a group. A vendor group would be a party with a partner role and a service principal or a user account of its own.
+- Time: first response and resolution are two clocks in service hours. Only a question to the requester pauses the second. The moments of 50, 75, and 100 percent are computed and shown, but nobody is told at them yet (ADR-0198).
+- Search and knowledge: ticket text is lexical search content; knowledge articles too. Results are candidates and the owner revalidates access.
+- Notifications: the design sends them through the communication outbox, with recipient resolution and snapshots, so "who was told, and when" is evidence. Helpdesk sends none today; situations have an in-app inbox.
+- Gap: most of it. Helpdesk covers create, assign, ask, raise and return a tier, hand over a shift, resolve, reopen, close, and incidents. Shift schedules, resolver groups, vendors, problem and change management, a knowledge base, and service reporting do not exist.
 
-**Odoo and SAP.** The parity plan lists helpdesk as a separate app in Odoo and among the line of
-business clouds in SAP, and as a candidate for `extensions/` in tumaata.
+**Odoo and SAP.** The parity plan lists helpdesk as a separate app in Odoo and among the line of business clouds in SAP, and as a candidate for `extensions/` in tumaata.
 
 **Design hooks**
 
-- The desk agent works through 60 tickets an hour. Which controls are on the keyboard, and which
-  are never one keystroke away?
+- The desk agent works through 60 tickets an hour. Which controls are on the keyboard, and which are never one keystroke away?
 - The SLA clock is the one thing everyone watches. Is it a bar, a number, a color, or a sentence?
-- The same ticket is read by a requester, an agent, a manager, and an auditor. Four views of one
-  object, or four objects?
+- The same ticket is read by a requester, an agent, a manager, and an auditor. Four views of one object, or four objects?
 
 ## 5. The charts side by side
 
-| Chart                  | People         | Legal entities | Sites     | Scopes in play             | Approval depth       | Ticket kinds that appear                                |
-| ---------------------- | -------------- | -------------- | --------- | -------------------------- | -------------------- | ------------------------------------------------------- |
-| C1 Four-person company | 4              | 1              | 0         | `[T]`                      | 1                    | access, device, purchase, incident                      |
-| C2 Startup             | 25             | 1              | 1         | `[T]` `[DEP]`              | 1 to 2               | adds customer incident, production access               |
-| C3 Trading SME         | 120            | 1              | 3         | `[T]` `[WH]` `[DEP]`       | 2                    | adds document approvals, disputes, stock exceptions     |
-| C4 Multi-branch retail | 600            | 1              | 46        | `[BR]` `[SUB]` `[WH]`      | 2 to 3               | adds branch incidents, transfers, cash differences      |
-| C5 Manufacturer        | 900            | 1              | 3         | `[BR]` `[WH]` `[CC]`       | 2, two functions     | adds quality hold, maintenance, recipe change, safety   |
-| C6 Software company    | 400            | 1              | 2         | `[T]` queue grants         | 2 to 3               | adds problem, change, major incident, compliance        |
-| C7 Services firm       | 350            | 1              | 3         | `[PRJ]` `[CC]`             | 2 by project         | adds change order, staffing, expense                    |
-| C8 Holding             | 1,500          | 5              | many      | `[LE]` many grants         | 3                    | adds intercompany, group policy                         |
-| C9 Conglomerate        | 8,000          | 18             | hundreds  | `[LE]` `[SUB]` `[CC]`      | 4                    | adds investment, audit finding, SSC requests            |
-| C10 Regional group     | 5,000          | 6              | dozens    | `[LE]` per country         | 3, by currency       | adds tax, localization incident, language               |
-| C11 Global matrix      | 60,000         | 100+           | thousands | function x line x country  | 4+, resolved by rule | adds works council, breach, capex                       |
-| C12 Franchise network  | 300 + partners | 1 to many      | 1,200     | `[REC]` `[BR]`, partner    | 2                    | adds royalty dispute, warranty claim, automated tickets |
-| C13 Listed company     | 12,000         | 20+            | many      | `[LE]` `[REC]`, restricted | 3, with SoD          | adds audit finding, whistleblower, time-boxed access    |
-| C14 Ticket operation   | 500            | n/a            | 3 desks   | queues, vendors, time      | n/a                  | the whole life of a ticket and its clock                |
+| Chart | People | Legal entities | Sites | Scopes in play | Approval depth | Ticket kinds that appear |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 Four-person company | 4 | 1 | 0 | `[T]` | 1 | access, device, purchase, incident |
+| C2 Startup | 25 | 1 | 1 | `[T]` `[DEP]` | 1 to 2 | adds customer incident, production access |
+| C3 Trading SME | 120 | 1 | 3 | `[T]` `[WH]` `[DEP]` | 2 | adds document approvals, disputes, stock exceptions |
+| C4 Multi-branch retail | 600 | 1 | 46 | `[BR]` `[SUB]` `[WH]` | 2 to 3 | adds branch incidents, transfers, cash differences |
+| C5 Manufacturer | 900 | 1 | 3 | `[BR]` `[WH]` `[CC]` | 2, two functions | adds quality hold, maintenance, recipe change, safety |
+| C6 Software company | 400 | 1 | 2 | `[T]` queue grants | 2 to 3 | adds problem, change, major incident, compliance |
+| C7 Services firm | 350 | 1 | 3 | `[PRJ]` `[CC]` | 2 by project | adds change order, staffing, expense |
+| C8 Holding | 1,500 | 5 | many | `[LE]` many grants | 3 | adds intercompany, group policy |
+| C9 Conglomerate | 8,000 | 18 | hundreds | `[LE]` `[SUB]` `[CC]` | 4 | adds investment, audit finding, SSC requests |
+| C10 Regional group | 5,000 | 6 | dozens | `[LE]` per country | 3, by currency | adds tax, localization incident, language |
+| C11 Global matrix | 60,000 | 100+ | thousands | function x line x country | 4+, resolved by rule | adds works council, breach, capex |
+| C12 Franchise network | 300 + partners | 1 to many | 1,200 | `[REC]` `[BR]`, partner | 2 | adds royalty dispute, warranty claim, automated tickets |
+| C13 Listed company | 12,000 | 20+ | many | `[LE]` `[REC]`, restricted | 3, with SoD | adds audit finding, whistleblower, time-boxed access |
+| C14 Ticket operation | 500 | n/a | 3 desks | queues, vendors, time | n/a | the whole life of a ticket and its clock |
 
 What tumaata has against that table, today:
 
-| Need                                                     | Today                                                                                           |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Tenant, legal entity, branch, warehouse scope            | Yes ([scope contract](../architecture/architecture-spec-v4.md#scope-and-user-account-contract)) |
-| Department, cost center, project, record, subtree grants | Named in the model; the hierarchy design is a reference                                         |
-| One role plus scoped grants                              | Yes, and role variants are forbidden                                                            |
-| Threshold approval per subject, SoD on self-approval     | Yes (`framework/modules/approvals`)                                                             |
-| Multi-step and resolved approvers, delegation            | Open (D10)                                                                                      |
-| Several legal entities per tenant                        | Yes; a group above them is deferred (ADR-0021)                                                  |
-| Intercompany                                             | Later (D11); consolidation is not planned                                                       |
-| Customers and partners as non-employee requesters        | Party roles exist; a portal does not                                                            |
-| Employee as a party role                                 | Yes; HR core is an extension, payroll is out of the flagship                                    |
-| Notifications as evidence                                | Yes (communication outbox and timeline projection)                                              |
-| Durable timers and SLA clocks                            | Not built; the process engine and durable execution are the homes                               |
-| A ticket object                                          | No. Helpdesk is a candidate for `extensions/`                                                   |
+| Need | Today |
+| --- | --- |
+| Tenant, legal entity, branch, warehouse scope | Yes as structure (scope contract in `architecture-spec-v4.md`). Grants can be limited to the tenant or one legal entity (ADR-0187) |
+| Department, cost center, project, record, subtree grants | Named in the model, not built. Warehouse grants come next, then branch |
+| One role plus scoped grants | Yes, to a person or a team; role variants are forbidden |
+| Threshold approval per subject, SoD on self-approval | Yes, for purchase orders, supplier bill variances, and quotation discounts (`framework/modules/approvals`) |
+| Multi-step and resolved approvers, delegation | Yes for steps and delegation (ADR-0128). The only resolver is the direct manager (ADR-0174) |
+| Several legal entities per tenant | Yes; group and business units sit above them for reading only (ADR-0130) |
+| Intercompany | Transactions later (D11). Group reads eliminate net sales, receivables, and payables (ADR-0139); statutory consolidation is not planned |
+| Customers and partners as non-employee requesters | Party roles exist; the partner portal is accepted and not built (ADR-0133) |
+| Employee as a party role | Yes; HR core is an extension, payroll is out of the flagship |
+| Notifications as evidence | Partly: an outbox and a log of delivery attempts. No production e-mail provider, and the timeline projection is not built |
+| Durable timers and SLA clocks | Partly: ticket clocks in service hours with pauses (ADR-0198), and situations that escalate in working days. No on-call |
+| A ticket object | Yes, in `extensions/helpdesk` (ADR-0132), over HTTP and without a web screen |
+| Situations with an owner, escalation, and follow | Yes, for overdue receivables, bill mismatches, and waiting approvals (ADR-0129) |
 
 ## 6. Prompts for brainstorming
 
 Use these with one chart open, or with two side by side.
 
-1. **Home screen.** For each role in the chart, what is the first thing they must see when they
-   open the application? Is it the same list for the CEO and the Senior Engineer, filtered, or a
-   different screen?
-2. **Where am I acting.** Which scope is active (entity, branch, project, queue)? How is it shown
-   so that nobody posts to the wrong place? Compare C4, C9, and C11.
-3. **Whose is it.** For one ticket, list everyone who may see it, change it, approve it, and who
-   must not see it. Do this for an HR ticket in C3, C13, and C14.
-4. **Who is next.** Draw the approval chain of C3, C9, and C11 as one component. What does it have
-   to show at 1 step and at 4 steps?
+1. **Home screen.** For each role in the chart, what is the first thing they must see when they open the application? Is it the same list for the CEO and the Senior Engineer, filtered, or a different screen?
+2. **Where am I acting.** Which scope is active (entity, branch, project, queue)? How is it shown so that nobody posts to the wrong place? Compare C4, C9, and C11.
+3. **Whose is it.** For one ticket, list everyone who may see it, change it, approve it, and who must not see it. Do this for an HR ticket in C3, C13, and C14.
+4. **Who is next.** Draw the approval chain of C3, C9, and C11 as one component. What does it have to show at 1 step and at 4 steps?
 5. **Switching.** How does a person with several grants, or several bosses, move between them?
-6. **Outsiders.** In C12 and C6 the requester is not an employee. Does the same list work, or does
-   the outsider get a different, smaller product?
-7. **Time.** Draw one SLA clock in C14. Then draw the same ticket for a requester who only wants to
-   know "when will it be done?"
-8. **Rare and heavy.** The board in C9 and C13 acts a few times a year on very large decisions.
-   Design the screen for someone who will not remember how it works.
-9. **Volume.** C4 has 40 branches raising the same incident. C14 has 60 tickets an hour per agent.
-   What changes in the list, the filters, and the bulk actions?
-10. **Language and place.** In C10 and C11 one ticket is read in three languages and across
-    timezones. What is translated, what keeps the author's words, and how is local time shown?
-11. **Walk one ticket.** Take "give an engineer access to production" through C1, C6, C9, and C13.
-    Count the people, the approvals, and the records it leaves behind. Where does it become too
-    heavy, and where too light?
+6. **Outsiders.** In C12 and C6 the requester is not an employee. Does the same list work, or does the outsider get a different, smaller product?
+7. **Time.** Draw one SLA clock in C14. Then draw the same ticket for a requester who only wants to know "when will it be done?"
+8. **Rare and heavy.** The board in C9 and C13 acts a few times a year on very large decisions. Design the screen for someone who will not remember how it works.
+9. **Volume.** C4 has 40 branches raising the same incident. C14 has 60 tickets an hour per agent. What changes in the list, the filters, and the bulk actions?
+10. **Language and place.** In C10 and C11 one ticket is read in three languages and across timezones. What is translated, what keeps the author's words, and how is local time shown?
+11. **Walk one ticket.** Take "give an engineer access to production" through C1, C6, C9, and C13. Count the people, the approvals, and the records it leaves behind. Where does it become too heavy, and where too light?
+12. **Escalate by depth.** Take one situation, "invoices held past 30 days", from AR staff to the Finance Manager to the Direktur Keuangan in C3, and from an SSC clerk to the BU CFO to the Board in C9. What does each person see, and after how long does it move up?
 
 ## 7. Gaps these charts expose
 
-These are not decisions. Each names the place the question already lives.
+These are not decisions. Each row names what is still missing, how far tumaata has come, and where the question lives.
 
-| Gap                                                       | Where it lives                                                                                         | Charts that need it        |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------- |
-| A ticket object, queues, SLA, problem and change links    | A new extension; helpdesk is a candidate in the [parity plan](../proposals/erp-module-parity-plan.md)  | C1 to C14                  |
-| Multi-step approvals, approver resolution, delegation     | Parity plan D10                                                                                        | C2, C3, C5, C8 to C13      |
-| A level above legal entity (group, business unit, region) | [ADR-0021](../decisions/0021-define-p0-scope-and-identity-model.md) deferral; hierarchy subtree grants | C4, C8, C9, C11            |
-| Several scope dimensions on one person (matrix)           | [Authorization](../architecture/authorization.md#scope): one scope per grant                           | C11                        |
-| Intercompany tickets and documents                        | Parity plan D11                                                                                        | C8, C9, C10                |
-| Non-employee users and a partner surface                  | Party roles and service principals; no portal                                                          | C6, C12, C14               |
-| Durable timers, on-call, business calendars               | [Durable execution](../architecture/durable-execution.md), Process Studio                              | C6, C13, C14               |
-| Restricted visibility for sensitive tickets               | Object-level authorization through the relationship layer                                              | C13                        |
-| Localizations beyond Indonesia                            | One module per country, outside the primitive core                                                     | C10, C11                   |
-| Manufacturing, quality, maintenance, projects, HR         | Later modules or extensions, evidence-gated                                                            | C5, C7 and every HR ticket |
+| Gap | Where it lives | Charts that need it |
+| --- | --- | --- |
+| A ticket object, queues, SLA, problem and change links | `extensions/helpdesk` has the ticket, tiers, clocks, handover, history, and incidents. Open: a web screen, team queues, targets per contract, problem and change records | C1 to C14 |
+| Multi-step approvals, approver resolution, delegation | Built (ADR-0128, ADR-0174). Open: more document types that ask for approval, and resolvers beyond the direct manager | C2, C3, C5, C8 to C13 |
+| A level above legal entity (group, business unit, region) | Group and business unit are built for reading (ADR-0130). Open: grants on a unit, and a region over branches | C4, C8, C9, C11 |
+| Several scope dimensions on one person (matrix) | `authorization.md`, Scope: one scope per grant | C11 |
+| Intercompany tickets and documents | Parity plan D11; elimination in group reads is built (ADR-0139) | C8, C9, C10 |
+| Non-employee users and a partner surface | Partner portal accepted, not built (ADR-0133). Customers of C6 have no design yet | C6, C12, C14 |
+| Durable timers, on-call, business calendars | Working calendars, service hours, and pauses are built (ADR-0129, ADR-0198). On-call: `docs/proposals/scope-sla-and-work.md` and `docs/architecture/durable-execution.md` | C6, C13, C14 |
+| Restricted visibility for sensitive tickets | Restricted notes are built (ADR-0134, ADR-0194). Open: a restricted ticket, and object-level authorization through the relationship layer | C13 |
+| Localizations beyond Indonesia | One module per country, outside the primitive core | C10, C11 |
+| Manufacturing, quality, maintenance, projects, HR | Manufacturing and projects have an accepted scope and wait for a pilot (ADR-0135). Quality, maintenance, and HR are later modules or extensions | C5, C7 and every HR ticket |
+| Escalation of an unowned situation from staff to flow owner to oversight on a clock | Built in `situations` (ADR-0129): the flow owner after 1 or 2 working days, the supervisor 2 working days later. Open: more situation types, a level above the supervisor, and an e-mail provider | C3, C5, C9, C13, C14 |
+| Following a flow to watch it, without the power to act in it | Built in `situations` (ADR-0129): following a flow or one subject is read-only and grants no right to act | C8, C9, C11, C13 |
 
-Before any of these turns into a module, it needs a named user who needs it, which is the rule in
-[`AGENTS.md`](../../AGENTS.md#framework-and-erp): extract, do not speculate. These charts are for
-choosing which named user to ask first.
+Before any of these turns into a module, it needs a named user who needs it, which is the rule in `AGENTS.md` (Framework and ERP): extract, do not speculate. These charts are for choosing which named user to ask first.
+
+## 8. From these charts to the tumaata home screen
+
+Every role in the charts falls into one of three depths, and the depth decides what the home screen shows first. This is the model behind the S7 shell on the design canvas ([mockups](./tumaata/README.md), S7). In tumaata the home is to be derived from a person's capabilities and the flows they follow, not from a stored role (ADR-0147); today it is one fixed layout.
+
+| Depth | Who, in these charts | Home screen shows first |
+| --- | --- | --- |
+| Operate | C3 AR, AP, and warehouse staff; C9 SSC clerks; C14 T1 agents | Needs action, each row with the rule that routed it; situations in their own scope |
+| Own a flow | C3 Finance Manager and Direktur Keuangan; C5 Plant Manager; C9 BU CFO; C14 team lead | Approvals above staff limits, the team queue with SLA, situations escalated from staff |
+| Oversee | C9 Group CEO and Board; C13 Audit Committee | Insights across flows, high-severity situations only, the few large decisions |
+
+- Following a flow is separate from acting in it: a director can follow the finance flows to watch them, while actions stay with the flow owner.
+- Escalation moves the same object up a depth on a clock; it does not produce a separate report for the boss.
+- In C1 and C2 one person holds all three depths, so the screen switches by hat, not by person.
