@@ -83,6 +83,7 @@ describe("capability naming contract", () => {
         "sales.order.read",
         "sales.order.cancel",
         "procurement.supplier_account.create",
+        "procurement.purchase_order_date.record",
         "procurement.purchase_order.create",
         "procurement.purchase_order.confirm",
         "procurement.purchase_order.read",

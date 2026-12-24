@@ -67,6 +67,12 @@ export const SituationTypeWords = {
     definition:
       "The day an order was promised for has passed, and part of it is not delivered. A new day with its reason, or the delivery, ends it.",
   },
+  arrival_late: {
+    id: "Barang dari pemasok terlambat",
+    en: "Goods from a supplier are late",
+    definition:
+      "The day a supplier promised, or else the day we asked for, has passed, and part of the purchase order has not been received.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

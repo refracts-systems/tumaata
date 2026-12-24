@@ -41,6 +41,7 @@ import type { ProductInactive, ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { PurchaseCurrency, PurchaseOrderStatus } from "./contract.ts"
 import { DocumentParty, PurchaseOrderDocumentPayload } from "./document.ts"
+import type { PurchaseDateOperations } from "./order-dates-contract.ts"
 import type * as ProcurementErrors from "./errors.ts"
 
 const Quantity = PositiveQuantity
@@ -393,7 +394,7 @@ type StockFailure =
  * with threshold approval, valued receipts at the purchase price, returns, and matching data for
  * supplier bills.
  */
-export interface PurchaseDocumentService {
+export interface PurchaseDocumentService extends PurchaseDateOperations {
   readonly setSupplierPrice: (
     input: Schema.Codec.Encoded<typeof SetSupplierPriceInput>,
   ) => Effect.Effect<

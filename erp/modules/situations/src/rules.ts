@@ -15,6 +15,7 @@ export const LegalEntitySituationTypes = [
   "return_waiting",
   "payment_promise_broken",
   "delivery_late",
+  "arrival_late",
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -60,6 +61,7 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_customer_return",
   "situations.next_step.open_broken_promise",
   "situations.next_step.open_late_order",
+  "situations.next_step.open_late_purchase",
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
@@ -113,6 +115,11 @@ export const NextSteps = {
     targetType: "sales.order",
     readCapability: "sales.order.read",
     messageCode: "situations.next_step.open_late_order",
+  },
+  arrival_late: {
+    targetType: "procurement.purchase_order",
+    readCapability: "procurement.purchase_order.read",
+    messageCode: "situations.next_step.open_late_purchase",
   },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
@@ -180,9 +187,8 @@ export const returnSeverity = (
 export const brokenPromiseSeverity = (daysPast: number): Severity =>
   daysPast > 7 ? "high" : "medium"
 
-/** An order past its promised day is medium in its first week, and then high (ADR-0221). */
-export const lateDeliverySeverity = (daysLate: number): Severity =>
-  daysLate > 7 ? "high" : "medium"
+/** An order past its day is medium in its first week, and then high (ADR-0221). */
+export const lateOrderSeverity = (daysLate: number): Severity => (daysLate > 7 ? "high" : "medium")
 
 /** Working days before an untaken situation goes to the flow owner: one when high, else two. */
 export const firstEscalationDays = (severity: Severity) => (severity === "high" ? 1 : 2)
@@ -225,6 +231,7 @@ const flows = {
   return_waiting: "order_to_cash",
   payment_promise_broken: "order_to_cash",
   delivery_late: "order_to_cash",
+  arrival_late: "procure_to_pay",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",

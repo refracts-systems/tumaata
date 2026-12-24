@@ -1,13 +1,13 @@
 # ADR-0221: Keep the Promised Day of an Order Line
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
 - Date: 2026-12-24
 - Amends: ADR-0200 (a sales obligation had quantities and money, and no day)
 - Compatible with: ADR-0125, ADR-0202, ADR-0211, ADR-0212
 - Supersedes: None
 - Superseded by: None
-- Changes: `erp/modules/sales/RULES.md`, `docs/proposals/depth-foundations.md`
+- Changes: `erp/modules/sales/RULES.md`, `erp/modules/procurement/RULES.md`, `docs/proposals/depth-foundations.md`
 
 > **Related documents**
 >
@@ -40,6 +40,10 @@ deliveries that reads only the last date measures against whatever somebody type
 5. **A line without a promised day is never late.** tumaata does not invent a promise. Whoever sells decides to give one.
 6. **A late order is a situation of Order-to-Cash.** It goes to who promised the day and to who records deliveries, is
    high after a week, and ends by itself with the delivery or with another day.
+7. **A purchase order has the same two days with the sides exchanged**: we ask, the supplier promises. Goods are
+   expected on the promised day, or as long as the supplier said nothing on the day we asked for. That differs from
+   a sales order on purpose: silence of ours is no promise, but silence of a supplier does not make the goods less
+   needed.
 
 ## Alternatives
 
@@ -53,14 +57,17 @@ deliveries that reads only the last date measures against whatever somebody type
 - "What has to leave today" and "who is waiting" are one list, `GET /sales/due-deliveries`, with another day as input.
 - Today is the date in UTC, as in the other situations.
 - Orders from before this decision have no days and are not late.
+- A figure for punctual deliveries can be computed against the first promise. It is not built.
+- The printed purchase order does not name the day yet.
+- An order whose rest will never come stays late until somebody lets go of the rest, which needs its own decision.
 
 ## Implementation status
 
 - [x] Requested and promised days of sales orders, due deliveries, and the situation of a late order
-- [ ] The same for purchase orders: the day we asked for and the day the supplier confirmed
-- [ ] A figure for punctual deliveries against the first promise
+- [x] The same for purchase orders, expected arrivals, and the situation of late goods
 
 ## Validation
 
 `tests/chains/order-dates.postgres.test.ts`: both kinds, a reason for another day, one line apart from the others, a
 partial delivery, the situation and its end, reach, and the database rules.
+`tests/chains/purchase-dates.postgres.test.ts`: the same for a purchase, and a day we asked for that no supplier answered.

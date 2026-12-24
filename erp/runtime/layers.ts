@@ -90,6 +90,7 @@ import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-autho
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
 import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.ts"
 import { PaymentPromiseSituationSourceLive } from "./adapters/payment-promise-situation-source.ts"
+import { PurchaseSituationSourceLive } from "./adapters/purchase-situation-source.ts"
 import { SalesSituationSourcesLive } from "./adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
@@ -608,6 +609,7 @@ export const serviceLayers = (
         TicketSituationSourcesLive.pipe(
           Layer.provide(PayeeAccountSituationSourceLive),
           Layer.provide(SalesSituationSourcesLive),
+          Layer.provide(PurchaseSituationSourceLive),
           Layer.provide(PaymentPromiseSituationSourceLive),
           Layer.provide(AccessSituationSourcesLive),
           Layer.provide(NoSituationSourcesLive),
@@ -619,6 +621,7 @@ export const serviceLayers = (
               PayeeAccountCheckServiceLive,
               PaymentPromiseServiceLive,
               SalesDocumentServiceLive,
+              PurchaseDocumentServiceLive,
             ),
           ),
         ),

@@ -35,6 +35,7 @@ export const CapabilityIds = [
   "sales.order.cancel",
   "procurement.supplier_account.create",
   "procurement.purchase_order.create",
+  "procurement.purchase_order_date.record",
   "procurement.purchase_order.confirm",
   "procurement.purchase_order.read",
   "procurement.purchase_order.cancel",
@@ -393,6 +394,13 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "tenant",
     "legal_entity",
   ]),
+  definition(
+    "procurement.purchase_order_date.record",
+    "procurement",
+    "purchase_order_date",
+    "record",
+    ["tenant", "legal_entity"],
+  ),
   definition("procurement.purchase_order.create", "procurement", "purchase_order", "create", [
     "tenant",
     "legal_entity",

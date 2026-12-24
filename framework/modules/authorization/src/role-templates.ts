@@ -95,16 +95,20 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "sales.customer_group.configure",
     "sales.price_list.configure",
   ]),
-  first("buyer", "legal_entity", [
-    "accounting.document_journal.post",
-    "accounting.legal_entity.read",
-    "inventory.stock.issue",
-    "procurement.purchase_order.confirm",
-    "procurement.purchase_order.create",
-    "procurement.purchase_order.read",
-    "procurement.purchase_return.create",
-    "procurement.supplier_price.read",
-  ]),
+  extended(
+    first("buyer", "legal_entity", [
+      "accounting.document_journal.post",
+      "accounting.legal_entity.read",
+      "inventory.stock.issue",
+      "procurement.purchase_order.confirm",
+      "procurement.purchase_order.create",
+      "procurement.purchase_order.read",
+      "procurement.purchase_return.create",
+      "procurement.supplier_price.read",
+    ]),
+    // ADR-0221: whoever buys asks for the day and hears the supplier's.
+    ["procurement.purchase_order_date.record"],
+  ),
   first("purchasing_manager", "legal_entity", [
     "procurement.purchase_order.cancel",
     "procurement.purchase_order.read",

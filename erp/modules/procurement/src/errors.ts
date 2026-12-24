@@ -178,3 +178,15 @@ export class PurchaseDocumentIdInUse extends Schema.TaggedError<PurchaseDocument
     documentId: Uuid,
   },
 ) {}
+
+/** A line already has another day, so the new one needs a reason. */
+export class PurchaseDateReasonRequired extends Schema.TaggedError<PurchaseDateReasonRequired>()(
+  "PurchaseDateReasonRequired",
+  { tenantId: Uuid, purchaseOrderId: Uuid, purchaseOrderLineId: Uuid },
+) {}
+
+/** The purchase order has no line with this id. */
+export class PurchaseOrderLineNotFound extends Schema.TaggedError<PurchaseOrderLineNotFound>()(
+  "PurchaseOrderLineNotFound",
+  { tenantId: Uuid, purchaseOrderId: Uuid, purchaseOrderLineId: Uuid },
+) {}

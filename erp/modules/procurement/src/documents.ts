@@ -70,6 +70,7 @@ import {
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
+import { makePurchaseDates } from "./order-dates.ts"
 import { estimateOrderTax, loadOrderableProducts, loadOrderProducts } from "./order-facts.ts"
 import {
   checkBaseCurrency,
@@ -1270,6 +1271,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     releasePurchaseOrder,
     getMatching,
     ...(yield* makePipeline),
+    ...(yield* makePurchaseDates),
     findByNumber,
     findReferences: yield* makeFindReferences,
     printPurchaseOrder: yield* makePrintPurchaseOrder,

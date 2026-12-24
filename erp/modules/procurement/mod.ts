@@ -131,6 +131,10 @@ export {
   PurchaseReturnExceedsReceipt,
   PurchaseDocumentIdInUse,
   SupplierPriceNotFound,
+  PurchaseDateReasonRequired,
+  PurchaseOrderLineNotFound,
 } from "./src/errors.ts"
+
+export { DueArrival, PurchaseDates, RecordPurchaseDateInput } from "./src/order-dates-contract.ts"
 
 export { PurchaseDocumentsLive } from "./src/documents.ts"

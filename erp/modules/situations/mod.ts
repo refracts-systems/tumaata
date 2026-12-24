@@ -62,7 +62,7 @@ export {
 
 export {
   brokenPromiseSeverity,
-  lateDeliverySeverity,
+  lateOrderSeverity,
   deliveryDifferenceSeverity,
   LegalEntitySituationTypes,
   returnSeverity,

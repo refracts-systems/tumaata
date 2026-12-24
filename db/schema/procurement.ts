@@ -467,3 +467,42 @@ export const purchaseOrderUnofficialPrints = procurementSchema.table(
     ),
   ],
 )
+
+/**
+ * The day we asked for an order line, and the day the supplier promised it (ADR-0221). A new day is a
+ * new row with its reason; the highest version of a kind is the one that counts.
+ */
+export const purchaseOrderLineDates = procurementSchema.table(
+  "purchase_order_line_dates",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    kind: text("kind", { enum: ["requested", "promised"] }).notNull(),
+    version: integer("version").notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    /** Why the day is another one than before; the first needs none. */
+    reason: text("reason"),
+    recordedBy: text("recorded_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.purchaseOrderLineId, table.kind, table.version] }),
+    foreignKey({
+      columns: [table.tenantId, table.purchaseOrderId, table.purchaseOrderLineId],
+      foreignColumns: [
+        purchaseOrderLines.tenantId,
+        purchaseOrderLines.purchaseOrderId,
+        purchaseOrderLines.id,
+      ],
+      name: "purchase_order_line_dates_line_fkey",
+    }),
+    index("purchase_order_line_dates_order_idx").on(table.tenantId, table.purchaseOrderId),
+    index("purchase_order_line_dates_due_idx").on(table.tenantId, table.dueOn),
+    check("purchase_order_line_dates_kind_check", sql`${table.kind} in ('requested', 'promised')`),
+    check(
+      "purchase_order_line_dates_reason_check",
+      sql`${table.version} = 1 or (${table.version} > 1 and coalesce(${table.reason}, '') ~ '[^[:space:]]')`,
+    ),
+  ],
+)

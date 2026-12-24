@@ -37,7 +37,10 @@ import {
   PurchaseCurrency,
   PurchaseDocumentService,
   ReturnToSupplierInput,
+  DueArrival,
+  PurchaseDates,
   PurchaseMatching,
+  RecordPurchaseDateInput,
   PurchaseStockDocument,
   PurchaseOrder,
   PurchaseOrderLine,
@@ -173,6 +176,30 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     success: CreatedPricedPurchaseOrder,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("recordPurchaseDate", "/procurement/purchase-orders/:id/dates", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      kind: RecordPurchaseDateInput.fields.kind,
+      dueOn: CalendarDate,
+      purchaseOrderLineIds: RecordPurchaseDateInput.fields.purchaseOrderLineIds,
+      reason: RecordPurchaseDateInput.fields.reason,
+    }),
+    success: PurchaseDates,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getPurchaseDates", "/procurement/purchase-orders/:id/dates", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: PurchaseDates,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listDueArrivals", "/procurement/due-arrivals", {
+    headers: tenantHeaders,
+    query: { legalEntityId: Uuid, until: CalendarDate },
+    success: Schema.Array(DueArrival),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestPurchaseApproval", "/procurement/purchase-orders/:id/approval", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -239,6 +266,8 @@ export const ProcurementHttpErrors = apiErrorMapping({
   InventoryReferenceNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
   ProductInactive: "conflict",
+  PurchaseDateReasonRequired: "conflict",
+  PurchaseOrderLineNotFound: "not_found",
   ProductNotFound: "not_found",
   ApprovalLegalEntityMismatch: "conflict",
   PurchaseOrderApprovalRequired: "conflict",
@@ -472,6 +501,49 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 ...payload,
               }),
+            )
+          }),
+        )
+        .handle(
+          "recordPurchaseDate",
+          Effect.fn("Http.Procurement.recordPurchaseDate")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.recordPurchaseDate({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                purchaseOrderId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getPurchaseDates",
+          Effect.fn("Http.Procurement.getPurchaseDates")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.getPurchaseDates({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                purchaseOrderId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listDueArrivals",
+          Effect.fn("Http.Procurement.listDueArrivals")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.listDueArrivals({ principal, tenantId: headers["x-tenant-id"], ...query }),
             )
           }),
         )

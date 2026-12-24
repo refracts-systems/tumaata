@@ -4,6 +4,8 @@ import * as Schema from "effect/Schema"
 import {
   CalendarDate,
   type DatabaseFailure,
+  DayKind,
+  RecordedDay,
   TrimmedText,
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
@@ -18,18 +20,6 @@ import type {
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
-/** What the customer asked for, or what was promised; neither changes the other (ADR-0221). */
-export const OrderDateKind = Schema.Literals(["requested", "promised"])
-
-const OrderDate = Schema.Struct({
-  kind: OrderDateKind,
-  dueOn: CalendarDate,
-  /** Why it is another day than before; null for the first one. */
-  reason: Schema.NullOr(Schema.String),
-  recordedBy: Schema.String,
-  recordedAt: Schema.String,
-})
-
 export const OrderDates = Schema.Struct({
   orderId: Uuid,
   lines: Schema.Array(
@@ -40,7 +30,7 @@ export const OrderDates = Schema.Struct({
       requestedOn: Schema.NullOr(CalendarDate),
       promisedOn: Schema.NullOr(CalendarDate),
       /** Every day that was asked for or promised, the oldest first. */
-      history: Schema.Array(OrderDate),
+      history: Schema.Array(RecordedDay),
     }),
   ),
 })
@@ -71,7 +61,7 @@ export type DueDelivery = Schema.Schema.Type<typeof DueDelivery>
 export const RecordOrderDateInput = Schema.Struct({
   ...ScopedInput,
   orderId: Uuid,
-  kind: OrderDateKind,
+  kind: DayKind,
   dueOn: CalendarDate,
   /** Left out: every line of the order. */
   orderLineIds: Schema.optionalKey(Schema.Array(Uuid).check(Schema.isMinLength(1))),
