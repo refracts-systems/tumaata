@@ -10,8 +10,8 @@ export const TrackingCode = Schema.String.check(
 )
 
 /**
- * What identifies the stock of a tracked line: lots with their quantities (a new lot may carry its
- * expiry), or the serials, one per unit. An untracked item takes none.
+ * What identifies the stock of a tracked line: lots with their quantities (a receipt may name the
+ * facts of a lot, which a known lot must share), or the serials, one per unit. An untracked item takes none.
  */
 export const StockIdentity = Schema.Struct({
   lots: Schema.optionalKey(
@@ -20,6 +20,9 @@ export const StockIdentity = Schema.Struct({
         code: TrackingCode,
         quantity: PositiveQuantity,
         expiry: Schema.optionalKey(CalendarDate),
+        producedOn: Schema.optionalKey(CalendarDate),
+        /** What the supplier calls the lot, when the code is not theirs. */
+        supplierLot: Schema.optionalKey(TrackingCode),
       }),
     ).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
   ),

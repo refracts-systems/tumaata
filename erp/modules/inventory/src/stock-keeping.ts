@@ -39,6 +39,7 @@ import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod
 import { ProductService } from "../../product/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
 import { makeLotProposal } from "./lot-proposal.ts"
+import { factsOfLot, makeCorrectLot } from "./lot-facts.ts"
 import { makeLotTrace } from "./lot-trace.ts"
 import { makeOpeningStockCheck } from "./opening-stock-check.ts"
 import {
@@ -1192,7 +1193,15 @@ export const makeStockKeepingService = Effect.gen(function* () {
       InventoryCapabilities.stockRead,
     )(input)
 
-    const { businessDate, expiry, itemId, warehouseId, tenantId, limit = 100 } = decoded
+    const {
+      businessDate,
+      expiry,
+      itemId,
+      supplierLot,
+      warehouseId,
+      tenantId,
+      limit = 100,
+    } = decoded
 
     // One warehouse of another legal entity is refused, not shown as empty (ADR-0187 decision 9).
     if (warehouseId !== undefined && !wholeTenant) {
@@ -1232,7 +1241,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
             warehouseId: warehouses.id,
             warehouseName: warehouses.name,
             ...quantitiesOf(lotBalances),
-            expiryDate: lots.expiryDate,
+            ...factsOfLot,
             heldIn: heldCondition,
           })
           .from(lotBalances)
@@ -1254,6 +1263,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
               within(warehouses),
               gt(lotBalances.onHand, "0"),
               itemId === undefined ? undefined : eq(lots.itemId, itemId),
+              supplierLot === undefined ? undefined : eq(lots.supplierLot, supplierLot),
               warehouseId === undefined ? undefined : eq(lotBalances.warehouseId, warehouseId),
               inExpiry,
             ),
@@ -1782,6 +1792,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     listLots,
     proposeLots: makeLotProposal(database, authorization),
     traceLot: makeLotTrace(database, authorization),
+    correctLot: makeCorrectLot(database, authorization),
     receiveValued,
     issueValued,
     receiveReturned,

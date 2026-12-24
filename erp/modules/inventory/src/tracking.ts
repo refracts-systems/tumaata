@@ -14,6 +14,7 @@ import {
   TrackedIdentityRequired,
   TrackedIdentityUnavailable,
 } from "./errors.ts"
+import { differingFact, factsNamed, factsOfLot, lotFactsProblem } from "./lot-facts.ts"
 import type { StockIdentity } from "./stock-identity.ts"
 import { hasAvailableStock, heldIn, type StockCondition } from "./stock-rules.ts"
 
@@ -271,10 +272,22 @@ const lotAvailability = async (
   return undefined
 }
 
+/** A lot that comes in has the facts it is recorded with (`INV-TRK-10`). */
+export const factsProblem = async (
+  tx: DrizzleTransaction,
+  tenantId: string,
+  { itemId, identity }: Pick<Line, "itemId" | "identity">,
+): Promise<IdentityProblem | undefined> => {
+  const reason = await lotFactsProblem(tx, tenantId, itemId, identity)
+
+  return reason === undefined ? undefined : invalidIdentity(itemId, reason)
+}
+
 /**
  * Whether the stock is there to move by identity, under the balance locks the move holds: serials
  * to issue are in stock in the warehouse and not reserved, serials to receive are not in stock
- * anywhere, and each lot to issue holds enough here that no reservation holds.
+ * anywhere, each lot to issue holds enough here that no reservation holds, and each lot to receive has
+ * the facts it is recorded with.
  */
 export const availabilityProblem = async (
   tx: DrizzleTransaction,
@@ -285,9 +298,11 @@ export const availabilityProblem = async (
 ): Promise<IdentityProblem | undefined> => {
   if (tracking === "serial") return serialAvailability(tx, tenantId, warehouseId, line)
 
-  return tracking === "lot" && line.quantity < 0n
+  if (tracking === "none") return undefined
+
+  return line.quantity < 0n
     ? lotAvailability(tx, tenantId, warehouseId, line)
-    : undefined
+    : factsProblem(tx, tenantId, line)
 }
 
 type Written = {
@@ -300,7 +315,10 @@ type Written = {
 
 type LotOfItem = NonNullable<StockIdentity["lots"]>[number]
 
-/** The lot with this code, created on first sight; a known lot keeps its expiry. */
+/**
+ * The lot with this code, created on first sight with the facts named. The facts were checked before;
+ * only a lot that another receipt created at this moment can still differ, and then nothing is written.
+ */
 const ensureLot = async (
   tx: DrizzleTransaction,
   tenantId: string,
@@ -309,15 +327,19 @@ const ensureLot = async (
 ) => {
   await tx
     .insert(lots)
-    .values({ tenantId, itemId, code: lot.code, expiryDate: lot.expiry ?? null })
+    .values({ tenantId, itemId, code: lot.code, ...factsNamed(lot) })
     .onConflictDoNothing()
 
-  return (
-    await tx
-      .select({ id: lots.id })
-      .from(lots)
-      .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), eq(lots.code, lot.code)))
-  )[0]!.id
+  const [recorded] = await tx
+    .select({ id: lots.id, ...factsOfLot })
+    .from(lots)
+    .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), eq(lots.code, lot.code)))
+
+  const raced = differingFact(recorded!, lot)
+
+  if (raced !== undefined) throw new Error(raced)
+
+  return recorded!.id
 }
 
 const addToLot = (
@@ -472,7 +494,7 @@ export const namedOnHand = async (
     .select({
       warehouseId: lotBalances.warehouseId,
       code: lots.code,
-      expiry: lots.expiryDate,
+      ...factsOfLot,
       quantity: lotBalances.onHand,
     })
     .from(lotBalances)
@@ -483,10 +505,14 @@ export const namedOnHand = async (
   return [...Map.groupBy(held, (lot) => lot.warehouseId)].map(([warehouseId, found]) => ({
     warehouseId,
     identity: {
-      lots: found.map(({ code, quantity, expiry }) => ({
+      lots: found.map(({ code, quantity, expiryDate, producedOn, supplierLot }) => ({
         code,
         quantity,
-        ...omitUndefined({ expiry: expiry ?? undefined }),
+        ...omitUndefined({
+          expiry: expiryDate ?? undefined,
+          producedOn: producedOn ?? undefined,
+          supplierLot: supplierLot ?? undefined,
+        }),
       })),
     },
   }))
@@ -1003,13 +1029,13 @@ const lotDifference = async (
   }
 }
 
-type LotDelta = { readonly code: string; readonly delta: bigint; readonly expiry?: string }
+type LotDelta = { readonly code: string; readonly delta: bigint; readonly counted: Lot | undefined }
 
-const lotDelta = (code: string, onHand: bigint, counted: Lot | undefined): LotDelta => {
-  const delta = BigInt(counted?.quantity ?? "0") - onHand
-
-  return counted?.expiry === undefined ? { code, delta } : { code, delta, expiry: counted.expiry }
-}
+const lotDelta = (code: string, onHand: bigint, counted: Lot | undefined): LotDelta => ({
+  code,
+  delta: BigInt(counted?.quantity ?? "0") - onHand,
+  counted,
+})
 
 /** The lots that moved in one direction, as one identity with their total. */
 const lotPart = (
@@ -1023,10 +1049,8 @@ const lotPart = (
     .map((lot): Lot => {
       const quantity = (lot.delta * sign).toString()
 
-      // A new lot carries its expiry; a shortage takes from lots that already have theirs.
-      return lot.expiry === undefined || sign < 0n
-        ? { code: lot.code, quantity }
-        : { code: lot.code, quantity, expiry: lot.expiry }
+      // A new lot carries its facts; a shortage takes from lots that already have theirs.
+      return sign < 0n ? { code: lot.code, quantity } : { ...lot.counted, code: lot.code, quantity }
     })
     .toArray()
 

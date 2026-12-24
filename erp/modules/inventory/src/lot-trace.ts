@@ -19,6 +19,7 @@ import {
   reachingWarehouses,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
+import { correctionsOf, factsOfLot } from "./lot-facts.ts"
 import { type LotTrace, TraceLotInput } from "./stock-keeping-contract.ts"
 
 /** More documents than this moved one lot only in theory; `more` says when it happens. */
@@ -63,7 +64,7 @@ export const makeLotTrace = (database: DatabaseService, authorization: Authoriza
           sku: items.sku,
           itemName: items.name,
           unitOfMeasure: items.unitOfMeasure,
-          expiryDate: lots.expiryDate,
+          ...factsOfLot,
           // SAFETY: the check on `lot_holds` leaves only the two unusable conditions.
           heldIn: sql<"inspection" | "blocked" | null>`(select hold.condition from ${lotHolds} hold
             where hold.tenant_id = ${lots.tenantId} and hold.lot_id = ${lots.id}
@@ -161,15 +162,16 @@ export const makeLotTrace = (database: DatabaseService, authorization: Authoriza
         .orderBy(sql`min(${movements.createdAt})`, sql`min(${movements.id}::text)`)
         .limit(listed + 1)
 
-      return { lot, stock, moved }
+      return { lot, stock, moved, corrections: await correctionsOf(tx, tenantId, lot.lotId) }
     }, "inventory.lot.trace")
 
     if (read === undefined) return null
-    const { lot, stock, moved } = read
+    const { lot, stock, moved, corrections } = read
     const more = moved.length > listed
 
     return {
       ...lot,
+      corrections,
       stock: stock.filter(({ onHand }) => onHand !== "0"),
       moves: moved.slice(0, listed).map(({ sourceType: type, sourceId: id, ...move }) => ({
         ...move,

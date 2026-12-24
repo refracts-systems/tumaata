@@ -663,9 +663,20 @@ export const lots = inventorySchema.table(
     itemId: uuid("item_id").notNull(),
     code: text("code").notNull(),
     expiryDate: date("expiry_date", { mode: "string" }),
+    producedOn: date("produced_on", { mode: "string" }),
+    /** What the supplier calls the lot, when the code is not theirs. */
+    supplierLot: text("supplier_lot"),
     createdAt: createdAt(),
   },
   (table) => [
+    index("lots_supplier_lot_idx")
+      .on(table.tenantId, table.supplierLot)
+      .where(sql`${table.supplierLot} is not null`),
+    check("lots_dates_check", sql`${table.producedOn} <= ${table.expiryDate}`),
+    check(
+      "lots_supplier_lot_check",
+      sql`${table.supplierLot} = btrim(${table.supplierLot}) and length(${table.supplierLot}) between 1 and 64`,
+    ),
     unique("lots_tenant_id_id_key").on(table.tenantId, table.id),
     unique("lots_tenant_item_code_key").on(table.tenantId, table.itemId, table.code),
     check(
@@ -677,6 +688,31 @@ export const lots = inventorySchema.table(
       foreignColumns: [items.tenantId, items.id],
       name: "lots_item_fkey",
     }),
+  ],
+)
+
+/** What a lot was recorded with until somebody corrected it, and why (ADR-0217). Only added to. */
+export const lotCorrections = inventorySchema.table(
+  "lot_corrections",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    lotId: uuid("lot_id").notNull(),
+    expiryDateBefore: date("expiry_date_before", { mode: "string" }),
+    producedOnBefore: date("produced_on_before", { mode: "string" }),
+    supplierLotBefore: text("supplier_lot_before"),
+    reason: text("reason").notNull(),
+    correctedBy: text("corrected_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("lot_corrections_lot_idx").on(table.tenantId, table.lotId),
+    foreignKey({
+      columns: [table.tenantId, table.lotId],
+      foreignColumns: [lots.tenantId, lots.id],
+      name: "lot_corrections_lot_fkey",
+    }),
+    check("lot_corrections_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
   ],
 )
 
