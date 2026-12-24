@@ -69,9 +69,10 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* ledger.listPostingRules({ ...scope, legalEntityId }))
               .map((rule) => [rule.role, byId.get(rule.accountId)])
               .toSorted(([left], [right]) => String(left).localeCompare(String(right)))
-              .slice(0, 3),
+              .slice(0, 4),
             [
               ["cash", "1-1100"],
+              ["cash_over_short", "5-1400"],
               ["cost_of_goods_sold", "5-1100"],
               ["goods_received_not_invoiced", "2-1300"],
             ],
