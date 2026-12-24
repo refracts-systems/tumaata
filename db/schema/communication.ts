@@ -6,9 +6,11 @@ import {
   index,
   integer,
   pgSchema,
+  primaryKey,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -313,6 +315,81 @@ export const escalationMessages = communicationSchema.table(
     ),
     check(
       "escalation_messages_attempt_check",
+      sql`(${table.attemptCount} = 0) = (${table.attemptId} is null) and
+      (${table.attemptId} is null) = (${table.startedAt} is null) and
+      (${table.status} not in ('sending', 'accepted', 'reconciling') or ${table.attemptCount} > 0)`,
+    ),
+  ],
+)
+
+/** A purchase order sent to a contact of its supplier, frozen as it was reviewed (ADR-0189). */
+export const purchaseOrderMessages = communicationSchema.table(
+  "purchase_order_messages",
+  {
+    /** Chosen by the client, so a retried request sends once. */
+    id: uuid("id").notNull(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    contactId: uuid("contact_id").notNull(),
+    recipientAddress: text("recipient_address").notNull(),
+    artifactId: uuid("artifact_id").notNull(),
+    subject: text("subject").notNull(),
+    html: text("html").notNull(),
+    text: text("text").notNull(),
+    /** Names what the person reviewed. */
+    contentHash: text("content_hash").notNull(),
+    /** The unconfirmed message this one repeats, and why a person accepted that. */
+    resendOf: uuid("resend_of"),
+    resendReason: text("resend_reason"),
+    requestedBy: text("requested_by").notNull(),
+    status: text("status").notNull(),
+    /** Why the message failed or waits for a person. */
+    reason: text("reason"),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    attemptId: uuid("attempt_id"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ name: "purchase_order_messages_pkey", columns: [table.tenantId, table.id] }),
+    unique("purchase_order_messages_resend_key").on(table.tenantId, table.resendOf),
+    foreignKey({
+      columns: [table.tenantId, table.resendOf],
+      foreignColumns: [table.tenantId, table.id],
+      name: "purchase_order_messages_resend_fkey",
+    }),
+    check(
+      "purchase_order_messages_resend_check",
+      sql`(${table.resendOf} is null) = (${table.resendReason} is null) and
+      (${table.resendReason} is null or ${table.resendReason} ~ '[^[:space:]]')`,
+    ),
+    index("purchase_order_messages_order_idx").on(table.tenantId, table.purchaseOrderId, table.id),
+    uniqueIndex("purchase_order_messages_in_progress_key")
+      .on(table.tenantId, table.purchaseOrderId, table.recipientAddress)
+      .where(sql`${table.status} in ('queued', 'sending')`),
+    check(
+      "purchase_order_messages_content_check",
+      sql`${table.recipientAddress} ~ '^[^[:space:]@]+@[^[:space:]@]+$' and
+      ${table.subject} ~ '[^[:space:]]' and ${table.html} ~ '[^[:space:]]' and
+      ${table.text} ~ '[^[:space:]]' and ${table.contentHash} ~ '^[0-9a-f]{64}$' and
+      ${table.requestedBy} ~ '[^[:space:]]'`,
+    ),
+    check(
+      "purchase_order_messages_attempt_count_check",
+      sql`${table.attemptCount} between 0 and 5`,
+    ),
+    check(
+      "purchase_order_messages_status_check",
+      sql`${table.status} in ('queued', 'sending', 'accepted', 'failed', 'reconciling')`,
+    ),
+    check(
+      "purchase_order_messages_reason_check",
+      sql`(${table.status} in ('failed', 'reconciling')) = (${table.reason} is not null)`,
+    ),
+    check(
+      "purchase_order_messages_attempt_check",
       sql`(${table.attemptCount} = 0) = (${table.attemptId} is null) and
       (${table.attemptId} is null) = (${table.startedAt} is null) and
       (${table.status} not in ('sending', 'accepted', 'reconciling') or ${table.attemptCount} > 0)`,

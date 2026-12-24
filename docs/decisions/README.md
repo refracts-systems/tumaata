@@ -219,6 +219,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0186`](./0186-keep-customer-groups-in-sales-and-document-preferences-in-party.md)                   | Keep Customer Groups in Sales and Document Preferences in Party                                  | Accepted   | Partial        |
 | [`0187`](./0187-limit-role-grants-to-a-legal-entity.md)                                               | Limit Role Grants to a Legal Entity                                                              | Accepted   | Partial        |
 | [`0188`](./0188-record-purchase-order-facts-at-issuance.md)                                           | Record Purchase Order Facts at Issuance                                                          | Accepted   | Implemented    |
+| [`0189`](./0189-send-a-purchase-order-after-a-person-reviews-it.md)                                   | Send a Purchase Order After a Person Reviews It                                                  | Accepted   | Partial        |
 
 <!-- adr-index:end -->
 

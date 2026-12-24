@@ -93,7 +93,11 @@ import {
 import { DocumentsLive } from "../modules/documents/mod.ts"
 import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
 import { SituationsLive, WorkingCalendarLive } from "../modules/situations/mod.ts"
-import { CommunicationAttemptLogLive, EscalationEmailLive } from "../modules/communication/mod.ts"
+import {
+  CommunicationAttemptLogLive,
+  EscalationEmailLive,
+  PurchaseOrderEmailLive,
+} from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive } from "../modules/accounting/mod.ts"
 import { OrgUnitsLive } from "../modules/party/mod.ts"
@@ -468,6 +472,22 @@ export const serviceLayers = (
     ),
   )
 
+  // Previewed and read over HTTP; nothing sends until a deployment activates mail (ADR-0189).
+  const PurchaseOrderEmailServiceLive = PurchaseOrderEmailLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        AuthLive,
+        ProcessJobEnqueuerLive,
+        ProcessLive,
+        PartyContactServiceLive,
+        ProcurementLiveWithRequirements,
+        PurchaseDocumentServiceLive,
+        CommunicationAttemptLogLive.pipe(Layer.provide(DatabaseLive)),
+      ),
+    ),
+  )
+
   const InsightsServiceLive = InsightsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -542,6 +562,7 @@ export const serviceLayers = (
     DocumentsServiceLive,
     SituationsServiceLive,
     EscalationEmailServiceLive,
+    PurchaseOrderEmailServiceLive,
     HelpdeskServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,

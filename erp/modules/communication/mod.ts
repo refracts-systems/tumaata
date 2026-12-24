@@ -4,25 +4,12 @@ export { CommunicationCapabilities } from "./src/capabilities.ts"
 
 export {
   CommunicationConfiguration,
-  CommunicationPolicy,
-  CommunicationPreview,
-  CommunicationProcessingResult,
   CommunicationQueryInput,
   CommunicationService,
-  CommunicationTestTransport,
   HistoricalDispatchOutcome,
   HistoricalDispatchResult,
   HistoricalDocumentRef,
-  ProcessPurchaseOrderConfirmedInput,
   RecordHistoricalDispatchInput,
-  RetryCommunicationInput,
-  SendCommunicationInput,
-} from "./src/contract.ts"
-
-export type {
-  CommunicationConfiguration as CommunicationConfigurationContract,
-  CommunicationProcessingResult as CommunicationProcessingResultContract,
-  CommunicationService as CommunicationServiceContract,
 } from "./src/contract.ts"
 
 export {
@@ -31,10 +18,13 @@ export {
   CommunicationStateFailure,
   EscalationAlreadyResolved,
   EscalationNotWaiting,
-  UnsupportedCommunicationEvent,
+  PurchaseOrderEmailChanged,
+  PurchaseOrderEmailIdInUse,
+  PurchaseOrderEmailInProgress,
+  PurchaseOrderEmailUnconfirmed,
+  PurchaseOrderNotSendable,
+  SupplierContactUnavailable,
 } from "./src/errors.ts"
-
-export type { CommunicationTestLayerOptions } from "./src/layers.ts"
 
 export { makeCommunicationTestLayer } from "./src/layers.ts"
 
@@ -81,11 +71,9 @@ export {
 } from "./src/invoice-execution.ts"
 
 export {
-  EscalationAttemptInput,
   EscalationEmail,
   EscalationEmailPage,
   EscalationEmailStatus,
-  EscalationFinishInput,
   EscalationResolution,
   EscalationResolutionKind,
   ListEscalationEmailsInput,
@@ -97,5 +85,19 @@ export {
   EscalationEmailLive,
   EscalationEmailService,
 } from "./src/escalation-service.ts"
+
+export {
+  ListPurchaseOrderEmailsInput,
+  PreviewPurchaseOrderEmailInput,
+  PurchaseOrderEmail,
+  PurchaseOrderEmailPreview,
+  PurchaseOrderEmailStatus,
+  SendPurchaseOrderEmailInput,
+} from "./src/purchase-order-email-contract.ts"
+
+export {
+  PurchaseOrderEmailLive,
+  PurchaseOrderEmailService,
+} from "./src/purchase-order-email-service.ts"
 
 export { CommunicationModule } from "./manifest.ts"

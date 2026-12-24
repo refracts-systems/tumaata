@@ -10,17 +10,10 @@ import {
   sha256Hex,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
+import { escapeHtml } from "./html.ts"
 import { invoiceTemplate } from "./invoice-template.ts"
 
 const InvoiceEmailData = Schema.Struct({ invoiceNumber: Schema.String, issuerName: Schema.String })
-
-const escapeHtml = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;")
 
 const unsupported = () =>
   new CommunicationRenderFailure({ reason: "unsupported invoice email input", cause: null })

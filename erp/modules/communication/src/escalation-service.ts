@@ -1,18 +1,13 @@
-import { and, asc, count, eq, gt, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, count, eq, gt, inArray, isNull } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
-import * as Random from "effect/Random"
 import * as Schema from "effect/Schema"
 
 import { escalationMessages, escalationResolutions } from "../../../../db/schema/communication.ts"
 import {
-  communicationCorrelationHeader,
   Database,
   DatabaseFailure,
-  type DeliveryAttempt,
-  DurableJobEnqueuer,
-  type EmailSubmission,
   isSmtpAsciiMailbox,
   Uuid,
   uuidv7,
@@ -26,11 +21,7 @@ import {
   type EventConsumer,
   type EventEnvelope,
 } from "../../../../framework/modules/messaging/mod.ts"
-import {
-  ProcessCommunicationJobTypes,
-  type ProcessJobRenewInput,
-  ProcessService,
-} from "../../process/mod.ts"
+import { ProcessCommunicationJobTypes } from "../../process/mod.ts"
 import {
   escalationCapability,
   SituationEscalatedEvent,
@@ -40,62 +31,20 @@ import {
 } from "../../situations/mod.ts"
 import { CommunicationAttemptLog } from "./attempt-log.ts"
 import { CommunicationCapabilities } from "./capabilities.ts"
+import { CommunicationNotFound, EscalationAlreadyResolved, EscalationNotWaiting } from "./errors.ts"
 import {
-  CommunicationNotFound,
-  CommunicationStateFailure,
-  EscalationAlreadyResolved,
-  EscalationNotWaiting,
-} from "./errors.ts"
-import {
-  EscalationAttemptInput,
   EscalationEmail,
-  EscalationFinishInput,
-  type EscalationOutcome,
   type EscalationReason,
   EscalationResolution,
   ResolveEscalationEmailInput,
   ListEscalationEmailsInput,
 } from "./escalation-contract.ts"
+import { deliveryWindowMs, makeEmailDelivery } from "./email-delivery.ts"
 import { escalationEmail } from "./escalation-email.ts"
 
-const deliveryWindowMs = 24 * 60 * 60 * 1_000
-
-/** The wait before attempts two to five. There is no sixth: the message then waits for an operator. */
-const backoffMinutes = [5, 30, 120, 480] as const
-
-const SendPayload = Schema.Struct({ communicationId: Uuid, attempt: Schema.Int })
 const EscalatedPayload = Schema.Struct({ ...SituationEventPayload.fields, type: SituationType })
 
-type Row = typeof escalationMessages.$inferSelect
-
 type ResolutionRow = typeof escalationResolutions.$inferSelect
-
-type Outcome = Schema.Schema.Type<typeof EscalationOutcome>
-
-type Settled = { readonly status: string; readonly reason: EscalationReason | null }
-
-const attemptStatus = {
-  accepted: "accepted",
-  temporary: "failed",
-  rate_limited: "failed",
-  permanent: "failed",
-  unknown: "unknown",
-} as const satisfies Record<Outcome["kind"], DeliveryAttempt["status"]>
-
-const failureCode = {
-  accepted: null,
-  temporary: "temporary",
-  rate_limited: "rate-limited",
-  permanent: "permanent",
-  unknown: "provider-unknown",
-} as const satisfies Record<Outcome["kind"], string | null>
-
-/** An outcome after which nothing is sent again without an operator. */
-const settledBy = {
-  accepted: { status: "accepted", reason: null },
-  permanent: { status: "failed", reason: "permanent" },
-  unknown: { status: "reconciling", reason: "provider-unknown" },
-} as const satisfies Record<string, Settled>
 
 /** The statuses nothing moves a message out of, and that leave its delivery to an operator. */
 const waitingStatuses = ["failed", "reconciling"] as const
@@ -124,29 +73,6 @@ const decodeResolution = (row: ResolutionRow) =>
     Effect.mapError(undecodable),
   )
 
-const submissionOf = (
-  row: Row,
-  address: string,
-  attemptId: string,
-  sender: EmailSubmission["message"]["sender"],
-): EmailSubmission => ({
-  attemptId,
-  message: {
-    artifactId: row.artifactId,
-    communicationId: row.id,
-    sender,
-    to: [{ address }],
-    cc: [],
-    bcc: [],
-    subject: row.subject,
-    html: row.html,
-    text: row.text,
-    attachments: [],
-    headers: [{ name: communicationCorrelationHeader, value: row.id }],
-  },
-  attachments: [],
-})
-
 /**
  * Sends situation escalations by e-mail (ADR-0141). The database holds the message, its attempts,
  * and the bounds; the caller sends between `start` and `finish`, outside any transaction.
@@ -155,14 +81,34 @@ export const makeEscalationEmailService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
-  const jobs = yield* DurableJobEnqueuer
-  const process = yield* ProcessService
   const accounts = yield* UserAccountService
   const attempts = yield* CommunicationAttemptLog
 
-  const databaseNow = database
-    .query((db) => db.execute(sql`select now()::text as now`), "communication.escalation.clock")
-    .pipe(Effect.map((rows) => new Date(String(rows[0]?.["now"]))))
+  const messageKey = (tenantId: string, id: string) =>
+    and(eq(escalationMessages.tenantId, tenantId), eq(escalationMessages.id, id))
+
+  const delivery = yield* makeEmailDelivery({
+    jobType: ProcessCommunicationJobTypes.escalationSend,
+    fencePrefix: "communication.escalation",
+    lock: (tenantId, id) =>
+      database
+        .query(
+          (db) =>
+            db.select().from(escalationMessages).where(messageKey(tenantId, id)).for("update"),
+          "communication.escalation.lock",
+        )
+        .pipe(
+          Effect.map(([row]) => (row === undefined ? undefined : { ...row, due: row.escalatedAt })),
+        ),
+    withdrawn: () => Effect.succeed(null),
+    change: (tenantId, id, next) =>
+      database
+        .query(
+          (db) => db.update(escalationMessages).set(next).where(messageKey(tenantId, id)),
+          "communication.escalation.change",
+        )
+        .pipe(Effect.asVoid),
+  })
 
   /** Where each recipient is reached, or why they are not. Identity owns the address. */
   const addressesOf = (recipientIds: ReadonlyArray<string>) =>
@@ -190,18 +136,6 @@ export const makeEscalationEmailService = Effect.gen(function* () {
           reason: null,
         } as const
       })
-    })
-
-  const enqueueAttempt = (tenantId: string, communicationId: string, attempt: number, at?: Date) =>
-    jobs.enqueue({
-      tenantId,
-      jobType: ProcessCommunicationJobTypes.escalationSend,
-      idempotencyKey: `${communicationId}:${attempt}`,
-      priority: 0,
-      payload: { communicationId, attempt },
-      correlationId: communicationId,
-      fenceScope: `communication.escalation:${communicationId}`,
-      scheduledAt: at?.toISOString() ?? null,
     })
 
   const queueMessages = (event: EventEnvelope) =>
@@ -242,7 +176,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
 
       yield* Effect.forEach(
         queued.filter((message) => message.status === "queued"),
-        (message) => enqueueAttempt(event.tenantId, message.id, 1),
+        (message) => delivery.enqueue(event.tenantId, message.id),
         { discard: true },
       )
 
@@ -254,198 +188,6 @@ export const makeEscalationEmailService = Effect.gen(function* () {
    * principal; a message leaves only through `start`, which needs the send capability.
    */
   const queue = Effect.fn("EscalationEmailService.queue")(queueMessages)
-
-  /** Locks the lease and then the message, so a worker that lost its lease changes nothing. */
-  const lockMessage = (lease: Schema.Schema.Type<typeof ProcessJobRenewInput>) =>
-    Effect.gen(function* () {
-      const job = yield* process.lockFencedJob(lease)
-      const payload = yield* Schema.decodeUnknownEffect(SendPayload)(job.payload)
-
-      const [row] = yield* database.query(
-        (db) =>
-          db
-            .select()
-            .from(escalationMessages)
-            .where(
-              and(
-                eq(escalationMessages.tenantId, lease.tenantId),
-                eq(escalationMessages.id, payload.communicationId),
-              ),
-            )
-            .for("update"),
-        "communication.escalation.lock",
-      )
-
-      if (
-        row === undefined ||
-        job.jobType !== ProcessCommunicationJobTypes.escalationSend ||
-        job.fenceScope !== `communication.escalation:${row.id}`
-      ) {
-        return yield* Effect.fail(
-          new CommunicationStateFailure({ reason: "escalation job identity mismatch" }),
-        )
-      }
-
-      return { row, attempt: payload.attempt }
-    })
-
-  const setStatus = (row: Row, next: Settled) =>
-    database.query(
-      (db) =>
-        db
-          .update(escalationMessages)
-          .set({ status: next.status, reason: next.reason })
-          .where(
-            and(eq(escalationMessages.tenantId, row.tenantId), eq(escalationMessages.id, row.id)),
-          ),
-      "communication.escalation.settle",
-    )
-
-  const appendAttempt = (
-    row: Row,
-    outcome: Outcome,
-    code: string | null,
-    completedAt: Date | null,
-  ) =>
-    row.attemptId === null || row.startedAt === null
-      ? Effect.fail(new CommunicationStateFailure({ reason: "escalation has no attempt" }))
-      : attempts.append({
-          attemptId: row.attemptId,
-          communicationId: row.id,
-          tenantId: row.tenantId,
-          attemptNumber: row.attemptCount,
-          providerId: outcome.providerId,
-          status: attemptStatus[outcome.kind],
-          providerMessageId: outcome.providerMessageId,
-          providerEvidenceId: null,
-          failureCode: code,
-          startedAt: row.startedAt.toISOString(),
-          completedAt: completedAt?.toISOString() ?? null,
-        })
-
-  /** The worker of this attempt is gone. It may have sent, so the message is never sent again here. */
-  const abandon = (row: Row) =>
-    Effect.gen(function* () {
-      const unknown = {
-        providerId: "unreported",
-        kind: "unknown",
-        providerMessageId: null,
-      } as const
-
-      yield* appendAttempt(row, unknown, "lease-expired", null)
-      yield* setStatus(row, { status: "reconciling", reason: "lease-expired" })
-    })
-
-  /** Commits the attempt before the provider is called, or ends a job that has nothing to send. */
-  const start = Effect.fn("EscalationEmailService.start")(function* (
-    input: Schema.Codec.Encoded<typeof EscalationAttemptInput>,
-  ) {
-    const decoded = yield* authorized(
-      EscalationAttemptInput,
-      CommunicationCapabilities.communicationSend,
-    )(input)
-
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        const { row, attempt } = yield* lockMessage(decoded)
-        const now = yield* databaseNow
-        const overdue = now.getTime() >= row.escalatedAt.getTime() + deliveryWindowMs
-
-        if (row.status === "sending" && row.attemptCount === attempt) yield* abandon(row)
-        else if (row.status === "queued" && overdue)
-          yield* setStatus(row, { status: "failed", reason: "deadline-passed" })
-
-        if (
-          row.status !== "queued" ||
-          overdue ||
-          row.attemptCount + 1 !== attempt ||
-          row.recipientAddress === null
-        ) {
-          yield* process.completeFencedJob(decoded)
-
-          return null
-        }
-
-        const attemptId = uuidv7()
-
-        yield* database.query(
-          (db) =>
-            db
-              .update(escalationMessages)
-              .set({ status: "sending", attemptId, attemptCount: attempt, startedAt: now })
-              .where(
-                and(
-                  eq(escalationMessages.tenantId, row.tenantId),
-                  eq(escalationMessages.id, row.id),
-                ),
-              ),
-          "communication.escalation.start",
-        )
-
-        return submissionOf(row, row.recipientAddress, attemptId, decoded.sender)
-      }),
-      "communication.escalation.start_transaction",
-    )
-  })
-
-  /** Queues the next attempt, or says why there is none. */
-  const retry = (row: Row, now: Date) =>
-    Effect.gen(function* () {
-      const minutes = backoffMinutes[row.attemptCount - 1]
-
-      if (minutes === undefined) {
-        return { status: "failed", reason: "attempts-exhausted" } as const
-      }
-
-      // Jitter keeps one provider outage from bringing every message back at the same instant.
-      const jitter = 1 + (yield* Random.next) * 0.2
-      const at = new Date(now.getTime() + minutes * 60_000 * jitter)
-
-      if (at.getTime() >= row.escalatedAt.getTime() + deliveryWindowMs) {
-        return { status: "failed", reason: "deadline-passed" } as const
-      }
-
-      yield* enqueueAttempt(row.tenantId, row.id, row.attemptCount + 1, at)
-
-      return { status: "queued", reason: null } as const
-    })
-
-  const finish = Effect.fn("EscalationEmailService.finish")(function* (
-    input: Schema.Codec.Encoded<typeof EscalationFinishInput>,
-  ) {
-    const decoded = yield* authorized(
-      EscalationFinishInput,
-      CommunicationCapabilities.communicationSend,
-    )(input)
-
-    const { outcome } = decoded
-
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        const { row } = yield* lockMessage(decoded)
-
-        if (row.status !== "sending" || row.attemptId !== decoded.attemptId) {
-          return yield* Effect.fail(
-            new CommunicationStateFailure({ reason: "outcome does not match the active attempt" }),
-          )
-        }
-
-        const now = yield* databaseNow
-        yield* appendAttempt(row, outcome, failureCode[outcome.kind], now)
-
-        const next =
-          outcome.kind === "temporary" || outcome.kind === "rate_limited"
-            ? yield* retry(row, now)
-            : settledBy[outcome.kind]
-
-        yield* setStatus(row, next)
-        yield* process.completeFencedJob(decoded)
-
-        return next
-      }),
-      "communication.escalation.finish_transaction",
-    )
-  })
 
   /** A message names a situation and who answers for it, which Situations decides who may read. */
   const mayReadSituations = (
@@ -616,7 +358,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
     )
   })
 
-  return { queue, start, finish, list, resolve }
+  return { queue, start: delivery.start, finish: delivery.finish, list, resolve }
 })
 
 export type EscalationEmailService = Effect.Success<typeof makeEscalationEmailService>

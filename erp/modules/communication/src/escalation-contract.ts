@@ -1,13 +1,7 @@
 import * as Schema from "effect/Schema"
 
-import {
-  DeliveryAttempt,
-  InstantString,
-  SenderIdentity,
-  Uuid,
-} from "../../../../framework/foundation/mod.ts"
+import { DeliveryAttempt, InstantString, Uuid } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
-import { ProcessJobRenewInput } from "../../process/mod.ts"
 
 /**
  * queued: an attempt is scheduled. accepted: the provider took it. skipped: the recipient has no
@@ -69,26 +63,6 @@ export const EscalationEmailPage = Schema.Struct({
 })
 
 export type EscalationEmail = Schema.Schema.Type<typeof EscalationEmail>
-
-/** The leased send job of one attempt. */
-export const EscalationAttemptInput = Schema.Struct({
-  ...ProcessJobRenewInput.fields,
-  principal: Principal,
-  sender: SenderIdentity,
-})
-
-export const EscalationOutcome = Schema.Struct({
-  providerId: DeliveryAttempt.fields.providerId,
-  kind: Schema.Literals(["accepted", "temporary", "rate_limited", "permanent", "unknown"]),
-  providerMessageId: DeliveryAttempt.fields.providerMessageId,
-})
-
-export const EscalationFinishInput = Schema.Struct({
-  ...ProcessJobRenewInput.fields,
-  principal: Principal,
-  attemptId: Uuid,
-  outcome: EscalationOutcome,
-})
 
 export const ListEscalationEmailsInput = Schema.Struct({
   principal: Principal,

@@ -16,6 +16,9 @@ import {
   type EscalationEmail,
   EscalationEmailService,
   EscalationNotWaiting,
+  type PurchaseOrderEmail,
+  PurchaseOrderEmailService,
+  SupplierContactUnavailable,
 } from "../../modules/communication/mod.ts"
 import { CommunicationHttpHandlers } from "../../modules/communication/http.ts"
 import {
@@ -59,6 +62,29 @@ const email: EscalationEmail = {
     },
   ],
   resolution: null,
+}
+
+const purchaseOrderId = "018f5000-0000-7000-8000-000000000005"
+const contactId = "018f5000-0000-7000-8000-000000000006"
+const message = { purchaseOrderId, contactId, to: "pesanan@example.com", subject: "Pesanan" }
+
+const orderPreview = {
+  ...message,
+  html: "<p>Pesanan</p>",
+  text: "Pesanan",
+  contentHash: "a".repeat(64),
+}
+
+const orderEmail: PurchaseOrderEmail = {
+  ...message,
+  emailId: communicationId,
+  tenantId,
+  status: "accepted",
+  reason: null,
+  resend: null,
+  requestedBy: "buyer",
+  requestedAt: at,
+  attempts: email.attempts,
 }
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
@@ -105,9 +131,18 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
           }),
       })
 
+      const orderEmails = partial<PurchaseOrderEmailService>()({
+        preview: (input: Parameters<PurchaseOrderEmailService["preview"]>[0]) =>
+          input.contactId === contactId
+            ? Effect.succeed(orderPreview)
+            : Effect.fail(new SupplierContactUnavailable(input)),
+        list: () => Effect.succeed([orderEmail]),
+      })
+
       const handlers = CommunicationHttpHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(EscalationEmailService, emails)),
+        Layer.provide(Layer.succeed(PurchaseOrderEmailService, orderEmails)),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Communication"]).pipe(
@@ -146,6 +181,30 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
           resolution: null,
         },
       ])
+
+      const order = { headers, params: { id: purchaseOrderId } }
+
+      const reviewed = yield* client.Communication.previewPurchaseOrderEmail({
+        ...order,
+        query: { contactId },
+      })
+
+      assert.strictEqual(reviewed.headers["cache-control"], "no-store")
+      assert.deepStrictEqual(reviewed.body, orderPreview)
+      assert.instanceOf(
+        yield* Effect.flip(
+          client.Communication.previewPurchaseOrderEmail({
+            ...order,
+            query: { contactId: communicationId },
+          }),
+        ),
+        ApiConflict,
+      )
+
+      // The provider of an attempt stays out of the response.
+      const [listed] = (yield* client.Communication.listPurchaseOrderEmails(order)).body
+      assert.strictEqual(listed?.emailId, communicationId)
+      assert.deepStrictEqual(listed?.attempts, page.body.emails[0]?.attempts)
 
       const decide = client.Communication.resolveEscalationEmail({
         headers,

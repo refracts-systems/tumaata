@@ -4,12 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Result from "effect/Result"
 import type { Sql } from "postgres"
 
-import {
-  CommunicationTransportFailure,
-  type EmailSubmission,
-  EmailTransport,
-  uuidv7,
-} from "../../../framework/foundation/mod.ts"
+import { uuidv7 } from "../../../framework/foundation/mod.ts"
 import {
   IdentityEventPublisherLive,
   IdentityLive,
@@ -17,6 +12,7 @@ import {
 import { EventDeliveryLive } from "../../../framework/modules/messaging/mod.ts"
 import { runMigrations } from "../../../framework/platform/mod.ts"
 import { AuthorizationCapabilities } from "../../../framework/modules/authorization/mod.ts"
+import { makeEmailProvider, type EmailReplySetting } from "../../../tests/support/email-provider.ts"
 import { accessFixture } from "../../../tests/support/access-fixture.ts"
 import { seedErpFixture, seedLegalEntity } from "../../../tests/support/erp-fixture.ts"
 import { partial } from "../../../tests/support/partial.ts"
@@ -44,43 +40,6 @@ import { prepareEventDelivery, runEventDeliveryOnce } from "./event-delivery.ts"
 const databaseUrl = process.env["DATABASE_URL"]
 const worker = { userAccountId: "escalation-worker", sessionId: "escalation-worker-session" }
 const sender = { senderId: "tumaata", address: "erp@example.com" }
-
-type Reply = "accepted" | "temporary" | "permanent" | "unknown" | "mismatched"
-
-type ReplySetting = { now: Reply }
-
-/** A provider that answers as told and remembers what it was asked to send. */
-const makeProvider = (reply: ReplySetting) => {
-  const sent: Array<EmailSubmission> = []
-
-  const layer = Layer.succeed(EmailTransport, {
-    send: (input) => {
-      sent.push(input)
-
-      if (reply.now !== "accepted" && reply.now !== "mismatched") {
-        return Effect.fail(
-          new CommunicationTransportFailure({
-            providerId: "fake",
-            kind: reply.now,
-            reason: "told to fail",
-            cause: null,
-          }),
-        )
-      }
-
-      return Effect.succeed({
-        communicationId: input.message.communicationId,
-        attemptId: reply.now === "mismatched" ? uuidv7() : input.attemptId,
-        providerId: "fake",
-        status: "accepted" as const,
-        providerMessageId: "fake-1",
-        observedAt: "2026-12-19T00:00:00.000Z",
-      })
-    },
-  })
-
-  return { sent, layer }
-}
 
 const rows = <Row extends object>(query: PromiseLike<ReadonlyArray<Row>>) =>
   Effect.promise(async () => await query)
@@ -167,8 +126,8 @@ const makeScenario = (client: Sql) =>
     ])
 
     const { process, emails } = emailLayers(chain)
-    const reply: ReplySetting = { now: "accepted" }
-    const provider = makeProvider(reply)
+    const reply: EmailReplySetting = { now: "accepted" }
+    const provider = makeEmailProvider(reply)
     const delivery = EventDeliveryLive.pipe(Layer.provide(chain))
     const runtime = Layer.mergeAll(chain, process, emails, delivery, provider.layer)
 
