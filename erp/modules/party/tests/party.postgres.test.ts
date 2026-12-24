@@ -748,6 +748,14 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
           assert.deepStrictEqual(yield* party.list({ principal, tenantId: otherTenant.id }), [])
 
+          // What people type is text, not a pattern.
+          for (const search of ["%", "S_ope", "\\"]) {
+            assert.deepStrictEqual(
+              yield* party.list({ principal, tenantId: tenant.id, search }),
+              [],
+            )
+          }
+
           const detail = yield* party.getDetail({
             principal,
             tenantId: tenant.id,
