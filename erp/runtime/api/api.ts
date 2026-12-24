@@ -6,12 +6,14 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as OpenApi from "effect/http-api/OpenApi"
 import * as Schema from "effect/Schema"
 
+import { CalendarDate } from "../../../framework/foundation/mod.ts"
 import {
   ApprovalPolicy,
   ApprovalRequest,
   ApprovalStatus,
   CreateDelegationInput,
   Delegation,
+  PersonDay,
   PolicyStepInput,
   SubjectType,
   PolicySimulation,
@@ -414,6 +416,13 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     params: { id: Uuid },
     headers: tenantHeaders,
     success: ApprovalRequest,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getMyApprovalDay", "/approvals/my-day", {
+    headers: tenantHeaders,
+    /** Today in the tenant's time zone when left out. What waits is always what waits now. */
+    query: { date: Schema.optionalKey(CalendarDate) },
+    success: PersonDay,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listApprovalRequests", "/approvals/requests", {

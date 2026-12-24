@@ -52,6 +52,7 @@ import {
   DistinctApproverRequired,
   SelfApprovalForbidden,
 } from "./errors.ts"
+import { makePersonDay } from "./person-day.ts"
 import { makePolicies } from "./policies.ts"
 import { makeWithdrawal } from "./withdrawal.ts"
 
@@ -674,6 +675,13 @@ export const makeApprovalService = Effect.gen(function* () {
     })
   })
 
+  const personDay = makePersonDay(database, authorization, approvers, {
+    today,
+    stepsOf,
+    withSteps,
+    refuses: (...decision) => conflictOf(...decision) !== undefined,
+  })
+
   const getForSubject = Effect.fn("ApprovalService.getForSubject")(function* (
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) {
@@ -870,6 +878,7 @@ export const makeApprovalService = Effect.gen(function* () {
     withdraw,
     decide,
     list,
+    personDay,
     getForSubject,
     listWaiting,
     findSubjects,

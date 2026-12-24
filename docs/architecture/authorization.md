@@ -382,6 +382,10 @@ amount, policy, and approvers of that moment, starts at the first step, and star
 used for escalation again. Nobody who asked for the subject before decides the new request. A rejected
 or approved request cannot be withdrawn.
 
+`GET /approvals/my-day` gives a person the steps they decided on a date in the tenant's time zone and
+the requests they could decide now, judged by the same rules as a decision. It is a view of one
+person's day and closes nothing ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)).
+
 An approver may delegate one capability they hold to one other user for a range of days (UTC). The
 delegation is created and revoked, never edited or deleted; it is not transitive; and it works only
 while the delegator still holds the capability. A decision made through it records the delegate and

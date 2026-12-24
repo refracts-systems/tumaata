@@ -136,9 +136,9 @@ candidate `{type, id, number, legalEntityId}`.
 
 ## E6 Tutup hari: closing the day
 
-**What exists.** Nothing: the backend has no day-closing concept, and period closing is a different
-thing (closing a period lists its blocking items). The mockup lists what is left open and
-closes the day.
+**What exists.** `GET /approvals/my-day` and `GET /situations?ownerId=&status=open` serve the recap.
+The backend has no day-closing concept, and period closing is a different thing (closing a period
+lists its blocking items).
 
 **Decided since:** the board is now a recap of one person's day (ADR-0161), which locks nothing. A
 posting cut-off is separate; [day close](./day-close.md) holds the owner's decisions on it.
@@ -254,29 +254,34 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Finance and the day (E6, F-series)
 
-| Board | What it needs                                    | State                                                                            |
-| ----- | ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| E6    | What I decided today and what waits for tomorrow | open (a recap of one person's day, ADR-0161)                                     |
-|       | Opening receivables and payables                 | built: `POST /billing/opening-items`, and the import kind `open_item`            |
-|       | Opening stock over HTTP                          | built: `POST /inventory/warehouses/{id}/opening-stock`; it is not an import kind |
-|       | Posting cut-off at the end of a day              | owner: needs the legal entity's time zone, see [day close](./day-close.md)       |
-| E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                                |
+| Board | What it needs                                    | State                                                                                                         |
+| ----- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| E6    | What I decided today and what waits for tomorrow | built: `GET /approvals/my-day?date=`; the person's open situations are `GET /situations?ownerId=&status=open` |
+|       | Opening receivables and payables                 | built: `POST /billing/opening-items`, and the import kind `open_item`                                         |
+|       | Opening stock over HTTP                          | built: `POST /inventory/warehouses/{id}/opening-stock`; it is not an import kind                              |
+|       | Posting cut-off at the end of a day              | owner: needs the legal entity's time zone, see [day close](./day-close.md)                                    |
+| E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                                                             |
 
 ### Boards without markers (E2 to E10, A1 to A7)
 
-| Board | What it needs                                       | State                                                                 |
-| ----- | --------------------------------------------------- | --------------------------------------------------------------------- |
-| E2    | One invoice a month for all deliveries              | owner: is it a billing policy per customer, and who runs it?          |
-| E2    | A down payment deducted from later invoices         | owner: account, tax, and refund rules                                 |
-| E3    | Proof of delivery, and refunds as open cases        | owner: which module keeps the proof and the case                      |
-| E3    | Review of a discount above a limit on a sales order | owner: only purchase orders and bill variances ask for approval today |
-| E5    | Search by name, sentence, or misspelling            | owner: K3 chose exact number first                                    |
-| E10   | A bulk job with a result per row                    | owner: comes with reminders, its only action                          |
-| E4    | Short flow names and roles in Process Studio        | not compared: the process engine waits for O2C and P2P                |
-| A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                           |
-| A7    | Audit and governance                                | deferred: accepted, a new module (ADR-0134)                           |
-| A2    | Manufacturing and projects                          | deferred: accepted, new modules (ADR-0135)                            |
-| A3    | Other countries' tax, language, and time zones      | deferred: one localization exists                                     |
+| Board | What it needs                                       | State                                                                                                                              |
+| ----- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| E2    | One invoice a month for all deliveries              | owner: is it a billing policy per customer, and who runs it?                                                                       |
+| E2    | A down payment deducted from later invoices         | owner: account, tax, and refund rules                                                                                              |
+| E3    | Proof of delivery, and refunds as open cases        | owner: which module keeps the proof and the case                                                                                   |
+| E3    | Review of a discount above a limit on a sales order | owner: only purchase orders and bill variances ask for approval today                                                              |
+| E5    | Search by name, sentence, or misspelling            | owner: K3 chose exact number first                                                                                                 |
+| E10   | A bulk job with a result per row                    | owner: comes with reminders, its only action                                                                                       |
+| E4    | Short flow names and roles in Process Studio        | deferred with the process engine: both belong to a published flow, and no draft, flow name, or grant of a flow to a role is stored |
+| A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                                                                                        |
+| A7    | Audit and governance                                | deferred: accepted, a new module (ADR-0134)                                                                                        |
+| A2    | Manufacturing and projects                          | deferred: accepted, new modules (ADR-0135)                                                                                         |
+| A3    | Other countries' tax, language, and time zones      | deferred: one localization exists                                                                                                  |
+
+E4 was compared on 2026-12-24. Its short name is required to publish, has 2 to 4 characters, is unique
+in the tenant, differs from the fixed items of the rail, and stays the same in a new version. Today a
+release keeps only the definition's id and version, `GET /process/catalog` lists the steps a flow may
+use, and `POST /process/definitions/validate` checks their references, not names or branches.
 
 E7, E8, and E9 read what the document routes already serve. A1 to A5 were compared by their visible
 text only, not field by field.
@@ -311,6 +316,6 @@ The owner took these decisions; each replaces a question this page asked before.
    first because the lookup needs the numbers.
 2. E3: count queries in sales, billing, and procurement, the pipeline read, then the Yard screen.
 3. E5: number lookup in each owning module, the search read, then the palette.
-4. E6 after its decision.
+4. E6: the recap is built; the posting cut-off after its decision.
 
 Each step is one branch and one pull request, with a test for every rule it adds.

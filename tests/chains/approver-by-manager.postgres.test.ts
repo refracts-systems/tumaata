@@ -578,3 +578,95 @@ it.effect.skipIf(databaseUrl === undefined)(
     ),
   { timeout: 120_000 },
 )
+
+// ADR-0161: one person's day; what waits agrees with what deciding would accept.
+it.effect.skipIf(databaseUrl === undefined)(
+  "recaps what a person decided on a date and what waits for them",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        const { approvals, authorization, tenantId, people, as, admin, submit, decide } =
+          yield* setup(client)
+
+        for (const userAccountId of [people.boss, people.deputy, people.other]) {
+          yield* authorization.grant({
+            tenantId,
+            userAccountId,
+            capability: ApprovalCapabilities.requestRead,
+          })
+        }
+
+        yield* approvals.configurePolicy({
+          ...admin,
+          subjectType,
+          steps: [
+            { above: "100.00", approverCapability: approve },
+            { above: "400.00", approverCapability: approve },
+          ],
+        })
+
+        const dayOf = (who: string, date = "2027-01-11", timeZone = "Asia/Jakarta") =>
+          approvals.personDay({ ...as(who), date, timeZone })
+
+        const waitingFor = (who: string) =>
+          Effect.map(dayOf(who), (day) => day.waiting.map((request) => request.id))
+
+        assert.instanceOf(yield* Effect.flip(dayOf(people.buyer)), AuthorizationDenied)
+
+        const small = yield* submit(people.buyer, "200.00")
+        const large = yield* submit(people.buyer, "500.00")
+        const own = yield* submit(people.boss, "200.00")
+
+        // ---- Not one's own; a delegate sees what they may decide for someone else.
+        assert.deepStrictEqual(yield* waitingFor(people.boss), [small.id, large.id])
+        assert.deepStrictEqual(yield* waitingFor(people.other), [small.id, large.id, own.id])
+        assert.deepStrictEqual(yield* waitingFor(people.deputy), [])
+
+        yield* approvals.createDelegation({
+          ...as(people.boss),
+          delegate: people.deputy,
+          capability: approve,
+          validFrom: "1970-01-01",
+          validTo: "1970-01-31",
+          reason: "leave",
+        })
+
+        // Not the request of the person they act for.
+        assert.deepStrictEqual(yield* waitingFor(people.deputy), [small.id, large.id])
+        assert.instanceOf(yield* Effect.flip(decide(people.deputy, own.id)), SelfApprovalForbidden)
+
+        // ---- A decided request is gone, and so is the second step for who decided the first.
+        yield* decide(people.boss, small.id)
+        yield* decide(people.boss, large.id)
+        assert.deepStrictEqual(yield* waitingFor(people.boss), [])
+        assert.deepStrictEqual(yield* waitingFor(people.deputy), [])
+        assert.deepStrictEqual(yield* waitingFor(people.other), [large.id, own.id])
+
+        // ---- The date is the tenant's: 18:00 UTC is already the next day in Jakarta.
+        const decidedAt = (requestId: string, at: string) =>
+          Effect.promise(
+            async () =>
+              await client`update approvals.approval_request_steps set decided_at = ${at}
+                where request_id = ${requestId} and decided_by is not null`,
+          )
+
+        yield* decidedAt(small.id, "2027-01-10T16:59:59.000Z")
+        yield* decidedAt(large.id, "2027-01-10T17:00:00.000Z")
+
+        const decidedOn = (date: string, timeZone?: string) =>
+          Effect.map(dayOf(people.boss, date, timeZone), (day) =>
+            day.decided.map((item) => [item.request.id, item.stepNumber, item.request.status]),
+          )
+
+        assert.deepStrictEqual(yield* decidedOn("2027-01-11"), [[large.id, 1, "pending"]])
+        assert.deepStrictEqual(yield* decidedOn("2027-01-10"), [[small.id, 1, "approved"]])
+        assert.deepStrictEqual(yield* decidedOn("2027-01-10", "UTC"), [
+          [large.id, 1, "pending"],
+          [small.id, 1, "approved"],
+        ])
+        assert.deepStrictEqual((yield* dayOf(people.other)).decided, [])
+        assert.isFalse((yield* dayOf(people.other)).moreWaiting)
+      }),
+    ),
+  { timeout: 120_000 },
+)

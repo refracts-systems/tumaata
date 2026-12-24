@@ -43,6 +43,10 @@ describe("auth contract", () => {
         const utc = yield* auth.createTenant({ slug: "utc" })
         yield* TestClock.setTime(Date.parse("2027-01-10T18:00:00.000Z"))
         assert.strictEqual(yield* auth.currentTenantDate(jakarta.id), "2027-01-11")
+        assert.deepStrictEqual(yield* auth.currentTenantDay(jakarta.id), {
+          date: "2027-01-11",
+          timeZone: "Asia/Jakarta",
+        })
         assert.strictEqual(yield* auth.currentTenantDate(utc.id), "2027-01-10")
         assert.isUndefined(yield* auth.currentTenantDate("missing-tenant"))
         assert.instanceOf(

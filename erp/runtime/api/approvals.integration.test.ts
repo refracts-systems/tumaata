@@ -25,6 +25,7 @@ import {
   UserAccountService,
   type UserAccountServiceContract,
 } from "../../../framework/modules/identity/mod.ts"
+import { AuthService, type AuthServiceContract } from "../../../framework/modules/auth/mod.ts"
 import { ApiConflict, ApiForbidden, BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
 import { ApprovalHandlers } from "./handlers.ts"
 
@@ -96,6 +97,8 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
 
             return [request]
           }),
+        personDay: ({ date }: Parameters<ApprovalServiceContract["personDay"]>[0]) =>
+          Effect.succeed({ date, decided: [], waiting: [request], moreWaiting: false }),
         withdraw: (input: Parameters<ApprovalServiceContract["withdraw"]>[0]) =>
           input.requestId === requestId
             ? Effect.succeed({
@@ -134,7 +137,12 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
           Effect.succeed(accounts.filter((account) => ids.includes(account.id))),
       })
 
+      const tenantDay = partial<AuthServiceContract>()({
+        currentTenantDay: () => Effect.succeed({ date: "2027-01-11", timeZone: "Asia/Jakarta" }),
+      })
+
       const handlers = ApprovalHandlers.pipe(
+        Layer.provide(Layer.succeed(AuthService, tenantDay)),
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(ApprovalService, approvals)),
         Layer.provide(Layer.succeed(AuthorizationService, authorization)),
@@ -164,6 +172,14 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
           payload: { decision: "approve" },
         })).status,
         "approved",
+      )
+
+      const myDay = (query: { readonly date?: string }) =>
+        Effect.map(client.Approvals.getMyApprovalDay({ headers, query }), (day) => day.date)
+
+      assert.deepStrictEqual(
+        [yield* myDay({}), yield* myDay({ date: "2027-01-05" })],
+        ["2027-01-11", "2027-01-05"],
       )
 
       const withdraw = (id: string) =>

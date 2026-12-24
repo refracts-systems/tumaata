@@ -293,6 +293,27 @@ export const WaitingApproval = Schema.Struct({
 
 export type WaitingApproval = Schema.Schema.Type<typeof WaitingApproval>
 
+export const PersonDayInput = Schema.Struct({
+  ...ScopedInput,
+  date: CalendarDate,
+  /** The time zone the day is meant in, normally the tenant's. */
+  timeZone: Schema.String,
+})
+
+/**
+ * The caller's approvals of one day (ADR-0161): the steps they decided on that date, latest first,
+ * and what waits for their decision now, oldest first. It is a view, and it closes nothing.
+ */
+export const PersonDay = Schema.Struct({
+  date: CalendarDate,
+  decided: Schema.Array(Schema.Struct({ stepNumber: Schema.Int, request: ApprovalRequest })),
+  waiting: Schema.Array(ApprovalRequest),
+  /** Whether more waits than the requests returned. */
+  moreWaiting: Schema.Boolean,
+})
+
+export type PersonDay = Schema.Schema.Type<typeof PersonDay>
+
 export const RequestSubjectsInput = Schema.Struct({
   ...ScopedInput,
   requestIds: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
@@ -415,6 +436,10 @@ export interface ApprovalService {
   readonly listWaiting: (
     input: Schema.Codec.Encoded<typeof WaitingInput>,
   ) => Effect.Effect<ReadonlyArray<WaitingApproval>, CommonFailure>
+  /** What the caller decided on a day and what waits for them; needs the request-read capability. */
+  readonly personDay: (
+    input: Schema.Codec.Encoded<typeof PersonDayInput>,
+  ) => Effect.Effect<PersonDay, CommonFailure>
   /** The subjects of up to 100 requests; an unknown one is left out. Needs the request-read capability. */
   readonly findSubjects: (
     input: Schema.Codec.Encoded<typeof RequestSubjectsInput>,

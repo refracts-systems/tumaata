@@ -59,6 +59,16 @@ export interface AuthService {
   readonly findTenantBySlug: (
     slug: string,
   ) => Effect.Effect<Tenant | undefined, import("../../../foundation/mod.ts").DatabaseFailure>
+  /** Today's date with the tenant's default time zone, or `undefined` when it does not exist. */
+  readonly currentTenantDay: (tenantId: string) => Effect.Effect<
+    | {
+        readonly date: import("../../../foundation/mod.ts").CalendarDate
+        readonly timeZone: string
+      }
+    | undefined,
+    | import("./errors.ts").TenantTimeZoneUnknown
+    | import("../../../foundation/mod.ts").DatabaseFailure
+  >
   /** Today's date in the tenant's default time zone, or `undefined` when the tenant does not exist. */
   readonly currentTenantDate: (
     tenantId: string,
