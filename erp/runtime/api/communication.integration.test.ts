@@ -19,6 +19,7 @@ import {
   EscalationAlreadyResolved,
   type EscalationEmail,
   EmailPreferenceService,
+  EmailSending,
   EscalationEmailService,
   EscalationNotWaiting,
   type PurchaseOrderEmail,
@@ -31,6 +32,7 @@ import {
   ApiConflict,
   ApiForbidden,
   ApiNotFound,
+  ApiServiceUnavailable,
   BearerAuth,
   CurrentPrincipal,
   TumaataApi,
@@ -93,24 +95,27 @@ const orderEmail: PurchaseOrderEmail = {
   attempts: email.attempts,
 }
 
+type Asked =
+  | Parameters<PurchaseOrderEmailService["send"]>[0]
+  | Parameters<ReminderService["startRun"]>[0]
+  | Parameters<ReminderService["withdrawRun"]>[0]
+
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
+)
+
+const bearer = Layer.succeed(BearerAuth, {
+  bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
+})
+
+const bearerClient = HttpApiMiddleware.layerClient(BearerAuth, ({ request: outgoing, next }) =>
+  next(HttpClientRequest.bearerToken(outgoing, "operator-token")),
 )
 
 it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
   it.effect("lists what waits for an operator and maps each refusal of a decision", () =>
     Effect.gen(function* () {
       const observed: unknown[] = []
-
-      const bearer = Layer.succeed(BearerAuth, {
-        bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
-      })
-
-      const bearerClient = HttpApiMiddleware.layerClient(
-        BearerAuth,
-        ({ request: outgoing, next }) =>
-          next(HttpClientRequest.bearerToken(outgoing, "operator-token")),
-      )
 
       const refusals = [
         new EscalationAlreadyResolved({ communicationId }),
@@ -253,6 +258,114 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
       assert.deepStrictEqual(observed.slice(0, 2), [
         { principal, tenantId, waiting: true, limit: 10 },
         { principal, tenantId, communicationId, resolution: "informed" },
+      ])
+    }),
+  )
+
+  it.effect("takes a request to send only while the deployment sends e-mail", () =>
+    Effect.gen(function* () {
+      const asked: Array<Asked> = []
+
+      const run = {
+        runId: communicationId,
+        legalEntityId: situationId,
+        asOf: "2026-12-19",
+        startedBy: principal.userAccountId,
+        startedAt: at,
+        messages: [],
+      }
+
+      const answer =
+        <A>(value: A) =>
+        (input: Asked) =>
+          Effect.sync(() => {
+            asked.push(input)
+
+            return value
+          })
+
+      const connect = (sending: boolean) =>
+        HttpApiTest.groups(TumaataApi, ["Communication"]).pipe(
+          Effect.provide(
+            Layer.mergeAll(
+              CommunicationHttpHandlers.pipe(
+                Layer.provide(
+                  Layer.mergeAll(
+                    bearer,
+                    Layer.succeed(EmailSending, sending),
+                    Layer.succeed(
+                      EscalationEmailService,
+                      unusedService<EscalationEmailService>("escalations"),
+                    ),
+                    Layer.succeed(
+                      EmailPreferenceService,
+                      unusedService<EmailPreferenceService>("preferences"),
+                    ),
+                    Layer.succeed(
+                      PurchaseOrderEmailService,
+                      partial<PurchaseOrderEmailService>()({ send: answer(orderEmail) }),
+                    ),
+                    Layer.succeed(
+                      ReminderService,
+                      partial<ReminderService>()({
+                        startRun: answer(run),
+                        withdrawRun: answer(run),
+                      }),
+                    ),
+                  ),
+                ),
+              ),
+              bearerClient,
+              bearer,
+            ),
+          ),
+        )
+
+      const headers = { "x-tenant-id": tenantId }
+
+      const order = {
+        headers,
+        params: { id: purchaseOrderId },
+        payload: { emailId: communicationId, contactId, previewedContentHash: "a".repeat(64) },
+      }
+
+      const start = {
+        headers,
+        payload: {
+          runId: run.runId,
+          legalEntityId: run.legalEntityId,
+          messages: [
+            { partyId: contactId, contactId, address: message.to, invoiceIds: [attemptId] },
+          ],
+        },
+      }
+
+      const withdraw = { headers, params: { id: run.runId } }
+      const off = yield* connect(false)
+
+      assert.instanceOf(
+        yield* Effect.flip(off.Communication.sendPurchaseOrderEmail(order)),
+        ApiServiceUnavailable,
+      )
+      assert.instanceOf(
+        yield* Effect.flip(off.Communication.startReminderRun(start)),
+        ApiServiceUnavailable,
+      )
+      assert.deepStrictEqual(asked, [])
+
+      // What waits can always be taken back.
+      assert.deepStrictEqual((yield* off.Communication.withdrawReminderRun(withdraw)).body, run)
+
+      const on = yield* connect(true)
+      const sent = (yield* on.Communication.sendPurchaseOrderEmail(order)).body
+
+      assert.strictEqual(sent.emailId, communicationId)
+      assert.notProperty(sent, "tenantId")
+      assert.deepStrictEqual((yield* on.Communication.startReminderRun(start)).body, run)
+      assert.deepStrictEqual(asked, [
+        { principal, tenantId, runId: run.runId },
+        { principal, tenantId, purchaseOrderId, ...order.payload },
+        { principal, tenantId, ...start.payload },
       ])
     }),
   )

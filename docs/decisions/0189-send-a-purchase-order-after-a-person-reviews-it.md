@@ -1,7 +1,7 @@
 # ADR-0189: Send a Purchase Order After a Person Reviews It
 
 - Status: Accepted
-- Implementation: Partial (stored, previewed, and delivered; no route sends and no provider is active)
+- Implementation: Partial (no screen)
 - Date: 2026-12-24
 - Amends: ADR-0182 (decision 11: the purchase order e-mail does not start from an event)
 - Compatible with: ADR-0082, ADR-0110, ADR-0138, ADR-0148, ADR-0186, ADR-0187, ADR-0188
@@ -72,5 +72,6 @@ send channel (ADR-0186), an attached PDF, copies to more recipients, and how lon
 - [x] The stored e-mail, preview, send, and list (decisions 1 to 4 and 6)
 - [x] The worker pass, with an injected provider (decision 5)
 - [x] Routes that preview an e-mail and list those of an order
-- [ ] A route that sends, a provider, and a composed worker (decision 7)
+- [x] A route that sends, a provider, and a composed worker, which a deployment turns on (ADR-0204
+      amends decision 7)
 - [ ] A screen

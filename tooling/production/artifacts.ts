@@ -38,6 +38,8 @@ const bundles = [
   ["xlsx-child", "erp/runtime/spreadsheet/xlsx-child.ts"],
   ["worker", "erp/runtime/worker/mod.ts"],
   ["event-worker", "erp/runtime/worker/event-delivery-main.ts"],
+  ["situations-worker", "erp/runtime/worker/situations-jobs-main.ts"],
+  ["email-worker", "erp/runtime/worker/email-main.ts"],
   ["migrator", "erp/runtime/migrator/mod.ts"],
 ] as const
 
@@ -111,6 +113,8 @@ const manifest = {
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/api/mod.ts",
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/mod.ts",
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/event-delivery-main.ts",
+      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/situations-jobs-main.ts",
+      "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/worker/email-main.ts",
       "pnpm exec esbuild --bundle --platform=node --format=esm erp/runtime/migrator/mod.ts",
       "pnpm --filter @tumaata/web run build",
     ],

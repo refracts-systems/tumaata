@@ -581,7 +581,7 @@ export const serviceLayers = (
     ),
   )
 
-  // Read and resolved over HTTP; no worker or provider is composed, so nothing is sent (ADR-0141).
+  // Read and resolved over HTTP; the e-mail worker sends (ADR-0141, ADR-0204).
   const EscalationEmailServiceLive = EscalationEmailLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -595,7 +595,7 @@ export const serviceLayers = (
     ),
   )
 
-  // Previewed and read over HTTP; nothing sends until a deployment activates mail (ADR-0189).
+  // Requested over HTTP while the deployment sends e-mail; the e-mail worker sends (ADR-0189).
   const PurchaseOrderEmailServiceLive = PurchaseOrderEmailLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -611,7 +611,7 @@ export const serviceLayers = (
     ),
   )
 
-  // Proposed and read over HTTP; no route starts a run until a deployment activates mail (ADR-0201).
+  // Started over HTTP while the deployment sends e-mail; the e-mail worker sends (ADR-0201).
   const ReminderServiceLive = ReminderLive.pipe(
     Layer.provide(
       Layer.mergeAll(

@@ -22,6 +22,8 @@ export const makeSmtpTestServer = Effect.gen(function* () {
   let mode: "accept" | "lost" | "stall" = "accept"
   let body = ""
   const commands: string[] = []
+  /** Answers to a command, or to the message under ".", other than the usual one; null hangs up. */
+  const replies = new Map<string, string | null>()
   const sockets = new Set<tls.TLSSocket>()
   const receivedMessage = Promise.withResolvers<void>()
   const disconnected = Promise.withResolvers<void>()
@@ -42,8 +44,31 @@ export const makeSmtpTestServer = Effect.gen(function* () {
             let buffer = ""
             let readingData = false
 
+            const answerAsTold = (command: string) => {
+              const told = [...replies].find(([prefix]) => command.startsWith(prefix))
+
+              if (told === undefined) return false
+
+              if (told[1] === null) socket.destroy()
+              else socket.write(`${told[1]}\r\n`)
+
+              return true
+            }
+
+            const endMessage = () => {
+              readingData = false
+              receivedMessage.resolve()
+
+              if (answerAsTold(".")) return
+
+              if (mode === "lost") socket.destroy()
+              else if (mode === "accept") socket.write("250 queued\r\n")
+            }
+
             const handleCommand = (line: string) => {
               commands.push(line)
+
+              if (answerAsTold(line)) return
 
               if (line.startsWith("EHLO ")) socket.write("250-localhost\r\n250 AUTH PLAIN\r\n")
               else if (line.startsWith("AUTH PLAIN ")) socket.write("235 authenticated\r\n")
@@ -64,13 +89,8 @@ export const makeSmtpTestServer = Effect.gen(function* () {
                 buffer = buffer.slice(newline + 2)
 
                 if (readingData) {
-                  if (line === ".") {
-                    readingData = false
-                    receivedMessage.resolve()
-
-                    if (mode === "lost") socket.destroy()
-                    else if (mode === "accept") socket.write("250 queued\r\n")
-                  } else body += `${line}\n`
+                  if (line === ".") endMessage()
+                  else body += `${line}\n`
                 } else handleCommand(line)
 
                 newline = buffer.indexOf("\r\n")
@@ -97,6 +117,7 @@ export const makeSmtpTestServer = Effect.gen(function* () {
     port: address.port,
     certificate,
     commands,
+    replies,
     getBody: () => body,
     waitForMessage: Effect.promise(() => receivedMessage.promise),
     waitForDisconnect: Effect.promise(() => disconnected.promise),

@@ -16,6 +16,7 @@ export {
   CommunicationNotFound,
   CommunicationPreviewStale,
   CommunicationStateFailure,
+  EmailSendingInactive,
   EscalationAlreadyResolved,
   EscalationNotWaiting,
   PurchaseOrderEmailChanged,
@@ -29,6 +30,8 @@ export {
   ReminderSubjectNotFound,
   SupplierContactUnavailable,
 } from "./src/errors.ts"
+
+export { EmailSending } from "./src/email-delivery-contract.ts"
 
 export { makeCommunicationTestLayer } from "./src/layers.ts"
 

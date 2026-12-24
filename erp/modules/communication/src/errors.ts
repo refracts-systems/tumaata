@@ -44,6 +44,12 @@ export class PurchaseOrderEmailChanged extends Schema.TaggedError<PurchaseOrderE
   { purchaseOrderId: Uuid, contactId: Uuid },
 ) {}
 
+/** This deployment sends no e-mail, so a request would wait for a worker that is not there. */
+export class EmailSendingInactive extends Schema.TaggedError<EmailSendingInactive>()(
+  "EmailSendingInactive",
+  {},
+) {}
+
 /** The order is already on its way to this address. */
 export class PurchaseOrderEmailInProgress extends Schema.TaggedError<PurchaseOrderEmailInProgress>()(
   "PurchaseOrderEmailInProgress",

@@ -45,6 +45,8 @@ export type TumaataRuntimeConfiguration = Readonly<{
   readonly deploymentProfile: DeploymentProfile
   readonly authentication?: AuthenticationConfiguration
   readonly postgresReadYourWrites?: PostgresReadYourWritesRuntimeConfiguration
+  /** An e-mail worker runs, so requests to send are taken (ADR-0204). */
+  readonly emailSending?: boolean
 }>
 
 export class RuntimeConfigurationFailure extends Schema.TaggedError<RuntimeConfigurationFailure>()(
@@ -277,6 +279,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
     return {
       deploymentProfile: decoded.deploymentProfile,
       authentication,
+      emailSending: environment.get("TUMAATA_EMAIL_SENDING") === "true",
       ...omitUndefined({ postgresReadYourWrites }),
     } satisfies TumaataRuntimeConfiguration
   })

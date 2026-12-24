@@ -11,6 +11,7 @@ import postgres, { type Sql } from "postgres"
 import { EventDeliveryService } from "../../../framework/modules/messaging/mod.ts"
 import { asPostgresClient, validatePostgresVersion } from "../../../framework/platform/mod.ts"
 import { isMain } from "../../../tooling/entrypoint.ts"
+import { EmailSending } from "../../modules/communication/mod.ts"
 import { createNodeServer } from "../adapters/node-server.ts"
 import { readRuntimeConfiguration, type TumaataRuntimeConfiguration } from "../config.ts"
 import { serviceLayers } from "../layers.ts"
@@ -35,6 +36,7 @@ export const makeApiRoutes = (
   const authMiddleware = BearerAuthLive.pipe(Layer.provide(services))
 
   const handlers = ApiHandlers.pipe(
+    Layer.provide(Layer.succeed(EmailSending)(configuration.emailSending ?? false)),
     Layer.provide(Layer.succeed(CurrentRuntimeConfiguration)(configuration)),
     Layer.provide(authMiddleware),
     Layer.provide(services),
