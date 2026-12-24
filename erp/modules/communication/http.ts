@@ -34,6 +34,9 @@ import {
   InvoiceRecoveryObservationKind,
   ListInvoiceRecoveryInput,
   PrepareInvoiceCommunicationInput,
+  PurchaseOrderEmail,
+  PurchaseOrderEmailPreview,
+  PurchaseOrderEmailService,
   RecordInvoiceRecoveryObservationInput,
   ResumeInvoicePreflightInput,
 } from "./mod.ts"
@@ -126,8 +129,42 @@ const EscalationView = Schema.Struct({
   resolution: EscalationEmail.fields.resolution,
 })
 
-/** What became of situation escalation e-mails, and an operator's decision on those that failed. */
+const PurchaseOrderEmailView = Schema.Struct({
+  emailId: Uuid,
+  contactId: Uuid,
+  to: PurchaseOrderEmail.fields.to,
+  subject: PurchaseOrderEmail.fields.subject,
+  status: PurchaseOrderEmail.fields.status,
+  reason: PurchaseOrderEmail.fields.reason,
+  resend: PurchaseOrderEmail.fields.resend,
+  requestedBy: PurchaseOrderEmail.fields.requestedBy,
+  requestedAt: PurchaseOrderEmail.fields.requestedAt,
+  attempts: Schema.Array(Attempt),
+})
+
+/**
+ * What became of situation escalation e-mails, with an operator's decision on those that failed, and
+ * the e-mails of a purchase order. No route sends an order until a deployment activates customer and
+ * supplier mail (ADR-0148, ADR-0189).
+ */
 export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
+  HttpApiEndpoint.get(
+    "previewPurchaseOrderEmail",
+    "/communication/purchase-orders/:id/email-preview",
+    {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      query: { contactId: Uuid },
+      success: HttpApiSchema.WithHeaders(PurchaseOrderEmailPreview, noStore),
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
+  HttpApiEndpoint.get("listPurchaseOrderEmails", "/communication/purchase-orders/:id/emails", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(Schema.Array(PurchaseOrderEmailView), noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listEscalationEmails", "/communication/escalation-emails", {
     headers: TenantHeaders,
     query: {
@@ -255,6 +292,18 @@ const escalationErrors = apiErrorMapping({
   EscalationNotWaiting: "conflict",
 })
 
+const purchaseOrderErrors = apiErrorMapping({
+  ...BaseApiErrorPolicy,
+  DocumentHashFailure: "service_unavailable",
+  PartyNotFound: "not_found",
+  PartyRelationshipNotFound: "not_found",
+  PurchaseOrderNotFound: "not_found",
+  PurchaseOrderNotSendable: "conflict",
+  SupplierContactUnavailable: "conflict",
+  TaxCodeNotFound: "not_found",
+  TenantTimeZoneUnknown: "service_unavailable",
+})
+
 const errors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   CommunicationNotFound: "not_found",
@@ -326,8 +375,62 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const escalations = yield* EscalationEmailService
+      const orderEmails = yield* PurchaseOrderEmailService
 
       return handlers
+        .handle(
+          "previewPurchaseOrderEmail",
+          Effect.fn("Http.Communication.previewPurchaseOrder")(function* ({
+            headers: requestHeaders,
+            params,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const preview = yield* purchaseOrderErrors.apiEffect(
+              orderEmails.preview({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                purchaseOrderId: params.id,
+                contactId: query.contactId,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({ body: preview, headers })
+          }),
+        )
+        .handle(
+          "listPurchaseOrderEmails",
+          Effect.fn("Http.Communication.listPurchaseOrder")(function* ({
+            headers: requestHeaders,
+            params,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const emails = yield* purchaseOrderErrors.apiEffect(
+              orderEmails.list({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                purchaseOrderId: params.id,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({
+              body: emails.map(
+                ({
+                  tenantId: _tenantId,
+                  purchaseOrderId: _purchaseOrderId,
+                  attempts,
+                  ...email
+                }) => ({
+                  ...email,
+                  attempts: attempts.map(attemptView),
+                }),
+              ),
+              headers,
+            })
+          }),
+        )
         .handle(
           "listEscalationEmails",
           Effect.fn("Http.Communication.list")(function* ({

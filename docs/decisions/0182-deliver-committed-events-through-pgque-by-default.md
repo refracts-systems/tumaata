@@ -40,20 +40,20 @@ in every environment, and few consumers have to move today. This is the owner's 
 PgQue 0.2.2 (stable) and 0.3.0-rc.2 ran on a temporary PostgreSQL 19.0 server, outside the repository.
 Both versions gave the same results unless noted.
 
-| Checked | Result |
-|---|---|
-| Install | Passed, about 0.15 s; pure SQL and PL/pgSQL, no extension; 0.2.2 also installs as a non-superuser with `CREATEROLE` that owns the database |
-| Rolled-back publish | Not delivered |
-| Transaction that commits after a later one was delivered | Delivered in the next batch, not skipped |
-| Worker killed before commit, server stopped immediately | Event delivered again, no partial effect |
-| Repeated failure | Retried, then moved to the dead-letter table; other events continued |
-| Upgrade 0.2.2 to 0.3.0-rc.2 with a waiting event | Event kept |
-| `pg_dump` restored into a server with a lower transaction id | **Failed**, see below |
-| Consumer that stops (0.2.2) | Table rotation stops: 27 MB and growing, against a constant 11 MB |
-| Eight first installs at once (0.2.2) | Three failed on creating the same role; all passed once the roles existed |
-| Reader role (0.2.2) | Reads every event of every consumer; cannot send or tick |
-| `receive` with a limit below the batch size | Refused with an error, nothing lost |
-| Insert, and insert with `send`, 4 clients (0.2.2) | 31,651 and 7,928 transactions per second |
+| Checked                                                      | Result                                                                                                                                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Install                                                      | Passed, about 0.15 s; pure SQL and PL/pgSQL, no extension; 0.2.2 also installs as a non-superuser with `CREATEROLE` that owns the database |
+| Rolled-back publish                                          | Not delivered                                                                                                                              |
+| Transaction that commits after a later one was delivered     | Delivered in the next batch, not skipped                                                                                                   |
+| Worker killed before commit, server stopped immediately      | Event delivered again, no partial effect                                                                                                   |
+| Repeated failure                                             | Retried, then moved to the dead-letter table; other events continued                                                                       |
+| Upgrade 0.2.2 to 0.3.0-rc.2 with a waiting event             | Event kept                                                                                                                                 |
+| `pg_dump` restored into a server with a lower transaction id | **Failed**, see below                                                                                                                      |
+| Consumer that stops (0.2.2)                                  | Table rotation stops: 27 MB and growing, against a constant 11 MB                                                                          |
+| Eight first installs at once (0.2.2)                         | Three failed on creating the same role; all passed once the roles existed                                                                  |
+| Reader role (0.2.2)                                          | Reads every event of every consumer; cannot send or tick                                                                                   |
+| `receive` with a limit below the batch size                  | Refused with an error, nothing lost                                                                                                        |
+| Insert, and insert with `send`, 4 clients (0.2.2)            | 31,651 and 7,928 transactions per second                                                                                                   |
 
 **The restore failure.** PgQue decides what is new by comparing transaction ids. After a logical restore
 into a new server, `ticker()` raised `Invalid PgQ state`, and one such queue stops the ticker for all
@@ -182,7 +182,8 @@ Partly built as of 2026-12-24, compared with the code on that date. Current beha
 - [x] A stored record of who closed a dead letter or removed a consumer (decision 8)
 - [x] Startup check, rebuild command, and restore runbook (decision 10)
 - [x] Escalation e-mail as the first consumer (decision 11)
-- [ ] Purchase order e-mail; Communication does not store those messages yet (decision 11)
+- [x] Purchase order e-mail, stored permanently but sent by a person and not from an event, as
+      [ADR-0189](./0189-send-a-purchase-order-after-a-person-reviews-it.md) amends (decision 11)
 - [ ] A stable PgQue release that supports PostgreSQL 19, before production
 
 Measured on the same day on a temporary server: 31 PostgreSQL tests took 27.2 s with the installer and

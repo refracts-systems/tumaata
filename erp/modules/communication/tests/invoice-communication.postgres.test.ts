@@ -63,7 +63,6 @@ import {
   runInvoiceEvaluationOnce,
 } from "../../../runtime/worker/invoice-evaluation.ts"
 import { makeIsolatedInvoiceEvaluationRenderer } from "../../../runtime/worker/invoice-render-isolated.ts"
-import { makeMessagingTestLayer } from "../../../../framework/modules/messaging/mod.ts"
 import { AuthService, makeAuthService } from "../../../../framework/modules/auth/mod.ts"
 import { BearerAuth } from "../../../../framework/modules/http/mod.ts"
 import { BearerAuthLive } from "../../../runtime/api/handlers.ts"
@@ -1185,9 +1184,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* Effect.gen(function* () {
             const legacy = yield* CommunicationService.pipe(
               Effect.provide(
-                makeCommunicationTestLayer({ attemptLog }).pipe(
-                  Layer.provide(Layer.merge(makeMessagingTestLayer(), authLayer)),
-                ),
+                makeCommunicationTestLayer({ attemptLog }).pipe(Layer.provide(authLayer)),
               ),
             )
 

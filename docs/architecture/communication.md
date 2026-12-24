@@ -1,6 +1,6 @@
 # tumaata Communication Platform Architecture
 
-> **Status:** Canonical target architecture; durable situation escalation e-mail without an active provider, evaluation-only invoice preview, and memory-only Procurement slice
+> **Status:** Canonical target architecture; durable situation escalation and purchase order e-mail without an active provider, and evaluation-only invoice preview
 >
 > **Owns:** Communication intent, recipient/context/template boundaries, channel message contracts,
 > immutable communication artifacts, delivery-attempt semantics, and timeline projection rules.
@@ -116,9 +116,8 @@ audit authority, or a replacement for Workflow, Document, Messaging, or domain-o
 | Activity Timeline                                      | Rebuildable query projection; never authoritative                                                 |
 
 `framework/foundation/communication` contains renderer- and provider-neutral contracts and Effect ports.
-The Procurement policy/delivery slice lives in `erp/modules/communication` and keeps its intents,
-artifacts, prepared messages, and consumer state in memory. An invoice preparation service stores a
-frozen preview for evaluation only. Communication owns that preview and the append-only delivery
+`erp/modules/communication` stores escalation e-mails (§6.4), purchase order e-mails (§6.5), and, for
+evaluation only, a frozen invoice preview. Communication owns those messages and the append-only delivery
 attempt log ([ADR-0138](../decisions/0138-persist-the-communication-delivery-attempt-log.md)); it
 does not own another domain's aggregate, provider credentials, or a generic mutable communication table.
 
@@ -193,8 +192,8 @@ templates, recipients, or providers. An explicit `RequestCommunication` command 
 directly through its own authorized, idempotent command transaction. The worker, renderer, or provider
 must never be called synchronously from the business transaction.
 
-Situation escalations follow this path durably (§6.4). The Procurement purchase-order confirmation
-policy/delivery slice is still memory-only and has no worker. New durable communication must use the
+Situation escalations follow this path durably (§6.4). A purchase order is sent by a person instead
+(§6.5). New durable communication must use the
 existing Messaging/PgQue/job semantics, not a fourth workload class or an unbounded promise fan-out.
 
 ## 6. Logical communication and delivery attempts
@@ -253,7 +252,7 @@ A historical dispatch is not claimed as `delivered` unless a later canonical pro
 It carries a reference to the retained source bytes (`documentArtifactId`, SHA-256, filename, media
 type), which the document's owner stores. Its identity is `tenant_id + source_system +
 source_reference`: a replay returns the stored record, and a replay with different evidence fails.
-`deliver` and `retry` reject a historical communication, because it has no rendered artifact and its
+Nothing can send a historical communication, because it has no rendered artifact and its
 original recipients and content are not ours to resubmit. An `unknown` record stays `reconciling`
 until a person resolves it; resolution is not yet a command. The historical communication and its
 deduplication state are memory-only; the attempt can use the PostgreSQL log adapter.
@@ -261,22 +260,18 @@ deduplication state are memory-only; the attempt can use the PostgreSQL log adap
 ### 6.2 Preview before send, and the attempt log
 
 Sending to someone outside the tenant cannot be undone, so reviewing and sending are separate
-operations with separate capabilities, both deny by default and scoped to the caller's tenant (another
+operations with separate capabilities, both denied by default and scoped to the caller's tenant (another
 tenant's communication is `CommunicationNotFound`):
 
-| Operation      | Capability                         | Effect                                                                                                                                                                        |
-| -------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `preview`      | `communication.communication.read` | The rendering exactly as it would be sent: sender, recipients as resolved, subject, HTML, text, attachment references, status, attempt count. Calls no transport; repeatable. |
-| `listAttempts` | `communication.communication.read` | The delivery attempts, oldest first, as frozen copies.                                                                                                                        |
-| `deliver`      | `communication.communication.send` | The first send. It must name the `previewedArtifactId` it was shown; another rendering fails with `CommunicationPreviewStale` before the transport is called.                 |
-| `retry`        | `communication.communication.send` | Refuses resubmission until a safe reconciliation path exists.                                                                                                                 |
+| Operation | Capability                         | Effect                                                                                                                                                                   |
+| --------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Preview   | `communication.communication.read` | The recipient, subject, HTML, and text as they would be sent. Calls no transport; repeatable.                                                                            |
+| Send      | `communication.communication.send` | Has to name what was reviewed: the artifact of an invoice (§6.3) or the content hash of a purchase order (§6.5). Another rendering is refused before anything is queued. |
 
 The attempt log has no update or delete operation: an attempt is only ever appended, and a reader
-gets copies. A PostgreSQL adapter persists it; the test layer uses an in-memory adapter. The remaining
-communication state is not durable, and no production HTTP route exists yet. A transport call and its
-attempt append are not atomic: provider acceptance can precede an append failure (ADR-0138).
-The in-memory service prevents another submission in that process after a call begins, but that is not
-a durable recovery or fencing mechanism.
+gets frozen copies. PostgreSQL keeps it (ADR-0138). A transport call and its attempt are not atomic, so
+the attempt is committed on its message before the call (§6.3 to §6.5), and a call whose outcome was not
+recorded becomes unknown.
 
 ### 6.3 Durable invoice communication boundary
 
@@ -456,6 +451,39 @@ than a day into `deadline-passed` messages and sends only the recent ones. Also,
 the provider port cannot look up an earlier submission, so an unknown outcome is not reconciled
 automatically; no screen shows the messages, only the routes above; and the text is Indonesian only,
 because no user language is stored yet (ADR-0144).
+
+### 6.5 Purchase order e-mail
+
+[ADR-0189](../decisions/0189-send-a-purchase-order-after-a-person-reviews-it.md) lets a person send a
+confirmed purchase order to a contact of its supplier. Confirming an order sends nothing.
+
+1. `preview` makes the e-mail from the snapshot the order kept at confirmation (ADR-0188), in the
+   supplier's language or Indonesian, with dates in the tenant's time zone. It stores nothing and
+   returns a hash of the recipient and the content.
+2. `send` names that hash. The e-mail is made again; when the hash differs, it is refused with
+   `PurchaseOrderEmailChanged`. Otherwise it is stored in `communication.purchase_order_messages` with
+   its first job, in one transaction. The client chooses the id, so a repeated request sends once.
+3. A worker delivers it as in §6.4: the same outcomes, retries, and limit of 24 hours, which run from
+   the request. Before each attempt it reads the order again, and an order that is no longer confirmed
+   ends the message as `failed` with `order-not-confirmed`. An order cancelled during the provider call
+   can still arrive.
+4. An order has one e-mail in progress per address. When an earlier one is `reconciling`, a new send has
+   to name it and give a reason, and both are stored. That is the only way out of `reconciling`; there is
+   no operator decision as for escalations.
+
+| Operation     | Capabilities                                                                                                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `preview`     | `communication.communication.read`, and to read the order, its supplier relationship, and the supplier's contacts |
+| `send`        | The same, with `communication.communication.send` instead of `read`                                               |
+| `list`        | `communication.communication.read`, `procurement.purchase_order.read`, `party.read`                               |
+| Worker's pass | `communication.communication.send`, `procurement.purchase_order.read`                                             |
+
+The order decides the legal entity, so a person whose role is limited to another one is refused.
+
+Routes: `GET /communication/purchase-orders/:id/email-preview` and
+`GET /communication/purchase-orders/:id/emails`. No route sends, and no worker or provider is composed,
+until a deployment passes the gates of ADR-0148. The sender address is a setting of the worker and is
+not part of the preview.
 
 ## 7. Idempotency and retry
 
@@ -724,9 +752,10 @@ addresses, invoice numbers, and communication IDs are not metric labels.
 
 ## 17. Current implementation boundary
 
-The implementation provides renderer/provider-neutral foundation contracts, a memory-only Procurement
-purchase-order confirmation policy, a PostgreSQL attempt log, durable situation escalation e-mail
-behind an injected provider with operator routes (§6.4), an evaluation-only durable invoice preview,
+The implementation provides renderer/provider-neutral foundation contracts, a
+PostgreSQL attempt log, durable situation escalation e-mail behind an injected provider with operator
+routes (§6.4), durable purchase order e-mail behind the same port with read routes only (§6.5), an
+evaluation-only durable invoice preview,
 and an isolated SMTP invoice adapter ([ADR-0149](../decisions/0149-evaluate-smtp-invoice-transport.md)). It does not add:
 
 - a generic `chatter_messages` table;

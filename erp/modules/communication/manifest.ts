@@ -9,7 +9,7 @@ export const CommunicationModule = defineModule({
   capabilities: CommunicationCapabilities,
   actions: [],
   events: [],
-  consumes: ["procurement.purchase_order.confirmed", "situations.situation.escalated"],
+  consumes: ["situations.situation.escalated"],
   http: ["Communication"],
   pages: [],
 })

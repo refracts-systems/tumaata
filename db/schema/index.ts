@@ -252,6 +252,7 @@ export {
   communicationSchema,
   deliveryAttempts,
   escalationMessages,
+  purchaseOrderMessages,
   escalationResolutions,
   invoiceDeliveries,
   invoiceMessages,

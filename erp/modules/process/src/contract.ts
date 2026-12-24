@@ -112,6 +112,7 @@ export const ProcessCommunicationJobTypes = {
   /** No longer created (ADR-0182); kept so that stored jobs still decode. */
   escalationNotify: "communication.escalation.notify",
   escalationSend: "communication.escalation.send",
+  purchaseOrderSend: "communication.purchase_order.send",
 } as const
 
 /** Detection jobs and escalation workflow runs of Situations (ADR-0129). */
@@ -130,6 +131,7 @@ export const ProcessJobType = Schema.Literals([
   ProcessCommunicationJobTypes.invoiceSend,
   ProcessCommunicationJobTypes.escalationNotify,
   ProcessCommunicationJobTypes.escalationSend,
+  ProcessCommunicationJobTypes.purchaseOrderSend,
   ProcessSituationJobTypes.detect,
   ProcessSituationJobTypes.escalate,
 ])

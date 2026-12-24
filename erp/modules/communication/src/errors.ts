@@ -3,14 +3,6 @@ import * as Schema from "effect/Schema"
 const NonEmptyString = Schema.String.check(Schema.isPattern(/\S/))
 const Uuid = Schema.String.check(Schema.isUUID())
 
-export class UnsupportedCommunicationEvent extends Schema.TaggedError<UnsupportedCommunicationEvent>()(
-  "UnsupportedCommunicationEvent",
-  {
-    eventType: NonEmptyString,
-    eventVersion: Schema.Int,
-  },
-) {}
-
 export class CommunicationNotFound extends Schema.TaggedError<CommunicationNotFound>()(
   "CommunicationNotFound",
   { communicationId: Uuid },
@@ -32,6 +24,42 @@ export class EscalationAlreadyResolved extends Schema.TaggedError<EscalationAlre
 export class EscalationNotWaiting extends Schema.TaggedError<EscalationNotWaiting>()(
   "EscalationNotWaiting",
   { communicationId: Uuid },
+) {}
+
+/** Only a confirmed order that kept what it said is sent; a draft or cancelled one is not. */
+export class PurchaseOrderNotSendable extends Schema.TaggedError<PurchaseOrderNotSendable>()(
+  "PurchaseOrderNotSendable",
+  { purchaseOrderId: Uuid },
+) {}
+
+/** The contact is not the supplier's, or has no address the mail profile accepts. */
+export class SupplierContactUnavailable extends Schema.TaggedError<SupplierContactUnavailable>()(
+  "SupplierContactUnavailable",
+  { purchaseOrderId: Uuid, contactId: Uuid },
+) {}
+
+/** What would be sent now is not what was reviewed. */
+export class PurchaseOrderEmailChanged extends Schema.TaggedError<PurchaseOrderEmailChanged>()(
+  "PurchaseOrderEmailChanged",
+  { purchaseOrderId: Uuid, contactId: Uuid },
+) {}
+
+/** The order is already on its way to this address. */
+export class PurchaseOrderEmailInProgress extends Schema.TaggedError<PurchaseOrderEmailInProgress>()(
+  "PurchaseOrderEmailInProgress",
+  { purchaseOrderId: Uuid, contactId: Uuid },
+) {}
+
+/** An earlier e-mail to this address may have arrived; a person decides whether to send again. */
+export class PurchaseOrderEmailUnconfirmed extends Schema.TaggedError<PurchaseOrderEmailUnconfirmed>()(
+  "PurchaseOrderEmailUnconfirmed",
+  { purchaseOrderId: Uuid, emailId: Uuid },
+) {}
+
+/** The id names another e-mail. */
+export class PurchaseOrderEmailIdInUse extends Schema.TaggedError<PurchaseOrderEmailIdInUse>()(
+  "PurchaseOrderEmailIdInUse",
+  { tenantId: Uuid, emailId: Uuid },
 ) {}
 
 export class CommunicationStateFailure extends Schema.TaggedError<CommunicationStateFailure>()(
