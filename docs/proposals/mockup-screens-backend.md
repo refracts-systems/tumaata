@@ -249,7 +249,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E11   | Teams, their members, and role grants to a team        | built: `/teams`, `/teams/:id/members`, and `teamId` on a role grant                                                     |
 | E11   | Approver by manager, simulated before use (B-21)       | built: `resolver` on a policy step, `/approvals/policy-drafts/:id/simulation` and `/activation`, `/membership-managers` |
 | E11   | Withdraw an approval request and submit it again       | built (ADR-0174): `POST /approvals/requests/{id}/withdraw`, then `POST /procurement/purchase-orders/{id}/approval`      |
-| E11   | Ask for the approval of a bill variance                | open: Billing refuses a bill beyond receipt without it, but no command submits the request                              |
+| E11   | Ask for the approval of a bill variance                | built: `POST /billing/supplier-bill-variances`                                                                          |
 | E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                                        |
 
 ### Finance and the day (E6, F-series)

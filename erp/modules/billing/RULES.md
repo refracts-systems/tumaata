@@ -152,6 +152,13 @@ Excess quantity is valued at the bill's price and needs an approved
 `billing.supplier_bill_variance` request for the bill id whose amount is at least that value; the
 approver must not be the requester.
 
+`requestBillVariance` (`billing.supplier_bill.create`) submits that request before the bill is posted: it
+matches the bill as `BIL-BILL-1` does, asks for exactly the excess value, and gives the approver the
+supplier's reference and a reason. It returns the request that counts when there is one, and none when
+nothing is in excess. When no policy step covers the excess it fails with `BillVariancePolicyMissing`,
+because nobody could decide the request. A withdrawn request can be asked for again
+([ADR-0174](../../../docs/decisions/0174-narrow-approval-steps-with-resolvers.md)).
+
 ### `BIL-BILL-3` A supplier bill posts GRNI at the purchase price and the rest to variance
 
 The journal debits `goods_received_not_invoiced` with the matched quantity at the purchase order

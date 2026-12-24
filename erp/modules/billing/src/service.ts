@@ -46,6 +46,7 @@ import {
   BillMismatchInput,
   BillPurchaseOrderInput,
   BillVarianceSubject,
+  RequestBillVarianceInput,
   CounterpartyTradeInput,
   type BillingDocument,
   BillingService,
@@ -71,6 +72,7 @@ import {
 } from "./contract.ts"
 import {
   BillExceedsReceipt,
+  BillVariancePolicyMissing,
   BillingDocumentNotFound,
   CreditExceedsInvoice,
   DocumentNotIssuedHere,
@@ -789,6 +791,96 @@ export const makeBillingService = Effect.gen(function* () {
       )
     })
 
+  /** Locks a confirmed purchase order and matches the bill's lines against its receipts. */
+  const matchToReceipts = Effect.fnUntraced(function* (
+    decoded: Pick<
+      Schema.Schema.Type<typeof BillPurchaseOrderInput>,
+      "principal" | "tenantId" | "purchaseOrderId" | "lines"
+    >,
+  ) {
+    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+    yield* lockSource(decoded.tenantId, "procurement.purchase_order", decoded.purchaseOrderId)
+
+    const matching = yield* purchasing.getMatching({
+      ...scope,
+      purchaseOrderId: decoded.purchaseOrderId,
+    })
+
+    if (matching.status !== "confirmed") {
+      return yield* Effect.fail(
+        new PurchaseOrderInvalidState({
+          tenantId: decoded.tenantId,
+          purchaseOrderId: decoded.purchaseOrderId,
+          status: matching.status,
+        }),
+      )
+    }
+
+    const lineIds = matching.lines.map((line) => line.purchaseOrderLineId)
+
+    const match = matchBill(
+      decoded.lines,
+      matching.lines,
+      yield* billedQuantities(decoded.tenantId, "supplier_bill", lineIds),
+      yield* creditedPurchaseQuantities(decoded.tenantId, lineIds),
+    )
+
+    if ("unknownLineId" in match) {
+      return yield* Effect.fail(
+        new BillExceedsReceipt({
+          tenantId: decoded.tenantId,
+          purchaseOrderLineId: match.unknownLineId,
+          billable: "0",
+          requested: "0",
+        }),
+      )
+    }
+
+    return { matching, match }
+  })
+
+  const requestBillVariance = Effect.fn("BillingService.requestBillVariance")(function* (
+    input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
+  ) {
+    const decoded = yield* authorized(
+      RequestBillVarianceInput,
+      BillingCapabilities.supplierBillCreate,
+    )(input)
+
+    const { principal, tenantId, billId } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const posted = yield* existing(tenantId, billId)
+
+        // A posted bill claims nothing more.
+        if (posted !== undefined) return { billId, excess: "0.00", approval: null }
+
+        const { match } = yield* matchToReceipts(decoded)
+        const excess = major(match.excessValue)
+
+        if (match.excess.length === 0) return { billId, excess, approval: null }
+
+        const subject = { principal, tenantId, subjectType: BillVarianceSubject, amount: excess }
+
+        // Without a step nobody could decide the request, and the bill would wait for good.
+        if (!(yield* approvals.isRequired(subject))) {
+          return yield* Effect.fail(new BillVariancePolicyMissing({ tenantId, billId, excess }))
+        }
+
+        const approval = yield* approvals.submit({
+          ...subject,
+          subjectId: billId,
+          // The bill does not exist yet, so the approver knows it by the supplier's number.
+          reason: `${decoded.supplierReference}: ${decoded.reason}`,
+        })
+
+        return { billId, excess, approval }
+      }),
+      "billing.supplier_bill_variance.atomic",
+    )
+  })
+
   const billPurchaseOrder = Effect.fn("BillingService.billPurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
   ) {
@@ -808,43 +900,7 @@ export const makeBillingService = Effect.gen(function* () {
 
         if (posted !== undefined) return posted
         const billId = decoded.billId ?? uuidv7()
-        yield* lockSource(decoded.tenantId, "procurement.purchase_order", decoded.purchaseOrderId)
-
-        const matching = yield* purchasing.getMatching({
-          ...scope,
-          purchaseOrderId: decoded.purchaseOrderId,
-        })
-
-        if (matching.status !== "confirmed") {
-          return yield* Effect.fail(
-            new PurchaseOrderInvalidState({
-              tenantId: decoded.tenantId,
-              purchaseOrderId: decoded.purchaseOrderId,
-              status: matching.status,
-            }),
-          )
-        }
-
-        const lineIds = matching.lines.map((line) => line.purchaseOrderLineId)
-
-        const match = matchBill(
-          decoded.lines,
-          matching.lines,
-          yield* billedQuantities(decoded.tenantId, "supplier_bill", lineIds),
-          yield* creditedPurchaseQuantities(decoded.tenantId, lineIds),
-        )
-
-        if ("unknownLineId" in match) {
-          return yield* Effect.fail(
-            new BillExceedsReceipt({
-              tenantId: decoded.tenantId,
-              purchaseOrderLineId: match.unknownLineId,
-              billable: "0",
-              requested: "0",
-            }),
-          )
-        }
-
+        const { matching, match } = yield* matchToReceipts(decoded)
         yield* requireVariance(scope, billId, match)
         const lines: DraftLine[] = []
 
@@ -1672,6 +1728,7 @@ export const makeBillingService = Effect.gen(function* () {
 
   return {
     invoiceSalesOrder,
+    requestBillVariance,
     billPurchaseOrder,
     creditInvoice,
     applySettlement,

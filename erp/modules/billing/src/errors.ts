@@ -70,6 +70,12 @@ export class SettlementConflict extends Schema.TaggedError<SettlementConflict>()
   { tenantId: Uuid, invoiceId: Uuid, sourceId: Uuid },
 ) {}
 
+/** A bill beyond receipt needs an approval, and no approval policy covers its excess. */
+export class BillVariancePolicyMissing extends Schema.TaggedError<BillVariancePolicyMissing>()(
+  "BillVariancePolicyMissing",
+  { tenantId: Uuid, billId: Uuid, excess: Schema.String },
+) {}
+
 /** Billing more than was received (net of returns and earlier bills) without an approved variance. */
 export class BillExceedsReceipt extends Schema.TaggedError<BillExceedsReceipt>()(
   "BillExceedsReceipt",

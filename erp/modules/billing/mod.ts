@@ -17,6 +17,7 @@ export {
   BillingDocument,
   BillingDocumentLine,
   BillPurchaseOrderInput,
+  BillVarianceRequest,
   BillVarianceSubject,
   BillMismatch,
   BillMismatchInput,
@@ -68,6 +69,7 @@ export type {
 
 export {
   BillExceedsReceipt,
+  BillVariancePolicyMissing,
   BillingDocumentNotFound,
   InvoiceIssuanceConflict,
   InvoiceIssuanceFactsMissing,

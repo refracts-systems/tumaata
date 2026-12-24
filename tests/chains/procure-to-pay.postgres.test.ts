@@ -11,6 +11,7 @@ import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
   BillExceedsReceipt,
+  BillVariancePolicyMissing,
   BillingCapabilities,
   BillingService,
   BillVarianceSubject,
@@ -348,6 +349,14 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const unapprovedVariance = yield* Effect.flip(billing.billPurchaseOrder(varianceBill))
           assert.instanceOf(unapprovedVariance, BillExceedsReceipt)
+
+          // [BIL-BILL-2] Billing asks for exactly the excess, once a policy names who decides it.
+          const request = { ...varianceBill, reason: "Five units shipped separately" }
+
+          assert.instanceOf(
+            yield* Effect.flip(billing.requestBillVariance(request)),
+            BillVariancePolicyMissing,
+          )
           yield* approvals.configurePolicy({
             ...scope,
             subjectType: BillVarianceSubject,
@@ -355,13 +364,21 @@ it.effect.skipIf(databaseUrl === undefined)(
             approverCapability: ProcurementCapabilities.purchaseOrderApprove,
           })
 
-          const variance = yield* approvals.submit({
-            ...scope,
-            subjectType: BillVarianceSubject,
-            subjectId: billId,
-            amount: "30.00",
-            reason: "Supplier billed five units shipped separately",
+          const fitting = yield* billing.requestBillVariance({
+            ...request,
+            billId: uuidv7(),
+            lines: [{ ...varianceBill.lines[0]!, quantity: "40" }],
           })
+
+          assert.deepStrictEqual([fitting.excess, fitting.approval], ["0.00", null])
+
+          const asked = yield* billing.requestBillVariance(request)
+          assert.deepStrictEqual(yield* billing.requestBillVariance(request), asked)
+          const variance = asked.approval!
+          assert.deepStrictEqual(
+            [asked.excess, variance.amount, variance.subjectId, variance.reason],
+            ["30.00", "30.00", billId, "SUP-INV-002: Five units shipped separately"],
+          )
 
           yield* approvals.decide({
             principal: approver,
@@ -374,6 +391,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             [secondBill.subtotal, secondBill.taxTotal, secondBill.total],
             ["270.00", "29.70", "299.70"],
           )
+          assert.isNull((yield* billing.requestBillVariance(request)).approval)
 
           // Outgoing payments and payables aging.
           const paid = yield* settlement.makePayment({
