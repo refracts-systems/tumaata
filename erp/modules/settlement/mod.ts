@@ -68,6 +68,8 @@ export {
   RefundClaim,
   RefundInput,
   ReverseBankMatchInput,
+  ReleaseAllocationInput,
+  ReleasedAllocation,
   ReversePaymentInput,
   PaymentReversal,
   SettlementService,
@@ -110,6 +112,8 @@ export {
   PaymentTermPartyNotFound,
   RefundExceedsClaim,
   RefundMismatch,
+  AllocationReleaseRefused,
+  PaymentAlreadyAllocated,
   PaymentReversalRefused,
 } from "./src/errors.ts"
 

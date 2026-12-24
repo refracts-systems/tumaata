@@ -99,6 +99,14 @@ export const PaymentReversal = Schema.Struct({
   journalEntryId: Uuid,
 })
 
+/** A document that a payment settled until this day, by mistake. */
+export const ReleasedAllocation = Schema.Struct({
+  ...Allocation.fields,
+  releasedOn: CalendarDate,
+  reason: Text,
+  releasedBy: Schema.String,
+})
+
 export const Payment = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -112,7 +120,10 @@ export const Payment = Schema.Struct({
   unallocatedAmount: FinancialMajorAmount,
   cashAccountId: Schema.NullOr(Uuid),
   journalEntryId: Uuid,
+  /** What the payment settles now; what was taken back is in `released`. */
   allocations: Schema.Array(Allocation),
+  /** Present only when a document was taken off the payment (ADR-0216). */
+  released: Schema.optionalKey(Schema.Array(ReleasedAllocation)),
   purpose: PaymentPurpose,
   /** Present only on an advance. */
   source: Schema.optionalKey(AdvanceSource),
@@ -288,6 +299,15 @@ export const ReversePaymentInput = Schema.Struct({
   paymentId: Uuid,
   /** The day it bounced or was found wrong, not before the payment or its last use. */
   reversedOn: CalendarDate,
+  reason: Text,
+})
+
+export const ReleaseAllocationInput = Schema.Struct({
+  ...ScopedInput,
+  paymentId: Uuid,
+  invoiceId: Uuid,
+  /** The day the mistake was found, not before the allocation. */
+  releasedOn: CalendarDate,
   reason: Text,
 })
 
@@ -609,6 +629,14 @@ export type PaymentReversalFailure =
   | PostEntryFailure
   | CommonFailure
 
+export type AllocationReleaseFailure =
+  | SettlementErrors.AllocationReleaseRefused
+  | SettlementErrors.PaymentNotFound
+  | BillingDocumentNotFound
+  | SettlementConflict
+  | PostEntryFailure
+  | CommonFailure
+
 export type BankMatchFailure =
   | SettlementErrors.BankLineNotFound
   | SettlementErrors.BankLineRepeatConflict
@@ -625,6 +653,7 @@ export type PaymentFailure =
   | SettlementErrors.AllocationBeforePayment
   | SettlementErrors.AllocationExceedsPayment
   | SettlementErrors.AllocationMismatch
+  | SettlementErrors.PaymentAlreadyAllocated
   | SettlementErrors.PaymentNotFound
   | SettlementErrors.RefundExceedsClaim
   | SettlementErrors.RefundMismatch
@@ -689,6 +718,13 @@ export interface SettlementService {
   readonly allocatePayment: (
     input: Schema.Codec.Encoded<typeof AllocatePaymentInput>,
   ) => Effect.Effect<Payment, PaymentFailure>
+  /**
+   * Takes one document off a payment that stays (ADR-0216). The document is open again and the amount is
+   * left of the payment; repeatable with the same day and reason.
+   */
+  readonly releaseAllocation: (
+    input: Schema.Codec.Encoded<typeof ReleaseAllocationInput>,
+  ) => Effect.Effect<Payment, AllocationReleaseFailure>
   /**
    * Undoes a whole payment of any kind: a cheque that bounced or a wrong entry (ADR-0209). What it settled
    * or gave back is open again; repeatable with the same day and reason.

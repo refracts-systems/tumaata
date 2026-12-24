@@ -263,6 +263,8 @@ export const paymentAllocations = settlementSchema.table(
     tenantId: uuid("tenant_id").notNull(),
     paymentId: uuid("payment_id").notNull(),
     invoiceId: uuid("invoice_id").notNull(),
+    /** Names this use at the document; the payment's own id for a use from before ADR-0216. */
+    id: uuid("id").notNull(),
     amount: money("amount"),
     /** The business date the payment was allocated, so unallocated payments can be aged as of any date. */
     allocatedOn: date("allocated_on", { mode: "string" }).notNull(),
@@ -271,7 +273,7 @@ export const paymentAllocations = settlementSchema.table(
     createdAt: createdAt(),
   },
   (table) => [
-    primaryKey({ columns: [table.tenantId, table.paymentId, table.invoiceId] }),
+    primaryKey({ columns: [table.tenantId, table.paymentId, table.invoiceId, table.id] }),
     foreignKey({
       columns: [table.tenantId, table.paymentId],
       foreignColumns: [payments.tenantId, payments.id],
@@ -283,6 +285,42 @@ export const paymentAllocations = settlementSchema.table(
       name: "payment_allocations_invoice_fkey",
     }),
     check("payment_allocations_amount_check", sql`${table.amount} > 0`),
+  ],
+)
+
+/**
+ * An allocation that was taken back: the document is open again and the payment has the amount left,
+ * from this day on (ADR-0216). The allocation stays as it was recorded.
+ */
+export const allocationReleases = settlementSchema.table(
+  "allocation_releases",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    allocationId: uuid("allocation_id").notNull(),
+    releasedOn: date("released_on", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    /** What moved an advance back; other payments never left the account of the documents. */
+    journalEntryId: uuid("journal_entry_id"),
+    releasedBy: text("released_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.tenantId, table.paymentId, table.invoiceId, table.allocationId],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId, table.invoiceId, table.allocationId],
+      foreignColumns: [
+        paymentAllocations.tenantId,
+        paymentAllocations.paymentId,
+        paymentAllocations.invoiceId,
+        paymentAllocations.id,
+      ],
+      name: "allocation_releases_allocation_fkey",
+    }),
+    check("allocation_releases_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
   ],
 )
 

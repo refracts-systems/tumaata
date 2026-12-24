@@ -46,6 +46,7 @@ import {
   OrderAdvancesService,
   PayeeAccountCheckService,
   Payment,
+  ReleaseAllocationInput,
   ReversePaymentInput,
   PaymentDirection,
   PaymentToOwnEntry,
@@ -225,6 +226,17 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     success: Payment,
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("releaseAllocation", "/settlement/payments/:id/releases", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      invoiceId: ReleaseAllocationInput.fields.invoiceId,
+      releasedOn: ReleaseAllocationInput.fields.releasedOn,
+      reason: ReleaseAllocationInput.fields.reason,
+    }),
+    success: Payment,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("reversePayment", "/settlement/payments/:id/reversal", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -360,6 +372,8 @@ export const SettlementHttpErrors = apiErrorMapping({
   SalesOrderNotFound: "not_found",
   RefundExceedsClaim: "conflict",
   RefundMismatch: "conflict",
+  AllocationReleaseRefused: "conflict",
+  PaymentAlreadyAllocated: "conflict",
   PaymentReversalRefused: "conflict",
   BankLineNotFound: "not_found",
   BankLineRepeatConflict: "conflict",
@@ -675,6 +689,21 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
 
             return yield* SettlementHttpErrors.apiEffect(
               settlement.allocatePayment({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                paymentId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "releaseAllocation",
+          Effect.fn("Http.Settlement.releaseAllocation")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.releaseAllocation({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 paymentId: params.id,

@@ -9,6 +9,7 @@ import {
   bankStatementLines,
   bankStatements,
   partyPaymentTerms,
+  allocationReleases,
   paymentAllocations,
   paymentReversals,
   payments,
@@ -42,6 +43,7 @@ import {
   GeneralLedgerService,
 } from "../../accounting/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
+import { makeAllocationRelease, releaseOfAllocation } from "./allocation-releases.ts"
 import { balanceColumns, balancesOf, makeBankBalances, requireBalanced } from "./bank-balances.ts"
 import {
   bankStatementChecksum,
@@ -99,6 +101,7 @@ import {
   BankMatchNotFound,
   InvalidBankStatement,
   InvalidWithholding,
+  PaymentAlreadyAllocated,
   PaymentNotFound,
   PartyTermAlreadyAssigned,
   PaymentTermAlreadyExists,
@@ -323,12 +326,16 @@ const describePayments = async (
       paymentId: paymentAllocations.paymentId,
       invoiceId: paymentAllocations.invoiceId,
       amount: paymentAllocations.amount,
+      releasedOn: allocationReleases.releasedOn,
+      reason: allocationReleases.reason,
+      releasedBy: allocationReleases.releasedBy,
     })
     .from(paymentAllocations)
+    .leftJoin(allocationReleases, releaseOfAllocation)
     .where(
       and(eq(paymentAllocations.tenantId, tenantId), inArray(paymentAllocations.paymentId, ids)),
     )
-    .orderBy(asc(paymentAllocations.invoiceId))
+    .orderBy(asc(paymentAllocations.invoiceId), asc(paymentAllocations.id))
 
   const claims = await tx
     .select()
@@ -372,9 +379,7 @@ const describePayments = async (
       unallocatedAmount: normalize(header.unallocatedAmount),
       cashAccountId: header.cashAccountId,
       journalEntryId: header.journalEntryId,
-      allocations: allocations
-        .filter((row) => row.paymentId === header.id)
-        .map((row) => ({ invoiceId: row.invoiceId, amount: normalize(row.amount) })),
+      ...allocationsOf(allocations.filter((row) => row.paymentId === header.id)),
       purpose,
       refundedAmount: major(givenBack),
       ...omitUndefined({
@@ -389,6 +394,41 @@ const describePayments = async (
       ...withholdingOf(header),
     }
   })
+}
+
+/** What a payment settles, and what was taken off it again. */
+const allocationsOf = (
+  rows: ReadonlyArray<{
+    readonly invoiceId: string
+    readonly amount: string
+    readonly releasedOn: string | null
+    readonly reason: string | null
+    readonly releasedBy: string | null
+  }>,
+): Pick<Payment, "allocations" | "released"> => {
+  const settled = (row: (typeof rows)[number]) => ({
+    invoiceId: row.invoiceId,
+    amount: normalize(row.amount),
+  })
+
+  const released = rows.flatMap((row) =>
+    // The database keeps the three of them together.
+    row.releasedOn === null
+      ? []
+      : [
+          {
+            ...settled(row),
+            releasedOn: row.releasedOn,
+            reason: row.reason!,
+            releasedBy: row.releasedBy!,
+          },
+        ],
+  )
+
+  return {
+    allocations: rows.flatMap((row) => (row.releasedOn === null ? [settled(row)] : [])),
+    ...omitUndefined({ released: released.length === 0 ? undefined : released }),
+  }
 }
 
 const reversalOf = (row: typeof paymentReversals.$inferSelect | undefined) =>
@@ -506,13 +546,12 @@ export const makeSettlementService = Effect.gen(function* () {
   const useAdvance = (
     principal: Principal,
     payment: Payment,
-    amount: string,
+    { id, amount }: { readonly id: string; readonly amount: string },
     postingDate: string,
   ) => {
     if (payment.purpose !== "advance") return Effect.succeed(null)
 
     const { tenantId, legalEntityId, direction, number } = payment
-    const id = uuidv7()
     const held = { role: holdingRole(payment) }
     const settled = { role: rules[direction].side }
 
@@ -531,6 +570,25 @@ export const makeSettlementService = Effect.gen(function* () {
             : transfer(amount, settled, held),
       })
       .pipe(Effect.map((journal) => journal.id))
+  }
+
+  /** One use of a payment per document, so a release names what it takes back (ADR-0216). */
+  const requireUnused = (
+    payment: Payment,
+    allocations: ReadonlyArray<{ readonly invoiceId: string }>,
+  ) => {
+    const documents = [...payment.allocations, ...allocations].map(({ invoiceId }) => invoiceId)
+    const twice = documents.find((invoiceId, index) => documents.indexOf(invoiceId) !== index)
+
+    return twice === undefined
+      ? Effect.void
+      : Effect.fail(
+          new PaymentAlreadyAllocated({
+            tenantId: payment.tenantId,
+            paymentId: payment.id,
+            invoiceId: twice,
+          }),
+        )
   }
 
   /** Applies allocations of a locked payment to billing documents of its party and side. */
@@ -565,7 +623,10 @@ export const makeSettlementService = Effect.gen(function* () {
         )
       }
 
-      for (const allocation of allocations) {
+      yield* requireUnused(payment, allocations)
+      const uses = allocations.map((allocation) => ({ ...allocation, id: uuidv7() }))
+
+      for (const allocation of uses) {
         const document = yield* billing.getDocument({
           principal,
           tenantId: payment.tenantId,
@@ -591,7 +652,7 @@ export const makeSettlementService = Effect.gen(function* () {
           tenantId: payment.tenantId,
           invoiceId: allocation.invoiceId,
           amount: allocation.amount,
-          source: { type: "settlement.payment", id: payment.id },
+          source: { type: "settlement.payment", id: allocation.id },
           settledOn: allocatedOn,
         })
       }
@@ -599,16 +660,21 @@ export const makeSettlementService = Effect.gen(function* () {
       if (allocations.length === 0) return payment
 
       const unallocatedAmount = major(minor(payment.unallocatedAmount) - requested)
-      const journalEntryId = yield* useAdvance(principal, payment, major(requested), allocatedOn)
+
+      const used = yield* Effect.forEach(
+        uses,
+        Effect.fnUntraced(function* (use) {
+          return { ...use, journalEntryId: yield* useAdvance(principal, payment, use, allocatedOn) }
+        }),
+      )
+
       yield* database.transaction(async (tx) => {
         await tx.insert(paymentAllocations).values(
-          allocations.map((allocation) => ({
+          used.map((use) => ({
+            ...use,
             tenantId: payment.tenantId,
             paymentId: payment.id,
-            invoiceId: allocation.invoiceId,
-            amount: allocation.amount,
             allocatedOn,
-            journalEntryId,
           })),
         )
         await tx
@@ -909,6 +975,14 @@ export const makeSettlementService = Effect.gen(function* () {
     )
   })
 
+  const releaseAllocation = makeAllocationRelease({
+    database,
+    ledger,
+    billing,
+    loadPayment,
+    authorizePayment,
+  })
+
   const reversePayment = makePaymentReversal({
     database,
     authorization,
@@ -1148,6 +1222,10 @@ export const makeSettlementService = Effect.gen(function* () {
       where ${paymentAllocations.tenantId} = ${payments.tenantId}
         and ${paymentAllocations.paymentId} = ${payments.id}
         and ${paymentAllocations.allocatedOn} <= ${asOf}
+        and not exists (
+          select from ${allocationReleases} where ${releaseOfAllocation}
+            and ${allocationReleases.releasedOn} <= ${asOf}
+        )
     ), 0) - coalesce((
       select sum(${refundClaims.amount}) from ${refundClaims}
       join ${payments} refund on refund.tenant_id = ${refundClaims.tenantId}
@@ -1241,8 +1319,10 @@ export const makeSettlementService = Effect.gen(function* () {
                     tx
                       .select({ id: paymentAllocations.paymentId })
                       .from(paymentAllocations)
+                      .leftJoin(allocationReleases, releaseOfAllocation)
                       .where(
                         and(
+                          isNull(allocationReleases.paymentId),
                           eq(paymentAllocations.tenantId, decoded.tenantId),
                           eq(paymentAllocations.invoiceId, decoded.invoiceId),
                         ),
@@ -2129,6 +2209,7 @@ export const makeSettlementService = Effect.gen(function* () {
     recordAdvance,
     refund,
     allocatePayment,
+    releaseAllocation,
     reversePayment,
     listPayments,
     findByNumber,

@@ -8,6 +8,7 @@
 - Compatible with: ADR-0193, ADR-0199, ADR-0200, ADR-0208
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0216 (one document can be taken off a payment that stays)
 - Changes: `erp/modules/settlement/RULES.md`, `docs/design/roles-and-duties.md`
 
 > **Related documents**
