@@ -141,7 +141,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0108`](./0108-gate-order-confirmation-on-customer-credit-limit.md)                                  | Gate Order Confirmation on a Customer Credit Limit                                               | Accepted   |                |
 | [`0109`](./0109-release-custom-fields-as-an-extension-point.md)                                       | Release Custom Fields as an Owner Extension Point                                                | Accepted   |                |
 | [`0110`](./0110-issue-invoices-as-immutable-numbered-artifacts-and-send-by-communication.md)          | Issue Invoices as Immutable Numbered Artifacts and Send Them Through Communication               | Accepted   |                |
-| [`0111`](./0111-sequence-localization-id-on-public-contracts.md)                                      | Build Indonesian Localization on Public Contracts, in Two Stages                                 | Accepted   | Partial        |
+| [`0111`](./0111-sequence-localization-id-on-public-contracts.md)                                      | Build Indonesian Localization on Public Contracts, in Two Stages                                 | Accepted   | Implemented    |
 | [`0112`](./archive/0112-soften-operational-clarity-and-adopt-tactile-motion.md)                       | Soften Operational Clarity and Adopt Tactile Motion                                              | Superseded |                |
 | [`0113`](./0113-retire-frontend-compatibility-probes-and-visual-contract-test.md)                     | Retire Frontend Compatibility Probes and the Visual Contract Test                                | Accepted   |                |
 | [`0114`](./0114-adopt-solid-2-stable-with-bounded-kobalte-risk.md)                                    | Adopt Solid 2 Stable With a Bounded Kobalte Peer Risk                                            | Accepted   |                |
@@ -238,6 +238,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0205`](./0205-give-a-place-of-business-its-own-tax-number.md)                                       | Give a Place of Business Its Own Tax Number                                                      | Accepted   | Implemented    |
 | [`0206`](./0206-exchange-indonesian-tax-invoices-by-file.md)                                          | Exchange Indonesian Tax Invoices by File                                                         | Accepted   | Implemented    |
 | [`0207`](./0207-buy-services-like-goods-without-stock.md)                                             | Buy Services Like Goods, Without Stock                                                           | Accepted   | Implemented    |
+| [`0208`](./0208-withhold-income-tax-as-its-own-document.md)                                           | Withhold Income Tax as Its Own Document                                                          | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

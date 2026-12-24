@@ -328,7 +328,11 @@ export const invoiceSettlements = billingSchema.table(
       foreignColumns: [invoices.tenantId, invoices.id],
       name: "invoice_settlements_invoice_fkey",
     }),
-    check("invoice_settlements_amount_check", sql`${table.amount} > 0`),
+    // A release gives back what its source took, under the source's own id.
+    check(
+      "invoice_settlements_amount_check",
+      sql`${table.amount} <> 0 and (${table.amount} < 0) = (${table.sourceType} like '%.release')`,
+    ),
     check("invoice_settlements_source_check", sql`${table.sourceType} ~ '^[a-z][a-z0-9_.]*$'`),
   ],
 )

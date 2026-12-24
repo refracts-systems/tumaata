@@ -29,12 +29,84 @@ import {
   TaxInvoiceStatus,
   UnitCode,
   UnitCodeService,
+  CancelWithholdingInput,
+  RecordCertificateInput,
+  SetWithholdingObjectInput,
+  UnwithheldLines,
+  WithholdFromBillInput,
+  Withholding,
+  WithholdingObject,
+  WithholdingService,
 } from "./mod.ts"
 
 const { legalEntityId, from, to, sellerPlaceId } = ProposeTaxInvoicesInput.fields
 const { batchId, invoices } = ExportTaxInvoicesInput.fields
 
+const { withholdingId, billId, lineIds, objectCode, withheldOn, base } =
+  WithholdFromBillInput.fields
+
+const { code, effectiveFrom, name, rate, doubledWithoutNumber, accountId } =
+  SetWithholdingObjectInput.fields
+
 export const LocalizationIdHttpGroup = HttpApiGroup.make("LocalizationId").add(
+  HttpApiEndpoint.get("listWithholdingObjects", "/localization-id/withholding-objects", {
+    headers: TenantHeaders,
+    success: Schema.Array(WithholdingObject),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put(
+    "setWithholdingObject",
+    "/localization-id/withholding-objects/:code/:effectiveFrom",
+    {
+      params: { code, effectiveFrom },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ name, rate, doubledWithoutNumber, accountId }),
+      success: WithholdingObject,
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
+  HttpApiEndpoint.get("listWithholdings", "/localization-id/withholdings", {
+    headers: TenantHeaders,
+    query: { legalEntityId, from, to },
+    success: Schema.Array(Withholding),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listUnwithheldLines", "/localization-id/withholdings/unwithheld", {
+    headers: TenantHeaders,
+    query: { legalEntityId, from, to },
+    success: UnwithheldLines,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("withholdFromBill", "/localization-id/withholdings/:id", {
+    params: { id: withholdingId },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ billId, lineIds, objectCode, withheldOn, base }),
+    success: Withholding,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("cancelWithholding", "/localization-id/withholdings/:id/cancel", {
+    params: { id: withholdingId },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      cancelledOn: CancelWithholdingInput.fields.cancelledOn,
+      reason: CancelWithholdingInput.fields.reason,
+    }),
+    success: Withholding,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put(
+    "recordWithholdingCertificate",
+    "/localization-id/withholdings/:id/certificate",
+    {
+      params: { id: withholdingId },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        certificateNumber: RecordCertificateInput.fields.certificateNumber,
+      }),
+      success: Withholding,
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("proposeTaxInvoices", "/localization-id/tax-invoices/proposal", {
     headers: TenantHeaders,
     query: { legalEntityId, from, to, sellerPlaceId },
@@ -109,6 +181,22 @@ export const LocalizationIdHttpErrors = apiErrorMapping({
   TaxInvoiceNotFound: "not_found",
   TaxInvoiceOutcomeRefused: "conflict",
   TaxInvoicesNotReady: "conflict",
+  AccountNotFound: "not_found",
+  AccountingPeriodNotOpen: "conflict",
+  FinancialEngineActivated: "conflict",
+  InvalidJournalLine: "conflict",
+  JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
+  PostingRuleNotFound: "conflict",
+  SettlementConflict: "conflict",
+  SettlementExceedsOpenAmount: "conflict",
+  UnbalancedJournal: "conflict",
+  LineAlreadyWithheld: "conflict",
+  WithholdingConflict: "conflict",
+  WithholdingIdInUse: "conflict",
+  WithholdingNotFound: "not_found",
+  WithholdingObjectUnknown: "conflict",
+  WithholdingRefused: "conflict",
 })
 
 export const LocalizationIdHttpHandlers = HttpApiBuilder.group(
@@ -119,6 +207,7 @@ export const LocalizationIdHttpHandlers = HttpApiBuilder.group(
       const localization = yield* LocalizationIdService
       const taxInvoices = yield* TaxInvoiceService
       const unitCodes = yield* UnitCodeService
+      const withholdings = yield* WithholdingService
 
       /** The tenant of the request with the person who makes it. */
       const scoped = (headers: { readonly "x-tenant-id": string }) =>
@@ -194,6 +283,90 @@ export const LocalizationIdHttpHandlers = HttpApiBuilder.group(
           Effect.fn("Http.LocalizationId.setTaxUnitCode")(function* ({ headers, params, payload }) {
             return yield* LocalizationIdHttpErrors.apiEffect(
               unitCodes.set({ ...(yield* scoped(headers)), unit: params.unit, ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "listWithholdingObjects",
+          Effect.fn("Http.LocalizationId.listWithholdingObjects")(function* ({ headers }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.listObjects(yield* scoped(headers)),
+            )
+          }),
+        )
+        .handle(
+          "setWithholdingObject",
+          Effect.fn("Http.LocalizationId.setWithholdingObject")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.setObject({ ...(yield* scoped(headers)), ...params, ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "listWithholdings",
+          Effect.fn("Http.LocalizationId.listWithholdings")(function* ({ headers, query }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.list({ ...(yield* scoped(headers)), ...query }),
+            )
+          }),
+        )
+        .handle(
+          "listUnwithheldLines",
+          Effect.fn("Http.LocalizationId.listUnwithheldLines")(function* ({ headers, query }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.listUnwithheld({ ...(yield* scoped(headers)), ...query }),
+            )
+          }),
+        )
+        .handle(
+          "withholdFromBill",
+          Effect.fn("Http.LocalizationId.withholdFromBill")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.withhold({
+                ...(yield* scoped(headers)),
+                withholdingId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "cancelWithholding",
+          Effect.fn("Http.LocalizationId.cancelWithholding")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.cancel({
+                ...(yield* scoped(headers)),
+                withholdingId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "recordWithholdingCertificate",
+          Effect.fn("Http.LocalizationId.recordWithholdingCertificate")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            return yield* LocalizationIdHttpErrors.apiEffect(
+              withholdings.recordCertificate({
+                ...(yield* scoped(headers)),
+                withholdingId: params.id,
+                ...payload,
+              }),
             )
           }),
         )

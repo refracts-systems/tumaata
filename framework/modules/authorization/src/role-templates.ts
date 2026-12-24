@@ -189,7 +189,11 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
       "settlement.report.read",
     ]),
     // Whoever credits a customer does not also send the money (ADR-0200).
-    ["settlement.refund.pay"],
+    [
+      "settlement.refund.pay",
+      "localization_id.withholding.read",
+      "localization_id.withholding.record",
+    ],
   ),
   first("accountant", "legal_entity", [
     "accounting.journal.post",

@@ -1,12 +1,12 @@
 # ADR-0111: Build Indonesian Localization on Public Contracts, in Two Stages
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
 - Date: 2026-10-25
 - Amends: None
 - Compatible with: ADR-0013, ADR-0016, ADR-0091, ADR-0109
 - Supersedes: None
-- Amended by: ADR-0172 (the module moves to `extensions/localization_id`), ADR-0206 (Coretax gets a file that a person uploads, and no job)
+- Amended by: ADR-0172 (the module moves to `extensions/localization_id`), ADR-0206 (Coretax gets a file that a person uploads, and no job), ADR-0208 (withholding is a document of its own)
 - Superseded by: None
 
 > **Related documents**

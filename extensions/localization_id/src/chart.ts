@@ -28,6 +28,7 @@ export const indonesiaTrading: ChartTemplate = {
       parentCode: "2-0000",
     },
     { code: "2-1400", name: "Uang muka penjualan", type: "liability", parentCode: "2-0000" },
+    { code: "2-1500", name: "Utang PPh dipotong", type: "liability", parentCode: "2-0000" },
     { code: "3-0000", name: "Ekuitas", type: "equity" },
     { code: "3-1100", name: "Modal pemilik", type: "equity", parentCode: "3-0000" },
     { code: "3-1200", name: "Laba ditahan", type: "equity", parentCode: "3-0000" },

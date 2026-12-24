@@ -1,0 +1,1283 @@
+{
+  "version": "8",
+  "dialect": "postgres",
+  "id": "a9eed80e-5f3c-4c3a-a3df-3a669791acde",
+  "prevIds": ["72c1c72f-1e52-4ee3-90b5-4550ef30b164"],
+  "ddl": [
+    {
+      "name": "localization_id",
+      "entityType": "schemas"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "tax_invoice_batches",
+      "entityType": "tables",
+      "schema": "localization_id"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "tax_invoices",
+      "entityType": "tables",
+      "schema": "localization_id"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "unit_codes",
+      "entityType": "tables",
+      "schema": "localization_id"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "withholding_lines",
+      "entityType": "tables",
+      "schema": "localization_id"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "withholding_objects",
+      "entityType": "tables",
+      "schema": "localization_id"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "withholdings",
+      "entityType": "tables",
+      "schema": "localization_id"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "request_hash",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "content",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "invoice_count",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_by",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "batch_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "invoice_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "invoice_number",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "invoice_date",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "transaction_code",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "numeric(38,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tax_base",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "numeric(38,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tax_amount",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'exported'",
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "authority_number",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resolved_by",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resolved_at",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "unit",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "code",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "updated_by",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "withholding_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bill_line_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "true",
+      "generated": null,
+      "identity": null,
+      "name": "live",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "code",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "effective_from",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "name",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "numeric(7,4)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "rate",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "doubled_without_number",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "account_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "updated_by",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "number",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "request_hash",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bill_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bill_number",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "party_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "date",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "withheld_on",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "object_code",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "object_name",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "numeric(38,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "base",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "numeric(7,4)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "rate",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "numeric(38,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "amount",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "account_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "journal_entry_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "certificate_number",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "date",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancelled_on",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancel_reason",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "cancel_journal_entry_id",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_by",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "legal_entity_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tax_invoice_batches_entity_idx",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "invoice_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"status\" in ('exported', 'numbered')",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tax_invoices_live_key",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "authority_number",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tax_invoices_authority_number_key",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "legal_entity_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "invoice_date",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tax_invoices_entity_idx",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "bill_line_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"live\"",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "withholding_lines_live_key",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "certificate_number",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "withholdings_certificate_key",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "legal_entity_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "withheld_on",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "withholdings_entity_idx",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "bill_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "withholdings_bill_idx",
+      "entityType": "indexes",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "batch_id"],
+      "schemaTo": "localization_id",
+      "tableTo": "tax_invoice_batches",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "tax_invoices_batch_fkey",
+      "entityType": "fks",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "withholding_id"],
+      "schemaTo": "localization_id",
+      "tableTo": "withholdings",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "withholding_lines_withholding_fkey",
+      "entityType": "fks",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "columns": ["tenant_id", "unit"],
+      "nameExplicit": false,
+      "name": "unit_codes_pkey",
+      "entityType": "pks",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "columns": ["tenant_id", "withholding_id", "bill_line_id"],
+      "nameExplicit": false,
+      "name": "withholding_lines_pkey",
+      "entityType": "pks",
+      "schema": "localization_id",
+      "table": "withholding_lines"
+    },
+    {
+      "columns": ["tenant_id", "code", "effective_from"],
+      "nameExplicit": false,
+      "name": "withholding_objects_pkey",
+      "entityType": "pks",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "tax_invoice_batches_pkey",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "tax_invoices_pkey",
+      "schema": "localization_id",
+      "table": "tax_invoices",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "withholdings_pkey",
+      "schema": "localization_id",
+      "table": "withholdings",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "tax_invoice_batches_tenant_key",
+      "entityType": "uniques",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "withholdings_tenant_key",
+      "entityType": "uniques",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "legal_entity_id", "number"],
+      "nullsNotDistinct": false,
+      "name": "withholdings_number_key",
+      "entityType": "uniques",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "value": "\"invoice_count\" between 1 and 500",
+      "name": "tax_invoice_batches_count_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "tax_invoice_batches"
+    },
+    {
+      "value": "case \"status\"\n        when 'exported' then \"authority_number\" is null and \"reason\" is null\n        when 'numbered' then \"authority_number\" is not null and \"reason\" is null\n        when 'rejected' then \"authority_number\" is null and \"reason\" is not null\n        when 'cancelled' then \"authority_number\" is not null and \"reason\" is not null\n        else false end",
+      "name": "tax_invoices_status_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "value": "\"authority_number\" ~ '^[0-9]{17}$' and left(\"authority_number\", 2) = \"transaction_code\"",
+      "name": "tax_invoices_authority_number_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "value": "(\"status\" = 'exported') = (\"resolved_by\" is null) and (\"resolved_by\" is null) = (\"resolved_at\" is null)",
+      "name": "tax_invoices_resolution_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "tax_invoices"
+    },
+    {
+      "value": "\"code\" ~ '^UM[.][0-9]{4}$'",
+      "name": "unit_codes_code_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "unit_codes"
+    },
+    {
+      "value": "\"code\" ~ '^[0-9]{2}-[0-9]{3}-[0-9]{2}$'",
+      "name": "withholding_objects_code_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "value": "\"rate\" > 0 and \"rate\" <= 50",
+      "name": "withholding_objects_rate_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "withholding_objects"
+    },
+    {
+      "value": "\"amount\" > 0 and \"amount\" = trunc(\"amount\") and \"amount\" <= \"base\"",
+      "name": "withholdings_amount_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "withholdings"
+    },
+    {
+      "value": "num_nulls(\"cancelled_on\", \"cancel_reason\", \"cancel_journal_entry_id\") in (0, 3) and (\"cancelled_on\" is null or \"cancelled_on\" >= \"withheld_on\")",
+      "name": "withholdings_cancel_check",
+      "entityType": "checks",
+      "schema": "localization_id",
+      "table": "withholdings"
+    }
+  ],
+  "renames": []
+}
