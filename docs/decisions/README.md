@@ -217,6 +217,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0184`](./0184-import-bank-statement-formats-and-find-repeated-lines.md)                             | Import Bank Statement Formats and Find Repeated Lines                                            | Accepted   | Partial        |
 | [`0185`](./0185-let-a-sole-administrator-grant-to-themselves.md)                                      | Let a Sole Administrator Grant to Themselves                                                     | Accepted   | Implemented    |
 | [`0186`](./0186-keep-customer-groups-in-sales-and-document-preferences-in-party.md)                   | Keep Customer Groups in Sales and Document Preferences in Party                                  | Accepted   | Partial        |
+| [`0187`](./0187-limit-role-grants-to-a-legal-entity.md)                                               | Limit Role Grants to a Legal Entity                                                              | Accepted   | Not built      |
 
 <!-- adr-index:end -->
 
