@@ -15,6 +15,7 @@ import {
   AuthorizationCapabilities,
   AuthorizationService,
   CapabilityDefinitions,
+  RoleCannotBeLimited,
   RoleService,
   TeamService,
 } from "../../../framework/modules/authorization/mod.ts"
@@ -93,8 +94,15 @@ const coreApiErrorPolicy = {
 export type CoreApiFailure = ApiFailure<typeof coreApiErrorPolicy>
 
 const coreApiMapping = apiErrorMapping(coreApiErrorPolicy)
-export const toCoreApiError = coreApiMapping.toApiError
-const coreApiEffect = coreApiMapping.apiEffect
+
+export const toCoreApiError = (error: CoreApiFailure) =>
+  error instanceof RoleCannotBeLimited
+    ? // An administrator has to know which capabilities to move to a tenant-wide role (ADR-0187).
+      new ApiConflict({ code: "RoleCannotBeLimited", capabilities: error.capabilities })
+    : coreApiMapping.toApiError(error)
+
+const coreApiEffect = <A, E extends CoreApiFailure, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(Effect.mapError(toCoreApiError))
 
 const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication", (handlers) =>
   Effect.gen(function* () {

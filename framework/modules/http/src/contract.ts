@@ -33,7 +33,11 @@ export class ApiNotFound extends Schema.TaggedError<ApiNotFound>()(
 
 export class ApiConflict extends Schema.TaggedError<ApiConflict>()(
   "ApiConflict",
-  { code: Schema.String },
+  {
+    code: Schema.String,
+    /** The capabilities a role cannot have for one legal entity, with `RoleCannotBeLimited`. */
+    capabilities: Schema.optionalKey(Schema.Array(Schema.String)),
+  },
   { httpApiStatus: 409 },
 ) {}
 

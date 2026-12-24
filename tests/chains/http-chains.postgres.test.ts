@@ -383,6 +383,7 @@ it.live.skipIf(databaseUrl === undefined)(
 
         assert.instanceOf(cannot, ApiConflict)
         assert.strictEqual(cannot.code, "RoleCannotBeLimited")
+        assert.deepStrictEqual(cannot.capabilities, [ApprovalCapabilities.policyConfigure])
 
         const policy = yield* configurePolicy
         assert.strictEqual(policy.steps[0]?.above, "600.00")

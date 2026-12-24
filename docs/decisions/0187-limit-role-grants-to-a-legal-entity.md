@@ -154,8 +154,7 @@ Partially implemented as of 2026-12-24. The current rules are in
       take that capability out of it first, or make a separate role.
 - [x] The decision, the session, and the explanation of access name the legal entity (decision 12)
 - [x] The set of entities that filters a list (decision 9)
-- [ ] The HTTP refusal of a role that cannot be limited names the reason, not the capabilities. A client
-      finds them in the capability catalog (decision 3)
+- [x] The refusal of a role that cannot be limited names the capabilities, also over HTTP (decision 3)
 - [x] Reads of Billing and Settlement. Sending an invoice and its render worker still need
       `billing.document.read` for the whole tenant.
 - [x] Reads of Sales and Procurement. Their drafts store the legal entity (decision 7), and a supplier
