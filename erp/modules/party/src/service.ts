@@ -20,6 +20,7 @@ import {
   GetPartyDetailInput,
   GetPartyRelationshipInput,
   ListPartiesInput,
+  PartyNamesInput,
   LockDocumentPartiesInput,
   PartyService,
   SetPartyRepresentationActiveInput,
@@ -56,6 +57,23 @@ export const makePartyServiceFromStore = <R>(
         decoded.search ?? null,
         decoded.kind ?? null,
         decoded.limit ?? 200,
+      )
+    })
+
+    const findNames = Effect.fn("PartyService.findNames")(function* (
+      input: Schema.Codec.Encoded<typeof PartyNamesInput>,
+    ) {
+      const decoded = yield* Schema.decodeUnknownEffect(PartyNamesInput)(input)
+      yield* authorization.authorize({
+        principal: decoded.principal,
+        tenantId: decoded.tenantId,
+        capability: PartyCapabilities.partyRead,
+      })
+
+      return yield* partyStore.findNames(
+        decoded.tenantId,
+        decoded.partyIds,
+        decoded.relationshipIds,
       )
     })
 
@@ -317,6 +335,7 @@ export const makePartyServiceFromStore = <R>(
 
     return {
       list,
+      findNames,
       getDetail,
       getLegalEntity,
       lockDocumentParties,

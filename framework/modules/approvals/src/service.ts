@@ -27,6 +27,7 @@ import {
   ListApprovalsInput,
   ListDelegationsInput,
   ListPoliciesInput,
+  RequestSubjectsInput,
   RequirementInput,
   RevokeDelegationInput,
   SubjectInput,
@@ -736,6 +737,38 @@ export const makeApprovalService = Effect.gen(function* () {
     return yield* loadForSubject(decoded.tenantId, decoded.subjectType, decoded.subjectId)
   })
 
+  const findSubjects = Effect.fn("ApprovalService.findSubjects")(function* (
+    input: Schema.Codec.Encoded<typeof RequestSubjectsInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(RequestSubjectsInput)(input)
+
+    yield* authorization.authorize({
+      principal: decoded.principal,
+      tenantId: decoded.tenantId,
+      capability: ApprovalCapabilities.requestRead,
+    })
+
+    if (decoded.requestIds.length === 0) return []
+
+    return yield* database.query(
+      (db) =>
+        db
+          .select({
+            requestId: approvalRequests.id,
+            subjectType: approvalRequests.subjectType,
+            subjectId: approvalRequests.subjectId,
+          })
+          .from(approvalRequests)
+          .where(
+            and(
+              eq(approvalRequests.tenantId, decoded.tenantId),
+              inArray(approvalRequests.id, [...decoded.requestIds]),
+            ),
+          ),
+      "approvals.request.subjects",
+    )
+  })
+
   const createDelegation = Effect.fn("ApprovalService.createDelegation")(function* (
     input: Schema.Codec.Encoded<typeof CreateDelegationInput>,
   ) {
@@ -885,6 +918,7 @@ export const makeApprovalService = Effect.gen(function* () {
     list,
     getForSubject,
     listWaiting,
+    findSubjects,
     createDelegation,
     revokeDelegation,
     listDelegations,

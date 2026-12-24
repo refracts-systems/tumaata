@@ -3,6 +3,7 @@ export {
   DocumentChain,
   DocumentNode,
   DocumentNodeType,
+  DocumentReference,
   DocumentsService,
   FlowEntryType,
   Lookup,
@@ -10,6 +11,8 @@ export {
   Pipeline,
   PipelineInput,
   PipelineStage,
+  ReferencedDocument,
+  ReferencesInput,
   SerialLookupInput,
   SerialTrace,
 } from "./src/contract.ts"

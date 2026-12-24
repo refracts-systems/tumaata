@@ -354,6 +354,29 @@ export const NumberCandidate = Schema.Struct({
 
 export type NumberCandidate = Schema.Schema.Type<typeof NumberCandidate>
 
+export const FindReferencesInput = Schema.Struct({
+  ...ScopedInput,
+  type: Schema.Literals(["sales.quotation", "sales.order", "sales.delivery"]),
+  ids: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
+})
+
+/** What a list shows of a document it links to; `state` is the owner's own status. */
+export const DocumentFacts = Schema.Struct({
+  id: Uuid,
+  number: Schema.NullOr(Schema.String),
+  state: Schema.String,
+  legalEntityId: Schema.NullOr(Uuid),
+  partyId: Schema.NullOr(Uuid),
+  partyName: Schema.String,
+  /** Null for a delivery, which has no amount. */
+  amount: Schema.NullOr(Schema.String),
+  currency: Schema.NullOr(Schema.String),
+  /** The day it was sent, confirmed, or delivered; null before that. */
+  date: Schema.NullOr(CalendarDate),
+})
+
+export type DocumentFacts = Schema.Schema.Type<typeof DocumentFacts>
+
 export const PipelineFactsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
 export const DeliverySummaryInput = Schema.Struct({ ...ScopedInput, deliveryId: Uuid })
@@ -523,6 +546,10 @@ export interface SalesDocumentService {
   readonly findByNumber: (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) => Effect.Effect<ReadonlyArray<NumberCandidate>, CommonFailure>
+  /** Up to 100 documents of one type by id; an id the tenant does not have is left out. */
+  readonly findReferences: (
+    input: Schema.Codec.Encoded<typeof FindReferencesInput>,
+  ) => Effect.Effect<ReadonlyArray<DocumentFacts>, CommonFailure>
   /** The stages of the quotations, orders, and deliveries of one legal entity. */
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,

@@ -30,6 +30,8 @@ export {
   Party,
   PartyDetail,
   PartyDirectoryEntry,
+  PartyNames,
+  PartyNamesInput,
   PartyKind,
   PartyRelationship,
   PartyRelationshipKind,

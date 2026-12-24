@@ -27,6 +27,10 @@ export const billingState = (
 ): "open" | "settled" | "applied" =>
   isZero(openAmount) ? (type.endsWith("credit_note") ? "applied" : "settled") : "open"
 
+/** A payment is allocated once nothing of it is left to allocate. */
+export const paymentState = (unallocatedAmount: string): "allocated" | "partly allocated" =>
+  isZero(unallocatedAmount) ? "allocated" : "partly allocated"
+
 const dateOnly = (value: string | null): string | null =>
   value === null ? null : value.slice(0, 10)
 

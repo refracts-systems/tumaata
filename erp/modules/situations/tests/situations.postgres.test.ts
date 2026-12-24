@@ -342,8 +342,22 @@ it.effect.skipIf(databaseUrl === undefined)(
             situations.listInbox({ principal: who, tenantId })
 
           assert.deepStrictEqual(
-            (yield* told(watcher)).map((item) => [item.kind, item.situationId]),
-            [["opened", receivable.id]],
+            (yield* told(watcher)).map((item) => [
+              item.kind,
+              item.situationId,
+              item.situationType,
+              item.subjectType,
+              item.subjectId,
+            ]),
+            [
+              [
+                "opened",
+                receivable.id,
+                "receivable_overdue",
+                "billing.document",
+                receivable.subjectId,
+              ],
+            ],
           )
 
           assert.deepStrictEqual(yield* told(owner), [])

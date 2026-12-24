@@ -16,8 +16,10 @@ describe("documents module", () => {
   it("declares the owners it reads from and its HTTP group", () => {
     assert.strictEqual(DocumentsModule.name, "documents")
     assert.deepStrictEqual(DocumentsModule.dependsOn, [
+      "accounting",
       "billing",
       "inventory",
+      "party",
       "procurement",
       "sales",
       "settlement",

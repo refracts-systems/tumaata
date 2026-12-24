@@ -101,6 +101,54 @@ export const SerialTrace = Schema.Struct({
 
 export type SerialTrace = Schema.Schema.Type<typeof SerialTrace>
 
+/**
+ * A document that work points at, as its owner names it: a document type, any billing document, the
+ * variance of a supplier bill, or an approval request, which stands for the document it is about.
+ * Any other type is answered as "unsupported", because a ticket may name a type of another module.
+ */
+export const ReferencesInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  references: Schema.Array(Schema.Struct({ type: Schema.String, id: Uuid })).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(100),
+  ),
+})
+
+/** What a list shows of a document. Null fields are unknown here, never zero. */
+export const ReferencedDocument = Schema.Struct({
+  type: DocumentNodeType,
+  id: Uuid,
+  /** Null while the document is a draft. */
+  number: Schema.NullOr(Schema.String),
+  state: Schema.String,
+  legalEntityId: Schema.NullOr(Uuid),
+  partyId: Schema.NullOr(Uuid),
+  partyName: Schema.NullOr(Schema.String),
+  /** "denied" when the caller may read the document but not Party, which holds the name. */
+  party: Schema.Literals(["shown", "denied", "unavailable"]),
+  /** The document's total. What an approval is asked for is on the request and may be less. */
+  amount: Schema.NullOr(Schema.String),
+  /** The document's own currency, else its legal entity's; null when neither is known or readable. */
+  currency: Schema.NullOr(Schema.String),
+  date: Schema.NullOr(CalendarDate),
+})
+
+export type ReferencedDocument = Schema.Schema.Type<typeof ReferencedDocument>
+
+/**
+ * One answer per reference asked, in the same order. "missing" is an id the caller's tenant does
+ * not have, whoever owns it; "denied" is a type whose owner refuses the caller, existing or not.
+ */
+export const DocumentReference = Schema.Struct({
+  type: Schema.String,
+  id: Uuid,
+  access: Schema.Literals(["shown", "denied", "missing", "unsupported"]),
+  document: Schema.NullOr(ReferencedDocument),
+})
+
+export type DocumentReference = Schema.Schema.Type<typeof DocumentReference>
+
 export const PipelineInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
@@ -184,6 +232,10 @@ export interface DocumentsService {
   readonly lookup: (
     input: Schema.Codec.Encoded<typeof LookupInput>,
   ) => Effect.Effect<Lookup, CommonFailure>
+  /** The number, party, and amount of documents that approvals, situations, or tickets point at. */
+  readonly references: (
+    input: Schema.Codec.Encoded<typeof ReferencesInput>,
+  ) => Effect.Effect<ReadonlyArray<DocumentReference>, CommonFailure>
   /** Counts and the oldest document date per stage for one legal entity, read once per owner. */
   readonly pipeline: (
     input: Schema.Codec.Encoded<typeof PipelineInput>,

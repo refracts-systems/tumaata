@@ -219,6 +219,24 @@ export const NumberCandidate = Schema.Struct({
 
 export type NumberCandidate = Schema.Schema.Type<typeof NumberCandidate>
 
+export const FindReferencesInput = Schema.Struct({
+  ...ScopedInput,
+  ids: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
+})
+
+/** What a list shows of a payment it links to. */
+export const PaymentFacts = Schema.Struct({
+  id: Uuid,
+  number: Schema.String,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  amount: Schema.String,
+  unallocatedAmount: Schema.String,
+  date: CalendarDate,
+})
+
+export type PaymentFacts = Schema.Schema.Type<typeof PaymentFacts>
+
 export const ListPaymentsInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
@@ -513,6 +531,10 @@ export interface SettlementService {
   readonly findByNumber: (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) => Effect.Effect<ReadonlyArray<NumberCandidate>, CommonFailure>
+  /** Up to 100 payments by id; an id the tenant does not have is left out. */
+  readonly findReferences: (
+    input: Schema.Codec.Encoded<typeof FindReferencesInput>,
+  ) => Effect.Effect<ReadonlyArray<PaymentFacts>, CommonFailure>
   readonly aging: (
     input: Schema.Codec.Encoded<typeof AgingInput>,
   ) => Effect.Effect<AgingReport, CommonFailure>

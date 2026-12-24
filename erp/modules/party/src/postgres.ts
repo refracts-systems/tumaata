@@ -135,6 +135,54 @@ export const makePartyPostgresStore = Effect.gen(function* () {
     return rows.map(({ legalEntityId, ...party }) => ({ party, legalEntityId }))
   })
 
+  const findNames = Effect.fn("PartyStore.findNames")(function* (
+    tenantId: string,
+    partyIds: ReadonlyArray<string>,
+    relationshipIds: ReadonlyArray<string>,
+  ) {
+    return {
+      parties:
+        partyIds.length === 0
+          ? []
+          : yield* database.query(
+              (db) =>
+                db
+                  .select({ partyId: parties.id, name: parties.name })
+                  .from(parties)
+                  .where(and(eq(parties.tenantId, tenantId), inArray(parties.id, [...partyIds]))),
+              "party.names",
+            ),
+      relationships:
+        relationshipIds.length === 0
+          ? []
+          : yield* database.query(
+              (db) =>
+                db
+                  .select({
+                    relationshipId: partyRelationships.id,
+                    legalEntityId: partyRelationships.legalEntityId,
+                    partyId: parties.id,
+                    name: parties.name,
+                  })
+                  .from(partyRelationships)
+                  .innerJoin(
+                    parties,
+                    and(
+                      eq(parties.tenantId, partyRelationships.tenantId),
+                      eq(parties.id, partyRelationships.partyId),
+                    ),
+                  )
+                  .where(
+                    and(
+                      eq(partyRelationships.tenantId, tenantId),
+                      inArray(partyRelationships.id, [...relationshipIds]),
+                    ),
+                  ),
+              "party.relationship_names",
+            ),
+    }
+  })
+
   const getLegalEntity = Effect.fn("PartyStore.getLegalEntity")(function* (
     tenantId: string,
     legalEntityId: string,
@@ -719,6 +767,7 @@ export const makePartyPostgresStore = Effect.gen(function* () {
 
   return {
     list,
+    findNames,
     getDetail,
     getLegalEntity,
     lockDocumentParties,

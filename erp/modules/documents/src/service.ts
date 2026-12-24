@@ -7,7 +7,7 @@ import { StockKeepingService } from "../../inventory/mod.ts"
 import { ProcurementService, PurchaseDocumentService } from "../../procurement/mod.ts"
 import { SalesDocumentService, SalesService } from "../../sales/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
-import { arrangeChain, billingState, type FlowNode, instantDate } from "./chain.ts"
+import { arrangeChain, billingState, type FlowNode, instantDate, paymentState } from "./chain.ts"
 import {
   ChainInput,
   type CommonFailure,
@@ -22,6 +22,7 @@ import {
 } from "./contract.ts"
 import { DocumentNotFound } from "./errors.ts"
 import { unbilledStage } from "./pipeline.ts"
+import { makeReferences } from "./references.ts"
 
 /**
  * Where a chain begins once the requested document is traced back to its source. The legal entity
@@ -156,7 +157,7 @@ export const makeDocumentsService = Effect.gen(function* () {
           type: "settlement.payment",
           id: payment.id,
           number: payment.number,
-          state: /^0+(\.0*)?$/.test(payment.unallocatedAmount) ? "allocated" : "partly allocated",
+          state: paymentState(payment.unallocatedAmount),
           amount: payment.amount,
           date: payment.paymentDate,
         })),
@@ -482,6 +483,7 @@ export const makeDocumentsService = Effect.gen(function* () {
     pipeline: pipelineOf,
     lookup: lookupOf,
     serialLookup: serialLookupOf,
+    references: yield* makeReferences,
   } satisfies DocumentsService
 })
 

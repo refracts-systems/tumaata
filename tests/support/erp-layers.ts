@@ -173,14 +173,26 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering, XlsxReaderLive)),
   )
 
+  const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
+
   const documents = DocumentsLive.pipe(
     Layer.provide(
-      Layer.mergeAll(legacySales, sales, procurement, purchasing, billing, settlement, stock),
+      Layer.mergeAll(
+        legacySales,
+        sales,
+        procurement,
+        purchasing,
+        billing,
+        settlement,
+        stock,
+        approvals,
+        party,
+        exchangeRates,
+      ),
     ),
   )
 
   const orgUnits = OrgUnitsLive.pipe(Layer.provide(platform))
-  const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
 
   const jobEnqueuer = ProcessJobEnqueuerLive.pipe(Layer.provide(database))
 

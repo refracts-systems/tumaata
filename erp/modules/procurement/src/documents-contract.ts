@@ -66,6 +66,32 @@ export const NumberCandidate = Schema.Struct({
 
 export type NumberCandidate = Schema.Schema.Type<typeof NumberCandidate>
 
+export const FindReferencesInput = Schema.Struct({
+  ...ScopedInput,
+  type: Schema.Literals([
+    "procurement.purchase_order",
+    "procurement.receipt",
+    "procurement.return",
+  ]),
+  ids: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
+})
+
+/** What a list shows of a document it links to; `state` is the owner's own status. */
+export const DocumentFacts = Schema.Struct({
+  id: Uuid,
+  number: Schema.NullOr(Schema.String),
+  state: Schema.String,
+  legalEntityId: Schema.NullOr(Uuid),
+  /** The Party relationship with the supplier, which Party can name. */
+  supplierRelationshipId: Uuid,
+  /** Null for a receipt or a return, which has no amount. */
+  amount: Schema.NullOr(Schema.String),
+  /** The day it was confirmed, recorded as received, or returned; null before that. */
+  date: Schema.NullOr(CalendarDate),
+})
+
+export type DocumentFacts = Schema.Schema.Type<typeof DocumentFacts>
+
 export const PipelineFactsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
 /** How many documents are at a stage, and the date of the oldest. */
@@ -269,6 +295,10 @@ export interface PurchaseDocumentService {
   readonly findByNumber: (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) => Effect.Effect<ReadonlyArray<NumberCandidate>, CommonFailure>
+  /** Up to 100 documents of one type by id; an id the tenant does not have is left out. */
+  readonly findReferences: (
+    input: Schema.Codec.Encoded<typeof FindReferencesInput>,
+  ) => Effect.Effect<ReadonlyArray<DocumentFacts>, CommonFailure>
   /** The stages of the purchase orders and receipts of one legal entity. */
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,

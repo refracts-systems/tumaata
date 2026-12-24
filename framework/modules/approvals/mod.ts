@@ -15,6 +15,8 @@ export {
   ListDelegationsInput,
   ListPoliciesInput,
   PolicyStepInput,
+  RequestSubject,
+  RequestSubjectsInput,
   RequirementInput,
   RevokeDelegationInput,
   SubjectInput,

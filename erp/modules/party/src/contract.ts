@@ -149,6 +149,31 @@ export type PartyDirectoryEntry = Schema.Schema.Type<typeof PartyDirectoryEntry>
 
 export type PartyDetail = Schema.Schema.Type<typeof PartyDetail>
 
+const PartyLookupIds = Schema.Array(Uuid).check(Schema.isMaxLength(100))
+
+/** Asks for the names of parties by their own id, or by the id of a relationship with them. */
+export const PartyNamesInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  partyIds: PartyLookupIds,
+  relationshipIds: PartyLookupIds,
+})
+
+/** Only what the tenant has; an unknown id is left out. */
+export const PartyNames = Schema.Struct({
+  parties: Schema.Array(Schema.Struct({ partyId: Uuid, name: Schema.String })),
+  relationships: Schema.Array(
+    Schema.Struct({
+      relationshipId: Uuid,
+      partyId: Uuid,
+      name: Schema.String,
+      legalEntityId: Uuid,
+    }),
+  ),
+})
+
+export type PartyNames = Schema.Schema.Type<typeof PartyNames>
+
 export const ListPartiesInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
@@ -279,6 +304,9 @@ export interface PartyService {
     ReadonlyArray<PartyDirectoryEntry>,
     AuthorizationDenied | DatabaseFailure | Schema.SchemaError
   >
+  readonly findNames: (
+    input: Schema.Codec.Encoded<typeof PartyNamesInput>,
+  ) => Effect.Effect<PartyNames, AuthorizationDenied | DatabaseFailure | Schema.SchemaError>
   readonly getDetail: (
     input: Schema.Codec.Encoded<typeof GetPartyDetailInput>,
   ) => Effect.Effect<

@@ -19,10 +19,12 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import {
   DocumentChain,
+  DocumentReference,
   DocumentsService,
   FlowEntryType,
   Lookup,
   Pipeline,
+  ReferencesInput,
   SerialTrace,
 } from "./mod.ts"
 
@@ -56,6 +58,15 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
       headers: TenantHeaders,
       query: { legalEntityId: Uuid },
       success: Pipeline,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    // A read: the references go in the body because a list asks for up to 100 at once.
+    HttpApiEndpoint.post("documentReferences", "/documents/references", {
+      headers: TenantHeaders,
+      payload: Schema.Struct({ references: ReferencesInput.fields.references }),
+      success: Schema.Array(DocumentReference),
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -112,6 +123,16 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
 
             return yield* DocumentsHttpErrors.apiEffect(
               documents.pipeline({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "documentReferences",
+          Effect.fn("Http.Documents.documentReferences")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              documents.references({ principal, tenantId: headers["x-tenant-id"], ...payload }),
             )
           }),
         )

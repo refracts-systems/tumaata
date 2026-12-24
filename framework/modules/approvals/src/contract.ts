@@ -208,6 +208,20 @@ export const WaitingApproval = Schema.Struct({
 
 export type WaitingApproval = Schema.Schema.Type<typeof WaitingApproval>
 
+export const RequestSubjectsInput = Schema.Struct({
+  ...ScopedInput,
+  requestIds: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
+})
+
+/** What a request is about. */
+export const RequestSubject = Schema.Struct({
+  requestId: Uuid,
+  subjectType: SubjectType,
+  subjectId: Uuid,
+})
+
+export type RequestSubject = Schema.Schema.Type<typeof RequestSubject>
+
 export const SubjectInput = Schema.Struct({
   ...ScopedInput,
   subjectType: SubjectType,
@@ -267,6 +281,10 @@ export interface ApprovalService {
   readonly listWaiting: (
     input: Schema.Codec.Encoded<typeof WaitingInput>,
   ) => Effect.Effect<ReadonlyArray<WaitingApproval>, CommonFailure>
+  /** The subjects of up to 100 requests; an unknown one is left out. Needs the request-read capability. */
+  readonly findSubjects: (
+    input: Schema.Codec.Encoded<typeof RequestSubjectsInput>,
+  ) => Effect.Effect<ReadonlyArray<RequestSubject>, CommonFailure>
   readonly createDelegation: (
     input: Schema.Codec.Encoded<typeof CreateDelegationInput>,
   ) => Effect.Effect<Delegation, DelegationInvalid | CommonFailure>

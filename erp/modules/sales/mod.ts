@@ -83,6 +83,8 @@ export {
   FulfillmentLine,
   OrderFulfillment,
   OrderQueryInput,
+  DocumentFacts,
+  FindReferencesInput,
   NumberCandidate,
   NumberLookupInput,
   PartyCustomer,

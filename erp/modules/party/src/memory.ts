@@ -8,6 +8,7 @@ import type {
   Party,
   PartyDetail,
   PartyDirectoryEntry,
+  PartyNames,
   PartyRelationship,
   PartyRepresentation,
   PartyRepresentationKind,
@@ -64,6 +65,36 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
                 (entity) => entity.tenantId === tenantId && entity.organizationId === party.id,
               )?.id ?? null,
           }))
+      }),
+  )
+
+  const findNames = Effect.fn("PartyStore.memory.findNames")(
+    (
+      tenantId: string,
+      partyIds: ReadonlyArray<string>,
+      relationshipIds: ReadonlyArray<string>,
+    ): Effect.Effect<PartyNames> =>
+      Effect.sync(() => {
+        const named = (partyId: string) => {
+          const party = stored.get(partyId)
+
+          return party?.tenantId === tenantId ? [{ partyId, name: party.name }] : []
+        }
+
+        return {
+          parties: partyIds.flatMap(named),
+          relationships: relationshipIds.flatMap((relationshipId) => {
+            const relationship = relationships.get(relationshipId)
+
+            return relationship?.tenantId === tenantId
+              ? named(relationship.partyId).map((party) => ({
+                  relationshipId,
+                  legalEntityId: relationship.legalEntityId,
+                  ...party,
+                }))
+              : []
+          }),
+        }
       }),
   )
 
@@ -446,6 +477,7 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
 
   return {
     list,
+    findNames,
     getDetail,
     getLegalEntity,
     lockDocumentParties,

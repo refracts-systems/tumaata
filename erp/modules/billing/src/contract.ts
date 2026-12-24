@@ -205,6 +205,25 @@ export const NumberCandidate = Schema.Struct({
 
 export type NumberCandidate = Schema.Schema.Type<typeof NumberCandidate>
 
+export const FindReferencesInput = Schema.Struct({
+  ...ScopedInput,
+  ids: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
+})
+
+/** What a list shows of a billing document it links to. */
+export const DocumentFacts = Schema.Struct({
+  id: Uuid,
+  type: NumberCandidate.fields.type,
+  number: Schema.String,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  total: Schema.String,
+  openAmount: Schema.String,
+  date: CalendarDate,
+})
+
+export type DocumentFacts = Schema.Schema.Type<typeof DocumentFacts>
+
 export const PipelineFactsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
 export const BillMismatchInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
@@ -444,6 +463,10 @@ export interface BillingService {
   readonly findByNumber: (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) => Effect.Effect<ReadonlyArray<NumberCandidate>, CommonFailure>
+  /** Up to 100 billing documents by id; an id the tenant does not have is left out. */
+  readonly findReferences: (
+    input: Schema.Codec.Encoded<typeof FindReferencesInput>,
+  ) => Effect.Effect<ReadonlyArray<DocumentFacts>, CommonFailure>
   /** Counts of customer invoices and supplier bills that are open or settled, with the oldest date. */
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,

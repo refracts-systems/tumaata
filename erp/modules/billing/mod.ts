@@ -41,6 +41,8 @@ export {
   CounterpartyTradeInput,
   NetSales,
   NetSalesInput,
+  DocumentFacts,
+  FindReferencesInput,
   NumberCandidate,
   NumberLookupInput,
   OpenItem,

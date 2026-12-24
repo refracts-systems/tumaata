@@ -89,6 +89,8 @@ export { ProcurementModule } from "./manifest.ts"
 export {
   DraftPurchaseOrderInput,
   MatchingLine,
+  DocumentFacts,
+  FindReferencesInput,
   NumberCandidate,
   NumberLookupInput,
   PipelineFactsInput,
