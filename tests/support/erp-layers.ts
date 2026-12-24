@@ -22,6 +22,7 @@ import {
   BillingInvoiceLayoutLive,
   BillingLive,
   BillingModule,
+  BillingOpeningLive,
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
@@ -193,6 +194,10 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     ),
   )
 
+  const billingOpening = BillingOpeningLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, ledger, party)),
+  )
+
   const settlement = SettlementLive.pipe(
     Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering, XlsxReaderLive)),
   )
@@ -259,6 +264,7 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     sales,
     legacySales,
     billing,
+    billingOpening,
     settlement,
     approvals,
     inventory,

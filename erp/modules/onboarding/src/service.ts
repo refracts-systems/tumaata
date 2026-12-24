@@ -8,6 +8,7 @@ import {
   AuthorizationService,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
+import { BillingOpeningService, OpeningItemAlreadyLoaded } from "../../billing/mod.ts"
 import { StockKeepingService } from "../../inventory/mod.ts"
 import { PartyContactService, PartyPrimaryAddressExists, PartyService } from "../../party/mod.ts"
 import { ProductAlreadyExists, ProductService } from "../../product/mod.ts"
@@ -46,6 +47,7 @@ import {
   UnsupportedMappingRevision,
 } from "./errors.ts"
 import { readImportFile } from "./import-file.ts"
+import { OpenItemLayout, OpenItemMappingRevision, planOpenItems } from "./open-item-import.ts"
 import { PartyLayout, PartyMappingRevision, planParties } from "./party-import.ts"
 import { planPrices, PriceLayout, PriceMappingRevision } from "./price-import.ts"
 import { planProducts, ProductLayout, ProductMappingRevision } from "./product-import.ts"
@@ -77,6 +79,9 @@ const ownerStateErrors: ReadonlySet<ImportRowError["code"]> = new Set([
   "primary_taken",
   "term_unknown",
   "term_taken",
+  "legal_entity_unknown",
+  "document_taken",
+  "currency_mismatch",
 ])
 
 /** Every layout has this column, so it tells the header apart. */
@@ -91,6 +96,7 @@ const mappingRevisions = {
   address: AddressMappingRevision,
   payment_term: PaymentTermMappingRevision,
   party_term: PartyTermMappingRevision,
+  open_item: OpenItemMappingRevision,
 } as const satisfies Record<ImportObjectKind, string>
 
 const readRows = (
@@ -111,6 +117,8 @@ const readRows = (
       return readImportFile(tenantId, records, PaymentTermLayout)
     case "party_term":
       return readImportFile(tenantId, records, PartyTermLayout)
+    case "open_item":
+      return readImportFile(tenantId, records, OpenItemLayout)
   }
 }
 
@@ -135,6 +143,7 @@ export const makeOnboardingServiceFromStore = <R>(
     const sales = yield* SalesDocumentService
     const contacts = yield* PartyContactService
     const settlement = yield* SettlementService
+    const opening = yield* BillingOpeningService
     const spreadsheets = yield* SpreadsheetReader
     const databaseOption = yield* Effect.serviceOption(Database)
     const authorized = scopedCommand(authorization)
@@ -219,6 +228,8 @@ export const makeOnboardingServiceFromStore = <R>(
           return yield* planPaymentTerms(settlement, scope, rows)
         case "party_term":
           return yield* planPartyTerms(settlement, findParties, scope, rows)
+        case "open_item":
+          return yield* planOpenItems(opening, party, findParties, scope, rows)
       }
     })
 
@@ -482,7 +493,8 @@ export const makeOnboardingServiceFromStore = <R>(
               error instanceof ProductAlreadyExists ||
               error instanceof PartyPrimaryAddressExists ||
               error instanceof PartyTermAlreadyAssigned ||
-              error instanceof PaymentTermAlreadyExists,
+              error instanceof PaymentTermAlreadyExists ||
+              error instanceof OpeningItemAlreadyLoaded,
           }),
           Effect.catchTag("SourceIdentityAlreadyMapped", () =>
             Effect.fail(

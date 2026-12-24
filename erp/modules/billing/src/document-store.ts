@@ -45,7 +45,7 @@ export const makeBillingDocumentLoader = Effect.gen(function* () {
 
     const { header, lines } = loaded
 
-    return {
+    const document = {
       id: header.id,
       tenantId: header.tenantId,
       legalEntityId: header.legalEntityId,
@@ -75,5 +75,7 @@ export const makeBillingDocumentLoader = Effect.gen(function* () {
         matchedValue: normalize(line.matchedValue),
       })),
     } satisfies BillingDocument
+
+    return header.openedOn === null ? document : { ...document, openedOn: header.openedOn }
   })
 })

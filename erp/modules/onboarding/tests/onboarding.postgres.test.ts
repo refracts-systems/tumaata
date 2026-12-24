@@ -23,6 +23,7 @@ import { SalesDocumentService, type SalesDocumentServiceContract } from "../../s
 import { SettlementService, type SettlementServiceContract } from "../../settlement/mod.ts"
 import { XlsxReaderLive } from "../../../runtime/spreadsheet/xlsx-reader.ts"
 import { unusedService } from "../../../../tests/support/unused-service.ts"
+import { BillingOpeningService, type BillingOpeningServiceContract } from "../../billing/mod.ts"
 import {
   makePartyContactsTestLayer,
   makePartyService,
@@ -131,6 +132,10 @@ const withServices = <A, E>(
           Effect.provideService(
             SalesDocumentService,
             unusedService<SalesDocumentServiceContract>("sales"),
+          ),
+          Effect.provideService(
+            BillingOpeningService,
+            unusedService<BillingOpeningServiceContract>("opening"),
           ),
           Effect.provideService(
             SettlementService,

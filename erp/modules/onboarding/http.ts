@@ -105,6 +105,18 @@ export const OnboardingHttpErrors = apiErrorMapping({
   PaymentTermAlreadyExists: "conflict",
   PaymentTermNotFound: "conflict",
   PaymentTermPartyNotFound: "conflict",
+  OpeningItemAlreadyLoaded: "conflict",
+  OpeningItemConflict: "conflict",
+  DocumentCurrencyMismatch: "conflict",
+  LegalEntityNotFound: "conflict",
+  AccountNotFound: "conflict",
+  AccountingLegalEntityNotFound: "conflict",
+  AccountingPeriodNotOpen: "conflict",
+  FinancialEngineActivated: "conflict",
+  InvalidJournalLine: "conflict",
+  JournalIdempotencyConflict: "conflict",
+  PostingRuleNotFound: "conflict",
+  UnbalancedJournal: "conflict",
   TenantTimeZoneUnknown: "service_unavailable",
 })
 

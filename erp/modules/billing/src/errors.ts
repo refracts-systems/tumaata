@@ -17,6 +17,24 @@ export class BillingDocumentNotFound extends Schema.TaggedError<BillingDocumentN
   { tenantId: Uuid, invoiceId: Uuid },
 ) {}
 
+/** This id was loaded before with other content, or names another document. */
+export class OpeningItemConflict extends Schema.TaggedError<OpeningItemConflict>()(
+  "OpeningItemConflict",
+  { tenantId: Uuid, invoiceId: Uuid },
+) {}
+
+/** Another opening item of the party has this number for the same kind of document. */
+export class OpeningItemAlreadyLoaded extends Schema.TaggedError<OpeningItemAlreadyLoaded>()(
+  "OpeningItemAlreadyLoaded",
+  { tenantId: Uuid, legalEntityId: Uuid, number: Schema.String },
+) {}
+
+/** The previous system issued this document, so tumaata has no lines to print or to credit. */
+export class DocumentNotIssuedHere extends Schema.TaggedError<DocumentNotIssuedHere>()(
+  "DocumentNotIssuedHere",
+  { tenantId: Uuid, invoiceId: Uuid },
+) {}
+
 /** No retained document has this id in the tenant. */
 export class ImportedArtifactNotFound extends Schema.TaggedError<ImportedArtifactNotFound>()(
   "ImportedArtifactNotFound",

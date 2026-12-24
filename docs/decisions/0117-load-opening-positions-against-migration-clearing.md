@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-19
+- Implementation: Partial (sign-off is not recorded, and opening stock has no route)
 - Amends: ADR-0096 (adds a posting role, a capability, and the opening journal), ADR-0100 (point 4: opening stock)
 - Compatible with: ADR-0015, ADR-0091, ADR-0095
 - Supersedes: None
@@ -90,3 +91,17 @@ balance sheet.
   and no other query needs a new column.
 - **Return a flag instead of failing the verifier:** rejected; a failing verifier is a gate callers
   cannot forget to check, and the trial balance already shows the clearing balance for diagnosis.
+
+## Implementation status
+
+As of 2026-12-24. The current rules are in the `RULES.md` of Accounting, Billing, and Inventory.
+
+- [x] The clearing role, the opening journal, and the clearing check (decisions 1, 3, 4, and 5)
+- [x] Opening stock against clearing, inside the load (decision 2,
+      [ADR-0121](./0121-post-opening-stock-against-migration-clearing-in-the-load.md))
+- [x] Open receivables and payables against clearing, from Billing (decision 2): one command per document,
+      over HTTP and as an import kind. Settlement has no load of its own: an advance payment is loaded as a
+      credit note
+- [x] Profit and loss, and balance sheet (decision 6)
+- [ ] A route or an import for opening stock
+- [ ] A recorded sign-off (decision 5 leaves it to the migration work)

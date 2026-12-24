@@ -1,7 +1,11 @@
 import * as Effect from "effect/Effect"
 import * as Predicate from "effect/Predicate"
 
-import type { SpreadsheetCell } from "../../../../framework/foundation/mod.ts"
+import {
+  majorToMinor,
+  minorToMajor,
+  type SpreadsheetCell,
+} from "../../../../framework/foundation/mod.ts"
 import { MaxImportRows, type ImportRowError } from "./contract.ts"
 import { sha256HexOfText } from "./checksum.ts"
 import { ImportFileInvalid } from "./errors.ts"
@@ -32,6 +36,18 @@ export const codeErrors = (column: string, label: string, code: string) => {
   return code.length > MaxCodeLength
     ? [rowError(column, "code_too_long", `The ${label} is longer than ${MaxCodeLength}.`)]
     : []
+}
+
+const AmountPattern = /^\d{1,18}(\.\d{1,2})?$/
+
+/** Two decimals, so `100` and `100.00` are the same content. */
+export const normalizedAmount = (value: string) => {
+  if (!AmountPattern.test(value)) return undefined
+
+  const minor = majorToMinor(value, 2)
+  const major = minor.ok ? minorToMajor(minor.value, 2) : minor
+
+  return major.ok ? major.value : undefined
 }
 
 export const optionalTextErrors = (

@@ -72,9 +72,12 @@ export {
   InvoiceIssuanceConflict,
   InvoiceIssuanceFactsMissing,
   CreditExceedsInvoice,
+  DocumentNotIssuedHere,
   ImportedArtifactConflict,
   ImportedArtifactNotFound,
   NothingToInvoice,
+  OpeningItemAlreadyLoaded,
+  OpeningItemConflict,
   SettlementConflict,
   SettlementExceedsOpenAmount,
 } from "./src/errors.ts"
@@ -118,6 +121,19 @@ export {
 } from "./src/render-queue.ts"
 
 export { BillingLive } from "./src/service.ts"
+
+export {
+  BillingOpeningLive,
+  BillingOpeningService,
+  CheckOpeningItemsInput,
+  LoadOpeningItemInput,
+  OpeningItem,
+} from "./src/opening-items.ts"
+
+export type {
+  BillingOpeningService as BillingOpeningServiceContract,
+  OpeningItemProblem,
+} from "./src/opening-items.ts"
 
 export { BillingInvoiceLayout, BillingInvoiceLayoutLive } from "./src/print-layout.ts"
 

@@ -1034,7 +1034,8 @@ export const makeSettlementService = Effect.gen(function* () {
 
     const entries = [
       ...documents.map((document) => ({
-        date: document.invoiceDate,
+        // A document of the previous system enters the statement at the cutover, as in the ledger.
+        date: document.openedOn ?? document.invoiceDate,
         kind:
           document.kind === "customer_invoice" ? ("invoice" as const) : ("credit_note" as const),
         documentId: document.id,

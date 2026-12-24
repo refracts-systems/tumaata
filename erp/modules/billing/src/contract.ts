@@ -86,6 +86,8 @@ export const BillingDocument = Schema.Struct({
   sourceId: Schema.NullOr(Uuid),
   creditedInvoiceId: Schema.NullOr(Uuid),
   supplierReference: Schema.NullOr(Schema.String),
+  /** The cutover date of a document from the previous system; such a document has no lines. */
+  openedOn: Schema.optionalKey(CalendarDate),
   journalEntryId: Uuid,
   lines: Schema.Array(BillingDocumentLine),
 })
@@ -480,6 +482,7 @@ export interface BillingService {
     BillingDocument,
     | BillingErrors.BillingDocumentNotFound
     | BillingErrors.CreditExceedsInvoice
+    | BillingErrors.DocumentNotIssuedHere
     | TaxCodeNotFound
     | PostEntryFailure
     | CommonFailure
@@ -502,7 +505,11 @@ export interface BillingService {
     input: Schema.Codec.Encoded<typeof PrintBillingDocumentInput>,
   ) => Effect.Effect<
     PrintedDocument,
-    BillingErrors.BillingDocumentNotFound | PrintLayoutNotFound | PrintLayoutRefused | CommonFailure
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.DocumentNotIssuedHere
+    | PrintLayoutNotFound
+    | PrintLayoutRefused
+    | CommonFailure
   >
   readonly listDocuments: (
     input: Schema.Codec.Encoded<typeof ListBillingDocumentsInput>,

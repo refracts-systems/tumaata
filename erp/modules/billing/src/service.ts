@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gte, inArray, lte, min, sql, sum } from "drizzle-orm"
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, min, sql, sum } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -73,6 +73,7 @@ import {
   BillExceedsReceipt,
   BillingDocumentNotFound,
   CreditExceedsInvoice,
+  DocumentNotIssuedHere,
   ImportedArtifactConflict,
   ImportedArtifactNotFound,
   InvoiceIssuanceFactsMissing,
@@ -101,6 +102,9 @@ const prefixes: Record<InvoiceKind, string> = {
   supplier_bill: "BILL/",
   supplier_credit_note: "DN/",
 }
+
+/** The date a document entered the ledger: an opening item did at the cutover (BIL-OPENING-2). */
+const ledgerDate = sql`coalesce(${invoices.openedOn}, ${invoices.invoiceDate})`
 
 /** The kinds a receivable or payable side holds, for open-item queries. */
 const kindsOf = (side: "receivable" | "payable"): InvoiceKind[] =>
@@ -227,6 +231,11 @@ const creditLinesFor = (
 
   return { lines }
 }
+
+const issuedHere = ({ tenantId, id, openedOn }: BillingDocument) =>
+  openedOn === undefined
+    ? Effect.void
+    : Effect.fail(new DocumentNotIssuedHere({ tenantId, invoiceId: id }))
 
 export const makeBillingService = Effect.gen(function* () {
   const database = yield* Database
@@ -938,6 +947,8 @@ export const makeBillingService = Effect.gen(function* () {
           )
         }
 
+        yield* issuedHere(invoice)
+
         const receivable = invoice.kind === "customer_invoice"
         const creditKind: InvoiceKind = receivable ? "customer_credit_note" : "supplier_credit_note"
 
@@ -1055,6 +1066,7 @@ export const makeBillingService = Effect.gen(function* () {
     )(input)
 
     const document = yield* loadDocument(decoded.tenantId, decoded.invoiceId)
+    yield* issuedHere(document)
 
     const [row] = yield* database.query(
       (db) =>
@@ -1118,7 +1130,7 @@ export const makeBillingService = Effect.gen(function* () {
               decoded.side === undefined
                 ? undefined
                 : inArray(invoices.kind, kindsOf(decoded.side)),
-              decoded.to === undefined ? undefined : lte(invoices.invoiceDate, decoded.to),
+              decoded.to === undefined ? undefined : lte(ledgerDate, decoded.to),
               decoded.sourceId === undefined ? undefined : eq(invoices.sourceId, decoded.sourceId),
               decoded.creditedInvoiceId === undefined
                 ? undefined
@@ -1208,6 +1220,7 @@ export const makeBillingService = Effect.gen(function* () {
               eq(invoices.tenantId, decoded.tenantId),
               eq(invoices.legalEntityId, decoded.legalEntityId),
               inArray(invoices.kind, kindsOf("receivable")),
+              isNull(invoices.openedOn),
               gte(invoices.invoiceDate, decoded.from),
               lte(invoices.invoiceDate, decoded.to),
             ),
@@ -1252,6 +1265,7 @@ export const makeBillingService = Effect.gen(function* () {
               eq(invoices.tenantId, decoded.tenantId),
               eq(invoices.legalEntityId, decoded.legalEntityId),
               eq(invoices.kind, "customer_invoice"),
+              isNull(invoices.openedOn),
               gte(invoices.invoiceDate, decoded.from),
               lte(invoices.invoiceDate, decoded.to),
             ),
@@ -1288,6 +1302,7 @@ export const makeBillingService = Effect.gen(function* () {
               eq(invoices.tenantId, decoded.tenantId),
               eq(invoices.legalEntityId, decoded.legalEntityId),
               inArray(invoices.partyId, [...new Set(decoded.partyIds)]),
+              isNull(invoices.openedOn),
               gte(invoices.invoiceDate, decoded.from),
               lte(invoices.invoiceDate, decoded.to),
             ),
@@ -1512,7 +1527,7 @@ export const makeBillingService = Effect.gen(function* () {
               eq(invoices.legalEntityId, decoded.legalEntityId),
               inArray(invoices.kind, kindsOf(decoded.side)),
               sql`${openAsOf} <> 0`,
-              lte(invoices.invoiceDate, decoded.asOf),
+              lte(ledgerDate, decoded.asOf),
               decoded.partyId === undefined ? undefined : eq(invoices.partyId, decoded.partyId),
             ),
           )

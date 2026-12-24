@@ -80,6 +80,7 @@ import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
   BillingLive,
+  BillingOpeningLive,
   BillVarianceSubject,
 } from "../modules/billing/mod.ts"
 import {
@@ -370,6 +371,10 @@ export const serviceLayers = (
     ),
   )
 
+  const BillingOpeningServiceLive = BillingOpeningLive.pipe(
+    Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, PartyLive)),
+  )
+
   const SettlementServiceLive = SettlementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -480,6 +485,7 @@ export const serviceLayers = (
         SalesDocumentServiceLive,
         PartyContactServiceLive,
         SettlementServiceLive,
+        BillingOpeningServiceLive,
         XlsxReaderLive,
       ),
     ),
@@ -511,6 +517,7 @@ export const serviceLayers = (
     SalesCustomerFieldsServiceLive,
     ProductFieldsServiceLive,
     BillingServiceLive,
+    BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,
     SettlementServiceLive,
     DocumentsServiceLive,

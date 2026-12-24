@@ -99,6 +99,34 @@ same and fails with `SettlementConflict` otherwise.
 date, which is what Settlement's aging uses, so aging at a date equals the control account at that
 date.
 
+## Documents of the previous system
+
+Why: [ADR-0117](../../../docs/decisions/0117-load-opening-positions-against-migration-clearing.md).
+
+### `BIL-OPENING-1` An open document is carried at its open amount against migration clearing
+
+`loadItem` (`billing.opening_item.load`) takes one invoice, bill, or credit note that is open at the
+cutover, with the number, dates, and party it has in the previous system. It posts the document's
+role against `migration_clearing`, dated at the cutover, in the transaction that stores it. The total
+is the amount still open, without tax, because the previous system declared the tax. A document other
+than a credit note needs its due date, and its currency must be the ledger's
+(`DocumentCurrencyMismatch`). No `billing.invoice.issued` event is recorded. The same id with the same content returns
+the loaded item; other content fails with `OpeningItemConflict`. The same number of the same party and
+kind under another id fails with `OpeningItemAlreadyLoaded`. The number does not take part in tumaata's
+own numbering, and two parties may share it. An advance payment is loaded as a credit note.
+
+### `BIL-OPENING-2` An opening item counts from the cutover, and is no trade
+
+Open items, aging, and the customer statement show it from the cutover date, so they equal the control
+account on any date. It counts in the open amounts, the credit exposure, and the flow stages, but not
+in net sales, the largest invoices, or the trade with a counterparty.
+
+### `BIL-OPENING-3` tumaata neither prints nor credits a document it did not issue
+
+Printing or crediting an opening item fails with `DocumentNotIssuedHere`; it has no lines. The original
+file can be kept with it as an imported artifact (ADR-0120). A correction after the cutover is a payment
+or a new opening credit note.
+
 ## Supplier bills and credit notes
 
 Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),

@@ -8,6 +8,7 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest"
 import * as Layer from "effect/Layer"
 import * as Path from "effect/Path"
 
+import { unusedService } from "../../../tests/support/unused-service.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import { BillingHttpHandlers } from "../../modules/billing/http.ts"
 import {
@@ -17,6 +18,8 @@ import {
 import {
   BillingDocumentNotFound,
   BillingInvoiceLayout,
+  BillingOpeningService,
+  type BillingOpeningServiceContract,
   BillingService,
   type BillingDocumentType,
   type BillingServiceContract,
@@ -100,6 +103,11 @@ type InvoiceLayoutContract = typeof BillingInvoiceLayout.Service
 
 const noInvoiceLayout = Layer.succeed(BillingInvoiceLayout, partial<InvoiceLayoutContract>()({}))
 
+const noOpening = Layer.succeed(
+  BillingOpeningService,
+  unusedService<BillingOpeningServiceContract>("opening"),
+)
+
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
@@ -155,6 +163,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
       const handlers = Layer.mergeAll(BillingHttpHandlers, SettlementHttpHandlers).pipe(
         Layer.provide(bearer),
+        Layer.provide(noOpening),
         Layer.provide(Layer.succeed(BillingService, billing)),
         Layer.provide(noInvoiceLayout),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
@@ -283,6 +292,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
 
         const handlers = BillingHttpHandlers.pipe(
           Layer.provide(bearer),
+          Layer.provide(noOpening),
           Layer.provide(Layer.succeed(BillingService, billing)),
           Layer.provide(Layer.succeed(BillingInvoiceLayout, invoiceLayout)),
         )
