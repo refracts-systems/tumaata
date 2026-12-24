@@ -380,6 +380,13 @@ Organization policy:
   amount > threshold requires designated approver
 ```
 
+A tenant can also name duties that one person should not hold together
+([ADR-0191](../decisions/0191-report-conflicting-duties-before-blocking-them.md)). A duty rule is a pair of
+capabilities with the risk of holding both. `GET /duty-conflicts` lists the active members who hold a pair
+now, through any grant, role, or team, and in which legal entities; a tenant-wide grant counts in every
+entity. The report blocks no grant and no command. Reading it needs `authorization.duty_rule.read`, and
+changing the rules `authorization.duty_rule.configure`. A removed rule is kept as history.
+
 ### Approval steps and delegation
 
 An approval policy is an ordered list of steps ([ADR-0128](../decisions/0128-adopt-tiered-approvals-and-delegation.md)):

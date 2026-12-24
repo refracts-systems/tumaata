@@ -13,7 +13,7 @@
 >
 > - ADR index: [`./README.md`](./README.md)
 > - Current rules: [`../../erp/modules/sales/RULES.md`](../../erp/modules/sales/RULES.md)
-> - Dated tax rates, the same pattern: [`./0111-build-indonesian-localization-in-two-stages.md`](./0111-build-indonesian-localization-in-two-stages.md)
+> - Dated tax rates, the same pattern: [`./0119-date-tax-rates-with-periods-on-the-tax-code.md`](./0119-date-tax-rates-with-periods-on-the-tax-code.md)
 
 ## Context
 

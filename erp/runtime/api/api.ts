@@ -22,7 +22,10 @@ import {
   AddTeamMemberPayload,
   Capability,
   CapabilityCatalog,
+  CreateDutyRulePayload,
   CreateRolePayload,
+  DutyConflict,
+  DutyRule,
   CreateTeamPayload,
   DirectCapabilityGrant,
   GrantRolePayload,
@@ -324,6 +327,32 @@ const Roles = HttpApiGroup.make("Roles").add(
   }).middleware(BearerAuth),
 )
 
+const CreatedDutyRule = DutyRule.pipe(HttpApiSchema.status(201))
+
+const DutyRules = HttpApiGroup.make("DutyRules").add(
+  HttpApiEndpoint.get("listDutyRules", "/duty-rules", {
+    headers: tenantHeaders,
+    success: Schema.Array(DutyRule),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("createDutyRule", "/duty-rules", {
+    headers: tenantHeaders,
+    payload: CreateDutyRulePayload,
+    success: CreatedDutyRule,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.delete("removeDutyRule", "/duty-rules/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listDutyConflicts", "/duty-conflicts", {
+    headers: tenantHeaders,
+    success: Schema.Array(DutyConflict),
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const MembershipManagers = HttpApiGroup.make("MembershipManagers").add(
   HttpApiEndpoint.get("listManagers", "/membership-managers", {
     headers: tenantHeaders,
@@ -516,6 +545,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     UserAccounts,
     Authorization,
     Roles,
+    DutyRules,
     Teams,
     MembershipManagers,
     Approvals,

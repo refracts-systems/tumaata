@@ -1,6 +1,7 @@
 # ADR-0134: Adopt a Governance Extension for Board Decisions and Restricted Notes
 
 - Status: Accepted
+- Implementation: Partial (the note indicator is not built)
 - Date: 2026-11-25
 - Amends: None
 - Compatible with: ADR-0006, ADR-0037, ADR-0091, ADR-0103, ADR-0128
@@ -45,7 +46,7 @@ reads. Authorization is by tenant capability, so "visible to these five people" 
    not readable through the note's own endpoints; a separate capability `governance.audit.read`
    reads it, and reading the log is itself recorded.
 6. **Capabilities, deny by default:** `governance.decision.request`, `.decide`, `.read`;
-   `governance.note.write`, `.read`; `governance.audit.read`. A capability alone never opens a note:
+   `governance.note.add`, `.read`; `governance.audit.read`. A capability alone never opens a note:
    the access list decides.
 
 ## Alternatives Considered
@@ -96,3 +97,16 @@ The owner accepted the recommendations:
 - The owner of a document not on the list gets existence and a count and nothing else.
 - Removing someone from the list stops their reads from the next read; the change is recorded.
 - A decided record cannot change; a correction is a new record naming the old.
+
+## Implementation status
+
+Partially implemented as of 2026-12-24. The current rules are in
+[`RULES.md`](../../extensions/governance/RULES.md).
+
+- [x] The extension, its schema, and its capabilities (decisions 1 and 6)
+- [x] Decision records (decision 2)
+- [x] Restricted notes with a recorded list (decision 3)
+- [x] The read log (decision 5)
+- [ ] `noteIndicator` (decision 4). The A7 mockup, made after this decision, tells nobody outside the list
+      that a restricted note exists. Until the owner settles which one holds, the extension follows the
+      stricter one.

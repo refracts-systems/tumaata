@@ -82,6 +82,8 @@ export const bootstrapCapabilities = [
   AuthorizationCapabilities.tenantMembershipRemove,
   AuthorizationCapabilities.roleRead,
   AuthorizationCapabilities.roleConfigure,
+  AuthorizationCapabilities.dutyRuleRead,
+  AuthorizationCapabilities.dutyRuleConfigure,
   AuthorizationCapabilities.roleAssign,
   AuthorizationCapabilities.teamRead,
   AuthorizationCapabilities.teamCreate,

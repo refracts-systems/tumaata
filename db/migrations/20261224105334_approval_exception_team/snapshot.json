@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "6771b72a-d61f-4b45-9b9a-7c753f443275",
+  "id": "9169b189-1559-4d53-9106-471fa7080bac",
   "prevIds": [
-    "eb0a9519-216e-4ed4-8f1f-65da67e90ab6"
+    "a0ff8cac-f1f2-4fe9-9cab-dde4850cfc79"
   ],
   "ddl": [
     {
@@ -803,6 +803,12 @@
       "name": "delivery_operator_actions",
       "entityType": "tables",
       "schema": "messaging"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "duty_rules",
+      "entityType": "tables",
+      "schema": "authorization"
     },
     {
       "isRlsEnabled": false,
@@ -4614,6 +4620,123 @@
       "entityType": "columns",
       "schema": "messaging",
       "table": "delivery_operator_actions"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "first_capability",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "second_capability",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "risk",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_by",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "removed_at",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "removed_by",
+      "entityType": "columns",
+      "schema": "authorization",
+      "table": "duty_rules"
     },
     {
       "type": "uuid",
@@ -19769,6 +19892,41 @@
           "opclass": null
         },
         {
+          "value": "first_capability",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "second_capability",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"removed_at\" is null",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "duty_rules_pair_key",
+      "entityType": "indexes",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
           "value": "status",
           "isExpression": false,
           "asc": true,
@@ -22672,6 +22830,23 @@
       "entityType": "fks",
       "schema": "sales",
       "table": "delivery_lines"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id"
+      ],
+      "schemaTo": "auth",
+      "tableTo": "tenants",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "duty_rules_tenant_id_fkey",
+      "entityType": "fks",
+      "schema": "authorization",
+      "table": "duty_rules"
     },
     {
       "nameExplicit": false,
@@ -27014,6 +27189,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "duty_rules_pkey",
+      "schema": "authorization",
+      "table": "duty_rules",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "escalation_messages_pkey",
       "schema": "communication",
       "table": "escalation_messages",
@@ -30132,6 +30317,27 @@
       "entityType": "checks",
       "schema": "messaging",
       "table": "delivery_operator_actions"
+    },
+    {
+      "value": "\"first_capability\" <> \"second_capability\"",
+      "name": "duty_rules_pair_check",
+      "entityType": "checks",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "value": "\"risk\" ~ '\\S'",
+      "name": "duty_rules_risk_check",
+      "entityType": "checks",
+      "schema": "authorization",
+      "table": "duty_rules"
+    },
+    {
+      "value": "(\"removed_at\" is null) = (\"removed_by\" is null)",
+      "name": "duty_rules_removal_check",
+      "entityType": "checks",
+      "schema": "authorization",
+      "table": "duty_rules"
     },
     {
       "value": "\"escalation_level\" in (1, 2)",

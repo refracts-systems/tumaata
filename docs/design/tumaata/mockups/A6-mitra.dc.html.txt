@@ -158,6 +158,55 @@ main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
 .bar .hg .lg{min-height:44px;box-shadow:none;background:transparent}
 .bar .hg .lg:hover{background:#F3F3F5}
 .bar .hg .lg.on{background:#1C1C1E;color:#fff}
+/* Bagian layar yang dibangun dari data: fakta, langkah, tabel, baris, formulir, riwayat (24 Des 2026). */
+.kxc{margin:0 0 16px}
+.kxc .sh{flex-wrap:wrap}
+.kxchip{display:inline-block;border-radius:999px;background:#F3F3F5;color:#1C1C1E;font:600 13px 'Inter',Arial,sans-serif;padding:4px 11px}
+.kxchip.ok{background:#E3ECE0;color:#2F5233}
+.kxchip.warn{background:#FBF1DC;color:#6E4E00}
+.kxchip.hot{background:#FFF4EF;color:#A83710}
+.kxf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 0}
+.kxf>div{background:#F7F7F9;border-radius:14px;padding:12px 14px}
+.kxf dt{font:500 13px 'Inter',Arial,sans-serif;color:#5C5C64}
+.kxf dd{margin:2px 0 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.kxs{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+.kxs li{flex:1 1 150px;display:flex;flex-direction:column;gap:2px;border-radius:12px;background:#F7F7F9;padding:12px 14px;font-size:15px}
+.kxs li.now{background:#fff;box-shadow:inset 0 0 0 2px #3E574F}
+.kxs li.no{background:#FFF4EF}
+.kxs .kxn{font:700 12px 'Inter',Arial,sans-serif;color:#5C5C64}
+.kxs .kxn.done{color:#2F5233}
+.kxscr{overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px #EBEBEF;margin-top:10px}
+.kxscr:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.kxt{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;font-size:14px}
+.kxt th{text-align:left;font:600 13px 'Inter Tight',Arial,sans-serif;color:#5C5C64;padding:10px 12px;white-space:nowrap}
+.kxt td{border-top:1px solid #EFEFF2;padding:10px 12px;vertical-align:middle}
+.kxt .kxm{display:block;color:#5C5C64;font-size:13px}
+.kxr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#F7F7F9;border-radius:14px;padding:12px 16px;margin-top:10px}
+.kxr>div:first-child{flex:1 1 300px;min-width:0}
+.kxr b{font-size:16px}
+.kxa{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.kxr .kxa{margin-top:0}
+.kxc .b.g{background:#F3F3F5;text-decoration:none;color:#1C1C1E}
+.kxr .b.g,.kxt .b.g{background:#fff;box-shadow:inset 0 0 0 1px #D6D6DB}
+.kxform{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px;margin-top:12px}
+.kxform>div{display:flex;flex-direction:column;gap:6px}
+.kxform>.w{grid-column:1/-1}
+.kxform label{font:600 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.kxin{min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #8E8E96;border-radius:12px;background:#fff;color:#1C1C1E;font:400 16px 'Inter',Arial,sans-serif}
+textarea.kxin{resize:vertical}
+.kxin:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.kxerr{color:#A83710;font-size:15px;font-weight:600;margin-top:10px}
+.kxok{background:#E3ECE0;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:#1C1C1E}
+.kxl{list-style:none;margin:10px 0 0;padding:0}
+.kxl li{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 0;border-top:1px solid #EFEFF2;font-size:15px}
+.kxl li:first-child{border-top:0}
+.kxl .kxt0{flex:0 0 130px;color:#5C5C64;font-size:14px;font-variant-numeric:tabular-nums}
+.kxl .kxw{flex:1 1 260px;min-width:0}
+@media (max-width:720px){.bar .hg-c{flex-wrap:wrap}.bar .hg-c .ten{max-width:100%}.bar .hg-c .ten .per{overflow:hidden;text-overflow:ellipsis}}
+.kxc .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.asv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 20px 10px;font:600 13px 'Inter Tight',Arial,sans-serif;color:#5C5C64}
+.asv .lg{min-height:44px}
+.asv .sepv{margin-left:12px}
 </style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px">
@@ -169,6 +218,7 @@ main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
 <div class="k7demo" role="group" aria-label="Keadaan layar, untuk peninjau">Keadaan <sc-for list="{{k7.views}}" as="s" hint-placeholder-count="2"><button class="k7s {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>
 <sc-if value="{{ k7.on }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
 </header>
+<div class="asv" role="group" aria-label="{{ui.asL}}"><span>{{ui.asL}}</span><sc-for list="{{asP}}" as="r" hint-placeholder-count="3"><button class="lg {{r.cls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.name}}</button></sc-for><span class="sepv">{{ui.asH}}</span><sc-for list="{{asH}}" as="r" hint-placeholder-count="2"><button class="lg {{r.cls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.name}}</button></sc-for></div>
 <nav class="nav" aria-label="{{ui.navAl}}">
 <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button class="nv {{t.cls}}" type="button" aria-current="{{t.cur}}" onClick="{{ t.pick }}">{{t.name}}</button></sc-for>
 </nav>
@@ -196,25 +246,41 @@ main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
 <p class="sub" style="margin:0">{{ui.claimNote}}</p>
 <sc-if value="{{ claimOpen }}" hint-placeholder-val="{{ true }}">
 <div class="fl"><label for="wp">{{ui.product}}</label><select id="wp" class="in" onChange="{{ onProd }}"><sc-for list="{{prods}}" as="p" hint-placeholder-count="3"><option value="{{p.v}}">{{p.n}}</option></sc-for></select></div>
-<div class="fl"><label for="ws">{{ui.serial}}</label><input id="ws" class="in" type="text" value="{{serial}}" onInput="{{ onSerial }}" placeholder="SN-..." autocomplete="off"></div>
+<div class="fl"><label for="ws">{{ui.serial}}</label><input id="ws" class="in" type="text" value="{{serial}}" onInput="{{ onSerial }}" placeholder="SN-RC18-0412" autocomplete="off"></div>
 <div class="fl"><label for="wi">{{ui.issue}}</label><textarea id="wi" class="in" rows="3" onInput="{{ onIssue }}" value="{{issue}}"></textarea></div>
-<sc-if value="{{ showErr }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert">{{ui.err}}</div></sc-if>
+<sc-if value="{{ showErr }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert">{{claimErr}}</div></sc-if>
 <div style="margin-top:12px"><button class="b" type="button" onClick="{{ submit }}">{{ui.send}}</button></div>
 </sc-if>
 <sc-if value="{{ claimDone }}" hint-placeholder-val="{{ false }}"><div class="ok" role="status">{{claimMsg}}</div><button class="b g" type="button" style="margin-top:10px" onClick="{{ reset }}">{{ui.another}}</button></sc-if>
 </section>
-<section class="card" aria-labelledby="ry-h"><h2 id="ry-h" class="sht minc">{{ui.royalty}}</h2>
+<sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}"><section class="card" aria-labelledby="ry-h"><h2 id="ry-h" class="sht minc">{{ui.royalty}}</h2>
 <div style="font-size:16px">{{ui.royaltyLine}}</div>
 <sc-if value="{{ royOpen }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" style="margin-top:10px" onClick="{{ object }}">{{ui.object}}</button></sc-if>
-<sc-if value="{{ royDone }}" hint-placeholder-val="{{ false }}"><div class="ok" role="status">{{ui.objectDone}}</div></sc-if>
-</section>
+<sc-if value="{{ royDone }}" hint-placeholder-val="{{ false }}"><div class="ok" role="status">{{royMsg}}</div></sc-if>
+</section></sc-if>
 <div class="note">{{ui.behind}}</div>
 </div>
 </div>
 </sc-if>
 <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
-<h1 class="minc" style="margin:0 0 12px;font-size:34px;font-weight:600">{{tabName}}</h1>
-<section class="card"><p style="margin:0 0 14px;font-size:16px">{{ui.notDesigned}}</p><button class="b" type="button" onClick="{{ goHome }}">{{ui.back}}</button></section>
+<div class="eyebrow" style="font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73">{{ui.eyebrow}}</div>
+<h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">{{kt}}</h1>
+<p style="margin:0 0 18px;font-size:16px;color:#4A4A52;max-width:820px">{{ki}}</p>
+<sc-for list="{{kp}}" as="b" hint-placeholder-count="0">
+<section class="card kxc" aria-label="{{b.title}}">
+<div class="sh"><h2 class="sht minc" style="font-size:19px">{{b.title}}</h2><sc-if value="{{ b.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{b.chipCls}}">{{b.chip}}</span></sc-if></div>
+<sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ true }}"><p class="sub" style="margin:0;max-width:820px">{{b.note}}</p></sc-if>
+<sc-if value="{{ b.hasFacts }}" hint-placeholder-val="{{ false }}"><dl class="kxf"><sc-for list="{{b.facts}}" as="f" hint-placeholder-count="4"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{ b.hasSteps }}" hint-placeholder-val="{{ false }}"><ol class="kxs"><sc-for list="{{b.steps}}" as="f" hint-placeholder-count="3"><li class="{{f.cls}}"><span class="kxn {{f.cls}}">{{f.st}}</span><b>{{f.who}}</b><span class="sub">{{f.sub}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasTab }}" hint-placeholder-val="{{ false }}"><div class="kxscr" tabindex="0" role="region" aria-label="{{b.title}}"><table class="kxt"><thead><tr><sc-for list="{{b.cols}}" as="c" hint-placeholder-count="4"><th scope="col">{{c.n}}</th></sc-for></tr></thead><tbody><sc-for list="{{b.trs}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td>{{c.t}}<sc-if value="{{ c.hasSub }}" hint-placeholder-val="{{ false }}"><span class="kxm">{{c.sub}}</span></sc-if></td></sc-for><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><td><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></td></sc-if></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{ b.hasRows }}" hint-placeholder-val="{{ false }}"><sc-for list="{{b.rows}}" as="r" hint-placeholder-count="2"><div class="kxr"><div><b>{{r.title}}</b><div class="sub">{{r.sub}}</div></div><sc-if value="{{ r.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{r.chipCls}}">{{r.chip}}</span></sc-if><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if></div></sc-for></sc-if>
+<sc-if value="{{ b.hasHist }}" hint-placeholder-val="{{ false }}"><ol class="kxl"><sc-for list="{{b.hist}}" as="h" hint-placeholder-count="3"><li><span class="kxt0">{{h.k}}</span><span class="kxw">{{h.v}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasFields }}" hint-placeholder-val="{{ false }}"><div class="kxform"><sc-for list="{{b.fields}}" as="f" hint-placeholder-count="2"><div class="{{f.cls}}"><label for="{{f.id}}">{{f.label}}</label><sc-if value="{{ f.isT }}" hint-placeholder-val="{{ false }}"><input id="{{f.id}}" class="kxin" type="text" value="{{f.val}}" onInput="{{ f.on }}" autocomplete="off"></sc-if><sc-if value="{{ f.isA }}" hint-placeholder-val="{{ false }}"><textarea id="{{f.id}}" class="kxin" rows="2" value="{{f.val}}" onInput="{{ f.on }}"></textarea></sc-if><sc-if value="{{ f.isS }}" hint-placeholder-val="{{ false }}"><select id="{{f.id}}" class="kxin" value="{{ f.val }}" onChange="{{ f.on }}"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.n}}</option></sc-for></select></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ b.hasErr }}" hint-placeholder-val="{{ false }}"><div class="kxerr" role="alert">{{b.err}}</div></sc-if>
+<sc-if value="{{ b.hasMsg }}" hint-placeholder-val="{{ false }}"><div class="kxok" role="status">{{b.msg}}</div></sc-if>
+<sc-if value="{{ b.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{b.acts}}" as="a" hint-placeholder-count="2"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if>
+</section>
+</sc-for>
 </sc-if>
 <div class="mono" style="font-size:13px;color:#4A4A52;margin-top:28px">{{ui.sample}}</div>
 </main>
@@ -232,71 +298,170 @@ main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { lang: 'id', tab: 'home', done: {}, prod: 'p1', serial: '', issue: '', claimSent: false, tried: false, roy: false };
+    this.state = { lang: 'id', tab: 'home', done: {}, prod: 'p1', serial: '', issue: '', claimSent: false, tried: false, as: 'own' };
   }
   renderVals() {
     const s = this.state;
     const en = s.lang === 'en';
     const T = (a, b) => (en ? b : a);
     const set = (o) => this.setState(o);
-    const TABS = [['home', T('Beranda', 'Home')], ['orders', T('Pesanan', 'Orders')], ['bills', T('Tagihan', 'Bills')], ['claims', T('Klaim garansi', 'Warranty claims')]];
+    const P = (x) => (en ? x[1] : x[0]);
+    // Three partner roles and two head-office desks read the same store; each sees only its part.
+    const AS = {
+      own: { name: T('Pemilik', 'Owner'), who: 'Pak Hasan', whoE: 'Mr Hasan', tabs: ['home', 'orders', 'bills', 'claims', 'team'] },
+      mgr: { name: T('Kepala toko', 'Store manager'), who: 'Ratna D.', whoE: 'Ratna D.', tabs: ['home', 'orders', 'claims'] },
+      stf: { name: T('Staf toko', 'Store staff'), who: 'Ilham P.', whoE: 'Ilham P.', tabs: ['home', 'claims'] },
+      ps: { name: 'Partner Support', who: 'Sinta W.', whoE: 'Sinta W.', hq: 1, tabs: ['queue', 'partner'] },
+      am: { name: 'Area Manager', who: 'Doni K.', whoE: 'Doni K.', hq: 1, tabs: ['queue', 'partner'] },
+      fa: { name: 'Franchise Accounting', who: 'Yusuf R.', whoE: 'Yusuf R.', hq: 1, tabs: ['queue', 'partner'] }
+    };
+    const role = AS[s.as] ? s.as : 'own', ME = AS[role], hq = !!ME.hq;
+    const tabNow = ME.tabs.indexOf(s.tab) >= 0 ? s.tab : ME.tabs[0];
+    const money = role !== 'stf';
+    const TABS = [['home', T('Beranda', 'Home')], ['orders', T('Pesanan', 'Orders')], ['bills', T('Tagihan', 'Bills')], ['claims', T('Klaim garansi', 'Warranty claims')], ['team', T('Tim toko', 'Store team')], ['queue', T('Antrean', 'Queue')], ['partner', T('Data mitra', 'Partner record')]].filter((t) => ME.tabs.indexOf(t[0]) >= 0);
     const TODO = [
       { id: 'a', code: 'INV-D-3311', what: T('Tagihan pesanan Oktober jatuh tempo 28 Nov', 'October order bill due 28 Nov'), sub: 'Rp 18.400.000', label: T('Lihat cara bayar', 'See how to pay'), status: T('Instruksi bayar dibuka', 'Payment instructions opened') },
       { id: 'b', code: 'DO/2026/07781', what: T('Kiriman 40 unit kipas angin tiba kemarin', 'Delivery of 40 fans arrived yesterday'), sub: T('Konfirmasi supaya klaim kekurangan bisa diproses', 'Confirm so any shortfall claim can be handled'), label: T('Konfirmasi terima', 'Confirm receipt'), status: T('Diterima lengkap', 'Received in full') }
     ];
+    if (role !== 'own') TODO.shift();
     const todos = TODO.map((x) => ({ code: x.code, what: x.what, sub: x.sub, label: x.label, status: x.status, open: !s.done[x.id], closed: !!s.done[x.id],
       act: () => set({ done: Object.assign({}, s.done, { [x.id]: true }) }), undo: () => { const n = Object.assign({}, s.done); delete n[x.id]; set({ done: n }); } }));
     const left = TODO.filter((x) => !s.done[x.id]).length;
     const ST = (i) => [T('Dipesan', 'Ordered'), T('Disiapkan', 'Picking'), T('Dikirim', 'Shipped'), T('Diterima', 'Received')].map((n, k) => ({ n, cls: k < i ? 'done' : (k === i ? 'now' : '') }));
     const orders = [
+      ...(s.newSo || []).map((o) => ({ code: o.code, what: P(o.what), amount: o.amount, steps: ST(0) })),
       { code: 'SO-D-9021', what: T('60 unit rice cooker', '60 rice cookers'), amount: 'Rp 24.600.000', steps: ST(2) },
       { code: 'SO-D-9014', what: T('40 unit kipas angin', '40 fans'), amount: 'Rp 11.200.000', steps: ST(s.done.b ? 4 : 3) },
       { code: 'SO-D-8990', what: T('25 unit setrika', '25 irons'), amount: 'Rp 6.250.000', steps: ST(4) }
-    ];
+    ].map((o) => (money ? o : Object.assign({}, o, { amount: '' })));
     const prods = [['p1', T('Rice cooker RC-18', 'Rice cooker RC-18')], ['p2', T('Kipas angin KA-40', 'Fan KA-40')], ['p3', T('Setrika ST-12', 'Iron ST-12')]].map((p) => ({ v: p[0], n: p[1] }));
-    const tabObj = TABS.find((t) => t[0] === s.tab);
+    // One shape for every data-built section, so each screen only names its facts, people, and actions.
+    const kv = s.kx || {};
+    const kx = (o) => set({ kx: Object.assign({}, s.kx || {}, o) });
+    const kacts = (l) => (l || []).filter(Boolean).map((a) => ({ name: a[0], pick: a[1], cls: a[2] ? '' : 'g', al: a[3] || a[0] }));
+    const KB = (o) => {
+      const l = (x) => x || [];
+      const rows = l(o.rows).filter(Boolean).map((r) => ({ title: r.title, sub: r.sub || '', chip: r.chip || '', chipCls: r.chipCls || '', hasChip: !!r.chip, acts: kacts(r.acts), hasActs: kacts(r.acts).length > 0 }));
+      const trs = l(o.trs).map((r) => ({ cells: r.cells.map((c) => (Array.isArray(c) ? { t: c[0], sub: c[1], hasSub: !!c[1] } : { t: c, sub: '', hasSub: false })), acts: kacts(r.acts), hasActs: l(o.trs).some((q) => kacts(q.acts).length > 0) }));
+      const fields = l(o.fields).map((x) => ({ id: 'kx-' + x[0].replace(/[^a-zA-Z0-9]/g, '-'), label: x[1], isT: x[2] === 't', isA: x[2] === 'a', isS: x[2] === 's', cls: x[2] === 'a' ? 'w' : '', val: kv[x[0]] || (x[3] ? x[3][0][0] : ''), opts: l(x[3]).map((q) => ({ v: q[0], n: q[1] })), on: (e) => kx({ [x[0]]: e.target.value, kerr: '' }) }));
+      const acts = kacts(o.acts);
+      return { title: o.title, note: o.note || '', hasNote: !!o.note, chip: o.chip || '', chipCls: o.chipCls || '', hasChip: !!o.chip,
+        facts: l(o.facts).map((x) => ({ k: x[0], v: x[1] })), hasFacts: l(o.facts).length > 0,
+        steps: l(o.steps).map((x) => ({ who: x[0], sub: x[1], st: x[2], cls: x[3] || '' })), hasSteps: l(o.steps).length > 0,
+        cols: l(o.cols).map((n) => ({ n })), trs, hasTab: trs.length > 0, rows, hasRows: rows.length > 0,
+        hist: l(o.hist).map((x) => ({ k: x[0], v: x[1] })), hasHist: l(o.hist).length > 0, fields, hasFields: fields.length > 0,
+        err: o.err || '', hasErr: !!o.err, msg: o.msg || '', hasMsg: !!o.msg, acts, hasActs: acts.length > 0 };
+    };
+    const NOW = T('Hari ini 14.10', 'Today 14:10');
+    const go = (tab) => () => set({ tab, kx: {} });
+    // Claims: one open claim per serial, and an unknown serial gets the same answer as someone else's.
+    const SER = { 'SN-RC18-0412': 'p1', 'SN-RC18-0419': 'p1', 'SN-KA40-1187': 'p2', 'SN-ST12-0033': 'p3' };
+    const pn = (v) => prods.find((q) => q.v === v).n;
+    const cl = s.cl || {};
+    const CL = (s.newCl || []).concat([{ id: 'WC-2204', prod: 'p2', sn: 'SN-KA40-1187', txt: ['Baling-baling bergetar', 'Blades vibrate'], by: 'Ratna D.', at: ['Kemarin 10.20', 'Yesterday 10:20'] }, { id: 'WC-2187', prod: 'p1', sn: 'SN-RC18-0377', txt: ['Tidak memanaskan', 'Does not heat'], by: 'Ilham P.', at: ['12 Nov', '12 Nov'], base: 'ok' }])
+      .map((x) => Object.assign({}, x, { st: cl[x.id] ? cl[x.id].st : x.base || 'new', reply: cl[x.id] ? cl[x.id].reply : x.base ? ['Unit pengganti dikirim 14 Nov.', 'Replacement sent 14 Nov.'] : null }));
+    const CS = { new: [T('Menunggu Partner Support', 'With Partner Support'), 'warn'], ask: [T('Kami butuh foto dari Anda', 'We need a photo from you'), 'hot'], ok: [T('Disetujui, unit diganti', 'Approved, unit replaced'), 'ok'], no: [T('Tidak disetujui', 'Not approved'), ''] };
+    const setCl = (id, st, reply) => set({ cl: Object.assign({}, cl, { [id]: { st, reply } }), kx: {} });
+    const snT = s.serial.trim().toUpperCase();
+    const claimErr = snT === '' ? T('Isi nomor seri dulu. Nomor ada di label bawah produk.', 'Enter the serial number first. It is on the label under the product.')
+      : !SER[snT] || SER[snT] !== s.prod ? T('Nomor seri ini tidak cocok dengan ' + pn(s.prod) + ' yang dikirim ke toko Anda. Cek lagi labelnya.', 'This serial number does not match a ' + pn(s.prod) + ' delivered to your store. Check the label again.')
+      : CL.some((x) => x.sn === snT && (x.st === 'new' || x.st === 'ask')) ? T('Nomor seri ini sudah punya klaim yang berjalan. Lihat di Klaim garansi.', 'This serial number already has an open claim. See Warranty claims.')
+      : s.issue.trim() === '' ? T('Tulis keluhan pelanggan, satu kalimat cukup.', 'Write the customer’s complaint; one sentence is enough.') : '';
+    // Royalty: the reason goes to Franchise Accounting, and the answer comes back here.
+    const ry = s.ry || {};
+    const RS = { sent: [T('Keberatan dibaca Franchise Accounting', 'Objection with Franchise Accounting'), 'warn'], fix: [T('Dikoreksi menjadi Rp 6.840.000', 'Corrected to Rp 6,840,000'), 'ok'], keep: [T('Hitungan tetap', 'Amount unchanged'), ''], cc: [T('Naik ke Credit Control', 'With Credit Control'), 'warn'] };
+    const nsn = (x) => ({ cells: [x.id, [pn(x.prod), x.sn], P(x.txt), [CS[x.st][0], x.reply ? P(x.reply) : ''], [x.by, P(x.at)]], acts: !hq && x.st === 'ask' ? [[T('Kirim foto', 'Send the photo'), () => setCl(x.id, 'new', ['Foto dikirim hari ini 14.10.', 'Photo sent today 14:10.']), 1, T('Kirim foto untuk ', 'Send the photo for ') + x.id]] : [] });
+    let kt = '', ki = '', kp = [];
+    const up = s.upx || {};
+    if (tabNow === 'orders') {
+      const qty = Number((kv.oq || '').replace(/\D/g, '')), pv = kv.op || 'p1', price = { p1: 410000, p2: 280000, p3: 250000 }[pv];
+      const rp = (n) => 'Rp ' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, en ? ',' : '.');
+      kt = T('Pesanan', 'Orders'); ki = T('Semua pesanan toko Anda, dari dipesan sampai diterima.', 'Every order from your store, from ordered to received.');
+      kp = [{ title: T('Pesanan berjalan', 'Orders in progress'), rows: orders.map((o) => { const n = o.steps.find((q) => q.cls === 'now'); const late = o.code === 'SO-D-9021'; return { title: o.code + ' · ' + o.what, sub: o.amount + (late ? T(' · tiba Jumat, 27 November', ' · arrives Friday, 27 November') : ''), chip: up[o.code] === 2 ? T('Dipercepat ke Kamis', 'Moved up to Thursday') : up[o.code] ? T('Permintaan dipercepat dikirim', 'Request to speed up sent') : n ? n.n : T('Diterima', 'Received'), chipCls: up[o.code] === 2 || !n ? 'ok' : up[o.code] ? 'warn' : '', acts: late && !up[o.code] ? [[T('Stok habis, minta dipercepat', 'Out of stock, ask to speed up'), () => set({ upx: Object.assign({}, up, { [o.code]: 1 }) })]] : [] }; }) },
+        { title: T('Pesan barang', 'Place an order'), note: T('Harga dealer Anda. Stok pusat dicek saat pesanan dikirim.', 'Your dealer prices. Head-office stock is checked when you send the order.'), fields: [['op', T('Produk', 'Product'), 's', prods.map((q) => [q.v, q.n])], ['oq', T('Jumlah unit', 'Units'), 't']], err: kv.kerr === 'oq' ? T('Isi jumlah unit, minimal 1.', 'Enter the number of units, at least 1.') : '', msg: qty ? rp(qty * price) + T(' sebelum pajak · sisa batas kredit Anda Rp 61.000.000', ' before tax · credit left Rp 61,000,000') : s.soMsg || '',
+          acts: [[T('Kirim pesanan', 'Send order'), () => { if (!qty) return kx({ kerr: 'oq' }); const code = 'SO-D-' + (9030 + (s.newSo || []).length); const nm = pn(pv); set({ newSo: [{ code, what: [qty + ' unit ' + nm, qty + ' × ' + nm], amount: rp(qty * price) }].concat(s.newSo || []), soMsg: T('Pesanan ' + code + ' terkirim.', 'Order ' + code + ' sent.'), kx: {} }); }, 1]] }];
+    } else if (tabNow === 'bills') {
+      kt = T('Tagihan', 'Bills'); ki = T('Tagihan barang dan royalti toko Anda. Hanya pemilik yang melihat halaman ini.', 'Your store’s goods bills and royalties. Only the owner sees this page.');
+      kp = [{ title: T('Tagihan barang', 'Goods bills'), cols: [T('Nomor', 'Number'), T('Isi', 'For'), T('Jumlah', 'Amount'), T('Status', 'Status'), T('Tindakan', 'Action')], trs: [{ cells: ['INV-D-3311', T('Pesanan Oktober', 'October order'), en ? 'Rp 18,400,000' : 'Rp 18.400.000', T('Jatuh tempo 28 Nov', 'Due 28 Nov')], acts: [[T('Cara bayar', 'How to pay'), () => set({ payOn: !s.payOn }), 0, T('Cara bayar INV-D-3311', 'How to pay INV-D-3311')]] }, { cells: ['INV-D-3290', T('Pesanan September', 'September order'), en ? 'Rp 15,900,000' : 'Rp 15.900.000', T('Lunas 27 Okt', 'Paid 27 Oct')], acts: [] }],
+          msg: s.payOn ? T('Transfer Rp 18.400.000 ke rekening virtual 8808 0012 3311 (contoh). Status berubah menjadi Lunas setelah bank mengabari kami, paling lama 1 hari kerja.', 'Transfer Rp 18,400,000 to virtual account 8808 0012 3311 (sample). The status turns to Paid once the bank tells us, within 1 working day.') : '' },
+        { title: T('Royalti Oktober', 'October royalty'), chip: ry.st ? RS[ry.st][0] : T('Belum disetujui', 'Not confirmed'), chipCls: ry.st ? RS[ry.st][1] : '', facts: [[T('Penjualan toko', 'Store sales'), en ? 'Rp 144,000,000' : 'Rp 144.000.000'], [T('Transaksi', 'Transactions'), '312'], [T('Tarif', 'Rate'), '5%'], [T('Royalti', 'Royalty'), ry.st === 'fix' ? (en ? 'Rp 6,840,000' : 'Rp 6.840.000') : (en ? 'Rp 7,200,000' : 'Rp 7.200.000')]],
+          hist: [ry.reply ? [NOW, P(ry.reply)] : null, ry.txt ? [NOW, T('Keberatan Anda: ', 'Your objection: ') + ry.txt] : null].filter(Boolean),
+          fields: ry.st ? [] : [['rt', T('Bagian mana yang tidak cocok', 'Which part does not match'), 'a']], err: kv.kerr === 'rt' ? T('Tulis bagian yang tidak cocok, supaya bisa dicek.', 'Write which part does not match, so it can be checked.') : '',
+          acts: ry.st ? [] : [[T('Kirim keberatan', 'Send objection'), () => { const t = (kv.rt || '').trim(); return t ? set({ ry: { st: 'sent', txt: t }, kx: {} }) : kx({ kerr: 'rt' }); }, 1]] }];
+    } else if (tabNow === 'claims') {
+      kt = T('Klaim garansi', 'Warranty claims'); ki = T('Status dan jawaban kantor pusat untuk setiap klaim toko Anda.', 'Status and head-office replies for every claim from your store.');
+      kp = [{ title: T('Klaim toko Anda', 'Your store’s claims'), cols: [T('Nomor', 'Number'), T('Produk', 'Product'), T('Keluhan', 'Complaint'), T('Status', 'Status'), T('Dikirim oleh', 'Sent by')].concat(CL.some((x) => x.st === 'ask') ? [T('Tindakan', 'Action')] : []), trs: CL.map(nsn), acts: [[T('Buat klaim baru', 'New claim'), () => set({ tab: 'home', claimSent: false, serial: '', issue: '' }), 1]] }];
+    } else if (tabNow === 'team') {
+      const tm = s.tm || [], ro = { mgr: AS.mgr.name, stf: AS.stf.name }, nm = (kv.tn || '').trim(), ct = (kv.tc || '').trim();
+      kt = T('Tim toko', 'Store team'); ki = T('Anda yang menentukan siapa dari toko Anda yang boleh masuk. Kantor pusat tidak bisa menambah orang di sini.', 'You decide who from your store may come in. Head office cannot add people here.');
+      kp = [{ title: T('Siapa yang bisa masuk', 'Who can come in'), cols: [T('Nama', 'Name'), T('Peran', 'Role'), T('Yang terlihat', 'Can see'), T('Status', 'Status'), T('Tindakan', 'Action')],
+          trs: [{ cells: ['Pak Hasan', AS.own.name, T('Semua, termasuk tagihan dan royalti', 'Everything, including bills and royalties'), T('Aktif', 'Active')] }].concat(['mgr', 'stf'].map((r) => ({ cells: [AS[r].who, ro[r], r === 'mgr' ? T('Pesanan dan klaim', 'Orders and claims') : T('Kiriman dan klaim, tanpa harga', 'Deliveries and claims, no prices'), (s.off || {})[r] ? T('Dicabut hari ini', 'Removed today') : T('Aktif', 'Active')], acts: [[(s.off || {})[r] ? T('Aktifkan lagi', 'Restore') : T('Cabut akses', 'Remove access'), () => set({ off: Object.assign({}, s.off || {}, { [r]: !(s.off || {})[r] }) }), 0, ((s.off || {})[r] ? T('Aktifkan lagi ', 'Restore ') : T('Cabut akses ', 'Remove access for ')) + AS[r].who]] })))
+            .concat(tm.map((x, i) => ({ cells: [[x.n, x.c], ro[x.r], x.r === 'mgr' ? T('Pesanan dan klaim', 'Orders and claims') : T('Kiriman dan klaim, tanpa harga', 'Deliveries and claims, no prices'), T('Diundang, berlaku 7 hari', 'Invited, valid 7 days')], acts: [[T('Batalkan undangan', 'Cancel invitation'), () => set({ tm: tm.filter((q, k) => k !== i) }), 0, T('Batalkan undangan ', 'Cancel the invitation for ') + x.n]] }))) },
+        { title: T('Undang orang', 'Invite someone'), note: T('Undangan berlaku 7 hari dan hanya untuk toko ini.', 'An invitation lasts 7 days and covers this store only.'), fields: [['tn', T('Nama', 'Name'), 't'], ['tc', T('Email atau nomor WhatsApp', 'Email or WhatsApp number'), 't'], ['tr', T('Peran', 'Role'), 's', [['stf', ro.stf], ['mgr', ro.mgr]]]], err: kv.kerr === 'tn' ? T('Isi nama dan email atau nomor WhatsApp.', 'Enter a name and an email or WhatsApp number.') : '', acts: [[T('Kirim undangan', 'Send invitation'), () => (nm && ct ? set({ tm: tm.concat([{ n: nm, c: ct, r: kv.tr || 'stf' }]), kx: {} }) : kx({ kerr: 'tn' })), 1]] }];
+    } else if (hq) {
+      const wait = CL.filter((x) => x.st === 'new' || x.st === 'ask'), upW = up['SO-D-9021'] === 1;
+      const n = role === 'ps' ? wait.filter((x) => x.st === 'new').length : role === 'am' ? (upW ? 1 : 0) : (ry.st === 'sent' ? 1 : 0);
+      const re = (kv.re || '').trim();
+      const ans = (id, st, d1, d2) => () => (st === 'no' && !re ? kx({ kerr: id }) : setCl(id, st, st === 'no' ? [re, re] : [d1, d2]));
+      ki = role === 'ps' ? T('Klaim garansi dari mitra. Jawaban Anda langsung terbaca di portal mereka.', 'Warranty claims from partners. Your replies appear in their portal at once.') : role === 'am' ? T('Permintaan stok dari toko di area Anda. Yang tidak ada di jadwal Anda diteruskan ke pusat distribusi.', 'Stock requests from stores in your area. What your schedule cannot cover goes to the distribution center.') : T('Keberatan royalti dari mitra. Yang tidak selesai di sini naik ke Credit Control.', 'Royalty objections from partners. What cannot be settled here goes to Credit Control.');
+      kt = n ? T(n + ' hal dari mitra menunggu jawaban', n + (n === 1 ? ' partner item' : ' partner items') + ' waiting for a reply') : T('Tidak ada mitra yang menunggu jawaban', 'No partner is waiting for a reply');
+      const FL = { title: T('Ke mana permintaan mitra pergi', 'Where partner requests go'), cols: [T('Permintaan', 'Request'), T('Pertama', 'First'), T('Kalau perlu keputusan', 'If a decision is needed')], trs: [[T('Klaim garansi', 'Warranty claim'), 'Partner Support', 'Head of Supply'], [T('Stok habis', 'Out of stock'), 'Area Manager', T('Pusat distribusi', 'Distribution center')], [T('Keberatan royalti', 'Royalty objection'), 'Franchise Accounting', 'Credit Control'], [T('Ubah tata letak toko', 'Store layout change'), 'Business Consultant', 'Head of Brand']].map((c) => ({ cells: c })) };
+      if (tabNow === 'partner') { kt = 'Toko Sumber Rejeki · Dealer Bekasi 12'; ki = T('Yang perlu diketahui sebelum menjawab mitra ini.', 'What to know before you answer this partner.');
+        kp = [{ title: T('Ringkasan mitra', 'Partner summary'), facts: [[T('Pemilik', 'Owner'), 'Pak Hasan'], ['Area Manager', 'Doni K.'], [T('Mitra sejak', 'Partner since'), '2019'], [T('Klaim 12 bulan', 'Claims, 12 months'), T('9, 7 disetujui', '9, 7 approved')]].concat(role === 'fa' ? [[T('Tagihan terbuka', 'Open bills'), en ? 'Rp 18,400,000' : 'Rp 18.400.000'], [T('Terlambat bayar 12 bulan', 'Late payments, 12 months'), T('1 kali', 'Once')]] : []) },
+          { title: T('Catatan internal', 'Internal notes'), chip: T('Tidak terlihat mitra', 'Not visible to the partner'), chipCls: 'warn', note: T('Toko pindah gudang bulan lalu. Dua kiriman terakhir sempat salah alamat.', 'The store moved its stockroom last month. The last two deliveries first went to the wrong address.') }]; }
+      else if (role === 'ps') kp = wait.map((x) => ({ title: x.id + ' · ' + pn(x.prod), chip: CS[x.st][0], chipCls: CS[x.st][1], note: 'Toko Sumber Rejeki · ' + x.by + ' · ' + P(x.at), facts: [[T('Keluhan', 'Complaint'), P(x.txt)], [T('Nomor seri', 'Serial number'), x.sn], [T('Dikirim ke toko ini', 'Delivered to this store'), T('Ya, DO/2026/07412, 3 Sep', 'Yes, DO/2026/07412, 3 Sep')], [T('Garansi', 'Warranty'), T('Sampai 3 Sep 2027', 'Until 3 Sep 2027')]],
+            fields: x.st === 'new' && x === wait.find((q) => q.st === 'new') ? [['re', T('Alasan, wajib kalau menolak', 'Reason, required to refuse'), 'a']] : [], err: kv.kerr === x.id ? T('Tulis alasan penolakan. Mitra akan membacanya.', 'Write why you refuse. The partner will read it.') : '',
+            acts: x.st !== 'new' ? [] : [[T('Setujui, ganti unit', 'Approve, replace the unit'), ans(x.id, 'ok', 'Unit pengganti ikut kiriman berikutnya.', 'A replacement comes with the next delivery.'), 1], [T('Minta foto', 'Ask for a photo'), ans(x.id, 'ask', 'Tolong foto label dan bagian yang rusak.', 'Please photograph the label and the faulty part.')], x === wait.find((q) => q.st === 'new') ? [T('Tolak', 'Refuse'), ans(x.id, 'no')] : null] }))
+          .concat([{ title: T('Tiket otomatis', 'Automatic tickets'), chip: '17', note: T('14 pengingat tagihan dan 3 kiriman terlambat dibuat sistem. Dipisah supaya permintaan dari orang tidak tenggelam.', '14 bill reminders and 3 late deliveries raised by the system. Kept apart so requests from people do not get buried.') }, FL]);
+      else if (role === 'am') kp = (upW ? [{ title: T('SO-D-9021: stok habis di toko', 'SO-D-9021: store is out of stock'), chip: T('Diminta Pak Hasan', 'Requested by Mr Hasan'), chipCls: 'warn', note: T('60 rice cooker, dijadwalkan tiba Jumat. Pusat distribusi punya slot Kamis pagi.', '60 rice cookers, due Friday. The distribution center has a slot on Thursday morning.'), acts: [[T('Pakai slot Kamis', 'Use the Thursday slot'), () => set({ upx: Object.assign({}, up, { 'SO-D-9021': 2 }) }), 1]] }] : [{ title: up['SO-D-9021'] === 2 ? T('SO-D-9021 dipercepat ke Kamis', 'SO-D-9021 moved up to Thursday') : T('Belum ada permintaan stok', 'No stock requests yet'), note: T('Permintaan dipercepat dari halaman Pesanan mitra muncul di sini.', 'Requests to speed up from a partner’s Orders page appear here.') }]).concat([FL]);
+      else kp = [ry.st ? { title: T('Keberatan royalti Oktober', 'October royalty objection'), chip: RS[ry.st][0], chipCls: RS[ry.st][1], note: 'Toko Sumber Rejeki · Pak Hasan · ' + NOW, facts: [[T('Alasan mitra', 'Partner’s reason'), ry.txt], [T('Hitungan kami', 'Our calculation'), en ? '5% × Rp 144,000,000 = Rp 7,200,000' : '5% × Rp 144.000.000 = Rp 7.200.000'], [T('Yang ditemukan', 'What we found'), T('9 transaksi retur belum dikurangkan, Rp 7.200.000 penjualan', '9 returned sales were not deducted, Rp 7,200,000 of sales')]],
+            acts: ry.st === 'sent' ? [[T('Koreksi menjadi Rp 6.840.000', 'Correct to Rp 6,840,000'), () => set({ ry: Object.assign({}, ry, { st: 'fix', reply: ['9 retur sudah dikurangkan. Selisih Rp 360.000 dikreditkan ke tagihan berikutnya.', 'The 9 returns are now deducted. Rp 360,000 is credited to the next bill.'] }) }), 1], [T('Hitungan tetap', 'Keep the amount'), () => set({ ry: Object.assign({}, ry, { st: 'keep', reply: ['Hitungan sudah sesuai laporan penjualan toko. Rinciannya terlampir.', 'The amount matches the store’s sales report. Details attached.'] }) })], [T('Naikkan ke Credit Control', 'Send to Credit Control'), () => set({ ry: Object.assign({}, ry, { st: 'cc', reply: ['Diteruskan ke Credit Control. Jawaban dalam 3 hari kerja.', 'Passed to Credit Control. You will get an answer within 3 working days.'] }) })]] : [] } : { title: T('Belum ada keberatan', 'No objections yet'), note: T('Keberatan yang dikirim pemilik toko dari halaman Tagihan muncul di sini.', 'Objections sent by a store owner from the Bills page appear here.') }, FL];
+    }
+    kp = kp.map(KB);
     return {
+      kt, ki, kp, claimErr, isOwner: role === 'own',
+      asP: ['own', 'mgr', 'stf'].map((r) => ({ name: AS[r].name, on: role === r, cls: role === r ? 'on' : '', pick: () => set({ as: r, tab: 'home', kx: {} }) })), asH: ['ps', 'am', 'fa'].map((r) => ({ name: AS[r].name, on: role === r, cls: role === r ? 'on' : '', pick: () => set({ as: r, tab: 'queue', kx: {} }) })),
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       bs: {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('0 ada', '0 exist'), nAdj: T('0 sesuaikan', '0 adjust'), nNew: T('3 baru', '3 new'),
+        nOk: T('0 ada', '0 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('3 baru', '3 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
-        { gid: "G-14", kind: 'new', word: T('Baru', 'New'), label: T("Akses mitra dari luar perusahaan", "Partner access from outside the company") },
-        { gid: "G-14", kind: 'new', word: T('Baru', 'New'), label: T("Keberatan royalti", "Royalty objection") },
-        { gid: "G-18", kind: 'new', word: T('Baru', 'New'), label: T("Klaim garansi dengan validasi nomor seri", "Warranty claim with serial validation") }
+        { gid: "G-14", kind: 'new', word: T('Baru', 'New'), label: T("Akses mitra dari luar perusahaan: diputuskan (ADR-0133), belum dibangun", "Partner access from outside the company: decided (ADR-0133), not built") },
+        { gid: "G-14", kind: 'new', word: T('Baru', 'New'), label: T("Keberatan royalti dan jawabannya", "Royalty objection and its answer") },
+        { gid: "G-18", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Klaim garansi: pelacakan nomor seri sudah ada (ADR-0131), klaimnya belum", "Warranty claim: serial tracing exists (ADR-0131), the claim does not") },
+        { gid: "G-13", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Antrean kantor pusat: tiket sudah ada (ADR-0132), kategori mitra belum", "Head-office queue: tickets exist (ADR-0132), partner categories do not") },
+        { gid: "G-14", kind: 'new', word: T('Baru', 'New'), label: T("Peran mitra (pemilik, kepala toko, staf) dan undangan oleh pemilik", "Partner roles (owner, store manager, staff) and invitations by the owner") }
         ]
       },
       ui: {
-        portal: T('Mitra', 'Partner'), who: T('Pak Hasan · Toko Sumber Rejeki · Dealer Bekasi 12', 'Mr Hasan · Toko Sumber Rejeki · Bekasi dealer 12'), lang: T('Bahasa', 'Language'), navAl: T('Navigasi mitra', 'Partner navigation'),
-        eyebrow: T('Portal mitra · dealer', 'Partner portal · dealer'),
+        portal: hq ? T('Kantor pusat', 'Head office') : T('Mitra', 'Partner'), asL: T('Lihat sebagai mitra:', 'View as partner:'), asH: T('Kantor pusat:', 'Head office:'), who: T(ME.who, ME.whoE) + ' · ' + (hq ? ME.name : ME.name + ' · Toko Sumber Rejeki'), lang: T('Bahasa', 'Language'), navAl: T('Navigasi mitra', 'Partner navigation'),
+        eyebrow: hq ? T('Kantor pusat · urusan mitra', 'Head office · partner requests') : T('Portal mitra · Dealer Bekasi 12', 'Partner portal · Bekasi dealer 12'),
         intro: T('Ini bukan ERP. Anda hanya melihat urusan toko Anda dengan kami: pesanan, tagihan, kiriman, dan klaim.', 'This is not the ERP. You see only your store’s business with us: orders, bills, deliveries, and claims.'),
         todo: T('Perlu Anda lakukan', 'For you to do'), orders: T('Pesanan berjalan', 'Orders in progress'), undo: T('Urungkan', 'Undo'),
         claim: T('Klaim garansi', 'Warranty claim'), claimNote: T('Kantor pusat menjawab dalam 2 hari kerja.', 'Head office replies within 2 working days.'),
         product: T('Produk', 'Product'), serial: T('Nomor seri', 'Serial number'), issue: T('Keluhan pelanggan', 'Customer complaint'),
-        err: T('Isi nomor seri dulu. Nomor ada di label bawah produk.', 'Enter the serial number first. It is on the label under the product.'),
         send: T('Kirim klaim', 'Send claim'), another: T('Buat klaim lain', 'Make another claim'),
         royalty: T('Laporan royalti Oktober', 'October royalty statement'), royaltyLine: T('Rp 7.200.000 · dihitung dari 312 transaksi', 'Rp 7,200,000 · from 312 transactions'),
-        object: T('Tidak setuju? Ajukan keberatan', 'Disagree? Raise an objection'), objectDone: T('Keberatan terkirim. Tim Dealer Support akan menghubungi Anda.', 'Objection sent. The Dealer Support team will contact you.'),
-        behind: T('Di kantor pusat, klaim dan keberatan Anda masuk ke Perlu tindakan tim Dealer Support, lengkap dengan data toko Anda. Anda tidak melihat data dealer lain atau angka internal kami.', 'At head office, your claims and objections land in the Dealer Support team’s Needs action, with your store’s data. You never see other dealers’ data or our internal figures.'),
-        notDesigned: T('Layar ini belum dirancang di mockup. Yang dibuktikan di sini adalah beranda mitra.', 'This screen is not designed in the mockup. What this proves is the partner home.'), back: T('Kembali ke Beranda', 'Back to Home'),
+        object: T('Tidak setuju? Ajukan keberatan', 'Disagree? Raise an objection'),
+        behind: T('Di kantor pusat, klaim dan keberatan Anda dijawab Partner Support dan Franchise Accounting, lengkap dengan data toko Anda. Anda tidak melihat data dealer lain atau angka internal kami.', 'At head office, your claims and objections are answered by Partner Support and Franchise Accounting, with your store’s data. You never see other dealers’ data or our internal figures.'),
         sample: T('[DATA CONTOH] nama toko, produk, dan nominal adalah karangan.', '[SAMPLE DATA] store names, products, and amounts are made up.')
       },
       langs: [['id', 'ID'], ['en', 'EN']].map((l) => ({ name: l[1], on: s.lang === l[0], cls: s.lang === l[0] ? 'on' : '', pick: () => set({ lang: l[0] }) })),
-      tabs: TABS.map((t) => ({ name: t[1], cls: s.tab === t[0] ? 'on' : '', cur: s.tab === t[0] ? 'page' : 'false', pick: () => set({ tab: t[0] }) })),
-      isHome: s.tab === 'home', notHome: s.tab !== 'home', tabName: tabObj ? tabObj[1] : '', goHome: () => set({ tab: 'home' }),
+      tabs: TABS.map((t) => ({ name: t[1], cls: tabNow === t[0] ? 'on' : '', cur: tabNow === t[0] ? 'page' : 'false', pick: go(t[0]) })),
+      isHome: tabNow === 'home', notHome: tabNow !== 'home',
       headline: left === 0 ? T('Tidak ada yang perlu Anda lakukan', 'Nothing for you to do') : T(left + ' hal perlu Anda lakukan', left + (left === 1 ? ' thing' : ' things') + ' for you to do'),
       todos, orders, prods,
       serial: s.serial, issue: s.issue,
       onProd: (e) => set({ prod: e.target.value }), onSerial: (e) => set({ serial: e.target.value }), onIssue: (e) => set({ issue: e.target.value }),
-      showErr: s.tried && s.serial.trim() === '',
-      submit: () => (s.serial.trim() === '' ? set({ tried: true }) : set({ claimSent: true, tried: false })),
-      claimOpen: !s.claimSent, claimDone: s.claimSent,
-      claimMsg: T('Klaim WC-2210 untuk ' + s.serial + ' terkirim. Status muncul di Klaim garansi.', 'Claim WC-2210 for ' + s.serial + ' sent. Its status shows under Warranty claims.'),
+      showErr: s.tried && claimErr !== '',
+      submit: () => (claimErr ? set({ tried: true }) : set({ claimSent: 'WC-' + (2210 + (s.newCl || []).length), tried: false, newCl: [{ id: 'WC-' + (2210 + (s.newCl || []).length), prod: s.prod, sn: snT, txt: [s.issue.trim(), s.issue.trim()], by: ME.who, at: ['Hari ini 14.10', 'Today 14:10'] }].concat(s.newCl || []) })),
+      claimOpen: !s.claimSent, claimDone: !!s.claimSent,
+      claimMsg: T('Klaim ' + s.claimSent + ' untuk ' + s.serial + ' terkirim. Status muncul di Klaim garansi.', 'Claim ' + s.claimSent + ' for ' + s.serial + ' sent. Its status shows under Warranty claims.'),
       reset: () => set({ claimSent: false, serial: '', issue: '' }),
-      royOpen: !s.roy, royDone: s.roy, object: () => set({ roy: true })
+      royOpen: !ry.st, royDone: !!ry.st, royMsg: ry.st ? RS[ry.st][0] + '.' : '', object: go('bills')
     };
   }
 }
