@@ -287,6 +287,19 @@ It reserves and moves nothing. The delivery names its lots as before (`INV-TRK-1
 Why: [ADR-0213](../../../docs/decisions/0213-propose-the-lots-that-expire-first.md).
 Enforced by: `src/lot-proposal.ts`; `tests/reservation-identity.postgres.test.ts`.
 
+### `INV-TRK-10` A lot keeps its facts, and they change only with a reason
+
+A lot is recorded with an expiry date, a production date, and the supplier's own number for it, each when the
+receipt that first names it does so. A later receipt, gain, or assignment may repeat them or leave them out. One
+that names another value, or a value for a fact that is not known, fails with `TrackedIdentityInvalid`, which
+says what is recorded; nothing is written. A lot does not expire before it was made.
+
+`correctLot` (`inventory.lot.correct`, a tenant-wide grant because the lot can be in every warehouse) sets the
+facts and keeps what they were, who changed them, and why. The database refuses any other change. The list of
+lots finds a lot by the supplier's number, as a recall names it, and the trace shows the corrections. Why:
+[ADR-0217](../../../docs/decisions/0217-keep-the-facts-of-a-lot.md). Enforced by: `src/lot-facts.ts`;
+`inventory.require_lot_correction`; `tests/lot-facts.postgres.test.ts`.
+
 ### `INV-RET-1` Goods of a customer come back at the cost they left with
 
 `receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the

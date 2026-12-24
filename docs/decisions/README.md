@@ -247,6 +247,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0214`](./0214-review-the-discount-of-an-order-without-a-quotation.md)                               | Review the Discount of an Order Without a Quotation                                              | Accepted   | Implemented    |
 | [`0215`](./0215-state-the-balances-of-a-bank-statement.md)                                            | State the Balances of a Bank Statement                                                           | Accepted   | Implemented    |
 | [`0216`](./0216-take-one-document-off-a-payment.md)                                                   | Take One Document Off a Payment                                                                  | Accepted   | Implemented    |
+| [`0217`](./0217-keep-the-facts-of-a-lot.md)                                                           | Keep the Facts of a Lot                                                                          | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

@@ -144,6 +144,22 @@ export const LotTrace = Schema.Struct({
   itemName: Schema.String,
   unitOfMeasure: Schema.String,
   expiryDate: Schema.NullOr(CalendarDate),
+  producedOn: Schema.NullOr(CalendarDate),
+  /** What the supplier calls the lot, when the code is not theirs. */
+  supplierLot: Schema.NullOr(Schema.String),
+  /** What the lot was recorded with before each correction, the oldest first. */
+  corrections: Schema.Array(
+    Schema.Struct({
+      before: Schema.Struct({
+        expiryDate: Schema.NullOr(CalendarDate),
+        producedOn: Schema.NullOr(CalendarDate),
+        supplierLot: Schema.NullOr(Schema.String),
+      }),
+      reason: Schema.String,
+      correctedBy: Schema.String,
+      correctedAt: Schema.String,
+    }),
+  ),
   heldIn: Schema.NullOr(Schema.Literals(["inspection", "blocked"])),
   stock: Schema.Array(
     Schema.Struct({

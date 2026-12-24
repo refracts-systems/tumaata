@@ -23,6 +23,8 @@ export const InventoryCapabilities = {
   identityAssign: "inventory.stock_identity.assign",
   /** Ends the traces of an item, so assigning does not include it. */
   identityClear: "inventory.stock_identity.clear",
+  /** Changes the expiry and other facts of a lot, in every warehouse. */
+  lotCorrect: "inventory.lot.correct",
   stockDayClose: "inventory.stock_day.close",
   stockDayReopen: "inventory.stock_day.reopen",
   openingStockLoad: "inventory.opening_stock.load",

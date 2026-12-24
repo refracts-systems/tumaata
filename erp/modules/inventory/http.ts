@@ -35,6 +35,9 @@ import {
   IdentityAssignmentService,
   InventoryService,
   Item,
+  CorrectedLot,
+  CorrectLotInput,
+  ListLotsInput,
   LotExpiryFilter,
   LotProposal,
   LotStockPage,
@@ -121,6 +124,7 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       warehouseId: Schema.optionalKey(Uuid),
       itemId: Schema.optionalKey(Uuid),
       expiry: Schema.optionalKey(LotExpiryFilter),
+      supplierLot: ListLotsInput.fields.supplierLot,
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
           Schema.check(Schema.isInt()),
@@ -351,6 +355,17 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       reasonCode: ChangeStockConditionInput.fields.reasonCode,
     }),
     success: ChangedStockCondition,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("correctLot", "/inventory/items/:id/lot-corrections", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      code: CorrectLotInput.fields.code,
+      facts: CorrectLotInput.fields.facts,
+      reason: CorrectLotInput.fields.reason,
+    }),
+    success: CorrectedLot,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("holdLot", "/inventory/items/:id/lot-holds", {
@@ -603,6 +618,21 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 warehouseId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "correctLot",
+          Effect.fn("Http.Inventory.correctLot")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              stockKeeping.correctLot({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                itemId: params.id,
                 ...payload,
               }),
             )

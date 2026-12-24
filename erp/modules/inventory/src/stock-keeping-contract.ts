@@ -125,6 +125,8 @@ export const ListLotsInput = Schema.Struct({
   itemId: Schema.optionalKey(Uuid),
   warehouseId: Schema.optionalKey(Uuid),
   expiry: Schema.optionalKey(LotExpiryFilter),
+  /** Lots that a supplier calls so, as a recall names them. */
+  supplierLot: Schema.optionalKey(TrackingCode),
   businessDate: Schema.optionalKey(CalendarDate),
   limit: Schema.optionalKey(
     Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
@@ -134,6 +136,43 @@ export const ListLotsInput = Schema.Struct({
     expected: "a business date when lots are filtered by expiry",
   }),
 )
+
+/** What is known of a lot besides its code; it is the same in every warehouse (ADR-0217). */
+export const LotFacts = Schema.Struct({
+  expiryDate: Schema.NullOr(CalendarDate),
+  producedOn: Schema.NullOr(CalendarDate),
+  /** What the supplier calls the lot, when the code is not theirs. */
+  supplierLot: Schema.NullOr(TrackingCode),
+})
+
+export const CorrectLotInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Uuid,
+  code: TrackingCode,
+  /** All facts as they should be; null when one is not known. */
+  facts: LotFacts,
+  reason: TrimmedText(500),
+})
+
+const LotCorrections = Schema.Array(
+  Schema.Struct({
+    before: LotFacts,
+    reason: Schema.String,
+    correctedBy: Schema.String,
+    correctedAt: Schema.String,
+  }),
+)
+
+export const CorrectedLot = Schema.Struct({
+  lotId: Uuid,
+  code: Schema.String,
+  itemId: Uuid,
+  ...LotFacts.fields,
+  /** What the lot was recorded with before each correction, the oldest first. */
+  corrections: LotCorrections,
+})
+
+export type CorrectedLot = Schema.Schema.Type<typeof CorrectedLot>
 
 /**
  * What a warehouse holds of one lot. `reserved` counts only reservations that name the lot; a
@@ -153,7 +192,7 @@ export const LotStock = Schema.Struct({
   /** On hand and not usable (ADR-0197). */
   inspection: NonNegativeQuantity,
   blocked: NonNegativeQuantity,
-  expiryDate: Schema.NullOr(CalendarDate),
+  ...LotFacts.fields,
   /** The condition the lot is held in everywhere, or null when it is not on hold. */
   heldIn: Schema.NullOr(UnusableCondition),
 })
@@ -217,7 +256,8 @@ export const LotTrace = Schema.Struct({
   sku: Schema.String,
   itemName: Schema.String,
   unitOfMeasure: Schema.String,
-  expiryDate: Schema.NullOr(CalendarDate),
+  ...LotFacts.fields,
+  corrections: LotCorrections,
   heldIn: Schema.NullOr(UnusableCondition),
   stock: Schema.Array(
     Schema.Struct({
@@ -528,6 +568,13 @@ export interface StockKeepingService {
   readonly listLots: (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,
   ) => Effect.Effect<LotStockPage, CommonFailure>
+  /** Corrects the facts of a lot for every warehouse; the same facts again record nothing new. */
+  readonly correctLot: (
+    input: Schema.Codec.Encoded<typeof CorrectLotInput>,
+  ) => Effect.Effect<
+    CorrectedLot,
+    TrackedIdentityInvalid | TrackedIdentityUnavailable | CommonFailure
+  >
   /** Proposes lots for goods that leave, the first to expire first; a person may take others. */
   readonly proposeLots: (
     input: Schema.Codec.Encoded<typeof ProposeLotsInput>,

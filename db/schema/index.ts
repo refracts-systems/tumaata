@@ -279,6 +279,7 @@ export {
 export {
   itemTracking,
   lotBalances,
+  lotCorrections,
   lotHolds,
   lotMovements,
   lots,

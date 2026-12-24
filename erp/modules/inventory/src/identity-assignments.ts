@@ -41,9 +41,11 @@ import {
   type TrackedIdentityUnavailable,
 } from "./errors.ts"
 import { refuseClosedDay } from "./stock-days.ts"
+import { factsNamed } from "./lot-facts.ts"
 import { StockIdentity } from "./stock-identity.ts"
 import {
   ASSIGNMENT_SOURCE_TYPE,
+  factsProblem,
   forgetOnHand,
   type HeldIdentity,
   identifyOnHand,
@@ -181,17 +183,18 @@ const namingProblem = ({
     return repeated(itemId, "a serial appears once per assignment")
   }
 
-  const expiries = new Map<string, string | undefined>()
+  const lots = Map.groupBy(
+    lines.flatMap(({ identity }) => identity.lots ?? []),
+    ({ code }) => code,
+  )
 
-  for (const { code, expiry } of lines.flatMap(({ identity }) => identity.lots ?? [])) {
-    if (expiries.has(code) && expiries.get(code) !== expiry) {
-      return repeated(itemId, `lot ${code} is given two expiry dates`)
-    }
+  const differs = lots
+    .entries()
+    .find(([, named]) => new Set(named.map((lot) => JSON.stringify(factsNamed(lot)))).size > 1)
 
-    expiries.set(code, expiry)
-  }
-
-  return undefined
+  return differs === undefined
+    ? undefined
+    : repeated(itemId, `lot ${differs[0]} is given two expiry dates or other facts`)
 }
 
 /** How many units each name stands for; a serial stands for one. */
@@ -551,7 +554,13 @@ export const makeIdentityAssignmentService = Effect.gen(function* () {
             const held = await namedOnHand(tx, tenantId, itemId, state.tracking)
 
             const mismatch =
-              tracking === "none" ? undefined : replacingProblem(decoded, state.tracking, held)
+              tracking === "none"
+                ? undefined
+                : (replacingProblem(decoded, state.tracking, held) ??
+                  (await factsProblem(tx, tenantId, {
+                    itemId,
+                    identity: { lots: lines.flatMap(({ identity }) => identity.lots ?? []) },
+                  })))
 
             if (mismatch === undefined) await write(tx, decoded, state.tracking, held)
 
