@@ -722,6 +722,52 @@ it.live.skipIf(databaseUrl === undefined)(
         })
 
         assert.strictEqual(valuation.totalValue, "540.00")
+
+        // Stock of the previous system is loaded over HTTP too, once per item and warehouse.
+        const gadget = yield* api.Product.createProduct({
+          headers,
+          payload: { code: "GADGET", name: "Gadget", type: "stockable" },
+        })
+
+        const opened = yield* api.Inventory.registerProductItem({
+          headers,
+          payload: { productId: gadget.id },
+        })
+
+        const loadStock = (openingId: string, quantity: string) =>
+          api.Inventory.loadOpeningStock({
+            headers,
+            params: { id: warehouse.id },
+            payload: {
+              openingId,
+              cutoffDate: date,
+              lines: [
+                {
+                  itemId: opened.id,
+                  quantity,
+                  sourceValue: "60.00",
+                  tracking: "none",
+                  reservedQuantity: "0",
+                  inTransitQuantity: "0",
+                },
+              ],
+            },
+          })
+
+        const openingId = uuidv7()
+        const load = yield* loadStock(openingId, "4")
+        assert.deepStrictEqual([load.value, load.valueToClear], ["60.00", "60.00"])
+        assert.deepStrictEqual(yield* loadStock(openingId, "4"), load)
+
+        const refusals = yield* Effect.all([
+          Effect.flip(loadStock(openingId, "5")),
+          Effect.flip(loadStock(uuidv7(), "4")),
+        ])
+
+        assert.deepStrictEqual(
+          refusals.map((refusal) => refusal instanceof ApiConflict),
+          [true, true],
+        )
       }).pipe(Effect.scoped),
     ),
 )

@@ -30,6 +30,8 @@ import {
   Item,
   LotExpiryFilter,
   LotStockPage,
+  OpeningStockInput,
+  OpeningStockLoad,
   StockIdentity,
   StockKeepingService,
   StockValuation,
@@ -290,6 +292,18 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
     success: ValuedStockMovement,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("loadOpeningStock", "/inventory/warehouses/:id/opening-stock", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      openingId: OpeningStockInput.fields.openingId,
+      cutoffDate: OpeningStockInput.fields.cutoffDate,
+      revaluation: OpeningStockInput.fields.revaluation,
+      lines: OpeningStockInput.fields.lines,
+    }),
+    success: OpeningStockLoad.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("stockValuation", "/inventory/legal-entities/:id/valuation", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -317,6 +331,11 @@ export const InventoryHttpErrors = apiErrorMapping({
   InvalidJournalLine: "conflict",
   LotExpired: "conflict",
   JournalIdempotencyConflict: "conflict",
+  OpeningStockAlreadyLoaded: "conflict",
+  OpeningStockConflict: "conflict",
+  OpeningStockInTransitNotCarried: "conflict",
+  OpeningStockLotTrackingUnsupported: "conflict",
+  OpeningStockReservationsNotCarried: "conflict",
   PostingRuleNotFound: "conflict",
   UnbalancedJournal: "conflict",
   StockCorrectionIdempotencyConflict: "conflict",
@@ -394,6 +413,21 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
 
             return yield* coreApiEffect(
               stockKeeping.countStock({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                warehouseId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "loadOpeningStock",
+          Effect.fn("Http.Inventory.loadOpeningStock")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              stockKeeping.loadOpeningStock({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 warehouseId: params.id,
