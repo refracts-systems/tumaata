@@ -64,7 +64,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const legalEntityId = yield* entity("PT Induk")
         const otherEntityId = yield* entity("PT Anak")
 
-        const refusedByDatabase = (edit: () => ReturnType<typeof client>, message: RegExp) =>
+        const refusedByDatabase = (edit: () => PromiseLike<object>, message: RegExp) =>
           Effect.tryPromise({ try: () => edit(), catch: String }).pipe(
             Effect.flip,
             Effect.map((error) => {
