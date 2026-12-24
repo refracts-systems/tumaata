@@ -162,7 +162,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0129`](./0129-adopt-situations-escalation-and-follow.md)                                            | Adopt Situations, Working-Day Escalation, and Follow                                             | Accepted   |                |
 | [`0130`](./0130-adopt-organization-units-and-read-only-consolidation.md)                              | Adopt Organization Units and Read-Only Consolidation                                             | Accepted   |                |
 | [`0131`](./0131-adopt-lot-and-serial-tracking.md)                                                     | Adopt Lot and Serial Tracking                                                                    | Accepted   |                |
-| [`0132`](./0132-adopt-a-helpdesk-extension-for-work-without-a-document.md)                            | Adopt a Helpdesk Extension for Work Without a Document                                           | Accepted   |                |
+| [`0132`](./0132-adopt-a-helpdesk-extension-for-work-without-a-document.md)                            | Adopt a Helpdesk Extension for Work Without a Document                                           | Accepted   | Implemented    |
 | [`0133`](./0133-adopt-a-partner-portal-extension-for-warranty-claims-and-royalty-disputes.md)         | Adopt a Partner Portal Extension for Warranty Claims and Royalty Disputes                        | Accepted   |                |
 | [`0134`](./0134-adopt-a-governance-extension-for-board-decisions-and-restricted-notes.md)             | Adopt a Governance Extension for Board Decisions and Restricted Notes                            | Accepted   |                |
 | [`0135`](./0135-scope-manufacturing-and-projects-and-set-their-release-order.md)                      | Scope Manufacturing and Projects and Set Their Release Order                                     | Accepted   |                |
@@ -220,6 +220,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0187`](./0187-limit-role-grants-to-a-legal-entity.md)                                               | Limit Role Grants to a Legal Entity                                                              | Accepted   | Partial        |
 | [`0188`](./0188-record-purchase-order-facts-at-issuance.md)                                           | Record Purchase Order Facts at Issuance                                                          | Accepted   | Implemented    |
 | [`0189`](./0189-send-a-purchase-order-after-a-person-reviews-it.md)                                   | Send a Purchase Order After a Person Reviews It                                                  | Accepted   | Partial        |
+| [`0190`](./0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md)                           | Keep Ticket History and Route Tickets by Tier and Shift                                          | Proposed   | Partial        |
 
 <!-- adr-index:end -->
 

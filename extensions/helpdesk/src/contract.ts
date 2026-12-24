@@ -67,6 +67,31 @@ export const Ticket = Schema.Struct({
 
 export type Ticket = Schema.Schema.Type<typeof Ticket>
 
+export const TicketEventKind = Schema.Literals([
+  "created",
+  "assigned",
+  "transitioned",
+  "resolved",
+  "closed",
+  "reopened",
+  "linked",
+])
+
+export type TicketEventKind = Schema.Schema.Type<typeof TicketEventKind>
+
+/** One change of a ticket: who made it, when, and the status and assignee it left. */
+export const TicketEvent = Schema.Struct({
+  id: Uuid,
+  kind: TicketEventKind,
+  actor: Schema.String,
+  status: TicketStatus,
+  assignee: Schema.NullOr(Schema.String),
+  note: Schema.NullOr(Schema.String),
+  occurredAt: InstantString,
+})
+
+export type TicketEvent = Schema.Schema.Type<typeof TicketEvent>
+
 export const CreateTicketInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
@@ -150,6 +175,10 @@ export interface HelpdeskService {
   readonly getTicket: (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | CommonFailure>
+  /** Every change of a ticket the caller may read, oldest first. */
+  readonly listEvents: (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) => Effect.Effect<ReadonlyArray<TicketEvent>, TicketNotFound | CommonFailure>
   /** The caller's tickets: those they asked for or are assigned. */
   readonly listMine: (
     input: Schema.Codec.Encoded<typeof ListTicketsInput>,

@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { incidents, tickets } from "../db/schema.ts"
+import { incidents, ticketEvents, tickets } from "../db/schema.ts"
 import { Database, uuidv7 } from "../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
@@ -27,6 +27,8 @@ import {
   ResolveTicketInput,
   slaWorkingDays,
   type Ticket,
+  type TicketEvent,
+  type TicketEventKind,
   TicketQueryInput,
   TransitionTicketInput,
 } from "./contract.ts"
@@ -94,6 +96,33 @@ export const makeHelpdeskService = Effect.gen(function* () {
     subjectId: row.subjectId,
     createdAt: row.createdAt.toISOString(),
   })
+
+  /** Writes one history row per changed ticket, in the caller's transaction (ADR-0190). */
+  const record = (
+    changed: ReadonlyArray<TicketRow>,
+    event: { readonly kind: TicketEventKind; readonly actor: string; readonly note?: string },
+    now: Date,
+  ) =>
+    changed.length === 0
+      ? Effect.void
+      : database
+          .query(
+            (db) =>
+              db.insert(ticketEvents).values(
+                changed.map((row) => ({
+                  tenantId: row.tenantId,
+                  ticketId: row.id,
+                  kind: event.kind,
+                  actor: event.actor,
+                  status: row.status,
+                  assignee: row.assignee,
+                  note: event.note ?? null,
+                  occurredAt: now,
+                })),
+              ),
+            "helpdesk.ticket.record",
+          )
+          .pipe(Effect.asVoid)
 
   /** Whether the caller holds a capability, as a plain answer. */
   const holds = (
@@ -196,17 +225,17 @@ export const makeHelpdeskService = Effect.gen(function* () {
           "helpdesk.ticket.create",
         )
 
+        yield* record([row!], { kind: "created", actor: decoded.principal.userAccountId }, now)
+
         return toTicket(row!, now)
       }),
       "helpdesk.ticket.create.atomic",
     )
   })
 
-  const getTicket = Effect.fn("HelpdeskService.getTicket")(function* (
-    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  const readTicket = Effect.fnUntraced(function* (
+    decoded: Schema.Schema.Type<typeof TicketQueryInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(TicketQueryInput)(input)
-
     const row = (yield* database.query(
       (db) =>
         db
@@ -223,7 +252,43 @@ export const makeHelpdeskService = Effect.gen(function* () {
       )
     }
 
+    return row
+  })
+
+  const getTicket = Effect.fn("HelpdeskService.getTicket")(function* (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) {
+    const row = yield* readTicket(yield* Schema.decodeUnknownEffect(TicketQueryInput)(input))
+
     return toTicket(row, yield* databaseNow)
+  })
+
+  const listEvents = Effect.fn("HelpdeskService.listEvents")(function* (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) {
+    const ticket = yield* readTicket(yield* Schema.decodeUnknownEffect(TicketQueryInput)(input))
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(ticketEvents)
+          .where(
+            and(eq(ticketEvents.tenantId, ticket.tenantId), eq(ticketEvents.ticketId, ticket.id)),
+          )
+          .orderBy(asc(ticketEvents.occurredAt), asc(ticketEvents.id)),
+      "helpdesk.ticket.events",
+    )
+
+    return rows.map((row): TicketEvent => ({
+      id: row.id,
+      kind: row.kind,
+      actor: row.actor,
+      status: row.status,
+      assignee: row.assignee,
+      note: row.note,
+      occurredAt: row.occurredAt.toISOString(),
+    }))
   })
 
   const listMine = Effect.fn("HelpdeskService.listMine")(function* (
@@ -286,13 +351,14 @@ export const makeHelpdeskService = Effect.gen(function* () {
     return rows.map((row) => toTicket(row, now))
   })
 
-  /** Applies a change to a locked, still unresolved ticket and returns the updated ticket. */
+  /** Applies a change to a locked ticket, records it, and returns the updated ticket. */
   const change = <E>(
     tenantId: string,
     ticketId: string,
     permitted: (row: TicketRow) => Effect.Effect<boolean, E>,
     set: (now: Date) => Partial<typeof tickets.$inferInsert>,
     from: ReadonlyArray<TicketRow["status"]>,
+    event: { readonly kind: TicketEventKind; readonly actor: string; readonly note?: string },
   ) =>
     database.withTransaction(
       Effect.gen(function* () {
@@ -319,6 +385,8 @@ export const makeHelpdeskService = Effect.gen(function* () {
               .returning(),
           "helpdesk.ticket.change",
         )
+
+        yield* record([updated!], event, now)
 
         return toTicket(updated!, now)
       }),
@@ -347,6 +415,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
       () => Effect.succeed(true),
       () => ({ assignee, status: "in_progress" }),
       unresolved,
+      { kind: "assigned", actor: decoded.principal.userAccountId },
     )
   })
 
@@ -364,6 +433,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
           : holds(decoded.principal, decoded.tenantId, HelpdeskCapabilities.ticketResolve),
       () => ({ status: decoded.to }),
       unresolved,
+      { kind: "transitioned", actor: decoded.principal.userAccountId },
     )
   })
 
@@ -378,6 +448,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
       () => Effect.succeed(true),
       (now) => ({ status: "resolved", resolution: decoded.resolution, resolvedAt: now }),
       unresolved,
+      { kind: "resolved", actor: decoded.principal.userAccountId, note: decoded.resolution },
     )
   })
 
@@ -400,6 +471,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
       byRequesterOrResolver(decoded.principal, decoded.tenantId),
       () => ({ status: "closed" }),
       ["resolved"],
+      { kind: "closed", actor: decoded.principal.userAccountId },
     )
   })
 
@@ -414,6 +486,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
       byRequesterOrResolver(decoded.principal, decoded.tenantId),
       () => ({ status: "open", resolution: null, resolvedAt: null }),
       ["resolved"],
+      { kind: "reopened", actor: decoded.principal.userAccountId },
     )
   })
 
@@ -506,14 +579,27 @@ export const makeHelpdeskService = Effect.gen(function* () {
           )
         }
 
-        yield* database.query(
-          (db) =>
-            db
-              .update(tickets)
-              .set({ incidentId: decoded.incidentId, updatedAt: new Date() })
-              .where(and(eq(tickets.tenantId, decoded.tenantId), eq(tickets.id, decoded.ticketId))),
-          "helpdesk.incident.link",
-        )
+        // Linking again changes nothing, so it leaves no second history row.
+        if (ticket.incidentId === null) {
+          const now = yield* databaseNow
+
+          yield* database.query(
+            (db) =>
+              db
+                .update(tickets)
+                .set({ incidentId: decoded.incidentId, updatedAt: now })
+                .where(
+                  and(eq(tickets.tenantId, decoded.tenantId), eq(tickets.id, decoded.ticketId)),
+                ),
+            "helpdesk.incident.link",
+          )
+
+          yield* record(
+            [ticket],
+            { kind: "linked", actor: decoded.principal.userAccountId, note: incident.title },
+            now,
+          )
+        }
 
         return yield* incidentOf(decoded.tenantId, decoded.incidentId, false)
       }),
@@ -545,7 +631,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
         const now = yield* databaseNow
 
         // Only the tickets still open are resolved; those already resolved keep their own note.
-        yield* database.query(
+        const resolvedTickets = yield* database.query(
           (db) =>
             db
               .update(tickets)
@@ -562,8 +648,19 @@ export const makeHelpdeskService = Effect.gen(function* () {
                   inArray(tickets.status, [...unresolved]),
                   isNull(tickets.resolvedAt),
                 ),
-              ),
+              )
+              .returning(),
           "helpdesk.incident.resolve_tickets",
+        )
+
+        yield* record(
+          resolvedTickets,
+          {
+            kind: "resolved",
+            actor: decoded.principal.userAccountId,
+            note: decoded.resolution,
+          },
+          now,
         )
 
         yield* database.query(
@@ -684,6 +781,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
   return {
     createTicket,
     getTicket,
+    listEvents,
     listMine,
     queue,
     assign,

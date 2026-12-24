@@ -39,7 +39,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           () => client`select name from system.extension_migrations_helpdesk`,
         )
 
-        assert.lengthOf(journal, 1)
+        assert.lengthOf(journal, 2)
 
         const coreJournal = yield* Effect.promise(
           () => client`select 1 from system.schema_migrations where name like '%helpdesk%'`,
@@ -361,6 +361,49 @@ it.effect.skipIf(databaseUrl === undefined)(
             ))._tag,
             "IncidentInvalidState",
           )
+
+          // ---- [HD-HIS-1] One row per change, for whoever reads the ticket, and never edited.
+          const history = (who: typeof requester, ticketId: string) =>
+            helpdesk.listEvents({ ...scope, principal: who, ticketId })
+
+          assert.deepStrictEqual(
+            (yield* history(requester, ticket.id)).map(({ kind, actor, status, note }) => [
+              kind,
+              actor,
+              status,
+              note,
+            ]),
+            [
+              ["created", requester.userAccountId, "open", null],
+              ["assigned", lead.userAccountId, "in_progress", null],
+              ["transitioned", agent.userAccountId, "waiting", null],
+              ["resolved", agent.userAccountId, "resolved", "Toner diganti"],
+              ["reopened", requester.userAccountId, "open", null],
+              ["resolved", agent.userAccountId, "resolved", "Final"],
+              ["closed", requester.userAccountId, "closed", null],
+            ],
+          )
+          assert.deepStrictEqual(
+            (yield* history(agent, second.id)).map(({ kind, note }) => [kind, note]),
+            [
+              ["created", null],
+              ["linked", "Jaringan mati"],
+              ["resolved", "Switch diganti"],
+            ],
+          )
+          assert.strictEqual((yield* Effect.flip(history(other, ticket.id)))._tag, "TicketNotFound")
+
+          for (const edit of [
+            () => client`update helpdesk.ticket_events set actor = 'someone'`,
+            () => client`delete from helpdesk.ticket_events`,
+            () => client`truncate helpdesk.ticket_events`,
+          ]) {
+            const refused = yield* Effect.tryPromise({ try: edit, catch: (cause) => cause }).pipe(
+              Effect.flip,
+            )
+
+            assert.match(String(refused), /append-only/)
+          }
 
           // ---- The database refuses an approval subject whatever the service does.
           const direct = yield* Effect.tryPromise({
