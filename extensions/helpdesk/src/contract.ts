@@ -18,6 +18,7 @@ import type {
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
+  TicketAskRefused,
   TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
@@ -58,7 +59,7 @@ export const TicketStatus = Schema.Literals([
   "closed",
 ])
 
-/** Working days from creation to the due instant, by priority (ADR-0132). */
+/** Working days to resolve a ticket when the legal entity set no target (ADR-0132). */
 export const slaWorkingDays: Readonly<Record<TicketPriority, number>> = {
   critical: 1,
   high: 2,
@@ -82,6 +83,7 @@ export const Ticket = Schema.Struct({
   status: TicketStatus,
   requester: Schema.String,
   assignee: Schema.NullOr(Schema.String),
+  /** When the resolution promise runs out; a pause counts until its time to look again. */
   dueAt: InstantString,
   /** True while the ticket is unresolved and past its due instant. */
   breached: Schema.Boolean,
@@ -106,6 +108,9 @@ export const TicketEventKind = Schema.Literals([
   "raised",
   "returned",
   "handed_over",
+  "reprioritized",
+  "asked",
+  "answered",
 ])
 
 export type TicketEventKind = Schema.Schema.Type<typeof TicketEventKind>
@@ -146,6 +151,138 @@ export const CreateTicketInput = Schema.Struct({
     { message: "Give impact and urgency together, or a priority" },
   ),
 )
+
+const Prioritized = {
+  priority: Schema.optionalKey(TicketPriority),
+  impact: Schema.optionalKey(TicketLevel),
+  urgency: Schema.optionalKey(TicketLevel),
+}
+
+/** Gives a ticket another priority, or another impact and urgency, and says why. */
+export const ReprioritizeTicketInput = Schema.Struct({
+  ...ScopedInput,
+  ticketId: Uuid,
+  ...Prioritized,
+  note: TrimmedText(2000),
+}).check(
+  Schema.makeFilter(
+    ({ priority, impact, urgency }) =>
+      (impact === undefined) === (urgency === undefined) &&
+      (priority === undefined) !== (impact === undefined),
+    { message: "Give impact and urgency together, or a priority" },
+  ),
+)
+
+export const TicketMessage = Schema.Struct({
+  id: Uuid,
+  author: Schema.String,
+  /** False when the requester wrote it. */
+  toRequester: Schema.Boolean,
+  body: Schema.String,
+  sentAt: InstantString,
+})
+
+export type TicketMessage = Schema.Schema.Type<typeof TicketMessage>
+
+const MessageBody = TrimmedText(5000)
+
+export const SendMessageInput = Schema.Struct({ ...ScopedInput, ticketId: Uuid, body: MessageBody })
+
+/** Asks the requester for something the work waits for. */
+export const AskRequesterInput = Schema.Struct({
+  ...ScopedInput,
+  ticketId: Uuid,
+  body: MessageBody,
+  /** What the work waits for, in short; the requester reads it too. */
+  reason: TrimmedText(500),
+  /** When the clock goes on without an answer: ahead, and at most 30 days. */
+  reviewAt: InstantString,
+})
+
+export const ClockMetric = Schema.Literals(["first_response", "resolution"])
+
+export type ClockMetric = Schema.Schema.Type<typeof ClockMetric>
+
+export const TargetSource = Schema.Literals(["category", "priority", "default"])
+
+export type TargetSource = Schema.Schema.Type<typeof TargetSource>
+
+export const ClockSegment = Schema.Struct({
+  mode: Schema.Literals(["running", "paused"]),
+  cause: Schema.Literals([
+    "started",
+    "asked",
+    "answered",
+    "review_due",
+    "resumed",
+    "reprioritized",
+  ]),
+  actor: Schema.String,
+  note: Schema.NullOr(Schema.String),
+  messageId: Schema.NullOr(Uuid),
+  reviewAt: Schema.NullOr(InstantString),
+  startedAt: InstantString,
+  /** Null for the one that goes on now. */
+  endedAt: Schema.NullOr(InstantString),
+  /** Working minutes used in it so far; none in a pause. */
+  usedMinutes: Schema.Int,
+})
+
+/** A clock of a ticket, with every stretch it ran or stood still (ADR-0198). */
+export const TicketClock = Schema.Struct({
+  metric: ClockMetric,
+  /** 1, and one more each time the ticket reopened. */
+  cycle: Schema.Int,
+  state: Schema.Literals(["running", "paused", "finished"]),
+  /** Working minutes promised; null when nothing was promised. */
+  targetMinutes: Schema.NullOr(Schema.Int),
+  targetSource: TargetSource,
+  usedMinutes: Schema.Int,
+  /** Whole percents of the target, which go past 100. */
+  usedPercent: Schema.NullOr(Schema.Int),
+  dueAt: Schema.NullOr(InstantString),
+  finishedAt: Schema.NullOr(InstantString),
+  breachedAt: Schema.NullOr(InstantString),
+  /** When 50%, 75%, and 100% of the target were used, or will be if nothing changes. */
+  thresholds: Schema.Array(
+    Schema.Struct({ percent: Schema.Int, at: InstantString, reached: Schema.Boolean }),
+  ),
+  timeZone: Schema.String,
+  segments: Schema.Array(ClockSegment),
+})
+
+export type TicketClock = Schema.Schema.Type<typeof TicketClock>
+
+const PromisedMinutes = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 525_600 }))
+
+export const ServiceTarget = Schema.Struct({
+  /** Null for every category that has no target of its own. */
+  category: Schema.NullOr(TrimmedText(60)),
+  priority: TicketPriority,
+  /** Working minutes to the first answer; null promises none. */
+  firstResponseMinutes: Schema.NullOr(PromisedMinutes),
+  /** Working minutes to the resolution. */
+  resolutionMinutes: PromisedMinutes,
+})
+
+export type ServiceTarget = Schema.Schema.Type<typeof ServiceTarget>
+
+/** Replaces the targets of a legal entity. */
+export const SetTargetsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  targets: Schema.Array(ServiceTarget).check(
+    Schema.isMaxLength(500),
+    Schema.makeFilter(
+      (targets) =>
+        new Set(targets.map(({ category, priority }) => JSON.stringify([category, priority])))
+          .size === targets.length,
+      { expected: "each category and priority at most once" },
+    ),
+  ),
+})
+
+export const GetTargetsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
 export const TicketQueryInput = Schema.Struct({ ...ScopedInput, ticketId: Uuid })
 
@@ -316,6 +453,32 @@ export interface HelpdeskService {
     Ticket,
     TicketTierInvalid | TicketNotFound | TicketInvalidState | CommonFailure
   >
+  readonly reprioritize: (
+    input: Schema.Codec.Encoded<typeof ReprioritizeTicketInput>,
+  ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  /** What the requester and the agents wrote to each other, oldest first. */
+  readonly listMessages: (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) => Effect.Effect<ReadonlyArray<TicketMessage>, TicketNotFound | CommonFailure>
+  /** From the requester, or from the assignee or a resolver to the requester. */
+  readonly sendMessage: (
+    input: Schema.Codec.Encoded<typeof SendMessageInput>,
+  ) => Effect.Effect<TicketMessage, TicketNotFound | TicketInvalidState | CommonFailure>
+  /** Sends a question and stops the resolution clock until an answer or the time to look again. */
+  readonly askRequester: (
+    input: Schema.Codec.Encoded<typeof AskRequesterInput>,
+  ) => Effect.Effect<Ticket, TicketAskRefused | TicketNotFound | TicketInvalidState | CommonFailure>
+  /** The clocks of a ticket the caller may read; none for one last changed before clocks were. */
+  readonly listClocks: (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) => Effect.Effect<ReadonlyArray<TicketClock>, TicketNotFound | CommonFailure>
+  readonly getTargets: (
+    input: Schema.Codec.Encoded<typeof GetTargetsInput>,
+  ) => Effect.Effect<ReadonlyArray<ServiceTarget>, CommonFailure>
+  /** A clock that already runs keeps its target. */
+  readonly setTargets: (
+    input: Schema.Codec.Encoded<typeof SetTargetsInput>,
+  ) => Effect.Effect<ReadonlyArray<ServiceTarget>, CommonFailure>
   readonly resolve: (
     input: Schema.Codec.Encoded<typeof ResolveTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>

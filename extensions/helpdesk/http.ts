@@ -21,9 +21,12 @@ import {
   HandoverTicket,
   HelpdeskService,
   Incident,
+  ServiceTarget,
   Ticket,
+  TicketClock,
   TicketEvent,
   TicketLevel,
+  TicketMessage,
   TicketPriority,
   TicketTier,
 } from "./mod.ts"
@@ -177,6 +180,75 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listTicketMessages", "/helpdesk/tickets/:id/messages", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(TicketMessage),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("sendTicketMessage", "/helpdesk/tickets/:id/messages", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ body: Schema.String }),
+      success: TicketMessage,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("askTicketRequester", "/helpdesk/tickets/:id/ask", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        body: Schema.String,
+        reason: Schema.String,
+        reviewAt: Schema.String,
+      }),
+      success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("reprioritizeTicket", "/helpdesk/tickets/:id/priority", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        priority: Schema.optionalKey(TicketPriority),
+        impact: Schema.optionalKey(TicketLevel),
+        urgency: Schema.optionalKey(TicketLevel),
+        note: Schema.String,
+      }),
+      success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listTicketClocks", "/helpdesk/tickets/:id/clocks", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(TicketClock),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("getServiceTargets", "/helpdesk/legal-entities/:id/targets", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(ServiceTarget),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.put("setServiceTargets", "/helpdesk/legal-entities/:id/targets", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ targets: Schema.Array(ServiceTarget) }),
+      success: Schema.Array(ServiceTarget),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("listHandovers", "/helpdesk/handovers", {
       query: { status: Schema.optionalKey(HandoverStatus), limit: Schema.optionalKey(limit) },
       headers: TenantHeaders,
@@ -255,6 +327,7 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   IncidentInvalidState: "conflict",
   IncidentNotFound: "not_found",
   TicketAlreadyInIncident: "conflict",
+  TicketAskRefused: "conflict",
   TicketAssigneeRefused: "conflict",
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
@@ -447,6 +520,108 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
 
           return yield* HelpdeskHttpErrors.apiEffect(
             helpdesk.reopen({ principal, tenantId: headers["x-tenant-id"], ticketId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "listTicketMessages",
+        Effect.fn("Http.Helpdesk.listTicketMessages")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listMessages({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "sendTicketMessage",
+        Effect.fn("Http.Helpdesk.sendTicketMessage")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.sendMessage({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "askTicketRequester",
+        Effect.fn("Http.Helpdesk.askTicketRequester")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.askRequester({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "reprioritizeTicket",
+        Effect.fn("Http.Helpdesk.reprioritizeTicket")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.reprioritize({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listTicketClocks",
+        Effect.fn("Http.Helpdesk.listTicketClocks")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listClocks({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getServiceTargets",
+        Effect.fn("Http.Helpdesk.getServiceTargets")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.getTargets({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "setServiceTargets",
+        Effect.fn("Http.Helpdesk.setServiceTargets")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.setTargets({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+              ...payload,
+            }),
           )
         }),
       )

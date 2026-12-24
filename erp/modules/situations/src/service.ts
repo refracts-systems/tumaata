@@ -32,7 +32,8 @@ import { BillingService } from "../../billing/mod.ts"
 import { ProcessJobTimes, ProcessSituationJobTypes } from "../../process/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
 import { subtractWorkingDays } from "./calendar.ts"
-import { calendarOf, type CalendarRow, type LoadedCalendar } from "./calendar-store.ts"
+import { makeHoursStore } from "./working-calendar.ts"
+import type { LoadedCalendar } from "./calendar-store.ts"
 import { escalationCapability, SituationsCapabilities } from "./capabilities.ts"
 import {
   AdvanceInput,
@@ -48,6 +49,7 @@ import {
   type Follow,
   FollowInput,
   GetCalendarInput,
+  PublishWorkingHoursInput,
   type InboxItem,
   ListFollowsInput,
   ListInboxInput,
@@ -137,6 +139,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const authorizedIn = legalEntityCommand(authorization)
   const reaching = reachingCommand(authorization)
   const messaging = yield* MessagingService
+  const hours = makeHoursStore(database)
   const jobs = yield* DurableJobEnqueuer
   const jobTimes = yield* ProcessJobTimes
   const approvals = yield* ApprovalService
@@ -152,38 +155,7 @@ export const makeSituationsService = Effect.gen(function* () {
       : Effect.succeed(new Date(at))
 
   const loadCalendar = (tenantId: string, legalEntityId: string) =>
-    Effect.gen(function* () {
-      const header = (yield* database.query(
-        (db) =>
-          db
-            .select()
-            .from(workingCalendars)
-            .where(
-              and(
-                eq(workingCalendars.tenantId, tenantId),
-                eq(workingCalendars.legalEntityId, legalEntityId),
-              ),
-            ),
-        "situations.calendar.get",
-      ))[0]
-
-      const days = yield* database.query(
-        (db) =>
-          db
-            .select()
-            .from(nonWorkingDays)
-            .where(
-              and(
-                eq(nonWorkingDays.tenantId, tenantId),
-                eq(nonWorkingDays.legalEntityId, legalEntityId),
-              ),
-            )
-            .orderBy(asc(nonWorkingDays.day)),
-        "situations.calendar.days",
-      )
-
-      return calendarOf(header, days satisfies ReadonlyArray<CalendarRow>)
-    })
+    hours.calendar({ tenantId, legalEntityId })
 
   /** Delivers one event to the people it concerns, once: its followers, and any extra recipients. */
   const deliver = Effect.fn("SituationsService.deliver")(function* (
@@ -1018,6 +990,25 @@ export const makeSituationsService = Effect.gen(function* () {
     return yield* getCalendarOf(decoded.tenantId, decoded.legalEntityId)
   })
 
+  const getWorkingHours = Effect.fn("SituationsService.getWorkingHours")(function* (
+    input: Schema.Codec.Encoded<typeof GetCalendarInput>,
+  ) {
+    return yield* hours.load(
+      yield* authorizedIn(GetCalendarInput, SituationsCapabilities.situationRead)(input),
+    )
+  })
+
+  const publishWorkingHours = Effect.fn("SituationsService.publishWorkingHours")(function* (
+    input: Schema.Codec.Encoded<typeof PublishWorkingHoursInput>,
+  ) {
+    return yield* hours.publish(
+      yield* authorizedIn(
+        PublishWorkingHoursInput,
+        SituationsCapabilities.calendarConfigure,
+      )(input),
+    )
+  })
+
   const detectionTimes = Effect.fn("SituationsService.detectionTimes")(function* (
     input: Schema.Codec.Encoded<typeof DetectionTimesInput>,
   ) {
@@ -1257,6 +1248,8 @@ export const makeSituationsService = Effect.gen(function* () {
     assign,
     configureCalendar,
     getCalendar,
+    getWorkingHours,
+    publishWorkingHours,
     detectionTimes,
     follow,
     unfollow,

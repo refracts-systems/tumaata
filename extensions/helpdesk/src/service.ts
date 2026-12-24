@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { incidents, ticketEvents, tickets } from "../db/schema.ts"
+import { incidents, serviceTargets, ticketEvents, ticketMessages, tickets } from "../db/schema.ts"
 import { Database, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
 import {
   type AuthorizationDenied,
@@ -16,11 +16,14 @@ import {
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
 import { WorkingCalendar } from "../../../erp/modules/situations/mod.ts"
 import { HelpdeskCapabilities } from "./capabilities.ts"
+import { makeTicketClocks } from "./clocks.ts"
 import {
+  AskRequesterInput,
   AssignTicketInput,
   CreateIncidentInput,
   CreateTicketInput,
   GetIncidentInput,
+  GetTargetsInput,
   HelpdeskScopeInput,
   ListAgentsInput,
   ListIncidentsInput,
@@ -29,12 +32,18 @@ import {
   LinkTicketInput,
   ListTicketsInput,
   MoveTicketTierInput,
+  ReprioritizeTicketInput,
   ResolveIncidentInput,
   ResolveTicketInput,
-  slaWorkingDays,
+  SendMessageInput,
+  type ServiceTarget,
+  SetTargetsInput,
   type Ticket,
   type TicketEvent,
   type TicketEventKind,
+  type TicketLevel,
+  type TicketMessage,
+  type TicketPriority,
   ticketPriorityOf,
   TicketQueryInput,
   TicketTier,
@@ -44,6 +53,7 @@ import {
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
+  TicketAskRefused,
   TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
@@ -61,7 +71,37 @@ const isUnresolved = (status: TicketRow["status"]) => unresolved.some((open) => 
 const tierOf = Schema.decodeUnknownSync(TicketTier)
 
 /** Written by one agent for another, so a requester does not read them (ADR-0190 decision 5). */
-const betweenAgents: ReadonlyArray<TicketEventKind> = ["raised", "returned", "handed_over"]
+const betweenAgents: ReadonlyArray<TicketEventKind> = [
+  "raised",
+  "returned",
+  "handed_over",
+  "reprioritized",
+]
+
+/** The longest a question may stop the clock without an answer. */
+const longestReview = 30 * 86_400_000
+
+/** Impact and urgency give the priority; a caller may name one instead (`HD-PRI-1`). */
+const priorityOf = (given: {
+  readonly priority?: TicketPriority
+  readonly impact?: TicketLevel
+  readonly urgency?: TicketLevel
+}) => ({
+  priority:
+    given.impact === undefined || given.urgency === undefined
+      ? (given.priority ?? "normal")
+      : ticketPriorityOf[given.impact][given.urgency],
+  impact: given.impact ?? null,
+  urgency: given.urgency ?? null,
+})
+
+const toMessage = (row: typeof ticketMessages.$inferSelect): TicketMessage => ({
+  id: row.id,
+  author: row.author,
+  toRequester: row.toRequester,
+  body: row.body,
+  sentAt: row.sentAt.toISOString(),
+})
 
 const toIncident = (
   row: typeof incidents.$inferSelect,
@@ -86,7 +126,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const inLegalEntity = legalEntityCommand(authorization)
   const reaching = reachingCommand(authorization)
   const numbering = yield* NumberingService
-  const calendar = yield* WorkingCalendar
+  const clocks = makeTicketClocks(database, yield* WorkingCalendar)
 
   const history = makeTicketHistory(database)
   const { databaseNow, record } = history
@@ -188,13 +228,6 @@ export const makeHelpdeskService = Effect.gen(function* () {
       )
     }
 
-    const { impact, urgency } = decoded
-
-    const priority =
-      impact === undefined || urgency === undefined
-        ? (decoded.priority ?? "normal")
-        : ticketPriorityOf[impact][urgency]
-
     return yield* database.withTransaction(
       Effect.gen(function* () {
         const now = yield* databaseNow
@@ -211,13 +244,6 @@ export const makeHelpdeskService = Effect.gen(function* () {
           })
           .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
 
-        const dueAt = yield* calendar.dueAfter({
-          tenantId: decoded.tenantId,
-          legalEntityId: decoded.legalEntityId,
-          from: now.toISOString(),
-          workingDays: slaWorkingDays[priority],
-        })
-
         const [row] = yield* database.query(
           (db) =>
             db
@@ -230,11 +256,10 @@ export const makeHelpdeskService = Effect.gen(function* () {
                 title: decoded.title,
                 description: decoded.description ?? "",
                 category: decoded.category ?? "general",
-                priority,
-                impact: impact ?? null,
-                urgency: urgency ?? null,
+                ...priorityOf(decoded),
                 requester: decoded.principal.userAccountId,
-                dueAt: new Date(dueAt),
+                // The clock that starts below says when it is due.
+                dueAt: now,
                 subjectType: decoded.subjectType ?? null,
                 subjectId: decoded.subjectId ?? null,
                 createdAt: now,
@@ -243,9 +268,10 @@ export const makeHelpdeskService = Effect.gen(function* () {
           "helpdesk.ticket.create",
         )
 
-        yield* record([row!], { kind: "created", actor: decoded.principal.userAccountId }, now)
+        const actor = decoded.principal.userAccountId
+        yield* record([row!], { kind: "created", actor }, now)
 
-        return toTicket(row!, now)
+        return toTicket(yield* clocks.begin(row!, actor, now), now)
       }),
       "helpdesk.ticket.create.atomic",
     )
@@ -388,6 +414,11 @@ export const makeHelpdeskService = Effect.gen(function* () {
     set: (now: Date) => PgUpdateSetSource<typeof tickets>,
     from: ReadonlyArray<TicketRow["status"]>,
     event: { readonly kind: TicketEventKind; readonly actor: string; readonly note?: string },
+    /** Changes the ticket's clocks; unless told otherwise, a ticket no longer waiting goes on. */
+    settle: (row: TicketRow, now: Date) => ReturnType<typeof clocks.resume> = (row, now) =>
+      row.status === "waiting"
+        ? Effect.succeed(row)
+        : clocks.resume(row, { cause: "resumed", actor: event.actor }, now),
   ) =>
     database.withTransaction(
       Effect.gen(function* () {
@@ -417,7 +448,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
 
         yield* record([updated!], event, now)
 
-        return toTicket(updated!, now)
+        return toTicket(yield* settle(updated!, now), now)
       }),
       "helpdesk.ticket.change.atomic",
     )
@@ -527,6 +558,248 @@ export const makeHelpdeskService = Effect.gen(function* () {
       (now) => ({ status: "resolved", resolution: decoded.resolution, resolvedAt: now }),
       unresolved,
       { kind: "resolved", actor: decoded.principal.userAccountId, note: decoded.resolution },
+      (row, now) => clocks.finish(row, now).pipe(Effect.as(row)),
+    )
+  })
+
+  const reprioritize = Effect.fn("HelpdeskService.reprioritize")(function* (
+    input: Schema.Codec.Encoded<typeof ReprioritizeTicketInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(ReprioritizeTicketInput)(input)
+    const actor = decoded.principal.userAccountId
+
+    return yield* change(
+      decoded.tenantId,
+      decoded.ticketId,
+      byAssigneeOrResolver(decoded.principal),
+      () => priorityOf(decoded),
+      unresolved,
+      { kind: "reprioritized", actor, note: decoded.note },
+      (row, now) => clocks.retarget(row, actor, now),
+    )
+  })
+
+  const writeMessage = (
+    { tenantId, id: ticketId }: TicketRow,
+    message: { readonly author: string; readonly toRequester: boolean; readonly body: string },
+    sentAt: Date,
+  ) =>
+    database
+      .query(
+        (db) =>
+          db
+            .insert(ticketMessages)
+            .values({ tenantId, ticketId, ...message, sentAt })
+            .returning(),
+        "helpdesk.message.send",
+      )
+      .pipe(Effect.map((rows) => rows[0]!))
+
+  /** Sends a question and lets the work wait for its answer (ADR-0198 decision 3). */
+  const askRequester = Effect.fn("HelpdeskService.askRequester")(function* (
+    input: Schema.Codec.Encoded<typeof AskRequesterInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(AskRequesterInput)(input)
+    const { principal, tenantId, ticketId, body, reason } = decoded
+    const actor = principal.userAccountId
+    const reviewAt = new Date(decoded.reviewAt)
+    const works = byAssigneeOrResolver(principal)
+
+    const permitted = Effect.fnUntraced(function* (row: TicketRow) {
+      if (!(yield* works(row))) return false
+
+      if (row.requester === actor) {
+        return yield* Effect.fail(
+          new TicketAskRefused({ tenantId, ticketId, reason: "own_ticket" }),
+        )
+      }
+
+      const wait = reviewAt.getTime() - (yield* databaseNow).getTime()
+
+      return wait > 0 && wait <= longestReview
+        ? true
+        : yield* Effect.fail(new TicketAskRefused({ tenantId, ticketId, reason: "review_time" }))
+    })
+
+    return yield* change(
+      tenantId,
+      ticketId,
+      permitted,
+      () => ({ status: "waiting" }),
+      unresolved,
+      { kind: "asked", actor, note: reason },
+      Effect.fnUntraced(function* (row, now) {
+        const message = yield* writeMessage(row, { author: actor, toRequester: true, body }, now)
+        yield* clocks.answered(row, now)
+
+        return yield* clocks.pause(
+          row,
+          { actor, note: reason, messageId: message.id, reviewAt },
+          now,
+        )
+      }),
+    )
+  })
+
+  const sendMessage = Effect.fn("HelpdeskService.sendMessage")(function* (
+    input: Schema.Codec.Encoded<typeof SendMessageInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(SendMessageInput)(input)
+    const { principal, tenantId, ticketId, body } = decoded
+    const author = principal.userAccountId
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const row = yield* loadTicket(tenantId, ticketId)
+        const toRequester = row.requester !== author
+
+        if (toRequester && !(yield* byAssigneeOrResolver(principal)(row))) {
+          return yield* Effect.fail(new TicketNotFound({ tenantId, ticketId }))
+        }
+
+        if (!isUnresolved(row.status)) {
+          return yield* Effect.fail(
+            new TicketInvalidState({ tenantId, ticketId, status: row.status }),
+          )
+        }
+
+        const now = yield* databaseNow
+        const message = yield* writeMessage(row, { author, toRequester, body }, now)
+
+        if (toRequester) {
+          yield* clocks.answered(row, now)
+        } else if (row.status === "waiting") {
+          // The answer the work waited for: it goes on, with whoever has it.
+          const [updated] = yield* database.query(
+            (db) =>
+              db
+                .update(tickets)
+                .set({ status: row.assignee === null ? "open" : "in_progress", updatedAt: now })
+                .where(and(eq(tickets.tenantId, tenantId), eq(tickets.id, ticketId)))
+                .returning(),
+            "helpdesk.ticket.answered",
+          )
+
+          yield* record([updated!], { kind: "answered", actor: author }, now)
+
+          yield* clocks.resume(
+            updated!,
+            { cause: "answered", actor: author, messageId: message.id },
+            now,
+          )
+        }
+
+        return toMessage(message)
+      }),
+      "helpdesk.message.send.atomic",
+    )
+  })
+
+  const listMessages = Effect.fn("HelpdeskService.listMessages")(function* (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) {
+    const ticket = yield* readTicket(yield* Schema.decodeUnknownEffect(TicketQueryInput)(input))
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select()
+          .from(ticketMessages)
+          .where(
+            and(
+              eq(ticketMessages.tenantId, ticket.tenantId),
+              eq(ticketMessages.ticketId, ticket.id),
+            ),
+          )
+          .orderBy(asc(ticketMessages.sentAt), asc(ticketMessages.id)),
+      "helpdesk.message.list",
+    )
+
+    return rows.map(toMessage)
+  })
+
+  const listClocks = Effect.fn("HelpdeskService.listClocks")(function* (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) {
+    const { tenantId, id } = yield* readTicket(
+      yield* Schema.decodeUnknownEffect(TicketQueryInput)(input),
+    )
+
+    return yield* clocks.list(tenantId, id, yield* databaseNow)
+  })
+
+  const targetsOf = ({ tenantId, legalEntityId }: Pick<TicketRow, "tenantId" | "legalEntityId">) =>
+    database.query(
+      (db) =>
+        db
+          .select({
+            category: serviceTargets.category,
+            priority: serviceTargets.priority,
+            firstResponseMinutes: serviceTargets.firstResponseMinutes,
+            resolutionMinutes: serviceTargets.resolutionMinutes,
+          })
+          .from(serviceTargets)
+          .where(
+            and(
+              eq(serviceTargets.tenantId, tenantId),
+              eq(serviceTargets.legalEntityId, legalEntityId),
+            ),
+          )
+          .orderBy(sql`${serviceTargets.category} nulls first`, asc(serviceTargets.priority)),
+      "helpdesk.target.list",
+    ) satisfies Effect.Effect<ReadonlyArray<ServiceTarget>, unknown>
+
+  const getTargets = Effect.fn("HelpdeskService.getTargets")(function* (
+    input: Schema.Codec.Encoded<typeof GetTargetsInput>,
+  ) {
+    return yield* targetsOf(
+      yield* inLegalEntity(GetTargetsInput, HelpdeskCapabilities.ticketRead)(input),
+    )
+  })
+
+  const setTargets = Effect.fn("HelpdeskService.setTargets")(function* (
+    input: Schema.Codec.Encoded<typeof SetTargetsInput>,
+  ) {
+    const decoded = yield* inLegalEntity(
+      SetTargetsInput,
+      HelpdeskCapabilities.targetConfigure,
+    )(input)
+
+    const { tenantId, legalEntityId, targets, principal } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        yield* database.query(
+          (db) =>
+            db
+              .delete(serviceTargets)
+              .where(
+                and(
+                  eq(serviceTargets.tenantId, tenantId),
+                  eq(serviceTargets.legalEntityId, legalEntityId),
+                ),
+              ),
+          "helpdesk.target.clear",
+        )
+
+        if (targets.length > 0) {
+          yield* database.query(
+            (db) =>
+              db.insert(serviceTargets).values(
+                targets.map((target) => ({
+                  ...target,
+                  tenantId,
+                  legalEntityId,
+                  setBy: principal.userAccountId,
+                })),
+              ),
+            "helpdesk.target.set",
+          )
+        }
+
+        return yield* targetsOf(decoded)
+      }),
+      "helpdesk.target.set.atomic",
     )
   })
 
@@ -550,6 +823,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
       () => ({ status: "closed" }),
       ["resolved"],
       { kind: "closed", actor: decoded.principal.userAccountId },
+      Effect.succeed,
     )
   })
 
@@ -565,6 +839,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
       () => ({ status: "open", resolution: null, resolvedAt: null }),
       ["resolved"],
       { kind: "reopened", actor: decoded.principal.userAccountId },
+      (row, now) => clocks.again(row, decoded.principal.userAccountId, now),
     )
   })
 
@@ -741,6 +1016,10 @@ export const makeHelpdeskService = Effect.gen(function* () {
           now,
         )
 
+        yield* Effect.forEach(resolvedTickets, (ticket) => clocks.finish(ticket, now), {
+          discard: true,
+        })
+
         yield* database.query(
           (db) =>
             db
@@ -866,6 +1145,13 @@ export const makeHelpdeskService = Effect.gen(function* () {
     transition,
     raise,
     returnTicket,
+    reprioritize,
+    listMessages,
+    sendMessage,
+    askRequester,
+    listClocks,
+    getTargets,
+    setTargets,
     ...handovers,
     resolve,
     close,

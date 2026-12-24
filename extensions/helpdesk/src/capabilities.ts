@@ -5,5 +5,7 @@ export const HelpdeskCapabilities = {
   ticketRead: "helpdesk.ticket.read",
   ticketAssign: "helpdesk.ticket.assign",
   ticketResolve: "helpdesk.ticket.resolve",
+  /** Sets what a legal entity promises for each priority and category. */
+  targetConfigure: "helpdesk.target.configure",
   incidentCoordinate: "helpdesk.incident.coordinate",
 } as const

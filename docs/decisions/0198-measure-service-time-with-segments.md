@@ -1,7 +1,7 @@
 # ADR-0198: Measure Service Time with Segments and Evidence
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-24
 - Amends: ADR-0132 (the due time of a ticket in whole working days)
 - Compatible with: ADR-0126, ADR-0129, ADR-0162, ADR-0190
@@ -72,5 +72,16 @@ writing to the customer stops the clock.
 
 ## Implementation status
 
-Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
-change that builds each part updates them.
+Partially implemented as of 2026-12-24. The current rules are `HD-SLA-1`, `HD-ASK-1`, and `HD-TGT-1` of the
+[Helpdesk rules](../../extensions/helpdesk/RULES.md).
+
+- [x] A clock as segments with cause, actor, and evidence (decision 1)
+- [x] First response and resolution clocks (decision 2)
+- [x] A pause only with a message, a reason, and a time to look again (decision 3)
+- [x] Published hours with a time zone, breaks, and dates that differ, kept by each clock (decision 4)
+- [ ] Situations still count their own whole working days (decisions 4 and 8)
+- [x] Targets by category and priority, by priority, and by default (decision 5)
+- [ ] A target from the customer's contract; contracts do not promise service times yet (decision 5)
+- [x] Priority changes, and reopening as a new cycle (decision 6)
+- [ ] A Situation at 50%, 75%, and 100%; the instants are computed and shown (decision 7)
+- [x] A pure clock that knows no ticket (decision 8)

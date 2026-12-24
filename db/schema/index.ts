@@ -241,6 +241,7 @@ export {
   situationSeverity,
   situationsSchema,
   workingCalendars,
+  workingHours,
 } from "./situations.ts"
 
 export {

@@ -5,6 +5,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   smallint,
@@ -67,6 +68,35 @@ export const nonWorkingDays = situationsSchema.table(
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
       name: "non_working_days_legal_entity_fkey",
+    }),
+  ],
+)
+
+/**
+ * The hours a legal entity works, one row per published version (ADR-0198). A version is never
+ * edited: a clock that started with it keeps it.
+ */
+export const workingHours = situationsSchema.table(
+  "working_hours",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    version: integer("version").notNull(),
+    timeZone: text("time_zone").notNull(),
+    weekly: jsonb("weekly").notNull(),
+    exceptions: jsonb("exceptions").notNull(),
+    /** What one working day of a promise counts for. */
+    nominalDayMinutes: integer("nominal_day_minutes").notNull(),
+    publishedBy: text("published_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.legalEntityId, table.version] }),
+    check("working_hours_nominal_day_check", sql`${table.nominalDayMinutes} between 1 and 1440`),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "working_hours_legal_entity_fkey",
     }),
   ],
 )

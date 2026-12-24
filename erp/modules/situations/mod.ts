@@ -13,6 +13,7 @@ export {
   Follow,
   FollowInput,
   GetCalendarInput,
+  PublishWorkingHoursInput,
   InboxItem,
   ListFollowsInput,
   ListInboxInput,
@@ -46,6 +47,7 @@ export {
   OwnerNotEligible,
   SituationAlreadyOwned,
   SituationNotFound,
+  WorkingHoursChanged,
 } from "./src/errors.ts"
 
 export { SituationsLive, makeSituationsService } from "./src/layers.ts"
@@ -53,8 +55,15 @@ export { SituationsLive, makeSituationsService } from "./src/layers.ts"
 export { SituationsModule } from "./manifest.ts"
 
 export {
-  DueAfterInput,
   makeWorkingCalendar,
   WorkingCalendar,
   WorkingCalendarLive,
 } from "./src/working-calendar.ts"
+
+export {
+  defaultHours,
+  PublishedHours,
+  workedMillis,
+  workedUntil,
+  WorkingHours,
+} from "./src/working-time.ts"
