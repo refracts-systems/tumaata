@@ -243,8 +243,9 @@ delivered, less the units that are replaced or credited. On the basis `proof` it
 say was received, less what the customer sent back. A unit that is replaced is owed again beside the
 ordered quantity, so a delivery may carry it. The credit check leaves out what the customer does not pay for.
 
-The basis is a term of the customer (`setInvoiceBasis`, `sales.invoicing_term.configure`), copied into an
-order when it is confirmed.
+The basis is a term of the customer (`setInvoicingTerms`, `sales.invoicing_term.configure`), copied into an
+order when it is confirmed. The cadence, set with it, says whether Billing proposes one invoice for all
+deliveries of the customer (`BIL-MONTH-1`); it is not copied, so a change applies to what is not invoiced yet.
 Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
 
 ### `SAL-POD-1` A delivery has one proof, which never changes it

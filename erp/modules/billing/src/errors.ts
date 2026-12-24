@@ -122,3 +122,9 @@ export class CreditNotApplicable extends Schema.TaggedError<CreditNotApplicable>
   "CreditNotApplicable",
   { tenantId: Uuid, creditNoteId: Uuid, invoiceId: Uuid },
 ) {}
+
+/** What is due is no longer what the proposal showed; nothing is posted. */
+export class CombinedInvoiceChanged extends Schema.TaggedError<CombinedInvoiceChanged>()(
+  "CombinedInvoiceChanged",
+  { tenantId: Uuid, customerId: Uuid },
+) {}

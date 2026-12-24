@@ -276,6 +276,9 @@ export const invoiceLines = billingSchema.table(
     taxAmount: money("tax_amount"),
     /** The order line, purchase order line, or credited invoice line this line bills. */
     sourceLineId: uuid("source_line_id"),
+    /** On an invoice that joins several orders: the order and the delivery this line charges. */
+    orderId: uuid("order_id"),
+    deliveryId: uuid("delivery_id"),
     /**
      * Received value a supplier bill line clears from goods received not invoiced, at the purchase
      * price; a credit note line carries its share so the credit posts back the same value.
@@ -286,6 +289,11 @@ export const invoiceLines = billingSchema.table(
   (table) => [
     index("invoice_lines_invoice_idx").on(table.tenantId, table.invoiceId),
     index("invoice_lines_source_line_idx").on(table.tenantId, table.sourceLineId),
+    index("invoice_lines_order_idx").on(table.tenantId, table.orderId),
+    check(
+      "invoice_lines_delivery_check",
+      sql`(${table.orderId} is null) = (${table.deliveryId} is null)`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.invoiceId],
       foreignColumns: [invoices.tenantId, invoices.id],

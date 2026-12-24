@@ -37,6 +37,9 @@ export const orderStatus = salesSchema.enum("order_status", ["draft", "confirmed
 
 export const invoiceBasis = salesSchema.enum("invoice_basis", ["delivery", "proof"])
 
+/** An invoice for each order, or one for all deliveries of a month (ADR-0200). */
+export const invoiceCadence = salesSchema.enum("invoice_cadence", ["order", "month"])
+
 export const returnOrigin = salesSchema.enum("return_origin", ["difference", "customer"])
 
 export const returnStatus = salesSchema.enum("return_status", [
@@ -90,6 +93,7 @@ export const customers = salesSchema.table(
     creditLimit: numeric("credit_limit", { precision: 24, scale: 2 }),
     // What an order of this customer is invoiced on (ADR-0200): the delivery, or its proof.
     invoiceBasis: invoiceBasis("invoice_basis").notNull().default("delivery"),
+    invoiceCadence: invoiceCadence("invoice_cadence").notNull().default("order"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

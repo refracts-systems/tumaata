@@ -1,4 +1,18 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, min, sql, sum } from "drizzle-orm"
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  min,
+  or,
+  sql,
+  sum,
+} from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -36,12 +50,17 @@ import { GeneralLedgerService, type LedgerLineInput } from "../../accounting/mod
 import { PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { PurchaseDocumentService, PurchaseOrderInvalidState } from "../../procurement/mod.ts"
-import { SalesDocumentService, SalesOrderInvalidState } from "../../sales/mod.ts"
+import {
+  type OrderFulfillment,
+  SalesDocumentService,
+  SalesOrderInvalidState,
+} from "../../sales/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
 import { billContent, makeBillVarianceRequests } from "./bill-variance.ts"
 import { type BillMatch, creditShare, firstUncoveredExcess, matchBill } from "./matching.ts"
+import { makeCombinedProposals } from "./combined-proposals.ts"
 import {
   makeReturnCredits,
   RETURN_SOURCE,
@@ -66,6 +85,8 @@ import {
   PrintBillingDocumentInput,
   type InvoiceKind,
   InvoiceSalesOrderInput,
+  PostCombinedInvoiceInput,
+  ProposeCombinedInvoicesInput,
   GetImportedArtifactInput,
   ImportArtifactInput,
   isCreditNote,
@@ -93,6 +114,7 @@ import {
   ImportedArtifactNotFound,
   InvoiceIssuanceFactsMissing,
   InvoiceIssuanceConflict,
+  CombinedInvoiceChanged,
   CreditNotApplicable,
   NothingToCredit,
   NothingToInvoice,
@@ -140,6 +162,8 @@ export type DraftLine = {
   readonly unitPrice: string
   readonly taxCodeId: string | null
   readonly sourceLineId: string | null
+  /** On an invoice that joins several orders: what this line charges (BIL-MONTH-1). */
+  readonly charges?: { readonly orderId: string; readonly deliveryId: string }
   /** Supplier documents: the received value this line clears from goods received not invoiced. */
   readonly matchedValue?: string
 }
@@ -379,6 +403,7 @@ export const makeBillingService = Effect.gen(function* () {
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
   const returnCredits = makeReturnCredits(database)
+  const combinedProposals = makeCombinedProposals(database, sales)
 
   /** Order quantity on invoices, less what a return credited: that is owed or done with again. */
   const netInvoiced = Effect.fnUntraced(function* (tenantId: string, orderLineIds: string[]) {
@@ -442,6 +467,7 @@ export const makeBillingService = Effect.gen(function* () {
         taxAmount: taxByKey.get(line.key)!,
         sourceLineId: line.sourceLineId,
         matchedValue: line.matchedValue ?? "0",
+        ...line.charges,
       }))
 
       const issuedSnapshot =
@@ -595,9 +621,16 @@ export const makeBillingService = Effect.gen(function* () {
       return { ...document, openAmount }
     })
 
+  type IssueInput = Pick<
+    Schema.Schema.Type<typeof InvoiceSalesOrderInput>,
+    "principal" | "tenantId" | "invoiceId" | "invoiceDate"
+  >
+
+  type InvoiceSource = { readonly type: "sales.order" | "sales.customer"; readonly id: string }
+
   const captureOrderIssuance = Effect.fn("Billing.captureOrderIssuance")(function* (
-    input: Schema.Schema.Type<typeof InvoiceSalesOrderInput>,
-    order: import("../../sales/mod.ts").OrderFulfillment,
+    input: IssueInput,
+    order: OrderFulfillment,
   ) {
     const { currency, receivableTerms } = order
 
@@ -645,7 +678,8 @@ export const makeBillingService = Effect.gen(function* () {
   })
 
   const replayInvoice = Effect.fn("Billing.replayInvoice")(function* (
-    input: Schema.Schema.Type<typeof InvoiceSalesOrderInput>,
+    input: IssueInput,
+    source: InvoiceSource,
     require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>,
   ) {
     if (input.invoiceId === undefined) return undefined
@@ -660,14 +694,73 @@ export const makeBillingService = Effect.gen(function* () {
 
     if (
       posted.kind !== "customer_invoice" ||
-      posted.sourceType !== "sales.order" ||
-      posted.sourceId !== input.orderId ||
+      posted.sourceType !== source.type ||
+      posted.sourceId !== source.id ||
       posted.invoiceDate !== input.invoiceDate
     ) {
       return yield* Effect.fail(new InvoiceIssuanceConflict({}))
     }
 
     return posted
+  })
+
+  /** Posts a customer invoice with the facts of an order, and says that it was issued. */
+  const issueInvoice = Effect.fnUntraced(function* (
+    input: IssueInput,
+    order: OrderFulfillment,
+    source: InvoiceSource,
+    lines: ReadonlyArray<DraftLine>,
+  ) {
+    const issuance = yield* captureOrderIssuance(input, order)
+
+    const document = yield* post({
+      principal: input.principal,
+      tenantId: input.tenantId,
+      invoiceId: input.invoiceId ?? uuidv7(),
+      legalEntityId: order.legalEntityId,
+      kind: "customer_invoice",
+      partyId: order.partyId,
+      invoiceDate: input.invoiceDate,
+      sourceType: source.type,
+      sourceId: source.id,
+      creditedInvoiceId: null,
+      supplierReference: null,
+      lines,
+      issuance: issuance?.facts,
+      layoutFacts: {
+        customerGroupId: order.customerGroupId,
+        language: issuance?.documentLanguage ?? null,
+      },
+      journal: ({ subtotal, taxTotal, total }) => [
+        { role: "receivable", debit: total, credit: "0" },
+        { role: "revenue", debit: "0", credit: subtotal },
+        { role: "output_tax", debit: "0", credit: taxTotal },
+      ],
+    })
+
+    const payload = yield* Schema.decodeUnknownEffect(BillingInvoiceIssuedEventPayload)({
+      invoiceId: document.id,
+      legalEntityId: document.legalEntityId,
+      partyId: document.partyId,
+    })
+
+    yield* messaging.append({
+      eventId: uuidv7(),
+      eventType: BillingInvoiceIssuedEvent.id,
+      eventVersion: BillingInvoiceIssuedEvent.version,
+      tenantId: input.tenantId,
+      aggregateType: BillingInvoiceIssuedEvent.aggregateType,
+      aggregateId: document.id,
+      commandId: `billing.invoice.issue:${document.id}`,
+      correlationId: `billing.invoice:${document.id}`,
+      causationId: null,
+      idempotencyKey: document.id,
+      actorPrincipalId: input.principal.userAccountId,
+      occurredAt: new Date().toISOString(),
+      payload,
+    })
+
+    return document
   })
 
   const invoiceSalesOrder = Effect.fn("BillingService.invoiceSalesOrder")(function* (
@@ -680,7 +773,8 @@ export const makeBillingService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        const replay = yield* replayInvoice(decoded, require)
+        const source = { type: "sales.order", id: decoded.orderId } as const
+        const replay = yield* replayInvoice(decoded, source, require)
 
         if (replay !== undefined) return replay
 
@@ -741,58 +835,80 @@ export const makeBillingService = Effect.gen(function* () {
           })
         }
 
-        const issuance = yield* captureOrderIssuance(decoded, order)
-
-        const document = yield* post({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          invoiceId: decoded.invoiceId ?? uuidv7(),
-          legalEntityId: order.legalEntityId,
-          kind: "customer_invoice",
-          partyId: order.partyId,
-          invoiceDate: decoded.invoiceDate,
-          sourceType: "sales.order",
-          sourceId: order.orderId,
-          creditedInvoiceId: null,
-          supplierReference: null,
-          lines,
-          issuance: issuance?.facts,
-          layoutFacts: {
-            customerGroupId: order.customerGroupId,
-            language: issuance?.documentLanguage ?? null,
-          },
-          journal: ({ subtotal, taxTotal, total }) => [
-            { role: "receivable", debit: total, credit: "0" },
-            { role: "revenue", debit: "0", credit: subtotal },
-            { role: "output_tax", debit: "0", credit: taxTotal },
-          ],
-        })
-
-        const payload = yield* Schema.decodeUnknownEffect(BillingInvoiceIssuedEventPayload)({
-          invoiceId: document.id,
-          legalEntityId: document.legalEntityId,
-          partyId: document.partyId,
-        })
-
-        yield* messaging.append({
-          eventId: uuidv7(),
-          eventType: BillingInvoiceIssuedEvent.id,
-          eventVersion: BillingInvoiceIssuedEvent.version,
-          tenantId: decoded.tenantId,
-          aggregateType: BillingInvoiceIssuedEvent.aggregateType,
-          aggregateId: document.id,
-          commandId: `billing.invoice.issue:${document.id}`,
-          correlationId: `billing.invoice:${document.id}`,
-          causationId: null,
-          idempotencyKey: document.id,
-          actorPrincipalId: decoded.principal.userAccountId,
-          occurredAt: new Date().toISOString(),
-          payload,
-        })
-
-        return document
+        return yield* issueInvoice(decoded, order, source, lines)
       }),
       "billing.customer_invoice.atomic",
+    )
+  })
+
+  const proposeCombinedInvoices = Effect.fn("BillingService.proposeCombinedInvoices")(function* (
+    input: Schema.Codec.Encoded<typeof ProposeCombinedInvoicesInput>,
+  ) {
+    const decoded = yield* readsEntity(
+      ProposeCombinedInvoicesInput,
+      BillingCapabilities.customerInvoiceCreate,
+    )(input)
+
+    const { proposals, leftOut } = yield* combinedProposals(decoded)
+
+    return { proposals: proposals.map(({ proposal }) => proposal), leftOut }
+  })
+
+  const postCombinedInvoice = Effect.fn("BillingService.postCombinedInvoice")(function* (
+    input: Schema.Codec.Encoded<typeof PostCombinedInvoiceInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      PostCombinedInvoiceInput,
+      BillingCapabilities.customerInvoiceCreate,
+    )(input)
+
+    const { principal, tenantId, customerId, legalEntityId, fingerprint } = decoded
+
+    const shown = combinedProposals(decoded).pipe(
+      Effect.flatMap(({ proposals }) => {
+        const found = proposals.find(({ proposal }) => proposal.fingerprint === fingerprint)
+
+        return found === undefined
+          ? Effect.fail(new CombinedInvoiceChanged({ tenantId, customerId }))
+          : Effect.succeed(found)
+      }),
+    )
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const source = { type: "sales.customer", id: customerId } as const
+        const replay = yield* replayInvoice(decoded, source, require)
+
+        if (replay !== undefined) return replay
+
+        yield* require(legalEntityId)
+
+        // The orders are locked in one order; only then is what they still owe final.
+        const { proposal: before } = yield* shown
+
+        for (const orderId of [...new Set(before.lines.map((line) => line.orderId))].toSorted()) {
+          yield* lockSource(tenantId, "sales.order", orderId)
+        }
+
+        const { proposal, order } = yield* shown
+
+        const lines = yield* Effect.forEach(proposal.lines, (line) =>
+          products.getProduct({ principal, tenantId, productId: line.productId }).pipe(
+            Effect.map(({ code, name }): DraftLine => ({
+              productId: line.productId,
+              description: `${code} ${name} (${line.deliveryNumber})`,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+              taxCodeId: line.taxCodeId,
+              sourceLineId: line.orderLineId,
+              charges: { orderId: line.orderId, deliveryId: line.deliveryId },
+            })),
+          ),
+        )
+
+        return yield* issueInvoice(decoded, { ...order, legalEntityId }, source, lines)
+      }),
+      "billing.combined_invoice.atomic",
     )
   })
 
@@ -1455,7 +1571,23 @@ export const makeBillingService = Effect.gen(function* () {
                 ? undefined
                 : inArray(invoices.kind, kindsOf(decoded.side)),
               decoded.to === undefined ? undefined : lte(ledgerDate, decoded.to),
-              decoded.sourceId === undefined ? undefined : eq(invoices.sourceId, decoded.sourceId),
+              decoded.sourceId === undefined
+                ? undefined
+                : or(
+                    eq(invoices.sourceId, decoded.sourceId),
+                    inArray(
+                      invoices.id,
+                      db
+                        .select({ id: invoiceLines.invoiceId })
+                        .from(invoiceLines)
+                        .where(
+                          and(
+                            eq(invoiceLines.tenantId, decoded.tenantId),
+                            eq(invoiceLines.orderId, decoded.sourceId),
+                          ),
+                        ),
+                    ),
+                  ),
               decoded.creditedInvoiceId === undefined
                 ? undefined
                 : eq(invoices.creditedInvoiceId, decoded.creditedInvoiceId),
@@ -2069,6 +2201,8 @@ export const makeBillingService = Effect.gen(function* () {
 
   return {
     invoiceSalesOrder,
+    proposeCombinedInvoices,
+    postCombinedInvoice,
     requestBillVariance,
     billPurchaseOrder,
     creditInvoice,

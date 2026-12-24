@@ -188,6 +188,7 @@ export {
   deliveryProofLines,
   deliveryProofs,
   invoiceBasis,
+  invoiceCadence,
   returnOrigin,
   returnResolution,
   returnStatus,

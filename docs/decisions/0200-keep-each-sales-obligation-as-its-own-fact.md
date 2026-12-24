@@ -81,7 +81,7 @@ part of the order.
 ## Implementation status
 
 Partial as of 2026-12-24. The rules are `SAL-OBL-1`, `SAL-POD-1`, and `SAL-RET-1` to `SAL-RET-3` in
-[Sales](../../erp/modules/sales/RULES.md), `BIL-RETURN-1` and `BIL-CREDIT-2` in
+[Sales](../../erp/modules/sales/RULES.md), `BIL-RETURN-1`, `BIL-CREDIT-2`, and `BIL-MONTH-1` in
 [Billing](../../erp/modules/billing/RULES.md), `SAL-ADV-1`, `SET-ADV-1`, and `SET-REFUND-1` in Sales and
 [Settlement](../../erp/modules/settlement/RULES.md), and `INV-RET-1` in
 [Inventory](../../erp/modules/inventory/RULES.md).
@@ -92,7 +92,7 @@ Partial as of 2026-12-24. The rules are `SAL-OBL-1`, `SAL-POD-1`, and `SAL-RET-1
 - [x] Returns with their goods, credit, or replacement, and paying the money back (decision 4)
 - [x] Approval by discount for a quotation and by credit for a return (decision 5)
 - [x] Advances for sales and purchase orders: requested, received or paid, used, and refunded (decision 7)
-- [ ] A monthly invoice (decision 6)
+- [x] One invoice for the deliveries of a month, proposed and then posted by a person (decision 6)
 - [ ] Tax documents of advances and joined invoices (decision 8), after a tax adviser confirmed them
 
 Two things turned out simpler than decided. The follow-up of a difference is a return whose origin is the
@@ -113,6 +113,10 @@ three, and the purchase side follows without rules of its own. Three choices wer
 
 A legal entity whose chart was applied earlier has no accounts for advances; its first advance fails with
 `PostingRuleNotFound` until someone adds them, as with `cash_over_short` (ADR-0193).
+
+The monthly invoice is not a stored draft. SAP keeps a billing due list and Odoo writes draft invoices, and
+both can go stale when a return arrives in between. Here a proposal is computed from the deliveries, and
+posting it names exactly the lines somebody saw; if they changed, it is shown again.
 
 An advance cannot carry withheld tax yet; the withheld part is recorded with the receipt that settles the
 invoice (`SET-WHT-1`).

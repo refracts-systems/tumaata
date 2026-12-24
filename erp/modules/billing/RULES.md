@@ -218,6 +218,21 @@ account already, so nothing is posted. The same amount asked again changes nothi
 same two documents is refused (`SettlementConflict`).
 Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
 
+### `BIL-MONTH-1` One invoice can join the deliveries of many orders, and says what it leaves out
+
+`proposeCombinedInvoices` (`billing.customer_invoice.create`, and `sales.order.read` for the deliveries) shows
+what could be invoiced up to a day: for one customer, or for every customer with one invoice a month. It is
+computed each time and stored nowhere. Orders share an invoice only when party, currency, and payment terms
+are the same. Quantities, prices, and tax codes are those of the orders. What is delivered but left out is
+listed with its reason: `after_cutoff`, `not_proven`, `excluded` (somebody kept the delivery off), or
+`facts_missing` (the order has no currency or terms, so it is invoiced by itself).
+
+`postCombinedInvoice` posts one proposal, named by the fingerprint of its lines. When those are no longer
+what is due, nothing is posted (`CombinedInvoiceChanged`). Each line names its order and delivery, so a
+delivery is charged once, whether by this invoice or by `invoiceSalesOrder`. Returns credit such a line as any
+other, and that never makes the units due again. The invoice date is on or after the last day covered.
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+
 ### `BIL-RETURN-1` A return credits what it settled and an invoice charged
 
 `creditReturn` (`billing.credit_note.create`) credits a customer return in Sales: the units its credit
