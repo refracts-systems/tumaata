@@ -1,12 +1,7 @@
 import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
-import { addWorkingDays } from "./calendar.ts"
+import { type ServiceHours, workingDaysAfter } from "./service-time.ts"
 
 export type Severity = "low" | "medium" | "high"
-
-export type CalendarDays = {
-  readonly weekdays: ReadonlyArray<number>
-  readonly nonWorkingDays: ReadonlySet<string>
-}
 
 /** The situations of one legal entity: its documents, requests, and tickets (ADR-0129, ADR-0202). */
 export const LegalEntitySituationTypes = [
@@ -140,23 +135,18 @@ export const firstEscalationDays = (severity: Severity) => (severity === "high" 
 export const secondEscalationDays = 2
 
 /** When a situation first escalates, counted from when it was detected. */
-export const firstEscalationDue = (severity: Severity, detectedAt: Date, calendar: CalendarDays) =>
-  addWorkingDays(
-    detectedAt,
-    firstEscalationDays(severity),
-    calendar.weekdays,
-    calendar.nonWorkingDays,
-  )
+export const firstEscalationDue = (severity: Severity, detectedAt: Date, hours: ServiceHours) =>
+  workingDaysAfter(hours, detectedAt, firstEscalationDays(severity))
 
 /**
  * What escalating a situation that is due does: the next level and when the next step falls due
  * (null after the last), counted from the instant it was due so a late run does not drift.
  */
-export const nextEscalation = (level: number, due: Date, calendar: CalendarDays) =>
+export const nextEscalation = (level: number, due: Date, hours: ServiceHours) =>
   level === 0
     ? {
         level: 1,
-        due: addWorkingDays(due, secondEscalationDays, calendar.weekdays, calendar.nonWorkingDays),
+        due: workingDaysAfter(hours, due, secondEscalationDays),
       }
     : { level: 2, due: null }
 

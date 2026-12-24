@@ -154,6 +154,9 @@ export const serviceMillis = (hours: ServiceHours, from: number, to: number) => 
 
 const searchedDays = 3660
 
+const dayMillis = ({ nominalDayMinutes }: ServiceHours, days: number) =>
+  days * nominalDayMinutes * 60_000
+
 /**
  * The instant at which `millis` of service time have passed since `from`; undefined when ten years
  * of these hours do not hold that much.
@@ -175,4 +178,28 @@ export const serviceUntil = (hours: ServiceHours, from: number, millis: number) 
   }
 
   return undefined
+}
+
+/** The instant `days` working days after `from`; `from` itself when these hours never hold that much. */
+export const workingDaysAfter = (hours: ServiceHours, from: Date, days: number) =>
+  new Date(serviceUntil(hours, from.getTime(), dayMillis(hours, days)) ?? from)
+
+/** The latest instant from which `days` working days have passed at `to`, the mirror of `workingDaysAfter`. */
+export const workingDaysBefore = (hours: ServiceHours, to: Date, days: number) => {
+  let left = dayMillis(hours, days)
+  let date = calendarDateIn(hours.timeZone, to.getTime())!
+
+  for (let searched = 0; searched < searchedDays; searched += 1) {
+    for (const session of sessionsOn(hours, date).toReversed()) {
+      const end = Math.min(session.to, to.getTime())
+      const length = Math.max(0, end - session.from)
+
+      if (length > 0 && left <= length) return new Date(end - left)
+      left -= length
+    }
+
+    date = addDays(date, -1)
+  }
+
+  return to
 }

@@ -196,7 +196,7 @@ Partially implemented as of 2026-12-23. The current contract is in
 - [x] Choice options with a code, a label, and a retired flag (decision 5)
 - [ ] A module's own code list as a target: no module releases one yet (decision 6)
 - [x] One description of the fields for people and agents (decision 7)
-- [ ] That description as a JSON Schema document (decision 7)
+- [x] That description as a JSON Schema document, `GET …/custom-fields/schema` (decision 7)
 - [ ] Frozen labels on an issued document: no print layout shows a custom field yet (decision 8)
 - [x] `party.party` and `product.product` as targets (decision 9)
 - [x] Candidates in the scope of the referencing document. Legal entity is the only scope key a

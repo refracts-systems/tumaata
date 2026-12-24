@@ -109,15 +109,15 @@ Partially implemented as of 2026-12-24. The current contract is in
 [`authorization.md`](../architecture/authorization.md#roles-today).
 
 - [x] Roles that bundle capabilities, given to a member for the whole tenant (decision 1, RBAC)
-- [ ] Grants scoped to a branch or warehouse. A legal entity works for the ledger, stock, and other reads, and
-      [ADR-0187](./0187-limit-role-grants-to-a-legal-entity.md) lists the rest (decision 1,
+- [x] Grants scoped to a legal entity ([ADR-0187](./0187-limit-role-grants-to-a-legal-entity.md)) or a
+      warehouse ([ADR-0199](./0199-compose-access-from-scope-time-and-exception.md)) (decision 1,
       organizational attributes)
+- [ ] Grants scoped to a branch, which no document names yet (ADR-0199)
 - [x] Nobody gives a role to themselves or widens a role they have (decision 4)
 - [x] The direct capability grant refuses oneself too, except for a sole administrator, as
       [ADR-0185](./0185-let-a-sole-administrator-grant-to-themselves.md) decides (decision 4)
 - [ ] Step-up for `authorization.role.assign`: waits for the sign-in provider of ADR-0169
       (decision 4)
-- [ ] Separation of Duties rules that block: a typed evaluator exists, and no command calls it. A report of
-      conflicting grants exists ([ADR-0191](./0191-report-conflicting-duties-before-blocking-them.md),
-      decision 1)
+- [x] Separation of Duties: a rule refuses the grant that would open a conflict, an exception allows it for a
+      time, and what happened on documents is checked apart (ADR-0199)
 - [x] No access lists, tenant policy language, or classification labels (decisions 3, 5, and 6)

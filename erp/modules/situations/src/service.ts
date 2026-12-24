@@ -26,7 +26,8 @@ import {
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { ProcessJobTimes, ProcessSituationJobTypes } from "../../process/mod.ts"
 import { makeHoursStore } from "./working-calendar.ts"
-import { calendarOf, type LoadedCalendar } from "./calendar-store.ts"
+import { defaultWeekdays } from "./calendar-store.ts"
+import { defaultHours, type ServiceHours } from "./service-time.ts"
 import { escalationCapability, SituationsCapabilities } from "./capabilities.ts"
 import {
   AdvanceInput,
@@ -156,10 +157,10 @@ export const makeSituationsService = Effect.gen(function* () {
       : Effect.succeed(new Date(at))
 
   /** What belongs to the whole tenant counts Monday to Friday, because no entity's days are its own. */
-  const loadCalendar = (tenantId: string, legalEntityId: string | null) =>
+  const loadHours = (tenantId: string, legalEntityId: string | null) =>
     legalEntityId === null
-      ? Effect.succeed(calendarOf(undefined, []))
-      : hours.calendar({ tenantId, legalEntityId })
+      ? Effect.succeed(defaultHours(defaultWeekdays, []))
+      : hours.load({ tenantId, legalEntityId })
 
   /** Delivers one event to the people it concerns, once: its followers, and any extra recipients. */
   const deliver = Effect.fn("SituationsService.deliver")(function* (
@@ -314,7 +315,7 @@ export const makeSituationsService = Effect.gen(function* () {
     subjectId: string,
     finding: Finding,
     at: Date,
-    calendar: LoadedCalendar,
+    serviceHours: ServiceHours,
   ) {
     const [row] = yield* database.query(
       (db) =>
@@ -328,7 +329,7 @@ export const makeSituationsService = Effect.gen(function* () {
             subjectId,
             severity: finding.severity,
             detectedAt: at,
-            escalationDueAt: firstEscalationDue(finding.severity, at, calendar),
+            escalationDueAt: firstEscalationDue(finding.severity, at, serviceHours),
           })
           .onConflictDoNothing()
           .returning(),
@@ -352,7 +353,7 @@ export const makeSituationsService = Effect.gen(function* () {
     existing: Row,
     finding: Finding,
     at: Date,
-    calendar: LoadedCalendar,
+    serviceHours: ServiceHours,
   ) {
     const { severity } = finding
 
@@ -366,7 +367,7 @@ export const makeSituationsService = Effect.gen(function* () {
           .set({
             severity,
             escalationDueAt: sooner
-              ? firstEscalationDue("high", existing.detectedAt, calendar)
+              ? firstEscalationDue("high", existing.detectedAt, serviceHours)
               : existing.escalationDueAt,
           })
           .where(
@@ -426,7 +427,7 @@ export const makeSituationsService = Effect.gen(function* () {
     type: SituationType,
     found: Found,
     at: Date,
-    calendar: LoadedCalendar,
+    serviceHours: ServiceHours,
   ) {
     const open = yield* database.query(
       (db) =>
@@ -453,11 +454,11 @@ export const makeSituationsService = Effect.gen(function* () {
       const existing = byKey.get(subjectId)
 
       if (existing === undefined) {
-        const opening = openOne(scope, type, subjectId, finding, at, calendar)
+        const opening = openOne(scope, type, subjectId, finding, at, serviceHours)
 
         if (yield* database.withTransaction(opening, "situations.open")) opened += 1
       } else if (existing.severity !== finding.severity) {
-        const revision = reviseOne(scope, existing, finding, at, calendar)
+        const revision = reviseOne(scope, existing, finding, at, serviceHours)
 
         if (yield* database.withTransaction(revision, "situations.revise")) updated += 1
       } else {
@@ -498,7 +499,7 @@ export const makeSituationsService = Effect.gen(function* () {
   ) {
     const decoded = yield* authorized(DetectInput, SituationsCapabilities.situationDetect)(input)
     const at = yield* instantOf(decoded.at)
-    const calendar = yield* loadCalendar(decoded.tenantId, decoded.legalEntityId)
+    const serviceHours = yield* loadHours(decoded.tenantId, decoded.legalEntityId)
 
     const scope: Scope = {
       principal: decoded.principal,
@@ -509,7 +510,7 @@ export const makeSituationsService = Effect.gen(function* () {
     // An owner that denies the caller leaves its type untouched: with no read, nothing is known.
     const run = (type: SituationType, read: ReturnType<SituationSource["read"]>) =>
       read.pipe(
-        Effect.flatMap((found) => detectType(scope, type, found, at, calendar)),
+        Effect.flatMap((found) => detectType(scope, type, found, at, serviceHours)),
         Effect.catchTag("AuthorizationDenied", () =>
           Effect.succeed({
             type,
@@ -539,11 +540,11 @@ export const makeSituationsService = Effect.gen(function* () {
   /** Raises one due situation a level and tells the role it now goes to; false if it moved first. */
   const escalateOne = Effect.fn("SituationsService.escalateOne")(function* (
     row: Row,
-    calendar: LoadedCalendar,
+    serviceHours: ServiceHours,
     at: Date,
     principalId: string,
   ) {
-    const step = nextEscalation(row.escalationLevel, row.escalationDueAt!, calendar)
+    const step = nextEscalation(row.escalationLevel, row.escalationDueAt!, serviceHours)
 
     const [raised] = yield* database.query(
       (db) =>
@@ -608,11 +609,11 @@ export const makeSituationsService = Effect.gen(function* () {
     // Taken, resolved, already advanced, or moved to a later time: this step has nothing to do.
     if (row === undefined) return { escalated: false }
 
-    const calendar = yield* loadCalendar(row.tenantId, row.legalEntityId)
+    const serviceHours = yield* loadHours(row.tenantId, row.legalEntityId)
 
     return {
       escalated: yield* database.withTransaction(
-        escalateOne(row, calendar, at, decoded.principal.userAccountId),
+        escalateOne(row, serviceHours, at, decoded.principal.userAccountId),
         "situations.escalate",
       ),
     }
@@ -623,7 +624,7 @@ export const makeSituationsService = Effect.gen(function* () {
   ) {
     const decoded = yield* authorized(AdvanceInput, SituationsCapabilities.situationDetect)(input)
     const at = yield* instantOf(decoded.at)
-    const calendar = yield* loadCalendar(decoded.tenantId, decoded.legalEntityId)
+    const serviceHours = yield* loadHours(decoded.tenantId, decoded.legalEntityId)
     let escalated = 0
 
     // A situation can be more than one step behind, so keep going while one is due.
@@ -650,7 +651,7 @@ export const makeSituationsService = Effect.gen(function* () {
       if (due.length === 0) break
 
       for (const row of due) {
-        const step = escalateOne(row, calendar, at, decoded.principal.userAccountId)
+        const step = escalateOne(row, serviceHours, at, decoded.principal.userAccountId)
 
         if (yield* database.withTransaction(step, "situations.escalate")) escalated += 1
       }
@@ -935,7 +936,7 @@ export const makeSituationsService = Effect.gen(function* () {
   })
 
   const getCalendarOf = (tenantId: string, legalEntityId: string) =>
-    loadCalendar(tenantId, legalEntityId).pipe(
+    hours.calendar({ tenantId, legalEntityId }).pipe(
       Effect.map((calendar): Schema.Schema.Type<typeof Calendar> => ({
         legalEntityId,
         weekdays: calendar.weekdays,

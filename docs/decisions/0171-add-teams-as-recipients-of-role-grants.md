@@ -115,7 +115,7 @@ Partially implemented as of 2026-12-23. The current contract is in
 - [ ] Directory groups that feed a team: waits for the SCIM plugin of ADR-0169 (decision 5)
 - [x] Decisions stay per person, and an authorization decision names the team it came through
       (decision 6)
-- [ ] Separation of Duties over a person's effective grants: no rules exist yet, see ADR-0170
-      (decision 6)
+- [x] Separation of Duties over a person's effective grants, those of a team included
+      ([ADR-0199](./0199-compose-access-from-scope-time-and-exception.md), decision 6)
 - [x] Team changes take effect at once. There is no permission matrix to invalidate, because every
       check reads the grants (decision 8)

@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest"
 
-import { addWorkingDays, isWorkingDay, subtractWorkingDays } from "../src/calendar.ts"
+import { workingDaysAfter, workingDaysBefore } from "../src/service-time.ts"
 import {
   approvalSeverity,
   firstEscalationDue,
@@ -10,10 +10,10 @@ import {
   NextSteps,
   receivableSeverity,
 } from "../src/rules.ts"
-import { SituationsModule } from "../mod.ts"
+import { defaultHours, SituationsModule } from "../mod.ts"
 
-const weekdays = [1, 2, 3, 4, 5]
-const noHolidays = new Set<string>()
+/** Monday to Friday, each day whole: what counts until a legal entity publishes hours. */
+const weekdays = defaultHours([1, 2, 3, 4, 5], [])
 
 // Friday 2026-10-02 at 09:00 UTC.
 const friday = new Date("2026-10-02T09:00:00.000Z")
@@ -25,46 +25,54 @@ describe("situations module", () => {
     assert.isAbove(Object.keys(SituationsModule.capabilities).length, 0)
   })
 
-  it("counts only working days, across a weekend", () => {
-    // One working day after Friday is Monday; two is Tuesday; the time of day is kept.
-    assert.strictEqual(
-      addWorkingDays(friday, 1, weekdays, noHolidays).toISOString(),
-      "2026-10-05T09:00:00.000Z",
-    )
+  it("counts only working days, across a weekend and a day off", () => {
+    const after = (days: number, hours = weekdays) =>
+      workingDaysAfter(hours, friday, days).toISOString()
 
+    // One working day after Friday is Monday; two is Tuesday; the time of day is kept.
+    assert.strictEqual(after(1), "2026-10-05T09:00:00.000Z")
+    assert.strictEqual(after(2), "2026-10-06T09:00:00.000Z")
     assert.strictEqual(
-      addWorkingDays(friday, 2, weekdays, noHolidays).toISOString(),
+      after(1, defaultHours([1, 2, 3, 4, 5], [{ day: "2026-10-05", name: "Libur" }])),
       "2026-10-06T09:00:00.000Z",
     )
+    assert.strictEqual(after(1, defaultHours([1, 2, 3, 4, 5, 6], [])), "2026-10-03T09:00:00.000Z")
 
-    assert.isFalse(isWorkingDay(new Date("2026-10-03T00:00:00.000Z"), weekdays, noHolidays))
-    assert.strictEqual(addWorkingDays(friday, 0, weekdays, noHolidays).getTime(), friday.getTime())
+    // What starts on a Saturday starts to count on Monday.
+    assert.strictEqual(
+      workingDaysAfter(weekdays, new Date("2026-10-03T09:00:00.000Z"), 1).toISOString(),
+      "2026-10-06T00:00:00.000Z",
+    )
+
+    // Hours without a session never hold a day, so the instant is unchanged.
+    assert.strictEqual(after(3, defaultHours([], [])), friday.toISOString())
   })
 
-  it("skips a listed non-working day and honours a different weekly pattern", () => {
-    const holiday = new Set(["2026-10-05"])
+  it("counts published hours the way the promises to customers count", () => {
+    const office = {
+      ...weekdays,
+      timeZone: "Asia/Jakarta",
+      weekly: [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: "08:00", end: "16:00" })),
+      nominalDayMinutes: 480,
+    }
 
-    assert.strictEqual(
-      addWorkingDays(friday, 1, weekdays, holiday).toISOString(),
-      "2026-10-06T09:00:00.000Z",
-    )
-
-    // A six-day week counts Saturday.
-    assert.strictEqual(
-      addWorkingDays(friday, 1, [1, 2, 3, 4, 5, 6], noHolidays).toISOString(),
-      "2026-10-03T09:00:00.000Z",
-    )
-
-    // No working weekday cannot finish, so the instant is unchanged.
-    assert.strictEqual(addWorkingDays(friday, 3, [], noHolidays).getTime(), friday.getTime())
+    // Friday 15:00 in Jakarta leaves one hour of the day; the other seven are on Monday.
+    const late = new Date("2026-10-02T08:00:00.000Z")
+    const due = workingDaysAfter(office, late, 1)
+    assert.strictEqual(due.toISOString(), "2026-10-05T08:00:00.000Z")
+    assert.strictEqual(workingDaysBefore(office, due, 1).toISOString(), late.toISOString())
   })
 
   it("subtracts working days as the mirror of adding them", () => {
     const tuesday = new Date("2026-10-06T09:00:00.000Z")
 
     assert.strictEqual(
-      subtractWorkingDays(tuesday, 2, weekdays, noHolidays).toISOString(),
+      workingDaysBefore(weekdays, tuesday, 2).toISOString(),
       "2026-10-02T09:00:00.000Z",
+    )
+    assert.strictEqual(
+      workingDaysBefore(defaultHours([], []), tuesday, 2).toISOString(),
+      tuesday.toISOString(),
     )
   })
 
@@ -76,30 +84,27 @@ describe("situations module", () => {
     assert.strictEqual(approvalSeverity(true), "high")
     assert.strictEqual(approvalSeverity(false), "medium")
 
-    const calendar = { weekdays, nonWorkingDays: noHolidays }
-
     // Detected on Friday: high escalates after one working day, others after two.
     assert.strictEqual(
-      firstEscalationDue("high", friday, calendar).toISOString(),
+      firstEscalationDue("high", friday, weekdays).toISOString(),
       "2026-10-05T09:00:00.000Z",
     )
 
     assert.strictEqual(
-      firstEscalationDue("medium", friday, calendar).toISOString(),
+      firstEscalationDue("medium", friday, weekdays).toISOString(),
       "2026-10-06T09:00:00.000Z",
     )
   })
 
   it("moves from the owner to the supervisor, counting from the due time", () => {
-    const calendar = { weekdays, nonWorkingDays: noHolidays }
     const due = new Date("2026-10-06T09:00:00.000Z")
 
-    const first = nextEscalation(0, due, calendar)
+    const first = nextEscalation(0, due, weekdays)
     assert.strictEqual(first.level, 1)
     assert.strictEqual(first.due?.toISOString(), "2026-10-08T09:00:00.000Z")
 
     // After the supervisor there is nothing further to escalate to.
-    assert.deepStrictEqual(nextEscalation(1, due, calendar), { level: 2, due: null })
+    assert.deepStrictEqual(nextEscalation(1, due, weekdays), { level: 2, due: null })
   })
 
   it("gives each situation type one fixed next step on the situation's own subject", () => {

@@ -111,6 +111,35 @@ it.effect.skipIf(databaseUrl === undefined)(
             ],
           )
 
+          // The same fields for an agent; what is required cannot be cleared.
+          assert.deepStrictEqual((yield* customerFields.describeFields(readOnly)).properties, {
+            account_manager: {
+              anyOf: [
+                {
+                  title: "Account manager",
+                  description: "Null clears it.",
+                  type: "string",
+                  pattern: "\\S",
+                  maxLength: 500,
+                },
+                { type: "null" },
+              ],
+            },
+            tier: {
+              anyOf: [
+                {
+                  title: "Tier",
+                  description: "Null clears it.",
+                  oneOf: [
+                    { const: "gold", title: "gold" },
+                    { const: "silver", title: "silver" },
+                  ],
+                },
+                { type: "null" },
+              ],
+            },
+          })
+
           // Values: set, merge, clear, and refuse what does not fit.
           assert.deepStrictEqual(
             yield* customerFields.setValues({

@@ -44,6 +44,8 @@ export {
   CustomFieldValueInvalid,
 } from "./src/errors.ts"
 
+export { CustomFieldsJsonSchema } from "./src/json-schema.ts"
+
 export type { OwnerCustomFields } from "./src/owner.ts"
 
 export {
