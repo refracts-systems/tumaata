@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>tumaata rilis, Lot dan serial</title>
+<title>tumaata, Riwayat serial</title>
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -318,24 +318,16 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 </nav>
 <main class="wrap" data-skullet="{{ k7sk }}">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
-<div><div class="eyebrow">Cari · Riwayat serial</div><h1 class="h1">Serial KA40-0001 sudah sampai di PT Abadi Sentosa lewat DO/2026/00981.</h1><p class="sub">Lot dan serial dicatat di dokumen penerimaan dan pengiriman; halaman ini menelusuri satu nomor dari awal sampai pelanggan.</p></div>
+<div><div class="eyebrow">Cari · Riwayat serial</div><h1 class="h1">{{head}}</h1><p class="sub">Halaman ini menjawab satu pertanyaan: di mana unit ini sekarang, dan ke pelanggan mana ia dikirim.</p></div>
 <span class="contoh">Data contoh</span>
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
 <sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat data persediaan</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
 <sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat persediaan di gudang ini.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persediaan sedang tidak tersedia. Tidak ada penerimaan yang tercatat dua kali.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persediaan sedang tidak tersedia. Riwayat serial belum bisa dibaca.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
-<div role="group" aria-label="Bagian" style="display:flex;gap:4px;border-bottom:1px solid var(--ln2);margin-bottom:14px">
-<button class="tab" type="button" aria-pressed="{{ tabT }}" onClick="{{ toT }}">Lacak serial</button>
-<button class="tab" type="button" aria-pressed="{{ tabR }}" onClick="{{ toR }}">Penerimaan berlot atau berserial</button>
-<button class="tab" type="button" aria-pressed="{{ tabL }}" onClick="{{ toL }}">Lot dan kedaluwarsa</button>
-<button class="tab" type="button" aria-pressed="{{ tabS }}" onClick="{{ toS }}">Pengaturan pelacakan</button>
-</div>
-
-<sc-if value="{{ isT }}" hint-placeholder-val="{{ true }}">
 <div class="grid2">
 <section class="card main" aria-labelledby="ls-h">
 <div class="cardh"><h2 id="ls-h">Lacak satu nomor seri</h2></div>
@@ -349,67 +341,17 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <sc-if value="{{ notFound }}" hint-placeholder-val="{{ false }}"><div class="note mu">Serial {{shownQ}} tidak ditemukan. Pencarian mencocokkan nomor seri persis.</div></sc-if>
 <sc-if value="{{ found }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="mono" style="font-size:22px;font-weight:700">{{res.serial}}</span><span class="st {{res.stc}}">{{res.stt}}</span></div>
-<div style="font-size:15px;margin-top:4px" data-g="B-15 · Sesuaikan" data-k="adj">{{res.item}}</div>
+<div style="font-size:15px;margin-top:4px" data-g="B-15 · Ada" data-k="ok">{{res.item}}</div>
 <div class="tbox" style="margin-top:12px"><table class="t"><tbody>
-<tr><td style="color:var(--mu);width:180px">Gudang</td><td data-g="B-15 · Sesuaikan" data-k="adj">{{res.wh}}</td></tr>
+<tr><td style="color:var(--mu);width:180px">Gudang</td><td data-g="B-15 · Ada" data-k="ok">{{res.wh}}</td></tr>
 <tr><td style="color:var(--mu)">Pengiriman</td><td>{{res.del}}</td></tr>
 </tbody></table></div>
 </sc-if>
 </div>
 </sc-if>
 </section>
-<aside class="side"><div class="note mu">Satu serial bisa dilacak dari penerimaan sampai pelanggan. Untuk lot, buka tab Lot dan kedaluwarsa.</div></aside>
+<aside class="side"><div class="note mu">Untuk lot, penerimaan, dan pengaturan pelacakan, buka <a href="L8-lot-dan-pelacakan.dc.html" style="color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px">Lot dan pelacakan</a>.</div></aside>
 </div>
-</sc-if>
-
-<sc-if value="{{ isR }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="rc-h">
-<div class="cardh"><h2 id="rc-h">Penerimaan baru · Gudang Cikarang</h2><span class="hint" style="margin:0 0 0 auto">POST /inventory/receipts</span></div>
-<sc-if value="{{ noItems }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Belum ada barang yang dilacak lot atau serial. Atur di tab Pengaturan pelacakan.</div></sc-if>
-<sc-for list="{{lines}}" as="l" hint-placeholder-count="2">
-<div class="pad" style="border-bottom:1px solid var(--ln2)">
-<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
-<div style="flex:1 1 260px"><div class="fl">Barang</div><div style="font-size:16px"><b>{{l.name}}</b> <span class="st mu">{{l.mode}}</span></div></div>
-<div style="width:140px"><label class="fl" for="{{l.qid}}">Kuantitas</label><input id="{{l.qid}}" class="in mono" type="text" inputmode="numeric" value="{{l.qty}}" onInput="{{ l.onQty }}"></div>
-</div>
-<sc-if value="{{ l.isLot }}" hint-placeholder-val="{{ false }}">
-<div class="tbox" style="margin-top:12px"><table class="t"><thead><tr><th>Kode lot (maks 64)</th><th style="width:130px">Kuantitas</th><th style="width:180px">Kedaluwarsa (opsional)</th><th></th></tr></thead><tbody>
-<sc-for list="{{l.lots}}" as="x" hint-placeholder-count="2"><tr><td><label class="sr" for="{{x.cid}}">Kode lot</label><input id="{{x.cid}}" class="in mono {{x.cBad}}" type="text" value="{{x.code}}" onInput="{{ x.onCode }}"></td><td><label class="sr" for="{{x.nid}}">Kuantitas lot</label><input id="{{x.nid}}" class="in mono" type="text" inputmode="numeric" value="{{x.qty}}" onInput="{{ x.onQty }}"></td><td><label class="sr" for="{{x.eid}}">Kedaluwarsa</label><input id="{{x.eid}}" class="in mono" type="date" value="{{x.exp}}" onInput="{{ x.onExp }}"><sc-if value="{{ x.expired }}" hint-placeholder-val="{{ false }}"><div class="hint" style="color:var(--wa)">Sudah lewat. Sistem tetap menerima.</div></sc-if></td><td><button class="b g" type="button" onClick="{{ x.remove }}" aria-label="Hapus lot" style="min-height:36px">×</button></td></tr></sc-for>
-</tbody></table></div>
-<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px"><button class="b g" type="button" onClick="{{ l.addLot }}" style="min-height:36px">+ Lot</button><span class="{{l.sumCls}}">{{l.sumText}}</span></div>
-</sc-if>
-<sc-if value="{{ l.isSer }}" hint-placeholder-val="{{ false }}">
-<div style="margin-top:12px"><label class="fl" for="{{l.sid}}">Nomor seri, satu per baris (maks 1000)</label><textarea id="{{l.sid}}" class="in mono {{l.serBad}}" value="{{l.serText}}" onInput="{{ l.onSer }}" style="min-height:110px"></textarea><div class="{{l.serCls}}">{{l.serMsg}}</div></div>
-</sc-if>
-</div>
-</sc-for>
-<div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button class="b" type="button" onClick="{{ submit }}" disabled="{{ cantSubmit }}">Catat penerimaan</button><span class="hint" style="margin:0">{{submitHint}}</span></div>
-<sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status" style="margin:0 16px 16px" data-g="B-17 · Sesuaikan" data-k="adj">Penerimaan <b class="mono">IR/2026/00057</b> tercatat. Stok bertambah per lot dan per serial.</div></sc-if>
-<div class="pad hint" style="border-top:1px solid var(--ln2)">Identitas baris yang sama dipakai di penyesuaian, hitung stok, dan transfer gudang.</div>
-</section>
-</sc-if>
-
-<sc-if value="{{ isS }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="tr-h">
-<div class="cardh"><h2 id="tr-h">Pelacakan per barang</h2><span class="hint" style="margin:0 0 0 auto">PUT /inventory/items/:id/tracking</span></div>
-<div class="tbox"><table class="t"><thead><tr><th>Barang</th><th>Pelacakan</th></tr></thead><tbody>
-<sc-for list="{{items}}" as="i" hint-placeholder-count="4"><tr><td>{{i.name}}<div class="mono" style="font-size:12px;color:var(--mu)">{{i.code}} · stok {{i.stock}}</div></td><td><div role="group" aria-label="Pelacakan {{i.name}}" style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{i.opts}}" as="o" hint-placeholder-count="3"><button class="chip" type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{o.label}}</button></sc-for></div></td></tr></sc-for>
-</tbody></table></div>
-<sc-if value="{{ hasAsk }}" hint-placeholder-val="{{ false }}"><div class="note" role="alertdialog" aria-label="Konfirmasi ubah pelacakan" style="margin:0 16px 16px" data-g="B-16 · Sesuaikan" data-k="adj">{{askText}}<div style="display:flex;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ askOk }}">Ubah pelacakan</button><button class="b g" type="button" onClick="{{ askNo }}">Batal</button></div></div></sc-if>
-<div class="pad hint">Mengubah pelacakan barang yang masih punya stok berlaku untuk mutasi berikutnya. Stok lama tercatat tanpa lot atau serial.</div>
-</section>
-</sc-if>
-<sc-if value="{{ isL }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="lt-h" data-g="ADR-0140 · Baru" data-k="new">
-<div class="cardh"><h2 id="lt-h">Lot dan kedaluwarsa</h2><div role="group" aria-label="Saring" style="display:flex;gap:6px;margin-left:auto"><sc-for list="{{lotF}}" as="x" hint-placeholder-count="3"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div></div>
-<sc-if value="{{ noLots }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Tidak ada lot dengan saringan ini.</div></sc-if>
-<div class="tbox"><table class="t"><thead><tr><th>Lot</th><th>Barang</th><th>Gudang</th><th class="r">Stok</th><th class="r">Dipesan</th><th>Kedaluwarsa</th></tr></thead><tbody>
-<sc-for list="{{lots}}" as="l" hint-placeholder-count="5"><tr><td class="mono" style="font-weight:700">{{l.code}}</td><td>{{l.item}}</td><td>{{l.wh}}</td><td class="r">{{l.qty}}</td><td class="r">{{l.res}}</td><td><span class="st {{l.ec}}">{{l.et}}</span><div class="mono" style="font-size:12px;color:var(--mu)">{{l.exp}}</div></td></tr></sc-for>
-</tbody></table></div>
-<div class="pad hint">Lot yang sudah kedaluwarsa tidak bisa dipesan untuk order baru. Kolom Dipesan menunjukkan reservasi per lot.</div>
-</section>
-</sc-if>
-
 
 </sc-if>
 </div>
@@ -426,9 +368,8 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <sc-if value="{{ specOn }}" hint-placeholder-val="{{ false }}">
 <aside class="spec" aria-labelledby="spec-h">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="spec-h">Endpoint dan field</h2><button class="b g" type="button" onClick="{{ toggleSpec }}">Tutup</button></div>
-<div class="hint">Backend di main, commit 89202988. Hanya field di bawah yang dipakai layar ini.</div>
+<div class="hint">Backend di main, commit 8002a250. Hanya field di bawah yang dipakai layar ini.</div>
 <sc-for list="{{spec}}" as="e" hint-placeholder-count="3"><div class="ep"><b>{{e.ep}}</b><ul><sc-for list="{{e.fields}}" as="f" hint-placeholder-count="4"><li>{{f.t}}</li></sc-for></ul></div></sc-for>
-<div class="ep"><b style="color:var(--bad)">Butuh backend dari layar ini</b><ul class="nb"><sc-for list="{{needs}}" as="n" hint-placeholder-count="2"><li>{{n.t}}</li></sc-for></ul></div>
 </aside>
 </sc-if>
 </div>
@@ -437,7 +378,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab": "t", "lf": "all", "ask": null, "q": "KA40-0001", "res": "KA40-0001", "searched": true, "done": false, "items": [{"id": "b101", "code": "BRG-101", "name": "Pelat baja 2 mm", "mode": "none", "stock": 120}, {"id": "b205", "code": "BRG-205", "name": "Cat primer 20 L", "mode": "lot", "stock": 52}, {"id": "ka40", "code": "KA-40", "name": "Kipas angin KA-40", "mode": "serial", "stock": 0}], "lines": {"b205": {"qty": "30", "lots": [{"code": "CP-2611-A", "qty": "20", "exp": "2027-11-30"}, {"code": "CP-2610-C", "qty": "10", "exp": "2026-11-20"}], "ser": ""}, "ka40": {"qty": "3", "lots": [], "ser": "KA40-1201\nKA40-1202\nKA40-1203"}}});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"q":"KA40-0001","res":"KA40-0001","searched":true});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;
@@ -445,9 +386,8 @@ class Component extends DCLogic {
     const idr = (n) => n === null || n === undefined ? '' : 'IDR ' + Math.round(n).toLocaleString('id-ID');
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
-    const SPEC = [["PUT /inventory/items/:id/tracking", ["tracking: none | lot | serial"]], ["POST /inventory/receipts (juga adjustments, warehouses/:id/counts, transfers)", ["Baris: lots[] (code maks 64, quantity, expiry opsional) atau serials[] (maks 1000)"]], ["GET /documents/serial?serial=", ["itemId, serial, status (in_stock | issued | returned_to_supplier | missing), warehouseId", "delivery (none | shown | denied), deliveryNumber, deliveryDate, customerName"]]];
-    const NEEDS = ["Nama barang dan nama gudang di hasil lacak serial (sekarang itemId dan warehouseId).", "Aturan mengubah pelacakan saat barang masih punya stok.", "Nomor penerimaan di balasan POST /inventory/receipts, jika memang diberi nomor.", "Daftar lot, laporan kedaluwarsa, dan reservasi per lot (ADR-0140, masih usulan)."];
-    const BS = [["G-18", "ok", "Pelacakan lot dan serial, lacak satu serial"], ["B-15", "adj", "Nama barang dan gudang di hasil lacak"], ["B-16", "adj", "Aturan ubah pelacakan saat masih ada stok"], ["B-17", "adj", "Nomor penerimaan di balasan"], ["ADR-0140", "new", "Daftar lot, kedaluwarsa, dan reservasi per lot"]];
+    const SPEC = [["GET /documents/serial?serial=",["itemId, sku, itemName, serial","status (in_stock | issued | returned_to_supplier | missing)","warehouseId, warehouseName","delivery (none | shown | denied), deliveryNumber, deliveryDate, customerId, customerName"]]];
+    const BS = [["G-18","ok","Lacak satu nomor seri"],["B-15","ok","Nama barang dan gudang di hasil lacak"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -457,7 +397,6 @@ class Component extends DCLogic {
       toLight: () => set({ dark: false }), toDark: () => set({ dark: true }),
       specPressed: s.spec ? 'true' : 'false', toggleSpec: () => set({ spec: !s.spec }), specOn: !!s.spec,
       spec: SPEC.map((e) => ({ ep: e[0], fields: e[1].map((t) => ({ t })) })),
-      needs: NEEDS.map((t) => ({ t })),
       isLoading: this.state.st === 'loading', isError: s.st === 'error', isDenied: s.st === 'denied', isUnavail: s.st === 'unavailable',
       isEmpty: s.st === 'empty', isData: s.st === 'data', hasBody: s.st === 'data' || s.st === 'empty',
       retry: () => set({ st: 'data' }),
@@ -468,7 +407,6 @@ class Component extends DCLogic {
     const own = (() => {
 
       const empty = s.st === 'empty';
-      const ITEMS = s.items;
       const W = { cik: 'Gudang Cikarang', sby: 'Gudang Surabaya' };
       const SER = {
         'KA40-0001': { item: 'Kipas angin KA-40', status: 'issued', wh: 'cik', delivery: 'shown', no: 'DO/2026/00981', date: '24 Nov 2026', cust: 'PT Abadi Sentosa' },
@@ -479,60 +417,19 @@ class Component extends DCLogic {
       };
       const STL = { in_stock: ['ok', 'Di stok'], issued: ['mu', 'Sudah keluar'], returned_to_supplier: ['mu', 'Diretur ke pemasok'], missing: ['bad', 'Hilang'] };
       const r = s.res ? SER[s.res] : null;
-      const tracked = empty ? [] : ITEMS.filter((i) => i.mode !== 'none');
-      const today = '2026-11-29';
-      const LOTS = [
-        { code: 'CP-2610-C', item: 'Cat primer 20 L', wh: 'cik', qty: 10, res: 0, exp: '20 Nov 2026', days: -9 },
-        { code: 'CP-2608-B', item: 'Cat primer 20 L', wh: 'sby', qty: 4, res: 4, exp: '15 Des 2026', days: 16 },
-        { code: 'CP-2609-A', item: 'Cat primer 20 L', wh: 'cik', qty: 18, res: 6, exp: '20 Jan 2027', days: 52 },
-        { code: 'CP-2611-A', item: 'Cat primer 20 L', wh: 'cik', qty: 20, res: 0, exp: '30 Nov 2027', days: 366 }
-      ];
-      const lotList = (empty ? [] : LOTS).filter((l) => s.lf === 'all' || (s.lf === 'gone' ? l.days < 0 : l.days >= 0 && l.days <= 60));
-      const lineV = tracked.map((it) => {
-        const ln = s.lines[it.id] || { qty: '', lots: [], ser: '' };
-        const up = (o) => set({ lines: Object.assign({}, s.lines, { [it.id]: Object.assign({}, ln, o) }), done: false });
-        const qty = /^[0-9]+$/.test(ln.qty) ? Number(ln.qty) : 0;
-        const lotSum = ln.lots.reduce((a, x) => a + (/^[0-9]+$/.test(x.qty) ? Number(x.qty) : 0), 0);
-        const sers = String(ln.ser || '').split('\n').map((x) => x.trim()).filter((x) => x);
-        const dup = sers.filter((x, i) => sers.indexOf(x) !== i);
-        const lotOk = it.mode !== 'lot' || (ln.lots.length > 0 && lotSum === qty && ln.lots.every((x) => x.code && x.code.length <= 64));
-        const serOk = it.mode !== 'serial' || (sers.length === qty && sers.length <= 1000 && dup.length === 0);
-        return { _ok: qty > 0 && lotOk && serOk,
-          name: it.name, mode: it.mode === 'lot' ? 'berlot' : 'berserial', qid: 'q-' + it.id, qty: ln.qty, onQty: (e) => up({ qty: e.target.value }),
-          isLot: it.mode === 'lot', isSer: it.mode === 'serial',
-          lots: ln.lots.map((x, i) => ({ cid: 'lc-' + it.id + i, nid: 'ln-' + it.id + i, eid: 'le-' + it.id + i, code: x.code, qty: x.qty, exp: x.exp, cBad: x.code.length > 64 ? 'bad' : '', expired: !!x.exp && x.exp < today,
-            onCode: (e) => up({ lots: ln.lots.map((y, j) => j === i ? Object.assign({}, y, { code: e.target.value }) : y) }),
-            onQty: (e) => up({ lots: ln.lots.map((y, j) => j === i ? Object.assign({}, y, { qty: e.target.value }) : y) }),
-            onExp: (e) => up({ lots: ln.lots.map((y, j) => j === i ? Object.assign({}, y, { exp: e.target.value }) : y) }),
-            remove: () => up({ lots: ln.lots.filter((_, j) => j !== i) }) })),
-          addLot: () => up({ lots: ln.lots.concat([{ code: '', qty: '', exp: '' }]) }),
-          sumText: 'Jumlah lot ' + lotSum + ' dari ' + qty + (lotSum === qty ? ' · cocok' : ' · harus sama dengan kuantitas'), sumCls: lotSum === qty ? 'hint' : 'err',
-          sid: 's-' + it.id, serText: ln.ser, onSer: (e) => up({ ser: e.target.value }),
-          serBad: serOk ? '' : 'bad', serCls: serOk ? 'hint' : 'err',
-          serMsg: dup.length ? 'Serial ganda: ' + dup.slice(0, 3).join(', ') : (sers.length > 1000 ? 'Lebih dari 1000 serial dalam satu baris.' : sers.length + ' serial dari ' + qty + (sers.length === qty ? ' · cocok' : ' · harus sama dengan kuantitas')) };
-      });
-      const allOk = lineV.length > 0 && lineV.every((l) => l._ok);
-      const MODES = [['none', 'Tanpa'], ['lot', 'Lot'], ['serial', 'Serial']];
+      const head = empty ? 'Belum ada nomor seri yang tercatat.' : !r ? 'Serial ' + s.res + ' tidak ditemukan.'
+        : 'Serial ' + s.res + (r.status === 'in_stock' ? ' masih ada di ' + W[r.wh] + '.'
+        : r.status === 'missing' ? ' tercatat hilang.'
+        : r.status === 'returned_to_supplier' ? ' sudah diretur ke pemasok.'
+        : r.delivery === 'shown' ? ' sudah dikirim ke ' + r.cust + ' lewat ' + r.no + '.' : ' sudah keluar dari ' + W[r.wh] + '.');
       return {
-        tabT: s.tab === 't' ? 'true' : 'false', tabR: s.tab === 'r' ? 'true' : 'false', tabS: s.tab === 's' ? 'true' : 'false',
-        isT: s.tab === 't', isR: s.tab === 'r', isS: s.tab === 's',
-        toT: () => set({ tab: 't' }), toR: () => set({ tab: 'r' }), toS: () => set({ tab: 's' }), toL: () => set({ tab: 'l' }),
-        tabL: s.tab === 'l' ? 'true' : 'false', isL: s.tab === 'l',
-        lotF: [['all', 'Semua'], ['soon', 'Kedaluwarsa 60 hari'], ['gone', 'Sudah lewat']].map((x) => ({ label: x[1], on: s.lf === x[0] ? 'true' : 'false', pick: () => set({ lf: x[0] }) })),
-        noLots: lotList.length === 0,
-        lots: lotList.map((l) => ({ code: l.code, item: l.item, wh: W[l.wh], qty: String(l.qty), res: String(l.res), exp: l.exp, ec: l.days < 0 ? 'bad' : (l.days <= 60 ? 'wa' : 'ok'), et: l.days < 0 ? 'Lewat ' + (-l.days) + ' hari' : (l.days <= 60 ? l.days + ' hari lagi' : 'Aman') })),
-        hasAsk: !!s.ask, askText: s.ask ? 'Barang ini masih punya stok ' + ITEMS.find((x) => x.id === s.ask.id).stock + '. Pelacakan baru berlaku untuk mutasi berikutnya; stok lama tetap tanpa lot atau serial. Lanjutkan?' : '',
-        askOk: () => { if (!s.ask) return; set({ items: ITEMS.map((x) => x.id === s.ask.id ? Object.assign({}, x, { mode: s.ask.mode }) : x), ask: null }); }, askNo: () => set({ ask: null }),
+        head,
         q: s.q, onQ: (e) => set({ q: e.target.value }), noQ: !String(s.q || '').trim(),
         search: () => set({ res: String(s.q).trim().toUpperCase(), searched: true }),
         examples: ['KA40-0001', 'KA40-0107', 'KA40-0222', 'KA40-0999', 'KA40-0555'].map((x) => ({ label: x, pick: () => set({ q: x, res: x, searched: true }) })),
         hasRes: !!s.searched && !empty, notFound: !!s.searched && !r, found: !!r, shownQ: s.res || '',
         res: r ? { serial: s.res, item: r.item, stc: STL[r.status][0], stt: STL[r.status][1], wh: W[r.wh],
           del: r.delivery === 'shown' ? r.no + ' · ' + r.date + ' · ' + r.cust : (r.delivery === 'denied' ? 'Ada pengiriman, tetapi Anda tidak punya izin melihatnya.' : 'Belum pernah dikirim ke pelanggan.') } : { serial: '', item: '', stc: '', stt: '', wh: '', del: '' },
-        noItems: tracked.length === 0, lines: lineV, cantSubmit: !allOk,
-        submitHint: allOk ? 'Semua baris cocok.' : 'Kuantitas lot atau serial harus sama dengan kuantitas baris.',
-        submit: () => set({ done: true }), hasDone: !!s.done,
-        items: (empty ? [] : ITEMS).map((i) => ({ name: i.name, code: i.code, stock: String(i.stock), opts: MODES.map((m) => ({ label: m[1], on: i.mode === m[0] ? 'true' : 'false', pick: () => { if (i.mode === m[0]) return; if (i.stock > 0) { set({ ask: { id: i.id, mode: m[0] } }); return; } set({ items: ITEMS.map((x) => x.id === i.id ? Object.assign({}, x, { mode: m[0] }) : x) }); } })) }))
       };
 
     })();

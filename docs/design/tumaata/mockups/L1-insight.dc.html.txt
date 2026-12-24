@@ -301,9 +301,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <span class="lab">Untuk peninjau · Keadaan</span>
 <sc-for list="{{states}}" as="x" hint-placeholder-count="6"><button class="mb" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
 <button class="mb" type="button" aria-pressed="{{ specPressed }}" onClick="{{ toggleSpec }}" style="margin-left:auto">Endpoint dan field</button>
-</div>
-<input type="checkbox" id="k7rail" class="k7rt">
-<div class="k7body">
+</div><div class="k7body">
 <nav class="k7spine" aria-label="Alur kerja">
 <label class="k7rbtn" for="k7rail"><span class="o" aria-hidden="true">»</span><span class="c" aria-hidden="true">«</span><span style="position:absolute;left:-9999px">Lebarkan atau ciutkan navigasi</span></label>
 <a class="k7rb on" href="S7-W8-beranda-normal.dc.html" aria-current="page" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
@@ -367,6 +365,8 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 </div>
 </main>
 </div>
+<input type="checkbox" id="k7rail" class="k7rt">
+
 <sc-if value="{{ bsOn }}" hint-placeholder-val="{{ false }}">
 <aside class="bsp" aria-labelledby="bs-h">
 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 id="bs-h">Status backend</h2><div class="hint" style="margin-top:2px">Layar ini acuan desain. Penanda menunjukkan apa yang sudah ada di kode dan apa yang harus disusul backend.</div></div><button class="b g" type="button" onClick="{{ bsToggle }}">Tutup</button></div>

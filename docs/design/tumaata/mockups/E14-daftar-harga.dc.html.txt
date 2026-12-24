@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>E14 daftar harga</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F3F5;--surf:#FFFFFF;--tile:#F7F7F9;--track:#ECECEF;--hair:#EFEFF2;--line:#E4E4E8;--ctl:#D6D6DB;--field:#8E8E96;--inkSoft:#3A3A40;--ink:#1C1C1E;--body:#4A4A52;--muted:#6B6B73;--btn:#1C1C1E;--onBtn:#FFFFFF;--btnHover:#3A3A40;--btn2:#F3F3F5;--btn2Hover:#ECECEF;--sageA:#5A7A6F;--sageB:#3E574F;--focus:#3E574F;--selRow:#EEF2F0;--okBg:#E3ECE0;--okFg:#2F5233;--waitBg:#F5E7C4;--waitFg:#6E4E00;--badBg:#FFF4EF;--badFg:#B23B12;--infoBg:#EAF2FB;--infoFg:#2E5A87;--o2c:#6A8C80;--p2p:#E0693B;--stok:#7FA6D0;--buku:#A3A3AB;--calm:#C9D6D0;--dSal:#AE522C;--dPrc:#2E5A87;--dInv:#4A6E4D;--dFin:#7A2E3D;--dHrd:#62676D;--shSurf:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);--shCtl:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);--shOver:0 24px 48px -12px rgba(20,20,30,.22),0 6px 16px -6px rgba(20,20,30,.10);--scrim:rgba(28,28,30,.32)}
+.dk{--bg:#141416;--surf:#1E1E21;--tile:#26262A;--track:#2C2C31;--hair:#2A2A2F;--line:#34343A;--ctl:#4A4A52;--field:#7C7C86;--inkSoft:#DCDCE1;--ink:#F3F3F5;--body:#C8C8CF;--muted:#9C9CA5;--btn:#F3F3F5;--onBtn:#1C1C1E;--btnHover:#DCDCE1;--btn2:#2C2C31;--btn2Hover:#34343A;--sageA:#46645A;--sageB:#33493F;--focus:#9CC2B4;--selRow:#24302C;--okBg:#1D3A2C;--okFg:#93D3AA;--waitBg:#3A2F17;--waitFg:#E6BE6E;--badBg:#45221C;--badFg:#FFA08C;--infoBg:#1E3552;--infoFg:#9DC0E6;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#3A4A44;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #2A2A2F,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #34343A;--shOver:0 0 0 1px #34343A,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+.th{background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.page{max-width:1360px;margin:0 auto;padding:36px 32px 56px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.lead{margin:0;font-size:16px;line-height:1.5;color:#4A4A52;max-width:880px}
+.review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
+.review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.review button:hover{background:#F3F3F5}
+.kecil .u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 120px 110px}
+.kecil .u5>:nth-child(4),.kecil .bulk .scp{display:none}
+.lj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 16px;border-radius:14px;background:#F7F7F9}
+.lj b{font:600 15px 'Inter Tight',Arial,sans-serif;color:var(--ink)}
+.lj .cap{grid-column:1}
+.lj .btn{grid-row:1 / span 2;grid-column:2}
+.review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.note b{color:#1C1C1E}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.notes li{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
+.notes b{color:#1C1C1E}
+/* screen frame */
+.scr{border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #E4E4E8,0 10px 28px rgba(20,20,30,.08);position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg)}
+.brand{font:700 17px 'Inter Tight',Arial,sans-serif;color:var(--ink);margin-right:6px}
+.pill{min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:var(--surf);color:var(--ink);border-radius:12px;font:500 14px 'Inter Tight',Arial,sans-serif;box-shadow:var(--shCtl)}
+.pill.cmd{flex:0 1 360px;color:var(--muted)}
+.pill .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hg{display:flex;align-items:center;gap:2px;padding:4px;background:var(--surf);border-radius:14px;box-shadow:var(--shCtl);min-height:52px;box-sizing:border-box}
+.hg-w{flex:0 1 520px;min-width:0}
+.hg-c{margin-left:auto}
+.hgr{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.hf{flex:1;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--tile);border-radius:10px;color:var(--muted);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hf .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hb{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;color:var(--ink);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hb.ic{padding:0 10px}
+.hdot{margin:0 8px;color:var(--field)}
+.hm{color:var(--muted)}
+.hg .av{width:34px;height:34px;margin:0 4px 0 2px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sageB);color:#fff;display:grid;place-items:center;font:700 13px 'Inter Tight',sans-serif}
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:0 20px 8px;background:var(--bg);align-items:center}
+.tb{display:flex;align-items:center;border-radius:10px;min-width:0}
+.tb.on{background:var(--surf);box-shadow:var(--shCtl)}
+.tb a,.tb button.t{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none;border-radius:10px;border:0;background:transparent;white-space:nowrap;cursor:pointer}
+.tb a.x,.tb button.x{padding:0 10px;font-size:18px;color:var(--body);border:0;background:transparent;min-height:40px;cursor:pointer;border-radius:10px}
+.tb:not(.on) a:hover{background:var(--track)}
+.tb .st{font:600 12px 'Inter',Arial,sans-serif;border-radius:999px;padding:1px 8px}
+.st.unsaved{background:var(--waitBg);color:var(--waitFg)}
+.st.saving{background:var(--track);color:var(--body)}
+.st.other{background:var(--infoBg);color:var(--infoFg)}
+.st.gone{background:var(--track);color:var(--muted)}
+.body{display:flex;gap:20px;padding:0 20px 20px;background:var(--bg);align-items:flex-start}
+.spine{flex:0 0 88px;background:var(--surf);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shSurf);box-sizing:border-box}
+.spine a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:var(--ink);font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spine a.on{background:var(--bg);font-weight:700}
+.spine a span{font:700 12px 'Inter Tight',sans-serif}
+.spine .sep{height:1px;background:var(--hair);margin:6px 4px}
+.main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.surf{background:var(--surf);border-radius:20px;padding:20px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:12px}
+.surf h2{font-size:20px}.surf h3{font-size:17px}
+.cap{font-size:13px;color:var(--muted);line-height:1.4}
+.txt{font-size:15px;line-height:1.5;color:var(--body);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--btn);color:var(--onBtn)}.btn.p:hover{background:var(--btnHover)}
+.btn.s{background:var(--btn2);color:var(--ink)}.btn.s:hover{background:var(--btn2Hover)}
+.btn.t{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.btn.d{background:var(--badBg);color:var(--badFg)}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.ch.ok{background:var(--okBg);color:var(--okFg)}.ch.wait{background:var(--waitBg);color:var(--waitFg)}.ch.bad{background:var(--badBg);color:var(--badFg)}.ch.info{background:var(--infoBg);color:var(--infoFg)}.ch.nt{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tg{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.rw{background:var(--tile);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;color:var(--ink)}
+.sage{background:linear-gradient(180deg,var(--sageA),var(--sageB));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sage .in{background:var(--surf);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
+.warn b{color:var(--badFg)}
+table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.g th{text-align:left;font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.g .r{text-align:right;font-variant-numeric:tabular-nums}
+.g tr.sel td{background:var(--selRow)}
+.g tfoot td{font-weight:700;background:var(--bg);border-top:1px solid var(--ctl);border-bottom:0}
+.cb{width:20px;height:20px;accent-color:var(--sageB);margin:0;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box}
+.fld .h{font-size:13px;color:var(--muted)}
+.dlg{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg>div{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
+.sr{position:absolute;left:-9999px}
+.small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+
+.snav{flex:0 0 240px;padding:10px;gap:2px}
+.snav .gh{font:600 12px/16px 'Inter',Arial,sans-serif;color:var(--muted);padding:10px 12px 4px;letter-spacing:.01em}
+.snav button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 15px 'Inter Tight',Arial,sans-serif;text-align:left;cursor:pointer}
+.snav button:hover{background:var(--track)}
+.snav button[aria-current="page"]{background:var(--bg);font-weight:700}
+.snav button .n{margin-left:auto;font:600 12px 'Inter',Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.snav button:focus-visible,.gb:focus-visible,.fc:focus-visible,.lk:focus-visible,.rl:focus-visible,.dlg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hd h2{font-size:20px}
+.kp{display:flex;flex-wrap:wrap;gap:8px}
+.kp span{background:var(--tile);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--body)}
+.kp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srch{flex:1 1 280px;min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);background:var(--surf);box-sizing:border-box}
+.fc{min-height:36px;padding:0 12px;border:1px solid var(--ctl);border-radius:999px;background:var(--surf);font:600 13px 'Inter Tight',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.fc[aria-pressed="true"]{background:var(--ink);color:var(--surf);border-color:var(--ink)}
+.gt{display:flex;flex-direction:column;font-size:14px;color:var(--ink)}
+.gt .gr{display:grid;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.gt .gr.h{min-height:38px;background:var(--bg);border-bottom:1px solid var(--ctl);font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);border-radius:10px 10px 0 0}
+.gt .gr.on{background:var(--selRow)}
+.gt .sub{display:block;font-size:12px;color:var(--muted)}
+.gt .r{text-align:right;font-variant-numeric:tabular-nums}
+.u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 130px 120px 110px}
+.lk{border:0;background:none;padding:0;font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:var(--surf);border-radius:14px;padding:8px 8px 8px 16px}
+.bulk .btn{min-height:36px;padding:0 12px;font-size:14px}
+.bulk .btn.s{background:#3A3A40;color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.idc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.idc div{background:var(--tile);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.idc .k{font-size:12px;color:var(--muted)}
+.idc .v{font-size:14px;font-weight:600;word-break:break-all}
+.g6{grid-template-columns:minmax(110px,1fr) minmax(140px,1.2fr) 100px minmax(130px,1.1fr) minmax(140px,1.1fr) 120px}
+.tm{grid-template-columns:minmax(150px,1.1fr) 70px minmax(220px,1.6fr) minmax(170px,1.2fr) 150px}
+.why{display:flex;flex-direction:column;gap:6px}
+.why .st{display:flex;gap:10px;align-items:flex-start;background:var(--tile);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.why .ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px 'Inter Tight',sans-serif}
+.why .ic.y{background:var(--okBg);color:var(--okFg)}.why .ic.n{background:var(--badBg);color:var(--badFg)}.why .ic.w{background:var(--waitBg);color:var(--waitFg)}
+.verd{border-radius:14px;padding:12px 14px;font-size:15px;font-weight:600}
+.verd.y{background:var(--okBg);color:var(--okFg)}.verd.n{background:var(--badBg);color:var(--badFg)}
+.rlist{display:flex;flex-direction:column;gap:4px}
+.rlist .srch{flex:none;margin-bottom:6px}
+.rl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.rl:hover{background:var(--track)}
+.rl[aria-pressed="true"]{background:var(--selRow)}
+.rl b{font-size:15px}.rl span{font-size:12px;color:var(--muted)}
+.tree{display:flex;flex-direction:column;gap:10px}
+.tree .bk{background:var(--tile);border-radius:14px;padding:6px 6px 8px}
+.tree .bh{display:flex;align-items:center;gap:8px;padding:6px 8px;font:700 13px 'Inter Tight',Arial,sans-serif;color:var(--muted)}
+.tree .bh .n{margin-left:auto;font-weight:600}
+.cap2{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:10px;background:var(--surf);margin-top:4px;font-size:14px}
+.cap2 code{font:500 12px ui-monospace,Consolas,monospace;color:var(--muted)}
+.cap2 .sp{flex:1}
+.tg2{font:700 11px 'Inter Tight',sans-serif;border-radius:6px;padding:2px 6px}
+.tg2.su{background:var(--infoBg);color:var(--infoFg)}.tg2.sd{background:var(--waitBg);color:var(--waitFg)}
+.diff{display:flex;gap:10px;align-items:center;background:var(--infoBg);color:var(--infoFg);border-radius:12px;padding:10px 12px;font-size:14px}
+.cmp{grid-template-columns:minmax(220px,2fr) repeat(3,minmax(90px,1fr))}
+.cmp .c{text-align:center}
+.pol{grid-template-columns:minmax(170px,1.2fr) minmax(140px,1fr) minmax(190px,1.2fr) minmax(190px,1.2fr) minmax(110px,.8fr)}
+.dlx{grid-template-columns:minmax(130px,1fr) minmax(200px,1.4fr) minmax(120px,1fr) 130px 120px}
+.gt code{font:500 12px ui-monospace,Consolas,monospace;color:var(--body)}
+.bk2{background:var(--tile);border-radius:14px;padding:10px 10px 8px}
+.sod{grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) 130px 170px}
+.bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sageB)}
+.svc{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 130px 120px}
+.idp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.idp div{border-radius:14px;padding:12px 14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--body)}
+.idp div.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--surf)}
+.idp b{font-size:15px;color:var(--ink)}
+.alg{grid-template-columns:110px minmax(160px,1.2fr) 150px minmax(180px,1.4fr)}
+.hop{grid-template-columns:minmax(180px,1.3fr) 170px 130px}
+.adr{display:inline-flex;align-items:center;gap:6px;background:var(--tile);border-radius:999px;padding:3px 10px;font:600 12px 'Inter Tight',Arial,sans-serif;color:var(--body)}
+.dlg h3{font-size:20px}
+.cbx{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--field);background:var(--surf);padding:0;cursor:pointer;display:grid;place-items:center}
+.cbx[aria-checked="true"]{background:var(--sageB);border-color:var(--sageB)}
+.cbx[aria-checked="true"]::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cbx:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mv[aria-disabled="true"]{color:var(--ctl);cursor:default}
+.ta{min-height:76px;padding:10px 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px/1.4 'Inter',Arial,sans-serif;color:var(--ink);resize:vertical;box-sizing:border-box}
+.plc{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.plcb{display:flex;flex-direction:column;gap:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;color:var(--ink)}
+.thumb{position:static;padding:14px}
+.thumb .sheet{max-width:260px;padding:16px 14px;gap:8px;font-size:7px;line-height:1.4}
+.thumb .sheet .ttl{font-size:11px}
+.thumb .sheet .ln{gap:4px;padding:3px 0}
+.sheetwrap{background:var(--track);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
+.sheet{width:100%;max-width:500px;box-sizing:border-box;background:#fff;color:#1C1C1E;box-shadow:0 1px 3px rgba(20,20,30,.12),0 8px 24px rgba(20,20,30,.08);padding:30px 28px;display:flex;flex-direction:column;gap:14px;font:400 11px/1.45 'Inter',Arial,sans-serif}
+.sheet.a4{aspect-ratio:210/297}.sheet.letter{aspect-ratio:216/279}
+.sheet .sh1{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sheet .ttl{font:700 18px 'Inter Tight',Arial,sans-serif}
+.sheet .meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.sheet .meta .k{color:#6B6B73}
+.sheet .ln{display:grid;gap:8px;border-bottom:1px solid #EFEFF2;padding:6px 0;align-items:start}
+.sheet .ln.h{font-weight:600;color:#6B6B73;border-bottom-color:#D6D6DB}
+.sheet .r{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .tot{display:flex;justify-content:flex-end;gap:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sheet .ft{margin-top:auto;border-top:1px solid #EFEFF2;padding-top:8px;color:#4A4A52;white-space:pre-line}
+.sheet .new{background:#FFF1C9;border-radius:3px;box-shadow:0 0 0 2px #FFF1C9}
+.pvx .gr{grid-template-columns:64px 96px minmax(130px,1fr) minmax(200px,2fr) 120px 90px}
+</style>
+<style>
+.sbar{position:sticky;bottom:12px;z-index:2;display:flex;align-items:center;flex-wrap:wrap;gap:12px;background:var(--waitBg);color:var(--ink);border-radius:14px;padding:10px 12px 10px 18px}
+.sbar b{color:var(--waitFg)}
+.sbar .ask{font-weight:600}
+.sbar .blk{flex-basis:100%;color:var(--badFg);font-weight:600;font-size:14px}
+.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.okmsg{background:var(--okBg);color:var(--okFg);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+.errmsg{background:var(--badBg);color:var(--badFg);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600}
+.chead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.chead h2{font-size:26px;line-height:1.2;max-width:760px;overflow-wrap:anywhere}
+.code{font:600 14px ui-monospace,Consolas,monospace;color:var(--muted)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--body)}
+.facts b{color:var(--ink);font-weight:600}
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.frow{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 20px;align-items:start;padding:12px 0;border-top:1px solid var(--hair)}
+.frow:first-of-type{border-top:0}
+.frow>.k{font-weight:600;font-size:14px;color:var(--ink);padding-top:10px}
+.frow>.k small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+.frow .v{display:flex;flex-direction:column;gap:6px;min-width:0}
+.segs{display:flex;flex-wrap:wrap;gap:6px}
+.seg2{min-height:40px;padding:0 14px;border:1px solid var(--ctl);border-radius:10px;background:var(--surf);font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.seg2[aria-pressed="true"]{background:var(--ink);color:var(--surf);border-color:var(--ink)}
+.seg2[aria-disabled="true"]{cursor:not-allowed}
+.seg2[aria-disabled="true"]:not([aria-pressed="true"]){opacity:.45}
+.seg2:focus-visible,.chip button:focus-visible,.cand:focus-visible,.addb:focus-visible,.tgl:focus-visible,.rowb:focus-visible,.disc:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tin2{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box;width:100%}
+.tin2.bad{border:2px solid var(--badFg)}
+.tin2.num{width:120px;text-align:right;font-variant-numeric:tabular-nums}
+textarea.tin2{min-height:72px;padding:10px 14px;resize:vertical;line-height:1.45}
+.mono2{font-family:ui-monospace,Consolas,monospace}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 12px;border-radius:999px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;color:var(--ink);max-width:100%}
+.chip .c{font:600 12px ui-monospace,Consolas,monospace;color:var(--muted)}
+.chip span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:600 16px 'Inter',Arial,sans-serif;cursor:pointer}
+.chip button:hover{background:var(--track);color:var(--ink)}
+.addb{min-height:36px;padding:0 12px;border:1px dashed var(--field);border-radius:999px;background:transparent;font:600 13px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.pick{border-radius:14px;background:var(--surf);box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(20,20,30,.1);padding:10px;display:flex;flex-direction:column;gap:6px;max-width:520px}
+.cand{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;text-align:left;font:400 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer;width:100%}
+.cand:hover{background:var(--tile)}
+.cand.off{color:var(--muted);cursor:not-allowed}
+.cand .c{font:600 12px ui-monospace,Consolas,monospace;color:var(--muted);min-width:64px}
+.cand .nt{margin-left:auto;font-size:12px;color:var(--muted)}
+.hid{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;background:var(--tile);font-size:14px;color:var(--muted)}
+.tgl{display:inline-flex;align-items:center;gap:10px;min-height:44px;border:0;background:transparent;padding:0;font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.tgl .sw{width:40px;height:24px;border-radius:999px;background:var(--ctl);position:relative;flex:none;transition:background .15s}
+.tgl .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#fff;transition:transform .15s}
+.tgl[aria-checked="true"] .sw{background:var(--sageB)}
+.tgl[aria-checked="true"] .sw::after{transform:translateX(16px)}
+.tgl[aria-disabled="true"]{color:var(--muted);cursor:not-allowed}
+.res{display:flex;flex-direction:column;gap:10px}
+.res .big{font:700 22px 'Inter Tight',Arial,sans-serif;color:var(--ink)}
+.res .why2{font-size:14px;color:var(--body)}
+.res dl{margin:0}
+.was{font-size:13px;color:var(--waitFg);background:var(--waitBg);border-radius:10px;padding:6px 10px;align-self:flex-start}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:16px;align-items:start}
+.gt .gr.f6{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) 76px;padding-top:8px;padding-bottom:8px}
+.gt .gr.f6 code{display:block;margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tags span{font:600 11px/18px 'Inter',Arial,sans-serif;padding:0 7px;border-radius:999px;background:var(--tile);color:var(--body);box-shadow:inset 0 0 0 1px var(--line)}
+.opt2.ret .tin2{color:var(--muted)}
+.rowb{all:unset;display:contents;cursor:pointer}
+.gt .gr.rowc{cursor:pointer}
+.gt .gr.rowc:hover{background:var(--tile)}
+.gt code{overflow:hidden;text-overflow:ellipsis}
+.ed2{position:sticky;top:12px}
+.lock{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.opt2{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--hair)}
+.opt2.ret .olab,.opt2.ret .ocode{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--field)}
+.opt2 .ocode{font:600 13px ui-monospace,Consolas,monospace;color:var(--body);overflow:hidden;text-overflow:ellipsis}
+.opt2 .olab{font-size:14px;color:var(--ink)}
+.opt2 .ou{display:block;font-size:12px;color:var(--muted);text-decoration:none}
+.opt2 .tin2{min-height:36px;font-size:14px;padding:0 10px}
+.tg3{display:flex;flex-direction:column;gap:6px}
+.tg3 .seg2{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:48px}
+.tg3 .seg2 code{font:500 12px ui-monospace,Consolas,monospace;opacity:.75}
+.pre{margin:0;padding:12px 14px;border-radius:12px;background:var(--tile);font:500 12px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+.disc{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;border:0;background:transparent;padding:0;font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer;text-align:left}
+.disc::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 4px 0 0}
+.disc[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:4px}
+.pvw{border-radius:12px;background:var(--tile);padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.pvw b{font-size:14px}
+.empty2{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:24px;border-radius:14px;background:var(--tile)}
+.lfs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.lfs .fdd{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--ctl);font:600 13px 'Inter',Arial,sans-serif;color:var(--ink);background:var(--surf)}
+.lfs .fdd::after{content:"";width:6px;height:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-top:-3px}
+@media (prefers-reduced-motion:reduce){.tgl .sw,.tgl .sw::after{transition:none}}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang tanpa kotak, satu lembar putih, bayangan hanya untuk yang melayang */
+.th{--frame:#E9E9EC}
+.th.dk{--frame:var(--bg)}
+.scr.th,.frame.th,.th .top,.th .tabs,.th .body{background:var(--frame)}
+.th .top{gap:8px;padding:10px 16px 6px 0}
+.th .top .brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.th .hg{background:transparent;box-shadow:none;padding:0;gap:6px;min-height:44px}
+.th .hgr{display:none}
+.th .hf{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);min-height:44px}
+.th .hb{min-height:44px}
+.th .hb:hover{background:rgba(20,20,30,.06)}
+.th.dk .hb:hover{background:rgba(255,255,255,.07)}
+.th .tabs{padding:0 16px 0 104px;gap:4px;align-items:flex-end}
+.th .tb.on{background:var(--surf);box-shadow:none;border-radius:12px 12px 0 0;position:relative}
+.th .tb.on::before,.th .tb.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.th .tb.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb a,.th .tb button.t,.th .tb a.x,.th .tb button.x{min-height:44px}
+.th .body{gap:0;padding:0 16px 16px 0;align-items:stretch}
+.th .spine{flex:0 0 104px;background:transparent;box-shadow:none;border-radius:0;padding:6px 8px 16px 16px}
+.th .spine a.on{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.th .main{background:var(--surf);border-radius:16px;padding:16px;gap:0;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk .main{box-shadow:0 0 0 1px var(--hair)}
+.th .main>*+*{margin-top:16px}
+.th .main .surf{background:transparent;box-shadow:none;border-radius:0;padding:16px 4px 4px}
+.th .main>.surf{border-top:1px solid var(--hair)}
+.th .main>.surf:first-child{border-top:0;padding-top:4px}
+.th>.pg{margin:0 16px 16px 104px;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk>.pg{box-shadow:0 0 0 1px var(--hair)}
+.th.w390 .top{padding:10px 12px 6px}
+.th.w390 .top .brand{flex:0 0 auto;padding-left:0;margin-right:0}
+.th.w390 .tabs{padding:0 12px}
+.th.w390>.pg{margin:0 8px 8px}
+</style>
+<style>
+.snav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.snav a:hover{background:var(--track)}
+.snav a:focus-visible,.tin2:focus-visible,.srch:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.md{display:grid;grid-template-columns:252px minmax(0,1fr);gap:20px;align-items:start}
+.rl b span{font-size:15px;color:var(--ink)}
+.rl .ed,.rl .ed span{color:var(--waitFg);font-weight:600}
+.udot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8A5A12;margin-left:7px}
+.dts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.dts .tin2{width:148px;flex:none}
+.dts .h{font-size:12px}
+.undo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--tile);border-radius:12px;padding:6px 6px 6px 14px;font-size:14px}
+.undo>span{flex:1;min-width:180px}
+.undo .btn{min-height:44px;background:var(--surf)}
+.tbx{max-height:612px;overflow-y:auto;border-radius:10px;border-bottom:1px solid var(--hair);overscroll-behavior:contain}
+.tbx .gr{flex:none}
+.tbx .gr.h{position:sticky;top:0;z-index:1}
+.tbx:focus-visible,.cbx:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.cbt{width:44px;height:44px;margin-left:-11px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer;border-radius:10px}
+.cbt:focus-visible{outline:3px solid var(--focus);outline-offset:-2px}
+.cbt i{width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:1.5px solid var(--field);background:var(--surf);display:grid;place-items:center}
+.cbt[aria-checked="true"] i,.cbt[aria-checked="mixed"] i{background:var(--sageB);border-color:var(--sageB)}
+.cbt[aria-checked="true"] i::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cbt[aria-checked="mixed"] i::after{content:"";width:10px;height:2px;background:#fff}
+.md .bulk .btn{min-height:44px}
+.dlg form.wide{width:600px}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 18px;font-size:14px;background:var(--tile);border-radius:12px;padding:12px 14px}
+.pv .r{text-align:right;font-variant-numeric:tabular-nums}
+.pv .o,.pv .o span{color:var(--muted)}
+.iss{margin:0;padding:10px 14px 10px 30px;background:var(--tile);border-radius:12px;font-size:13px;line-height:1.6;max-height:132px;overflow-y:auto}
+.gt .gr.hg4{grid-template-columns:28px 84px minmax(0,1fr) 150px 64px 168px;padding-top:6px;padding-bottom:6px}
+.gt .gr.tr6{grid-template-columns:80px minmax(0,1.5fr) 124px 116px 88px 80px 64px}
+.pin{display:flex;flex-direction:column;gap:3px}
+.pin .tin2{text-align:right;font-variant-numeric:tabular-nums}
+.pin .er,.ferr{font-size:13px;font-weight:600;color:var(--badFg)}
+.pin span{text-align:right;font-size:12px}
+.pin .ch2,.pin .ch2 span{color:var(--muted);white-space:pre-line}
+.gt .nar,.snav .semua{display:none}
+.skl{height:16px;border-radius:8px;background:var(--track)}
+.dlg form{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:460px;max-width:calc(100% - 32px);box-sizing:border-box;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.dlg{align-items:flex-start;padding-top:140px}
+.ro{background:var(--infoBg);color:var(--infoFg);border-radius:12px;padding:10px 14px;font-size:14px}
+@media (max-width:1200px){.gt .nar{display:block}.gt .gr.hg4{grid-template-columns:28px minmax(0,1fr) 160px}.gt .gr.hg4>:nth-child(2),.gt .gr.hg4>:nth-child(4),.gt .gr.hg4>:nth-child(5){display:none}}
+@media (max-width:900px){.tbx{max-height:none;overscroll-behavior:auto}.gt .nar{display:block}.snav .lain{display:none}.snav .semua{display:flex}.dlg{position:fixed;padding-top:48px}.page{padding:24px 12px}.scr .body>.spine{display:none}.th .top{padding-left:12px;flex-wrap:wrap}.th .tabs{padding:0 12px;overflow-x:auto}.th .body{padding:0 8px 8px}.setw{flex-direction:column}.setw>.snav{flex:none;width:100%;box-sizing:border-box}.setw>.cnt{width:100%}.md{grid-template-columns:minmax(0,1fr)}.gt[role=table]{overflow-x:auto}.gt .gr.tr6{min-width:720px}.gt .gr.hg4{grid-template-columns:28px minmax(0,1fr) 128px;gap:8px}.gt .gr.hg4>:nth-child(2),.gt .gr.hg4>:nth-child(4),.gt .gr.hg4>:nth-child(5){display:none}}
+</style>
+</helmet>
+
+<div class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · harga jual · ADR-0099</span><h1 style="font-size:34px">E14 · Daftar harga</h1><p class="lead">Halaman kerja tim penjualan untuk ratusan harga. Dibuka dari Cari (Ctrl K) atau dari pelanggan (E12), dengan tabnya sendiri. Daftar harga memberi harga awal untuk penawaran, lalu dipilih per pelanggan.</p></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><div class="review" role="group" aria-label="Keadaan data, untuk peninjau">Keadaan<sc-for list="{{viewOpts}}" as="o" hint-placeholder-count="4"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{o.label}}</button></sc-for></div><div class="review" role="group" aria-label="Peran, untuk peninjau">Peran<sc-for list="{{roleOpts}}" as="o" hint-placeholder-count="2"><button type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{o.label}}</button></sc-for></div></div>
+<div class="scr th "><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf">Cari atau perintah<span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb">PT Abadi Sentosa · Jakarta<span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra T., Admin penjualan">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Daftar harga<sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}"><span class="sr">, belum tersimpan</span><i class="udot" aria-hidden="true"></i></sc-if></a><a href="#" class="x" aria-label="Tutup Daftar harga" onClick="{{ closeTab }}">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="body"><nav class="spine" aria-label="Spine"><a href="#" class="">Tindak<span>4</span></a><a href="#" class="">O→K<span>234</span></a><a href="#" class="">B→B<span>58</span></a><a href="#" class="">Buku</a><div class="sep"></div><a href="#" class="">Cari</a><a href="#" class="">Atur</a></nav><main class="main"><div class="setw"><div class="cnt" style="flex:1;min-width:0;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}"><div class="okmsg" role="status">{{msg}}</div></sc-if>
+<section class="surf" aria-labelledby="h-sec">
+<div class="hd"><div><h2 id="h-sec">Daftar harga</h2><span class="cap">Harga awal untuk baris penawaran. Pelanggan tanpa daftar harga ditawar dengan harga yang diketik.</span></div><sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}"><button class="btn s" type="button" onClick="{{ newList }}">+ Daftar harga</button></sc-if></div>
+<sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><div class="ro">{{roText}}</div></sc-if>
+<sc-if value="{{ muat }}" hint-placeholder-val="{{ false }}"><div role="status" aria-label="Memuat" style="display:flex;flex-direction:column;gap:22px;padding:14px 0"><div class="skl" style="width:38%"></div><div class="skl" style="width:92%"></div><div class="skl" style="width:86%"></div><div class="skl" style="width:90%"></div><div class="skl" style="width:74%"></div></div></sc-if>
+<sc-if value="{{ gagal }}" hint-placeholder-val="{{ false }}"><div class="empty2" role="alert"><b>{{failText}}</b><span class="cap">Datanya tidak hilang. Penawaran dan faktur tetap berjalan.</span><button class="btn s" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ hargaKosong }}" hint-placeholder-val="{{ false }}"><div class="empty2"><b>Belum ada daftar harga</b><span class="cap">Penawaran tetap bisa dibuat dengan mengetik harga di setiap baris. Buat daftar supaya harganya terisi sendiri.</span><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="btn p" type="button" onClick="{{ newList }}">Buat daftar harga pertama</button></sc-if></div></sc-if>
+<sc-if value="{{ hargaAda }}" hint-placeholder-val="{{ true }}"><div class="md">
+<div class="rlist" role="group" aria-label="Pilih daftar harga"><sc-for list="{{lists}}" as="l" hint-placeholder-count="4"><button class="rl" type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><b>{{l.name}}</b><span>{{l.cur}}</span><span>{{l.sub}}</span><span class="ed">{{l.ed}}</span></button></sc-for></div>
+<div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="hd"><div><h3>{{lName}}</h3><span class="cap">{{lMeta}}</span></div><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><span class="btns"><button class="btn s" type="button" onClick="{{ copyOut }}">Salin ke Excel</button><button class="btn s" type="button" onClick="{{ openPaste }}">Tempel dari Excel</button></span></sc-if></div>
+<sc-if value="{{ isEmptyList }}" hint-placeholder-val="{{ false }}"><div class="undo"><span>Daftar ini belum berisi harga.</span><button class="btn s" type="button" onClick="{{ openCopy }}">Salin harga dari daftar lain</button></div></sc-if>
+<div class="fl"><input class="srch" type="search" aria-label="Cari produk" placeholder="Cari kode atau nama produk" value="{{q}}" onInput="{{ onQ }}"><select class="tin2" style="width:auto;flex:0 1 200px" aria-label="Kategori" value="{{cat}}" onChange="{{ onCat }}"><sc-for list="{{catOpts}}" as="o" hint-placeholder-count="9"><option value="{{o.k}}">{{o.label}}</option></sc-for></select><sc-for list="{{chips}}" as="c" hint-placeholder-count="1"><button class="fc" style="min-height:44px" type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{c.label}}</button></sc-for></div>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><div class="undo"><span role="status">{{undoText}}</span><button class="btn s" type="button" onClick="{{ doUndo }}">Urungkan</button></div></sc-if>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}"><div class="bulk" role="region" aria-label="Ubah banyak harga"><b role="status">{{selText}}</b><span style="flex:1"></span><button class="btn s" type="button" onClick="{{ openPct }}">Naikkan atau turunkan harga</button><sc-if value="{{ hasSelNext }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ openUns }}">{{unsText}}</button></sc-if><sc-if value="{{ hasSelRun }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ openEnd }}">{{endText}}</button></sc-if><sc-if value="{{ hasSelEd }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ resetSel }}">{{resetText}}</button></sc-if><button class="btn s" type="button" onClick="{{ clearSel }}">Batal pilih</button></div></sc-if>
+<div class="gt tbx" id="tb-harga" role="table" aria-label="Harga produk" tabIndex="0" onScroll="{{ onScroll }}"><div class="gr h hg4" role="row"><span role="columnheader"><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="cbt" type="button" role="checkbox" aria-label="{{ckAllAria}}" aria-checked="{{ ckAll }}" onClick="{{ toggleAll }}"><i></i></button></sc-if></span><span role="columnheader">Kode</span><span role="columnheader">Produk</span><span role="columnheader">Kategori</span><span role="columnheader">Satuan</span><span role="columnheader" class="r">Harga ({{lCur}})</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7"><div class="gr hg4 {{r.on}}" role="row"><span role="cell"><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="cbt" type="button" role="checkbox" aria-label="{{r.ckAria}}" aria-checked="{{ r.ck }}" onClick="{{ r.toggle }}"><i></i></button></sc-if></span><span role="cell"><code>{{r.k}}</code></span><span role="cell">{{r.n}}<span class="sub nar">{{r.sub}}</span></span><span role="cell">{{r.c}}</span><span role="cell">{{r.u}}</span><span role="cell" class="pin"><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><input id="{{r.id}}" class="tin2 {{r.cls}}" inputmode="decimal" autocomplete="off" aria-label="{{r.aria}}" aria-invalid="{{ r.bad }}" placeholder="{{r.ph}}" value="{{r.v}}" onInput="{{ r.set }}" onBlur="{{ r.blur }}"><sc-if value="{{ r.hasNote }}" hint-placeholder-val="{{ false }}"><span class="{{r.noteCls}}">{{r.note}}</span></sc-if></sc-if><sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><span class="num" style="font-size:14px">{{r.read}}</span></sc-if><sc-if value="{{ r.hasNext }}" hint-placeholder-val="{{ false }}"><span class="ch2">{{r.next}}</span></sc-if></span></div></sc-for></div>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><div class="empty2"><span>{{noRowsText}}</span><button class="btn s" type="button" onClick="{{ clearF }}">Tampilkan semua produk</button></div></sc-if>
+<div class="hd" style="align-items:center"><span class="cap" role="status">{{shown}}</span><sc-if value="{{ hasMore }}" hint-placeholder-val="{{ true }}"><button class="btn t" type="button" onClick="{{ more }}">{{moreText}}</button></sc-if></div></div></div></sc-if>
+</section>
+<sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}"><div class="sbar" role="region" aria-label="Perubahan belum tersimpan"><b>Belum tersimpan</b><span role="status" style="flex:1;min-width:160px">{{diffText}}</span><sc-if value="{{ notAsk }}" hint-placeholder-val="{{ true }}"><span class="dts"><label for="b-from">Berlaku mulai</label><input id="b-from" class="tin2 {{cFrom}}" type="date" min="{{today}}" value="{{from}}" aria-describedby="b-err" onChange="{{ onFrom2 }}"><label for="b-to">sampai</label><input id="b-to" class="tin2 {{cTo}}" type="date" min="{{from}}" value="{{to}}" aria-describedby="b-hint b-err" onChange="{{ onTo }}"><span class="h" id="b-hint">kosong = seterusnya</span></span><button class="btn s" type="button" onClick="{{ askDiscard }}">Batal</button><button class="btn p" type="button" aria-disabled="{{ saveAria }}" onClick="{{ save }}">{{saveLabel}}</button></sc-if><sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}"><span class="ask" role="alert">{{askText}}</span><button class="btn s" type="button" onClick="{{ keepEdit }}">Kembali mengedit</button><sc-if value="{{ askOne }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ discardOne }}">{{oneText}}</button></sc-if><button class="btn p" type="button" onClick="{{ discard }}">Buang semua</button></sc-if><sc-if value="{{ fail }}" hint-placeholder-val="{{ false }}"><span class="blk" role="alert">Harga belum tersimpan karena server tidak menjawab. Isian Anda masih ada; tekan Simpan untuk mencoba lagi.</span></sc-if><sc-if value="{{ hDate }}" hint-placeholder-val="{{ false }}"><span class="blk" role="alert" id="b-err">{{eDate}}</span></sc-if><sc-if value="{{ hasClash }}" hint-placeholder-val="{{ false }}"><span style="flex:1 0 100%;font-size:13px">{{clashText}}</span></sc-if><sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}"><span class="blk" role="alert">{{blockText}} <button class="btn t" type="button" onClick="{{ showBad }}">Lihat yang perlu diperbaiki</button></span></sc-if></div></sc-if>
+</div></div></main></div>
+<sc-if value="{{ dlg }}" hint-placeholder-val="{{ false }}"><div class="dlg" onKeyDown="{{ onKey }}"><form class="{{wide}}" role="dialog" aria-modal="true" aria-labelledby="d-t" onSubmit="{{ submit }}" noValidate="{{ true }}"><h3 id="d-t">{{dTitle}}</h3>
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="f-name">Nama</label><input id="f-name" aria-invalid="{{ hName }}" aria-describedby="e-name" class="tin2 {{cName}}" maxlength="80" placeholder="Misalnya Harga cabang Bandung" value="{{fName}}" onInput="{{ onName }}"><sc-if value="{{ hName }}" hint-placeholder-val="{{ false }}"><span class="ferr" id="e-name" role="alert">{{eName}}</span></sc-if></div></sc-if>
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="f-cur">Mata uang</label><select id="f-cur" value="{{fCur}}" onChange="{{ onCur }}"><option value="IDR">IDR · Rupiah</option><option value="USD">USD · Dolar Amerika</option><option value="SGD">SGD · Dolar Singapura</option></select><span class="h">Penawaran memakai mata uang ini. Tidak bisa diganti setelah dibuat.</span></div><sc-if value="{{ hasCopy }}" hint-placeholder-val="{{ true }}"><div class="fld"><label for="f-isi">Isi awal</label><select id="f-isi" value="{{fSrc}}" onChange="{{ onSrc }}"><option value="">Kosong</option><sc-for list="{{copyOpts}}" as="o" hint-placeholder-count="2"><option value="{{o.k}}">Salin dari {{o.label}}</option></sc-for></select></div></sc-if></sc-if>
+<sc-if value="{{ isCopy }}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="f-src">Salin harga dari</label><select id="f-src" value="{{fSrc}}" onChange="{{ onSrc }}"><sc-for list="{{copyOpts}}" as="o" hint-placeholder-count="2"><option value="{{o.k}}">{{o.label}}</option></sc-for></select><span class="h">Hanya daftar dengan mata uang yang sama. Harga belum tersimpan sampai Anda menekan Simpan.</span></div></sc-if>
+<sc-if value="{{ isUns }}" hint-placeholder-val="{{ false }}"><p style="margin:0;font-size:14px;line-height:1.5">{{unsBody}}</p></sc-if>
+<sc-if value="{{ isEnd }}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="f-end">Hari terakhir harga sementara</label><input id="f-end" class="tin2 {{cEnd}}" type="date" min="{{today}}" value="{{fEnd}}" aria-invalid="{{ hEnd }}" aria-describedby="h-end e-end" onChange="{{ onEnd }}"><span class="h" id="h-end">Harganya tetap. Setelah tanggal ini harga normal berlaku lagi.</span><sc-if value="{{ hEnd }}" hint-placeholder-val="{{ false }}"><span class="ferr" id="e-end" role="alert">{{eEnd}}</span></sc-if></div></sc-if>
+<sc-if value="{{ isPct }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ hasOut }}" hint-placeholder-val="{{ false }}"><span class="was">{{outText}}</span></sc-if><sc-if value="{{ hasFrom }}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="f-from">{{fromLabel}}</label><select id="f-from" value="{{fFrom}}" onChange="{{ onFrom }}"><option value="edit">Harga yang sudah diubah</option><option value="simpan">Harga tersimpan</option></select></div></sc-if><div class="segs" role="group" aria-label="Arah perubahan"><sc-for list="{{dirOpts}}" as="o" hint-placeholder-count="2"><button class="seg2" style="min-height:44px" type="button" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{o.label}}</button></sc-for></div>
+<div class="two"><div class="fld"><label for="f-pct">Persen</label><input id="f-pct" class="tin2 {{cPct}}" inputmode="decimal" autocomplete="off" aria-invalid="{{ hPct }}" aria-describedby="e-pct" placeholder="Misalnya 5" value="{{fPct}}" onInput="{{ onPct }}"></div><div class="fld"><label for="f-round">Bulatkan ke terdekat</label><select id="f-round" value="{{fRound}}" onChange="{{ onRound }}"><sc-for list="{{roundOpts}}" as="o" hint-placeholder-count="4"><option value="{{o.k}}">{{o.label}}</option></sc-for></select></div></div>
+<sc-if value="{{ hPct }}" hint-placeholder-val="{{ false }}"><span class="ferr" id="e-pct" role="alert">{{ePct}}</span></sc-if>
+<sc-if value="{{ hasPct }}" hint-placeholder-val="{{ false }}"><div class="pv" role="group" aria-label="Contoh hasil"><sc-for list="{{pctRows}}" as="r" hint-placeholder-count="4"><span>{{r.n}}</span><span class="r o"><span class="sr">semula</span> {{r.old}}</span><span class="r"><span class="sr">menjadi</span> <b>{{r.now}}</b></span></sc-for></div><span class="cap" role="status">{{pctSum}}</span></sc-if>
+<sc-if value="{{ hasSkip }}" hint-placeholder-val="{{ false }}"><span class="was">{{pctSkip}}</span></sc-if></sc-if>
+<sc-if value="{{ isPaste }}" hint-placeholder-val="{{ false }}"><div class="fld"><label for="f-text">Kode dan harga</label><textarea id="f-text" class="tin2 mono2 {{cPaste}}" style="min-height:132px" spellcheck="false" aria-invalid="{{ hPaste }}" aria-describedby="h-text" value="{{fText}}" onChange="{{ onText }}"></textarea><span class="h" id="h-text">Salin dari Excel: kolom pertama kode produk, kolom terakhir harga.</span><sc-if value="{{ hPaste }}" hint-placeholder-val="{{ false }}"><span class="ferr" role="alert">{{ePaste}}</span></sc-if></div>
+<div class="fld"><label for="f-nf">Format angka</label><select id="f-nf" value="{{fNf}}" onChange="{{ onNf }}"><option value="id">Indonesia: 68.000,50</option><option value="us">Amerika: 68,000.50</option></select></div>
+<sc-if value="{{ hasPaste }}" hint-placeholder-val="{{ false }}"><div class="fl" role="status"><span class="ch ok">{{pasteOk}}</span><sc-if value="{{ hasSame }}" hint-placeholder-val="{{ false }}"><span class="ch nt">{{pasteSame}}</span></sc-if><sc-if value="{{ hasEmpty }}" hint-placeholder-val="{{ false }}"><span class="ch nt">{{pasteEmpty}}</span></sc-if><sc-if value="{{ hasOdd }}" hint-placeholder-val="{{ false }}"><span class="ch wait">{{pasteOdd}}</span></sc-if><sc-if value="{{ hasIssue }}" hint-placeholder-val="{{ false }}"><span class="ch wait">{{pasteBad}}</span></sc-if></div></sc-if>
+<sc-if value="{{ hasOdd }}" hint-placeholder-val="{{ false }}"><div class="pv" role="group" aria-label="Harga yang berubah lebih dari 50%"><sc-for list="{{oddRows}}" as="r" hint-placeholder-count="2"><span>{{r.n}}</span><span class="r o"><span class="sr">semula</span> {{r.old}}</span><span class="r"><span class="sr">menjadi</span> <b>{{r.now}}</b></span></sc-for></div></sc-if>
+<sc-if value="{{ hasIssue }}" hint-placeholder-val="{{ false }}"><ul class="iss" aria-label="Baris yang dilewati"><sc-for list="{{issues}}" as="x" hint-placeholder-count="5"><li>{{x.t}}</li></sc-for><sc-if value="{{ moreIssue }}" hint-placeholder-val="{{ false }}"><li>{{issueMore}}</li></sc-if></ul></sc-if>
+<button class="btn t" style="align-self:flex-start;padding:0" type="button" onClick="{{ sample }}">Untuk peninjau: isi contoh 400 baris</button></sc-if>
+<div class="btns" style="justify-content:flex-end"><button class="btn s" id="d-back" type="button" onClick="{{ close }}">{{backLabel}}</button><button class="btn p" type="submit">{{dSave}}</button></div></form></div></sc-if>
+</div>
+<ul class="notes">
+<li><b>Halaman kerja, bukan pengaturan.</b> Harga sering berubah, bisa ratusan baris, dan dikerjakan tim penjualan. Karena itu halaman ini punya tab sendiri tanpa menu Pengaturan; di Pengaturan hanya ada tautannya. Termin pembayaran ada di E15.</li>
+<li><b>Harga awal, bukan harga mati.</b> Penawaran mengambil harga dari daftar milik pelanggannya, lalu harganya masih bisa diketik ulang di baris (E7 menulis asalnya: daftar harga, dari penawaran, atau diubah manual).</li>
+<li><b>Yang lama tidak berubah.</b> Penawaran dan order menyimpan harganya sendiri. Mengubah daftar hanya berlaku untuk penawaran berikutnya.</li>
+<li><b>Dirancang untuk ratusan produk.</b> Board ini berisi 400 produk contoh. Tabel memuat 40 baris, lalu bertambah saat digulir; pencarian, kategori, dan saringan selalu mencakup semua produk, bukan hanya yang tampil.</li>
+<li><b>Mengisi banyak harga.</b> "Tempel dari Excel" mencocokkan kode, lalu menyebut baris yang dilewati dan sebabnya. Centang di kepala tabel memilih semua produk yang cocok, untuk dinaikkan atau diturunkan sekian persen.</li>
+<li><b>Tidak ada yang langsung tersimpan.</b> Hasil tempel dan persen masuk sebagai perubahan, tampil di saringan "Diubah", dan baru berlaku setelah Simpan. Setiap perubahan massal bisa diurungkan sendiri; harga yang dihapus, nol, atau berubah lebih dari 50% masuk saringan "Perlu dicek".</li>
+<li><b>Tanggal berlaku.</b> Perubahan bisa mulai hari ini atau dijadwalkan, misalnya 1 Januari. Dengan tanggal akhir, harganya sementara: setelah tanggal itu harga normal berlaku lagi sendiri, juga kalau harga sementaranya dipendekkan, dikoreksi, atau harga normalnya diganti lebih dulu. Harga baru mengakhiri harga sementara yang masih berjalan pada tanggal mulainya. Penawaran memakai harga yang berlaku pada tanggal penawarannya. Polanya sama dengan Odoo, Business Central, dan ERPNext.</li>
+<li><b>Harga dari Excel tidak ditebak diam-diam.</b> Format angka terlihat dan bisa diganti. Mata uang yang berbeda, harga 0, dan kode ganda dengan harga berbeda dilewati dan disebut barisnya.</li>
+<li><b>Status backend.</b> Sudah ada untuk semua di layar ini: membaca daftar dan harga (dengan pencarian, kategori, dan pemuatan bertahap), hitungan pemakai, menyimpan sampai 1.000 harga sekaligus, menghapus harga, tanggal berlaku, harga sementara, dan membatalkan jadwal. Kalau orang lain sudah mengubah harga yang sama, simpanan ditolak seluruhnya. Layarnya sendiri belum dibangun.</li>
+<li><b>Data contoh.</b> Produk, harga, dan hitungan di board ini karangan.</li>
+</ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1620}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 400 produk contoh: 8 kategori, 10 jenis, 5 ukuran.
+    const CAT = [
+      ['SMN', 'Semen dan mortar', 28000, 'sak', ['Semen Portland', 'Semen putih', 'Mortar instan', 'Perekat bata ringan', 'Acian', 'Plamir tembok', 'Perekat keramik', 'Nat keramik', 'Pelapis anti bocor', 'Pasir silika'], ['1 kg', '5 kg', '20 kg', '25 kg', '40 kg']],
+      ['BSI', 'Besi dan baja', 74000, 'batang', ['Besi beton polos', 'Besi beton ulir', 'Pipa hitam', 'Pipa galvanis', 'Besi siku', 'Besi hollow', 'Kanal C', 'Pelat besi', 'Wiremesh', 'Baja ringan'], ['6 mm', '8 mm', '10 mm', '12 mm', '16 mm']],
+      ['CAT', 'Cat', 142000, 'kaleng', ['Cat tembok putih', 'Cat tembok krem', 'Cat tembok abu', 'Cat luar ruang', 'Cat kayu', 'Cat besi', 'Cat dasar tembok', 'Meni besi', 'Pernis', 'Cat genteng'], ['1 L', '2,5 L', '5 L', '10 L', '20 L']],
+      ['LST', 'Listrik', 610000, 'gulung', ['Kabel NYM 2×1,5 mm', 'Kabel NYM 2×2,5 mm', 'Kabel NYM 3×1,5 mm', 'Kabel NYM 3×2,5 mm', 'Kabel NYA 1,5 mm', 'Kabel NYA 2,5 mm', 'Kabel NYA 4 mm', 'Kabel NYY 3×2,5 mm', 'Kabel NYY 4×4 mm', 'Kabel serabut 2×0,75 mm'], ['25 m', '50 m', '100 m', '200 m', '500 m']],
+      ['PPA', 'Pipa dan sambungan', 31500, 'buah', ['Pipa PVC tipe AW', 'Pipa PVC tipe D', 'Sambungan lurus PVC', 'Siku PVC', 'Tee PVC', 'Tutup PVC', 'Katup bola', 'Pipa PPR', 'Siku PPR', 'Klem pipa'], ['1/2 inci', '3/4 inci', '1 inci', '2 inci', '4 inci']],
+      ['KRM', 'Keramik dan granit', 98000, 'dus', ['Keramik lantai putih', 'Keramik lantai krem', 'Keramik lantai abu', 'Keramik dinding', 'Granit poles', 'Granit buram', 'Keramik teras', 'Keramik motif kayu', 'Plin keramik', 'Mozaik'], ['20×20', '30×30', '40×40', '60×60', '80×80']],
+      ['PPN', 'Papan dan plafon', 63000, 'lembar', ['Papan gipsum', 'Papan gipsum tahan air', 'Papan semen', 'Papan kalsium silikat', 'Tripleks', 'Papan blok', 'Papan MDF', 'Papan partikel', 'Papan akustik', 'Polikarbonat'], ['4 mm', '6 mm', '9 mm', '12 mm', '18 mm']],
+      ['PKU', 'Paku dan sekrup', 24000, 'dus', ['Sekrup gipsum', 'Sekrup kayu', 'Sekrup baja ringan', 'Paku beton', 'Paku kayu', 'Paku payung', 'Mur dan baut M8', 'Mur dan baut M10', 'Baut angkur M10', 'Fisher plastik'], ['isi 50', 'isi 100', 'isi 200', 'isi 500', 'isi 1.000']],
+    ];
+    const dot = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+    const idr = {};
+    this.CATS = CAT.map((c) => c[1]);
+    this.PROD = CAT.flatMap(([pre, cat, base, unit, types, sizes]) => types.flatMap((t, i) => sizes.map((z, j) => {
+      const k = pre + '-' + String(i * 5 + j + 1).padStart(3, '0');
+      idr[k] = Math.round(base * (1 + i * 0.13) * [0.3, 0.55, 1, 1.6, 2.4][j] / 500) * 500;
+      return [k, k === 'BSI-042' ? 'Wiremesh 8 mm, lembar 2,1 × 5,4 m, untuk pelat lantai dan jalan beton' : t + ' ' + z, unit, cat];
+    })));
+    this.BY = Object.fromEntries(this.PROD.map((p) => [p[0], p]));
+    const fill = (keep, price) => Object.fromEntries(this.PROD.filter((p, i) => keep(i)).map(([k]) => [k, price(idr[k])]));
+    const naik = Object.fromEntries(this.PROD.slice(0, 10).map(([k]) => [k, [{ d: '2027-01-01', v: dot(Math.round(idr[k] * 1.05 / 500) * 500) }]]));
+    this.TODAY = '2026-12-23';
+    // Contoh harga sementara yang sedang berjalan.
+    const promo = Object.fromEntries(this.PROD.slice(10, 13).map(([k]) => [k, [{ d: '', to: '', v: dot(idr[k]) }, { d: '2026-12-15', to: '2027-01-31', v: dot(Math.round(idr[k] * 0.9 / 500) * 500) }]]));
+    this.state = {
+      from: this.TODAY, to: '',
+      view: 'ada', role: 'admin', list: 'umum', q: '', cat: '', quick: '', wk: [], keep: {}, undo: null, lim: 40, sel: {}, edits: {}, ask: false, msg: '', seen: {}, fail: false, dlg: '', f: {}, tried: false,
+      lists: [
+        { id: 'umum', name: 'Harga umum', cur: 'IDR', cust: 214, next: naik, rows: promo, p: Object.assign(fill((i) => i % 33 !== 32, (n) => dot(n)), Object.fromEntries(Object.entries(promo).map(([k, e]) => [k, e[1].v]))) },
+        { id: 'proyek', name: 'Proyek pemerintah', cur: 'IDR', cust: 31, p: fill(() => true, (n) => dot(Math.round(n * 0.97 / 500) * 500)) },
+        { id: 'ekspor', name: 'Ekspor', cur: 'USD', cust: 6, p: fill((i) => i % 5 === 2, (n) => (n / 15600).toFixed(2).replace('.', ',')) },
+        { id: 'dist', name: 'Distributor 2027', cur: 'IDR', cust: 0, p: {} },
+      ],
+    };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => () => this.setState(o);
+    const canEdit = s.role === 'admin';
+    const ada = s.view === 'ada' || s.view === 'gsimpan', kosong = s.view === 'kosong';
+    const PRICE = /^(\d{1,3}(\.\d{3})+|\d+)(,\d{1,2})?$/;
+    const num = (x) => Number(x.replace(/\./g, '').replace(',', '.'));
+    const fmt = (x) => { const [a, b] = x.replace(/\./g, '').split(','); return a.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, '.') + (b ? ',' + b.padEnd(2, '0') : ''); };
+    const lists = kosong ? [] : s.lists;
+    const L = lists.find((x) => x.id === s.list) || lists[0] || { id: '', name: '', cur: '', cust: 0, p: {} };
+
+    // Tiap produk punya baris { d: tanggal mulai, to: tanggal akhir, v: harga, kosong berarti tanpa harga }.
+    // Tanpa tanggal akhir = harga normal; dengan tanggal akhir = harga sementara, yang menang selama masanya.
+    // p (harga hari ini) dan next (perubahan berikutnya) dihitung dari baris itu.
+    const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const tgl = (d) => { const [y, b, h] = d.split('-').map(Number); return h + ' ' + BLN[b - 1] + ' ' + y; };
+    const geser = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const rowsOf = (l, k) => (l.rows || {})[k] || [{ d: '', to: '', v: l.p[k] || '' }].concat(((l.next || {})[k] || []).map((x) => ({ d: x.d, to: '', v: x.v })));
+    const priceOn = (e, d) => { const on = e.filter((x) => x.d <= d); return (on.find((x) => x.to && x.to >= d) || on.filter((x) => !x.to).sort((a, b) => (a.d < b.d ? -1 : 1)).pop() || { v: '' }).v; };
+    const upcoming = (e) => {
+      const days = [...new Set(e.flatMap((x) => (x.to ? [x.d, geser(x.to, 1)] : [x.d])))].filter((d) => d > this.TODAY).sort();
+      return days.map((d) => ({ d, v: priceOn(e, d) })).filter((x, i, a) => x.v !== (i ? a[i - 1].v : priceOn(e, this.TODAY)));
+    };
+    const nextOf = (l, k) => upcoming(rowsOf(l, k));
+    const sched = (l, k) => rowsOf(l, k).some((x) => x.d > this.TODAY);
+    const running = (l, k) => rowsOf(l, k).find((x) => x.to && x.d <= this.TODAY && x.to >= this.TODAY);
+    // Harga baru memotong harga sementara yang masih berjalan pada tanggal mulainya dan mengganti yang mulai di dalam masanya.
+    const cutBy = (n) => (x) => !!x.to && x.d < n.d && x.to >= n.d;
+    const goneBy = (n) => (x) => (x.to ? x.d >= n.d && x.d <= (n.to || n.d) : !n.to && x.d === n.d);
+    const put = (e, n) => e.filter((x) => !goneBy(n)(x)).map((x) => (cutBy(n)(x) ? Object.assign({}, x, { to: geser(n.d, -1) }) : x)).concat([n]);
+    // Menyimpan baris beberapa produk, lalu menghitung ulang harga hari ini dan jadwalnya.
+    const write = (l, o) => { const p = Object.assign({}, l.p), next = Object.assign({}, l.next); Object.keys(o).forEach((k) => { const v = priceOn(o[k], this.TODAY), n = upcoming(o[k]); if (v) p[k] = v; else delete p[k]; if (n.length) next[k] = n; else delete next[k]; }); return Object.assign({}, l, { rows: Object.assign({}, l.rows, o), p, next }); };
+    const later = s.from > this.TODAY;
+    const eDate = !s.from ? 'Isi tanggal mulai.' : s.from < this.TODAY ? 'Tanggal mulai tidak boleh sebelum hari ini.' : s.to && s.to < s.from ? 'Tanggal akhir tidak boleh sebelum tanggal mulai.' : '';
+
+    // Harga yang diubah disimpan per daftar, jadi pindah daftar tidak membuang isian.
+    const same = (l, k, v) => { const o = l.p[k] || ''; const t = v.trim(); return t === o || (!!o && PRICE.test(t) && num(t) === num(o)); };
+    const changes = lists.flatMap((l) => Object.entries(s.edits[l.id] || {}).filter(([k, v]) => !same(l, k, v)).map(([k, v]) => ({ l, k, v: v.trim() })));
+    const wrong = changes.filter((c) => c.v !== '' && !PRICE.test(c.v));
+    const bad = wrong.filter((c) => s.seen[c.l.id + c.k]);
+    const val = (k) => { const e = (s.edits[L.id] || {})[k]; return e === undefined ? L.p[k] || '' : e; };
+    const setPrice = (k) => (e) => this.setState({ edits: Object.assign({}, s.edits, { [L.id]: Object.assign({}, s.edits[L.id], { [k]: e.target.value }) }), keep: Object.assign({}, s.keep, { [k]: 1 }), seen: Object.assign({}, s.seen, { [L.id + k]: false }), msg: '', ask: false });
+    const seePrice = (k) => () => this.setState((p) => ({ seen: Object.assign({}, p.seen, { [L.id + k]: true }) }));
+
+    const q = s.q.trim().toLowerCase();
+    const ed = s.edits[L.id] || {};
+    const missing = this.PROD.filter(([k]) => !val(k).trim()).length;
+    const mine = changes.filter((c) => c.l === L), chg = new Set(mine.map((c) => c.k));
+    // Perlu dicek: dihapus, nol, atau berubah lebih dari 50%.
+    const odd = (l, k, v) => { if (v === '') return true; if (!PRICE.test(v)) return false; const n = num(v), o = l.p[k] ? num(l.p[k]) : 0; return n === 0 || (o > 0 && (n > o * 1.5 || n < o * 0.5)); };
+    const oddK = new Set(mine.filter((c) => odd(L, c.k, c.v)).map((c) => c.k));
+    const nEd = mine.length;
+    const top = () => { const b = document.getElementById('tb-harga'); if (b) b.scrollTop = 0; };
+    const filt = (o) => { this.setState(Object.assign({ lim: 40, msg: '', keep: {} }, o)); top(); };
+    const match = this.PROD.filter(([k, n, u, c]) => (!q || (k + ' ' + n).toLowerCase().includes(q)) && (!s.cat || c === s.cat)
+      && (!s.quick || !!s.keep[k] || (s.quick === 'kosong' ? !val(k).trim() : s.quick === 'ubah' ? chg.has(k) : s.quick === 'jadwal' ? sched(L, k) : s.quick === 'cek' ? oddK.has(k) : s.wk.includes(k))));
+    const more = () => { if (s.lim < match.length) this.setState({ lim: s.lim + 40 }); };
+    const rows = match.slice(0, s.lim).map(([k, n, u, c]) => {
+      const v = val(k), o = L.p[k] || '', ch = !same(L, k, v), t = v.trim(), er = ch && t !== '' && !PRICE.test(t) && !!s.seen[L.id + k];
+      return { k, n, u, c, v, sub: k + ' · per ' + u, cls: er ? 'bad' : '', bad: er ? 'true' : 'false', id: 'h-' + L.id + '-' + k, aria: 'Harga ' + n + ' per ' + u + ', ' + L.cur, set: setPrice(k), blur: seePrice(k), read: o || 'Belum ada harga', hasNext: nextOf(L, k).length > 0 || !!running(L, k), next: (running(L, k) ? ['Sementara s.d. ' + tgl(running(L, k).to)] : []).concat(nextOf(L, k).map((x) => 'Mulai ' + tgl(x.d) + ': ' + (x.v || 'tanpa harga'))).join('\n'),
+        ck: s.sel[k] ? 'true' : 'false', on: s.sel[k] ? 'on' : '', ckAria: 'Pilih ' + n, toggle: () => { const x = Object.assign({}, s.sel); if (x[k]) delete x[k]; else x[k] = 1; this.setState({ sel: x }); },
+        note: er ? 'Tulis angka, misalnya ' + (L.cur === 'IDR' ? '68.000' : '4,60') : ch && !t ? 'Akan dihapus, semula ' + o : ch && o ? 'Semula ' + o : ch ? 'Harga baru' : '', noteCls: er ? 'er' : ch ? 'ch2' : '', hasNote: ch, ph: 'Belum ada' };
+    });
+    const selK = Object.keys(s.sel), selIn = match.filter(([k]) => s.sel[k]).length, allSel = match.length > 0 && selIn === match.length;
+    const toggleAll = () => { const x = Object.assign({}, s.sel); match.forEach(([k]) => { if (allSel) delete x[k]; else x[k] = 1; }); this.setState({ sel: x }); };
+    const chip = (k, label) => ({ label, on: s.quick === k ? 'true' : 'false', pick: () => filt({ quick: s.quick === k ? '' : k }) });
+    const toTable = () => setTimeout(() => { const b = document.getElementById('tb-harga'); if (b) b.focus(); }, 60);
+    // Setiap perubahan massal bisa diurungkan sendiri; isian lain tidak ikut hilang.
+    const stage = (o, what, to) => {
+      const T = to || L, cur = s.edits[T.id] || {}, prev = {};
+      Object.keys(o).forEach((k) => { prev[k] = cur[k]; });
+      this.setState({ edits: Object.assign({}, s.edits, { [T.id]: Object.assign({}, cur, o) }), undo: { id: T.id, now: o, prev, what }, list: T.id, sel: {}, keep: {}, quick: 'ubah', q: '', cat: '', lim: 40, dlg: '', f: {}, tried: false, ask: false, fail: false, msg: '' });
+      top(); toTable();
+    };
+    const revert = (keys, prev, id) => { const e = Object.assign({}, s.edits[id]); keys.forEach((k) => { if (prev && prev[k] !== undefined) e[k] = prev[k]; else delete e[k]; }); return Object.assign({}, s.edits, { [id]: e }); };
+    const doUndo = () => { const u = s.undo; const keys = Object.keys(u.now).filter((k) => (s.edits[u.id] || {})[k] === u.now[k]); this.setState({ edits: revert(keys, u.prev, u.id), undo: null, quick: '', keep: {}, lim: 40, fail: false, msg: keys.length + ' harga dikembalikan seperti sebelum "' + u.what + '".' }); top(); toTable(); };
+    const nNext = this.PROD.filter(([k]) => sched(L, k)).length, selNext = selK.filter((k) => sched(L, k)), selRun = selK.filter((k) => running(L, k));
+    const selEd = selK.filter((k) => chg.has(k));
+    const resetSel = () => { this.setState({ edits: revert(selEd, null, L.id), sel: {}, undo: null, msg: selEd.length + ' harga dikembalikan ke harga tersimpan.' }); toTable(); };
+    const words = (l) => { const c = changes.filter((x) => x.l === l), del = c.filter((x) => x.v === '').length, neu = c.filter((x) => x.v !== '' && !l.p[x.k]).length, chn = c.length - del - neu; return [chn && chn + ' diubah', neu && neu + ' baru', del && del + ' dihapus'].filter(Boolean).join(', '); };
+
+    const byList = lists.map((l) => [l, changes.filter((c) => c.l === l).length]).filter((x) => x[1]);
+    // Yang diganti atau dipotong oleh simpanan ini, dan jadwal yang tetap ada.
+    const neu = { d: s.from, to: s.to };
+    const hit = (t) => (eDate ? 0 : changes.filter((c) => rowsOf(c.l, c.k).some(t)).length);
+    const nTmp = hit((x) => x.to && goneBy(neu)(x)), nReg = hit((x) => !x.to && goneBy(neu)(x)), nCut = hit(cutBy(neu)), nStay = hit((x) => x.d > this.TODAY && !goneBy(neu)(x) && !cutBy(neu)(x));
+    const save = () => {
+      if (eDate) return;
+      if (wrong.length) { const seen = Object.assign({}, s.seen); wrong.forEach((c) => { seen[c.l.id + c.k] = true; }); const w = wrong[0].l; this.setState({ seen, list: w.id, sel: {}, keep: {}, q: '', cat: '', quick: 'salah', wk: wrong.filter((c) => c.l === w).map((c) => c.k), lim: 40 }); top(); return; }
+      if (s.view === 'gsimpan') { this.setState({ fail: true, view: 'ada' }); return; }
+      this.setState({ edits: {}, seen: {}, fail: false, ask: false, undo: null, keep: {}, quick: '', lim: 40, from: this.TODAY, to: '', msg: changes.length + (later ? ' harga dijadwalkan mulai ' + tgl(s.from) : ' harga tersimpan') + (s.to ? ', sampai ' + tgl(s.to) + '. Setelah itu harga normal berlaku lagi.' : later ? '. Sebelum tanggal itu penawaran memakai harga lama.' : '. Penawaran baru memakainya; penawaran dan order yang sudah ada tidak berubah.'),
+        lists: s.lists.map((l) => write(l, Object.fromEntries(changes.filter((c) => c.l.id === l.id).map((c) => [c.k, put(rowsOf(l, c.k), { d: s.from, to: s.to, v: c.v ? fmt(c.v) : '' })])))) });
+    };
+
+    // Dialog: daftar harga baru, termin baru, ubah termin.
+    const f = s.f;
+    const isList = s.dlg === 'daftar', isPct = s.dlg === 'persen', isPaste = s.dlg === 'tempel';
+    const cents = (x) => Math.round(num(x) * 100);
+    const money = (c) => fmt(c % 100 === 0 ? String(c / 100) : (c / 100).toFixed(2).replace('.', ','));
+
+    // Ubah banyak: persen dan pembulatan, dihitung dari harga yang tampil sekarang.
+    const pctT = (f.pct || '').trim(), pctOk = /^\d{1,3}(,\d{1,2})?$/.test(pctT) && num(pctT) > 0 && (f.dir !== 'turun' || num(pctT) < 100);
+    const ROUND = L.cur === 'IDR' ? [['100', 'Rp1'], ['10000', 'Rp100'], ['50000', 'Rp500'], ['100000', 'Rp1.000']] : [['1', '0,01'], ['5', '0,05'], ['100', '1,00']];
+    const step = Number(f.round || ROUND[0][0]);
+    const calc = (old) => Math.round(Math.round(cents(old) * (100 + (f.dir === 'turun' ? -1 : 1) * num(pctT)) / 100) / step) * step;
+    const fromSaved = f.from === 'simpan';
+    const base = isPct ? selK.map((k) => [k, fromSaved ? L.p[k] || '' : val(k).trim()]) : [];
+    const withP = base.filter(([, v]) => PRICE.test(v));
+    const res = isPct && pctOk ? withP.map(([k, v]) => ({ k, n: this.BY[k][1], old: fmt(v), c: calc(v) })) : [];
+    const zero = res.filter((r) => r.c <= 0).length, back = res.filter((r) => r.c > 0 && (f.dir === 'turun' ? r.c > cents(r.old) : r.c < cents(r.old))).length, eff = res.filter((r) => r.c > 0 && (f.dir === 'turun' ? r.c < cents(r.old) : r.c > cents(r.old)));
+    const ePct = !isPct ? '' : !pctOk ? (f.dir === 'turun' ? 'Isi persen lebih dari 0 dan kurang dari 100, misalnya 5 atau 2,5.' : 'Isi persen lebih dari 0, misalnya 5 atau 2,5.') : !eff.length ? 'Tidak ada harga yang berubah dengan persen dan pembulatan ini.' : '';
+
+    // Tempel dari Excel: kolom pertama kode, kolom terakhir harga.
+    // Format angka ditebak dari isinya dan selalu terlihat; pengguna bisa menggantinya.
+    const CUR = { rp: 'IDR', idr: 'IDR', usd: 'USD', us$: 'USD', $: 'USD', sgd: 'SGD', s$: 'SGD' };
+    const table = isPaste ? (f.text || '').split(/\r?\n/).map((line, i) => { const c = line.split(line.includes('\t') ? '\t' : ';').map((x) => x.trim()); return { i: i + 1, blank: !line.trim(), k: c[0].toUpperCase(), raw: c.length > 1 ? c[c.length - 1] : '' }; }).filter((r) => !r.blank) : [];
+    if (table.length && !this.BY[table[0].k] && !/\d/.test(table[0].raw)) table.shift();
+    const bare = (x) => { const g = /^(rp|idr|usd|us\$|\$|sgd|s\$)\.?\s*(.*)$/i.exec(x); return { cur: g ? CUR[g[1].toLowerCase()] : '', t: (g ? g[2] : x).replace(/,-$/, '') }; };
+    const votes = table.reduce((n, r) => { const t = bare(r.raw).t; return n + (/,\d{1,2}$|\.\d{3}$/.test(t) ? 1 : 0) - (/\.\d{1,2}$|,\d{3}$/.test(t) ? 1 : 0); }, 0);
+    const nf = f.nf || (votes < 0 ? 'us' : 'id');
+    const read = (t) => (nf === 'id' ? (PRICE.test(t) ? t : '') : /^(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?$/.test(t) ? t.replace(/,/g, '').replace('.', ',') : '');
+    const pasted = { ok: {}, same: 0, empty: 0, bad: [], lines: table.length }, got = {};
+    table.forEach((r) => {
+      const at = 'Baris ' + r.i + ': ', { cur, t } = bare(r.raw), v = read(t);
+      if (!this.BY[r.k]) pasted.bad.push(at + 'kode "' + r.k + '" tidak ada di produk aktif');
+      else if (!r.raw) pasted.empty++;
+      else if (cur && cur !== L.cur) pasted.bad.push(at + r.k + ', harga dalam ' + cur + ', daftar ini ' + L.cur);
+      else if (!v) pasted.bad.push(at + r.k + ', harga "' + r.raw + '" tidak terbaca');
+      else if (num(v) === 0) pasted.bad.push(at + r.k + ', harga 0');
+      else (got[r.k] = got[r.k] || []).push(fmt(v));
+    });
+    Object.keys(got).forEach((k) => {
+      const vs = [...new Set(got[k])], now = val(k).trim();
+      if (vs.length > 1) pasted.bad.push(k + ' muncul ' + got[k].length + ' kali dengan harga berbeda: ' + vs.join(' dan '));
+      else if (PRICE.test(now) && num(now) === num(vs[0])) pasted.same++;
+      else pasted.ok[k] = vs[0];
+    });
+    const pasteOdd = Object.keys(pasted.ok).filter((k) => odd(L, k, pasted.ok[k]));
+    const pasteN = Object.keys(pasted.ok).length, issues = pasted.bad;
+    // Salin dari daftar lain dengan mata uang yang sama.
+    const isCopy = s.dlg === 'salin', isUns = s.dlg === 'jadwal', isEnd = s.dlg === 'akhir', full = (cur, id) => lists.filter((x) => x.cur === cur && x.id !== id && Object.keys(x.p).length);
+    const copyFrom = isCopy ? full(L.cur, L.id) : isList ? full(f.cur || 'IDR', '') : [];
+    const ePaste = !isPaste ? '' : !(f.text || '').trim() ? 'Tempel dulu dua kolom dari Excel: kode dan harga.' : !pasteN ? 'Tidak ada harga baru yang bisa diisi dari teks ini.' : '';
+    const sample = () => {
+      const lines = this.PROD.slice(0, 392).map(([k], i) => { const o = L.p[k] || this.state.lists[0].p[k] || '50.000'; return k + '\t' + (i === 57 ? 'hubungi sales' : i === 203 ? '-' : L.cur === 'IDR' ? money(Math.round(cents(o) * 1.03 / 50000) * 50000) : money(Math.max(1, Math.round((L.p[k] ? cents(o) : cents(o) / 15600) * 1.03)))); });
+      for (let i = 1; i <= 8; i++) lines.push('LAMA-0' + i + '\t10.000');
+      this.setState({ f: Object.assign({}, f, { nf: '', text: 'Kode\tHarga\n' + lines.join('\n') }), tried: false });
+    };
+    const name = (f.name || '').trim();
+    const eEnd = !isEnd ? '' : !f.end ? 'Isi tanggal akhir.' : f.end < this.TODAY ? 'Tanggal akhir tidak boleh sebelum hari ini.' : '';
+    const nUnsRun = selNext.filter((k) => running(L, k)).length, runText = nUnsRun ? ' Harga sementara yang sedang berjalan tetap berakhir pada tanggalnya.' : '';
+    const eName = !isList ? '' : !name ? 'Isi nama.' : lists.some((l) => l.name.toLowerCase() === name.toLowerCase()) ? 'Sudah ada daftar harga bernama ' + name + '. Pakai nama lain.' : '';
+    const show = (e) => (s.tried ? e : '');
+    const field = (k) => (e) => this.setState({ f: Object.assign({}, f, { [k]: e.target.value }) });
+    const focusBack = () => { const o = this.opener; setTimeout(() => o && o.isConnected && o.focus(), 60); };
+    const close = () => { this.setState({ dlg: '', f: {}, tried: false }); focusBack(); };
+    const open = (dlg, f0, first) => () => { this.opener = document.activeElement; this.setState({ dlg, f: f0, tried: false, msg: '' }); setTimeout(() => { const el = document.getElementById(first); if (el) el.focus(); }, 60); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key !== 'Tab') return;
+      const all = e.currentTarget.querySelectorAll('input,select,textarea,button'), a = all[0], z = all[all.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    };
+    const submit = (e) => {
+      e.preventDefault();
+      if (eName || ePct || ePaste || eEnd) { this.setState({ tried: true }); return; }
+      if (isUns) { this.setState({ dlg: '', f: {}, sel: {}, quick: '', lim: 40, lists: s.lists.map((l) => (l.id !== L.id ? l : write(l, Object.fromEntries(selNext.map((k) => [k, rowsOf(l, k).filter((x) => x.d <= this.TODAY)]))))), msg: 'Jadwal ' + selNext.length + ' harga dibatalkan. Harga sekarang tetap berlaku.' + runText }); toTable(); return; }
+      if (isEnd) { this.setState({ dlg: '', f: {}, sel: {}, lists: s.lists.map((l) => (l.id !== L.id ? l : write(l, Object.fromEntries(selRun.map((k) => [k, put(rowsOf(l, k), { d: this.TODAY, to: f.end, v: running(l, k).v })]))))), msg: selRun.length + ' harga sementara sekarang berakhir ' + tgl(f.end) + '. Setelah itu harga normal berlaku lagi.' }); toTable(); return; }
+      if (isPct) { stage(Object.fromEntries(eff.map((r) => [r.k, money(r.c)])), (f.dir === 'turun' ? 'Turun ' : 'Naik ') + pctT + '%'); return; }
+      if (isPaste) { stage(pasted.ok, 'Tempel dari Excel'); return; }
+      if (isCopy) { const src = copyFrom.find((x) => x.id === f.src) || copyFrom[0]; stage(Object.assign({}, src.p), 'Salin dari ' + src.name); return; }
+      const id = 'l' + Date.now(), src = copyFrom.find((x) => x.id === f.src);
+      this.setState({ dlg: '', f: {}, tried: false, view: 'ada', lists: lists.concat([{ id, name, cur: f.cur || 'IDR', cust: 0, p: {} }]), list: id, sel: {}, keep: {}, q: '', cat: '', quick: src ? 'ubah' : '', lim: 40, edits: src ? Object.assign({}, s.edits, { [id]: Object.assign({}, src.p) }) : s.edits, undo: src ? { id, now: Object.assign({}, src.p), prev: {}, what: 'Salin dari ' + src.name } : s.undo, msg: 'Daftar harga ' + name + ' dibuat. ' + (src ? 'Harga dari ' + src.name + ' sudah diisikan; periksa, lalu tekan Simpan.' : 'Isi harganya, lalu pilih daftar ini di pelanggan.') });
+      toTable();
+    };
+
+    const opt = (arr, key) => arr.map(([k, label]) => ({ label, on: s[key] === k ? 'true' : 'false', pick: set(Object.assign({ [key]: k, dlg: '', f: {}, tried: false, msg: '', ask: false, seen: {}, fail: false, sel: {}, q: '', cat: '', quick: k === 'gsimpan' ? 'ubah' : '', lim: 40, edits: k === 'gsimpan' ? { umum: { 'SMN-005': '69.500' } } : {} }, k === 'gsimpan' ? { list: 'umum', role: 'admin' } : {})) }));
+    return {
+      viewOpts: opt([['ada', 'Terisi'], ['kosong', 'Belum ada data'], ['muat', 'Memuat'], ['gagal', 'Gagal dimuat'], ['gsimpan', 'Gagal disimpan']], 'view'),
+      roleOpts: opt([['admin', 'Admin penjualan'], ['staf', 'Staf penjualan, hanya baca']], 'role'),
+      hasMsg: !!s.msg, msg: s.msg, readOnly: !canEdit && (ada || kosong),
+      muat: s.view === 'muat', gagal: s.view === 'gagal', retry: set({ view: 'ada' }), roText: 'Anda bisa melihat, tidak bisa mengubah. Minta izin mengatur daftar harga ke admin akses.', failText: 'Daftar harga tidak bisa dimuat.',
+      canEdit, canAdd: canEdit && ada,
+      hargaAda: ada, hargaKosong: kosong,
+      lists: lists.map((l) => { const n = changes.filter((c) => c.l === l).length; const c = Object.keys(l.p).length; return { name: l.name, cur: l.cur, sub: c ? c + ' harga · ' + l.cust + ' pelanggan' : 'Belum berisi harga', ed: n ? n + ' diubah' : '', on: l === L ? 'true' : 'false', pick: () => filt({ list: l.id, sel: {}, quick: '' }) }; }),
+      lName: L.name, lMeta: L.cur + ' · dipakai ' + L.cust + ' pelanggan · mata uang tidak bisa diganti', lCur: L.cur,
+      q: s.q, onQ: (e) => filt({ q: e.target.value }), cat: s.cat, onCat: (e) => filt({ cat: e.target.value }), catOpts: [{ k: '', label: 'Semua kategori' }].concat(this.CATS.map((c) => ({ k: c, label: c }))),
+      canUndo: canEdit && !!s.undo && s.undo.id === L.id, undoText: s.undo ? s.undo.what + ' · ' + Object.keys(s.undo.now).length + ' harga, belum disimpan' : '', doUndo, hasSelEd: selEd.length > 0, resetSel, resetText: 'Kembalikan ' + selEd.length + ' harga',
+      isEmptyList: canEdit && !Object.keys(L.p).length && !nEd && full(L.cur, L.id).length > 0, openCopy: open('salin', { src: (full(L.cur, L.id)[0] || {}).id }, 'f-src'),
+      copyOut: () => { const t = ['Kode\tNama\tSatuan\tHarga'].concat(this.PROD.map(([k, n, u]) => [k, n, u, val(k)].join('\t'))).join('\n'); const say = (msg) => this.setState({ msg }); if (!navigator.clipboard) { say('Browser ini tidak mengizinkan menyalin.'); return; } navigator.clipboard.writeText(t).then(() => say(this.PROD.length + ' produk disalin. Tempel di Excel, isi kolom Harga, lalu tempel kembali di sini.'), () => say('Browser ini tidak mengizinkan menyalin.')); },
+      from: s.from, to: s.to, today: this.TODAY, onFrom2: (e) => this.setState({ from: e.target.value }), onTo: (e) => this.setState({ to: e.target.value }), hDate: !!eDate, eDate, cFrom: eDate && !(s.to && s.from >= this.TODAY) ? 'bad' : '', cTo: eDate && s.to && s.from >= this.TODAY ? 'bad' : '', saveLabel: later ? 'Jadwalkan' : 'Simpan',
+      hasClash: nTmp + nReg + nCut + nStay > 0, clashText: [nTmp && 'Harga sementara yang sudah ada untuk ' + nTmp + ' produk diganti.', nCut && (later ? 'Harga sementara untuk ' + nCut + ' produk berakhir ' + tgl(geser(s.from, -1)) + '.' : 'Harga sementara yang sedang berjalan untuk ' + nCut + ' produk diganti.'), nReg && 'Jadwal lama ' + nReg + ' harga diganti.', nStay && 'Jadwal lain untuk ' + nStay + ' harga tetap berlaku pada tanggalnya.'].filter(Boolean).join(' '),
+      hasSelNext: selNext.length > 0, unsText: 'Batalkan jadwal ' + selNext.length + ' harga', openUns: open('jadwal', {}, 'd-back'), isUns, unsBody: 'Harga baru yang sudah dijadwalkan untuk ' + selNext.length + ' produk di ' + L.name + ' dihapus. Harga sekarang tetap berlaku.' + runText, hasSelRun: selRun.length > 0, endText: 'Ubah tanggal akhir ' + selRun.length + ' harga sementara', openEnd: open('akhir', { end: (running(L, selRun[0]) || {}).to || '' }, 'f-end'), isEnd, fEnd: f.end || '', onEnd: field('end'), eEnd: show(eEnd), hEnd: !!show(eEnd), cEnd: show(eEnd) ? 'bad' : '', backLabel: isUns ? 'Kembali' : 'Batal',
+      chips: [chip('kosong', 'Belum ada harga (' + missing + ')')].concat(nEd || s.quick === 'ubah' ? [chip('ubah', 'Diubah (' + nEd + ')')] : [], nNext || s.quick === 'jadwal' ? [chip('jadwal', 'Terjadwal (' + nNext + ')')] : [], oddK.size || s.quick === 'cek' ? [chip('cek', 'Perlu dicek (' + oddK.size + ')')] : [], s.quick === 'salah' ? [chip('salah', 'Perlu diperbaiki (' + s.wk.length + ')')] : []),
+      ckAll: allSel ? 'true' : selIn ? 'mixed' : 'false', toggleAll, ckAllAria: 'Pilih semua ' + match.length + ' produk yang cocok', hasSel: canEdit && selK.length > 0,
+      selText: selK.length + ' produk dipilih' + (selK.length > selIn ? ', ' + (selK.length - selIn) + ' di luar saringan' : ''), clearSel: set({ sel: {} }),
+      openPct: open('persen', { dir: 'naik', pct: '', round: ROUND[0][0] }, 'f-pct'), openPaste: open('tempel', { text: '' }, 'f-text'),
+      onScroll: (e) => { const b = e.currentTarget; if (b.scrollTop + b.clientHeight > b.scrollHeight - 240) more(); }, hasMore: s.lim < match.length, more, moreText: 'Muat ' + Math.min(40, match.length - s.lim) + ' lagi',
+      rows, noRows: rows.length === 0, noRowsText: q ? 'Tidak ada produk yang cocok dengan "' + s.q.trim() + '"' + (s.cat || s.quick ? ' di saringan ini.' : '.') : s.quick === 'ubah' ? 'Belum ada harga yang diubah di saringan ini.' : s.cat ? 'Semua produk ' + s.cat + ' sudah punya harga di daftar ini.' : 'Semua produk aktif sudah punya harga di daftar ini.', clearF: () => filt({ q: '', cat: '', quick: '' }),
+      shown: 'Tampil ' + rows.length + ' dari ' + match.length + (match.length < this.PROD.length ? ' yang cocok · ' + this.PROD.length + ' produk aktif' : ' produk aktif'),
+      dirty: changes.length > 0, diffText: byList.map(([l]) => l.name + ': ' + words(l)).join(' · '), fail: s.fail, blocked: bad.length > 0, saveAria: bad.length || eDate ? 'true' : 'false',
+      blockText: 'Belum bisa disimpan: ' + bad.slice(0, 3).map((c) => this.BY[c.k][1] + ' di ' + c.l.name).join(', ') + (bad.length > 3 ? ' dan ' + (bad.length - 3) + ' lainnya' : '') + ' bukan angka yang benar.',
+      notAsk: !s.ask, asking: s.ask, askDiscard: set({ ask: true }), keepEdit: set({ ask: false }), discard: () => { filt({ edits: {}, seen: {}, fail: false, ask: false, undo: null, sel: {}, quick: '', from: this.TODAY, to: '' }); toTable(); }, discardOne: () => { filt({ edits: Object.assign({}, s.edits, { [L.id]: {} }), fail: false, ask: false, undo: s.undo && s.undo.id === L.id ? null : s.undo, sel: {}, quick: '' }); toTable(); },
+      askText: byList.length > 1 ? 'Buang perubahan harga di ' + byList.length + ' daftar?' : 'Buang semua perubahan harga?', askOne: byList.length > 1 && nEd > 0, oneText: 'Hanya ' + L.name, closeTab: (e) => { if (changes.length) { e.preventDefault(); this.setState({ ask: true }); } }, showBad: save, save,
+      newList: open('daftar', { name: '', cur: 'IDR' }, 'f-name'),
+      isPct, isPaste, isCopy, hasCopy: copyFrom.length > 0, copyOpts: copyFrom.map((x) => ({ k: x.id, label: x.name + ' (' + Object.keys(x.p).length + ' harga)' })), fSrc: f.src || '', onSrc: field('src'), fNf: nf, onNf: field('nf'), wide: isPaste || isPct ? 'wide' : '',
+      dirOpts: [['naik', 'Naikkan'], ['turun', 'Turunkan']].map(([k, label]) => ({ label, on: f.dir === k ? 'true' : 'false', pick: () => this.setState({ f: Object.assign({}, f, { dir: k }) }) })),
+      fPct: f.pct || '', onPct: field('pct'), fRound: f.round || '', onRound: field('round'), roundOpts: ROUND.map(([k, label]) => ({ k, label })),
+      ePct: show(ePct), hPct: !!show(ePct), cPct: show(ePct) ? 'bad' : '', pctRows: eff.slice(0, 4).map((r) => ({ n: r.n, old: r.old, now: money(r.c) })), hasPct: eff.length > 0,
+      pctSum: eff.length + ' harga berubah' + (eff.length > 4 ? ', 4 pertama ditampilkan' : '') + (res.length - eff.length - zero - back ? ' · ' + (res.length - eff.length - zero - back) + ' tetap sama' : ''),
+      pctSkip: [base.length - withP.length ? (base.length - withP.length) + ' produk belum punya harga, jadi dilewati.' : '', zero ? zero + ' harga menjadi 0 setelah dibulatkan, jadi dilewati.' : '', back ? back + ' harga justru ' + (f.dir === 'turun' ? 'naik' : 'turun') + ' karena pembulatan, jadi dilewati.' : ''].filter(Boolean).join(' '), hasSkip: base.length > withP.length || zero > 0 || back > 0, hasOut: selK.length > selIn, outText: (selK.length - selIn) + ' dari ' + selK.length + ' produk ini tidak tampil di saringan sekarang.',
+      hasFrom: selEd.length > 0, fromLabel: selEd.length + ' harga sudah diubah dan belum disimpan. Hitung dari', fFrom: f.from || 'edit', onFrom: field('from'),
+      fText: f.text || '', onText: field('text'), sample, ePaste: show(ePaste), hPaste: !!show(ePaste), cPaste: show(ePaste) ? 'bad' : '',
+      hasPaste: pasted.lines > 0, pasteOk: pasteN + ' harga siap diisi', pasteSame: pasted.same ? pasted.same + ' sama dengan sekarang' : '', hasSame: pasted.same > 0, hasOdd: pasteOdd.length > 0, pasteOdd: pasteOdd.length + ' berubah lebih dari 50%', oddRows: pasteOdd.slice(0, 4).map((k) => ({ n: this.BY[k][1], old: L.p[k], now: pasted.ok[k] })), hasEmpty: pasted.empty > 0, pasteEmpty: pasted.empty + ' harga kosong',
+      pasteBad: issues.length + ' baris dilewati', hasIssue: issues.length > 0, issues: issues.slice(0, 20).map((t) => ({ t })), moreIssue: issues.length > 20, issueMore: 'dan ' + (issues.length - 20) + ' baris lain',
+      dlg: !!s.dlg, isList, close, submit, onKey,
+      dTitle: isEnd ? 'Ubah tanggal akhir ' + selRun.length + ' harga sementara' : isUns ? 'Batalkan jadwal harga?' : isCopy ? 'Isi ' + L.name + ' dari daftar lain' : isPct ? 'Ubah harga ' + selK.length + ' produk' : isPaste ? 'Tempel harga ke ' + L.name : 'Daftar harga baru', dSave: isEnd ? 'Ubah tanggal akhir' : isUns ? 'Batalkan jadwal' : isCopy ? 'Isi harga' : isPct ? (eff.length ? 'Terapkan ke ' + eff.length + ' harga' : 'Terapkan') : isPaste ? (pasteN ? 'Isi ' + pasteN + ' harga' : 'Isi harga') : 'Buat daftar',
+      fName: f.name || '', fCur: f.cur || 'IDR', onName: field('name'), onCur: field('cur'), eName: show(eName), hName: !!show(eName), cName: show(eName) ? 'bad' : '',
+    };
+  }
+}
+
+</script>
+</body>
+</html>

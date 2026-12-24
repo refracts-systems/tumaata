@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>tumaata, E-mail eskalasi</title>
+<script src="./support.js"></script>
+<script src="./skullet-tumaata.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+
+body{margin:0}
+.rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#4A4A52;--ln:#D6D6DB;--ln2:#EFEFF2;--ac:#B23B12;--act:#B23B12;--ok:#2F5233;--okb:#E3ECE0;--okl:#4A6E4D;--wa:#6E4E00;--wab:#F5E7C4;--wal:#6E4E00;--bad:#B23B12;--badb:#FFF4EF;--sal:#AE522C;--prc:#2E5A87;--inv:#4A6E4D;--fin:#7A2E3D;--hd:#1C1C1E;--sel:#EEF2F0;--sk:#EFEFF2;
+min-height:1000px;background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+.rt button,.rt label[for]{cursor:pointer}
+.rt button:disabled{cursor:not-allowed}
+.minc{font-family:'Inter Tight',Arial,sans-serif}
+.mono{font-family:'Inter',Arial,sans-serif}
+.bar{background:var(--hd);display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px;padding:12px 28px}
+.brand{font:700 22px 'Inter Tight',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5}
+.cmd{flex:1 1 280px;min-height:44px;display:flex;align-items:center;background:#FFFFFF;color:#6B6B73;font:500 14px 'Inter',Arial,sans-serif;padding:0 16px;border-radius:4px}
+.ws{font:600 14px 'Inter',Arial,sans-serif;color:#F3F3F5;padding:6px 12px;border:1px solid #D6D6DB;border-radius:16px}
+.ent{color:#F3F3F5;font-size:14px}
+.mockbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 28px;border-bottom:1px dashed var(--ln);background:var(--sf);font-size:13px;color:var(--mu)}
+.mockbar .lab{font:600 12px 'Inter',Arial,sans-serif;text-transform:uppercase;letter-spacing:.5px}
+.mb{min-height:32px;padding:0 10px;background:transparent;border:1px solid var(--ln);border-radius:16px;font:600 12px 'Inter',Arial,sans-serif;color:var(--ink)}
+.mb[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wrap{max-width:1380px;margin:0 auto;padding:22px 28px 36px;box-sizing:border-box}
+.kick{font:600 14px 'Inter',Arial,sans-serif;color:var(--act)}
+.h1{margin:6px 0 0;font:600 34px/1.15 'Inter Tight',Arial,sans-serif}
+.sub{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--mu);max-width:860px}
+.contoh{display:inline-block;font:600 12px 'Inter',Arial,sans-serif;padding:3px 8px;border:1px dashed var(--mu);color:var(--mu);border-radius:3px}
+.card{background:var(--sf);border:1px solid var(--ink)}
+.cardh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--ln2)}
+.cardh h2{margin:0;font:600 19px 'Inter Tight',Arial,sans-serif}
+.pad{padding:14px 16px}
+.b{font:600 14px 'Inter',Arial,sans-serif;min-height:40px;padding:0 16px;border-radius:4px;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
+.b:hover{background:var(--ac);border-color:var(--ac);color:#fff}
+.b.g{background:transparent;color:var(--ink)}
+.b.g:hover{background:var(--ink);color:var(--bg)}
+.b.dng{background:transparent;color:var(--bad);border-color:var(--bad)}
+.b.dng:hover{background:var(--bad);color:var(--bg)}
+.b:disabled,.b:disabled:hover{background:var(--ln2);border-color:var(--ln2);color:var(--mu)}
+.tab{min-height:40px;padding:0 14px;background:transparent;border:0;border-bottom:3px solid transparent;font:600 15px 'Inter',Arial,sans-serif;color:var(--mu)}
+.tab[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ac)}
+.chip{min-height:34px;padding:0 12px;background:transparent;border:1px solid var(--ln);border-radius:17px;font:600 13px 'Inter',Arial,sans-serif;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.in{min-height:40px;box-sizing:border-box;padding:0 10px;border:1px solid var(--ln);border-radius:3px;background:var(--in);color:var(--ink);font:500 15px 'Inter',Arial,sans-serif;width:100%}
+textarea.in{padding:8px 10px;min-height:90px;resize:vertical;font-family:'Inter',Arial,sans-serif}
+.in.mono{font-family:'Inter',Arial,sans-serif}
+.in.bad{border-color:var(--bad);background:var(--badb)}
+.fl{display:block;font:600 12px 'Inter',Arial,sans-serif;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.hint{font-size:13px;color:var(--mu);margin-top:4px}
+.err{font-size:13px;color:var(--bad);margin-top:4px}
+.st{display:inline-flex;align-items:center;gap:6px;font:600 12px 'Inter',Arial,sans-serif;padding:3px 8px;border-radius:3px;border:1px solid var(--ln);white-space:nowrap}
+.st.ok{background:var(--okb);color:var(--ok);border-color:var(--okl)}
+.st.wa{background:var(--wab);color:var(--wa);border-color:var(--wal)}
+.st.bad{background:var(--badb);color:var(--bad);border-color:var(--bad)}
+.st.mu{color:var(--mu)}
+.note{padding:10px 14px;border:1px solid var(--wal);background:var(--wab);color:var(--wa);font-size:14px;line-height:1.5}
+.note.bad{border-color:var(--bad);background:var(--badb);color:var(--bad)}
+.note.ok{border-color:var(--okl);background:var(--okb);color:var(--ok)}
+.note.mu{border-color:var(--ln);background:transparent;color:var(--mu)}
+.tbox{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{font:600 12px 'Inter',Arial,sans-serif;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);text-align:left;padding:8px 12px;border-bottom:1px solid var(--ink);background:var(--bg);white-space:nowrap}
+.t td{padding:9px 12px;border-bottom:1px solid var(--ln2);vertical-align:top}
+.t .r{text-align:right;font-family:'Inter',Arial,sans-serif;white-space:nowrap}
+.t tr.on td{background:var(--sel)}
+.lk{background:none;border:0;padding:0;font:700 14px 'Inter',Arial,sans-serif;color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:32px;text-align:left}
+.grid2{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.main{flex:999 1 640px;min-width:0}
+.side{flex:1 1 320px;min-width:0}
+.sk{background:var(--sk);border-radius:3px;height:14px;margin:8px 0}
+.state{padding:40px 24px;text-align:center;border:1px solid var(--ink);background:var(--sf)}
+.state h2{margin:0 0 8px;font:600 22px 'Inter Tight',Arial,sans-serif}
+.state p{margin:0 auto 14px;max-width:560px;color:var(--mu);line-height:1.5}
+.spec{position:fixed;right:0;top:0;bottom:0;z-index:50;width:min(460px,100%);overflow:auto;background:var(--sf);border-left:2px solid var(--ink);box-shadow:-8px 0 24px rgba(0,0,0,.18);padding:18px 20px;box-sizing:border-box}
+.spec h2{margin:0;font:700 19px 'Inter Tight',Arial,sans-serif}
+.spec .ep{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln2)}
+.spec .ep b{font:700 13px 'Inter',Arial,sans-serif}
+.spec .ep ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--mu)}
+.spec .nb li{color:var(--bad)}
+.rt :focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.sr{position:absolute;left:-9999px}
+
+.cmd{justify-content:space-between;gap:10px}
+.kbd{font:500 12px 'Inter',Arial,sans-serif;border:1px solid #D6D6DB;border-bottom-width:2px;border-radius:3px;padding:1px 6px;color:#F3F3F5}
+.ten{display:flex;flex-direction:column;color:#F3F3F5;font-size:14px;line-height:1.25;margin-left:auto}
+.ten-n{font-weight:600}.per{font:500 12px 'Inter',Arial,sans-serif;color:#6B6B73}
+.who{display:flex;align-items:center;gap:8px;color:#F3F3F5}
+.ava{width:34px;height:34px;border-radius:50%;background:#AE522C;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 13px 'Inter',Arial,sans-serif}
+.who-n{display:block;font-weight:600;font-size:14px}.who-r{display:block;font-size:12px;color:#6B6B73}
+.bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Inter',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
+.bsw[aria-pressed="true"]{background:#F3F3F5;color:#1C1C1E}
+.bsd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.bsd.ok{background:#4A6E4D}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
+.bsp{position:fixed;left:16px;bottom:16px;z-index:60;width:min(480px,calc(100% - 32px));max-height:70vh;overflow:auto;background:var(--sf);border:1px solid var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.2);padding:16px 18px;box-sizing:border-box;font-size:14px}
+.bsp h2{margin:0;font:700 17px 'Inter Tight',Arial,sans-serif}
+.bsc{display:flex;gap:14px;margin:10px 0;font:500 13px 'Inter',Arial,sans-serif}.bsc span{display:inline-flex;align-items:center;gap:6px}
+.bsp ul{list-style:none;margin:0 0 10px;padding:0;border-top:1px solid var(--ln2)}
+.bsp li{display:grid;grid-template-columns:12px 52px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--ln2)}
+.bsg{font:500 12px 'Inter',Arial,sans-serif;color:var(--mu)}
+.bsk{font:600 12px 'Inter',Arial,sans-serif}.bsk.ok{color:var(--ok)}.bsk.adj{color:var(--wa)}.bsk.new{color:var(--bad)}
+.stOn [data-g]{position:relative;outline:2px dashed var(--okl);outline-offset:2px}
+.stOn [data-k="adj"]{outline-color:var(--wal)}.stOn [data-k="new"]{outline-color:var(--ac)}
+.stOn [data-g]::after{content:attr(data-g);position:absolute;top:-10px;right:6px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:var(--okb);color:var(--ok);border:1px solid var(--okl);pointer-events:none;white-space:nowrap}
+.stOn [data-k="adj"]::after{background:var(--wab);color:var(--wa);border-color:var(--wal)}
+.stOn [data-k="new"]::after{background:var(--badb);color:var(--bad);border-color:var(--ac)}
+@media (max-width:720px){.ten{margin-left:0}}
+
+/* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
+.rt{--lns:#EFEFF2}
+.card,.state{border-color:var(--lns)}
+.t th{border-bottom-color:var(--ln)}
+.cardh h2,h2.minc{font-family:'Inter',Arial,sans-serif;font-size:18px;font-weight:600}
+.kick{font:600 14px 'Inter',Arial,sans-serif;color:var(--mu)}
+.st,.contoh,.mockbar .lab,.cmd,.per,.kbd{font-family:'Inter',Arial,sans-serif}
+.b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding:0 12px}
+.b.g:hover{background:var(--ln2);color:var(--ink);border-color:transparent}
+.b{transition:background-color 120ms ease-out,transform 120ms ease-out}
+.b.o{background:transparent;color:var(--ink);border-color:var(--ln)}
+.b.o:hover{background:var(--ln2);color:var(--ink);border-color:var(--ink)}
+.b:active{transform:scale(.98)}
+@media (prefers-reduced-motion:reduce){.b{transition:none}.b:active{transform:none}}
+@media (max-width:720px){.bar{padding:10px 16px}.mockbar{padding:8px 16px}.wrap{padding:16px}.h1{font-size:26px}.cmd{flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+
+/* 4 · bahan halaman 0 dan kerangka halaman 1 (5 Des 2026). Lapisan ini menimpa Kontainer v2 di atas. */
+.rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#6B6B73;--ln:#D6D6DB;--ln2:#EFEFF2;--lns:#EFEFF2;--ac:#1C1C1E;--act:#3E574F;--ok:#2F5233;--okb:#E3ECE0;--okl:#E3ECE0;--wa:#6E4E00;--wab:#F5E7C4;--wal:#F5E7C4;--bad:#B23B12;--badb:#FFF4EF;--hd:#F3F3F5;--sel:#EEF2F0;--sk:#ECECEF;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif;display:flex;flex-direction:column}
+.mono,.t .r,.lk{font-family:'Inter',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.bar{background:#F3F3F5;padding:12px 20px;gap:10px 12px}
+.bar .brand{color:#1C1C1E;font:700 20px 'Inter Tight',Arial,sans-serif;letter-spacing:-.02em;text-decoration:none}
+.bar .cmd{flex:1 1 200px;min-width:300px;background:#fff;border:0;border-radius:12px;color:#6B6B73;font:500 15px 'Inter Tight',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.bar .cmd:hover{background:#FAFAFB}
+.kbd{border:0;background:#F3F3F5;color:#3A3A40;border-radius:6px;font:500 12px 'Inter',Arial,sans-serif}
+.ten,.who,.ten-n,.who-n{color:#1C1C1E}
+.per,.who-r{color:#6B6B73;font-family:'Inter',Arial,sans-serif}
+.ava{background:#1C1C1E;color:#fff}
+.k7tb{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:#fff;color:#1C1C1E;border-radius:12px;font:600 15px 'Inter Tight',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.k7tb:hover{background:#FAFAFB}
+.k7badge{font:700 12px 'Inter Tight',Arial,sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
+.bsw{min-height:44px;border:0;border-radius:12px;background:#fff;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.bsw:hover{background:#FAFAFB}
+.bsw[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.bsd.ok{background:#5A7A6F}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
+.bsp{background:#fff;border:0;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
+.bsp h2,.spec h2{font:600 17px 'Inter Tight',Arial,sans-serif}
+.bsc,.bsg{font-family:'Inter',Arial,sans-serif}
+.stOn [data-g]{outline-color:#2F5233}.stOn [data-k="adj"]{outline-color:#6E4E00}.stOn [data-k="new"]{outline-color:#B23B12}
+.stOn [data-g]::after{font-family:'Inter',Arial,sans-serif;border:0;border-radius:6px}
+.k7tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 8px;background:#F3F3F5}
+.k7wt{display:flex;align-items:center;border-radius:10px}
+.k7wt.on{background:#fff;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.k7wt a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
+.k7wt a.x{padding:0 10px;font-size:18px;color:#4A4A52}
+.k7wt:not(.on) a:hover{background:#ECECEF}
+.mockbar{background:#F3F3F5;border:0;padding:0 20px 10px;gap:6px 8px;color:#6B6B73;font:600 13px 'Inter Tight',Arial,sans-serif}
+.mockbar .lab{font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;text-transform:none;letter-spacing:0;margin-right:4px}
+.mb{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.mb:hover{background:#FAFAFB}
+.mb[aria-pressed="true"],.mb[aria-pressed="true"]:hover{background:#1C1C1E;color:#fff}
+.k7body{display:flex;align-items:flex-start;flex:1 1 auto}
+.k7body>main{flex:1 1 0;min-width:0}
+.k7rt{position:absolute;opacity:0;pointer-events:none}
+.k7spine{flex:0 0 88px;box-sizing:border-box;align-self:flex-start;display:flex;flex-direction:column;gap:4px;padding:14px 8px;margin:0 0 20px 20px;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.k7rbtn{display:grid;place-items:center;min-height:44px;background:#F3F3F5;border-radius:10px;font:600 13px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;cursor:pointer}
+.k7rbtn .c{display:none}
+.k7rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border-radius:10px;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none;text-align:center}
+.k7rb:hover,.k7rb.on{background:#F3F3F5}
+.k7rb.on{font-weight:700}
+.k7rb .l{display:none}
+.k7rb .n{font:700 12px 'Inter Tight',Arial,sans-serif;font-variant-numeric:tabular-nums}
+.k7sep{height:1px;background:#EFEFF2;margin:6px 4px}
+.k7rt:checked~.k7body .k7spine{flex-basis:248px;padding:14px}
+.k7rt:checked~.k7body .k7rbtn{justify-items:end;padding-right:12px}
+.k7rt:checked~.k7body .k7rbtn .o{display:none}
+.k7rt:checked~.k7body .k7rbtn .c{display:inline}
+.k7rt:checked~.k7body .k7rb{flex-direction:row;justify-content:space-between;min-height:44px;padding:0 12px;font-weight:500;font-size:15px;text-align:left}
+.k7rt:checked~.k7body .k7rb .s{display:none}
+.k7rt:checked~.k7body .k7rb .l{display:inline}
+.wrap{max-width:none;margin:0;padding:6px 20px 36px 16px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.h1{font:600 34px/1.2 'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
+.sub{font-size:16px;color:#4A4A52}
+.contoh{border:0;border-radius:999px;background:#ECECEF;color:#4A4A52;font:600 12px 'Inter Tight',Arial,sans-serif;padding:4px 10px}
+.card{background:#fff;border:0;border-radius:20px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.cardh{border-bottom-color:#EFEFF2}
+.cardh h2,h2.minc{font:600 18px 'Inter Tight',Arial,sans-serif;letter-spacing:-.01em}
+.state{background:#fff;border:0;border-radius:20px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.state h2{font:600 22px 'Inter Tight',Arial,sans-serif}
+.b{min-height:44px;border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 15px 'Inter',Arial,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.b:hover{background:#3A3A40;color:#fff}
+.b.g,.b.dng{background:#F3F3F5;color:#1C1C1E;text-decoration:none;box-shadow:none;padding:0 16px}
+.b.g:hover,.b.dng:hover{background:#ECECEF;color:#1C1C1E}
+.b.o{background:#fff;color:#1C1C1E;box-shadow:inset 0 0 0 1px #D6D6DB}
+.b.o:hover{background:#FAFAFB;color:#1C1C1E}
+.b:disabled,.b:disabled:hover{background:#ECECEF;color:#6B6B73;box-shadow:none}
+.tab{min-height:44px;border:0;border-radius:10px;padding:0 14px;font:500 15px 'Inter Tight',Arial,sans-serif;color:#1C1C1E}
+.tab:hover{background:#ECECEF}
+.tab[aria-pressed="true"]{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.chip{min-height:44px;border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.chip:hover{background:#FAFAFB}
+.chip[aria-pressed="true"],.chip[aria-pressed="true"]:hover{background:#1C1C1E;color:#fff}
+.in{min-height:44px;border:1px solid #8E8E96;border-radius:12px;font:500 15px 'Inter',Arial,sans-serif}
+textarea.in{font-family:'Inter',Arial,sans-serif}
+.fl{font:600 14px 'Inter',Arial,sans-serif;color:#1C1C1E;text-transform:none;letter-spacing:0}
+.st{border:0;border-radius:999px;padding:3px 10px;background:#F3F3F5;color:#4A4A52;font:600 12px 'Inter Tight',Arial,sans-serif}
+.st.mu{background:#F3F3F5;color:#4A4A52}
+.note{border:0;border-radius:14px;padding:12px 16px}
+.note.mu{background:#F7F7F9;color:#4A4A52}
+.t th{background:transparent;border-bottom:1px solid #EFEFF2;font:600 12px/16px 'Inter',Arial,sans-serif;color:#6B6B73;text-transform:none;letter-spacing:.01em}
+.t td{border-bottom-color:#EFEFF2}
+.lk{font-weight:600}
+.spec{background:#fff;border-left:0;border-radius:20px 0 0 20px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
+.spec .ep b{font:700 13px 'Inter',Arial,sans-serif}
+.rt :focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.k7sr{position:absolute;left:-9999px}
+.k7scope{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 12px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);margin-left:auto}
+.k7sl{font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;margin-right:4px}
+.k7scope button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif}
+.k7scope button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.k7scope button:disabled{color:#6B6B73;cursor:not-allowed}
+.k7scope .per{margin-left:8px;font-size:12px}
+.st.ok{background:#E3ECE0;color:#2F5233}.st.wa{background:#F5E7C4;color:#6E4E00}
+
+/* ADR-0165 top bar: a work group and a context group */
+.bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
+.bar .hg-w{flex:1 1 440px;min-width:0;max-width:680px}
+.bar .hg-c{margin-left:auto!important}
+.bar .hgr{width:1px;height:20px;background:#E4E4E8;margin:0 4px;flex:none}
+.bar .hg .launch,.bar .hg .cmd{flex:1 1 auto!important;max-width:none!important;min-width:0!important;min-height:44px;background:#F7F7F9!important;box-shadow:none!important;border:0!important;border-radius:10px!important}
+.bar .hg .launch:hover,.bar .hg .cmd:hover{background:#F3F3F5!important}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
+.bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
+.bar .hg .ten-n{font:600 14px 'Inter Tight',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Inter Tight',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
+.bar .hg .per:not(.lock) .pst{display:none}
+.bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}
+.bar .hg .who{padding:0 5px!important;gap:0!important}
+.bar .hg .who>span:not(.ava){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar .hg .k7scope{box-shadow:none!important;background:transparent!important;margin:0!important;padding:0 4px!important}
+.bar .hg .mwrap{margin-left:0!important}
+.bar .hg .launch>span:first-child,.bar .hg .cmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .kbd{white-space:nowrap}
+@media (max-width:720px){.bar .hg-w,.bar .hg-c{flex:1 1 100%;max-width:none;margin-left:0!important}.bar .hg .ten{flex:1 1 auto;min-width:0}.bar .hg .ten-n{overflow:hidden;text-overflow:ellipsis}}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang, satu lembar putih, header tanpa kotak */
+body{background:#E9E9EC!important}
+.bar{background:#E9E9EC!important;padding:10px 16px 6px 0!important;gap:8px!important}
+.bar>.brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.bar .hg{background:transparent!important;box-shadow:none!important;padding:0!important;gap:6px!important}
+.bar .hgr{display:none!important}
+.bar .hg .cmd,.bar .hg .launch{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8!important}
+.bar .hg .cmd:hover,.bar .hg .launch:hover{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #C9C9D0!important}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:rgba(20,20,30,.06)!important}
+.k7tabs{background:#E9E9EC!important;padding:0 16px 0 104px!important;gap:4px!important;align-items:flex-end}
+.k7wt.on{background:#FFFFFF!important;box-shadow:none!important;border-radius:12px 12px 0 0!important;position:relative}
+.k7wt.on::before,.k7wt.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.k7wt.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,#FFFFFF 12px)}
+.k7wt.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,#FFFFFF 12px)}
+.k7wt a{min-height:44px}
+.k7wt:not(.on) a:hover{background:rgba(20,20,30,.06)}
+.k7body{background:#E9E9EC;padding:0 16px 16px 0;align-items:stretch!important}
+.k7spine{flex:0 0 104px!important;margin:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:6px 8px 16px 16px!important}
+.k7rt:checked~.k7body .k7spine{flex-basis:248px!important}
+body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
+.k7rbtn{background:transparent!important}
+.k7rbtn:hover,.k7rb:hover{background:rgba(20,20,30,.06)!important}
+.k7rb.on,.k7rb.on:hover{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8}
+.k7sep{background:#D6D6DB!important}
+.k7body>main{background:#FFFFFF;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05);max-width:none!important}
+.k7body>main section[style*="background:#FFFFFF"]{box-shadow:none!important;border:1px solid #EBEBEF!important}
+.bar>.k7demo{margin-left:16px}
+.k7body>main{padding-left:24px!important;padding-right:24px!important}
+
+/* Halaman 2: kontrol peninjau pindah ke atas aplikasi, supaya tab aktif menyambung ke lembar */
+.k7tabs~.mockbar{order:-1;margin:0!important;padding:10px 16px!important;background:#E9E9EC!important;box-shadow:none!important;border-radius:0!important;border-bottom:1px solid #D6D6DB!important}
+
+/* L7: pilihan keputusan dan baris terpilih */
+.t td{vertical-align:middle}
+.t tbody th{background:transparent;border-bottom:1px solid #EFEFF2;font-size:14px;line-height:1.45;color:var(--ink);white-space:normal}
+.t tr.on th{background:var(--sel)}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#F7F7F9}
+.opt:hover{background:#F3F3F5}
+.opt input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:#1C1C1E}
+.opt:has(input:checked){background:#EEF2F0}
+.opt b{display:block;font-size:15px}
+.opt span span{display:block;font-size:14px;line-height:1.45;color:#4A4A52;margin-top:2px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px;line-height:1.45}
+.dl dt{color:#6B6B73}.dl dd{margin:0}
+.h3{margin:0;font:600 15px 'Inter Tight',Arial,sans-serif}
+.try{list-style:none;margin:0;padding:0;font-size:14px}
+.try li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #EFEFF2;font-variant-numeric:tabular-nums}
+.try li:last-child{border-bottom:0}
+@media (max-width:720px){.dl{grid-template-columns:minmax(0,1fr);gap:0}.dl dd{margin:0 0 10px}.try li{flex-direction:column;gap:0}}
+</style>
+</helmet>
+<div class="rt {{themeCls}} {{bsCls}}">
+<header class="bar">
+<a class="brand" href="S7-W8-beranda-normal.dc.html">tumaata</a>
+<div class="hg hg-w"><a class="cmd" href="E5-cari.dc.html"><span>Cari tempat, objek, atau beri perintah</span><span class="kbd">Ctrl K</span></a><span class="hgr" aria-hidden="true"></span>
+<a class="k7tb" href="E7-entri-padat.dc.html">+ Buat</a></div>
+<div class="hg hg-c"><span class="ten"><span class="ten-n">PT Maju Jaya · Jakarta</span><span class="per">November 2026</span></span><span class="hgr" aria-hidden="true"></span>
+<a class="k7tb" href="S7-W8-beranda-normal.dc.html" aria-label="Notifikasi, 3 baru"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><span class="k7badge">3</span></a>
+<span class="who"><span class="ava" aria-hidden="true">HT</span><span><span class="who-n">Hendra T.</span><span class="who-r">Direktur Keuangan</span></span></span></div>
+<button class="bsw" type="button" aria-pressed="{{ bsPressed }}" onClick="{{ bsToggle }}"><i class="bsd new" aria-hidden="true"></i>Status backend</button>
+</header>
+<nav class="k7tabs" aria-label="Dokumen terbuka"><div class="k7wt"><a href="S7-W8-beranda-normal.dc.html">Perlu tindakan</a></div><div class="k7wt"><a href="L3-situasi.dc.html">Semua situasi</a></div><div class="k7wt on"><a href="L7-email-eskalasi.dc.html" aria-current="page">E-mail eskalasi</a><a class="x" href="L3-situasi.dc.html" aria-label="Tutup E-mail eskalasi">×</a></div></nav>
+<div class="mockbar" role="group" aria-label="Kontrol mockup">
+<span class="lab">Untuk peninjau · Keadaan</span>
+<sc-for list="{{states}}" as="x" hint-placeholder-count="6"><button class="mb" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for>
+<button class="mb" type="button" aria-pressed="{{ specPressed }}" onClick="{{ toggleSpec }}" style="margin-left:auto">Endpoint dan field</button>
+</div>
+<input type="checkbox" id="k7rail" class="k7rt">
+<div class="k7body">
+<nav class="k7spine" aria-label="Alur kerja">
+<label class="k7rbtn" for="k7rail"><span class="o" aria-hidden="true">»</span><span class="c" aria-hidden="true">«</span><span style="position:absolute;left:-9999px">Lebarkan atau ciutkan navigasi</span></label>
+<a class="k7rb on" href="S7-W8-beranda-normal.dc.html" aria-current="page" aria-label="Perlu tindakan"><span class="s">Tindak</span><span class="l">Perlu tindakan</span><span class="n">2</span></a>
+<a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Order ke kas"><span class="s">O→K</span><span class="l">Order ke kas</span><span class="n">234</span></a>
+<a class="k7rb" href="E8-grid-data.dc.html" aria-label="Beli ke bayar"><span class="s">B→B</span><span class="l">Beli ke bayar</span></a>
+<a class="k7rb" href="E8-grid-data.dc.html" aria-label="Pembukuan"><span class="s">Buku</span><span class="l">Pembukuan</span></a>
+<div class="k7sep" role="presentation"></div>
+<a class="k7rb" href="E5-cari.dc.html" aria-label="Cari · Ctrl K"><span class="s">Cari</span><span class="l">Cari · Ctrl K</span></a>
+<a class="k7rb" href="E6-rekap-hari-ini.dc.html" aria-label="Rekap hari ini"><span class="s">Rekap</span><span class="l">Rekap hari ini</span></a>
+<a class="k7rb" href="E3-pantau-alur.dc.html" aria-label="Pantau alur"><span class="s">Pantau</span><span class="l">Pantau alur</span></a>
+<a class="k7rb" href="E4-atur-alur.dc.html" aria-label="Atur alur"><span class="s">Atur</span><span class="l">Atur alur</span></a>
+</nav>
+<main class="wrap" data-skullet="{{ k7sk }}">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
+<div><div class="eyebrow">Semua situasi · E-mail eskalasi</div><h1 class="h1">{{title}}</h1><p class="sub">{{sub}}</p></div>
+<span class="contoh">Data contoh</span>
+</div>
+<div style="margin-top:18px">
+<sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat e-mail eskalasi</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Layar ini butuh izin membaca komunikasi dan izin membaca situasi. Minta keduanya ke administrator.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Daftar e-mail eskalasi sedang tidak tersedia. Kabar di kotak masuk tumaata tetap berjalan.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
+
+<div class="grid2">
+<section class="card main" aria-labelledby="em-h">
+<div class="cardh"><h2 id="em-h">E-mail</h2><div role="group" aria-label="Saring" style="display:flex;flex-wrap:wrap;gap:6px;margin-left:auto"><sc-for list="{{filters}}" as="x" hint-placeholder-count="2"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div></div>
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="note {{toastCls}}" role="status" style="margin:12px 16px 0">{{toast}}</div></sc-if>
+<sc-if value="{{ noRow }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu);line-height:1.5">{{noRowText}}</div></sc-if>
+<sc-if value="{{ hasRow }}" hint-placeholder-val="{{ true }}">
+<div class="tbox"><table class="t" style="min-width:620px"><thead><tr><th scope="col" style="width:30%">Situasi</th><th scope="col" style="width:25%">Penerima</th><th scope="col" style="width:25%">Status</th><th scope="col" style="width:20%">Dieskalasi</th></tr></thead><tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr class="{{r.cls}}">
+<th scope="row" data-g="B-08 · Sesuaikan" data-k="adj"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.open }}">{{r.no}}</button><div style="font-size:13px;font-weight:400;color:var(--mu)">{{r.party}}</div></th>
+<td data-g="Baru" data-k="new">{{r.to}}<div style="font-size:13px;color:var(--mu)">{{r.level}}</div></td>
+<td data-g="ADR-0141 · Ada" data-k="ok"><span class="st {{r.stc}}">{{r.st}}</span></td>
+<td style="font-variant-numeric:tabular-nums;white-space:nowrap">{{r.at}}</td>
+</tr></sc-for>
+</tbody></table></div>
+<div class="pad hint">{{countText}}</div>
+</sc-if>
+</section>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<section class="card side" aria-labelledby="dt-h" style="flex-basis:400px">
+<div class="cardh"><h2 id="dt-h" tabindex="-1" style="outline-offset:6px">{{d.head}}</h2></div>
+<div class="pad" style="display:grid;grid-template-columns:minmax(0,1fr);gap:18px">
+<p style="margin:0;font-size:15px;line-height:1.5">{{d.why}}</p>
+<dl class="dl"><dt>Penerima</dt><dd>{{d.to}}, {{d.role}}</dd><dt>Situasi</dt><dd>{{d.type}}<br>{{d.no}} · {{d.party}}</dd><dt>Dieskalasi</dt><dd>{{d.at}}, {{d.level}}</dd></dl>
+<div data-g="ADR-0141 · Ada" data-k="ok"><h3 class="h3">Percobaan kirim</h3>
+<sc-if value="{{ d.noTry }}" hint-placeholder-val="{{ false }}"><p class="hint">Tidak pernah dicoba.</p></sc-if>
+<ul class="try"><sc-for list="{{d.tries}}" as="t" hint-placeholder-count="1"><li><span>{{t.at}}</span><span>{{t.out}}</span></li></sc-for></ul></div>
+<sc-if value="{{ d.decided }}" hint-placeholder-val="{{ false }}"><div class="note mu"><b>{{d.decision}}</b><div style="margin-top:2px" data-g="Baru" data-k="new">Dicatat {{d.by}}, {{d.when}}. Keputusan ini tidak bisa diubah.</div></div></sc-if>
+<sc-if value="{{ d.readOnly }}" hint-placeholder-val="{{ false }}"><div class="note mu">E-mail ini menunggu keputusan, tetapi Anda hanya bisa melihat. Mencatat keputusan butuh izin mengirim komunikasi.</div></sc-if>
+<sc-if value="{{ d.canDecide }}" hint-placeholder-val="{{ true }}">
+<fieldset style="border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px" data-g="ADR-0141 · Ada" data-k="ok"><legend class="h3" style="padding:0;margin-bottom:8px">Apa hasilnya?</legend>
+<sc-for list="{{d.opts}}" as="o" hint-placeholder-count="3"><label class="opt" for="{{o.id}}"><input type="radio" name="hasil" id="{{o.id}}" checked="{{ o.on }}" onChange="{{ o.pick }}"><span><b>{{o.label}}</b><span>{{o.hint}}</span></span></label></sc-for>
+</fieldset>
+<div><button class="b" type="button" onClick="{{ d.save }}" disabled="{{ d.noPick }}">Catat keputusan</button><p class="hint" style="margin:8px 0 0;line-height:1.45">Hanya mencatat, tidak mengirim apa pun. Setelah dicatat tidak bisa diubah.</p></div>
+</sc-if>
+</div>
+</section>
+</sc-if>
+</div>
+
+</sc-if>
+</div>
+</main>
+</div>
+<sc-if value="{{ bsOn }}" hint-placeholder-val="{{ false }}">
+<aside class="bsp" aria-labelledby="bs-h">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 id="bs-h">Status backend</h2><div class="hint" style="margin-top:2px">Layar ini acuan desain. Penanda menunjukkan apa yang sudah ada di kode dan apa yang harus disusul backend.</div></div><button class="b g" type="button" onClick="{{ bsToggle }}">Tutup</button></div>
+<div class="bsc"><span><i class="bsd ok"></i>{{bsNOk}}</span><span><i class="bsd adj"></i>{{bsNAdj}}</span><span><i class="bsd new"></i>{{bsNNew}}</span></div>
+<ul><sc-for list="{{bsItems}}" as="b" hint-placeholder-count="6"><li><i class="bsd {{b.kind}}"></i><span class="bsg">{{b.code}}</span><span>{{b.label}}</span><span class="bsk {{b.kind}}">{{b.word}}</span></li></sc-for></ul>
+<div class="hint">Kode B dan G merujuk ke dokumen Register celah. Struktur teknisnya diputuskan lewat ADR, bukan oleh layar ini.</div>
+</aside>
+</sc-if>
+<sc-if value="{{ specOn }}" hint-placeholder-val="{{ false }}">
+<aside class="spec" aria-labelledby="spec-h">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="spec-h">Endpoint dan field</h2><button class="b g" type="button" onClick="{{ toggleSpec }}">Tutup</button></div>
+<div class="hint">Backend di PR 290 (ADR-0141). Hanya field di bawah yang dipakai layar ini.</div>
+<sc-for list="{{spec}}" as="e" hint-placeholder-count="3"><div class="ep"><b>{{e.ep}}</b><ul><sc-for list="{{e.fields}}" as="f" hint-placeholder-count="4"><li>{{f.t}}</li></sc-for></ul></div></sc-for>
+<div class="ep"><b style="color:var(--bad)">Butuh backend dari layar ini</b><ul class="nb"><sc-for list="{{needs}}" as="n" hint-placeholder-count="2"><li>{{n.t}}</li></sc-for></ul></div>
+</aside>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const A = 'Persetujuan tertahan', R = 'Piutang lewat jatuh tempo', B = 'Tagihan beda dengan penerimaan';
+    this.state = { st: 'data', spec: false, bs: false, f: 'wait', sel: 'e1', pick: '', toast: '', toastCls: 'ok', mails: [
+      { id: 'e1', no: 'Draf PO · Sinar Jaya', party: 'CV Sinar Jaya', type: A, to: 'Maya K.', role: 'pengawas', lvl: 2, status: 'reconciling', reason: 'provider-unknown', at: '29 Nov 08:00', tries: [['29 Nov 08:01', 'Tidak ada jawaban jelas']], res: null },
+      { id: 'e2', no: 'Draf PO · Sinar Jaya', party: 'CV Sinar Jaya', type: A, to: 'Dewi L.', role: 'pengawas', lvl: 2, status: 'failed', reason: 'permanent', at: '29 Nov 08:00', tries: [['29 Nov 08:01', 'Ditolak permanen']], res: null },
+      { id: 'e3', no: 'INV/2026/01019', party: 'PT Sentosa Raya', type: R, to: 'Rina D.', role: 'pemilik alur', lvl: 1, status: 'failed', reason: 'attempts-exhausted', at: '28 Nov 08:00', tries: [['28 Nov 08:01', 'Gagal sementara'], ['28 Nov 08:06', 'Gagal sementara'], ['28 Nov 08:36', 'Gagal sementara'], ['28 Nov 10:36', 'Dibatasi penyedia'], ['28 Nov 18:36', 'Gagal sementara']], res: null },
+      { id: 'e4', no: 'Draf PO · Sinar Jaya', party: 'CV Sinar Jaya', type: A, to: 'Rina D.', role: 'pemilik alur', lvl: 1, status: 'reconciling', reason: 'lease-expired', at: '26 Nov 08:00', tries: [['26 Nov 08:01', 'Terhenti di tengah kirim']], res: null },
+      { id: 'e5', no: 'BILL/2026/00381', party: 'CV Kemasan Jaya', type: B, to: 'Rina D.', role: 'pemilik alur', lvl: 1, status: 'failed', reason: 'deadline-passed', at: '23 Nov 08:00', tries: [], res: ['closed', 'Hendra T.', '25 Nov 11:42'] },
+      { id: 'e6', no: 'INV/2026/01019', party: 'PT Sentosa Raya', type: R, to: 'Sari W.', role: 'pemilik alur', lvl: 1, status: 'accepted', reason: null, at: '28 Nov 08:00', tries: [['28 Nov 08:01', 'Diterima penyedia']], res: null },
+      { id: 'e7', no: 'INV/2026/01019', party: 'PT Sentosa Raya', type: R, to: 'Agus P.', role: 'pemilik alur', lvl: 1, status: 'skipped', reason: 'address-invalid', at: '28 Nov 08:00', tries: [], res: null },
+      { id: 'e8', no: 'Draf PO · Sinar Jaya', party: 'CV Sinar Jaya', type: A, to: 'Bram A.', role: 'pengawas', lvl: 2, status: 'queued', reason: null, at: '29 Nov 08:00', tries: [['29 Nov 08:01', 'Gagal sementara'], ['29 Nov 08:06', 'Gagal sementara']], res: null }
+    ] };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => this.setState(o);
+    const ST = [['data', 'Data'], ['readonly', 'Hanya lihat'], ['conflict', 'Didahului orang lain'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
+    const SPEC = [
+      ['GET /communication/escalation-emails?waiting=&situationId=&status=&cursor=&limit≤100', ['communicationId, situationId, escalationLevel, recipientId', 'status, reason, escalatedAt', 'attempts (waktu dan hasil setiap percobaan)', 'resolution: hasil, resolvedBy, resolvedAt (kosong bila belum diputuskan)', 'nextCursor untuk halaman berikutnya']],
+      ['POST /communication/escalation-emails/:id/resolution', ['resolution: delivered, informed, atau closed', 'delivered hanya untuk e-mail yang hasilnya tidak pasti', '409 bila sudah diputuskan lain, atau tidak sedang menunggu']]
+    ];
+    const NEEDS = ['Nomor dokumen, pihak, dan jenis situasi (sekarang hanya situationId).', 'Nama penerima dan nama pemutus (sekarang hanya id akun).', 'Jumlah e-mail yang menunggu, untuk judul layar bila lebih dari satu halaman.'];
+    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'adj', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'new', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'new', 'Jumlah e-mail yang menunggu'], ['ADR-0141', 'new', 'Penyedia e-mail dan proses pengirim; sebelum dipasang, belum ada e-mail yang terkirim']];
+    const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
+    const RES = { delivered: ['Ternyata sampai', 'Penerima atau log penyedia memastikan kabar ini masuk.'], informed: ['Sudah dikabari lewat cara lain', 'Misalnya lewat telepon, chat, atau bertemu langsung.'], closed: ['Tidak perlu tindakan lagi', 'Misalnya situasinya sudah ada yang menangani.'] };
+    const WHY = {
+      'provider-unknown': 'Penyedia e-mail tidak memberi jawaban yang jelas. E-mail ini mungkin sudah sampai, jadi sistem tidak mengirim ulang. Tanyakan ke penerima.',
+      'lease-expired': 'Proses pengirim terhenti di tengah percobaan. E-mail ini mungkin sudah sampai, jadi sistem tidak mengirim ulang. Tanyakan ke penerima.',
+      permanent: 'Penyedia e-mail menolak e-mail ini secara permanen. Penerima belum dikabari lewat e-mail, dan sistem tidak mencoba lagi.',
+      'attempts-exhausted': 'Lima percobaan gagal, dan sistem berhenti mencoba. Penerima belum dikabari lewat e-mail.',
+      'deadline-passed': 'E-mail ini belum terkirim 24 jam setelah eskalasi, jadi sistem tidak mengirimnya lagi karena kabarnya sudah basi.',
+      'address-invalid': 'Alamat e-mail penerima di data pengguna tidak sah, jadi e-mail ini dilewati. Perbaiki alamatnya supaya eskalasi berikutnya terkirim.'
+    };
+    const LV = { 1: 'level 1', 2: 'level 2' };
+    const chip = (m) => m.res ? ['mu', 'Sudah diputuskan'] : { reconciling: ['wa', 'Mungkin sampai'], failed: ['bad', 'Tidak terkirim'], accepted: ['ok', 'Diterima penyedia'], skipped: ['mu', 'Dilewati'], queued: ['mu', 'Akan dicoba lagi'] }[m.status];
+    const waits = (m) => !m.res && (m.status === 'reconciling' || m.status === 'failed');
+    const body = ['data', 'readonly', 'conflict', 'loading'].indexOf(s.st) >= 0;
+    const empty = s.st === 'empty';
+    const all = empty ? [] : s.mails;
+    const nWait = all.filter(waits).length;
+    const list = s.f === 'wait' ? all.filter(waits) : all;
+    const m = list.find((x) => x.id === s.sel) || list[0] || null;
+    const ro = s.st === 'readonly';
+    const N = ['Tidak ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima'];
+    const opts = m ? (m.status === 'reconciling' ? ['delivered', 'informed', 'closed'] : ['informed', 'closed']) : [];
+    const save = () => {
+      if (!m || !s.pick) return;
+      const other = s.st === 'conflict';
+      const res = other ? [s.pick === 'closed' ? 'informed' : 'closed', 'Dewi L.', '29 Nov 09:11'] : [s.pick, 'Hendra T.', '29 Nov 09:12'];
+      const mails = s.mails.map((x) => x.id === m.id ? Object.assign({}, x, { res }) : x);
+      const next = mails.filter(waits)[0];
+      set({ mails, pick: '', sel: other ? m.id : (next ? next.id : m.id), f: other ? 'all' : s.f, toastCls: other ? '' : 'ok',
+        toast: other ? 'Keputusan Anda tidak disimpan. Dewi L. lebih dulu mencatat "' + RES[res[0]][0] + '" untuk e-mail ini.' : 'Tercatat untuk ' + m.to + ': ' + RES[res[0]][0].toLowerCase() + '.' });
+    };
+    return {
+      k7sk: s.st === 'loading' ? 'loading' : 'shown', themeCls: '',
+      states: ST.map((x) => ({ label: x[1], on: s.st === x[0] ? 'true' : 'false', pick: () => set({ st: x[0], toast: '', pick: '' }) })),
+      specPressed: s.spec ? 'true' : 'false', toggleSpec: () => set({ spec: !s.spec }), specOn: !!s.spec,
+      spec: SPEC.map((e) => ({ ep: e[0], fields: e[1].map((t) => ({ t })) })), needs: NEEDS.map((t) => ({ t })),
+      isLoading: s.st === 'loading', isError: s.st === 'error', isDenied: s.st === 'denied', isUnavail: s.st === 'unavailable', hasBody: body || empty,
+      retry: () => set({ st: 'data' }),
+      bsOn: !!s.bs, bsCls: s.bs ? 'stOn' : '', bsPressed: s.bs ? 'true' : 'false', bsToggle: () => set({ bs: !s.bs }),
+      bsItems: BS.map((x) => ({ code: x[0], kind: x[1], word: BW[x[1]], label: x[2] })),
+      bsNOk: BS.filter((x) => x[1] === 'ok').length + ' ada', bsNAdj: BS.filter((x) => x[1] === 'adj').length + ' sesuaikan', bsNNew: BS.filter((x) => x[1] === 'new').length + ' baru',
+      title: body || empty ? N[nWait] + ' e-mail eskalasi menunggu keputusan.' : 'E-mail eskalasi',
+      sub: !body && !empty ? 'Kabar eskalasi situasi yang dikirim lewat e-mail.' : nWait ? 'Sistem tidak akan mengirimnya lagi. Pastikan penerimanya sudah tahu, lalu catat hasilnya.' : 'E-mail yang gagal atau tidak pasti sampai akan muncul di sini.',
+      filters: [['wait', 'Menunggu keputusan'], ['all', 'Semua']].map((x) => ({ label: x[1], on: s.f === x[0] ? 'true' : 'false', pick: () => set({ f: x[0], pick: '', toast: '' }) })),
+      hasToast: !!s.toast, toast: s.toast, toastCls: s.toastCls,
+      noRow: !list.length, hasRow: !!list.length,
+      noRowText: empty && s.f === 'all' ? 'Belum ada situasi yang dieskalasi lewat e-mail.' : 'Tidak ada e-mail yang menunggu keputusan.',
+      countText: list.length + ' e-mail ditampilkan, dari yang paling baru.',
+      rows: list.map((x) => ({ cls: m && x.id === m.id ? 'on' : '', on: m && x.id === m.id ? 'true' : 'false', no: x.no, party: x.no.indexOf('Draf') === 0 ? x.type : x.party, to: x.to, level: x.role + ', ' + LV[x.lvl], stc: chip(x)[0], st: chip(x)[1], at: x.at,
+        open: (e) => {
+          const root = e && e.currentTarget && e.currentTarget.getRootNode ? e.currentTarget.getRootNode() : document;
+          set({ sel: x.id, pick: '', toast: '' });
+          if (window.innerWidth < 1100) setTimeout(() => { const el = root.getElementById && root.getElementById('dt-h'); if (el) el.focus(); }, 50);
+        } })),
+      hasSel: !!m,
+      d: m ? {
+        head: chip(m)[1], why: WHY[m.reason] || (m.status === 'accepted' ? 'Penyedia menerima e-mail ini untuk diteruskan. Itu belum membuktikan penerima sudah membacanya.' : 'Percobaan terakhir gagal sementara. Sistem mencoba lagi sendiri, jadi belum perlu tindakan.'),
+        to: m.to, role: m.role, type: m.type, no: m.no, party: m.party, at: m.at, level: 'naik ke ' + LV[m.lvl],
+        noTry: !m.tries.length, tries: m.tries.map((t) => ({ at: t[0], out: t[1] })),
+        decided: !!m.res, decision: m.res ? RES[m.res[0]][0] : '', by: m.res ? (m.res[1] === 'Hendra T.' ? 'Anda' : m.res[1]) : '', when: m.res ? m.res[2] : '',
+        readOnly: waits(m) && ro, canDecide: waits(m) && !ro,
+        opts: opts.map((k) => ({ id: 'r-' + k, label: RES[k][0], hint: RES[k][1], on: s.pick === k, pick: () => set({ pick: k }) })),
+        noPick: !s.pick, save
+      } : { tries: [], opts: [] }
+    };
+  }
+}
+</script>
+</body>
+</html>
