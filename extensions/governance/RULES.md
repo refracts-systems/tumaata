@@ -9,7 +9,8 @@ Each rule has an identifier that the test enforcing it names as `[ID]`; `tests/a
 fails when a rule has no such test or a test names an unknown rule.
 
 Why: [ADR-0134](../../docs/decisions/0134-adopt-a-governance-extension-for-board-decisions-and-restricted-notes.md),
-[ADR-0136](../../docs/decisions/0136-adopt-per-extension-migration-chains.md).
+[ADR-0136](../../docs/decisions/0136-adopt-per-extension-migration-chains.md),
+[ADR-0194](../../docs/decisions/0194-hide-that-a-restricted-note-exists.md).
 
 ### `GOV-AUTH-1` Governance capabilities are denied by default
 
@@ -30,7 +31,8 @@ of the same legal entity. A decision changes no fact of another module.
 
 The author chooses the list from active members and stays on it. Only someone on the list changes it,
 and every stay keeps who added and removed the person, and when. A capability alone never opens a note.
-For someone who is not on the list the note does not exist (`RestrictedNoteNotFound`). Taking someone
+For someone who is not on the list the note does not exist (`RestrictedNoteNotFound`), and nothing tells
+them or counts it. Taking someone
 off ends their access at once. A note's text cannot be changed or deleted.
 
 ### `GOV-READ-1` Every opening is logged, also a refused one
