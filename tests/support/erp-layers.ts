@@ -230,6 +230,7 @@ export const erpChainLayers = (
         product,
         tax,
         stock,
+        ledger,
         procurement,
         exchangeRates,
       ),

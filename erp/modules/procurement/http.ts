@@ -239,7 +239,6 @@ export const ProcurementHttpErrors = apiErrorMapping({
   InventoryReferenceNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
   ProductNotFound: "not_found",
-  PurchaseLineNotStockable: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   PurchaseOrderApprovalRequired: "conflict",
   PurchaseReturnExceedsReceipt: "conflict",

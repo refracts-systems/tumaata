@@ -63,6 +63,13 @@ Enforced by: `legalEntityCommand` and `reachingCommand` in `src/general-ledger-s
 `src/postgres.ts`, and `src/exchange-rates.ts`;
 `tests/chains/limited-ledger-stock-commands.postgres.test.ts`.
 
+### `ACC-RULE-1` A posting rule for a product wins over the rule of its role
+
+A line that names a role is posted to the account of that role in the legal entity. The role
+`operating_expense` can also have a rule for one product; a line that names the product uses it. No other
+role takes one, because a control account is reconciled as a whole.
+Why: [ADR-0207](../../../docs/decisions/0207-buy-services-like-goods-without-stock.md).
+
 ## Base currency read by other modules
 
 Another module learns a legal entity's base currency through

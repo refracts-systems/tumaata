@@ -287,7 +287,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.strictEqual(receipt.number, "GR/2026/00001")
           assert.deepStrictEqual(suppliers, [vendor.id])
-          assert.strictEqual(receipt.stock.lines[0]!.value, "360.00")
+          assert.strictEqual(receipt.stock!.lines[0]!.value, "360.00")
 
           const returned = yield* purchasing.returnToSupplier({
             ...scope,
@@ -297,7 +297,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             lines: [{ purchaseOrderLineId: line.purchaseOrderLineId, quantity: "5" }],
           })
 
-          assert.strictEqual(returned.stock.lines[0]!.value, "-30.00")
+          assert.strictEqual(returned.stock!.lines[0]!.value, "-30.00")
 
           const overReturn = yield* Effect.flip(
             purchasing.returnToSupplier({

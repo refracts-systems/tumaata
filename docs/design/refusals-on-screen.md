@@ -31,7 +31,6 @@ it is not shown disabled without a reason.
 | --- | --- | --- | --- |
 | Released without an approval, or with one for another amount | `PurchaseOrderApprovalRequired` | Say which: missing, waiting, or another amount | `PRC-REL-1` |
 | The requester decides | `SelfApprovalForbidden` | Say why, and name who can decide | `PRC-REL-1` |
-| A product that is not kept in stock | `PurchaseLineNotStockable` | Mark the line | `PRC-DRAFT-1` |
 | No supplier price | `SupplierPriceNotFound` | Ask for a price on the line | `PRC-DRAFT-1` |
 | More received than ordered | `PurchaseReceiptQuantityExceeded` | Show what may still be received | `PRC-VRCPT-1` |
 | More returned than received | `PurchaseReturnExceedsReceipt` | Show what may still be returned | `PRC-RET-1` |

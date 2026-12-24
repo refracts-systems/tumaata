@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import {
   addDays,
   formatSignedMinor,
+  omitUndefined,
   requireExactMajorToMinor,
   requireSignedMajorToMinor,
   typedEntries,
@@ -204,6 +205,8 @@ export const makeGeneralLedgerServiceFromStore = <R>(
               Effect.catchTag("AccountNotFound", () =>
                 Effect.die(new Error(`template account ${code} was not created`)),
               ),
+              // A template has no rule for a product.
+              Effect.catchTag("PostingRuleProductNotFound", (error) => Effect.die(error)),
             )
         }
       }
@@ -225,6 +228,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
           legalEntityId: decoded.legalEntityId,
           role: decoded.role,
           accountId: decoded.accountId,
+          ...omitUndefined({ productId: decoded.productId }),
         },
         { replace: true },
       )
@@ -403,7 +407,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
       const decoded = yield* ofEntity(RoleBalanceInput, AccountingCapabilities.ledgerRead)(input)
 
       const rule = (yield* store.listPostingRules(decoded.tenantId, decoded.legalEntityId)).find(
-        (candidate) => candidate.role === decoded.role,
+        (candidate) => candidate.role === decoded.role && candidate.productId === undefined,
       )
 
       if (rule === undefined) {

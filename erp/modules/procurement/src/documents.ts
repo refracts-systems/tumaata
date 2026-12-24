@@ -32,8 +32,8 @@ import {
   reachingWarehouses,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
-import { ExchangeRateService } from "../../accounting/mod.ts"
-import { StockKeepingService } from "../../inventory/mod.ts"
+import { ExchangeRateService, GeneralLedgerService } from "../../accounting/mod.ts"
+import { StockKeepingService, type ValuedStockMovement } from "../../inventory/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { ProductNotFound, ProductService } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
@@ -57,7 +57,6 @@ import {
   SetSupplierPriceInput,
 } from "./documents-contract.ts"
 import {
-  PurchaseLineNotStockable,
   PurchaseOrderApprovalRequired,
   PurchaseOrderCurrencyRequired,
   PurchaseOrderInvalidState,
@@ -181,6 +180,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const tax = yield* TaxService
   const stock = yield* StockKeepingService
   const procurement = yield* ProcurementService
+  const ledger = yield* GeneralLedgerService
 
   const loadSupplier = (principal: Principal, tenantId: string, supplierAccountId: string) =>
     Effect.gen(function* () {
@@ -541,14 +541,6 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
 
     const ordered = yield* loadOrderProducts(products, scope, productIds)
-
-    for (const [productId, product] of ordered) {
-      if (product.type !== "stockable") {
-        return yield* Effect.fail(
-          new PurchaseLineNotStockable({ tenantId: decoded.tenantId, productId }),
-        )
-      }
-    }
 
     const quoted = yield* database.query(
       (db) =>
@@ -931,6 +923,92 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       }, "procurement.receipt.record")
     })
 
+  type Scope = { readonly principal: Principal; readonly tenantId: string }
+
+  /** Only a stockable product goes through Inventory; a service or supplies are an expense. */
+  const splitLines = Effect.fnUntraced(function* <
+    Requested extends { readonly purchaseOrderLineId: string; readonly quantity: string },
+  >(
+    scope: Scope,
+    byLine: ReadonlyMap<string, PurchaseMatching["lines"][number]>,
+    requested: ReadonlyArray<Requested>,
+  ) {
+    const lines = requested.map((one) => ({
+      requested: one,
+      line: byLine.get(one.purchaseOrderLineId)!,
+    }))
+
+    const known = yield* loadOrderProducts(
+      products,
+      scope,
+      lines.map(({ line }) => line.productId),
+    )
+
+    const isStocked = ({ line }: (typeof lines)[number]) =>
+      known.get(line.productId)!.type === "stockable"
+
+    return {
+      stocked: lines.filter(isStocked),
+      expensed: lines.filter((line) => !isStocked(line)),
+    }
+  })
+
+  /** Moves the stocked lines; a document of services alone moves nothing. */
+  const moveStocked = <Line, E, R>(
+    lines: ReadonlyArray<Line>,
+    move: (lines: ReadonlyArray<Line>) => Effect.Effect<ValuedStockMovement, E, R>,
+  ): Effect.Effect<ValuedStockMovement | null, E, R> =>
+    lines.length === 0 ? Effect.succeed(null) : move(lines)
+
+  /** Puts what is not kept in stock on its expense account at the purchase price, or takes it off. */
+  const postExpense = Effect.fnUntraced(function* (
+    input: Scope & {
+      readonly legalEntityId: string
+      readonly postingDate: string
+      readonly source: { readonly type: string; readonly id: string }
+      readonly number: string
+      readonly lines: ReadonlyArray<{
+        readonly line: PurchaseMatching["lines"][number]
+        readonly requested: { readonly quantity: string }
+      }>
+      readonly returned: boolean
+    },
+  ) {
+    const { lines, returned, source, number, ...entry } = input
+
+    const costs = lines.flatMap(({ line, requested }) => {
+      const cost = minor(line.unitPrice) * BigInt(requested.quantity)
+
+      return cost === 0n ? [] : [{ productId: line.productId, cost }]
+    })
+
+    if (costs.length === 0) return
+
+    const amounts = (amount: bigint, debit: boolean) =>
+      debit ? { debit: major(amount), credit: "0" } : { debit: "0", credit: major(amount) }
+
+    yield* ledger.postDocumentEntry({
+      ...entry,
+      reference: `${source.type}/${source.id}/expense`,
+      description: number,
+      source,
+      lines: [
+        ...costs.map(({ productId, cost }) => ({
+          role: "operating_expense" as const,
+          productId,
+          ...amounts(cost, !returned),
+        })),
+        {
+          role: "goods_received_not_invoiced" as const,
+          ...amounts(
+            costs.reduce((sum, { cost }) => sum + cost, 0n),
+            returned,
+          ),
+        },
+      ],
+    })
+  })
+
   const receiveValued = Effect.fn("PurchaseDocumentService.receiveValued")(function* (
     input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
   ) {
@@ -1000,21 +1078,37 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           yield* recordReceipt(decoded, receiptId, matching, allocated.number)
         }
 
+        const { stocked, expensed } = yield* splitLines(scope, byLine, decoded.lines)
+
+        // The receipt of a service or of supplies is the cost itself.
+        if (recorded === undefined)
+          yield* postExpense({
+            ...scope,
+            legalEntityId: matching.legalEntityId,
+            postingDate: decoded.receiptDate,
+            source,
+            number: allocated.number,
+            lines: expensed,
+            returned: false,
+          })
+
         // Goods enter stock at the purchase price against goods received not invoiced.
-        const moved = yield* stock.receiveValued({
-          ...scope,
-          warehouseId: decoded.warehouseId,
-          postingDate: decoded.receiptDate,
-          source,
-          supplierPartyId: matching.partyId,
-          counterRole: "goods_received_not_invoiced",
-          lines: decoded.lines.map((requested) => ({
-            itemId: byLine.get(requested.purchaseOrderLineId)!.productId,
-            quantity: requested.quantity,
-            unitCost: byLine.get(requested.purchaseOrderLineId)!.unitPrice,
-            ...omitUndefined({ identity: requested.identity }),
-          })),
-        })
+        const moved = yield* moveStocked(stocked, (lines) =>
+          stock.receiveValued({
+            ...scope,
+            warehouseId: decoded.warehouseId,
+            postingDate: decoded.receiptDate,
+            source,
+            supplierPartyId: matching.partyId,
+            counterRole: "goods_received_not_invoiced",
+            lines: lines.map(({ line, requested }) => ({
+              itemId: line.productId,
+              quantity: requested.quantity,
+              unitCost: line.unitPrice,
+              ...omitUndefined({ identity: requested.identity }),
+            })),
+          }),
+        )
 
         return {
           id: receiptId,
@@ -1129,20 +1223,36 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           }, "procurement.return.record")
         }
 
+        const source = { type: "procurement.return", id: returnId }
+        const { stocked, expensed } = yield* splitLines(scope, byLine, decoded.lines)
+
+        if (recorded === undefined)
+          yield* postExpense({
+            ...scope,
+            legalEntityId: matching.legalEntityId,
+            postingDate: decoded.returnDate,
+            source,
+            number,
+            lines: expensed,
+            returned: true,
+          })
+
         // Returned goods leave stock at the purchase price, clearing goods received not invoiced.
-        const moved = yield* stock.issueValued({
-          ...scope,
-          warehouseId: decoded.warehouseId,
-          postingDate: decoded.returnDate,
-          source: { type: "procurement.return", id: returnId },
-          counterRole: "goods_received_not_invoiced",
-          lines: decoded.lines.map((requested) => ({
-            itemId: byLine.get(requested.purchaseOrderLineId)!.productId,
-            quantity: requested.quantity,
-            unitCost: byLine.get(requested.purchaseOrderLineId)!.unitPrice,
-            ...omitUndefined({ identity: requested.identity, condition: requested.condition }),
-          })),
-        })
+        const moved = yield* moveStocked(stocked, (lines) =>
+          stock.issueValued({
+            ...scope,
+            warehouseId: decoded.warehouseId,
+            postingDate: decoded.returnDate,
+            source,
+            counterRole: "goods_received_not_invoiced",
+            lines: lines.map(({ line, requested }) => ({
+              itemId: line.productId,
+              quantity: requested.quantity,
+              unitCost: line.unitPrice,
+              ...omitUndefined({ identity: requested.identity, condition: requested.condition }),
+            })),
+          }),
+        )
 
         return { id: returnId, purchaseOrderId: decoded.purchaseOrderId, number, stock: moved }
       }),

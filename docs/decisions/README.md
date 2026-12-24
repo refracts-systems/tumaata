@@ -237,6 +237,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0204`](./0204-send-stored-email-through-the-relay-of-a-deployment.md)                               | Send Stored E-mail Through the Relay of a Deployment                                             | Accepted   | Implemented    |
 | [`0205`](./0205-give-a-place-of-business-its-own-tax-number.md)                                       | Give a Place of Business Its Own Tax Number                                                      | Accepted   | Implemented    |
 | [`0206`](./0206-exchange-indonesian-tax-invoices-by-file.md)                                          | Exchange Indonesian Tax Invoices by File                                                         | Accepted   | Implemented    |
+| [`0207`](./0207-buy-services-like-goods-without-stock.md)                                             | Buy Services Like Goods, Without Stock                                                           | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 
