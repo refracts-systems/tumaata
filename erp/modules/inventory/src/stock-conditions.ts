@@ -154,6 +154,8 @@ export const ListStockConditionChangesInput = Schema.Struct({
 const ReservationIds = Schema.Array(Uuid)
 
 export const ChangedStockCondition = Schema.Struct({
+  /** The legal entity of the warehouse. */
+  legalEntityId: Uuid,
   change: StockConditionChange,
   reservationIds: ReservationIds,
 })
@@ -428,7 +430,7 @@ type Outcome =
   | { readonly conflict: true }
   | { readonly short: true }
   | { readonly problem: IdentityProblem }
-  | { readonly done: ChangedStockCondition }
+  | { readonly done: Omit<ChangedStockCondition, "legalEntityId"> }
 
 /**
  * A document that inspects stock needs its own grant, for both answers. Without a document, holding and
@@ -880,7 +882,7 @@ export const makeStockConditionService = Effect.gen(function* () {
       return yield* Effect.fail(identityFailure(tenantId, outcome.problem))
     }
 
-    return outcome.done
+    return { ...outcome.done, legalEntityId: warehouse.legalEntityId }
   })
 
   const holdLot = Effect.fn("StockConditionService.holdLot")(function* (

@@ -154,6 +154,10 @@ export const CapabilityIds = [
   "helpdesk.ticket.resolve",
   "helpdesk.target.configure",
   "helpdesk.incident.coordinate",
+  "quality.rule.configure",
+  "quality.inspection.read",
+  "quality.inspection.perform",
+  "quality.inspection.release",
   "governance.decision.request",
   "governance.decision.decide",
   "governance.decision.read",
@@ -246,6 +250,7 @@ export const CapabilityOwner = Schema.Literals([
   "helpdesk",
   "governance",
   "communication",
+  "quality",
 ])
 
 export type CapabilityOwner = Schema.Schema.Type<typeof CapabilityOwner>
@@ -687,6 +692,21 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("helpdesk.incident.coordinate", "helpdesk", "incident", "coordinate"),
+  definition("quality.rule.configure", "quality", "rule", "configure"),
+  definition("quality.inspection.read", "quality", "inspection", "read", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
+  definition("quality.inspection.perform", "quality", "inspection", "perform", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
+  definition("quality.inspection.release", "quality", "inspection", "release", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition("governance.decision.request", "governance", "decision", "request"),
   definition("governance.decision.decide", "governance", "decision", "decide"),
   definition("governance.decision.read", "governance", "decision", "read"),
