@@ -127,6 +127,7 @@ describe("capability naming contract", () => {
         "sales.delivery.record",
         "sales.delivery_proof.record",
         "sales.order_advance.request",
+        "sales.order_date.record",
         "sales.customer_return.request",
         "sales.customer_return.receive",
         "sales.invoicing_term.configure",

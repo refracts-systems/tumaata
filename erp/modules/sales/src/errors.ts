@@ -275,3 +275,9 @@ export class AdvanceOutstanding extends Schema.TaggedError<AdvanceOutstanding>()
   "AdvanceOutstanding",
   { tenantId: Uuid, orderId: Uuid, requested: Schema.String, received: Schema.String },
 ) {}
+
+/** A line already has another day, so the new one needs a reason. */
+export class OrderDateReasonRequired extends Schema.TaggedError<OrderDateReasonRequired>()(
+  "OrderDateReasonRequired",
+  { tenantId: Uuid, orderId: Uuid, orderLineId: Uuid },
+) {}

@@ -343,6 +343,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["payment_promise_broken", "denied", 0],
               ["delivery_difference", "ran", 0],
               ["return_waiting", "ran", 0],
+              ["delivery_late", "ran", 0],
               ["payee_account_unconfirmed", "ran", 0],
               // The account may not read tickets here, and one denied source stops no other.
               ["ticket_response_deadline", "denied", 0],
@@ -353,7 +354,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const again = yield* detect("2026-12-10T09:00:00.000")
           assert.deepStrictEqual(
             again.outcomes.map((outcome) => outcome.opened),
-            [0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
           )
 
           const situationsNow = yield* open()
@@ -652,6 +653,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["payment_promise_broken", 0],
               ["delivery_difference", 0],
               ["return_waiting", 0],
+              ["delivery_late", 0],
               ["payee_account_unconfirmed", 0],
               ["ticket_response_deadline", 0],
               ["ticket_resolution_deadline", 0],

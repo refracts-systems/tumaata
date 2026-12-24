@@ -105,6 +105,7 @@ import {
 import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
 import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
+import { makeOrderDates } from "./order-dates.ts"
 import { makeInvoicingOperations } from "./invoicing.ts"
 import { makeReturnOperations } from "./returns.ts"
 import type { MayUseEntity } from "./store.ts"
@@ -1463,6 +1464,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     ...priceListOperations,
     ...(yield* makeReturnOperations),
     ...(yield* makeAdvanceRequests),
+    ...(yield* makeOrderDates),
     ...(yield* makeInvoicingOperations),
     assignCustomerPriceList,
     draftQuotation,

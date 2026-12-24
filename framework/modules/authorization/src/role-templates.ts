@@ -77,7 +77,8 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
       "sales.quotation.read",
       "sales.quotation.send",
     ]),
-    ["sales.order_advance.request"],
+    // ADR-0221: whoever sells promises the day.
+    ["sales.order_advance.request", "sales.order_date.record"],
   ),
   extended(
     first("sales_manager", "legal_entity", [

@@ -119,6 +119,7 @@ export const CapabilityIds = [
   "sales.delivery.record",
   "sales.delivery_proof.record",
   "sales.order_advance.request",
+  "sales.order_date.record",
   "sales.customer_return.request",
   "sales.customer_return.receive",
   "sales.invoicing_term.configure",
@@ -624,6 +625,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "warehouse",
   ]),
   definition("sales.order_advance.request", "sales", "order_advance", "request", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("sales.order_date.record", "sales", "order_date", "record", [
     "tenant",
     "legal_entity",
   ]),
