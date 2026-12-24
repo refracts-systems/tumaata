@@ -15,7 +15,8 @@ describe("insights module", () => {
       "sales",
       "settlement",
     ])
-    assert.deepStrictEqual(InsightsModule.capabilities, {})
+    assert.deepStrictEqual(Object.values(InsightsModule.capabilities), ["insights.kpi_target.set"])
+    assert.deepStrictEqual(InsightsModule.schemas, ["insights"])
   })
 
   it("finds the first and last day of a month and of the month before it", () => {

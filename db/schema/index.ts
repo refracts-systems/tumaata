@@ -260,6 +260,8 @@ export { orgUnitKind, orgUnitMembers, orgUnits } from "./party.ts"
 
 export { exchangeRates } from "./accounting.ts"
 
+export { insightsSchema, kpiTargetDirection, kpiTargets } from "./insights.ts"
+
 export {
   nonWorkingDays,
   situationFollows,

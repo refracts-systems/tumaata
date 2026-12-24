@@ -209,11 +209,14 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "procurement.purchase_order.read",
     "settlement.report.read",
   ]),
-  first("finance_policies", "tenant", [
-    "approvals.policy.configure",
-    "approvals.policy.read",
-    "settlement.payment_term.configure",
-  ]),
+  extended(
+    first("finance_policies", "tenant", [
+      "approvals.policy.configure",
+      "approvals.policy.read",
+      "settlement.payment_term.configure",
+    ]),
+    ["insights.kpi_target.set"],
+  ),
   first("director", "legal_entity", [
     "accounting.ledger.read",
     "accounting.legal_entity.read",

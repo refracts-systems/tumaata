@@ -1,7 +1,7 @@
 # ADR-0201: Version Targets and Recheck Before Sending
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0130, ADR-0139, ADR-0141, ADR-0155, ADR-0189, ADR-0194
@@ -75,5 +75,14 @@ true earlier as if it were true now.
 
 ## Implementation status
 
-Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
-change that builds each part updates them.
+Partial as of 2026-12-24. The rules are `INS-TARGET-1` and `INS-TARGET-2` in
+[Insights](../../erp/modules/insights/RULES.md).
+
+- [x] KPI targets as dated versions, for a legal entity and for a unit (decision 1)
+- [ ] Reminder runs that are proposed, reviewed, and rechecked before each message (decisions 2 to 5)
+- [ ] E-mail preferences per kind of message (decision 6)
+- [ ] Search by the start of each word, filtered by permission (decisions 7 and 8)
+
+A target also says its direction and a tolerance. SAP keeps both on the indicator; here they belong to the
+version, because a company can want more stock in one year and less in the next. Until a month is over, the
+result is marked as not final, so half a month of sales is not shown as a miss.

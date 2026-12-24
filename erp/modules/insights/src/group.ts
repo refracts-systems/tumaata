@@ -19,6 +19,7 @@ import {
 import { eliminate, less } from "./elimination.ts"
 import type { Overdue } from "./figures.ts"
 import { periodDates } from "./period.ts"
+import type { Targets } from "./target-store.ts"
 
 type Principal = Schema.Schema.Type<typeof GroupKpisInput>["principal"]
 
@@ -34,7 +35,7 @@ export type Pair<A> = { readonly current: Answer<A>; readonly previous: Answer<A
 
 /** The KPIs of a legal entity, with the overdue amounts by party a group read eliminates from. */
 export type EntityRead = {
-  readonly kpis: Kpis
+  readonly kpis: Omit<Kpis, "targets">
   readonly receivable: Pair<Overdue>
   readonly payable: Pair<Overdue>
 }
@@ -71,7 +72,7 @@ const eliminatedFrom = {
 const pick = (kpi: { readonly status: string; readonly value: string | null }) =>
   kpi.status === "ok" ? kpi.value : null
 
-const figuresOf = (kpis: Kpis, previous: boolean) =>
+const figuresOf = (kpis: EntityRead["kpis"], previous: boolean) =>
   Object.fromEntries(
     kpiKeys.map((key) => [
       key,
@@ -95,6 +96,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     readonly legalEntityId: string
     readonly period: string
   }) => Effect.Effect<EntityRead, CommonFailure>,
+  statuses: Targets["statuses"],
 ) {
   const units = yield* OrgUnitService
   const party = yield* PartyService
@@ -205,7 +207,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     rateOf: ReturnType<typeof ratesTo>,
     legalEntityId: string,
     currency: string | null,
-    kpis: Kpis | null,
+    kpis: EntityRead["kpis"] | null,
     dates: ReturnType<typeof periodDates>,
   ) {
     return {
@@ -359,6 +361,8 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
     const intercompany = yield* intercompanyOf(scope, current, read, entityOfParty, dates, false)
     const earlier = yield* intercompanyOf(scope, previous, read, entityOfParty, dates, true)
 
+    const consolidated = intercompany.consolidate(now.totals)
+
     return {
       unitId: decoded.unitId,
       period: decoded.period,
@@ -378,11 +382,16 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       totals: { ...now.totals, ...prefixed(before.totals) },
       complete: { ...now.complete, ...prefixed(before.complete) },
       consolidated: {
-        ...intercompany.consolidate(now.totals),
+        ...consolidated,
         ...prefixed(earlier.consolidate(before.totals)),
       },
       intercompanyEliminated: { ...intercompany.complete, ...prefixed(earlier.complete) },
       intercompany: [...intercompany.lines, ...earlier.lines],
+      targets: yield* statuses(
+        { tenantId: scope.tenantId, unitId: decoded.unitId },
+        { period: decoded.period, to: dates.to, currency: unit.currency },
+        (kpi) => (now.complete[kpi] === true ? (consolidated[kpi] ?? null) : null),
+      ),
     } satisfies GroupKpis
   })
 

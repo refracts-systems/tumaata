@@ -27,6 +27,15 @@ const principal = { userAccountId: "kpi-user", sessionId: "kpi-session" }
 
 const figure = { status: "ok", value: "10.00", previous: "8.00" } as const
 
+const targets = {
+  netSales: null,
+  receivableOverdue: null,
+  payableOverdue: null,
+  cash: null,
+  confirmedUndelivered: null,
+  inventoryValue: null,
+}
+
 const kpis: KpisType = {
   legalEntityId,
   currency: "IDR",
@@ -40,6 +49,7 @@ const kpis: KpisType = {
   cash: figure,
   confirmedUndelivered: { ...figure, orders: 2, previousOrders: 3 },
   inventoryValue: { status: "unavailable", value: null, previous: null },
+  targets,
 }
 
 const detail: KpiDetail = {
@@ -48,7 +58,8 @@ const detail: KpiDetail = {
   period: "2026-10",
   currency: "IDR",
   status: "ok",
-  trend: [{ period: "2026-10", value: "10.00" }],
+  trend: [{ period: "2026-10", value: "10.00", target: null }],
+  targets: [],
   documents: [],
 }
 
@@ -65,6 +76,7 @@ const groupKpis: GroupKpis = {
   consolidated: {},
   intercompanyEliminated: {},
   intercompany: [],
+  targets,
 }
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(

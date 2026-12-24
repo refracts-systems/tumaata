@@ -5,12 +5,14 @@ import * as Schema from "effect/Schema"
 import {
   CalendarDate,
   type DatabaseFailure,
+  FinancialMajorAmount,
   SignedAmount,
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { OrgUnitNotFound } from "../../party/mod.ts"
+import type { KpiTargetVersionConflict } from "./errors.ts"
 
 /** A calendar month, `YYYY-MM`. */
 export const Period = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/))
@@ -29,16 +31,118 @@ export const KpisInput = Schema.Struct({
  */
 export const KpiStatus = Schema.Literals(["ok", "denied", "unavailable"])
 
-export const KpiName = Schema.Literals([
+export const KpiNames = [
   "netSales",
   "receivableOverdue",
   "payableOverdue",
   "cash",
   "confirmedUndelivered",
   "inventoryValue",
-])
+] as const
+
+export const KpiName = Schema.Literals(KpiNames)
 
 export type KpiName = Schema.Schema.Type<typeof KpiName>
+
+/** Whether a figure should reach its target or stay under it. */
+export const KpiTargetDirection = Schema.Literals(["at_least", "at_most"])
+
+const Currency = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/))
+
+const TolerancePercent = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 50 }))
+
+const TargetTerms = {
+  kpi: KpiName,
+  fromPeriod: Period,
+  /** The last month; null until another version says otherwise. */
+  toPeriod: Schema.NullOr(Period),
+  /** Null takes the target of these months away. */
+  amount: Schema.NullOr(FinancialMajorAmount),
+  /** The base currency of the legal entity, or the currency of the group. */
+  currency: Currency,
+  direction: KpiTargetDirection,
+  /** A miss by no more than this part of the target counts as near. */
+  tolerancePercent: TolerancePercent,
+  reason: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(500)),
+}
+
+/** One version of a target. The latest version that covers a month applies to it (INS-TARGET-1). */
+export const KpiTarget = Schema.Struct({
+  id: Uuid,
+  version: Schema.Int,
+  ...TargetTerms,
+  setBy: Schema.String,
+  setAt: Schema.String,
+  /** It was set after its first month was over, so it changed what that month is held against. */
+  corrects: Schema.Boolean,
+})
+
+export type KpiTarget = Schema.Schema.Type<typeof KpiTarget>
+
+/** The target of a month beside the figure of that month. */
+export const KpiTargetStatus = Schema.Struct({
+  amount: FinancialMajorAmount,
+  currency: Currency,
+  direction: KpiTargetDirection,
+  tolerancePercent: TolerancePercent,
+  version: Schema.Int,
+  /** `unknown` when the figure is missing, incomplete, or in another currency. */
+  result: Schema.Literals(["met", "near", "missed", "unknown"]),
+  /** The figure less the target; null when unknown. */
+  difference: Schema.NullOr(SignedAmount),
+  /** Whether the month is over. Before that the result only says where the figure stands today. */
+  final: Schema.Boolean,
+})
+
+export type KpiTargetStatus = Schema.Schema.Type<typeof KpiTargetStatus>
+
+/** Null for a figure without a target, or one the caller may not read. It never means a miss. */
+export const KpiTargets = Schema.Struct({
+  netSales: Schema.NullOr(KpiTargetStatus),
+  receivableOverdue: Schema.NullOr(KpiTargetStatus),
+  payableOverdue: Schema.NullOr(KpiTargetStatus),
+  cash: Schema.NullOr(KpiTargetStatus),
+  confirmedUndelivered: Schema.NullOr(KpiTargetStatus),
+  inventoryValue: Schema.NullOr(KpiTargetStatus),
+})
+
+export type KpiTargets = Schema.Schema.Type<typeof KpiTargets>
+
+const TargetSubjectFields = {
+  principal: Principal,
+  tenantId: Uuid,
+  legalEntityId: Schema.optionalKey(Uuid),
+  unitId: Schema.optionalKey(Uuid),
+}
+
+type Subject = { readonly legalEntityId?: string; readonly unitId?: string }
+
+/** Exactly one of them (ADR-0130 decision 6). */
+const oneSubject = <T extends Subject>() =>
+  Schema.makeFilter<T>(
+    (input) => (input.legalEntityId === undefined) !== (input.unitId === undefined),
+    {
+      expected: "exactly one of legalEntityId and unitId",
+    },
+  )
+
+const TargetTermsStruct = Schema.Struct(TargetTerms)
+
+const orderedPeriods = <
+  T extends Pick<typeof TargetTermsStruct.Type, "fromPeriod" | "toPeriod">,
+>() =>
+  Schema.makeFilter<T>(({ fromPeriod, toPeriod }) => toPeriod === null || toPeriod >= fromPeriod, {
+    expected: "a last month on or after the first",
+  })
+
+export const SetKpiTargetInput = Schema.Struct({
+  ...TargetSubjectFields,
+  ...TargetTerms,
+  /** The latest version of this figure that was seen; 0 when there was none. */
+  expectedVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+}).check(oneSubject(), orderedPeriods())
+
+export const ListKpiTargetsInput = Schema.Struct(TargetSubjectFields).check(oneSubject())
 
 /** One amount for the period and the same amount for the previous period. */
 export const Kpi = Schema.Struct({
@@ -82,6 +186,7 @@ export const Kpis = Schema.Struct({
   cash: Kpi,
   confirmedUndelivered: UndeliveredKpi,
   inventoryValue: Kpi,
+  targets: KpiTargets,
 })
 
 export type Kpis = Schema.Schema.Type<typeof Kpis>
@@ -118,7 +223,16 @@ export const KpiDetail = Schema.Struct({
   period: Period,
   currency: Schema.NullOr(Schema.String),
   status: Schema.Literals(["ok", "unavailable"]),
-  trend: Schema.Array(Schema.Struct({ period: Period, value: Schema.NullOr(SignedAmount) })),
+  trend: Schema.Array(
+    Schema.Struct({
+      period: Period,
+      value: Schema.NullOr(SignedAmount),
+      /** What applied to that month, by the versions as they are now. */
+      target: Schema.NullOr(FinancialMajorAmount),
+    }),
+  ),
+  /** Every version of the target of this figure, the latest first. */
+  targets: Schema.Array(KpiTarget),
   documents: Schema.NullOr(Schema.Array(KpiDocument)),
 })
 
@@ -126,7 +240,7 @@ export type KpiDetail = Schema.Schema.Type<typeof KpiDetail>
 
 export type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
-/** Read-only figures joined from the modules that own the data; it owns no data itself. */
+/** Figures joined from the modules that own the data. Insights owns only their targets. */
 export interface InsightsService {
   readonly kpis: (
     input: Schema.Codec.Encoded<typeof KpisInput>,
@@ -135,6 +249,14 @@ export interface InsightsService {
   readonly kpiDetail: (
     input: Schema.Codec.Encoded<typeof KpiDetailInput>,
   ) => Effect.Effect<KpiDetail, CommonFailure>
+  /** Sets what a figure should reach from a month on, as a new version (INS-TARGET-1). */
+  readonly setKpiTarget: (
+    input: Schema.Codec.Encoded<typeof SetKpiTargetInput>,
+  ) => Effect.Effect<KpiTarget, KpiTargetVersionConflict | OrgUnitNotFound | CommonFailure>
+  /** Every version of every target of a legal entity or unit, for who sets them. */
+  readonly listKpiTargets: (
+    input: Schema.Codec.Encoded<typeof ListKpiTargetsInput>,
+  ) => Effect.Effect<ReadonlyArray<KpiTarget>, OrgUnitNotFound | CommonFailure>
   /** The KPIs of a unit's legal entities in the group currency, with per-entity lines. */
   readonly groupKpis: (
     input: Schema.Codec.Encoded<typeof GroupKpisInput>,
@@ -232,6 +354,11 @@ export const GroupKpis = Schema.Struct({
    */
   intercompanyEliminated: Schema.Record(Schema.String, Schema.Boolean),
   intercompany: Schema.Array(IntercompanyLine),
+  /**
+   * The unit's own targets beside `consolidated`, never a sum of its entities' targets. Unknown while a
+   * figure leaves an entity out.
+   */
+  targets: KpiTargets,
 })
 
 export type GroupKpis = Schema.Schema.Type<typeof GroupKpis>

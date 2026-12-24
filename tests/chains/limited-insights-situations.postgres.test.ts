@@ -8,7 +8,7 @@ import {
   GeneralLedgerService,
 } from "../../erp/modules/accounting/mod.ts"
 import { BillingCapabilities } from "../../erp/modules/billing/mod.ts"
-import { InsightsService } from "../../erp/modules/insights/mod.ts"
+import { InsightsCapabilities, InsightsService } from "../../erp/modules/insights/mod.ts"
 import { OrgUnitService, PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import { SalesCapabilities } from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
@@ -52,9 +52,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           BillingCapabilities.documentRead,
           SalesCapabilities.orderRead,
           SettlementCapabilities.reportRead,
+          InsightsCapabilities.kpiTargetSet,
         ]
 
         yield* allow(people.admin, [
+          InsightsCapabilities.kpiTargetSet,
           AuthorizationCapabilities.roleConfigure,
           AuthorizationCapabilities.roleAssign,
           ...Object.values(AccountingCapabilities),
@@ -197,6 +199,30 @@ it.effect.skipIf(databaseUrl === undefined)(
               insights.kpis({ ...reader, legalEntityId: elsewhere, period }),
               insights.kpiDetail({ ...reader, legalEntityId: elsewhere, period, kpi: "cash" }),
               groupOf(people.stranger),
+            ]),
+            [null, "AuthorizationDenied", "AuthorizationDenied", "AuthorizationDenied"],
+          )
+
+          // ---- [INS-TARGET-1] [INS-TARGET-2] Targets of that entity too; a unit needs the whole tenant.
+          const target = {
+            ...reader,
+            kpi: "cash" as const,
+            fromPeriod: period,
+            toPeriod: null,
+            amount: "900.00",
+            currency: "IDR",
+            direction: "at_least" as const,
+            tolerancePercent: 0,
+            reason: "Rencana",
+            expectedVersion: 0,
+          }
+
+          assert.deepStrictEqual(
+            yield* refusals([
+              insights.setKpiTarget({ ...target, legalEntityId: here }),
+              insights.setKpiTarget({ ...target, legalEntityId: elsewhere }),
+              insights.setKpiTarget({ ...target, unitId: root.id }),
+              insights.listKpiTargets({ ...reader, legalEntityId: elsewhere }),
             ]),
             [null, "AuthorizationDenied", "AuthorizationDenied", "AuthorizationDenied"],
           )
