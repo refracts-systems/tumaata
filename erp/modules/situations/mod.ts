@@ -60,7 +60,12 @@ export {
   NoSituationSourcesLive,
 } from "./src/sources.ts"
 
-export { LegalEntitySituationTypes, TenantSituationTypes } from "./src/rules.ts"
+export {
+  deliveryDifferenceSeverity,
+  LegalEntitySituationTypes,
+  returnSeverity,
+  TenantSituationTypes,
+} from "./src/rules.ts"
 
 export { SituationsLive, makeSituationsService } from "./src/layers.ts"
 

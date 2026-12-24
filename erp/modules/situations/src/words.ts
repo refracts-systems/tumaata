@@ -43,6 +43,18 @@ export const SituationTypeWords = {
     definition:
       "Somebody paid a party whose bank account they had entered themselves, and no second person has compared the account with what the party sent.",
   },
+  delivery_difference: {
+    id: "Selisih pengiriman belum diputuskan",
+    en: "Delivery difference not decided",
+    definition:
+      "A customer received less than was delivered, and nobody has decided to credit, replace, or refuse the missing units.",
+  },
+  return_waiting: {
+    id: "Retur pelanggan terlalu lama menunggu",
+    en: "Customer return waiting too long",
+    definition:
+      "A return that a customer asked for has no decision after two days, or its goods have not come back after two weeks.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

@@ -241,6 +241,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0208`](./0208-withhold-income-tax-as-its-own-document.md)                                           | Withhold Income Tax as Its Own Document                                                          | Accepted   | Implemented    |
 | [`0209`](./0209-undo-a-payment-as-a-whole.md)                                                         | Undo a Payment as a Whole                                                                        | Accepted   | Implemented    |
 | [`0210`](./0210-follow-a-lot-from-supplier-to-customer.md)                                            | Follow a Lot From Its Supplier to Its Customers                                                  | Accepted   | Implemented    |
+| [`0211`](./0211-ask-for-a-decision-on-missing-and-returned-goods.md)                                  | Ask for a Decision on Missing and Returned Goods                                                 | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

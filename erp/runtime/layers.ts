@@ -85,6 +85,7 @@ import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
 import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.ts"
+import { SalesSituationSourcesLive } from "./adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
@@ -574,6 +575,7 @@ export const serviceLayers = (
         ProcessJobTimesLive.pipe(Layer.provide(DatabaseLive)),
         TicketSituationSourcesLive.pipe(
           Layer.provide(PayeeAccountSituationSourceLive),
+          Layer.provide(SalesSituationSourcesLive),
           Layer.provide(AccessSituationSourcesLive),
           Layer.provide(NoSituationSourcesLive),
           Layer.provide(
@@ -582,6 +584,7 @@ export const serviceLayers = (
               DutyRulesLive,
               AccessReviewsLive,
               PayeeAccountCheckServiceLive,
+              SalesDocumentServiceLive,
             ),
           ),
         ),

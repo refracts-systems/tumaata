@@ -39,6 +39,8 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_duty_conflicts": "Buka daftar tugas yang bentrok",
       "situations.next_step.open_access_reviews": "Buka tinjauan akses",
       "situations.next_step.open_payee_accounts": "Buka rekening penerima",
+      "situations.next_step.open_delivery_difference": "Buka pengiriman dan putuskan selisihnya",
+      "situations.next_step.open_customer_return": "Buka retur pelanggan",
     },
     types: names(SituationTypeWords, "id"),
     severities: names(SeverityWords, "id"),
@@ -54,6 +56,9 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_duty_conflicts": "Open the conflicting duties",
       "situations.next_step.open_access_reviews": "Open the access reviews",
       "situations.next_step.open_payee_accounts": "Open the payee's accounts",
+      "situations.next_step.open_delivery_difference":
+        "Open the delivery and decide the difference",
+      "situations.next_step.open_customer_return": "Open the customer return",
     },
     types: names(SituationTypeWords, "en"),
     severities: names(SeverityWords, "en"),

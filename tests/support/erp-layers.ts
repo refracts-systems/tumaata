@@ -86,6 +86,7 @@ import { makeMessagingService, MessagingService } from "../../framework/modules/
 import { MembershipManagersLive } from "../../framework/modules/identity/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
+import { SalesSituationSourcesLive } from "../../erp/runtime/adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "../../erp/runtime/adapters/payee-account-situation-source.ts"
 import { AccessSituationSourcesLive } from "../../erp/runtime/adapters/access-situation-sources.ts"
 import { XlsxReaderLive } from "../../erp/runtime/spreadsheet/xlsx-reader.ts"
@@ -321,9 +322,10 @@ export const erpChainLayers = (
 
   const situationSources = TicketSituationSourcesLive.pipe(
     Layer.provide(PayeeAccountSituationSourceLive),
+    Layer.provide(SalesSituationSourcesLive),
     Layer.provide(AccessSituationSourcesLive),
     Layer.provide(NoSituationSourcesLive),
-    Layer.provide(Layer.mergeAll(platform, duties, reviews, payeeAccounts)),
+    Layer.provide(Layer.mergeAll(platform, duties, reviews, payeeAccounts, sales)),
   )
 
   const situations = SituationsLive.pipe(

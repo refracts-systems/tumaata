@@ -11,6 +11,8 @@ export const LegalEntitySituationTypes = [
   "ticket_response_deadline",
   "ticket_resolution_deadline",
   "payee_account_unconfirmed",
+  "delivery_difference",
+  "return_waiting",
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -52,6 +54,8 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_duty_conflicts",
   "situations.next_step.open_access_reviews",
   "situations.next_step.open_payee_accounts",
+  "situations.next_step.open_delivery_difference",
+  "situations.next_step.open_customer_return",
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
@@ -85,6 +89,16 @@ export const NextSteps = {
     targetType: "party.party",
     readCapability: "party.read",
     messageCode: "situations.next_step.open_payee_accounts",
+  },
+  delivery_difference: {
+    targetType: "sales.delivery",
+    readCapability: "sales.order.read",
+    messageCode: "situations.next_step.open_delivery_difference",
+  },
+  return_waiting: {
+    targetType: "sales.customer_return",
+    readCapability: "sales.order.read",
+    messageCode: "situations.next_step.open_customer_return",
   },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
@@ -128,6 +142,26 @@ export const mismatchSeverity = (gapNeedsApproval: boolean): Severity =>
 export const approvalSeverity = (reachesLastStep: boolean): Severity =>
   reachesLastStep ? "high" : "medium"
 
+/** Units that a customer missed need a decision at once, high after a week (ADR-0211). */
+export const deliveryDifferenceSeverity = (days: number): Severity =>
+  days >= 7 ? "high" : "medium"
+
+/** Days before a customer return is late: a decision is one person's, and goods have to travel. */
+const returnPatience = {
+  decision: { medium: 2, high: 7 },
+  goods: { medium: 14, high: 30 },
+} as const
+
+/** A return that is still within its days needs nobody (ADR-0211). */
+export const returnSeverity = (
+  waitsFor: keyof typeof returnPatience,
+  days: number,
+): Severity | undefined => {
+  if (days >= returnPatience[waitsFor].high) return "high"
+
+  return days >= returnPatience[waitsFor].medium ? "medium" : undefined
+}
+
 /** Working days before an untaken situation goes to the flow owner: one when high, else two. */
 export const firstEscalationDays = (severity: Severity) => (severity === "high" ? 1 : 2)
 
@@ -166,6 +200,8 @@ export const flowOf = {
   ticket_response_deadline: "service",
   ticket_resolution_deadline: "service",
   payee_account_unconfirmed: "procure_to_pay",
+  delivery_difference: "order_to_cash",
+  return_waiting: "order_to_cash",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",
