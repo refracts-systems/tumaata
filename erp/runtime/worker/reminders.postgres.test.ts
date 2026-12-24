@@ -19,6 +19,7 @@ import { BillingCapabilities, BillingOpeningService } from "../../modules/billin
 import {
   CommunicationAttemptLogLive,
   CommunicationCapabilities,
+  PaymentPromiseService,
   ReminderLive,
   ReminderService,
 } from "../../modules/communication/mod.ts"
@@ -30,6 +31,7 @@ import {
 } from "../../modules/party/mod.ts"
 import { ProcessLive } from "../../modules/process/mod.ts"
 import { SettlementCapabilities, SettlementService } from "../../modules/settlement/mod.ts"
+import { SituationsCapabilities, SituationsService } from "../../modules/situations/mod.ts"
 import { runRemindersOnce } from "./reminders.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -72,6 +74,7 @@ const makeScenario = Effect.fnUntraced(function* (client: Sql, fixture: Fixture)
     ...Object.values(PartyCapabilities),
     ...Object.values(SettlementCapabilities),
     ...Object.values(CommunicationCapabilities),
+    ...Object.values(SituationsCapabilities),
   ])
   yield* allow(people.clerk, [PartyCapabilities.partyRead])
   yield* allow(people.worker, workerMay)
@@ -227,7 +230,7 @@ const makeBooks = Effect.fnUntraced(function* (
       ),
     )
 
-  return { reminders, customer, invoice, pay, proposal, proposed }
+  return { reminders, settlement, customer, invoice, pay, proposal, proposed }
 })
 
 type Books = Effect.Success<ReturnType<typeof makeBooks>>
@@ -510,6 +513,123 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(yield* scenario.proposed([buyer.partyId]), [
           ["nothing-left", 0, "0.00"],
         ])
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+// ADR-0212
+it.effect.skipIf(databaseUrl === undefined)(
+  "tells who took a promise to pay that it was not kept, until it is paid or promised again",
+  () =>
+    withBooks((scenario) =>
+      Effect.gen(function* () {
+        const { reminders, admin, clerk, here } = scenario
+        const promises = yield* PaymentPromiseService
+        const situations = yield* SituationsService
+        const one = yield* scenario.customer("PT Satu Faktur")
+        const all = yield* scenario.customer("PT Semua Faktur")
+        const early = yield* scenario.customer("PT Bayar Dulu")
+        const promised = yield* scenario.invoice(one.partyId, "INV-1", 10, "100.00")
+        yield* scenario.invoice(one.partyId, "INV-2", 10, "70.00")
+        yield* scenario.invoice(all.partyId, "INV-3", 5, "40.00")
+        yield* scenario.invoice(all.partyId, "INV-4", -3, "50.00")
+        // It falls due after the promised day, so nobody promised it.
+        yield* scenario.invoice(all.partyId, "INV-5", -4, "60.00")
+        yield* scenario.invoice(early.partyId, "INV-6", 5, "30.00")
+
+        const lastDay = addDays(startDay, 3)
+
+        const promise = (partyId: string, invoiceId: string | null, until = lastDay) =>
+          reminders.hold({
+            ...clerk,
+            legalEntityId: here,
+            partyId,
+            invoiceId,
+            kind: "promised",
+            until,
+            reason: "Telepon",
+          })
+
+        const first = yield* promise(one.partyId, promised)
+        const second = yield* promise(all.partyId, null)
+        yield* promise(early.partyId, null)
+        // The money is there, and nobody has applied it yet.
+        yield* scenario.settlement.receivePayment({
+          ...admin,
+          legalEntityId: here,
+          partyId: early.partyId,
+          paymentDate: startDay,
+          amount: "30.00",
+          allocations: [],
+        })
+
+        const broken = (days: number) =>
+          promises
+            .listBroken({ ...clerk, legalEntityId: here, asOf: addDays(startDay, days) })
+            .pipe(
+              Effect.map((rows) =>
+                rows
+                  .map(({ holdId, openAmount, documents }) => [
+                    holdId,
+                    openAmount,
+                    documents.map(({ number }) => number).toSorted(),
+                  ])
+                  .toSorted(),
+              ),
+            )
+
+        const both = [
+          [first.holdId, "100.00", ["INV-1"]],
+          [second.holdId, "90.00", ["INV-3", "INV-4"]],
+        ].toSorted()
+
+        assert.deepStrictEqual(yield* broken(3), [])
+        assert.deepStrictEqual(yield* broken(4), both)
+        assert.deepStrictEqual(yield* broken(6), both)
+
+        // ---- As situations: for who took the promise, and worse after a week.
+        const found = Effect.fnUntraced(function* (days: number) {
+          const at = `${addDays(startDay, days)}T10:00:00.000Z`
+          yield* situations.detect({ ...admin, legalEntityId: here, at })
+          const open = yield* situations.list({ ...admin, status: "open" })
+
+          return open
+            .flatMap(({ type, subjectId, severity }) =>
+              type === "payment_promise_broken" ? [[subjectId, severity]] : [],
+            )
+            .toSorted()
+        })
+
+        assert.deepStrictEqual(yield* found(3), [])
+        assert.deepStrictEqual(
+          yield* found(4),
+          [first, second].map(({ holdId }) => [holdId, "medium"]).toSorted(),
+        )
+        assert.strictEqual(
+          (yield* situations.listInbox(clerk)).filter(
+            ({ situationType }) => situationType === "payment_promise_broken",
+          ).length,
+          2,
+        )
+
+        // One pays, and the other promises another day.
+        yield* scenario.pay(one.partyId, promised, "100.00")
+        yield* promise(all.partyId, null, addDays(startDay, 10))
+        assert.deepStrictEqual(yield* found(5), [])
+        assert.strictEqual((yield* found(17))[0]?.[1], "medium")
+        assert.strictEqual((yield* found(18))[0]?.[1], "high")
+
+        assert.strictEqual(
+          yield* tagOf(
+            promises.listBroken({
+              ...clerk,
+              legalEntityId: scenario.elsewhere,
+              asOf: startDay,
+            }),
+          ),
+          "AuthorizationDenied",
+        )
       }),
     ),
   { timeout: 120_000 },

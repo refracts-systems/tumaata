@@ -118,7 +118,7 @@ ahead of tumaata today.
 | Level | Content |
 | --- | --- |
 | First | Reviewed reminder run, check before each message, preference per kind, dated targets, names by the start of a word |
-| Then | Levels with fees, a promise to pay that pauses reminders, automatic runs, targets per branch or team, saved searches that can be shared |
+| Then | Levels with fees, automatic runs, targets per branch or team, saved searches that can be shared |
 | Later | WhatsApp and a customer portal as channels, a suggested target from history, spelling tolerance |
 | Kept open by | Separate content, recipient, moment, and channel; targets as versions |
 

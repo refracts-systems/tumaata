@@ -530,6 +530,11 @@ invoice rises one level per message that was sent or may have been.
 A hold keeps an invoice or a whole customer out: `disputed`, `promised` with the day of the promise, or
 `postponed`. It ends on its day or when somebody releases it. It changes nothing in Billing or Settlement.
 
+A promise whose day has passed while its invoices are still open is broken
+([ADR-0212](../decisions/0212-tell-who-took-a-promise-that-it-was-not-kept.md)). `PaymentPromiseService.listBroken`
+lists these with `communication.reminder.read` and `settlement.report.read`, at `/communication/broken-promises`, and
+Situations tells who took the promise. A new hold on the same invoice or customer replaces it.
+
 | Operation                                  | Capability in the legal entity              |
 | ------------------------------------------ | ------------------------------------------- |
 | `propose`, and reading runs, holds, policy | `communication.reminder.read`               |

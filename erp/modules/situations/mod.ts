@@ -61,6 +61,7 @@ export {
 } from "./src/sources.ts"
 
 export {
+  brokenPromiseSeverity,
   deliveryDifferenceSeverity,
   LegalEntitySituationTypes,
   returnSeverity,

@@ -55,6 +55,12 @@ export const SituationTypeWords = {
     definition:
       "A return that a customer asked for has no decision after two days, or its goods have not come back after two weeks.",
   },
+  payment_promise_broken: {
+    id: "Janji bayar tidak ditepati",
+    en: "Promise to pay not kept",
+    definition:
+      "The day by which a customer said they would pay has passed, and the invoices of that promise are still open.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

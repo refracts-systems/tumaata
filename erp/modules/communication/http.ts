@@ -6,6 +6,7 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
 import {
+  CalendarDate,
   DeliveryAttempt,
   RecipientMailbox,
   SenderIdentity,
@@ -46,6 +47,8 @@ import {
   HoldRemindersInput,
   PurchaseOrderEmailService,
   ReminderHold,
+  BrokenPromise,
+  PaymentPromiseService,
   ReminderPolicy,
   ReminderProposal,
   ReminderRun,
@@ -214,6 +217,12 @@ export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
     query: { legalEntityId: Uuid },
     headers: TenantHeaders,
     success: HttpApiSchema.WithHeaders(Schema.Array(ReminderHold), noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listBrokenPromises", "/communication/broken-promises", {
+    query: { legalEntityId: Uuid, asOf: CalendarDate },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(Schema.Array(BrokenPromise), noStore),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("holdReminders", "/communication/reminder-holds", {
@@ -525,6 +534,7 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
       const orderEmails = yield* PurchaseOrderEmailService
       const preferences = yield* EmailPreferenceService
       const reminders = yield* ReminderService
+      const promises = yield* PaymentPromiseService
 
       // A request nobody delivers would only wait, so it is refused before it is stored.
       const whenSending = (yield* EmailSending)
@@ -690,6 +700,21 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
 
             const body = yield* reminderErrors.apiEffect(
               reminders.listHolds({ principal, tenantId: requestHeaders["x-tenant-id"], ...query }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "listBrokenPromises",
+          Effect.fn("Http.Communication.listBrokenPromises")(function* ({
+            headers: requestHeaders,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              promises.listBroken({ principal, tenantId: requestHeaders["x-tenant-id"], ...query }),
             )
 
             return HttpApiSchema.withHeaders({ body, headers })

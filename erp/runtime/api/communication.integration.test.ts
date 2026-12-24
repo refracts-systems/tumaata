@@ -24,6 +24,7 @@ import {
   EscalationNotWaiting,
   type PurchaseOrderEmail,
   PurchaseOrderEmailService,
+  PaymentPromiseService,
   ReminderService,
   SupplierContactUnavailable,
 } from "../../modules/communication/mod.ts"
@@ -169,6 +170,9 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
         Layer.provide(Layer.succeed(PurchaseOrderEmailService, orderEmails)),
         Layer.provide(Layer.succeed(EmailPreferenceService, preferences)),
         Layer.provide(Layer.succeed(ReminderService, unusedService<ReminderService>("reminders"))),
+        Layer.provide(
+          Layer.succeed(PaymentPromiseService, unusedService<PaymentPromiseService>("promises")),
+        ),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Communication"]).pipe(
@@ -304,6 +308,10 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
                     Layer.succeed(
                       PurchaseOrderEmailService,
                       partial<PurchaseOrderEmailService>()({ send: answer(orderEmail) }),
+                    ),
+                    Layer.succeed(
+                      PaymentPromiseService,
+                      unusedService<PaymentPromiseService>("promises"),
                     ),
                     Layer.succeed(
                       ReminderService,
