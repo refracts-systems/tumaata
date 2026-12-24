@@ -19,6 +19,7 @@ export const BillingModule = defineModule({
       documentType: "billing.customer_invoice",
       fields: ["due_date", "payment_terms", "billing_address"],
       columns: ["description", "quantity", "unit_price", "net_amount", "tax_amount"],
+      rules: ["customer", "when_printing"],
     },
   ],
 })

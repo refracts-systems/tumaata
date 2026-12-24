@@ -227,12 +227,12 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Customers, prints, and fields (E12, E11c, E13)
 
-| Board | What it needs                                        | State                                                    |
-| ----- | ---------------------------------------------------- | -------------------------------------------------------- |
-| E12   | Clearing a customer's price list or payment term     | open                                                     |
-| E12   | Customer group, document language, and send channel  | owner: which module keeps them (ADR-0175 waits for that) |
-| E13   | Named layouts and their selection rules              | open (ADR-0175)                                          |
-| E11c  | Fields that reference a document; retiring an option | open (ADR-0176)                                          |
+| Board | What it needs                                        | State                                                                                                                           |
+| ----- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| E12   | Clearing a customer's price list or payment term     | built: `priceListId: null`, and `DELETE /settlement/parties/:id/payment-terms/:side`                                            |
+| E12   | Customer group, document language, and send channel  | owner: which module keeps them (ADR-0175 waits for that)                                                                        |
+| E11c  | Named layouts and their selection rules              | built for a customer and "chosen when printing"; a currency rule waits for invoices in another currency than the legal entity's |
+| E11c  | Fields that reference a document; retiring an option | open (ADR-0176)                                                                                                                 |
 
 ### Access (E11)
 

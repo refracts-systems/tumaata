@@ -6,6 +6,7 @@ import { uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
   PrintLayoutOptionNotReleased,
+  PrintLayoutRefused,
   PrintLayoutVersionConflict,
 } from "../../../../framework/modules/print-layouts/mod.ts"
 import { runMigrations } from "../../../../framework/platform/mod.ts"
@@ -294,6 +295,172 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(
             (yield* layouts.getLayout({ ...scope, legalEntityId })).active?.version,
             3,
+          )
+
+          // ---- Named layouts (ADR-0175): one for this customer, one chosen when printing.
+          const named = { ...scope, legalEntityId }
+
+          const refusal = (effect: ReturnType<typeof layouts.createLayout>) =>
+            effect.pipe(
+              Effect.flip,
+              Effect.map((error) =>
+                error instanceof PrintLayoutRefused ? error.reason : error._tag,
+              ),
+            )
+
+          const forBuyer = yield* layouts.createLayout({
+            ...named,
+            name: "Pemerintah",
+            rule: { kind: "customer", partyId: buyer.id },
+            settings: { ...settings, headerText: "For the treasurer" },
+          })
+
+          const proforma = yield* layouts.createLayout({
+            ...named,
+            name: "Proforma",
+            rule: { kind: "when_printing" },
+            settings: { ...settings, headerText: "Proforma" },
+          })
+
+          assert.deepStrictEqual(
+            (yield* layouts.getLayout(named)).layouts.map((layout) => [
+              layout.name,
+              layout.rule.kind,
+              layout.active.version,
+            ]),
+            [
+              ["Standard", "default", 3],
+              ["Pemerintah", "customer", 1],
+              ["Proforma", "when_printing", 1],
+            ],
+          )
+
+          const governed = yield* invoiceAnOrder("2026-10-08")
+
+          const headerOf = (invoiceId: string, layoutId?: string) =>
+            billing
+              .getPrintedDocument({
+                ...scope,
+                invoiceId,
+                ...(layoutId === undefined ? undefined : { layoutId }),
+              })
+              .pipe(Effect.map(({ layout }) => layout?.settings.headerText))
+
+          assert.strictEqual(yield* headerOf(governed.id), "For the treasurer")
+
+          // By hand, for this print only, in the version that was active at issue.
+          assert.strictEqual(yield* headerOf(governed.id, proforma.id), "Proforma")
+          yield* layouts.saveLayout({
+            ...named,
+            layoutId: proforma.id,
+            expectedVersion: 1,
+            settings: { ...settings, headerText: "Proforma, new" },
+          })
+          assert.strictEqual(yield* headerOf(governed.id, proforma.id), "Proforma")
+          assert.strictEqual(yield* headerOf(governed.id), "For the treasurer")
+
+          const printRefusal = (invoiceId: string, layoutId: string) =>
+            Effect.flip(headerOf(invoiceId, layoutId)).pipe(
+              Effect.map((error) =>
+                error instanceof PrintLayoutRefused ? error.reason : error._tag,
+              ),
+            )
+
+          assert.strictEqual(yield* printRefusal(issued.id, proforma.id), "not_active_at_issue")
+          assert.strictEqual(
+            yield* printRefusal(governed.id, forBuyer.id),
+            "not_chosen_when_printing",
+          )
+          assert.strictEqual(yield* printRefusal(governed.id, uuidv7()), "PrintLayoutNotFound")
+
+          // One rule and one name belong to one layout; several may be chosen by hand.
+          const another = { ...named, settings }
+          assert.strictEqual(
+            yield* refusal(
+              layouts.createLayout({
+                ...another,
+                name: "Copy",
+                rule: { kind: "customer", partyId: buyer.id },
+              }),
+            ),
+            "rule_taken",
+          )
+          assert.strictEqual(
+            yield* refusal(
+              layouts.createLayout({
+                ...another,
+                name: "PROFORMA",
+                rule: { kind: "when_printing" },
+              }),
+            ),
+            "name_taken",
+          )
+          assert.strictEqual(
+            yield* refusal(
+              layouts.createLayout({
+                ...another,
+                name: "Nobody",
+                rule: { kind: "customer", partyId: uuidv7() },
+              }),
+            ),
+            "PartyNotFound",
+          )
+
+          // Eight at most, also when two are added at the same moment.
+          for (const name of ["A", "B", "C", "D"]) {
+            yield* layouts.createLayout({ ...another, name, rule: { kind: "when_printing" } })
+          }
+
+          const lastPlace = yield* Effect.all(
+            ["E", "F"].map((name) =>
+              Effect.result(
+                layouts.createLayout({ ...another, name, rule: { kind: "when_printing" } }),
+              ),
+            ),
+            { concurrency: "unbounded" },
+          )
+
+          assert.strictEqual(lastPlace.filter(Result.isSuccess).length, 1)
+          assert.lengthOf((yield* layouts.getLayout(named)).layouts, 8)
+
+          // The default keeps its place; a removed layout selects nothing, but what it printed stays.
+          const standard = (yield* layouts.getLayout(named)).layouts[0]!
+
+          assert.strictEqual(
+            (yield* Effect.flip(layouts.removeLayout({ ...named, layoutId: standard.id })))._tag,
+            "PrintLayoutRefused",
+          )
+          assert.strictEqual(
+            (yield* layouts.updateLayout({ ...named, layoutId: standard.id, name: "Standar" })).rule
+              .kind,
+            "default",
+          )
+
+          yield* layouts.updateLayout({
+            ...named,
+            layoutId: proforma.id,
+            name: "Proforma",
+            rule: { kind: "when_printing" },
+          })
+          yield* layouts.removeLayout({ ...named, layoutId: forBuyer.id })
+          assert.strictEqual(yield* headerOf(governed.id), "For the treasurer")
+
+          const afterwards = yield* invoiceAnOrder("2026-10-09")
+
+          assert.strictEqual(yield* headerOf(afterwards.id), settings.headerText)
+
+          assert.instanceOf(
+            yield* Effect.flip(
+              layouts.createLayout({
+                principal: clerk,
+                tenantId,
+                legalEntityId,
+                name: "Clerk",
+                rule: { kind: "when_printing" },
+                settings,
+              }),
+            ),
+            AuthorizationDenied,
           )
 
           // The clerk reads invoices but may not change their layout.

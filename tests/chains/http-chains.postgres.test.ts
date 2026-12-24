@@ -528,6 +528,7 @@ it.live.skipIf(databaseUrl === undefined)(
         const printed = yield* api.Billing.getPrintedBillingDocument({
           headers,
           params: { id: invoice.id },
+          query: {},
         })
 
         assert.strictEqual(printed.issuance?.dueDate, "2026-11-04")

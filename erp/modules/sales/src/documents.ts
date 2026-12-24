@@ -502,24 +502,21 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         SalesCapabilities.priceListConfigure,
       )(input)
 
-      const list = yield* database.query(
-        (db) =>
-          db
-            .select({ id: priceLists.id })
-            .from(priceLists)
-            .where(
-              and(
-                eq(priceLists.tenantId, decoded.tenantId),
-                eq(priceLists.id, decoded.priceListId),
-              ),
-            ),
-        "sales.price_list.get",
-      )
+      const { tenantId, priceListId } = decoded
 
-      if (list[0] === undefined) {
-        return yield* Effect.fail(
-          new PriceListNotFound({ tenantId: decoded.tenantId, priceListId: decoded.priceListId }),
+      if (priceListId !== null) {
+        const list = yield* database.query(
+          (db) =>
+            db
+              .select({ id: priceLists.id })
+              .from(priceLists)
+              .where(and(eq(priceLists.tenantId, tenantId), eq(priceLists.id, priceListId))),
+          "sales.price_list.get",
         )
+
+        if (list[0] === undefined) {
+          return yield* Effect.fail(new PriceListNotFound({ tenantId, priceListId }))
+        }
       }
 
       const customer = yield* loadCustomer(decoded.tenantId, decoded.customerId).pipe(

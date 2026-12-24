@@ -323,6 +323,9 @@ A document type may have up to eight named layouts per legal entity, one of them
   customer, a customer group, a document currency, a party language, or "chosen when printing".
   Rules resolve in that order, then the default. Two layouts never share a rule, and a rule kind is
   released only when its owner records the fact it reads.
+  Customer invoices release a specific customer and "chosen when printing"; several layouts may be
+  chosen when printing. Not released yet: a currency, because an invoice is always in the currency
+  of its legal entity, and the customer group and language, which no owner records.
 - An issued document records the resolved layout and its version. A layout chosen when printing an
   issued document uses that layout's version active at issue.
 - The closed settings also cover paper (including receipt rolls and continuous form), language and

@@ -23,7 +23,8 @@ number of parties on it per side.
 
 `assignPartyTerm` (`settlement.payment_term.configure`) sets the term of a party for `receivable` or
 `payable` and replaces an earlier one. With `onlyIfNone` it fails with `PartyTermAlreadyAssigned` instead;
-the import uses that. `listPartyTerms` (`settlement.payment_term.read`) returns the terms of given parties.
+the import uses that. `clearPartyTerm` (same capability) takes the party off its term; new orders of
+a customer without one are due at once, and confirmed orders keep their terms. `listPartyTerms` (`settlement.payment_term.read`) returns the terms of given parties.
 Why: [ADR-0115](../../../docs/decisions/0115-stage-and-apply-csv-imports-in-an-onboarding-module.md).
 
 ### `SET-BANK-1` A bank statement has one profile and is rejected whole

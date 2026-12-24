@@ -6,19 +6,80 @@ import {
   jsonb,
   pgSchema,
   text,
+  timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
-import { createdAt, id, type JsonObject } from "./common.ts"
+import { createdAt, id, type JsonObject, updatedAt } from "./common.ts"
 
 export const printLayoutsSchema = pgSchema("print_layouts")
 
 /**
- * One immutable version of a tenant's print layout for one legal entity and one document type that
- * its owner released (ADR-0173). The highest version is the active one; the legal entity and the
- * document are referenced by id only, and their owner checks them.
+ * A named print layout of one legal entity and document type, and the one rule that selects it
+ * (ADR-0175). Its settings are its versions. The legal entity and the party of a customer rule are
+ * referenced by id only, and the owner of the document type checks them.
+ */
+export const printLayouts = printLayoutsSchema.table(
+  "print_layouts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    documentType: text("document_type").notNull(),
+    name: text("name").notNull(),
+    ruleKind: text("rule_kind").notNull(),
+    /** The customer of a `customer` rule. */
+    rulePartyId: uuid("rule_party_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    /** A removed layout selects nothing; documents issued with it keep printing with it. */
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("print_layouts_scope_id_key").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.documentType,
+      table.id,
+    ),
+    uniqueIndex("print_layouts_default_key")
+      .on(table.tenantId, table.legalEntityId, table.documentType)
+      .where(sql`${table.ruleKind} = 'default' and ${table.removedAt} is null`),
+    uniqueIndex("print_layouts_customer_rule_key")
+      .on(table.tenantId, table.legalEntityId, table.documentType, table.rulePartyId)
+      .where(sql`${table.ruleKind} = 'customer' and ${table.removedAt} is null`),
+    uniqueIndex("print_layouts_name_key")
+      .on(table.tenantId, table.legalEntityId, table.documentType, sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
+    check("print_layouts_name_check", sql`${table.name} ~ '[^[:space:]]'`),
+    check(
+      "print_layouts_rule_check",
+      sql`(${table.ruleKind} in ('default', 'when_printing') and ${table.rulePartyId} is null)
+        or (${table.ruleKind} = 'customer' and ${table.rulePartyId} is not null)`,
+    ),
+    check(
+      "print_layouts_default_kept_check",
+      sql`${table.ruleKind} <> 'default' or ${table.removedAt} is null`,
+    ),
+    check(
+      "print_layouts_document_type_check",
+      sql`${table.documentType} ~ '^[a-z][a-z0-9_]*[.][a-z][a-z0-9_]*$'`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "print_layouts_tenant_id_fkey",
+    }),
+  ],
+)
+
+/**
+ * One immutable version of a layout's settings (ADR-0173). The highest version of a layout is the
+ * active one.
  */
 export const printLayoutVersions = printLayoutsSchema.table(
   "print_layout_versions",
@@ -27,6 +88,7 @@ export const printLayoutVersions = printLayoutsSchema.table(
     tenantId: uuid("tenant_id").notNull(),
     legalEntityId: uuid("legal_entity_id").notNull(),
     documentType: text("document_type").notNull(),
+    layoutId: uuid("layout_id").notNull(),
     version: integer("version").notNull(),
     settings: jsonb("settings").$type<JsonObject>().notNull(),
     /** The user account that saved the version. */
@@ -44,6 +106,7 @@ export const printLayoutVersions = printLayoutsSchema.table(
       table.tenantId,
       table.legalEntityId,
       table.documentType,
+      table.layoutId,
       table.version,
     ),
     check("print_layout_versions_version_check", sql`${table.version} > 0`),
@@ -56,6 +119,16 @@ export const printLayoutVersions = printLayoutsSchema.table(
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
       name: "print_layout_versions_tenant_id_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId, table.documentType, table.layoutId],
+      foreignColumns: [
+        printLayouts.tenantId,
+        printLayouts.legalEntityId,
+        printLayouts.documentType,
+        printLayouts.id,
+      ],
+      name: "print_layout_versions_layout_fkey",
     }),
   ],
 )

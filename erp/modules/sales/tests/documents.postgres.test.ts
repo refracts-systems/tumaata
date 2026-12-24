@@ -171,6 +171,24 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.instanceOf(missingPrice, ProductPriceNotFound)
 
+          // SAL-PRICE-1: off its list, the customer has no prices; the list itself is not changed.
+          const onList = { ...scope, customerId: customer.id, priceListId: priceList.id }
+
+          const draftWidget = documents.draftQuotation({
+            today: "2026-10-01",
+            ...scope,
+            customerId: customer.id,
+            validUntil: "2026-12-31",
+            lines: [{ productId: widget.id, quantity: "1" }],
+          })
+
+          assert.isNull(
+            (yield* documents.assignCustomerPriceList({ ...onList, priceListId: null }))
+              .priceListId,
+          )
+          assert.strictEqual((yield* Effect.flip(draftWidget))._tag, "ProductPriceNotFound")
+          yield* documents.assignCustomerPriceList(onList)
+
           // A price applies from its start date. The same start date replaces it, an earlier one
           // stays, a row without a price removes it, and the past cannot be set.
           const price = { ...scope, priceListId: priceList.id, productId: widget.id }

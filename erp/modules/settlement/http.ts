@@ -92,6 +92,11 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     payload: Schema.Struct({ paymentTermId: Uuid }),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.delete("clearPartyTerm", "/settlement/parties/:id/payment-terms/:side", {
+    params: { id: Uuid, side: SettlementSide },
+    headers: TenantHeaders,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("receivePayment", "/settlement/receipts", {
     headers: TenantHeaders,
     payload: ReceiptPayload,
@@ -289,6 +294,21 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 paymentTermId: params.id,
                 ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "clearPartyTerm",
+          Effect.fn("Http.Settlement.clearPartyTerm")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.clearPartyTerm({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                partyId: params.id,
+                side: params.side,
               }),
             )
           }),

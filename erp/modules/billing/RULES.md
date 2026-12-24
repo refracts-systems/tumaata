@@ -76,6 +76,13 @@ Billing releases a print layout for `billing.customer_invoice` (ADR-0173): optio
 from an older version, or naming anything Billing did not release, is refused. Posting a customer
 invoice records the active version, and every later print of it uses that version; an invoice
 issued before any layout, and every other billing document, prints with the built-in sheet.
+A legal entity keeps up to eight named layouts (ADR-0175). The first save makes the default. Every other
+layout is for one customer, or is chosen when printing; two layouts never share a customer or a
+name. Posting records the customer's layout if there is one, else the default. A layout chosen when
+printing applies to that print only, in the version active when the invoice was issued, and is refused
+when the invoice is older than the layout. The default cannot be removed or get another rule; a removed
+layout selects nothing, and the invoices issued with it still print with it.
+
 Reading a layout needs `billing.document.read`; both reading and saving also look up the legal
 entity through Party, so the caller needs `party.read` too.
 

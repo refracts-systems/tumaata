@@ -51,6 +51,7 @@ import {
   BillingService,
   CreditInvoiceInput,
   GetBillingDocumentInput,
+  PrintBillingDocumentInput,
   type InvoiceKind,
   InvoiceSalesOrderInput,
   GetImportedArtifactInput,
@@ -83,6 +84,7 @@ import {
 import { makeBillingDocumentLoader } from "./document-store.ts"
 import { InvoiceDocumentPayload, InvoiceDocumentSnapshot } from "./document.ts"
 import { BillingInvoiceLayout } from "./print-layout.ts"
+import { PrintLayoutNotFound } from "../../../../framework/modules/print-layouts/mod.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -395,7 +397,11 @@ export const makeBillingService = Effect.gen(function* () {
       // A customer invoice keeps the layout it was issued with, so a reprint is the same (BIL-PRINT-1).
       const printLayoutVersionId =
         draft.kind === "customer_invoice"
-          ? yield* invoiceLayout.activeVersionId(draft.tenantId, draft.legalEntityId)
+          ? yield* invoiceLayout.resolvedVersionId({
+              tenantId: draft.tenantId,
+              legalEntityId: draft.legalEntityId,
+              partyId: draft.partyId,
+            })
           : null
 
       const journal = yield* ledger.postDocumentEntry({
@@ -1013,11 +1019,38 @@ export const makeBillingService = Effect.gen(function* () {
     return yield* loadDocument(decoded.tenantId, decoded.invoiceId)
   })
 
+  /** The layout an issued document prints with: the chosen one for this print, else its own. */
+  const layoutToPrint = Effect.fnUntraced(function* (
+    input: Schema.Schema.Type<typeof PrintBillingDocumentInput>,
+    document: Schema.Schema.Type<typeof BillingDocument>,
+    issued: { readonly printLayoutVersionId: string | null; readonly issuedAt: Date },
+  ) {
+    const { principal, tenantId, layoutId } = input
+
+    if (layoutId !== undefined) {
+      // Only a customer invoice has layouts to choose from.
+      return document.kind === "customer_invoice"
+        ? yield* invoiceLayout.chosenVersion({
+            tenantId,
+            legalEntityId: document.legalEntityId,
+            layoutId,
+            issuedAt: issued.issuedAt.toISOString(),
+          })
+        : yield* Effect.fail(new PrintLayoutNotFound({ tenantId, layoutId }))
+    }
+
+    return issued.printLayoutVersionId === null
+      ? null
+      : yield* invoiceLayout
+          .layoutVersion({ principal, tenantId, versionId: issued.printLayoutVersionId })
+          .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
+  })
+
   const getPrintedDocument = Effect.fn("BillingService.getPrintedDocument")(function* (
-    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
+    input: Schema.Codec.Encoded<typeof PrintBillingDocumentInput>,
   ) {
     const decoded = yield* authorized(
-      GetBillingDocumentInput,
+      PrintBillingDocumentInput,
       BillingCapabilities.documentRead,
     )(input)
 
@@ -1029,22 +1062,14 @@ export const makeBillingService = Effect.gen(function* () {
           .select({
             snapshot: invoices.issuedSnapshot,
             printLayoutVersionId: invoices.printLayoutVersionId,
+            issuedAt: invoices.createdAt,
           })
           .from(invoices)
           .where(and(eq(invoices.tenantId, decoded.tenantId), eq(invoices.id, decoded.invoiceId))),
       "billing.document.print_facts",
     )
 
-    const layout =
-      row?.printLayoutVersionId == null
-        ? null
-        : yield* invoiceLayout
-            .layoutVersion({
-              principal: decoded.principal,
-              tenantId: decoded.tenantId,
-              versionId: row.printLayoutVersionId,
-            })
-            .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
+    const layout = row === undefined ? null : yield* layoutToPrint(decoded, document, row)
 
     const snapshot =
       row?.snapshot == null

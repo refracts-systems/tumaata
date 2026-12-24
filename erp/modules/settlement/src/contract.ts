@@ -161,6 +161,12 @@ export const AssignPartyTermInput = Schema.Struct({
   onlyIfNone: Schema.optionalKey(Schema.Boolean),
 })
 
+export const ClearPartyTermInput = Schema.Struct({
+  ...ScopedInput,
+  partyId: Uuid,
+  side: SettlementSide,
+})
+
 export const ListPartyTermsInput = Schema.Struct({
   ...ScopedInput,
   partyIds: Schema.Array(Uuid).check(Schema.isMaxLength(2_000)),
@@ -499,6 +505,10 @@ export interface SettlementService {
   readonly changePaymentTerm: (
     input: Schema.Codec.Encoded<typeof ChangePaymentTermInput>,
   ) => Effect.Effect<PaymentTerm, SettlementErrors.PaymentTermNotFound | CommonFailure>
+  /** Takes a party off its term on one side; a party without one stays so. */
+  readonly clearPartyTerm: (
+    input: Schema.Codec.Encoded<typeof ClearPartyTermInput>,
+  ) => Effect.Effect<void, CommonFailure>
   readonly assignPartyTerm: (
     input: Schema.Codec.Encoded<typeof AssignPartyTermInput>,
   ) => Effect.Effect<

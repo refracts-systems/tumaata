@@ -58,6 +58,7 @@ import {
   type OverdueDocument,
   AssignPartyTermInput,
   ChangePaymentTermInput,
+  ClearPartyTermInput,
   ListPartyTermsInput,
   ListPaymentTermsInput,
   BankReconciliationInput,
@@ -609,6 +610,29 @@ export const makeSettlementService = Effect.gen(function* () {
     }
 
     return rows[0]
+  })
+
+  const clearPartyTerm = Effect.fn("SettlementService.clearPartyTerm")(function* (
+    input: Schema.Codec.Encoded<typeof ClearPartyTermInput>,
+  ) {
+    const { tenantId, partyId, side } = yield* authorized(
+      ClearPartyTermInput,
+      SettlementCapabilities.paymentTermConfigure,
+    )(input)
+
+    yield* database.query(
+      (db) =>
+        db
+          .delete(partyPaymentTerms)
+          .where(
+            and(
+              eq(partyPaymentTerms.tenantId, tenantId),
+              eq(partyPaymentTerms.partyId, partyId),
+              eq(partyPaymentTerms.side, side),
+            ),
+          ),
+      "settlement.party_term.clear",
+    )
   })
 
   const assignPartyTerm = Effect.fn("SettlementService.assignPartyTerm")(function* (
@@ -1597,6 +1621,7 @@ export const makeSettlementService = Effect.gen(function* () {
     listPaymentTerms,
     changePaymentTerm,
     assignPartyTerm,
+    clearPartyTerm,
     listPartyTerms,
     receivePayment,
     makePayment,
