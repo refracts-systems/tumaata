@@ -164,6 +164,8 @@ describe("capability naming contract", () => {
         "quality.inspection.read",
         "quality.inspection.perform",
         "quality.inspection.release",
+        "localization_id.tax_invoice.read",
+        "localization_id.tax_invoice.export",
         "communication.reminder.read",
         "communication.reminder_run.start",
         "communication.reminder_hold.set",

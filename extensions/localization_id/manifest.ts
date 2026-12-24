@@ -4,8 +4,8 @@ import { LocalizationIdCapabilities } from "./src/capabilities.ts"
 export const LocalizationIdModule = defineModule({
   name: "localization_id",
   layer: "extensions",
-  dependsOn: ["accounting", "party", "tax"],
-  schemas: [],
+  dependsOn: ["accounting", "billing", "party", "product", "settlement", "tax"],
+  schemas: ["localization_id"],
   capabilities: LocalizationIdCapabilities,
   actions: [],
   events: [],

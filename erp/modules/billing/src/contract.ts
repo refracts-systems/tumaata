@@ -318,6 +318,7 @@ export const ListBillingDocumentsInput = Schema.Struct({
   legalEntityId: Uuid,
   partyId: Schema.optionalKey(Uuid),
   side: Schema.optionalKey(BillingSide),
+  from: Schema.optionalKey(CalendarDate),
   to: Schema.optionalKey(CalendarDate),
   /** Only documents raised from this source document or charging this order, or crediting this invoice. */
   sourceId: Schema.optionalKey(Uuid),
