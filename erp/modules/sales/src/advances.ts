@@ -2,7 +2,7 @@ import { and, asc, eq, isNull } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
-import { customers, orderAdvanceRequests, orders } from "../../../../db/schema/sales.ts"
+import { orderAdvanceRequests } from "../../../../db/schema/sales.ts"
 import { Database, uuidv7 } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
@@ -22,9 +22,9 @@ import {
   AdvanceRequestNotFound,
   CustomerLegalEntityRequired,
   SalesOrderInvalidState,
-  SalesOrderNotFound,
 } from "./errors.ts"
 import { OrderAdvancesReceived } from "./order-advances.ts"
+import { holdOrder, requireReadableOrder } from "./order-scope.ts"
 import { major, minor } from "./quotation.ts"
 
 const requestOf = (row: typeof orderAdvanceRequests.$inferSelect): AdvanceRequest => ({
@@ -94,32 +94,6 @@ export const makeAdvanceRequests = Effect.gen(function* () {
       )
       .pipe(Effect.map((rows) => (rows[0] === undefined ? undefined : requestOf(rows[0]))))
 
-  /** The order with the legal entity it belongs to, held so that it is not cancelled meanwhile. */
-  const holdOrder = Effect.fnUntraced(function* (tenantId: string, orderId: string) {
-    const [order] = yield* database.query(
-      (db) =>
-        db
-          .select({
-            status: orders.status,
-            customerId: orders.customerId,
-            legalEntityId: orders.legalEntityId,
-            customerEntityId: customers.legalEntityId,
-          })
-          .from(orders)
-          .innerJoin(
-            customers,
-            and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
-          )
-          .where(and(eq(orders.tenantId, tenantId), eq(orders.id, orderId)))
-          .for("update", { of: orders }),
-      "sales.advance_request.order",
-    )
-
-    return order === undefined
-      ? yield* Effect.fail(new SalesOrderNotFound({ tenantId, orderId }))
-      : { ...order, legalEntityId: order.legalEntityId ?? order.customerEntityId }
-  })
-
   const requestAdvance = Effect.fn("SalesDocumentService.requestAdvance")(function* (
     input: Schema.Codec.Encoded<typeof RequestAdvanceInput>,
   ) {
@@ -133,7 +107,7 @@ export const makeAdvanceRequests = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        const order = yield* holdOrder(tenantId, orderId)
+        const order = yield* holdOrder(database, tenantId, orderId)
         yield* require(order.legalEntityId)
 
         const recorded = yield* findRequest(tenantId, requestId)
@@ -202,7 +176,7 @@ export const makeAdvanceRequests = Effect.gen(function* () {
 
         if (found === undefined) return yield* Effect.fail(missing)
 
-        const order = yield* holdOrder(tenantId, found.orderId).pipe(
+        const order = yield* holdOrder(database, tenantId, found.orderId).pipe(
           Effect.catchTag("SalesOrderNotFound", () => Effect.fail(missing)),
         )
 
@@ -238,24 +212,7 @@ export const makeAdvanceRequests = Effect.gen(function* () {
 
     const { tenantId, orderId } = decoded
 
-    const [order] = yield* database.query(
-      (db) =>
-        db
-          .select({ id: orders.id })
-          .from(orders)
-          .where(
-            and(
-              eq(orders.tenantId, tenantId),
-              eq(orders.id, orderId),
-              within(orders.legalEntityId),
-            ),
-          ),
-      "sales.advance_request.readable",
-    )
-
-    if (order === undefined) {
-      return yield* Effect.fail(new SalesOrderNotFound({ tenantId, orderId }))
-    }
+    yield* requireReadableOrder(database, { tenantId, orderId, within })
 
     const rows = yield* database.query(
       (db) =>

@@ -110,7 +110,8 @@ ahead of tumaata today.
 | Level | Content |
 | --- | --- |
 | First | Proof of delivery, return with an outcome per line, discount review, monthly invoice, down payment |
-| Then | Replacement deliveries, a restocking fee, invoicing by milestone, a promised date with its reason, a statement per customer of every obligation |
+| Built since | The requested and the promised day of an order line, every change with its reason, and a notice when the day has passed (ADR-0221) |
+| Then | A restocking fee, invoicing by milestone, a statement per customer of every obligation |
 | Later | Blanket orders, consignment, rental deposits, rebates, revenue recognized over time |
 | Kept open by | Facts per line that are sums of documents, and tax documents left to the localization |
 

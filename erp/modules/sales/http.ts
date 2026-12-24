@@ -39,6 +39,9 @@ import {
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
   AdvanceRequest,
+  DueDelivery,
+  OrderDates,
+  RecordOrderDateInput,
   RequestAdvanceInput,
   CreatePriceListInput,
   CreditStanding,
@@ -468,6 +471,30 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: AdvanceRequest,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("recordOrderDate", "/sales/orders/:id/dates", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      kind: RecordOrderDateInput.fields.kind,
+      dueOn: RecordOrderDateInput.fields.dueOn,
+      orderLineIds: RecordOrderDateInput.fields.orderLineIds,
+      reason: RecordOrderDateInput.fields.reason,
+    }),
+    success: OrderDates,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getOrderDates", "/sales/orders/:id/dates", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: OrderDates,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listDueDeliveries", "/sales/due-deliveries", {
+    headers: tenantHeaders,
+    query: { legalEntityId: Uuid, until: RecordOrderDateInput.fields.dueOn },
+    success: Schema.Array(DueDelivery),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestReturn", "/sales/deliveries/:id/returns", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -535,6 +562,7 @@ export const SalesHttpErrors = apiErrorMapping({
   AdvanceOutstanding: "conflict",
   AdvanceRequestIdInUse: "conflict",
   AdvanceRequestNotFound: "not_found",
+  OrderDateReasonRequired: "conflict",
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
@@ -1127,6 +1155,45 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               tenantId: headers["x-tenant-id"],
               orderId: params.id,
             }),
+          )
+        }),
+      )
+      .handle(
+        "recordOrderDate",
+        Effect.fn("Http.Sales.recordOrderDate")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.recordOrderDate({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              orderId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getOrderDates",
+        Effect.fn("Http.Sales.getOrderDates")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.getOrderDates({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              orderId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listDueDeliveries",
+        Effect.fn("Http.Sales.listDueDeliveries")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.listDueDeliveries({ principal, tenantId: headers["x-tenant-id"], ...query }),
           )
         }),
       )

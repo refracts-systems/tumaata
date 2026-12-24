@@ -752,3 +752,36 @@ export const orderAdvanceRequests = salesSchema.table(
     check("order_advance_requests_amount_check", sql`${table.amount} > 0`),
   ],
 )
+
+/**
+ * The day a customer asked for an order line, and the day it was promised (ADR-0221). A new day is a new
+ * row with its reason; the highest version of a kind is the one that counts.
+ */
+export const orderLineDates = salesSchema.table(
+  "order_line_dates",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    orderLineId: uuid("order_line_id").notNull(),
+    kind: text("kind", { enum: ["requested", "promised"] }).notNull(),
+    version: integer("version").notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    /** Why the day is another one than before; the first needs none. */
+    reason: text("reason"),
+    recordedBy: text("recorded_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.orderLineId, table.kind, table.version] }),
+    foreignKey({
+      columns: [table.tenantId, table.orderLineId],
+      foreignColumns: [orderLines.tenantId, orderLines.id],
+      name: "order_line_dates_line_fkey",
+    }),
+    index("order_line_dates_due_idx").on(table.tenantId, table.kind, table.dueOn),
+    check("order_line_dates_kind_check", sql`${table.kind} in ('requested', 'promised')`),
+    check(
+      "order_line_dates_reason_check",
+      sql`${table.version} = 1 or (${table.version} > 1 and coalesce(${table.reason}, '') ~ '[^[:space:]]')`,
+    ),
+  ],
+)

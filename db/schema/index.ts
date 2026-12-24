@@ -169,6 +169,7 @@ export { productChanges, products, productSchema, productType } from "./product.
 export {
   customerGroups,
   customers,
+  orderLineDates,
   orderLines,
   orders,
   orderStatus,

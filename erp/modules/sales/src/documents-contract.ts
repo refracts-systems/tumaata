@@ -22,6 +22,7 @@ import type { ProductInactive } from "../../product/mod.ts"
 import { OrderCurrency } from "./contract.ts"
 import type { CreditStanding } from "./credit.ts"
 import type { AdvanceRequestOperations } from "./advances-contract.ts"
+import type { OrderDateOperations } from "./order-dates-contract.ts"
 import type { InvoicingOperations } from "./invoicing-contract.ts"
 import type { ReturnOperations } from "./returns-contract.ts"
 import type {
@@ -508,7 +509,7 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
  * lists, quotations with lines and lifecycle, conversion to orders, and delivery evidence.
  */
 export interface SalesDocumentService
-  extends ReturnOperations, AdvanceRequestOperations, InvoicingOperations {
+  extends ReturnOperations, AdvanceRequestOperations, OrderDateOperations, InvoicingOperations {
   readonly createPartyCustomer: (
     input: Schema.Codec.Encoded<typeof CreatePartyCustomerInput>,
   ) => Effect.Effect<

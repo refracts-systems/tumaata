@@ -1,10 +1,12 @@
 import * as Effect from "effect/Effect"
 
+import { daysBetween } from "../../../framework/foundation/mod.ts"
 import { SalesCapabilities, SalesDocumentService } from "../../modules/sales/mod.ts"
 import {
   contributeSituations,
   deliveryDifferenceSeverity,
   type Finding,
+  lateDeliverySeverity,
   returnSeverity,
   type SituationScope,
 } from "../../modules/situations/mod.ts"
@@ -67,8 +69,35 @@ const makeSalesSituations = Effect.map(SalesDocumentService, (sales) => {
             ),
         ),
     },
+    {
+      type: "delivery_late" as const,
+      read: ({ principal, tenantId, legalEntityId }: SituationScope<string>, at: Date) => {
+        const today = at.toISOString().slice(0, 10)
+        const until = new Date(at.getTime() - DAY).toISOString().slice(0, 10)
+
+        return Effect.map(
+          sales.listDueDeliveries({ principal, tenantId, legalEntityId, until }),
+          (late) =>
+            new Map(
+              late.map(({ orderId, promisedOn, promisedBy }): [string, Finding] => [
+                orderId,
+                {
+                  subjectType: "sales.order",
+                  severity: lateDeliverySeverity(daysBetween(promisedOn, today)),
+                  notify: SalesCapabilities.deliveryRecord,
+                  // Whoever promised the day owes the customer the delivery or another day.
+                  tell: [promisedBy],
+                },
+              ]),
+            ),
+        )
+      },
+    },
   ]
 })
 
-/** Units that a customer missed and nobody decided on, and returns that wait too long (ADR-0211). */
+/**
+ * Units that a customer missed and nobody decided on, returns that wait too long (ADR-0211), and orders
+ * past the day they were promised for (ADR-0221).
+ */
 export const SalesSituationSourcesLive = contributeSituations(makeSalesSituations)

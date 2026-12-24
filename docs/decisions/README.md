@@ -251,6 +251,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0218`](./0218-give-each-approval-step-a-deadline.md)                                                | Give Each Approval Step a Deadline                                                               | Accepted   | Implemented    |
 | [`0219`](./0219-keep-an-inspection-rule-for-a-category.md)                                            | Keep an Inspection Rule for a Category                                                           | Accepted   | Implemented    |
 | [`0220`](./0220-change-a-product-with-a-kept-reason.md)                                               | Change a Product with a Kept Reason                                                              | Accepted   | Implemented    |
+| [`0221`](./0221-keep-the-promised-day-of-an-order-line.md)                                            | Keep the Promised Day of an Order Line                                                           | Accepted   | Partial        |
 
 <!-- adr-index:end -->
 

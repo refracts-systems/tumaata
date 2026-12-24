@@ -312,6 +312,18 @@ hold the delivery ask for more than has come in for the order, `recordDelivery` 
 `OrderAdvancesReceived` (`SET-ADV-1`).
 Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
 
+### `SAL-DATE-1` A promised day is kept beside the day that was asked for
+
+`recordOrderDate` (`sales.order_date.record`) records for the lines of a draft or confirmed order the day the
+customer asked for (`requested`) or the day that was promised (`promised`). One never changes the other. Another
+day of the same kind needs a reason, else it fails with `OrderDateReasonRequired`; naming the same day again
+records nothing. Every day stays, with who recorded it; PostgreSQL refuses to change one.
+
+A confirmed order is late when the latest promised day of a line has passed and part of the line is still to be
+delivered, which includes units that are delivered again (`SAL-OBL-1`). A line without a promised day is never
+late. `listDueDeliveries` names them by day, and Situations tells who promised the day (`delivery_late`).
+Why: [ADR-0221](../../../docs/decisions/0221-keep-the-promised-day-of-an-order-line.md).
+
 ### `SAL-NUM-1` A quotation is numbered when sent, an order when confirmed
 
 `sendQuotation` gives the quotation `QT/<fiscal year>/<value>` and `confirmOrder` gives the order
