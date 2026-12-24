@@ -174,5 +174,5 @@ Partially implemented as of 2026-12-24. The current rules are in
       nor ADR-0128 says whether it selects the documents of that entity or the place where the approver
       holds the capability, and nobody has asked for it. The delegations of others are listed only for a
       tenant-wide reader.
-- [x] KPIs, consolidated reads, and situations (decision 10). Detecting situations and the e-mails of an
-      escalation in Communication still need a tenant-wide grant.
+- [x] KPIs, consolidated reads, and situations (decision 10). Detecting situations, and reading or resolving
+      the e-mails of an escalation in Communication, still need a tenant-wide grant.
