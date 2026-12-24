@@ -21,6 +21,13 @@ linking, or resolving an incident `helpdesk.incident.coordinate`. Listing incide
 right, listing who may work a ticket (the holders of `helpdesk.ticket.resolve`) the assign right, and
 listing the categories in use the create right.
 
+### `HD-LE-1` A ticket is worked in its own legal entity
+
+A role limited to a legal entity (ADR-0187) creates, reads, assigns, and resolves the tickets of that
+entity. The queue of someone with several entities is one list of all their tickets, soonest due first,
+and never shows another entity's. An assignee, and the recipient of a handover, may resolve tickets in
+the ticket's entity. Incidents group tickets of any entity, so they need a tenant-wide grant.
+
 ### `HD-NUM-1` A ticket is numbered per legal entity and due in working days
 
 A ticket takes the next gapless `HD/<fiscal year>/<value>` number of its legal entity. Its due instant
