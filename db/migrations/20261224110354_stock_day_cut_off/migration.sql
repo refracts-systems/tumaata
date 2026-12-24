@@ -28,3 +28,5 @@ CREATE OR REPLACE FUNCTION inventory.refuse_closed_stock_day() RETURNS trigger L
 CREATE TRIGGER inventory_refuse_closed_stock_day_trigger BEFORE INSERT ON inventory.movements FOR EACH ROW EXECUTE FUNCTION inventory.refuse_closed_stock_day();--> statement-breakpoint
 CREATE OR REPLACE FUNCTION inventory.keep_stock_day_changes() RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog, inventory AS $$ BEGIN RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'stock_day_changes_immutable', MESSAGE = 'a stock day change is never edited or deleted'; END $$;--> statement-breakpoint
 CREATE TRIGGER inventory_stock_day_changes_immutable_trigger BEFORE UPDATE OR DELETE ON inventory.stock_day_changes FOR EACH ROW EXECUTE FUNCTION inventory.keep_stock_day_changes();
+--> statement-breakpoint
+CREATE TRIGGER inventory_stock_day_changes_no_truncate_trigger BEFORE TRUNCATE ON inventory.stock_day_changes FOR EACH STATEMENT EXECUTE FUNCTION inventory.keep_stock_day_changes();
