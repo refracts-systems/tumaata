@@ -380,6 +380,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("procurement.purchase_receipt.receive", "procurement", "purchase_receipt", "receive", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("process.order_confirmation.recover", "process", "order_confirmation", "recover"),
   definition(
@@ -399,6 +400,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("inventory.warehouse.read", "inventory", "warehouse", "read", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.warehouse.create", "inventory", "warehouse", "create", [
     "tenant",
@@ -406,35 +408,50 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   ]),
   definition("inventory.item.read", "inventory", "item", "read"),
   definition("inventory.item.create", "inventory", "item", "create"),
-  definition("inventory.stock.read", "inventory", "stock", "read", ["tenant", "legal_entity"]),
+  definition("inventory.stock.read", "inventory", "stock", "read", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
   definition("inventory.stock.receive", "inventory", "stock", "receive", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
-  definition("inventory.stock.adjust", "inventory", "stock", "adjust", ["tenant", "legal_entity"]),
+  definition("inventory.stock.adjust", "inventory", "stock", "adjust", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
   definition("inventory.stock.reserve", "inventory", "stock", "reserve", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock.release", "inventory", "stock", "release", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock.fulfill", "inventory", "stock", "fulfill", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock_transfer.create", "inventory", "stock_transfer", "create", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock_transfer.confirm", "inventory", "stock_transfer", "confirm", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock_transfer.complete", "inventory", "stock_transfer", "complete", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("accounting.legal_entity.read", "accounting", "legal_entity", "read", [
     "tenant",
@@ -506,15 +523,25 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("party.document_preference.configure", "party", "document_preference", "configure"),
   definition("product.product.read", "product", "product", "read"),
   definition("product.product.create", "product", "product", "create"),
-  definition("inventory.stock.issue", "inventory", "stock", "issue", ["tenant", "legal_entity"]),
-  definition("inventory.stock.count", "inventory", "stock", "count", ["tenant", "legal_entity"]),
+  definition("inventory.stock.issue", "inventory", "stock", "issue", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
+  definition("inventory.stock.count", "inventory", "stock", "count", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
   definition("inventory.stock_condition.hold", "inventory", "stock_condition", "hold", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock_condition.release", "inventory", "stock_condition", "release", [
     "tenant",
     "legal_entity",
+    "warehouse",
   ]),
   definition("inventory.stock_identity.assign", "inventory", "stock_identity", "assign"),
   definition("inventory.stock_day.close", "inventory", "stock_day", "close", [
@@ -541,7 +568,11 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("sales.price_list.read", "sales", "price_list", "read"),
   definition("sales.quotation.send", "sales", "quotation", "send", ["tenant", "legal_entity"]),
   definition("sales.quotation.decide", "sales", "quotation", "decide", ["tenant", "legal_entity"]),
-  definition("sales.delivery.record", "sales", "delivery", "record", ["tenant", "legal_entity"]),
+  definition("sales.delivery.record", "sales", "delivery", "record", [
+    "tenant",
+    "legal_entity",
+    "warehouse",
+  ]),
   definition("sales.credit_limit.configure", "sales", "credit_limit", "configure", [
     "tenant",
     "legal_entity",
@@ -725,6 +756,12 @@ export const getCapabilityDefinition = (value: Capability) =>
 export const tenantOnlyCapabilities = (capabilities: Iterable<Capability>) =>
   [...capabilities].filter(
     (capability) => !getCapabilityDefinition(capability)?.scope.includes("legal_entity"),
+  )
+
+/** The capabilities that a grant for one warehouse cannot give (ADR-0199). */
+export const beyondWarehouseCapabilities = (capabilities: Iterable<Capability>) =>
+  [...capabilities].filter(
+    (capability) => !getCapabilityDefinition(capability)?.scope.includes("warehouse"),
   )
 
 export const AuthorizationCapabilities = {

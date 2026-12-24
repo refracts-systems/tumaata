@@ -153,6 +153,7 @@ export const readReviewItems = Effect.fnUntraced(function* (
           roleName: roles.name,
           teamName: teams.name,
           legalEntityId: roleGrants.legalEntityId,
+          warehouseId: roleGrants.warehouseId,
           grantTo: roleGrants.validTo,
           teamTo: teamMemberships.validTo,
         })
@@ -204,6 +205,7 @@ export const readReviewItems = Effect.fnUntraced(function* (
       userAccountId: item.userAccountId,
       ...(item.roleGrantId !== null ? role : item.teamMembershipId !== null ? team : direct),
       legalEntityId: source.legalEntityId,
+      warehouseId: source.warehouseId,
       validTo: source.grantTo ?? source.teamTo,
       capabilities: item.capabilities,
       conflicts: conflicts(item),

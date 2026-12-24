@@ -3,19 +3,29 @@ import * as Effect from "effect/Effect"
 
 import { roleCapabilities, roleGrants, roles, teams } from "../../../../db/schema/authorization.ts"
 import { Database } from "../../../foundation/mod.ts"
-import { isKnownCapability, tenantOnlyCapabilities } from "./capabilities.ts"
+import {
+  beyondWarehouseCapabilities,
+  isKnownCapability,
+  tenantOnlyCapabilities,
+} from "./capabilities.ts"
 import { AuthorizationService, type Capability } from "./contract.ts"
 import { guardDuties } from "./duty-conflicts.ts"
 import { roleGrantInForce, roleHolders } from "./effective-grants.ts"
 import {
   GrantLegalEntityNotFound,
+  GrantWarehouseNotFound,
   RoleAlreadyGranted,
   RoleCannotBeLimited,
   RoleNotFound,
   SelfGrantForbidden,
 } from "./errors.ts"
 import { isInTeam, lockTeam, requireActiveMember } from "./recipients.ts"
-import { GrantLegalEntities, type GrantRoleInput, type RoleGrant } from "./role-contract.ts"
+import {
+  GrantLegalEntities,
+  type GrantRoleInput,
+  GrantWarehouses,
+  type RoleGrant,
+} from "./role-contract.ts"
 
 const grantSelection = {
   grant: roleGrants,
@@ -38,8 +48,14 @@ const toGrant = ({ grant, roleName, teamName, inForce }: GrantRow): RoleGrant =>
   roleName,
   userAccountId: grant.userAccountId,
   team: grant.teamId === null ? null : { id: grant.teamId, name: teamName ?? "" },
-  scope: grant.legalEntityId === null ? "tenant" : "legal_entity",
+  scope:
+    grant.legalEntityId === null
+      ? "tenant"
+      : grant.warehouseId === null
+        ? "legal_entity"
+        : "warehouse",
   legalEntityId: grant.legalEntityId,
+  warehouseId: grant.warehouseId,
   validTo: grant.validTo,
   endsAt: grant.endsAt?.toISOString() ?? null,
   reason: grant.reason,
@@ -63,6 +79,7 @@ export const makeRoleGrants = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const legalEntities = yield* GrantLegalEntities
+  const warehouses = yield* GrantWarehouses
 
   const read = (filter: SQL | undefined, limit: number) =>
     database
@@ -130,6 +147,7 @@ export const makeRoleGrants = Effect.gen(function* () {
             userAccountId: roleGrants.userAccountId,
             teamId: roleGrants.teamId,
             legalEntityId: roleGrants.legalEntityId,
+            warehouseId: roleGrants.warehouseId,
             emergency: roleGrants.emergency,
           })
           .from(roleGrants)
@@ -159,13 +177,20 @@ export const makeRoleGrants = Effect.gen(function* () {
       }, "authorization.role.held_by")
       .pipe(Effect.map((rows) => rows.length > 0))
 
-  /** Refuses capabilities that a grant for one legal entity cannot give. */
-  const requireLimitable = ({ tenantId, roleId }: RoleKey, capabilities: Iterable<Capability>) => {
-    const tenantOnly = tenantOnlyCapabilities(capabilities)
+  /** Refuses capabilities that a grant for this one legal entity or warehouse cannot give. */
+  const requireLimitable = (
+    { tenantId, roleId }: RoleKey,
+    capabilities: Iterable<Capability>,
+    { warehouseId }: { readonly warehouseId: string | null },
+  ) => {
+    const beyond =
+      warehouseId === null
+        ? tenantOnlyCapabilities(capabilities)
+        : beyondWarehouseCapabilities(capabilities)
 
-    return tenantOnly.length === 0
+    return beyond.length === 0
       ? Effect.void
-      : Effect.fail(new RoleCannotBeLimited({ tenantId, roleId, capabilities: tenantOnly }))
+      : Effect.fail(new RoleCannotBeLimited({ tenantId, roleId, capabilities: beyond }))
   }
 
   /** Refuses a recipient that is the caller, that holds nothing now, or that does not exist. */
@@ -188,19 +213,36 @@ export const makeRoleGrants = Effect.gen(function* () {
     }
   })
 
-  /** Refuses a legal entity that does not exist, or a role that cannot be limited to one. */
-  const requireLegalEntity = Effect.fnUntraced(function* (
-    key: RoleKey,
-    legalEntityId: string | undefined,
-  ) {
-    if (legalEntityId === undefined) return
-    const { tenantId } = key
+  /** The legal entity that a grant names or that its warehouse belongs to; null for the tenant. */
+  const entityOf = Effect.fnUntraced(function* ({
+    tenantId,
+    legalEntityId,
+    warehouseId,
+  }: NewGrant) {
+    if (warehouseId !== undefined) {
+      return (
+        (yield* warehouses.legalEntityOf(tenantId, warehouseId)) ??
+        (yield* Effect.fail(new GrantWarehouseNotFound({ tenantId, warehouseId })))
+      )
+    }
 
-    if (!(yield* legalEntities.exists(tenantId, legalEntityId))) {
+    if (legalEntityId !== undefined && !(yield* legalEntities.exists(tenantId, legalEntityId))) {
       return yield* Effect.fail(new GrantLegalEntityNotFound({ tenantId, legalEntityId }))
     }
 
-    yield* requireLimitable(key, yield* capabilitiesOf(key))
+    return legalEntityId ?? null
+  })
+
+  /** Where a grant holds. Refuses a place that does not exist or that the role cannot be limited to. */
+  const placeOf = Effect.fnUntraced(function* (grant: NewGrant) {
+    const legalEntityId = yield* entityOf(grant)
+    const place = { legalEntityId, warehouseId: grant.warehouseId ?? null }
+
+    if (legalEntityId !== null) {
+      yield* requireLimitable(grant, yield* capabilitiesOf(grant), place)
+    }
+
+    return place
   })
 
   /** Checks and writes one grant; the caller has authorized it and checked how long it lasts. */
@@ -211,20 +253,20 @@ export const makeRoleGrants = Effect.gen(function* () {
     const recipient = {
       userAccountId: decoded.userAccountId ?? null,
       teamId: decoded.teamId ?? null,
-      legalEntityId: decoded.legalEntityId ?? null,
     }
 
     const write = Effect.gen(function* () {
       yield* lockRole(decoded)
       yield* requireRecipient(decoded)
-      yield* requireLegalEntity(decoded, decoded.legalEntityId)
+      const place = yield* placeOf(decoded)
 
       // Emergency access does not stand in the way of the ordinary grant that may follow it.
       const existing = (yield* grantsInForce(decoded)).find(
         (found) =>
           found.userAccountId === recipient.userAccountId &&
           found.teamId === recipient.teamId &&
-          found.legalEntityId === recipient.legalEntityId &&
+          found.legalEntityId === place.legalEntityId &&
+          found.warehouseId === place.warehouseId &&
           (emergency || !found.emergency),
       )
 
@@ -242,6 +284,7 @@ export const makeRoleGrants = Effect.gen(function* () {
               tenantId,
               roleId,
               ...recipient,
+              ...place,
               validTo: validTo ?? null,
               emergency,
               endsAt: emergency ? sql`now() + make_interval(hours => ${emergencyHours})` : null,

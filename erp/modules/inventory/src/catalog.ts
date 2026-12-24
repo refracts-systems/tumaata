@@ -35,7 +35,7 @@ export const InventoryAdjustStockAction = defineActionCatalogEntry({
     DatabaseFailure,
   ],
   requiredCapability: InventoryCapabilities.stockAdjust,
-  scope: ["tenant", "legal_entity"],
+  scope: ["tenant", "legal_entity", "warehouse"],
   idempotency: "required",
   transactionSemantics: "local_atomic",
   timeoutPolicy: { timeoutMs: 30_000 },

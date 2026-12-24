@@ -46,6 +46,7 @@ import {
   DirectCapabilityGrant,
   GrantRolePayload,
   LegalEntityCapabilities,
+  WarehouseCapabilities,
   MemberAccess,
   Role,
   RoleGrant,
@@ -132,6 +133,8 @@ export const AuthSession = Schema.Struct({
   capabilities: BoundedArray(Capability),
   /** What they may do in one legal entity only (ADR-0187). */
   legalEntityCapabilities: BoundedArray(LegalEntityCapabilities),
+  /** What they may do in one warehouse only (ADR-0199). */
+  warehouseCapabilities: BoundedArray(WarehouseCapabilities),
 })
 
 const Authentication = HttpApiGroup.make("Authentication").add(

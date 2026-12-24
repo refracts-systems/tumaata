@@ -29,6 +29,7 @@ import {
   type AuthorizationDenied,
   AuthorizationService,
   reachingCommand,
+  reachingWarehouses,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { ExchangeRateService } from "../../accounting/mod.ts"
@@ -71,7 +72,13 @@ import {
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
 import { estimateOrderTax, loadOrderProducts } from "./order-facts.ts"
-import { checkBaseCurrency, lineOrder, lineTermsJoin, requireOrderEntity } from "./store.ts"
+import {
+  checkBaseCurrency,
+  lineOrder,
+  lineTermsJoin,
+  receivingInto,
+  requireOrderEntity,
+} from "./store.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -908,7 +915,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const receiveValued = Effect.fn("PurchaseDocumentService.receiveValued")(function* (
     input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
   ) {
-    const { decoded, ...reach } = yield* reaching(
+    const { decoded, ...reach } = yield* reachingWarehouses(authorization)(
       ReceiveValuedInput,
       ProcurementCapabilities.purchaseReceiptReceive,
     )(input)
@@ -917,7 +924,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        yield* requireOrderEntity(database, reach, decoded)
+        yield* requireOrderEntity(database, receivingInto(reach, decoded.warehouseId), decoded)
 
         const receiptId = decoded.receiptId ?? uuidv7()
         const source = { type: "procurement.receipt", id: receiptId }
@@ -941,7 +948,10 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
         if (recorded !== undefined) {
           // The caller chose the id, so it may name a receipt of an order in another entity.
-          yield* requireOrderEntity(database, reach, { ...recorded, tenantId: decoded.tenantId })
+          yield* requireOrderEntity(database, receivingInto(reach, recorded.warehouseId), {
+            ...recorded,
+            tenantId: decoded.tenantId,
+          })
           yield* requireSameDocument(decoded, receiptId, recorded)
         }
 

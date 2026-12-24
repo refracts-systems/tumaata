@@ -24,6 +24,7 @@ import {
   MembershipManagersLive as MembershipManagersServiceLayer,
 } from "../../framework/modules/identity/mod.ts"
 import {
+  InventoryGrantWarehousesLive,
   InventoryLive as InventoryServiceLayer,
   IdentityAssignmentsLive,
   StockConditionsLive,
@@ -143,9 +144,10 @@ export const serviceLayers = (
 
   const BusinessRequirements = Layer.mergeAll(PlatformCore, AuthorizationLive)
 
-  const GrantRequirements = Layer.merge(
+  const GrantRequirements = Layer.mergeAll(
     BusinessRequirements,
     PartyGrantLegalEntitiesLive.pipe(Layer.provide(DatabaseLive)),
+    InventoryGrantWarehousesLive.pipe(Layer.provide(DatabaseLive)),
   )
 
   const DutyRulesLive = DutyRulesServiceLayer.pipe(Layer.provide(GrantRequirements))

@@ -187,7 +187,7 @@ export const makeDutyRuleService = Effect.gen(function* () {
       return {
         ruleId,
         userAccountId,
-        legalEntityIds: entities.length < found.length ? null : entities,
+        legalEntityIds: entities.length < found.length ? null : [...new Set(entities)],
         open: found.some(({ excepted }) => !excepted),
         exceptions: given.filter(
           (exception) => exception.ruleId === ruleId && exception.userAccountId === userAccountId,

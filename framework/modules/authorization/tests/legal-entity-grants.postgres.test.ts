@@ -86,6 +86,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(yield* effective, {
           tenant: [],
           legalEntities: [{ legalEntityId: here, capabilities: [capability] }],
+          warehouses: [],
         })
         assert.deepStrictEqual(
           (yield* roles.memberAccess({ ...admin, userAccountId: people.clerk })).capabilities.map(

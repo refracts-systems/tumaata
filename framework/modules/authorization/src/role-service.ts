@@ -172,8 +172,8 @@ export const makeRoleService = Effect.gen(function* () {
         })
       }
 
-      if (given.some(({ legalEntityId }) => legalEntityId !== null)) {
-        yield* requireLimitable(decoded, added)
+      for (const place of given.filter(({ legalEntityId }) => legalEntityId !== null)) {
+        yield* requireLimitable(decoded, added, place)
       }
     }
 
@@ -389,6 +389,7 @@ export const makeRoleService = Effect.gen(function* () {
           teamId: teams.id,
           teamName: teams.name,
           legalEntityId: held.legalEntityId,
+          warehouseId: held.warehouseId,
         })
         .from(held)
         .leftJoin(roleGrants, eq(roleGrants.id, held.roleGrantId))
@@ -409,7 +410,7 @@ export const makeRoleService = Effect.gen(function* () {
               {
                 capability,
                 sources: sources.map(
-                  ({ grantId, roleId, name, teamId, teamName, legalEntityId }) => ({
+                  ({ grantId, roleId, name, teamId, teamName, legalEntityId, warehouseId }) => ({
                     role:
                       grantId === null || roleId === null || name === null
                         ? null
@@ -417,6 +418,7 @@ export const makeRoleService = Effect.gen(function* () {
                     team:
                       teamId === null || teamName === null ? null : { id: teamId, name: teamName },
                     legalEntityId,
+                    warehouseId,
                   }),
                 ),
               },

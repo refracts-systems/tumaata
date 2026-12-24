@@ -1,9 +1,11 @@
 import { assert } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 import type { Sql } from "postgres"
 
 import { Database, uuidv7 } from "../../framework/foundation/mod.ts"
 import { makePostgresDatabase, runMigrations } from "../../framework/platform/mod.ts"
+import { InventoryGrantWarehousesLive } from "../../erp/modules/inventory/mod.ts"
 import { PartyGrantLegalEntitiesLive } from "../../erp/modules/party/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
@@ -27,6 +29,8 @@ import {
 
 type Access = "membership" | "role" | "team" | "denied"
 
+const GrantPlacesLive = Layer.merge(PartyGrantLegalEntitiesLive, InventoryGrantWarehousesLive)
+
 /** A tenant with active members and the live access services. */
 export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   client: Sql,
@@ -40,13 +44,13 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   )
 
   const roles = yield* makeRoleService.pipe(
-    Effect.provide(PartyGrantLegalEntitiesLive),
+    Effect.provide(GrantPlacesLive),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )
 
   const emergencies = yield* makeEmergencyAccessService.pipe(
-    Effect.provide(PartyGrantLegalEntitiesLive),
+    Effect.provide(GrantPlacesLive),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )
@@ -71,7 +75,7 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   )
 
   const duties = yield* makeDutyRuleService.pipe(
-    Effect.provide(PartyGrantLegalEntitiesLive),
+    Effect.provide(GrantPlacesLive),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )

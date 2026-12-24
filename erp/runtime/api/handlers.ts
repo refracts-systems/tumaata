@@ -72,6 +72,7 @@ const coreApiErrorPolicy = {
   RoleAlreadyGranted: "conflict",
   RoleCannotBeLimited: "conflict",
   GrantLegalEntityNotFound: "not_found",
+  GrantWarehouseNotFound: "not_found",
   RoleGrantAlreadyRevoked: "conflict",
   GrantEndsInPast: "conflict",
   RoleGrantNotFound: "not_found",
@@ -209,7 +210,7 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
 
           const held =
             activeTenant === null
-              ? { tenant: [], legalEntities: [] }
+              ? { tenant: [], legalEntities: [], warehouses: [] }
               : yield* authorization.listEffectiveCapabilities({
                   userAccountId: principal.userAccountId,
                   tenantId: activeTenant.tenantId,
@@ -221,6 +222,7 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
             activeTenant,
             capabilities: held.tenant,
             legalEntityCapabilities: held.legalEntities,
+            warehouseCapabilities: held.warehouses,
           }
         }).pipe(
           Effect.mapError((error) =>

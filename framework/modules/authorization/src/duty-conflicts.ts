@@ -17,8 +17,8 @@ export const dutyExceptionInForce = and(
 )
 
 /**
- * Who holds both capabilities of a rule, once per legal entity where both apply, with whether an
- * exception in force covers it. A place of null is the whole tenant, which only an exception for the
+ * Who holds both capabilities of a rule, once per legal entity or warehouse where both apply, with
+ * whether an exception in force covers it; one for a legal entity covers its warehouses. A place of null is the whole tenant, which only an exception for the
  * whole tenant covers.
  */
 const heldPairs = (db: DrizzleDatabase, tenantId: string, alsoSuspended: boolean) => {
@@ -26,6 +26,7 @@ const heldPairs = (db: DrizzleDatabase, tenantId: string, alsoSuspended: boolean
   const { held: second } = effectiveGrants(db, "other_held")
   // A tenant-wide grant applies in every entity, so the pair applies where the other does.
   const place = sql<string | null>`coalesce(${first.legalEntityId}, ${second.legalEntityId})`
+  const warehouse = sql<string | null>`coalesce(${first.warehouseId}, ${second.warehouseId})`
 
   return db
     .selectDistinct({
@@ -33,6 +34,7 @@ const heldPairs = (db: DrizzleDatabase, tenantId: string, alsoSuspended: boolean
       risk: dutyRules.risk,
       userAccountId: first.userAccountId,
       legalEntityId: place.as("applies_in"),
+      warehouseId: warehouse.as("applies_in_warehouse"),
       excepted: sql<boolean>`exists (
         select 1 from ${dutyExceptions}
         where ${dutyExceptions.tenantId} = ${dutyRules.tenantId}
@@ -58,6 +60,11 @@ const heldPairs = (db: DrizzleDatabase, tenantId: string, alsoSuspended: boolean
           isNull(second.legalEntityId),
           eq(first.legalEntityId, second.legalEntityId),
         ),
+        or(
+          isNull(first.warehouseId),
+          isNull(second.warehouseId),
+          eq(first.warehouseId, second.warehouseId),
+        ),
       ),
     )
     .innerJoin(
@@ -69,7 +76,12 @@ const heldPairs = (db: DrizzleDatabase, tenantId: string, alsoSuspended: boolean
       ),
     )
     .where(and(eq(dutyRules.tenantId, tenantId), isNull(dutyRules.removedAt)))
-    .orderBy(asc(dutyRules.id), asc(first.userAccountId), sql`applies_in`)
+    .orderBy(
+      asc(dutyRules.id),
+      asc(first.userAccountId),
+      sql`applies_in`,
+      sql`applies_in_warehouse`,
+    )
 }
 
 export type HeldPair = Awaited<ReturnType<typeof heldPairs>>[number]
@@ -113,10 +125,11 @@ export const guardDuties = <A, E, R>(
 
     const held = (pair: HeldPair) =>
       before.some(
-        ({ ruleId, userAccountId, legalEntityId }) =>
+        ({ ruleId, userAccountId, legalEntityId, warehouseId }) =>
           ruleId === pair.ruleId &&
           userAccountId === pair.userAccountId &&
-          (legalEntityId === null || legalEntityId === pair.legalEntityId),
+          (legalEntityId === null || legalEntityId === pair.legalEntityId) &&
+          (warehouseId === null || warehouseId === pair.warehouseId),
       )
 
     const opened = after.filter((pair) => !pair.excepted && !held(pair))
@@ -126,12 +139,7 @@ export const guardDuties = <A, E, R>(
       : yield* Effect.fail(
           new DutyConflictOpen({
             tenantId,
-            conflicts: opened.map(({ ruleId, risk, userAccountId, legalEntityId }) => ({
-              ruleId,
-              risk,
-              userAccountId,
-              legalEntityId,
-            })),
+            conflicts: opened.map(({ excepted: _excepted, ...conflict }) => conflict),
           }),
         )
   })

@@ -305,6 +305,8 @@ export const roleGrants = authorizationSchema.table(
     teamId: uuid("team_id"),
     /** Party owns legal entities; it confirms that this one exists before the grant is stored. */
     legalEntityId: uuid("legal_entity_id"),
+    /** Only this warehouse of that legal entity; Inventory says which entity it belongs to (ADR-0199). */
+    warehouseId: uuid("warehouse_id"),
     validTo: date("valid_to", { mode: "string" }),
     /** Emergency access: a grant to one person that ends at a moment, not at the end of a day (ADR-0199). */
     emergency: boolean("emergency").notNull().default(false),
@@ -328,6 +330,10 @@ export const roleGrants = authorizationSchema.table(
       sql`num_nonnulls(${table.userAccountId}, ${table.teamId}) = 1`,
     ),
     unique("role_grants_tenant_id_id_key").on(table.tenantId, table.id),
+    check(
+      "role_grants_warehouse_check",
+      sql`${table.warehouseId} is null or ${table.legalEntityId} is not null`,
+    ),
     check(
       "role_grants_emergency_check",
       sql`(${table.endsAt} is not null) = ${table.emergency} and

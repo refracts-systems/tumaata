@@ -10,6 +10,9 @@ import {
 } from "../../../../db/schema/authorization.ts"
 import type { DrizzleDatabase } from "../../../foundation/mod.ts"
 
+/** Where an action takes place; a warehouse is named with the legal entity it belongs to. */
+type Place = { readonly legalEntityId?: string; readonly warehouseId?: string }
+
 /** A day in UTC as PostgreSQL sees it, so an end date holds without a job that expires grants. */
 export const currentDay = sql<string>`(now() at time zone 'utc')::date`
 
@@ -38,6 +41,7 @@ export const roleHolders = (db: DrizzleDatabase) =>
         roleGrantId: sql<string>`${roleGrants.id}`.as("role_grant_id"),
         teamId: roleGrants.teamId,
         legalEntityId: roleGrants.legalEntityId,
+        warehouseId: roleGrants.warehouseId,
         emergency: roleGrants.emergency,
         userAccountId: sql<string>`${roleGrants.userAccountId}`.as("user_account_id"),
       })
@@ -50,6 +54,7 @@ export const roleHolders = (db: DrizzleDatabase) =>
         roleGrantId: sql<string>`${roleGrants.id}`.as("role_grant_id"),
         teamId: roleGrants.teamId,
         legalEntityId: roleGrants.legalEntityId,
+        warehouseId: roleGrants.warehouseId,
         emergency: roleGrants.emergency,
         userAccountId: sql<string>`${teamMemberships.userAccountId}`.as("user_account_id"),
       })
@@ -85,6 +90,7 @@ export const effectiveGrants = (db: DrizzleDatabase, alias = "held") => {
         roleGrantId: sql<string | null>`null::uuid`.as("role_grant_id"),
         teamId: sql<string | null>`null::uuid`.as("team_id"),
         legalEntityId: sql<string | null>`null::uuid`.as("legal_entity_id"),
+        warehouseId: sql<string | null>`null::uuid`.as("warehouse_id"),
         emergency: sql<boolean>`false`.as("emergency"),
       })
       .from(memberships),
@@ -99,6 +105,7 @@ export const effectiveGrants = (db: DrizzleDatabase, alias = "held") => {
         roleGrantId: sql<string | null>`${holders.roleGrantId}`.as("role_grant_id"),
         teamId: sql<string | null>`${holders.teamId}`.as("team_id"),
         legalEntityId: sql<string | null>`${holders.legalEntityId}`.as("legal_entity_id"),
+        warehouseId: sql<string | null>`${holders.warehouseId}`.as("warehouse_id"),
         emergency: sql<boolean>`${holders.emergency}`.as("emergency"),
       })
       .from(holders)
@@ -113,13 +120,23 @@ export const effectiveGrants = (db: DrizzleDatabase, alias = "held") => {
   ).as(alias)
 
   /**
-   * Whether a grant covers an action in this legal entity. Without one the action is not tied to a
-   * legal entity, and only a tenant-wide grant covers it (ADR-0187).
+   * Whether a grant covers an action in this place. Without a legal entity the action is not tied to
+   * one, and only a tenant-wide grant covers it (ADR-0187). A grant for one warehouse covers only an
+   * action that names that warehouse, never the legal entity around it (ADR-0199).
    */
-  const covers = (legalEntityId: string | undefined) =>
-    legalEntityId === undefined
-      ? isNull(held.legalEntityId)
-      : or(isNull(held.legalEntityId), eq(held.legalEntityId, legalEntityId))
+  const covers = ({ legalEntityId, warehouseId }: Place) => {
+    if (legalEntityId === undefined) return isNull(held.legalEntityId)
+
+    return or(
+      isNull(held.legalEntityId),
+      and(
+        eq(held.legalEntityId, legalEntityId),
+        warehouseId === undefined
+          ? isNull(held.warehouseId)
+          : or(isNull(held.warehouseId), eq(held.warehouseId, warehouseId)),
+      ),
+    )
+  }
 
   const active = and(
     eq(tenantMemberships.userAccountId, held.userAccountId),

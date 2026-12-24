@@ -172,3 +172,5 @@ export {
   ListIdentityAssignmentsInput,
   makeIdentityAssignmentService,
 } from "./src/identity-assignments.ts"
+
+export { InventoryGrantWarehousesLive } from "./src/grant-warehouses.ts"

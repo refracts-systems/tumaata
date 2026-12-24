@@ -140,7 +140,7 @@ such as amount, accounting period, inventory state, credit limit, or approval li
 ## Current implementation versus target architecture
 
 The current repository proves active tenant membership, direct capability grants, roles and role
-grants, limited to one legal entity where the capability allows it, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
+grants, limited to one legal entity or warehouse where the capability allows it, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
 documented here adds scoped grants, an effective permission matrix, relationship/object
 evaluation, first-class SoD, machine/delegated principal context, and explainable decision evidence.
 
@@ -177,7 +177,9 @@ contract, failure mapping, invariant tests, and activation gate before productio
   tenant and remembers the template and its version. `GET /roles/{id}/template` shows what a newer version
   adds, what the tenant left out, and what it added; `POST /roles/{id}/template/accept` takes the additions
   an administrator names, as an ordinary change of the role, and declines the others. An update of tumaata
-  changes no role. The same list suggests duty rules; no template holds both halves of one.
+  changes no role. The same list suggests duty rules; no template holds both halves of one. Each template
+  says the narrowest place it can be limited to, so what a company shares or keeps per legal entity stands
+  in templates of its own, and a person usually holds several.
 - An access review ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)) lists every
   access of the active members when it is opened (`authorization.access_review.open`): a role grant, a team
   membership, or a person's direct grants, each with what it gave then. Emergency access has its own review.
@@ -191,14 +193,16 @@ contract, failure mapping, invariant tests, and activation gate before productio
     is due; nothing opens it by itself.
 - A decision names the team its grant came through. When a person holds a capability in several ways,
   it names the direct grant first, then a personal role.
-- A role grant covers the whole tenant or one legal entity
-  ([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). A direct grant covers the
-  tenant. A narrower scope than a legal entity is refused.
-- Only a capability whose catalog scope includes `legal_entity` can be limited. The catalog is
-  `framework/modules/authorization/src/capabilities.ts`. A role that holds any other capability cannot
-  be given for one legal entity, and such a capability cannot be added to a role that is.
-- `GET /auth/session` returns what the person may do in the whole tenant as `capabilities`, and what
-  they may do in one legal entity as `legalEntityCapabilities`.
+- A role grant covers the whole tenant, one legal entity
+  ([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)), or one warehouse
+  ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)). A grant for a
+  warehouse names only the warehouse; Inventory says which legal entity it belongs to. A direct grant
+  covers the tenant.
+- Only a capability whose catalog scope includes `legal_entity` or `warehouse` can be limited to one. The
+  catalog is `framework/modules/authorization/src/capabilities.ts`. A role that holds any other capability
+  cannot be given for that place, and such a capability cannot be added to a role that is.
+- `GET /auth/session` returns what the person may do in the whole tenant as `capabilities`, in one legal
+  entity as `legalEntityCapabilities`, and in one warehouse as `warehouseCapabilities`.
 - A removed capability, a revoked grant, and a removed role stay as history. Removing a membership
   deletes its grants, so a member who returns starts without them.
 - A direct grant (`authorization.capability.grant`) to oneself is refused while another active member
@@ -282,6 +286,23 @@ their figures. The rules:
 - a notice goes to people who hold its capability in the entity it is about. Situations tells followers and
   the people it escalates to this way, and an owner of a situation needs `situations.flow.own` there. A
   situation is detected for the whole tenant, by a principal with a tenant-wide grant.
+
+A warehouse is the next step down
+([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)):
+
+- `reachingWarehouses` is like `reachingCommand`, with the stored warehouse and its legal entity. A document
+  of another module, such as a receipt or a delivery, gives the entity of its order with the warehouse, and
+  one grant has to cover both;
+- a grant for a warehouse never answers a question about its legal entity: `authorize` without the
+  warehouse, `legalEntityCommand`, and `reachingCommand` refuse it;
+- it covers moving, counting, holding, and reading stock, and the receipts and deliveries that pass through
+  the warehouse. Stock value, opening stock, closed stock days, and lots of the whole tenant stay outside;
+- posting the journal of a valued movement (`accounting.document_journal.post`) and reading the order belong
+  to the legal entity, so warehouse staff need a second role there;
+- a transfer needs the capability in both warehouses. Whoever may see one of them sees the transfer.
+
+Branch is not built: Party keeps the branches of a legal entity, but no document or warehouse names one, so
+there is no stored record to check.
 
 Scopes are never encoded into role or capability IDs. Do not create role variants such as
 `FINANCE_MANAGER_PT_A_JAKARTA`; use one role plus explicit scoped grants.
@@ -408,7 +429,7 @@ A tenant can also name duties that one person should not hold together
 ([ADR-0191](../decisions/0191-report-conflicting-duties-before-blocking-them.md)). A duty rule is a pair of
 capabilities with the risk of holding both. `GET /duty-conflicts` lists the active members who hold a pair
 now, through any grant, role, or team, and in which legal entities; a tenant-wide grant counts in every
-entity. Reading it needs `authorization.duty_rule.read`, and changing the rules
+entity, and one for a legal entity in each of its warehouses. Reading it needs `authorization.duty_rule.read`, and changing the rules
 `authorization.duty_rule.configure`. A removed rule is kept as history.
 
 A conflict of duties stops the change that would open it
@@ -416,7 +437,7 @@ A conflict of duties stops the change that would open it
 
 - a direct grant, a role grant, a new team member, or a capability added to a role is refused as
   `DutyConflictOpen` when somebody then holds a pair they did not hold before, and nothing is written. The
-  refusal names the rule, the person, and the legal entity. Suspended members count, because they may come
+  refusal names the rule, the person, the legal entity, and the warehouse. Suspended members count, because they may come
   back;
 - a conflict that is there already, for example because the rule is newer than the grants, is only reported
   and stops no other change;
