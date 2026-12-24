@@ -162,6 +162,51 @@ export const LotStockPage = Schema.Struct({ lots: Schema.Array(LotStock), more: 
 
 export type LotStockPage = Schema.Schema.Type<typeof LotStockPage>
 
+export const ProposeLotsInput = Schema.Struct({
+  ...ScopedInput,
+  warehouseId: Uuid,
+  /** The day the goods leave. */
+  on: CalendarDate,
+  /** How many days after that day a lot must still be in date, as a customer can ask. */
+  daysLeft: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))),
+  lines: DocumentLines(Schema.Struct({ itemId: Uuid, quantity: PositiveQuantity })).check(
+    Schema.isMaxLength(200),
+  ),
+})
+
+/** Which lots to take, the first to expire first (ADR-0213). It holds nothing for anybody. */
+export const LotProposal = Schema.Struct({
+  warehouseId: Uuid,
+  /** A lot that expires before this day is not proposed. */
+  goodUntil: CalendarDate,
+  lines: Schema.Array(
+    Schema.Struct({
+      itemId: Uuid,
+      quantity: PositiveQuantity,
+      tracking: Schema.Literals(["none", "lot", "serial"]),
+      lots: Schema.Array(
+        Schema.Struct({
+          code: TrackingCode,
+          expiryDate: Schema.NullOr(CalendarDate),
+          quantity: PositiveQuantity,
+        }),
+      ),
+      /** What the lots do not cover; null for an item without lots. */
+      short: Schema.NullOr(NonNegativeQuantity),
+      /** Free lots that expire too early. */
+      passedOver: Schema.Array(
+        Schema.Struct({
+          code: TrackingCode,
+          expiryDate: Schema.NullOr(CalendarDate),
+          free: PositiveQuantity,
+        }),
+      ),
+    }),
+  ),
+})
+
+export type LotProposal = Schema.Schema.Type<typeof LotProposal>
+
 export const TraceLotInput = Schema.Struct({ ...ScopedInput, itemId: Uuid, code: TrackingCode })
 
 /** Where a lot came from, what is left, and which documents took the rest, oldest first (ADR-0210). */
@@ -483,6 +528,10 @@ export interface StockKeepingService {
   readonly listLots: (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,
   ) => Effect.Effect<LotStockPage, CommonFailure>
+  /** Proposes lots for goods that leave, the first to expire first; a person may take others. */
+  readonly proposeLots: (
+    input: Schema.Codec.Encoded<typeof ProposeLotsInput>,
+  ) => Effect.Effect<LotProposal, InventoryReferenceNotFound | CommonFailure>
   /** Follows one lot through the warehouses the caller may read; null when there is no such lot. */
   readonly traceLot: (
     input: Schema.Codec.Encoded<typeof TraceLotInput>,
