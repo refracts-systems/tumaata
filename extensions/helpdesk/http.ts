@@ -16,6 +16,9 @@ import {
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
 import {
+  Handover,
+  HandoverStatus,
+  HandoverTicket,
   HelpdeskService,
   Incident,
   Ticket,
@@ -173,6 +176,39 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listHandovers", "/helpdesk/handovers", {
+      query: { status: Schema.optionalKey(HandoverStatus), limit: Schema.optionalKey(limit) },
+      headers: TenantHeaders,
+      success: Schema.Array(Handover),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("createHandover", "/helpdesk/handovers", {
+      payload: Schema.Struct({ recipient: Schema.String, tickets: Schema.Array(HandoverTicket) }),
+      headers: TenantHeaders,
+      success: Handover,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("acceptHandover", "/helpdesk/handovers/:id/accept", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Handover,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("returnHandover", "/helpdesk/handovers/:id/return", {
+      params: { id: Uuid },
+      payload: Schema.Struct({ reason: Schema.String }),
+      headers: TenantHeaders,
+      success: Handover,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.post("createIncident", "/helpdesk/incidents", {
       headers: TenantHeaders,
       payload: Schema.Struct({ title: Schema.String }),
@@ -211,6 +247,10 @@ const HelpdeskHttpApi = moduleApi(HelpdeskHttpGroup)
 
 export const HelpdeskHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
+  HandoverAlreadyDecided: "conflict",
+  HandoverNotFound: "not_found",
+  HandoverRecipientRefused: "conflict",
+  HandoverTicketRefused: "conflict",
   IncidentInvalidState: "conflict",
   IncidentNotFound: "not_found",
   TicketAlreadyInIncident: "conflict",
@@ -406,6 +446,55 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
 
           return yield* HelpdeskHttpErrors.apiEffect(
             helpdesk.reopen({ principal, tenantId: headers["x-tenant-id"], ticketId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "listHandovers",
+        Effect.fn("Http.Helpdesk.listHandovers")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listHandovers({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "createHandover",
+        Effect.fn("Http.Helpdesk.createHandover")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.createHandover({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "acceptHandover",
+        Effect.fn("Http.Helpdesk.acceptHandover")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.acceptHandover({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              handoverId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "returnHandover",
+        Effect.fn("Http.Helpdesk.returnHandover")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.returnHandover({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              handoverId: params.id,
+              ...payload,
+            }),
           )
         }),
       )

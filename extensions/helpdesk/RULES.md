@@ -63,6 +63,13 @@ a note, up to tier 3, or returns it one tier with a reason, down to tier 1 (`Tic
 way it is `open` again without an assignee, and its due instant stays. The queue can be read for one
 tier.
 
+### `HD-SHIFT-1` A handover moves tickets only when it is accepted
+
+An agent offers unresolved tickets they hold to one other person who may resolve tickets, with a note
+for each. A ticket waits in at most one handover (`HandoverTicketRefused`). Only the recipient answers.
+Accepting makes them the assignee of every ticket the sender still holds; a ticket that moved on
+meanwhile stays where it is. Returning needs a reason and changes no ticket.
+
 ### `HD-SUB-1` A ticket never stands for a document
 
 A ticket whose subject type starts with `approvals.` is refused (`TicketSubjectRefused`), and the
@@ -80,7 +87,7 @@ Creating, assigning, moving, resolving, closing, reopening, and linking a ticket
 the same transaction: who, when, the status and assignee it left, and the resolution or the incident's
 title. Resolving an incident writes one row for each ticket it resolves. Whoever may read the ticket
 reads its history; a requester without the read right does not get the notes agents wrote for each other
-when they raised or returned the ticket. The database refuses to change, delete, or truncate the rows.
+when they raised, returned, or handed over the ticket. The database refuses to change, delete, or truncate the rows.
 
 ### `HD-MIG-1` The extension owns its migration chain
 
