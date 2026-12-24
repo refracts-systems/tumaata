@@ -74,7 +74,7 @@ import {
   ProductLive,
 } from "../../erp/modules/product/mod.ts"
 import { ProcurementLive, PurchaseDocumentsLive } from "../../erp/modules/procurement/mod.ts"
-import { InventoryLive } from "../../erp/modules/inventory/mod.ts"
+import { InventoryLive, ItemNamesFollowProductsLive } from "../../erp/modules/inventory/mod.ts"
 import {
   SalesCustomerFieldsLive,
   OrderReceivableTerms,
@@ -140,7 +140,10 @@ export const erpChainLayers = (
     ),
   )
 
-  const product = ProductLive.pipe(Layer.provide(platform))
+  const product = ProductLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(ItemNamesFollowProductsLive.pipe(Layer.provide(database))),
+  )
 
   const customFieldReferences = customFieldReferencesOf(
     ["party.party", "product.product"],

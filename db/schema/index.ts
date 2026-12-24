@@ -164,7 +164,7 @@ export {
   supplierAccounts,
 } from "./procurement.ts"
 
-export { products, productSchema, productType } from "./product.ts"
+export { productChanges, products, productSchema, productType } from "./product.ts"
 
 export {
   customerGroups,

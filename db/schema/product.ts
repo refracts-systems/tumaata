@@ -71,3 +71,28 @@ export const products = productSchema.table(
     }).onDelete("cascade"),
   ],
 )
+
+/** What a product was before each change, who changed it, and why (ADR-0220). Rows are only added. */
+export const productChanges = productSchema.table(
+  "product_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    productId: uuid("product_id").notNull(),
+    nameBefore: text("name_before").notNull(),
+    categoryBefore: text("category_before"),
+    activeBefore: boolean("active_before").notNull(),
+    reason: text("reason").notNull(),
+    changedBy: text("changed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("product_changes_product_idx").on(table.tenantId, table.productId),
+    check("product_changes_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
+    foreignKey({
+      columns: [table.tenantId, table.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: "product_changes_product_fkey",
+    }),
+  ],
+)

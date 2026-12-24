@@ -547,6 +547,7 @@ export const SalesHttpErrors = apiErrorMapping({
   PricePeriodInvalid: "conflict",
   PriceProductNotFound: "not_found",
   ProductPriceNotFound: "not_found",
+  ProductInactive: "conflict",
   SalesPriceCurrencyConflict: "conflict",
   SalesPriceCurrencyRequired: "invalid_request",
   QuotationCustomerMismatch: "conflict",

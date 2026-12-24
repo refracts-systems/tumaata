@@ -11,6 +11,7 @@ import {
   EventEnvelope,
   EventIdempotencyConflict,
 } from "../../../../framework/modules/messaging/mod.ts"
+import type { ProductInactive } from "../../product/mod.ts"
 import {
   CreditLimitExceeded,
   CustomerAlreadyExists,
@@ -284,6 +285,7 @@ export interface SalesService {
   ) => Effect.Effect<
     SalesOrder,
     | CustomerNotFound
+    | ProductInactive
     | QuotationCustomerMismatch
     | QuotationNotFound
     | SalesPriceCurrencyConflict

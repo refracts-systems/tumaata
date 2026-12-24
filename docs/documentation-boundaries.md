@@ -57,6 +57,7 @@ create a second independent definition.
 | External identity, authentication, principals, sessions, and revocation | [`./architecture/identity-and-principals.md`](./architecture/identity-and-principals.md) |
 | HTTP authentication, tenant context, transport authorization, and API security boundary | [`./architecture/api.md`](./architecture/api.md) |
 | Procurement ownership, Supplier Accounts, Purchase Orders, and receipt activation gates | [`erp/modules/procurement/RULES.md`](../erp/modules/procurement/RULES.md) |
+| Products, their categories, and what changing or stopping one means | [`erp/modules/product/RULES.md`](../erp/modules/product/RULES.md) |
 | Sales customers, quotations, Sales Orders, and order lifecycle | [`erp/modules/sales/RULES.md`](../erp/modules/sales/RULES.md) |
 | Events and messaging | [`./architecture/pgque-messaging.md`](./architecture/pgque-messaging.md) |
 | External integration surface and connector protocols | [`./architecture/integration-architecture.md`](./architecture/integration-architecture.md) |

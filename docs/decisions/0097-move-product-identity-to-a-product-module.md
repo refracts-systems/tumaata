@@ -6,6 +6,7 @@
 - Compatible with: ADR-0015, ADR-0091, ADR-0094
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0220 (a product changes with a kept reason, and an inactive one refuses new promises)
 
 > **Related documents**
 >

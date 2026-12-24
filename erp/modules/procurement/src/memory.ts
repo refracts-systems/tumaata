@@ -12,7 +12,7 @@ import { NumberingService } from "../../../../framework/modules/numbering/mod.ts
 import { PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
-import { defaultTaxCodes, estimateOrderTax, loadOrderProducts } from "./order-facts.ts"
+import { defaultTaxCodes, estimateOrderTax, loadOrderableProducts } from "./order-facts.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { supplierAccountInstanceKey } from "./supplier-account.ts"
 import {
@@ -187,7 +187,7 @@ export const makeProcurementTestLayer = () =>
 
             const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
             const itemIds = decoded.lines.map((line) => line.itemId)
-            const ordered = yield* loadOrderProducts(products, scope, itemIds)
+            const ordered = yield* loadOrderableProducts(products, scope, itemIds)
             const taxCodes = yield* defaultTaxCodes(tax, scope, itemIds)
 
             const lines = decoded.lines.map((line, index) => ({

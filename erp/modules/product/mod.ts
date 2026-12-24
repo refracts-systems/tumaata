@@ -2,13 +2,17 @@ export { ProductCategories, ProductCategoriesLive } from "./src/categories.ts"
 
 export { ProductCapabilities } from "./src/capabilities.ts"
 
+export { requireActiveProducts, ProductChangeFollower } from "./src/changes.ts"
+
 export {
+  ChangeProductInput,
   CreateProductInput,
   FindProductCodesInput,
   GetProductInput,
   ListCategoriesInput,
   ListProductsInput,
   Product,
+  ProductChange,
   ProductService,
   ProductType,
   UnitOfMeasure,
@@ -20,7 +24,7 @@ export type {
   ProductType as ProductTypeValue,
 } from "./src/contract.ts"
 
-export { ProductAlreadyExists, ProductNotFound } from "./src/errors.ts"
+export { ProductAlreadyExists, ProductInactive, ProductNotFound } from "./src/errors.ts"
 
 export { makeProductService, makeProductTestLayer, ProductLive } from "./src/layers.ts"
 

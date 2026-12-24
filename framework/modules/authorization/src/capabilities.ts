@@ -94,6 +94,7 @@ export const CapabilityIds = [
   "party.document_preference.configure",
   "product.product.read",
   "product.product.create",
+  "product.product.change",
   "inventory.stock.issue",
   "inventory.stock.count",
   "inventory.stock_condition.hold",
@@ -558,6 +559,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("party.document_preference.configure", "party", "document_preference", "configure"),
   definition("product.product.read", "product", "product", "read"),
   definition("product.product.create", "product", "product", "create"),
+  definition("product.product.change", "product", "product", "change"),
   definition("inventory.stock.issue", "inventory", "stock", "issue", [
     "tenant",
     "legal_entity",

@@ -37,7 +37,7 @@ import type {
 } from "../../inventory/mod.ts"
 import { StockIdentity, UnusableCondition } from "../../inventory/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
-import type { ProductNotFound } from "../../product/mod.ts"
+import type { ProductInactive, ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { PurchaseCurrency, PurchaseOrderStatus } from "./contract.ts"
 import { DocumentParty, PurchaseOrderDocumentPayload } from "./document.ts"
@@ -417,6 +417,7 @@ export interface PurchaseDocumentService {
     | ProcurementErrors.SupplierPriceNotFound
     | ProcurementErrors.SupplierPriceCurrencyMismatch
     | CurrencyFailure
+    | ProductInactive
     | ProductNotFound
     | PartyRelationshipNotFound
     | CommonFailure

@@ -1,7 +1,14 @@
 import type * as Effect from "effect/Effect"
 
 import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
-import type { CreateProductCommand, ListProductsCommand, Product, ProductCode } from "./contract.ts"
+import type {
+  ChangeProductCommand,
+  CreateProductCommand,
+  ListProductsCommand,
+  Product,
+  ProductChange,
+  ProductCode,
+} from "./contract.ts"
 import type { ProductAlreadyExists } from "./errors.ts"
 
 export interface ProductStore {
@@ -22,4 +29,10 @@ export interface ProductStore {
   readonly createProduct: (
     command: CreateProductCommand,
   ) => Effect.Effect<Product, ProductAlreadyExists | DatabaseFailure>
+  /** False when the tenant has no such product. */
+  readonly changeProduct: (command: ChangeProductCommand) => Effect.Effect<boolean, DatabaseFailure>
+  readonly listChanges: (
+    tenantId: string,
+    productId: string,
+  ) => Effect.Effect<ReadonlyArray<ProductChange>, DatabaseFailure>
 }

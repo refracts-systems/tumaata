@@ -103,6 +103,7 @@ import {
   defaultTaxCodes,
   estimateOrderTax,
   type LineTax,
+  loadOrderableProducts,
   loadOrderProducts,
 } from "./order-facts.ts"
 import {
@@ -472,7 +473,7 @@ export const makeProcurementService = Effect.gen(function* () {
 
         const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
         const itemIds = decoded.lines.map((line) => line.itemId)
-        const ordered = yield* loadOrderProducts(products, scope, itemIds)
+        const ordered = yield* loadOrderableProducts(products, scope, itemIds)
         const taxCodes = yield* defaultTaxCodes(tax, scope, itemIds)
 
         const drafted = decoded.lines.map((line, index) => ({

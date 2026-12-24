@@ -2,5 +2,6 @@
 export const ProductCapabilities = {
   productRead: "product.product.read",
   productCreate: "product.product.create",
+  productChange: "product.product.change",
   customFieldConfigure: "product.custom_field.configure",
 } as const

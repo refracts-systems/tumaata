@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 
 import {
   type DatabaseFailure,
+  InstantString,
   Uuid,
   TrimmedText,
   UpperCode,
@@ -67,11 +68,45 @@ export const FindProductCodesInput = Schema.Struct({
   codes: Schema.Array(Code).check(Schema.isMaxLength(2_000)),
 })
 
+/** Only what differs is named; the code, the type, and the unit of a product stay. */
+export const ChangeProductInput = Schema.Struct({
+  ...ScopedInput,
+  productId: Uuid,
+  name: Schema.optionalKey(Name),
+  /** Null takes the category away. */
+  category: Schema.optionalKey(Schema.NullOr(Name)),
+  /** False when nothing new is to be promised with it. */
+  active: Schema.optionalKey(Schema.Boolean),
+  reason: TrimmedText(500),
+}).check(
+  Schema.makeFilter(
+    ({ name, category, active }) =>
+      name !== undefined || category !== undefined || active !== undefined,
+    { expected: "a name, a category, or whether it is active" },
+  ),
+)
+
+/** What the product was before a change. */
+export const ProductChange = Schema.Struct({
+  id: Uuid,
+  before: Schema.Struct({ name: Name, category: Schema.NullOr(Name), active: Schema.Boolean }),
+  reason: Schema.String,
+  changedBy: Schema.String,
+  changedAt: InstantString,
+})
+
+export type ProductChange = Schema.Schema.Type<typeof ProductChange>
+
 export type ProductCode = Pick<Product, "id" | "code">
 
 export type ListProductsCommand = Schema.Schema.Type<typeof ListProductsInput>
 
 export type CreateProductCommand = Omit<Schema.Schema.Type<typeof CreateProductInput>, "principal">
+
+export type ChangeProductCommand = Omit<
+  Schema.Schema.Type<typeof ChangeProductInput>,
+  "principal"
+> & { readonly changedBy: string }
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
@@ -93,6 +128,14 @@ export interface ProductService {
   readonly createProduct: (
     input: Schema.Codec.Encoded<typeof CreateProductInput>,
   ) => Effect.Effect<Product, ProductAlreadyExists | CommonFailure>
+  /** Changes a product and keeps what it was. Naming what it is already changes nothing. */
+  readonly changeProduct: (
+    input: Schema.Codec.Encoded<typeof ChangeProductInput>,
+  ) => Effect.Effect<Product, ProductNotFound | CommonFailure>
+  /** What the product was before each change, the newest first. */
+  readonly listChanges: (
+    input: Schema.Codec.Encoded<typeof GetProductInput>,
+  ) => Effect.Effect<ReadonlyArray<ProductChange>, ProductNotFound | CommonFailure>
 }
 
 export const ProductService = Context.Service<ProductService>("tumaata/ProductService")

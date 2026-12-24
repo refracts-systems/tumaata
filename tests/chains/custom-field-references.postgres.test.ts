@@ -225,10 +225,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- A deactivated product stays where it is, with its label, but is not chosen again.
-          yield* Effect.promise(
-            async () =>
-              await client`update product.products set active = false where id = ${first.id}`,
-          )
+          yield* products.changeProduct({
+            ...scope,
+            productId: first.id,
+            active: false,
+            reason: "Tidak dijual lagi",
+          })
 
           assert.deepStrictEqual(
             (yield* fields.setValues({ ...onCustomer, values: { usual_products: [first.id] } }))[

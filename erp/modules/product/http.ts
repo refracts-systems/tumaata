@@ -30,7 +30,15 @@ import {
   TenantHeaders,
   Uuid,
 } from "../../../framework/modules/http/mod.ts"
-import { Product, ProductFields, ProductService, ProductType, UnitOfMeasure } from "./mod.ts"
+import {
+  ChangeProductInput,
+  Product,
+  ProductChange,
+  ProductFields,
+  ProductService,
+  ProductType,
+  UnitOfMeasure,
+} from "./mod.ts"
 
 export const ProductHttpGroup = HttpApiGroup.make("Product").add(
   HttpApiEndpoint.get("listProducts", "/product/products", {
@@ -68,6 +76,24 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
       unitOfMeasure: Schema.optionalKey(UnitOfMeasure),
     }),
     success: Product.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("changeProduct", "/product/products/:id/changes", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      name: ChangeProductInput.fields.name,
+      category: ChangeProductInput.fields.category,
+      active: ChangeProductInput.fields.active,
+      reason: ChangeProductInput.fields.reason,
+    }),
+    success: Product,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listProductChanges", "/product/products/:id/changes", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: Schema.Array(ProductChange),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listProductCustomFields", "/product/custom-fields", {
@@ -210,6 +236,35 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
 
           return yield* ProductHttpErrors.apiEffect(
             service.createProduct({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "changeProduct",
+        Effect.fn("Http.Product.changeProduct")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            service.changeProduct({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              productId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listProductChanges",
+        Effect.fn("Http.Product.listProductChanges")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            service.listChanges({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              productId: params.id,
+            }),
           )
         }),
       )

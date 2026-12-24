@@ -18,6 +18,7 @@ import type {
 } from "../../../../framework/modules/approvals/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { PartyNotFound, PartyRelationshipNotFound } from "../../party/mod.ts"
+import type { ProductInactive } from "../../product/mod.ts"
 import { OrderCurrency } from "./contract.ts"
 import type { CreditStanding } from "./credit.ts"
 import type { AdvanceRequestOperations } from "./advances-contract.ts"
@@ -566,6 +567,7 @@ export interface SalesDocumentService
     SalesQuotation,
     | CustomerNotFound
     | CustomerLegalEntityRequired
+    | ProductInactive
     | ProductPriceNotFound
     | SalesPriceCurrencyConflict
     | SalesPriceCurrencyRequired

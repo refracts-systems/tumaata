@@ -131,6 +131,43 @@ describe("product module", () => {
     }).pipe(Effect.provide(granted)),
   )
 
+  // [PRD-CHG-1]
+  it.effect("changes what may change and keeps what it was", () =>
+    Effect.gen(function* () {
+      const service = yield* ProductService
+      const scope = { principal, tenantId }
+
+      const { id: productId } = yield* service.createProduct({
+        ...scope,
+        code: "e-1",
+        name: "Brush",
+        category: "Tools",
+        type: "stockable",
+      })
+
+      const on = { ...scope, productId }
+      const changed = yield* service.changeProduct({ ...on, category: null, reason: "Loose" })
+      assert.deepStrictEqual(
+        [changed.name, changed.category, changed.active],
+        ["Brush", null, true],
+      )
+      yield* service.changeProduct({ ...on, name: "Brush", reason: "Same" })
+      assert.deepStrictEqual(
+        (yield* service.listChanges(on)).map(({ before, reason }) => [before.category, reason]),
+        [["Tools", "Loose"]],
+      )
+
+      const nothing = yield* Effect.flip(service.changeProduct({ ...on, reason: "Nothing" }))
+      assert.strictEqual(nothing._tag, "SchemaError")
+
+      const unknown = yield* Effect.flip(
+        service.changeProduct({ ...on, productId: tenantId, active: false, reason: "Unknown" }),
+      )
+
+      assert.strictEqual(unknown._tag, "ProductNotFound")
+    }).pipe(Effect.provide(granted)),
+  )
+
   it.effect("denies operations without a granted capability", () =>
     Effect.gen(function* () {
       const service = yield* ProductService

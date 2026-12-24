@@ -16,7 +16,7 @@ import type {
   DocumentCurrencyMismatch,
 } from "../../accounting/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
-import type { ProductNotFound } from "../../product/mod.ts"
+import type { ProductInactive, ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
@@ -313,6 +313,7 @@ export interface ProcurementService {
     PurchaseOrder,
     | SupplierAccountNotFound
     | PartyRelationshipNotFound
+    | ProductInactive
     | ProductNotFound
     | TaxCodeNotFound
     | AccountingLegalEntityNotFound
