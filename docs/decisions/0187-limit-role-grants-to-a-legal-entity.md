@@ -175,3 +175,5 @@ Partially implemented as of 2026-12-24. The current rules are in
       tenant-wide reader.
 - [x] KPIs, consolidated reads, and situations (decision 10). Detecting situations, and reading or resolving
       the e-mails of an escalation in Communication, still need a tenant-wide grant.
+- [x] Tickets of the Helpdesk extension. Incidents group tickets of any legal entity and still need a
+      tenant-wide grant.

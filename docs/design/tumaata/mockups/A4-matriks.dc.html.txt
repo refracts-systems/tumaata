@@ -185,27 +185,27 @@ button,input{cursor:pointer;font:inherit}
 .stOn [aria-labelledby="pt-h"]::after,.stOn [aria-labelledby="pt-h2"]::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .spine .steps{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .spine .steps::after{content:"G-02 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
-.stOn .spine .pl.quiet{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .spine .pl.quiet::after{content:"G-10 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
-.stOn .sit{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .sit::after{content:"G-08 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
-.stOn .esc{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .esc::after{content:"G-09 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn .spine .pl.quiet{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .spine .pl.quiet::after{content:"G-10 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .sit{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .sit::after{content:"G-08 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .esc{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .esc::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .conf{outline:2px dashed #6E4E00;outline-offset:2px;position:relative}
 .stOn .conf::after{content:"G-05 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
-.stOn [aria-labelledby="tm-h"]{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn [aria-labelledby="tm-h"]{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .mf{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .mf::after{content:"G-01 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .chain{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .chain::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .bulk{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .actas{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .actas::after{content:"G-11 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn .actas{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .actas::after{content:"G-11 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .wrongent{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .wrongent::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
-.stOn .apchain{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .apchain::after{content:"G-06 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn .apchain{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .apchain::after{content:"G-06 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .resr{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
 
 /* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
@@ -523,6 +523,51 @@ body,[class*="d-"]{background:#E9E9EC}
 .tabsbar~.actas~div>#spine-nav~main{border-radius:0 0 16px 16px}
 }
 
+/* Bagian layar yang dibangun dari data: fakta, langkah, tabel, baris, formulir, riwayat (24 Des 2026). */
+.kxc{margin:0 0 16px}
+.kxc .sh{flex-wrap:wrap}
+.kxchip{display:inline-block;border-radius:999px;background:#F3F3F5;color:#1C1C1E;font:600 13px 'Inter',Arial,sans-serif;padding:4px 11px}
+.kxchip.ok{background:#E3ECE0;color:#2F5233}
+.kxchip.warn{background:#FBF1DC;color:#6E4E00}
+.kxchip.hot{background:#FFF4EF;color:#A83710}
+.kxf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 0}
+.kxf>div{background:#F7F7F9;border-radius:14px;padding:12px 14px}
+.kxf dt{font:500 13px 'Inter',Arial,sans-serif;color:#5C5C64}
+.kxf dd{margin:2px 0 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.kxs{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+.kxs li{flex:1 1 150px;display:flex;flex-direction:column;gap:2px;border-radius:12px;background:#F7F7F9;padding:12px 14px;font-size:15px}
+.kxs li.now{background:#fff;box-shadow:inset 0 0 0 2px #3E574F}
+.kxs li.no{background:#FFF4EF}
+.kxs .kxn{font:700 12px 'Inter',Arial,sans-serif;color:#5C5C64}
+.kxs .kxn.done{color:#2F5233}
+.kxscr{overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px #EBEBEF;margin-top:10px}
+.kxscr:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.kxt{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;font-size:14px}
+.kxt th{text-align:left;font:600 13px 'Inter Tight',Arial,sans-serif;color:#5C5C64;padding:10px 12px;white-space:nowrap}
+.kxt td{border-top:1px solid #EFEFF2;padding:10px 12px;vertical-align:middle}
+.kxt .kxm{display:block;color:#5C5C64;font-size:13px}
+.kxr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#F7F7F9;border-radius:14px;padding:12px 16px;margin-top:10px}
+.kxr>div:first-child{flex:1 1 300px;min-width:0}
+.kxr b{font-size:16px}
+.kxa{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.kxr .kxa{margin-top:0}
+.kxc .b.g{background:#F3F3F5;text-decoration:none;color:#1C1C1E}
+.kxr .b.g,.kxt .b.g{background:#fff;box-shadow:inset 0 0 0 1px #D6D6DB}
+.kxform{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px;margin-top:12px}
+.kxform>div{display:flex;flex-direction:column;gap:6px}
+.kxform>.w{grid-column:1/-1}
+.kxform label{font:600 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.kxin{min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #8E8E96;border-radius:12px;background:#fff;color:#1C1C1E;font:400 16px 'Inter',Arial,sans-serif}
+textarea.kxin{resize:vertical}
+.kxin:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.kxerr{color:#A83710;font-size:15px;font-weight:600;margin-top:10px}
+.kxok{background:#E3ECE0;border-radius:14px;padding:12px 14px;margin-top:12px;font-size:15px;color:#1C1C1E}
+.kxl{list-style:none;margin:10px 0 0;padding:0}
+.kxl li{display:flex;flex-wrap:wrap;gap:4px 20px;padding:10px 0;border-top:1px solid #EFEFF2;font-size:15px}
+.kxl li:first-child{border-top:0}
+.kxl .kxt0{flex:0 0 130px;color:#5C5C64;font-size:14px;font-variant-numeric:tabular-nums}
+.kxl .kxw{flex:1 1 260px;min-width:0}
+@media (max-width:720px){.bar .hg-c{flex-wrap:wrap}.bar .hg-c .ten{max-width:100%}.bar .hg-c .ten .per{overflow:hidden;text-overflow:ellipsis}}
 </style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
@@ -637,6 +682,22 @@ body,[class*="d-"]{background:#E9E9EC}
 <div class="eyebrow">{{homeEyebrow}}</div>
 <h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">{{hm.title}}</h1>
 <p style="margin:0 0 18px;font-size:16px;color:#4A4A52;max-width:820px">{{hm.intro}}</p>
+<sc-for list="{{kh}}" as="b" hint-placeholder-count="0">
+<section class="card kxc" aria-label="{{b.title}}">
+<div class="sh"><h2 class="sht minc" style="font-size:19px">{{b.title}}</h2><sc-if value="{{ b.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{b.chipCls}}">{{b.chip}}</span></sc-if></div>
+<sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ true }}"><p class="sub" style="margin:0;max-width:820px">{{b.note}}</p></sc-if>
+<sc-if value="{{ b.hasFacts }}" hint-placeholder-val="{{ false }}"><dl class="kxf"><sc-for list="{{b.facts}}" as="f" hint-placeholder-count="4"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{ b.hasSteps }}" hint-placeholder-val="{{ false }}"><ol class="kxs"><sc-for list="{{b.steps}}" as="f" hint-placeholder-count="3"><li class="{{f.cls}}"><span class="kxn {{f.cls}}">{{f.st}}</span><b>{{f.who}}</b><span class="sub">{{f.sub}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasTab }}" hint-placeholder-val="{{ false }}"><div class="kxscr" tabindex="0" role="region" aria-label="{{b.title}}"><table class="kxt"><thead><tr><sc-for list="{{b.cols}}" as="c" hint-placeholder-count="4"><th scope="col">{{c.n}}</th></sc-for></tr></thead><tbody><sc-for list="{{b.trs}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td>{{c.t}}<sc-if value="{{ c.hasSub }}" hint-placeholder-val="{{ false }}"><span class="kxm">{{c.sub}}</span></sc-if></td></sc-for><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><td><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></td></sc-if></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{ b.hasRows }}" hint-placeholder-val="{{ false }}"><sc-for list="{{b.rows}}" as="r" hint-placeholder-count="2"><div class="kxr"><div><b>{{r.title}}</b><div class="sub">{{r.sub}}</div></div><sc-if value="{{ r.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{r.chipCls}}">{{r.chip}}</span></sc-if><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if></div></sc-for></sc-if>
+<sc-if value="{{ b.hasHist }}" hint-placeholder-val="{{ false }}"><ol class="kxl"><sc-for list="{{b.hist}}" as="h" hint-placeholder-count="3"><li><span class="kxt0">{{h.k}}</span><span class="kxw">{{h.v}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasFields }}" hint-placeholder-val="{{ false }}"><div class="kxform"><sc-for list="{{b.fields}}" as="f" hint-placeholder-count="2"><div class="{{f.cls}}"><label for="{{f.id}}">{{f.label}}</label><sc-if value="{{ f.isT }}" hint-placeholder-val="{{ false }}"><input id="{{f.id}}" class="kxin" type="text" value="{{f.val}}" onInput="{{ f.on }}" autocomplete="off"></sc-if><sc-if value="{{ f.isA }}" hint-placeholder-val="{{ false }}"><textarea id="{{f.id}}" class="kxin" rows="2" value="{{f.val}}" onInput="{{ f.on }}"></textarea></sc-if><sc-if value="{{ f.isS }}" hint-placeholder-val="{{ false }}"><select id="{{f.id}}" class="kxin" value="{{ f.val }}" onChange="{{ f.on }}"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.n}}</option></sc-for></select></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ b.hasErr }}" hint-placeholder-val="{{ false }}"><div class="kxerr" role="alert">{{b.err}}</div></sc-if>
+<sc-if value="{{ b.hasMsg }}" hint-placeholder-val="{{ false }}"><div class="kxok" role="status">{{b.msg}}</div></sc-if>
+<sc-if value="{{ b.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{b.acts}}" as="a" hint-placeholder-count="2"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if>
+</section>
+</sc-for>
+<sc-if value="{{ hm.std }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ hm.insTop }}" hint-placeholder-val="{{ false }}">
 <section class="card" aria-labelledby="it-h" style="margin-bottom:16px"><div class="sh"><h2 id="it-h" class="sht minc">{{u2.insight}}</h2><span class="kc mono">{{hm.kpiCtx}}</span></div>
 <div class="kband"><sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><button class="kpi" type="button" onClick="{{ k.pick }}"><span class="sub">{{k.label}}</span><span class="kv mono">{{k.val}}</span><span class="kc">{{k.cmp}}</span></button></sc-for></div>
@@ -730,6 +791,7 @@ body,[class*="d-"]{background:#E9E9EC}
 </div>
 </div>
 </sc-if>
+</sc-if>
 <sc-if value="{{ v.doc }}" hint-placeholder-val="{{ false }}">
 <nav class="crumb" aria-label="{{ui.location}}"><span>{{d.chain}}</span><span aria-hidden="true">›</span><button class="crb" type="button" onClick="{{ d.toStep }}">{{d.step}}</button><span aria-hidden="true">›</span><span style="color:#1C1C1E;font-weight:700" aria-current="page">{{d.code}}</span></nav>
 <h1 class="mono" style="margin:8px 0 0;font-size:34px;font-weight:700;line-height:1.15">{{d.code}}</h1>
@@ -751,6 +813,21 @@ body,[class*="d-"]{background:#E9E9EC}
 <div class="apchain" role="list" aria-label="{{u3.apprAl}}"><sc-for list="{{d.appr}}" as="a" hint-placeholder-count="4"><div class="aps {{a.cls}}" role="listitem"><span class="apn">{{a.n}} · {{a.st}}</span><span class="apt">{{a.who}}</span><span class="sub">{{a.person}}</span></div></sc-for></div>
 <p class="sub" style="margin:4px 0 12px"><b style="color:#1C1C1E">{{d.next}}</b></p>
 </sc-if>
+<sc-for list="{{kd}}" as="b" hint-placeholder-count="0">
+<section class="card kxc" aria-label="{{b.title}}">
+<div class="sh"><h2 class="sht minc" style="font-size:19px">{{b.title}}</h2><sc-if value="{{ b.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{b.chipCls}}">{{b.chip}}</span></sc-if></div>
+<sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ true }}"><p class="sub" style="margin:0;max-width:820px">{{b.note}}</p></sc-if>
+<sc-if value="{{ b.hasFacts }}" hint-placeholder-val="{{ false }}"><dl class="kxf"><sc-for list="{{b.facts}}" as="f" hint-placeholder-count="4"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{ b.hasSteps }}" hint-placeholder-val="{{ false }}"><ol class="kxs"><sc-for list="{{b.steps}}" as="f" hint-placeholder-count="3"><li class="{{f.cls}}"><span class="kxn {{f.cls}}">{{f.st}}</span><b>{{f.who}}</b><span class="sub">{{f.sub}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasTab }}" hint-placeholder-val="{{ false }}"><div class="kxscr" tabindex="0" role="region" aria-label="{{b.title}}"><table class="kxt"><thead><tr><sc-for list="{{b.cols}}" as="c" hint-placeholder-count="4"><th scope="col">{{c.n}}</th></sc-for></tr></thead><tbody><sc-for list="{{b.trs}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td>{{c.t}}<sc-if value="{{ c.hasSub }}" hint-placeholder-val="{{ false }}"><span class="kxm">{{c.sub}}</span></sc-if></td></sc-for><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><td><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></td></sc-if></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{ b.hasRows }}" hint-placeholder-val="{{ false }}"><sc-for list="{{b.rows}}" as="r" hint-placeholder-count="2"><div class="kxr"><div><b>{{r.title}}</b><div class="sub">{{r.sub}}</div></div><sc-if value="{{ r.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{r.chipCls}}">{{r.chip}}</span></sc-if><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if></div></sc-for></sc-if>
+<sc-if value="{{ b.hasHist }}" hint-placeholder-val="{{ false }}"><ol class="kxl"><sc-for list="{{b.hist}}" as="h" hint-placeholder-count="3"><li><span class="kxt0">{{h.k}}</span><span class="kxw">{{h.v}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasFields }}" hint-placeholder-val="{{ false }}"><div class="kxform"><sc-for list="{{b.fields}}" as="f" hint-placeholder-count="2"><div class="{{f.cls}}"><label for="{{f.id}}">{{f.label}}</label><sc-if value="{{ f.isT }}" hint-placeholder-val="{{ false }}"><input id="{{f.id}}" class="kxin" type="text" value="{{f.val}}" onInput="{{ f.on }}" autocomplete="off"></sc-if><sc-if value="{{ f.isA }}" hint-placeholder-val="{{ false }}"><textarea id="{{f.id}}" class="kxin" rows="2" value="{{f.val}}" onInput="{{ f.on }}"></textarea></sc-if><sc-if value="{{ f.isS }}" hint-placeholder-val="{{ false }}"><select id="{{f.id}}" class="kxin" value="{{ f.val }}" onChange="{{ f.on }}"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.n}}</option></sc-for></select></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ b.hasErr }}" hint-placeholder-val="{{ false }}"><div class="kxerr" role="alert">{{b.err}}</div></sc-if>
+<sc-if value="{{ b.hasMsg }}" hint-placeholder-val="{{ false }}"><div class="kxok" role="status">{{b.msg}}</div></sc-if>
+<sc-if value="{{ b.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{b.acts}}" as="a" hint-placeholder-count="2"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if>
+</section>
+</sc-for>
 <sc-if value="{{ d.hasRes }}" hint-placeholder-val="{{ false }}">
 <section class="card" style="margin:0 0 16px" aria-label="{{u3.resT}}"><div class="sh"><h2 class="sht minc" style="font-size:19px">{{u3.resT}}</h2></div><p class="sub" style="margin:0 0 6px">{{u3.resNote}}</p>
 <sc-for list="{{d.res}}" as="r" hint-placeholder-count="4"><div class="resr"><span class="fk">{{r.dim}}</span><b>{{r.val}}</b><span>{{r.who}}</span><span class="kc">{{r.rule}}</span></div></sc-for>
@@ -798,6 +875,24 @@ body,[class*="d-"]{background:#E9E9EC}
 <div class="dtabs" role="group" aria-label="{{ui.reports}}">
 <sc-for list="{{reps}}" as="t" hint-placeholder-count="3"><button class="dtab {{t.cls}}" type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{t.name}}</button></sc-for>
 </div>
+</sc-if>
+<sc-if value="{{ kpOn }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{kp}}" as="b" hint-placeholder-count="0">
+<section class="card kxc" aria-label="{{b.title}}">
+<div class="sh"><h2 class="sht minc" style="font-size:19px">{{b.title}}</h2><sc-if value="{{ b.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{b.chipCls}}">{{b.chip}}</span></sc-if></div>
+<sc-if value="{{ b.hasNote }}" hint-placeholder-val="{{ true }}"><p class="sub" style="margin:0;max-width:820px">{{b.note}}</p></sc-if>
+<sc-if value="{{ b.hasFacts }}" hint-placeholder-val="{{ false }}"><dl class="kxf"><sc-for list="{{b.facts}}" as="f" hint-placeholder-count="4"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl></sc-if>
+<sc-if value="{{ b.hasSteps }}" hint-placeholder-val="{{ false }}"><ol class="kxs"><sc-for list="{{b.steps}}" as="f" hint-placeholder-count="3"><li class="{{f.cls}}"><span class="kxn {{f.cls}}">{{f.st}}</span><b>{{f.who}}</b><span class="sub">{{f.sub}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasTab }}" hint-placeholder-val="{{ false }}"><div class="kxscr" tabindex="0" role="region" aria-label="{{b.title}}"><table class="kxt"><thead><tr><sc-for list="{{b.cols}}" as="c" hint-placeholder-count="4"><th scope="col">{{c.n}}</th></sc-for></tr></thead><tbody><sc-for list="{{b.trs}}" as="r" hint-placeholder-count="3"><tr><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="4"><td>{{c.t}}<sc-if value="{{ c.hasSub }}" hint-placeholder-val="{{ false }}"><span class="kxm">{{c.sub}}</span></sc-if></td></sc-for><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><td><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></td></sc-if></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{ b.hasRows }}" hint-placeholder-val="{{ false }}"><sc-for list="{{b.rows}}" as="r" hint-placeholder-count="2"><div class="kxr"><div><b>{{r.title}}</b><div class="sub">{{r.sub}}</div></div><sc-if value="{{ r.hasChip }}" hint-placeholder-val="{{ false }}"><span class="kxchip {{r.chipCls}}">{{r.chip}}</span></sc-if><sc-if value="{{ r.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{r.acts}}" as="a" hint-placeholder-count="1"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if></div></sc-for></sc-if>
+<sc-if value="{{ b.hasHist }}" hint-placeholder-val="{{ false }}"><ol class="kxl"><sc-for list="{{b.hist}}" as="h" hint-placeholder-count="3"><li><span class="kxt0">{{h.k}}</span><span class="kxw">{{h.v}}</span></li></sc-for></ol></sc-if>
+<sc-if value="{{ b.hasFields }}" hint-placeholder-val="{{ false }}"><div class="kxform"><sc-for list="{{b.fields}}" as="f" hint-placeholder-count="2"><div class="{{f.cls}}"><label for="{{f.id}}">{{f.label}}</label><sc-if value="{{ f.isT }}" hint-placeholder-val="{{ false }}"><input id="{{f.id}}" class="kxin" type="text" value="{{f.val}}" onInput="{{ f.on }}" autocomplete="off"></sc-if><sc-if value="{{ f.isA }}" hint-placeholder-val="{{ false }}"><textarea id="{{f.id}}" class="kxin" rows="2" value="{{f.val}}" onInput="{{ f.on }}"></textarea></sc-if><sc-if value="{{ f.isS }}" hint-placeholder-val="{{ false }}"><select id="{{f.id}}" class="kxin" value="{{ f.val }}" onChange="{{ f.on }}"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.n}}</option></sc-for></select></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ b.hasErr }}" hint-placeholder-val="{{ false }}"><div class="kxerr" role="alert">{{b.err}}</div></sc-if>
+<sc-if value="{{ b.hasMsg }}" hint-placeholder-val="{{ false }}"><div class="kxok" role="status">{{b.msg}}</div></sc-if>
+<sc-if value="{{ b.hasActs }}" hint-placeholder-val="{{ false }}"><div class="kxa"><sc-for list="{{b.acts}}" as="a" hint-placeholder-count="2"><button class="b {{a.cls}}" type="button" aria-label="{{a.al}}" onClick="{{ a.pick }}">{{a.name}}</button></sc-for></div></sc-if>
+</section>
+</sc-for>
+<button class="b g" type="button" onClick="{{ goHome }}">{{ui.backHome}}</button>
 </sc-if>
 <sc-if value="{{ p.isPlain }}" hint-placeholder-val="{{ true }}">
 <section class="card"><p style="margin:0 0 16px;font-size:16px;line-height:1.5">{{p.note}}</p><button class="b" type="button" onClick="{{ goHome }}">{{ui.backHome}}</button></section>
@@ -911,14 +1006,41 @@ class Component extends DCLogic {
     delete DOCS['Draf PO · Baja Prima']; delete DOCS['BILL/2026/00042']; delete DOCS['Draf jurnal · akrual listrik'];
     DOCS['CAPEX/2026/00451'] = { tag: 'PRC', chain: 'p2p', step: 'po', ent: 1, title: ['Server GPU untuk tim Cloud Munich', 'GPU servers for the Munich Cloud team'], owner: 'Lena K.', status: ['Menunggu BU Head Cloud', 'Waiting for the Cloud BU Head'], amount: 'EUR 180.000 (≈ Rp 3,1 M)', party: 'Rackline GmbH', links: [['CAPEX/2026/00451', WAIT, 'now'], ['PO', NY, ''], [T('Terima', 'GRN'), NY, '']],
       hist: [['25 Nov 09:40', ['Diajukan Lena K., approver ditentukan oleh aturan matriks', 'Raised by Lena K., approvers resolved by the matrix rule']]],
-      appr: [[T('Country CFO Jerman', 'Country CFO Germany'), 'Jonas B.', 'done'], [T('BU Head Cloud', 'Cloud BU Head'), 'Rajesh M.', 'now'], ['Global VP Engineering', 'Anna W.', ''], ['Works council', T('diinformasikan', 'informed'), '']],
       res: [[T('Negara', 'Country'), T('Jerman', 'Germany'), T('Country CFO Jerman', 'Country CFO Germany'), T('semua capex badan hukum Jerman', 'all capex of the German legal entity')], [T('Lini bisnis', 'Business line'), 'Cloud', T('BU Head Cloud', 'Cloud BU Head'), T('capex lini di atas EUR 50 rb', 'line capex above EUR 50k')], [T('Fungsi', 'Function'), 'Engineering', 'Global VP Engineering', T('biaya teknis di atas EUR 100 rb', 'technical spend above EUR 100k')], [T('Aturan lokal', 'Local rule'), T('Jerman', 'Germany'), 'Works council', T('perubahan perangkat kerja karyawan', 'changes to employees’ work equipment')]] };
+    // Who decides now follows from what was decided and from the delegation in force, never from a fixed list.
+    const mx = s.mx || {};
+    const buSt = s.done.b1, delSt = s.done.m1;
+    const split = buSt === 'no';
+    const dlg = mx.dlg === undefined ? 'marc' : mx.dlg;
+    const cut = split && mx.tie === 'line';
+    const buOk = buSt === 'ok' || (split && mx.tie === 'country');
+    const atVp = buOk && !delSt;
+    const hole = !dlg;
+    const cap = DOCS['CAPEX/2026/00451'];
+    const DN = [T('Hari ini 14.10', 'Today 14:10')];
+    cap.auto = true;
+    cap.appr = [[T('Country CFO Jerman', 'Country CFO Germany'), 'Jonas B.', 'done'], [T('BU Head Cloud', 'Cloud BU Head'), split ? T('Rajesh M. · tidak setuju', 'Rajesh M. · disagrees') : 'Rajesh M.', buSt ? 'done' : 'now']]
+      .concat(split ? [[T('Group CFO · penentu', 'Group CFO · decides'), 'Ingrid S.', mx.tie ? 'done' : 'now']] : [])
+      .concat([['Global VP Engineering', dlg ? T('Marc D. atas nama Anna W.', 'Marc D. on behalf of Anna W.') : T('Anna W. cuti, belum ada pengganti', 'Anna W. on leave, no stand-in yet'), delSt ? 'done' : atVp ? 'now' : ''], ['Works council', T('diinformasikan', 'informed'), delSt === 'ok' ? 'done' : '']]);
+    const cst = cut ? ['Dikembalikan ke pengaju: ajukan ulang EUR 120.000', 'Back to the requester: resubmit EUR 120,000'] : delSt === 'no' ? ['Ditolak Marc D. atas nama Anna W.', 'Rejected by Marc D. on behalf of Anna W.'] : delSt ? ['Disetujui, PO boleh dibuat', 'Approved, the PO can be created'] : atVp ? (hole ? ['Tertahan: penyetuju tidak ada', 'Held: no approver available'] : ['Menunggu Marc D. atas nama Anna W.', 'Waiting for Marc D. on behalf of Anna W.']) : split ? ['Dua penyetuju berbeda pendapat, menunggu Group CFO', 'Two approvers disagree, waiting for the Group CFO'] : cap.status;
+    cap.status = cst;
+    cap.links = [['CAPEX/2026/00451', delSt === 'ok' ? OK : cut || delSt === 'no' ? ['Ditolak', 'Rejected'] : WAIT, delSt === 'ok' ? 'done' : 'now'], ['PO', NY, delSt === 'ok' ? 'now' : ''], [T('Terima', 'GRN'), NY, '']];
+    cap.hist = [
+      delSt ? [DN[0], delSt === 'ok' ? ['Marc D. menyetujui atas nama Anna W. (delegasi 24 Nov sampai 2 Des)', 'Marc D. approved on behalf of Anna W. (delegation 24 Nov to 2 Dec)'] : ['Marc D. menolak atas nama Anna W.', 'Marc D. rejected on behalf of Anna W.']] : null,
+      mx.named ? [DN[0], ['Ingrid S. menunjuk Marc D. sebagai pengganti Anna W.', 'Ingrid S. named Marc D. as the stand-in for Anna W.']] : null,
+      mx.tie ? [DN[0], mx.tie === 'country' ? ['Ingrid S. memutuskan: posisi negara dipakai, EUR 180.000. Posisi lini tetap tercatat.', 'Ingrid S. decided: the country position stands, EUR 180,000. The line position stays on record.'] : ['Ingrid S. memutuskan: posisi lini dipakai, EUR 120.000. Posisi negara tetap tercatat.', 'Ingrid S. decided: the line position stands, EUR 120,000. The country position stays on record.']] : null,
+      buSt ? [DN[0], split ? ['Rajesh M. tidak setuju: cukup EUR 120.000, sepertiga kapasitas masih menganggur', 'Rajesh M. disagrees: EUR 120,000 is enough, a third of the capacity is idle'] : ['Rajesh M. menyetujui EUR 180.000', 'Rajesh M. approved EUR 180,000']] : null,
+      ['25 Nov 11:15', ['Jonas B. menyetujui EUR 180.000: masuk anggaran Maju Cloud GmbH', 'Jonas B. approved EUR 180,000: within the Maju Cloud GmbH budget']]
+    ].filter(Boolean).concat(cap.hist);
     const ROLES = {
       eng: { name: ['Engineer · Munich', 'Engineer · Munich'], depth: 'ops', depthName: ['Operasi', 'Operations'], person: 'Lena K.', initials: 'LK', approval: false, ent: 1, chains: [['p2p', ['po', 'receipt']]], news: ['po'],
         rows: [['e1', 'CAPEX/2026/00451', ['Server GPU EUR 180 rb sedang disetujui', 'EUR 180k GPU servers in approval'], ['Anda pengajunya. Empat pihak dari tiga garis matriks ikut memutuskan.', 'You raised it. Four parties from three matrix lines decide.'], ['Ingatkan approver', 'Nudge the approver'], 1]] },
       bu: { name: ['BU Head Cloud', 'Cloud BU Head'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Rajesh M.', initials: 'RM', approval: true, ent: 1, chains: [['p2p', ['po', 'bill']], ['gl', ['report']]], news: ['po'],
         rows: [['b1', 'CAPEX/2026/00451', ['Server GPU EUR 180 rb, Cloud Munich', 'EUR 180k GPU servers, Cloud Munich'], ['Capex lini Cloud di atas EUR 50 rb butuh BU Head, di negara mana pun.', 'Cloud line capex above EUR 50k needs the BU Head, in any country.'], ['Setujui', 'Approve'], 1]] },
-      vp: { name: ['Global VP Engineering', 'Global VP Engineering'], depth: 'watch', depthName: ['Pengawas', 'Oversight'], person: 'Anna W.', initials: 'AW', approval: true, ent: 0, chains: [['p2p', ['po']], ['gl', ['report']]], news: [], rows: [] }
+      vp: { name: ['Global VP Engineering', 'Global VP Engineering'], depth: 'watch', depthName: ['Pengawas', 'Oversight'], person: 'Anna W.', initials: 'AW', approval: true, ent: 0, chains: [['p2p', ['po']], ['gl', ['report']]], news: [], rows: [] },
+      del: { name: ['VP Platform (delegasi Anna W.)', 'VP Platform (delegate of Anna W.)'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Marc D.', initials: 'MD', approval: true, ent: 1, chains: [['p2p', ['po']]], news: [],
+        rows: atVp && dlg || delSt ? [['m1', 'CAPEX/2026/00451', ['Server GPU EUR 180 rb, atas nama Anna W.', 'EUR 180k GPU servers, on behalf of Anna W.'], ['Anna W. cuti sampai 2 Des dan mendelegasikan approval Engineering sampai EUR 250 rb ke Anda.', 'Anna W. is on leave until 2 Dec and delegated Engineering approvals up to EUR 250k to you.'], ['Setujui atas nama Anna W.', 'Approve on behalf of Anna W.'], 1]] : [] },
+      gcfo: { name: ['Group CFO (penentu capex)', 'Group CFO (decides capex)'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Ingrid S.', initials: 'IS', approval: true, ent: 0, chains: [['p2p', ['po']], ['gl', ['report']]], news: [], rows: [] }
     };
     const R = ROLES[s.role];
     const roleName = P(R.name);
@@ -990,7 +1112,7 @@ class Component extends DCLogic {
     let dtabs = [];
     if (s.view === 'doc' && DOCS[s.doc]) {
       const x = DOCS[s.doc];
-      const approvedHere = R.rows.some((r) => r[1] === s.doc && s.done[r[0]] === 'ok');
+      const approvedHere = !x.auto && R.rows.some((r) => r[1] === s.doc && s.done[r[0]] === 'ok');
       const hist = (approvedHere ? [[T('Sekarang', 'Now'), T('Disetujui oleh Anda (' + roleName + ')', 'Approved by you (' + roleName + ')')]] : []).concat(x.hist.map((h) => [h[0], P(h[1])]));
       const rel = Object.keys(DOCS).filter((c) => c !== s.doc && (DOCS[c].party === x.party || DOCS[c].chain === x.chain)).slice(0, 4).map((c) => ({
         code: c, tag: DOCS[c].tag, bg: COL[DOCS[c].tag], title: P(DOCS[c].title),
@@ -1047,6 +1169,54 @@ class Component extends DCLogic {
       }
     }
 
+    // One shape for every data-built section, so each screen only names its facts, people, and actions.
+    const kv = s.kx || {};
+    const kx = (o) => set({ kx: Object.assign({}, s.kx || {}, o) });
+    const kacts = (l) => (l || []).filter(Boolean).map((a) => ({ name: a[0], pick: a[1], cls: a[2] ? '' : 'g', al: a[3] || a[0] }));
+    const KB = (o) => {
+      const l = (x) => x || [];
+      const rows = l(o.rows).filter(Boolean).map((r) => ({ title: r.title, sub: r.sub || '', chip: r.chip || '', chipCls: r.chipCls || '', hasChip: !!r.chip, acts: kacts(r.acts), hasActs: kacts(r.acts).length > 0 }));
+      const trs = l(o.trs).map((r) => ({ cells: r.cells.map((c) => (Array.isArray(c) ? { t: c[0], sub: c[1], hasSub: !!c[1] } : { t: c, sub: '', hasSub: false })), acts: kacts(r.acts), hasActs: l(o.trs).some((q) => kacts(q.acts).length > 0) }));
+      const fields = l(o.fields).map((x) => ({ id: 'kx-' + x[0].replace(/[^a-zA-Z0-9]/g, '-'), label: x[1], isT: x[2] === 't', isA: x[2] === 'a', isS: x[2] === 's', cls: x[2] === 'a' ? 'w' : '', val: kv[x[0]] || (x[3] ? x[3][0][0] : ''), opts: l(x[3]).map((q) => ({ v: q[0], n: q[1] })), on: (e) => kx({ [x[0]]: e.target.value, kerr: '' }) }));
+      const acts = kacts(o.acts);
+      return { title: o.title, note: o.note || '', hasNote: !!o.note, chip: o.chip || '', chipCls: o.chipCls || '', hasChip: !!o.chip,
+        facts: l(o.facts).map((x) => ({ k: x[0], v: x[1] })), hasFacts: l(o.facts).length > 0,
+        steps: l(o.steps).map((x) => ({ who: x[0], sub: x[1], st: x[2], cls: x[3] || '' })), hasSteps: l(o.steps).length > 0,
+        cols: l(o.cols).map((n) => ({ n })), trs, hasTab: trs.length > 0, rows, hasRows: rows.length > 0,
+        hist: l(o.hist).map((x) => ({ k: x[0], v: x[1] })), hasHist: l(o.hist).length > 0, fields, hasFields: fields.length > 0,
+        err: o.err || '', hasErr: !!o.err, msg: o.msg || '', hasMsg: !!o.msg, acts, hasActs: acts.length > 0 };
+    };
+    // ----- When an approver is away, and when two approvers disagree -----
+    const KO = s.role === 'gcfo';
+    let kt = '', ki = '';
+    let kh = [], kd = [], kp = [];
+    const mxs = (o) => set({ mx: Object.assign({}, mx, o) });
+    const openCap = () => openDoc('CAPEX/2026/00451');
+    const absent = { title: T('Kalau penyetuju tidak ada', 'When an approver is away'), chip: dlg ? T('Delegasi aktif', 'Delegation active') : T('Belum ada pengganti', 'No stand-in'), chipCls: dlg ? 'ok' : 'hot',
+      note: dlg ? T('Anna W. cuti 24 November sampai 2 Desember. Tahap ini langsung ke penerima delegasinya dan tidak menunggu.', 'Anna W. is on leave from 24 November to 2 December. This step goes straight to the delegate and does not wait.') : T('Anna W. cuti dan tidak punya delegasi. Permintaan berhenti dan naik ke pemilik kebijakan capex. Tahap ini tidak dilewati dan tidak jatuh ke sembarang pemegang izin.', 'Anna W. is on leave with no delegation. The request stops and goes to the owner of the capex policy. The step is never skipped and never falls to just any permit holder.'),
+      facts: dlg ? [[T('Penerima', 'Delegate'), 'Marc D.'], [T('Berlaku', 'Valid'), T('24 Nov sampai 2 Des', '24 Nov to 2 Dec')], [T('Batas', 'Limit'), T('EUR 250.000', 'EUR 250,000')], [T('Tercatat sebagai', 'Recorded as'), T('Marc D. atas nama Anna W.', 'Marc D. on behalf of Anna W.')]] : [[T('Naik ke', 'Goes to'), T('Ingrid S., Group CFO', 'Ingrid S., Group CFO')], [T('Yang bisa dilakukan', 'What Ingrid can do'), T('Menunjuk pengganti, bukan menyetujui sendiri', 'Name a stand-in, not approve it')]],
+      acts: s.role === 'gcfo' && !dlg ? [[T('Tunjuk Marc D. sebagai pengganti', 'Name Marc D. as the stand-in'), () => mxs({ dlg: 'marc', named: 1 }), 1]] : [] };
+    const tie = { title: T('Dua penyetuju berbeda pendapat', 'Two approvers disagree'), chip: mx.tie ? T('Sudah diputuskan', 'Decided') : T('Menunggu Group CFO', 'Waiting for the Group CFO'), chipCls: mx.tie ? 'ok' : 'warn',
+      note: T('Aturan penentu: untuk capex, kalau garis negara dan garis lini berbeda, Group CFO memutuskan (Kebijakan capex v7, butir 4). Kedua posisi tetap tercatat apa pun hasilnya.', 'The deciding rule: for capex, when the country line and the business line differ, the Group CFO decides (Capex policy v7, item 4). Both positions stay on record whatever the outcome.'),
+      rows: [{ title: T('Garis negara: Jonas B., Country CFO Jerman', 'Country line: Jonas B., Country CFO Germany'), sub: T('Setuju EUR 180.000. Masuk anggaran Maju Cloud GmbH; harga pemasok berlaku sampai 30 November.', 'Approves EUR 180,000. Within the Maju Cloud GmbH budget; the supplier price holds until 30 November.'), chip: mx.tie === 'country' ? T('Dipakai', 'Stands') : '', chipCls: 'ok', acts: s.role === 'gcfo' && !mx.tie ? [[T('Pakai posisi ini', 'Use this position'), () => mxs({ tie: 'country' }), 0, T('Pakai posisi negara, EUR 180.000', 'Use the country position, EUR 180,000')]] : [] },
+        { title: T('Garis lini: Rajesh M., BU Head Cloud', 'Business line: Rajesh M., Cloud BU Head'), sub: T('Cukup EUR 120.000. Sepertiga kapasitas GPU di Prancis masih menganggur.', 'EUR 120,000 is enough. A third of the GPU capacity in France is idle.'), chip: mx.tie === 'line' ? T('Dipakai', 'Stands') : '', chipCls: 'ok', acts: s.role === 'gcfo' && !mx.tie ? [[T('Pakai posisi ini', 'Use this position'), () => mxs({ tie: 'line' }), 0, T('Pakai posisi lini, EUR 120.000', 'Use the line position, EUR 120,000')]] : [] }],
+      msg: mx.tie === 'line' ? T('Lena K. perlu mengajukan ulang EUR 120.000, karena approval berlaku tepat untuk nilai yang diajukan.', 'Lena K. needs to resubmit EUR 120,000, because an approval holds for exactly the amount requested.') : mx.tie ? T('Permintaan lanjut ke Global VP Engineering dengan nilai EUR 180.000.', 'The request moves on to the Global VP Engineering at EUR 180,000.') : '',
+      acts: s.role === 'gcfo' && mx.tie && !delSt ? [[T('Urungkan keputusan', 'Undo the decision'), () => mxs({ tie: '' })]] : [] };
+    if (s.view === 'doc' && s.doc === 'CAPEX/2026/00451') kd = (split ? [tie] : []).concat([absent]).map(KB);
+    if (s.role === 'gcfo') {
+      const t = split && !mx.tie, h = atVp && hole;
+      kt = t || h ? T('1 capex menunggu keputusan Anda', '1 capex item is waiting for your decision') : T('Tidak ada capex yang menunggu Anda', 'No capex is waiting for you');
+      ki = T('Anda masuk hanya saat aturan matriks tidak bisa menjawab: dua garis berbeda pendapat, atau penyetuju tidak ada.', 'You step in only when the matrix rule has no answer: two lines disagree, or an approver is missing.');
+      kh = (split ? [Object.assign({}, tie, { acts: tie.acts.concat([[T('Buka CAPEX/2026/00451', 'Open CAPEX/2026/00451'), openCap]]) })] : []).concat(h || mx.named ? [absent] : []).concat(!split && !h && !mx.named ? [{ title: T('Yang akan naik ke sini', 'What comes up to you'), note: T('CAPEX/2026/00451 naik ke Anda kalau BU Head Cloud menolak nilai yang sudah disetujui negara, atau kalau Global VP cuti tanpa delegasi.', 'CAPEX/2026/00451 comes to you if the Cloud BU Head refuses an amount the country has approved, or if the Global VP is on leave with no delegation.'), acts: [[T('Buka CAPEX/2026/00451', 'Open CAPEX/2026/00451'), openCap]] }] : []).map(KB);
+    } else if (s.role === 'vp') {
+      const who = kv.dw || 'marc';
+      const bad = who === 'lena' ? T('Lena K. pengaju CAPEX/2026/00451. Pengaju tidak boleh memutuskan permintaannya sendiri.', 'Lena K. raised CAPEX/2026/00451. A requester never decides their own request.') : who === 'raj' ? T('Rajesh M. sudah memutuskan tahap 2 pada permintaan yang sama. Satu orang hanya memutuskan satu tahap.', 'Rajesh M. already decides step 2 of the same request. One person decides one step only.') : '';
+      kh = [{ title: T('Selama Anda cuti', 'While you are on leave'), chip: dlg ? T('Marc D. sampai 2 Des', 'Marc D. until 2 Dec') : T('Belum ada pengganti', 'No stand-in'), chipCls: dlg ? 'ok' : 'hot', note: T('Yang Anda serahkan hanya hak memutuskan, dengan batas dan tanggal akhir. Anda tetap tercatat sebagai pemilik keputusan.', 'You hand over only the right to decide, with a limit and an end date. You stay on record as the owner of the decision.'),
+        fields: dlg ? [] : [['dw', T('Penerima delegasi', 'Delegate'), 's', [['marc', 'Marc D. · VP Platform'], ['raj', 'Rajesh M. · BU Head Cloud'], ['lena', 'Lena K. · Engineer Munich']]], ['du', T('Berlaku sampai', 'Valid until'), 's', [['2', T('2 Desember 2026', '2 December 2026')], ['9', T('9 Desember 2026', '9 December 2026')]]]],
+        facts: dlg ? [[T('Penerima', 'Delegate'), 'Marc D. · VP Platform'], [T('Berlaku', 'Valid'), T('24 Nov sampai 2 Des', '24 Nov to 2 Dec')], [T('Batas', 'Limit'), T('EUR 250.000 per permintaan', 'EUR 250,000 per request')]] : [], err: !dlg && kv.kerr === 'dw' ? bad : '',
+        acts: dlg ? (delSt ? [] : [[T('Cabut delegasi', 'Revoke the delegation'), () => mxs({ dlg: '', named: 0 })]]) : [[T('Aktifkan delegasi', 'Turn on the delegation'), () => (bad ? kx({ kerr: 'dw' }) : mxs({ dlg: 'marc' })), 1]] }].map(KB);
+    }
+
     // Search finds objects, commands, and places, in the language of the screen.
     const needle = s.q.trim().toLowerCase();
     const hit = (t) => needle === '' || t.toLowerCase().indexOf(needle) >= 0;
@@ -1057,6 +1227,7 @@ class Component extends DCLogic {
     places.push({ name: T('Atur alur', 'Workflows'), sub: T('Proses', 'Processes'), pick: () => goPlace('studio') });
     const objs = Object.keys(DOCS).map((c) => ({ name: c, sub: P(TYPES[DOCS[c].tag]) + ' · ' + DOCS[c].party, pick: () => openDoc(c) }));
     const cmds = [
+      { name: T('Lihat sebagai Group CFO', 'View as Group CFO'), sub: T('Peran', 'Role'), pick: () => set(Object.assign({}, shut, { role: 'gcfo', ent: 0, view: 'home' })) },
       { name: T('Buat pesanan pembelian', 'Create purchase order'), sub: T('Perintah', 'Command'), pick: () => makeNew('po') },
       { name: T('Bertindak sebagai Maju Industrial Inc', 'Act as Maju Industrial Inc'), sub: T('Konteks', 'Context'), pick: () => set(Object.assign({}, shut, { ent: 3 })) },
       { name: T('Buka laba rugi Oktober 2026', 'Open profit and loss, October 2026'), sub: T('Laporan', 'Reports'), pick: () => set(Object.assign({}, shut, { per: 1, rep: 'pl', view: 'place', place: 'report' })) },
@@ -1083,7 +1254,7 @@ class Component extends DCLogic {
       T('Kirim pengingat ke 12 pelanggan terbesar.', 'Send a reminder to the 12 largest customers.'), T('12 pelanggan ini menyumbang 78% nilai yang tertahan.', 'These 12 customers hold 78% of the value.'), T('Kirim pengingat', 'Send reminders'), 'ext', T('Terkirim ke 12 pelanggan', 'Sent to 12 customers'), 'invoice',
       { preview: T('12 email dengan templat pengingat standar. Penerima antara lain PT Abadi Sentosa dan PT Sentosa Raya.', '12 emails using the standard reminder template. Recipients include PT Abadi Sentosa and PT Sentosa Raya.'), sendLabel: T('Kirim 12 email', 'Send 12 emails') });
     const SITS = {
-      eng: [],
+      eng: [], del: [], gcfo: [],
       bu: [S('m2', 'mid', T('2 capex Cloud menunggu works council di Jerman', '2 Cloud capex items waiting for the works council in Germany'), T('Keputusan Anda tidak menunggu mereka; pemasangan yang menunggu.', 'Your decision does not wait for them; the installation does.'), T('Setujui sekarang, tandai pemasangan menunggu works council.', 'Approve now and mark installation as waiting for the works council.'), T('Works council hanya perlu diinformasikan, bukan menyetujui.', 'The works council is informed, not asked to approve.'), T('Tandai', 'Mark'), 'int', T('Ditandai menunggu works council', 'Marked waiting for the works council'), 'po')],
       vp: [S('m3', 'hi', T('Belanja Engineering naik 14% di 3 negara', 'Engineering spend up 14% in 3 countries'), T('Jerman, Prancis, Indonesia; lini Cloud saja.', 'Germany, France, Indonesia; Cloud line only.'), T('Minta BU Head Cloud menjelaskan rencana kapasitas.', 'Ask the Cloud BU Head for the capacity plan.'), T('Kenaikan hanya di satu lini, di tiga negara.', 'The rise is in one line, across three countries.'), T('Tugaskan ke BU Head Cloud', 'Assign to the Cloud BU Head'), 'int', T('Ditugaskan ke Rajesh M.', 'Assigned to Rajesh M.'), 'po', { esc: T('Lintas fungsi dan lini: naik ke pemilik fungsi', 'Across function and line: escalated to the function owner') })]
     };
@@ -1111,25 +1282,26 @@ class Component extends DCLogic {
     const KP = {
       eng: [K(['Permintaan Anda', 'Your requests'], '1', T('di tahap 2 dari 4', 'at step 2 of 4'), 'po')],
       bu: [K(['Capex Cloud bulan ini', 'Cloud capex this month'], 'EUR 2,4 jt', T('7 negara', '7 countries'), 'po'), K(['Menunggu Anda', 'Waiting for you'], '3', T('tertua 4 hari', 'oldest 4 days'), 'po')],
+      del: [], gcfo: [],
       vp: [K(['Belanja Engineering', 'Engineering spend'], 'EUR 41 jt', T('naik 14% di 3 negara', 'up 14% in 3 countries'), 'report'), K(['Capex menunggu', 'Capex waiting'], '12', T('5 fungsi × lini', '5 function × line pairs'), 'po')]
     };
     const kpis = KP[s.role];
     const hid = s.hide || {};
     const hideOne = (k) => () => set({ hide: Object.assign({}, hid, { [k]: true }) });
     const watch = R.depth === 'watch';
-    const team = R.depth === 'own' ? [
+    const team = s.role === 'bu' ? [
       { name: 'Lena K.', role: 'Engineer · Munich', load: T('1 capex dalam approval', '1 capex in approval'), pick: () => goPlace('team') }
     ] : [];
     const intro = {
       ops: T('Anda menjalankan alur ini. Pekerjaan masuk karena aturan di Atur alur, dan situasi yang tidak diambil dalam 2 hari naik ke pemilik alur.', 'You run these flows. Work arrives through rules in Workflows, and situations not picked up within 2 days go up to the flow owner.'),
-      own: T('Anda pemilik alur keuangan: approval di atas batas staf, antrean tim, dan situasi yang naik dari staf.', 'You own the finance flows: approvals above staff limits, the team queue, and situations escalated from staff.'),
+      own: (s.role === 'del' ? T('Anda memegang delegasi Anna W. sampai 2 Desember. Keputusan Anda tercatat dengan dua nama.', 'You hold Anna W.’s delegation until 2 December. Your decisions are recorded with both names.') : T('Anda pemilik garis bisnis: capex lini di atas batas masuk ke Anda, dari negara mana pun.', 'You own a business line: line capex above the limit comes to you, from any country.')),
       watch: T('Ringkasan lintas alur. Hanya situasi Tinggi yang naik ke Anda; sisanya ditangani pemilik alur.', 'A cross-flow summary. Only High situations come up to you; the rest stay with flow owners.')
     }[R.depth];
     const title = watch
       ? T(openSits + ' situasi perlu arahan Anda, ' + leftN + ' persetujuan', openSits + ' situations need your direction, ' + leftN + ' approval' + (leftN === 1 ? '' : 's'))
       : (leftN === 0 && openSits === 0 ? T('Semua beres untuk hari ini', 'All clear for today') : T(leftN + (R.approval ? ' perlu persetujuan Anda, ' : ' perlu tindakan Anda, ') + openSits + ' situasi tanpa pemilik', leftN + (R.approval ? ' awaiting your approval, ' : ' need your action, ') + openSits + ' unowned situation' + (openSits === 1 ? '' : 's')));
     const hm = {
-      title, intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
+      title: kt || title, std: !KO, intro: ki || intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
       insTop: watch, insSide: !watch && !hid.ins, tasksFirst: !watch, tasksLast: watch, hasTeam: team.length > 0,
       showPin: !hid.pin, showAct: !hid.act, anyHidden: !!(hid.ins || hid.pin || hid.act),
       hideIns: hideOne('ins'), hidePin: hideOne('pin'), hideAct: hideOne('act'), showAll: () => set({ hide: {} }),
@@ -1148,7 +1320,7 @@ class Component extends DCLogic {
       { t: T('DO/2026/00981 berubah: 2 dari 3 barang dikirim', 'DO/2026/00981 changed: 2 of 3 items shipped'), when: T('1 jam lalu', '1 hour ago'), pick: () => openDoc('SO/2026/00412') },
       { t: T('Dewi K. melampirkan penawaran baru di Draf PO · Sinar Jaya', 'Dewi K. attached a new quote to Draf PO · Sinar Jaya'), when: T('kemarin', 'yesterday'), pick: () => openDoc('Draf PO · Sinar Jaya') }
     ];
-    const homeN = String(leftN + openSits);
+    const homeN = String(KO ? ((split && !mx.tie) || (atVp && hole) ? 1 : 0) : leftN + openSits);
     const u2 = {
       tasks: T('Perlu tindakan', 'Needs action'), tasksNote: T('Sudah ditugaskan ke Anda. Setiap baris menyebut alasannya.', 'Already assigned to you. Each row says why.'),
       noTasks: T('Tidak ada yang menunggu Anda.', 'Nothing is waiting for you.'), noSits: T('Tidak ada situasi terbuka.', 'No open situations.'),
@@ -1193,6 +1365,7 @@ class Component extends DCLogic {
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       followN: String(follow.length), ui, u2, sits, kpis, hm, pins, acts, team, homeN, followList, followOpen: !!s.followOpen, toggleFollow: () => set({ followOpen: !s.followOpen }),
+      kh, kd, kp, kpOn: kp.length > 0,
       goHome, openPal: () => set({ pal: true, q: '', menu: '' }), closePal: () => set({ pal: false, q: '' }),
       goSettings: () => goPlace('settings'), goStudio: () => goPlace('studio'), goExt: () => goPlace('ext'),
       toggleRail: () => set({ rail: !s.rail }),
@@ -1202,27 +1375,29 @@ class Component extends DCLogic {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('7 ada', '7 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('9 baru', '9 new'),
+        nOk: T('15 ada', '15 exist'), nAdj: T('4 sesuaikan', '4 adjust'), nNew: T('1 baru', '1 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Penjaga entitas: baca saja sampai pindah entitas", "Entity guard: read-only until you switch entity") },
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: approval satu ambang, tanpa menyetujui sendiri", "Needs action: single-threshold approval, no self-approval") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: approval bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Rantai dokumen lewat modul documents (ADR-0107)", "Document chain via the documents module (ADR-0107)") },
         { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor SO, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
         { gid: "G-02", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pantau alur: hitungan dokumen per tahap (PR #187)", "Watch flows: document counts per stage (PR #187)") },
         { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
-        { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: KPI dari laporan tetap berbasis SQL", "Insight: KPIs from fixed SQL reports") },
+        { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: angka KPI ada, target per KPI menunggu keputusan pemilik", "Insights: KPI figures exist, a target per KPI waits for the owner") },
         { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
-        { gid: "G-06", kind: 'new', word: T('Baru', 'New'), label: T("Approval bertingkat (D10)", "Multi-step approval (D10)") },
-        { gid: "G-06", kind: 'new', word: T('Baru', 'New'), label: T("Kenapa approver ini: penentu approver matriks", "Why this approver: matrix approver resolver") },
-        { gid: "G-07", kind: 'new', word: T('Baru', 'New'), label: T("Delegasi approver saat cuti", "Approver delegation during leave") },
-        { gid: "G-08", kind: 'new', word: T('Baru', 'New'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
-        { gid: "G-08", kind: 'new', word: T('Baru', 'New'), label: T("Tindakan massal pada situasi", "Bulk action on situations") },
-        { gid: "G-09", kind: 'new', word: T('Baru', 'New'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
-        { gid: "G-09", kind: 'new', word: T('Baru', 'New'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
-        { gid: "G-10", kind: 'new', word: T('Baru', 'New'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
-        { gid: "G-11", kind: 'new', word: T('Baru', 'New'), label: T("Pita grup dan BU di atas badan hukum", "Group and BU band above legal entities") }
+        { gid: "G-06", kind: 'ok', word: T('Ada', 'Exists'), label: T("Approval bertingkat (D10)", "Multi-step approval (D10)") },
+        { gid: "G-06", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kenapa approver ini: alasan per tahap ada (ADR-0128), penentu baru atasan langsung (ADR-0174)", "Why this approver: the reason per step exists (ADR-0128), the only resolver so far is the direct manager (ADR-0174)") },
+        { gid: "G-07", kind: 'ok', word: T('Ada', 'Exists'), label: T("Delegasi approver saat cuti, dengan tanggal akhir (ADR-0128)", "Approver delegation during leave, with an end date (ADR-0128)") },
+        { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
+        { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tindakan massal pada situasi", "Bulk action on situations") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
+        { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
+        { gid: "G-11", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pita grup dan BU di atas badan hukum", "Group and BU band above legal entities") },
+        { gid: "G-06", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Penyetuju tidak ada: berhenti dan naik ke pemilik kebijakan (ADR-0174, sebagian)", "No approver: stops and goes to the policy owner (ADR-0174, partial)") },
+        { gid: "·", kind: 'new', word: T('Baru', 'New'), label: T("Dua penyetuju berbeda pendapat: hari ini satu penolakan menolak seluruh permintaan", "Two approvers disagree: today one rejection rejects the whole request") }
         ]
       },
       mnavOpen: s.mnav ? 'true' : 'false', mnavCls: s.mnav ? 'mshow' : '', toggleMnav: () => this.setState({ mnav: !s.mnav }),

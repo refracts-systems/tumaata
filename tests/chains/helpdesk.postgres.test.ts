@@ -39,7 +39,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           () => client`select name from system.extension_migrations_helpdesk`,
         )
 
-        assert.lengthOf(journal, 1)
+        assert.lengthOf(journal, 5)
 
         const coreJournal = yield* Effect.promise(
           () => client`select 1 from system.schema_migrations where name like '%helpdesk%'`,
@@ -141,6 +141,16 @@ it.effect.skipIf(databaseUrl === undefined)(
             "AuthorizationDenied",
           )
 
+          // [HD-ASG-1] Someone who may not resolve a ticket cannot be given one.
+          for (const assignee of [other.userAccountId, "hd-nobody"]) {
+            assert.strictEqual(
+              (yield* Effect.flip(
+                helpdesk.assign({ ...scope, principal: lead, ticketId: ticket.id, assignee }),
+              ))._tag,
+              "TicketAssigneeRefused",
+            )
+          }
+
           const assigned = yield* helpdesk.assign({
             ...scope,
             principal: lead,
@@ -184,7 +194,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           const queue = yield* helpdesk.queue({ ...scope, principal: agent })
-          assert.strictEqual(queue[0]?.id, ticket.id)
+          assert.strictEqual(queue[0]!.id, ticket.id)
 
           // ---- Resolve, close, and the requester's right to reopen.
           const resolved = yield* helpdesk.resolve({
@@ -351,6 +361,256 @@ it.effect.skipIf(databaseUrl === undefined)(
             ))._tag,
             "IncidentInvalidState",
           )
+
+          // ---- [HD-HIS-1] One row per change, for whoever reads the ticket, and never edited.
+          const history = (who: typeof requester, ticketId: string) =>
+            helpdesk.listEvents({ ...scope, principal: who, ticketId })
+
+          assert.deepStrictEqual(
+            (yield* history(requester, ticket.id)).map(({ kind, actor, status, note }) => [
+              kind,
+              actor,
+              status,
+              note,
+            ]),
+            [
+              ["created", requester.userAccountId, "open", null],
+              ["assigned", lead.userAccountId, "in_progress", null],
+              ["transitioned", agent.userAccountId, "waiting", null],
+              ["resolved", agent.userAccountId, "resolved", "Toner diganti"],
+              ["reopened", requester.userAccountId, "open", null],
+              ["resolved", agent.userAccountId, "resolved", "Final"],
+              ["closed", requester.userAccountId, "closed", null],
+            ],
+          )
+          assert.deepStrictEqual(
+            (yield* history(agent, second.id)).map(({ kind, note }) => [kind, note]),
+            [
+              ["created", null],
+              ["linked", "Jaringan mati"],
+              ["resolved", "Switch diganti"],
+            ],
+          )
+          assert.strictEqual((yield* Effect.flip(history(other, ticket.id)))._tag, "TicketNotFound")
+
+          for (const edit of [
+            () => client`update helpdesk.ticket_events set actor = 'someone'`,
+            () => client`delete from helpdesk.ticket_events`,
+            () => client`truncate helpdesk.ticket_events`,
+          ]) {
+            const refused = yield* Effect.tryPromise({ try: edit, catch: (cause) => cause }).pipe(
+              Effect.flip,
+            )
+
+            assert.match(String(refused), /append-only/)
+          }
+
+          // ---- [HD-PRI-1] The pair gives the priority; a priority beside it is refused.
+          const levels = ["high", "medium", "low"] as const
+          const given: Array<string> = []
+
+          for (const impact of levels) {
+            for (const urgency of levels) {
+              const made = yield* helpdesk.createTicket({
+                ...scope,
+                principal: other,
+                legalEntityId,
+                title: `${impact} ${urgency}`,
+                impact,
+                urgency,
+              })
+
+              assert.deepStrictEqual([made.impact, made.urgency], [impact, urgency])
+              given.push(made.priority)
+            }
+          }
+
+          assert.strictEqual(given.join(" "), "critical high normal high normal low normal low low")
+
+          for (const input of [
+            { impact: "high" as const },
+            { urgency: "low" as const },
+            { impact: "low" as const, urgency: "low" as const, priority: "critical" as const },
+          ]) {
+            assert.strictEqual(
+              (yield* Effect.flip(
+                helpdesk.createTicket({
+                  ...scope,
+                  principal: other,
+                  legalEntityId,
+                  title: "Refused",
+                  ...input,
+                }),
+              ))._tag,
+              "SchemaError",
+            )
+          }
+
+          // ---- [HD-TIER-1] One tier at a time, with a note the requester does not read.
+          const hard = yield* helpdesk.createTicket({
+            ...scope,
+            principal: requester,
+            legalEntityId,
+            title: "Wi-Fi gudang lambat",
+          })
+
+          const move = (note: string) => ({ ...scope, principal: agent, ticketId: hard.id, note })
+
+          yield* helpdesk.assign({
+            ...scope,
+            principal: lead,
+            ticketId: hard.id,
+            assignee: agent.userAccountId,
+          })
+
+          assert.strictEqual(
+            (yield* Effect.flip(helpdesk.returnTicket(move("no tier below"))))._tag,
+            "TicketTierInvalid",
+          )
+          assert.strictEqual((yield* Effect.flip(helpdesk.raise(move("  "))))._tag, "SchemaError")
+          assert.strictEqual(
+            (yield* Effect.flip(helpdesk.raise({ ...move("mine"), principal: requester })))._tag,
+            "TicketNotFound",
+          )
+
+          const raised = yield* helpdesk.raise(move("Titik akses sudah dinyalakan ulang"))
+
+          assert.deepStrictEqual(
+            [raised.tier, raised.status, raised.assignee, raised.dueAt],
+            [2, "open", null, hard.dueAt],
+          )
+          assert.deepStrictEqual(
+            (yield* helpdesk.queue({ ...scope, principal: agent, tier: 2 })).map(({ id }) => id),
+            [hard.id],
+          )
+          assert.strictEqual((yield* helpdesk.raise(move("Perlu vendor"))).tier, 3)
+          assert.strictEqual(
+            (yield* Effect.flip(helpdesk.raise(move("no tier above"))))._tag,
+            "TicketTierInvalid",
+          )
+          assert.strictEqual((yield* helpdesk.returnTicket(move("Bukan bagian kami"))).tier, 2)
+
+          const moves = (who: typeof requester) =>
+            history(who, hard.id).pipe(
+              Effect.map((events) =>
+                events.slice(2).map(({ kind, tier, note }) => [kind, tier, note]),
+              ),
+            )
+
+          assert.deepStrictEqual(yield* moves(agent), [
+            ["raised", 2, "Titik akses sudah dinyalakan ulang"],
+            ["raised", 3, "Perlu vendor"],
+            ["returned", 2, "Bukan bagian kami"],
+          ])
+          assert.deepStrictEqual(yield* moves(requester), [
+            ["raised", 2, null],
+            ["raised", 3, null],
+            ["returned", 2, null],
+          ])
+
+          // ---- [HD-SHIFT-1] The sender holds the tickets until the recipient accepts.
+          const give = (ticketId: string, assignee: string) =>
+            helpdesk.assign({ ...scope, principal: lead, ticketId, assignee })
+
+          const handOver = (...ticketIds: ReadonlyArray<string>) =>
+            helpdesk.createHandover({
+              ...scope,
+              principal: agent,
+              recipient: lead.userAccountId,
+              tickets: ticketIds.map((ticketId) => ({ ticketId, note: "Hubungi vendor pagi ini" })),
+            })
+
+          const holderOf = (ticketId: string) =>
+            helpdesk
+              .getTicket({ ...scope, principal: agent, ticketId })
+              .pipe(Effect.map(({ assignee }) => assignee))
+
+          const waitingTicket = yield* helpdesk.createTicket({
+            ...scope,
+            principal: requester,
+            legalEntityId,
+            title: "Kasir tidak bisa login",
+          })
+
+          yield* give(waitingTicket.id, agent.userAccountId)
+
+          // Not the sender's ticket, a finished one, and an unfit recipient.
+          assert.strictEqual(
+            (yield* Effect.flip(handOver(waitingTicket.id, hard.id)))._tag,
+            "HandoverTicketRefused",
+          )
+          assert.strictEqual(
+            (yield* Effect.flip(handOver(ticket.id)))._tag,
+            "HandoverTicketRefused",
+          )
+
+          for (const recipient of [other.userAccountId, agent.userAccountId]) {
+            assert.strictEqual(
+              (yield* Effect.flip(
+                helpdesk.createHandover({
+                  ...scope,
+                  principal: agent,
+                  recipient,
+                  tickets: [{ ticketId: waitingTicket.id, note: "x" }],
+                }),
+              ))._tag,
+              "HandoverRecipientRefused",
+            )
+          }
+
+          yield* give(hard.id, agent.userAccountId)
+          const sent = yield* handOver(waitingTicket.id, hard.id)
+
+          assert.strictEqual(yield* holderOf(hard.id), agent.userAccountId)
+          assert.strictEqual((yield* Effect.flip(handOver(hard.id)))._tag, "HandoverTicketRefused")
+          assert.strictEqual(
+            (yield* Effect.flip(
+              helpdesk.acceptHandover({ ...scope, principal: agent, handoverId: sent.id }),
+            ))._tag,
+            "HandoverNotFound",
+          )
+
+          const sentBack = yield* helpdesk.returnHandover({
+            ...scope,
+            principal: lead,
+            handoverId: sent.id,
+            reason: "Catatan kurang jelas",
+          })
+
+          assert.deepStrictEqual(
+            [sentBack.status, sentBack.reason, yield* holderOf(hard.id)],
+            ["returned", "Catatan kurang jelas", agent.userAccountId],
+          )
+
+          // A ticket raised while the handover waits stays in the queue of its new tier.
+          const again = yield* handOver(waitingTicket.id, hard.id)
+          yield* helpdesk.raise(move("Naik selagi menunggu"))
+
+          const accepted = yield* helpdesk.acceptHandover({
+            ...scope,
+            principal: lead,
+            handoverId: again.id,
+          })
+
+          assert.strictEqual(accepted.status, "accepted")
+          assert.strictEqual(yield* holderOf(waitingTicket.id), lead.userAccountId)
+          assert.isNull(yield* holderOf(hard.id))
+          assert.deepStrictEqual(
+            (yield* history(agent, waitingTicket.id)).at(-1)!.note,
+            "Hubungi vendor pagi ini",
+          )
+          assert.isNull((yield* history(requester, waitingTicket.id)).at(-1)!.note)
+          assert.strictEqual(
+            (yield* Effect.flip(
+              helpdesk.acceptHandover({ ...scope, principal: lead, handoverId: again.id }),
+            ))._tag,
+            "HandoverAlreadyDecided",
+          )
+          assert.deepStrictEqual(
+            (yield* helpdesk.listHandovers({ ...scope, principal: agent })).map(({ id }) => id),
+            [again.id, sent.id],
+          )
+          assert.lengthOf(yield* helpdesk.listHandovers({ ...scope, principal: other }), 0)
 
           // ---- The database refuses an approval subject whatever the service does.
           const direct = yield* Effect.tryPromise({

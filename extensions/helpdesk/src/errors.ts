@@ -22,6 +22,18 @@ export class TicketSubjectRefused extends Schema.TaggedError<TicketSubjectRefuse
   { tenantId: Uuid, subjectType: Schema.String },
 ) {}
 
+/** A ticket goes only to a person who may work it: a holder of `helpdesk.ticket.resolve`. */
+export class TicketAssigneeRefused extends Schema.TaggedError<TicketAssigneeRefused>()(
+  "TicketAssigneeRefused",
+  { tenantId: Uuid, ticketId: Uuid, assignee: Schema.String },
+) {}
+
+/** There is no tier above 3 or below 1. */
+export class TicketTierInvalid extends Schema.TaggedError<TicketTierInvalid>()(
+  "TicketTierInvalid",
+  { tenantId: Uuid, ticketId: Uuid, tier: Schema.Literals([1, 2, 3]) },
+) {}
+
 export class IncidentNotFound extends Schema.TaggedError<IncidentNotFound>()("IncidentNotFound", {
   tenantId: Uuid,
   incidentId: Uuid,
@@ -36,4 +48,27 @@ export class IncidentInvalidState extends Schema.TaggedError<IncidentInvalidStat
 export class TicketAlreadyInIncident extends Schema.TaggedError<TicketAlreadyInIncident>()(
   "TicketAlreadyInIncident",
   { tenantId: Uuid, ticketId: Uuid, incidentId: Uuid },
+) {}
+
+/** Only the recipient answers a handover; for anyone else it does not exist. */
+export class HandoverNotFound extends Schema.TaggedError<HandoverNotFound>()("HandoverNotFound", {
+  tenantId: Uuid,
+  handoverId: Uuid,
+}) {}
+
+export class HandoverAlreadyDecided extends Schema.TaggedError<HandoverAlreadyDecided>()(
+  "HandoverAlreadyDecided",
+  { tenantId: Uuid, handoverId: Uuid, status: Schema.Literals(["accepted", "returned"]) },
+) {}
+
+/** A shift goes to another person who may resolve tickets. */
+export class HandoverRecipientRefused extends Schema.TaggedError<HandoverRecipientRefused>()(
+  "HandoverRecipientRefused",
+  { tenantId: Uuid, recipient: Schema.String },
+) {}
+
+/** Tickets the sender does not hold, that are finished, or that wait in another handover. */
+export class HandoverTicketRefused extends Schema.TaggedError<HandoverTicketRefused>()(
+  "HandoverTicketRefused",
+  { tenantId: Uuid, ticketIds: Schema.Array(Uuid) },
 ) {}

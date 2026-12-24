@@ -92,6 +92,7 @@ import {
   SettlementLive,
 } from "../modules/settlement/mod.ts"
 import { DocumentsLive } from "../modules/documents/mod.ts"
+import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
 import { SituationsLive, WorkingCalendarLive } from "../modules/situations/mod.ts"
 import {
@@ -437,6 +438,10 @@ export const serviceLayers = (
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
 
+  const GovernanceServiceLive = GovernanceLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, NumberingServiceLive)),
+  )
+
   const HelpdeskServiceLive = HelpdeskLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -566,6 +571,7 @@ export const serviceLayers = (
     SituationsServiceLive,
     EscalationEmailServiceLive,
     PurchaseOrderEmailServiceLive,
+    GovernanceServiceLive,
     HelpdeskServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,

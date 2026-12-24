@@ -1,12 +1,15 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   check,
   foreignKey,
   index,
   pgSchema,
+  smallint,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -35,6 +38,28 @@ export const ticketPriority = helpdeskSchema.enum("ticket_priority", [
   "high",
   "normal",
   "low",
+])
+
+/** How far a problem reaches, and how soon it hurts; the two give the priority (ADR-0190). */
+export const ticketLevel = helpdeskSchema.enum("ticket_level", ["high", "medium", "low"])
+
+export const ticketEventKind = helpdeskSchema.enum("ticket_event_kind", [
+  "created",
+  "assigned",
+  "transitioned",
+  "resolved",
+  "closed",
+  "reopened",
+  "linked",
+  "raised",
+  "returned",
+  "handed_over",
+])
+
+export const handoverStatus = helpdeskSchema.enum("handover_status", [
+  "sent",
+  "accepted",
+  "returned",
 ])
 
 export const incidentStatus = helpdeskSchema.enum("incident_status", ["open", "resolved"])
@@ -76,6 +101,10 @@ export const tickets = helpdeskSchema.table(
     description: text("description").notNull().default(""),
     category: text("category").notNull().default("general"),
     priority: ticketPriority("priority").notNull().default("normal"),
+    impact: ticketLevel("impact"),
+    urgency: ticketLevel("urgency"),
+    // Which tier works on it: 1 takes it first, 3 is the last (ADR-0190).
+    tier: smallint("tier").notNull().default(1),
     status: ticketStatus("status").notNull().default("open"),
     requester: text("requester").notNull(),
     assignee: text("assignee"),
@@ -108,6 +137,11 @@ export const tickets = helpdeskSchema.table(
       "tickets_subject_check",
       sql`(${table.subjectType} is null) = (${table.subjectId} is null)`,
     ),
+    check("tickets_tier_check", sql`${table.tier} between 1 and 3`),
+    check(
+      "tickets_impact_urgency_check",
+      sql`(${table.impact} is null) = (${table.urgency} is null)`,
+    ),
     // An approval is decided in Approvals and never becomes a ticket.
     check(
       "tickets_subject_not_approval_check",
@@ -117,6 +151,95 @@ export const tickets = helpdeskSchema.table(
       columns: [table.tenantId, table.incidentId],
       foreignColumns: [incidents.tenantId, incidents.id],
       name: "tickets_incident_fkey",
+    }),
+  ],
+)
+
+/** What happened to a ticket, one row per change; the database refuses to edit it (ADR-0190). */
+export const ticketEvents = helpdeskSchema.table(
+  "ticket_events",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    kind: ticketEventKind("kind").notNull(),
+    actor: text("actor").notNull(),
+    // The ticket as the change left it.
+    status: ticketStatus("status").notNull(),
+    assignee: text("assignee"),
+    tier: smallint("tier").notNull().default(1),
+    note: text("note"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("ticket_events_ticket_idx").on(table.tenantId, table.ticketId, table.occurredAt),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "ticket_events_ticket_fkey",
+    }),
+  ],
+)
+
+/** Tickets one agent hands to the next at the end of a shift (ADR-0190). */
+export const shiftHandovers = helpdeskSchema.table(
+  "shift_handovers",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    sender: text("sender").notNull(),
+    recipient: text("recipient").notNull(),
+    status: handoverStatus("status").notNull().default("sent"),
+    // Why it was returned.
+    reason: text("reason"),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("shift_handovers_tenant_id_id_key").on(table.tenantId, table.id),
+    index("shift_handovers_recipient_idx").on(table.tenantId, table.recipient, table.sentAt),
+    index("shift_handovers_sender_idx").on(table.tenantId, table.sender, table.sentAt),
+    check("shift_handovers_people_check", sql`${table.sender} <> ${table.recipient}`),
+    check(
+      "shift_handovers_decided_check",
+      sql`(${table.status} = 'sent') = (${table.decidedAt} is null)`,
+    ),
+    check(
+      "shift_handovers_reason_check",
+      sql`(${table.status} = 'returned') = (${table.reason} is not null)`,
+    ),
+  ],
+)
+
+export const shiftHandoverTickets = helpdeskSchema.table(
+  "shift_handover_tickets",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    handoverId: uuid("handover_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    note: text("note").notNull(),
+    // True until the recipient answers; a ticket waits in one handover at a time.
+    waiting: boolean("waiting").notNull().default(true),
+  },
+  (table) => [
+    unique("shift_handover_tickets_handover_ticket_key").on(
+      table.tenantId,
+      table.handoverId,
+      table.ticketId,
+    ),
+    uniqueIndex("shift_handover_tickets_open_key")
+      .on(table.tenantId, table.ticketId)
+      .where(sql`${table.waiting}`),
+    foreignKey({
+      columns: [table.tenantId, table.handoverId],
+      foreignColumns: [shiftHandovers.tenantId, shiftHandovers.id],
+      name: "shift_handover_tickets_handover_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "shift_handover_tickets_ticket_fkey",
     }),
   ],
 )
