@@ -1091,7 +1091,14 @@ function BalanceTable(props: { balances: readonly StockBalance[]; names: Invento
           header: "Available",
           face: "figure",
           cell: (balance) =>
-            formatDecimal(String(BigInt(balance.onHand) - BigInt(balance.reserved))),
+            formatDecimal(
+              String(
+                BigInt(balance.onHand) -
+                  BigInt(balance.inspection) -
+                  BigInt(balance.blocked) -
+                  BigInt(balance.reserved),
+              ),
+            ),
         },
         {
           id: "unitOfMeasure",

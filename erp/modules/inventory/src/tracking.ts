@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm"
 
 import {
   items,
@@ -6,6 +6,7 @@ import {
   lotMovements,
   lots,
   serialUnits,
+  type stockBalances,
 } from "../../../../db/schema/inventory.ts"
 import type { DrizzleTransaction } from "../../../../framework/foundation/mod.ts"
 import {
@@ -14,6 +15,7 @@ import {
   TrackedIdentityUnavailable,
 } from "./errors.ts"
 import type { StockIdentity } from "./stock-identity.ts"
+import { hasAvailableStock, heldIn, type StockCondition } from "./stock-rules.ts"
 
 /** What names a unit that an assignment identified (ADR-0196). */
 export const ASSIGNMENT_SOURCE_TYPE = "inventory.identity_assignment"
@@ -141,6 +143,8 @@ type Line = {
   readonly itemId: string
   readonly quantity: bigint
   readonly identity: StockIdentity | undefined
+  /** The condition of the units; `available` when omitted (ADR-0197). */
+  readonly condition?: StockCondition
 }
 
 const unavailableIdentity = (itemId: string, identity: string): IdentityProblem => ({
@@ -150,8 +154,8 @@ const unavailableIdentity = (itemId: string, identity: string): IdentityProblem 
 })
 
 /**
- * Serials to issue are in stock in the warehouse and held by no reservation (ADR-0140); serials to
- * receive are not in stock anywhere. The units are locked so two commands cannot both take one.
+ * Serials to issue are in stock in the warehouse, in the condition the line takes, and held by no
+ * reservation (ADR-0140, ADR-0197); serials to receive are not in stock anywhere. The units are locked so two commands cannot both take one.
  */
 const serialAvailability = async (
   tx: DrizzleTransaction,
@@ -183,13 +187,54 @@ const serialAvailability = async (
       : unit === undefined ||
           unit.status !== "in_stock" ||
           unit.warehouseId !== warehouseId ||
+          unit.condition !== (line.condition ?? "available") ||
           unit.reservationId !== null
   })
 
   return misfit === undefined ? undefined : unavailableIdentity(line.itemId, misfit)
 }
 
-/** Each lot to issue holds enough not reserved in the warehouse, read under the balance lock. */
+/** A stored balance, of an item or of a lot, as the pure rules read it. */
+export const balanceOf = (row: {
+  readonly onHand: string
+  readonly reserved: string
+  readonly inspection: string
+  readonly blocked: string
+}) => ({
+  onHand: BigInt(row.onHand),
+  reserved: BigInt(row.reserved),
+  inspection: BigInt(row.inspection),
+  blocked: BigInt(row.blocked),
+})
+
+/** The quantities of a balance, of an item or of a lot, that `balanceOf` reads. */
+export const quantitiesOf = <T extends typeof stockBalances | typeof lotBalances>(table: T) => ({
+  onHand: table.onHand,
+  reserved: table.reserved,
+  inspection: table.inspection,
+  blocked: table.blocked,
+})
+
+/** What a signed quantity in a condition changes on a balance. */
+export const balanceChange = (
+  table: typeof stockBalances | typeof lotBalances,
+  quantity: string,
+  condition: StockCondition = "available",
+) => ({
+  onHand: sql`${table.onHand} + ${quantity}`,
+  ...(condition === "available"
+    ? undefined
+    : { [condition]: sql`${table[condition]} + ${quantity}` }),
+  updatedAt: new Date(),
+})
+
+/** A first balance of a quantity in a condition. */
+export const firstBalance = (quantity: string, condition: StockCondition = "available") => ({
+  onHand: quantity,
+  ...(condition === "available" ? undefined : { [condition]: quantity }),
+})
+
+/** Each lot to issue holds enough here that may leave, read under the balance lock. */
 const lotAvailability = async (
   tx: DrizzleTransaction,
   tenantId: string,
@@ -199,7 +244,7 @@ const lotAvailability = async (
   for (const lot of line.identity?.lots ?? []) {
     const held = (
       await tx
-        .select({ onHand: lotBalances.onHand, reserved: lotBalances.reserved })
+        .select(quantitiesOf(lotBalances))
         .from(lotBalances)
         .innerJoin(
           lots,
@@ -216,7 +261,9 @@ const lotAvailability = async (
         .for("update")
     )[0]
 
-    if (held === undefined || BigInt(held.onHand) - BigInt(held.reserved) < BigInt(lot.quantity)) {
+    const balance = held === undefined ? undefined : balanceOf(held)
+
+    if (!hasAvailableStock(balance, BigInt(lot.quantity), line.condition)) {
       return unavailableIdentity(line.itemId, lot.code)
     }
   }
@@ -277,13 +324,14 @@ const addToLot = (
   tx: DrizzleTransaction,
   held: { readonly tenantId: string; readonly warehouseId: string; readonly lotId: string },
   quantity: string,
+  condition?: StockCondition,
 ) =>
   tx
     .insert(lotBalances)
-    .values({ ...held, onHand: quantity })
+    .values({ ...held, ...firstBalance(quantity, condition) })
     .onConflictDoUpdate({
       target: [lotBalances.tenantId, lotBalances.warehouseId, lotBalances.lotId],
-      set: { onHand: sql`${lotBalances.onHand} + ${quantity}`, updatedAt: new Date() },
+      set: balanceChange(lotBalances, quantity, condition),
     })
 
 /** Receives or issues each lot of a line: balance and lot movement, creating a new lot on receipt. */
@@ -296,12 +344,12 @@ const writeLots = async (tx: DrizzleTransaction, written: Written) => {
     const signed = ((received ? 1n : -1n) * BigInt(lot.quantity)).toString()
 
     if (received) {
-      await addToLot(tx, { tenantId, warehouseId, lotId }, signed)
+      await addToLot(tx, { tenantId, warehouseId, lotId }, signed, line.condition)
     } else {
       // The row exists and was checked for enough stock under the balance lock.
       await tx
         .update(lotBalances)
-        .set({ onHand: sql`${lotBalances.onHand} + ${signed}`, updatedAt: new Date() })
+        .set(balanceChange(lotBalances, signed, line.condition))
         .where(
           and(
             eq(lotBalances.tenantId, tenantId),
@@ -331,6 +379,7 @@ const writeSerials = async (tx: DrizzleTransaction, written: Omit<Written, "move
     if (line.quantity > 0n) {
       const state = {
         status: "in_stock" as const,
+        condition: line.condition ?? "available",
         warehouseId,
         receivedSourceType: source.type,
         receivedSourceId: source.id,
@@ -351,6 +400,7 @@ const writeSerials = async (tx: DrizzleTransaction, written: Omit<Written, "move
         .update(serialUnits)
         .set({
           status: issuedStatus(source.type),
+          condition: "available",
           warehouseId: null,
           issuedSourceType: source.type,
           issuedSourceId: source.id,
@@ -530,6 +580,58 @@ export const holdIdentity = async (tx: DrizzleTransaction, held: Held) => {
         ),
       )
   }
+}
+
+/**
+ * The first lot or serial a reservation holds that may not leave now, because its condition changed
+ * after it was promised (ADR-0197). Read under the balance lock.
+ */
+export const heldUnusable = async (
+  tx: DrizzleTransaction,
+  held: Omit<Held, "reservationId">,
+): Promise<IdentityProblem | undefined> => {
+  const { tenantId, warehouseId, itemId, identity } = held
+
+  for (const lot of identity.lots ?? []) {
+    const lotId = await lotIdOf(tx, tenantId, itemId, lot.code)
+
+    const [balance] = await tx
+      .select(quantitiesOf(lotBalances))
+      .from(lotBalances)
+      .where(
+        and(
+          eq(lotBalances.tenantId, tenantId),
+          eq(lotBalances.warehouseId, warehouseId),
+          eq(lotBalances.lotId, lotId),
+        ),
+      )
+      .for("update")
+
+    if (balance === undefined || heldIn(balanceOf(balance), "available") < BigInt(lot.quantity)) {
+      return unavailableIdentity(itemId, lot.code)
+    }
+  }
+
+  const serials = identity.serials ?? []
+
+  if (serials.length === 0) return undefined
+
+  const [unusable] = await tx
+    .select({ serial: serialUnits.serial })
+    .from(serialUnits)
+    .where(
+      and(
+        eq(serialUnits.tenantId, tenantId),
+        eq(serialUnits.itemId, itemId),
+        inArray(serialUnits.serial, [...serials]),
+        ne(serialUnits.condition, "available"),
+      ),
+    )
+    .orderBy(asc(serialUnits.serial))
+    .limit(1)
+    .for("update")
+
+  return unusable === undefined ? undefined : unavailableIdentity(itemId, unusable.serial)
 }
 
 /** Frees what a reservation held, when it is released or before its fulfilment moves it. */
@@ -755,6 +857,8 @@ type CountedLine = {
   readonly itemId: string
   readonly counted: bigint
   readonly identity: StockIdentity | undefined
+  /** Counts only the units in this condition (ADR-0197); every unit on hand when omitted. */
+  readonly condition?: StockCondition
 }
 
 /** What a count changes for a tracked item: what is short and what is over, each by identity. */
@@ -773,7 +877,7 @@ const lotDifference = async (
   line: CountedLine,
 ): Promise<CountDifference> => {
   const held = await tx
-    .select({ code: lots.code, onHand: lotBalances.onHand })
+    .select({ code: lots.code, ...quantitiesOf(lotBalances) })
     .from(lotBalances)
     .innerJoin(lots, and(eq(lots.tenantId, lotBalances.tenantId), eq(lots.id, lotBalances.lotId)))
     .where(
@@ -786,7 +890,14 @@ const lotDifference = async (
     .for("update")
 
   const counted = new Map((line.identity?.lots ?? []).map((lot) => [lot.code, lot]))
-  const onHand = new Map(held.map((row) => [row.code, BigInt(row.onHand)]))
+
+  const onHand = new Map(
+    held.map((row) => [
+      row.code,
+      line.condition === undefined ? BigInt(row.onHand) : heldIn(balanceOf(row), line.condition),
+    ]),
+  )
+
   const codes = [...new Set([...onHand.keys(), ...counted.keys()])]
   const deltas = codes.map((code) => lotDelta(code, onHand.get(code) ?? 0n, counted.get(code)))
 
@@ -841,7 +952,12 @@ const serialDifference = async (
 
   const held = units
     .values()
-    .filter((unit) => unit.status === "in_stock" && unit.warehouseId === line.warehouseId)
+    .filter(
+      (unit) =>
+        unit.status === "in_stock" &&
+        unit.warehouseId === line.warehouseId &&
+        (line.condition === undefined || unit.condition === line.condition),
+    )
     .map((unit) => unit.serial)
     .toArray()
 

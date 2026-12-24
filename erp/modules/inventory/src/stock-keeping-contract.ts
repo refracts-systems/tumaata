@@ -63,6 +63,11 @@ const DocumentLines = <S extends Schema.Top>(line: S) =>
 
 export { StockIdentity, TrackingCode } from "./stock-identity.ts"
 
+/** The closed list of conditions (ADR-0197): only `available` stock is reserved, issued, or moved. */
+export const StockCondition = Schema.Literals(["available", "inspection", "blocked"])
+
+export const UnusableCondition = Schema.Literals(["inspection", "blocked"])
+
 export const ItemTracking = Schema.Literals(["none", "lot", "serial"])
 
 export const RegisterProductItemInput = Schema.Struct({
@@ -87,6 +92,8 @@ export const SerialRecord = Schema.Struct({
   itemName: Schema.String,
   serial: Schema.String,
   status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing"]),
+  /** Whether a unit in stock may be used (ADR-0197). */
+  condition: StockCondition,
   warehouseId: Schema.NullOr(Uuid),
   warehouseName: Schema.NullOr(Schema.String),
   issuedBy: Schema.NullOr(StockSource),
@@ -141,6 +148,9 @@ export const LotStock = Schema.Struct({
   warehouseName: Schema.String,
   onHand: PositiveQuantity,
   reserved: NonNegativeQuantity,
+  /** On hand and not usable (ADR-0197). */
+  inspection: NonNegativeQuantity,
+  blocked: NonNegativeQuantity,
   expiryDate: Schema.NullOr(CalendarDate),
 })
 
@@ -201,6 +211,12 @@ export const CountStockInput = Schema.Struct({
     Schema.Struct({
       itemId: Uuid,
       countedQuantity: NonNegativeQuantity,
+      /**
+       * Counts only the units in this condition (ADR-0197): blocked goods that were thrown away are
+       * a count of zero blocked. Omitted, every unit on hand is counted, and what is short leaves
+       * the available stock.
+       */
+      condition: Schema.optionalKey(UnusableCondition),
       /**
        * For a tracked item: the quantity counted per lot, or the serials found (ADR-0137). Omitted
        * only when nothing was counted.

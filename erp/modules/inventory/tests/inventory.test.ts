@@ -338,6 +338,8 @@ describe("inventory contract", () => {
           itemId: "00000000-0000-4000-8000-000000000003",
           onHand: "9223372036854775808",
           reserved: "0",
+          inspection: "0",
+          blocked: "0",
           unitOfMeasure: "EA",
         }),
       )
@@ -351,6 +353,8 @@ describe("inventory contract", () => {
           itemId: "00000000-0000-4000-8000-000000000003",
           onHand: "1",
           reserved: "2",
+          inspection: "0",
+          blocked: "0",
           unitOfMeasure: "EA",
         }),
       )
@@ -549,6 +553,8 @@ describe("inventory contract", () => {
             itemId: item.id,
             onHand: "10",
             reserved: "3",
+            inspection: "0",
+            blocked: "0",
             unitOfMeasure: "EA",
           },
         ])

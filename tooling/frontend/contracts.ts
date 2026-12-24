@@ -336,6 +336,8 @@ export function inventorySource(): string {
     itemId: Uuid,
     onHand: Schema.String.check(Schema.isPattern(/^(0|[1-9]\d*)$/)),
     reserved: Schema.String.check(Schema.isPattern(/^(0|[1-9]\d*)$/)),
+    inspection: Schema.String.check(Schema.isPattern(/^(0|[1-9]\d*)$/)),
+    blocked: Schema.String.check(Schema.isPattern(/^(0|[1-9]\d*)$/)),
     unitOfMeasure: UnitOfMeasure,
   })
 

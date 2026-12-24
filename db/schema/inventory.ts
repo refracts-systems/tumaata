@@ -4,6 +4,7 @@ import {
   check,
   date,
   foreignKey,
+  index,
   integer,
   jsonb,
   pgSchema,
@@ -28,6 +29,13 @@ export const serialStatus = inventorySchema.enum("serial_status", [
   "issued",
   "returned_to_supplier",
   "missing",
+])
+
+/** Whether stock may be used (ADR-0197). The list is closed: each condition has fixed behavior. */
+export const stockCondition = inventorySchema.enum("stock_condition", [
+  "available",
+  "inspection",
+  "blocked",
 ])
 
 export const reservationStatus = inventorySchema.enum("reservation_status", [
@@ -124,6 +132,9 @@ export const stockBalances = inventorySchema.table(
     itemId: uuid("item_id").notNull(),
     onHand: bigint("on_hand", { mode: "string" }).notNull().default("0"),
     reserved: bigint("reserved", { mode: "string" }).notNull().default("0"),
+    /** On hand, but not usable (ADR-0197); what is left of on hand is in condition `available`. */
+    inspection: bigint("inspection", { mode: "string" }).notNull().default("0"),
+    blocked: bigint("blocked", { mode: "string" }).notNull().default("0"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -143,6 +154,11 @@ export const stockBalances = inventorySchema.table(
     check(
       "stock_balances_reserved_check",
       sql`${table.reserved} >= 0 and ${table.reserved} <= ${table.onHand}`,
+    ),
+    check(
+      "stock_balances_condition_check",
+      sql`${table.inspection} >= 0 and ${table.blocked} >= 0 and
+      ${table.inspection} + ${table.blocked} <= ${table.onHand}`,
     ),
   ],
 )
@@ -263,6 +279,8 @@ export const movements = inventorySchema.table(
     itemId: uuid("item_id").notNull(),
     quantity: bigint("quantity", { mode: "string" }).notNull(),
     kind: movementKind("kind").notNull(),
+    /** The condition the units had or arrived in (ADR-0197). */
+    condition: stockCondition("condition").notNull().default("available"),
     referenceId: uuid("reference_id"),
     unitOfMeasure: text("unit_of_measure"),
     reason: text("reason"),
@@ -286,6 +304,10 @@ export const movements = inventorySchema.table(
     unique("movements_tenant_idempotency_key").on(table.tenantId, table.idempotencyKey),
     unique("movements_tenant_id_id_key").on(table.tenantId, table.id),
     check("movements_quantity_check", sql`${table.quantity} <> 0`),
+    check(
+      "movements_condition_check",
+      sql`${table.condition} = 'available' or ${table.kind} in ('receipt', 'issue')`,
+    ),
     check(
       "movements_identity_check",
       sql`${table.identity} is null or jsonb_typeof(${table.identity}) = 'object'`,
@@ -335,6 +357,52 @@ export const stockDayChanges = inventorySchema.table(
       "stock_day_changes_action_check",
       sql`(${table.action} = 'closed' and ${table.closedThrough} = ${table.day}) or
       (${table.action} = 'reopened' and ${table.closedThrough} = ${table.day} - 1 and ${table.reason} is not null)`,
+    ),
+  ],
+)
+
+/**
+ * Stock on hand that went from one condition to another (ADR-0197). It is no movement: nothing
+ * enters, leaves, or changes value. Never edited or deleted.
+ */
+export const stockConditionChanges = inventorySchema.table(
+  "stock_condition_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    warehouseId: uuid("warehouse_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    fromCondition: stockCondition("from_condition").notNull(),
+    toCondition: stockCondition("to_condition").notNull(),
+    /** The lots or serials of a tracked item; null for an untracked item. */
+    identity: jsonb("identity"),
+    reason: text("reason").notNull(),
+    /** The document that asked for it, when one did. */
+    sourceType: text("source_type"),
+    sourceId: uuid("source_id"),
+    changedBy: text("changed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("stock_condition_changes_item_idx").on(table.tenantId, table.itemId, table.warehouseId),
+    foreignKey({
+      columns: [table.tenantId, table.warehouseId, table.itemId],
+      foreignColumns: [stockBalances.tenantId, stockBalances.warehouseId, stockBalances.itemId],
+      name: "stock_condition_changes_balance_fkey",
+    }),
+    check("stock_condition_changes_quantity_check", sql`${table.quantity} > 0`),
+    check(
+      "stock_condition_changes_conditions_check",
+      sql`${table.fromCondition} <> ${table.toCondition}`,
+    ),
+    check(
+      "stock_condition_changes_identity_check",
+      sql`${table.identity} is null or jsonb_typeof(${table.identity}) = 'object'`,
+    ),
+    check(
+      "stock_condition_changes_source_check",
+      sql`(${table.sourceType} is null) = (${table.sourceId} is null)`,
     ),
   ],
 )
@@ -576,6 +644,8 @@ export const lotBalances = inventorySchema.table(
     lotId: uuid("lot_id").notNull(),
     onHand: bigint("on_hand", { mode: "string" }).notNull().default("0"),
     reserved: bigint("reserved", { mode: "string" }).notNull().default("0"),
+    inspection: bigint("inspection", { mode: "string" }).notNull().default("0"),
+    blocked: bigint("blocked", { mode: "string" }).notNull().default("0"),
     updatedAt: updatedAt(),
   },
   (table) => [
@@ -584,6 +654,11 @@ export const lotBalances = inventorySchema.table(
     check(
       "lot_balances_reserved_check",
       sql`${table.reserved} >= 0 and ${table.reserved} <= ${table.onHand}`,
+    ),
+    check(
+      "lot_balances_condition_check",
+      sql`${table.inspection} >= 0 and ${table.blocked} >= 0 and
+      ${table.inspection} + ${table.blocked} <= ${table.onHand}`,
     ),
     foreignKey({
       columns: [table.tenantId, table.warehouseId],
@@ -633,6 +708,7 @@ export const serialUnits = inventorySchema.table(
     itemId: uuid("item_id").notNull(),
     serial: text("serial").notNull(),
     status: serialStatus("status").notNull().default("in_stock"),
+    condition: stockCondition("condition").notNull().default("available"),
     warehouseId: uuid("warehouse_id"),
     receivedSourceType: text("received_source_type").notNull(),
     receivedSourceId: uuid("received_source_id").notNull(),
@@ -665,6 +741,10 @@ export const serialUnits = inventorySchema.table(
       foreignColumns: [reservations.tenantId, reservations.id],
       name: "serial_units_reservation_fkey",
     }),
+    check(
+      "serial_units_condition_check",
+      sql`${table.condition} = 'available' or ${table.status} = 'in_stock'`,
+    ),
     check(
       "serial_units_reservation_check",
       sql`${table.reservationId} is null or ${table.status} = 'in_stock'`,

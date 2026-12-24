@@ -82,6 +82,8 @@ describe("capability naming contract", () => {
         "accounting.opening_balance.post",
         "inventory.stock.issue",
         "inventory.stock.count",
+        "inventory.stock_condition.hold",
+        "inventory.stock_condition.release",
         "inventory.stock_day.close",
         "inventory.stock_day.reopen",
         "inventory.opening_stock.load",

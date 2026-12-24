@@ -129,7 +129,7 @@ This list is about depth in the areas above. Whole modules are in the
 | Gap | Why it matters | Where it goes |
 | --- | --- | --- |
 | A customer's return has no document | A credit note returns no goods (`BIL-CREDIT-1`), so stock is corrected by hand | Sales, ADR-0200 |
-| Stock that is present but unusable cannot be recorded | Damaged goods can be sold | Inventory, ADR-0197 |
+| Goods never arrive in inspection by themselves | Someone has to hold them after receipt | A quality module, ADR-0197 |
 | No trace from a lot to every customer | A recall needs it within hours | Documents reads Inventory and Sales, after ADR-0196 |
 | Time only in whole working days | A promise of four hours cannot be measured | Helpdesk, ADR-0198 |
 | No contract for service | Every customer gets the same promise | Helpdesk, after ADR-0198 |

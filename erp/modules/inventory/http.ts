@@ -27,6 +27,10 @@ import {
 } from "../../../framework/foundation/mod.ts"
 import {
   AssignIdentityInput,
+  ChangedStockCondition,
+  ChangeStockConditionInput,
+  HeldLot,
+  HoldLotInput,
   IdentityAssignment,
   IdentityAssignmentService,
   InventoryService,
@@ -35,8 +39,11 @@ import {
   LotStockPage,
   OpeningStockInput,
   OpeningStockLoad,
+  StockConditionChange,
+  StockConditionService,
   StockIdentity,
   StockKeepingService,
+  UnusableCondition,
   ReopenStockDayInput,
   StockDays,
   StockDayService,
@@ -298,6 +305,48 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
     success: IdentityAssignment.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listStockConditionChanges", "/inventory/stock-condition-changes", {
+    headers: tenantHeaders,
+    query: {
+      warehouseId: Schema.optionalKey(Uuid),
+      itemId: Schema.optionalKey(Uuid),
+      limit: Schema.optionalKey(
+        Schema.NumberFromString.pipe(
+          Schema.check(Schema.isInt()),
+          Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+        ),
+      ),
+    },
+    success: Schema.Array(StockConditionChange),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("changeStockCondition", "/inventory/warehouses/:id/stock-conditions", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      changeId: ChangeStockConditionInput.fields.changeId,
+      itemId: ChangeStockConditionInput.fields.itemId,
+      quantity: ChangeStockConditionInput.fields.quantity,
+      from: ChangeStockConditionInput.fields.from,
+      to: ChangeStockConditionInput.fields.to,
+      identity: ChangeStockConditionInput.fields.identity,
+      reason: ChangeStockConditionInput.fields.reason,
+      source: ChangeStockConditionInput.fields.source,
+    }),
+    success: ChangedStockCondition,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("holdLot", "/inventory/items/:id/lot-holds", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      lot: HoldLotInput.fields.lot,
+      to: HoldLotInput.fields.to,
+      reason: HoldLotInput.fields.reason,
+    }),
+    success: HeldLot,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("countStock", "/inventory/warehouses/:id/counts", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -308,6 +357,7 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
         Schema.Struct({
           itemId: Uuid,
           countedQuantity: Schema.String.check(Schema.isPattern(/^(0|[1-9]\d{0,17})$/)),
+          condition: Schema.optionalKey(UnusableCondition),
           identity: Schema.optionalKey(StockIdentity),
           unitCost: Schema.optionalKey(FinancialMajorAmount),
         }),
@@ -375,6 +425,7 @@ export const InventoryHttpErrors = apiErrorMapping({
   InvalidJournalLine: "conflict",
   LotExpired: "conflict",
   LegalEntityNotFound: "not_found",
+  StockConditionChangeConflict: "conflict",
   StockDayClosed: "conflict",
   StockDayInvalid: "conflict",
   StockIdentityCountDiffers: "conflict",
@@ -420,6 +471,7 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
       const stockKeeping = yield* StockKeepingService
       const stockDays = yield* StockDayService
       const identities = yield* IdentityAssignmentService
+      const conditions = yield* StockConditionService
       const auth = yield* AuthService
 
       const businessDate = (tenantId: string) =>
@@ -474,6 +526,50 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
 
             return yield* coreApiEffect(
               identities.assign({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                itemId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listStockConditionChanges",
+          Effect.fn("Http.Inventory.listStockConditionChanges")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.list({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "changeStockCondition",
+          Effect.fn("Http.Inventory.changeStockCondition")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.change({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                warehouseId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "holdLot",
+          Effect.fn("Http.Inventory.holdLot")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.holdLot({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 itemId: params.id,

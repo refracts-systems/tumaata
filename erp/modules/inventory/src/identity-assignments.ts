@@ -47,6 +47,7 @@ import {
   identityFailure,
   identityMismatch,
   type IdentityProblem,
+  quantitiesOf,
 } from "./tracking.ts"
 
 const ItemInput = { principal: Principal, tenantId: Uuid, itemId: Uuid }
@@ -194,7 +195,7 @@ type ItemKey = { readonly tenantId: string; readonly itemId: string }
 
 const balancesOf = (tx: DrizzleTransaction, { tenantId, itemId }: ItemKey) =>
   tx
-    .select({ warehouseId: stockBalances.warehouseId, onHand: stockBalances.onHand })
+    .select({ warehouseId: stockBalances.warehouseId, ...quantitiesOf(stockBalances) })
     .from(stockBalances)
     .where(
       and(
@@ -414,9 +415,19 @@ export const makeIdentityAssignmentService = Effect.gen(function* () {
 
           const { reservationIds, transferIds } = state
 
-          if (reservationIds.length > 0 || transferIds.length > 0) {
+          const unusableWarehouseIds = state.balances
+            .filter(({ inspection, blocked }) => inspection !== "0" || blocked !== "0")
+            .map(({ warehouseId }) => warehouseId)
+
+          if (reservationIds.length + transferIds.length + unusableWarehouseIds.length > 0) {
             return yield* Effect.fail(
-              new StockIdentityWorkOpen({ tenantId, itemId, reservationIds, transferIds }),
+              new StockIdentityWorkOpen({
+                tenantId,
+                itemId,
+                reservationIds,
+                transferIds,
+                unusableWarehouseIds,
+              }),
             )
           }
 

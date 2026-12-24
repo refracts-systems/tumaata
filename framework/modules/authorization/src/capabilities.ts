@@ -94,6 +94,8 @@ export const CapabilityIds = [
   "product.product.create",
   "inventory.stock.issue",
   "inventory.stock.count",
+  "inventory.stock_condition.hold",
+  "inventory.stock_condition.release",
   "inventory.stock_identity.assign",
   "inventory.stock_day.close",
   "inventory.stock_day.reopen",
@@ -500,6 +502,14 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("product.product.create", "product", "product", "create"),
   definition("inventory.stock.issue", "inventory", "stock", "issue", ["tenant", "legal_entity"]),
   definition("inventory.stock.count", "inventory", "stock", "count", ["tenant", "legal_entity"]),
+  definition("inventory.stock_condition.hold", "inventory", "stock_condition", "hold", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("inventory.stock_condition.release", "inventory", "stock_condition", "release", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition("inventory.stock_identity.assign", "inventory", "stock_identity", "assign"),
   definition("inventory.stock_day.close", "inventory", "stock_day", "close", [
     "tenant",
