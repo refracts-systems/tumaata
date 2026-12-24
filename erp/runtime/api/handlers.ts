@@ -256,7 +256,11 @@ export const HealthHandlers = HttpApiBuilder.group(TumaataApi, "Health", (handle
 
 const delegateLimit = 50
 
-const toPerson = (account: UserAccount) => ({ userAccountId: account.id, name: account.email })
+const toPerson = (account: UserAccount) => ({
+  userAccountId: account.id,
+  name: account.displayName ?? account.email,
+  email: account.email,
+})
 
 export const UserAccountHandlers = HttpApiBuilder.group(TumaataApi, "UserAccounts", (handlers) =>
   Effect.gen(function* () {
@@ -337,6 +341,14 @@ export const UserAccountHandlers = HttpApiBuilder.group(TumaataApi, "UserAccount
               return accounts.map(toPerson)
             }),
           )
+        }),
+      )
+      .handle(
+        "setDisplayName",
+        Effect.fn("Http.UserAccounts.setDisplayName")(function* ({ payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(userAccounts.setDisplayName({ principal, ...payload }))
         }),
       )
       .handle(
@@ -1058,7 +1070,8 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
                 .flatMap((account) =>
                   account.status === "active" &&
                   account.id !== principal.userAccountId &&
-                  account.email.includes(search)
+                  (account.email.includes(search) ||
+                    account.displayName?.toLowerCase().includes(search) === true)
                     ? [toPerson(account)]
                     : [],
                 )

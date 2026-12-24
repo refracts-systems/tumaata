@@ -17,6 +17,7 @@ it.effect("applies the shared Drizzle schema primitives", () =>
       [
         "id",
         "email",
+        "display_name",
         "status",
         "disabled_at",
         "session_invalidated_at",

@@ -96,6 +96,10 @@ least:
 issuer + subject
 ```
 
+A person may give their account a display name; until then screens show their e-mail. Only the person
+sets it, because one account may be a member of several tenants. Names are not unique, so every list of
+people returns the e-mail too. Records and grants keep the account ID, never the name.
+
 Email, display name, organization name, or a provider-local numeric ID is not an internal identity
 key. One external subject maps deterministically to one tumaata account within the declared issuer
 scope. Mapping conflicts fail closed and are handled as identity-configuration failures, not as a

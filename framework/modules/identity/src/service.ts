@@ -8,6 +8,7 @@ import {
   CreateUserAccountForTenantInput,
   CreateUserAccountInput,
   ExternalSubject,
+  SetDisplayNameInput,
   UpdateUserAccountInput,
   UserAccountId,
   UserAccountService,
@@ -141,6 +142,15 @@ export const makeUserAccountServiceFromStore = <R>(
       return yield* accountStore.update(decoded.id, normalizeEmail(decoded.email))
     })
 
+    const setDisplayName = Effect.fn("UserAccountService.setDisplayName")(function* (
+      input: Schema.Codec.Encoded<typeof SetDisplayNameInput>,
+    ) {
+      const decoded = yield* Schema.decodeUnknownEffect(SetDisplayNameInput)(input)
+      const id = yield* decodeUserAccountId(decoded.principal.userAccountId)
+
+      return yield* accountStore.setDisplayName(id, decoded.displayName)
+    })
+
     const disable = Effect.fn("UserAccountService.disable")(function* (id: string) {
       return yield* accountStore.disable(yield* decodeUserAccountId(id))
     })
@@ -163,6 +173,7 @@ export const makeUserAccountServiceFromStore = <R>(
       getAuthenticationState,
       list,
       update,
+      setDisplayName,
       disable,
       enable,
       remove,

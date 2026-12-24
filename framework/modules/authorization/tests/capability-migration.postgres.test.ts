@@ -46,7 +46,13 @@ it.effect.skipIf(databaseUrl === undefined)(
           Effect.provideService(Database, database),
         )
 
-        const user = yield* userAccounts.create({ email: "capability-migration@example.test" })
+        // Written with SQL: the service already expects columns that later migrations add.
+        const user = { id: uuidv7() }
+        yield* Effect.promise(
+          () =>
+            client`insert into identity.user_accounts (id, email)
+              values (${user.id}, 'capability-migration@example.test')`,
+        )
 
         const auth = yield* makeAuthService.pipe(
           Effect.provideService(Database, database),

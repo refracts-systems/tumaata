@@ -32,6 +32,8 @@ const updatedEmail = "operator.renamed@example.com"
 const unused = () => Effect.die(new Error("unused identity endpoint in API integration test"))
 const account = (email = originalEmail) => ({ id: accountId, email, status: "active" as const })
 
+const renamed: unknown[] = []
+
 const userAccounts: UserAccountServiceContract = {
   create: unused,
   createForTenant: unused,
@@ -42,6 +44,12 @@ const userAccounts: UserAccountServiceContract = {
   bindExternalSubject: unused,
   list: unused,
   update: () => Effect.succeed(account(updatedEmail)),
+  setDisplayName: (input) =>
+    Effect.sync(() => {
+      renamed.push(input)
+
+      return { ...account(), displayName: "Sari Wijaya" }
+    }),
   disable: unused,
   enable: unused,
   remove: unused,
@@ -144,7 +152,7 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
 
       assert.deepStrictEqual(updated, account(updatedEmail))
 
-      // Names need their own right; the answer has no more than the name.
+      // Names need their own right; the answer has no more than the name and the e-mail.
       allowedCapability = IdentityCapabilities.directoryRead
 
       const named = yield* client.UserAccounts.names({
@@ -152,10 +160,20 @@ it.layer(TestHttpServices)("identity tenant API authorization", (it) => {
         payload: { userAccountIds: [accountId] },
       })
 
-      assert.deepStrictEqual(named, [{ userAccountId: accountId, name: originalEmail }])
+      assert.deepStrictEqual(named, [
+        { userAccountId: accountId, name: originalEmail, email: originalEmail },
+      ])
       assert.deepStrictEqual(membersAsked, [{ tenantId, userAccountIds: [accountId] }])
 
       allowedCapability = null
+
+      // One's own name needs no capability, and only the session says whose it is.
+      const own = yield* client.UserAccounts.setDisplayName({
+        payload: { displayName: "Sari Wijaya" },
+      })
+
+      assert.strictEqual(own.displayName, "Sari Wijaya")
+      assert.deepStrictEqual(renamed, [{ principal, displayName: "Sari Wijaya" }])
 
       const denied = yield* Effect.flip(
         client.UserAccounts.update({

@@ -45,6 +45,10 @@ export interface UserAccountStore {
     UserAccount,
     UserAccountAlreadyExists | UserAccountNotFound | DatabaseFailure
   >
+  readonly setDisplayName: (
+    id: string,
+    displayName: string | null,
+  ) => import("effect/Effect").Effect<UserAccount, UserAccountNotFound | DatabaseFailure>
   readonly disable: (
     id: string,
   ) => import("effect/Effect").Effect<UserAccount, UserAccountNotFound | DatabaseFailure>
