@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect"
 
-import { DatabaseFailure, uuidv7 } from "../../../../framework/foundation/mod.ts"
+import { DatabaseFailure, uuidv7, matchesWords } from "../../../../framework/foundation/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type {
   CancelConfirmedOrderCommand,
@@ -66,15 +66,12 @@ export const makeSalesMemoryStore = (): SalesStore => {
       Effect.sync(() => {
         if (!filter.wholeTenant) return []
 
-        const search = input.search?.toLowerCase()
-
         return Array.from(customers.values())
           .filter((customer) => customer.tenantId === input.tenantId)
           .filter(
             (customer) =>
-              search === undefined ||
-              customer.name.toLowerCase().includes(search) ||
-              customer.email.includes(search),
+              input.search === undefined ||
+              matchesWords(input.search, customer.name, customer.email),
           )
           .sort(
             (left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id),

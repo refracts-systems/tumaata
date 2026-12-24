@@ -1,8 +1,8 @@
-import { and, asc, eq, gt, ilike, inArray, isNotNull, or } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNotNull, or } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
-import { products } from "../../../../db/schema/product.ts"
-import { Database, isDatabaseConstraint } from "../../../../framework/foundation/mod.ts"
+import { products, productSearchText } from "../../../../db/schema/product.ts"
+import { Database, isDatabaseConstraint, wordsMatch } from "../../../../framework/foundation/mod.ts"
 import { ProductAlreadyExists } from "./errors.ts"
 import type { ProductStore } from "./store.ts"
 
@@ -17,7 +17,14 @@ const selection = {
   active: products.active,
 }
 
-export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`)
+/** The code itself, or the start of the words of the code and the name (ADR-0201 decision 7). */
+export const productMatches = (search: string) =>
+  search.trim() === ""
+    ? undefined
+    : or(
+        eq(products.code, search.trim().toUpperCase()),
+        wordsMatch(productSearchText(products), search),
+      )
 
 export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(function* () {
   const database = yield* Database
@@ -25,8 +32,6 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
   return {
     listProducts: (command) =>
       database.query((db) => {
-        const pattern = command.search === undefined ? undefined : `%${escapeLike(command.search)}%`
-
         return db
           .select(selection)
           .from(products)
@@ -37,9 +42,7 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
               command.afterCode === undefined ? undefined : gt(products.code, command.afterCode),
               command.type === undefined ? undefined : eq(products.type, command.type),
               command.ids === undefined ? undefined : inArray(products.id, [...command.ids]),
-              pattern === undefined
-                ? undefined
-                : or(ilike(products.code, pattern), ilike(products.name, pattern)),
+              command.search === undefined ? undefined : productMatches(command.search),
             ),
           )
           .orderBy(asc(products.code))

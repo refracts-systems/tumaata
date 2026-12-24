@@ -174,6 +174,8 @@ export const CreateSupplierAccountInput = Schema.Struct({
 export const ListSupplierAccountsInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
+  /** The start of the words of the supplier's name. */
+  search: Schema.optionalKey(Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(200))),
   limit: Schema.optionalKey(ListLimit),
 })
 

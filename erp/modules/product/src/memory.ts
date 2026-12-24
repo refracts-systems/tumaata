@@ -1,12 +1,14 @@
 import * as Effect from "effect/Effect"
 
-import { uuidv7 } from "../../../../framework/foundation/mod.ts"
+import { uuidv7, matchesWords } from "../../../../framework/foundation/mod.ts"
 import type { Product } from "./contract.ts"
 import { ProductAlreadyExists } from "./errors.ts"
 import type { ProductStore } from "./store.ts"
 
-const matches = (record: Product, search = "") =>
-  [record.code, record.name].some((text) => text.toLowerCase().includes(search.toLowerCase()))
+const matches = (record: Product, search?: string) =>
+  search === undefined ||
+  record.code.toLowerCase() === search.trim().toLowerCase() ||
+  matchesWords(search, record.code, record.name)
 
 /** Deterministic test store with the same tenant-scoped unique-code invariant. */
 export const makeProductMemoryStore = (): ProductStore => {

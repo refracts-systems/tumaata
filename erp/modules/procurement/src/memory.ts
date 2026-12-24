@@ -133,8 +133,24 @@ export const makeProcurementTestLayer = () =>
               capability: ProcurementCapabilities.purchaseOrderRead,
             })
 
+            const named =
+              decoded.search === undefined
+                ? undefined
+                : new Set(
+                    yield* party.searchRelationships({
+                      principal: decoded.principal,
+                      tenantId: decoded.tenantId,
+                      kind: "supplier",
+                      search: decoded.search.trim(),
+                    }),
+                  )
+
             return [...storedSupplierAccounts.values()]
-              .filter((account) => account.tenantId === decoded.tenantId)
+              .filter(
+                (account) =>
+                  account.tenantId === decoded.tenantId &&
+                  (named === undefined || named.has(account.supplierRelationshipId)),
+              )
               .sort((left, right) => left.id.localeCompare(right.id))
               .slice(0, decoded.limit ?? 200)
           }),

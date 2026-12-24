@@ -237,6 +237,17 @@ it.effect.skipIf(databaseUrl === undefined)(
             })).map(({ id }) => id),
             [account.id],
           )
+
+          // ADR-0201 decision 7: by the start of a word of the supplier's name.
+          const named = (search: string) =>
+            procurement
+              .listSupplierAccounts({ principal, tenantId: tenant.id, search })
+              .pipe(Effect.map((found) => found.map(({ id }) => id)))
+
+          assert.deepStrictEqual(
+            [yield* named("suppl"), yield* named("plier"), yield* named("su")],
+            [[account.id], [], []],
+          )
           assert.deepStrictEqual(
             (yield* procurement.listPurchaseOrders({
               principal,

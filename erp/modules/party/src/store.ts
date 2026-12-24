@@ -47,6 +47,12 @@ export interface PartyStore {
     partyIds: ReadonlyArray<string>,
     relationshipIds: ReadonlyArray<string>,
   ) => Effect.Effect<PartyNames, Failure>
+  readonly searchRelationships: (
+    tenantId: string,
+    kind: PartyRelationship["kind"],
+    search: string,
+    limit: number,
+  ) => Effect.Effect<ReadonlyArray<string>, Failure>
   readonly getDetail: (
     tenantId: string,
     partyId: string,

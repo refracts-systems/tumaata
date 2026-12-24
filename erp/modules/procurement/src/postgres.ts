@@ -377,6 +377,16 @@ export const makeProcurementService = Effect.gen(function* () {
           ProcurementCapabilities.purchaseOrderRead,
         )(input)
 
+        const named =
+          decoded.search === undefined
+            ? undefined
+            : yield* party.searchRelationships({
+                principal: decoded.principal,
+                tenantId: decoded.tenantId,
+                kind: "supplier",
+                search: decoded.search.trim(),
+              })
+
         const rows = yield* database.query(
           (db) =>
             db
@@ -386,6 +396,9 @@ export const makeProcurementService = Effect.gen(function* () {
                 and(
                   eq(supplierAccounts.tenantId, decoded.tenantId),
                   within(supplierAccounts.legalEntityId),
+                  named === undefined
+                    ? undefined
+                    : inArray(supplierAccounts.supplierRelationshipId, [...named]),
                 ),
               )
               .orderBy(asc(supplierAccounts.id))

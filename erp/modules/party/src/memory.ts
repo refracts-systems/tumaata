@@ -1,6 +1,6 @@
 import * as Effect from "effect/Effect"
 
-import { uuidv7 } from "../../../../framework/foundation/mod.ts"
+import { uuidv7, matchesWords } from "../../../../framework/foundation/mod.ts"
 import type {
   Branch,
   DocumentParties,
@@ -45,15 +45,12 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
   const list = Effect.fn("PartyStore.memory.list")(
     (tenantId: string, search: string | null, kind: Party["kind"] | null, limit: number) =>
       Effect.sync(() => {
-        const normalizedSearch = search?.toLocaleLowerCase()
-
         return [...stored.values()]
           .filter(
             (party) =>
               party.tenantId === tenantId &&
               (kind === null || party.kind === kind) &&
-              (normalizedSearch === undefined ||
-                party.name.toLocaleLowerCase().includes(normalizedSearch)),
+              (search === null || matchesWords(search, party.name)),
           )
           .sort(
             (left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id),
@@ -97,6 +94,25 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
           }),
         }
       }),
+  )
+
+  const searchRelationships = Effect.fn("PartyStore.memory.searchRelationships")(
+    (tenantId: string, kind: PartyRelationship["kind"], search: string, limit: number) =>
+      Effect.sync(() =>
+        [...relationships.values()]
+          .flatMap((relationship) => {
+            const name = stored.get(relationship.partyId)?.name ?? ""
+
+            return relationship.tenantId === tenantId &&
+              relationship.kind === kind &&
+              matchesWords(search, name)
+              ? [{ id: relationship.id, name }]
+              : []
+          })
+          .sort((left, right) => left.name.localeCompare(right.name))
+          .slice(0, limit)
+          .map(({ id }) => id),
+      ),
   )
 
   const getLegalEntity = Effect.fn("PartyStore.memory.getLegalEntity")(function* (
@@ -501,6 +517,7 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
   return {
     list,
     findNames,
+    searchRelationships,
     getDetail,
     getLegalEntity,
     lockDocumentParties,

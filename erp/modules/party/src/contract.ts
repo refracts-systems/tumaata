@@ -159,6 +159,14 @@ export const PartyNamesInput = Schema.Struct({
   relationshipIds: PartyLookupIds,
 })
 
+/** Relationships of one kind whose party is found by the start of the words of its name. */
+export const SearchRelationshipsInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  kind: PartyRelationship.fields.kind,
+  search: TrimmedNonBlankString,
+})
+
 /** Only what the tenant has; an unknown id is left out. */
 export const PartyNames = Schema.Struct({
   parties: Schema.Array(Schema.Struct({ partyId: Uuid, name: Schema.String })),
@@ -332,6 +340,13 @@ export interface PartyService {
   readonly findNames: (
     input: Schema.Codec.Encoded<typeof PartyNamesInput>,
   ) => Effect.Effect<PartyNames, AuthorizationDenied | DatabaseFailure | Schema.SchemaError>
+  /** Ids for the owner of a role to narrow its own list by; at most 1,000, in order of the name. */
+  readonly searchRelationships: (
+    input: Schema.Codec.Encoded<typeof SearchRelationshipsInput>,
+  ) => Effect.Effect<
+    ReadonlyArray<string>,
+    AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+  >
   readonly getDetail: (
     input: Schema.Codec.Encoded<typeof GetPartyDetailInput>,
   ) => Effect.Effect<

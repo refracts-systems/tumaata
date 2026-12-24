@@ -118,7 +118,7 @@ it.effect("lists and composes tenant-scoped Party administration facts", () =>
     )
 
     assert.deepStrictEqual(
-      (yield* service.list({ principal, tenantId, search: "wind", kind: "organization" })).map(
+      (yield* service.list({ principal, tenantId, search: "north", kind: "organization" })).map(
         ({ party }) => party.id,
       ),
       [organization.id],
