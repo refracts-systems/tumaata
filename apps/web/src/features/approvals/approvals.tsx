@@ -1,5 +1,5 @@
 import { useNavigate } from "@solidjs/router"
-import { createMemo, Show, useContext } from "solid-js"
+import { createMemo, createSignal, Show, useContext } from "solid-js"
 import { formText } from "../../shared/form-values.ts"
 import { CommandFeedback, QueryBoundary, reloaded } from "../../shared/request-feedback.tsx"
 import { ApiRuntime } from "../../shared/runtime.ts"
@@ -12,9 +12,15 @@ import { Button } from "../../ui/primitives/button.tsx"
 import { TypeTag } from "../../ui/primitives/type-tag.tsx"
 import { FormField } from "../../ui/primitives/form-field.tsx"
 import { Form } from "../../ui/primitives/form.tsx"
+import { Input } from "../../ui/primitives/input.tsx"
 import { Select } from "../../ui/primitives/select.tsx"
 import { surface } from "../../ui/recipes/surface.ts"
-import { createApprovalsQuery, createDecisionMutation, createUserAccountsQuery } from "./queries.ts"
+import {
+  createApprovalsQuery,
+  createDecisionMutation,
+  createUserAccountsQuery,
+  type DecisionCommand,
+} from "./queries.ts"
 import {
   type ApprovalRequest,
   type ApprovalStatus,
@@ -70,10 +76,71 @@ function StatusFilter(props: { status: ApprovalStatus | undefined }) {
   )
 }
 
+/** Approving is one step; rejecting asks why first. */
+function DecisionControls(props: {
+  request: ApprovalRequest
+  busy: boolean
+  onDecide: (command: DecisionCommand) => void
+}) {
+  const [rejecting, setRejecting] = createSignal(false)
+  const about = () => `${subjectName(props.request)} for ${props.request.amount}`
+
+  return (
+    <Show
+      when={rejecting()}
+      fallback={
+        <div class={layout.row}>
+          <Button
+            type="button"
+            variant="primary"
+            disabled={props.busy}
+            aria-label={`Approve ${about()}`}
+            onClick={() => props.onDecide({ id: props.request.id, decision: "approve" })}
+          >
+            Approve
+          </Button>
+          <Button
+            type="button"
+            disabled={props.busy}
+            aria-label={`Reject ${about()}`}
+            onClick={() => setRejecting(true)}
+          >
+            Reject
+          </Button>
+        </div>
+      }
+    >
+      <Form
+        class={layout.stack}
+        aria-label={`Reject ${about()}`}
+        onSubmit={(value) => {
+          const reason = formText(value.reason).trim()
+
+          if (reason !== "") {
+            props.onDecide({ id: props.request.id, decision: "reject", reason })
+          }
+        }}
+      >
+        <FormField label="Why is it rejected?">
+          {(fieldProps) => <Input {...fieldProps} name="reason" required maxlength={500} />}
+        </FormField>
+        <div class={layout.row}>
+          <Button type="submit" variant="primary" disabled={props.busy}>
+            Reject
+          </Button>
+          <Button type="button" onClick={() => setRejecting(false)}>
+            Back
+          </Button>
+        </div>
+      </Form>
+    </Show>
+  )
+}
+
 export function RequestTable(props: {
   requests: readonly ApprovalRequest[]
   emailOf: (id: string) => string
-  onDecide: (id: string, decision: "approve" | "reject") => void
+  onDecide: (command: DecisionCommand) => void
   busy: boolean
 }) {
   return (
@@ -119,25 +186,7 @@ export function RequestTable(props: {
           header: "Decision",
           cell: (request) =>
             request.status === "pending" ? (
-              <div class={layout.row}>
-                <Button
-                  type="button"
-                  variant="primary"
-                  disabled={props.busy}
-                  aria-label={`Approve ${subjectName(request)} for ${request.amount}`}
-                  onClick={() => props.onDecide(request.id, "approve")}
-                >
-                  Approve
-                </Button>
-                <Button
-                  type="button"
-                  disabled={props.busy}
-                  aria-label={`Reject ${subjectName(request)} for ${request.amount}`}
-                  onClick={() => props.onDecide(request.id, "reject")}
-                >
-                  Reject
-                </Button>
-              </div>
+              <DecisionControls request={request} busy={props.busy} onDecide={props.onDecide} />
             ) : (
               `by ${props.emailOf(request.decidedBy ?? "")}`
             ),
@@ -182,8 +231,8 @@ function RequestList(props: { status: ApprovalStatus | undefined }) {
             requests={query.data}
             emailOf={emailOf}
             busy={decision.isPending}
-            onDecide={(id, choice) => {
-              if (!decision.isPending) decision.mutate({ id, decision: choice })
+            onDecide={(command) => {
+              if (!decision.isPending) decision.mutate(command)
             }}
           />
         </Show>

@@ -65,6 +65,7 @@ const request: ApprovalRequestType = {
   legalEntityId: null,
   amount: "600.00",
   measures: {},
+  contributors: [],
   reason: "Purchase order above the approval limit",
   status: "pending",
   requestedBy: "buyer-user",
@@ -195,7 +196,7 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
         client.Approvals.decideApprovalRequest({
           params: { id: requestId },
           headers,
-          payload: { decision: "reject" },
+          payload: { decision: "reject", reason: "Terlalu mahal" },
         }),
       )
 

@@ -36,11 +36,19 @@ export function createUserAccountsQuery(scope: ApiScope) {
   })
 }
 
+/** A rejection says why; an approval may. */
+export type DecisionCommand = {
+  readonly id: string
+  readonly decision: Decision
+  readonly reason?: string
+}
+
 export function createDecisionMutation(scope: ApiScope) {
   const client = useQueryClient()
 
-  return useMutation<ApprovalRequest, RequestFailure, { id: string; decision: Decision }>(() => ({
-    mutationFn: ({ id, decision }) => runRequest(scope, decideApproval(id, decision)),
+  return useMutation<ApprovalRequest, RequestFailure, DecisionCommand>(() => ({
+    mutationFn: ({ id, decision, reason }) =>
+      runRequest(scope, decideApproval(id, decision, reason)),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: serverQueryKey(scope.tenantId, approvalsKey) }),
   }))

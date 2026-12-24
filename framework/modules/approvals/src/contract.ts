@@ -14,6 +14,7 @@ import { ApprovalMeasure, MeasureTest, MeasureValues } from "./measures.ts"
 import type {
   ApprovalAlreadyDecided,
   ApprovalDraftNotFound,
+  ApprovalReasonRequired,
   ApprovalSimulationRequired,
   ApprovalWithdrawalForbidden,
   ApproverNotDesignated,
@@ -41,6 +42,9 @@ const CapabilityId = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/),
 )
 
+/** Whether one person decides a step, or everyone its resolver names must agree (ADR-0195). */
+export const ApprovalAgreement = Schema.Literals(["one", "all"])
+
 /**
  * One step of a policy (ADR-0128): requests it covers need a holder of the capability in the
  * document's legal entity. It covers amounts above `above` and up to `upTo`, or any amount when
@@ -57,6 +61,8 @@ export const ApprovalPolicyStep = Schema.Struct({
   scopeLegalEntityId: Schema.NullOr(Uuid),
   /** Narrows who may decide the step to the resolver's answer; null leaves every holder. */
   resolver: Schema.NullOr(Schema.String),
+  // A draft stored before this choice existed has none.
+  agreement: ApprovalAgreement.pipe(Schema.withDecodingDefaultKey(Effect.succeed("one" as const))),
 })
 
 export type ApprovalPolicyStep = Schema.Schema.Type<typeof ApprovalPolicyStep>
@@ -118,6 +124,14 @@ export const ApprovalDelegate = Schema.Struct({
   validTo: CalendarDate,
 })
 
+/** One person's agreement, given by themselves or by their delegate. */
+export const StepAgreement = Schema.Struct({
+  member: Schema.String,
+  decidedBy: Schema.String,
+  decidedAt: InstantString,
+  reason: Schema.NullOr(Schema.String),
+})
+
 /**
  * A step of a request and why it is shown: the capability and scope that decide it, who decided it
  * (and for whom), and the delegations in force that let someone else decide it. `delegates` is
@@ -138,8 +152,16 @@ export const ApprovalRequestStep = Schema.Struct({
   /** The resolver that narrowed the step, and whom it named; both null when every holder decides. */
   resolver: Schema.NullOr(Schema.String),
   approvers: Schema.NullOr(Schema.Array(Schema.String)),
-  /** The step waits, but nobody the resolver named can decide it: "no approver resolved". */
+  /**
+   * The step waits, but nobody the resolver named can decide it, or one of those who must agree
+   * cannot: "no approver resolved".
+   */
   noApprover: Schema.Boolean,
+  agreement: ApprovalAgreement,
+  /** Who agreed so far where everyone must; a rejection is in `decidedBy` alone. */
+  agreements: Schema.Array(StepAgreement),
+  /** Who still has to agree, or null when one decision is enough. */
+  awaiting: Schema.NullOr(Schema.Array(Schema.String)),
 })
 
 export type ApprovalRequestStep = Schema.Schema.Type<typeof ApprovalRequestStep>
@@ -157,6 +179,8 @@ export const ApprovalRequest = Schema.Struct({
   reason: Schema.String,
   status: ApprovalStatus,
   requestedBy: Schema.String,
+  /** Who else took part, as the owner named them; like the requester, they decide nothing. */
+  contributors: Schema.Array(Schema.String),
   decidedBy: Schema.NullOr(Schema.String),
   decidedAt: Schema.NullOr(InstantString),
   /** When the requester took it back, or null. */
@@ -203,6 +227,11 @@ export const ApprovalResolvers = Context.Reference<ReadonlyArray<ApprovalResolve
   { defaultValue: () => [] },
 )
 
+/** A registered resolver by its name, or `team:<id>` for the active members of a team. */
+const ResolverName = Schema.String.check(
+  Schema.isPattern(/^(?:[a-z][a-z0-9_]*|team:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/),
+)
+
 export const PolicyStepInput = Schema.Struct({
   /** Left out, the step covers every amount. */
   above: Schema.optionalKey(FinancialMajorAmount),
@@ -210,7 +239,9 @@ export const PolicyStepInput = Schema.Struct({
   tests: Schema.optionalKey(Schema.Array(MeasureTest).check(Schema.isMaxLength(10))),
   approverCapability: CapabilityId,
   scopeLegalEntityId: Schema.optionalKey(Uuid),
-  resolver: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]*$/))),
+  resolver: Schema.optionalKey(ResolverName),
+  /** `all` needs a resolver, because every holder of a capability is not a fixed list. */
+  agreement: Schema.optionalKey(ApprovalAgreement),
 })
 
 /**
@@ -290,6 +321,8 @@ export const SubmitApprovalInput = Schema.Struct({
   legalEntityId: Schema.NullOr(Uuid),
   amount: FinancialMajorAmount,
   measures: Schema.optionalKey(MeasureValues),
+  /** People who worked on the document beside the requester, such as who made it. */
+  contributors: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMaxLength(50))),
   reason: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
 })
 
@@ -403,7 +436,7 @@ export interface ApprovalService {
   readonly listPolicies: (
     input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
   ) => Effect.Effect<ReadonlyArray<ApprovalPolicy>, CommonFailure>
-  /** The names a step may use as its resolver. Needs the policy-read capability. */
+  /** The names a step may use as its resolver, beside `team:<id>`. Needs the policy-read capability. */
   readonly listResolvers: (
     input: Schema.Codec.Encoded<typeof ListPoliciesInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
@@ -424,7 +457,8 @@ export interface ApprovalService {
   >
   /**
    * Asks the resolver again for the waiting steps that nobody can decide, after the cause is fixed.
-   * Refused while someone can, so a request never moves to another approver. Needs the
+   * Refused while someone can, so a request never moves to another approver. Where everyone must
+   * agree, agreements already given stay, and they complete the step when nobody else is named. Needs the
    * policy-configure capability.
    */
   readonly resolveApprovers: (
@@ -466,6 +500,7 @@ export interface ApprovalService {
     | DistinctApproverRequired
     | SelfApprovalForbidden
     | ApproverNotDesignated
+    | ApprovalReasonRequired
     | CommonFailure
   >
   /** Requests newest first, so approvers see what is waiting; needs the request-read capability. */

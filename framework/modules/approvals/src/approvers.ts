@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema"
 import {
   approvalRequests,
   approvalRequestSteps,
+  type approvalStepAgreements,
   approvalStepResolutions,
 } from "../../../../db/schema/approvals.ts"
 import type { DatabaseService } from "../../../foundation/mod.ts"
@@ -15,6 +16,8 @@ import type { ApprovalResolver } from "./contract.ts"
 /** A step with the legal entity of its request, where its approvers must hold the capability. */
 export type StepRow = typeof approvalRequestSteps.$inferSelect & {
   readonly legalEntityId: string | null
+  /** Who agreed so far, in a step where everyone must. */
+  readonly agreements: ReadonlyArray<typeof approvalStepAgreements.$inferSelect>
 }
 
 /** Whose holders are asked for: a capability in one legal entity, or tenant-wide for null. */
@@ -23,23 +26,34 @@ export type Holding = {
   readonly approverCapability: string
 }
 
+const teamPrefix = "team:"
+
+/** The team a step names as its resolver, if it names one. */
+export const teamOf = (resolver: string) =>
+  resolver.startsWith(teamPrefix) ? resolver.slice(teamPrefix.length) : undefined
+
 const holdingKey = ({ legalEntityId, approverCapability }: Holding) =>
   `${legalEntityId ?? "tenant"}:${approverCapability}`
 
 const nobody: ReadonlySet<string> = new Set()
 
-/** Whom a resolver named for a step, and whether none of them can decide it now. */
+/** Whom a resolver named for a step, and whether it cannot be decided now for want of one of them. */
 export type StepApprovers = {
   readonly members: ReadonlyArray<string>
+  /** Who still has to agree, where everyone must; null where one decision is enough. */
+  readonly awaiting: ReadonlyArray<string> | null
   readonly noApprover: boolean
 }
 
 export const stepKey = (step: { readonly requestId: string; readonly stepNumber: number }) =>
   `${step.requestId}:${step.stepNumber}`
 
-/** The people who already decided a step of a request, so they decide no other one of it. */
-const decidersOf = (steps: ReadonlyArray<StepRow>) =>
-  steps.flatMap((step) => [step.decidedBy, step.onBehalfOf].filter((person) => person !== null))
+/** The people who already decided or agreed in a request, so they do it no second time. */
+export const decidersOf = (steps: ReadonlyArray<StepRow>) =>
+  steps.flatMap(({ decidedBy, onBehalfOf, agreements }) => [
+    ...[decidedBy, onBehalfOf].filter((person) => person !== null),
+    ...agreements.flatMap((agreement) => [agreement.member, agreement.decidedBy]),
+  ])
 
 /**
  * Who of the named members can decide a step: they hold its capability now, did not ask for it, and
@@ -50,6 +64,23 @@ export const qualified = (
   holders: ReadonlySet<string>,
   excluded: ReadonlySet<string>,
 ) => [...members].filter((member) => holders.has(member) && !excluded.has(member))
+
+/** Who a waiting step still needs, and whether it is stuck for want of them. */
+const waitingState = (
+  agreement: StepRow["agreement"],
+  members: ReadonlyArray<string>,
+  holders: ReadonlySet<string>,
+  excluded: ReadonlySet<string>,
+) => {
+  const able = qualified(members, holders, excluded)
+
+  if (agreement === "one") return { awaiting: null, noApprover: able.length === 0 }
+
+  const awaiting = members.filter((member) => !excluded.has(member))
+
+  // One person who no longer can decide holds the request up.
+  return { awaiting, noApprover: able.length < Math.max(1, awaiting.length) }
+}
 
 export const makeApprovers = (
   database: DatabaseService,
@@ -83,20 +114,20 @@ export const makeApprovers = (
     return (holding: Holding) => holders.get(holdingKey(holding)) ?? nobody
   })
 
-  /** A resolver that is no longer registered names nobody, so its steps fail closed. */
-  const answer = (name: string, tenantId: string, requestedBy: string) => {
-    const resolver = resolvers.find((candidate) => candidate.name === name)
+  const namedBy = (name: string, tenantId: string, requestedBy: string) => {
+    const teamId = teamOf(name)
 
-    return resolver === undefined
-      ? Effect.succeed<ReadonlyArray<string>>([])
-      : resolver
-          .resolve({ tenantId, requestedBy })
-          .pipe(
-            Effect.map((members) =>
-              [...new Set(members)].filter((member) => member !== requestedBy),
-            ),
-          )
+    return teamId === undefined
+      ? resolvers.find((candidate) => candidate.name === name)?.resolve({ tenantId, requestedBy })
+      : authorization.listTeamMemberIds({ tenantId, teamId })
   }
+
+  /** A resolver or team that is gone names nobody, so its steps fail closed. */
+  const answer = Effect.fnUntraced(function* (name: string, tenantId: string, requestedBy: string) {
+    const members = (yield* namedBy(name, tenantId, requestedBy) ?? Effect.succeed(null)) ?? []
+
+    return [...new Set(members)].filter((member) => member !== requestedBy)
+  })
 
   /** Records whom the resolver of each step names now; the newest record of a step counts. */
   const freeze = Effect.fn("ApprovalService.freezeApprovers")(function* (
@@ -121,10 +152,11 @@ export const makeApprovers = (
   })
 
   /**
-   * Who asked for the same subject before, in requests they withdrew, by request. They decide the new
-   * one no more than its requester does, or two people could swap roles and approve their own work.
+   * Who decides a request no more than its requester does, by request: whoever its owner named as a
+   * contributor, and who asked for the same subject before in requests they withdrew, or two people
+   * could swap roles and approve their own work.
    */
-  const earlierRequesters = Effect.fn("ApprovalService.earlierRequesters")(function* (
+  const participants = Effect.fn("ApprovalService.participants")(function* (
     tenantId: string,
     requestIds: ReadonlyArray<string>,
   ) {
@@ -135,9 +167,13 @@ export const makeApprovers = (
     const rows = yield* database.query(
       (db) =>
         db
-          .select({ requestId: approvalRequests.id, requestedBy: earlier.requestedBy })
+          .select({
+            requestId: approvalRequests.id,
+            contributors: approvalRequests.contributors,
+            requestedBy: earlier.requestedBy,
+          })
           .from(approvalRequests)
-          .innerJoin(
+          .leftJoin(
             earlier,
             and(
               eq(earlier.tenantId, approvalRequests.tenantId),
@@ -152,13 +188,13 @@ export const makeApprovers = (
               inArray(approvalRequests.id, [...requestIds]),
             ),
           ),
-      "approvals.request.earlier_requesters",
+      "approvals.request.participants",
     )
 
     return new Map(
       [...Map.groupBy(rows, (row) => row.requestId)].map(([requestId, found]) => [
         requestId,
-        found.map((row) => row.requestedBy),
+        [...(found[0]?.contributors ?? []), ...found.flatMap((row) => row.requestedBy ?? [])],
       ]),
     )
   })
@@ -198,7 +234,7 @@ export const makeApprovers = (
 
     const byRequest = Map.groupBy(steps, (step) => step.requestId)
 
-    const earlier = yield* earlierRequesters(tenantId, [
+    const tookPart = yield* participants(tenantId, [
       ...new Set(waiting.map((step) => step.requestId)),
     ])
 
@@ -206,22 +242,24 @@ export const makeApprovers = (
       const members = latest.get(stepKey(step)) ?? []
       const deciders = decidersOf(byRequest.get(step.requestId) ?? [])
 
-      const able = qualified(
-        members,
-        holders(step),
-        new Set([step.requestedBy, ...(earlier.get(step.requestId) ?? []), ...deciders]),
-      )
+      const excluded = new Set([
+        step.requestedBy,
+        ...(tookPart.get(step.requestId) ?? []),
+        ...deciders,
+      ])
 
-      found.set(stepKey(step), {
-        members,
-        noApprover: step.status === "pending" && able.length === 0,
-      })
+      found.set(
+        stepKey(step),
+        step.status === "pending"
+          ? { members, ...waitingState(step.agreement, members, holders(step), excluded) }
+          : { members, awaiting: null, noApprover: false },
+      )
     }
 
     return found
   })
 
-  return { holdersOf, answer, freeze, earlierRequesters, approversOf }
+  return { holdersOf, answer, freeze, participants, approversOf }
 }
 
 export type Approvers = ReturnType<typeof makeApprovers>

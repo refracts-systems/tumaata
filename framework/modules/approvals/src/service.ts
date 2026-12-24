@@ -21,6 +21,7 @@ import {
   approvalDelegations,
   approvalRequests,
   approvalRequestSteps,
+  approvalStepAgreements,
 } from "../../../../db/schema/approvals.ts"
 import { Database, omitUndefined } from "../../../foundation/mod.ts"
 import {
@@ -30,7 +31,13 @@ import {
   reachingCommand,
 } from "../../authorization/mod.ts"
 import { normalize } from "./amounts.ts"
-import { makeApprovers, type StepApprovers, stepKey, type StepRow } from "./approvers.ts"
+import {
+  decidersOf,
+  makeApprovers,
+  type StepApprovers,
+  stepKey,
+  type StepRow,
+} from "./approvers.ts"
 import { ApprovalCapabilities } from "./capabilities.ts"
 import {
   type ApprovalRequest,
@@ -57,6 +64,7 @@ import {
 import {
   ApprovalAlreadyDecided,
   ApprovalLegalEntityMismatch,
+  ApprovalReasonRequired,
   ApproverNotDesignated,
   ApproversAlreadyResolved,
   ApprovalPolicyNotFound,
@@ -120,6 +128,14 @@ const toStep = (
   resolver: row.resolver,
   approvers: approvers?.members ?? null,
   noApprover: approvers?.noApprover ?? false,
+  agreement: row.agreement,
+  agreements: row.agreements.map((agreement) => ({
+    member: agreement.member,
+    decidedBy: agreement.decidedBy,
+    decidedAt: agreement.createdAt.toISOString(),
+    reason: agreement.reason,
+  })),
+  awaiting: approvers?.awaiting ?? null,
 })
 
 const toRequest = (
@@ -136,6 +152,7 @@ const toRequest = (
   reason: row.reason,
   status: row.status,
   requestedBy: row.requestedBy,
+  contributors: row.contributors,
   decidedBy: row.decidedBy,
   decidedAt: row.decidedAt?.toISOString() ?? null,
   withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
@@ -150,6 +167,16 @@ const factsOf = (input: {
 
 const countsForSubject = (request: ApprovalRequest): request is SubjectApproval =>
   request.status !== "withdrawn"
+
+/** The decision of a step as it is stored. */
+type StepDecision = Pick<
+  typeof approvalRequestSteps.$inferInsert,
+  "onBehalfOf" | "decisionReason"
+> & {
+  readonly status: "approved" | "rejected"
+  readonly decidedBy: string
+  readonly decidedAt: Date
+}
 
 /** A rejection ends a request; an approval ends it only at its last undecided step. */
 const endsRequest = (
@@ -204,33 +231,59 @@ export const makeApprovalService = Effect.gen(function* () {
           "approvals.delegation.in_force",
         )
 
-  const stepsOf = (tenantId: string, requestIds: ReadonlyArray<string>) =>
-    requestIds.length === 0
-      ? Effect.succeed<ReadonlyArray<StepRow>>([])
-      : database.query(
-          (db) =>
-            db
-              .select({
-                ...getColumns(approvalRequestSteps),
-                legalEntityId: approvalRequests.legalEntityId,
-              })
-              .from(approvalRequestSteps)
-              .innerJoin(
-                approvalRequests,
-                and(
-                  eq(approvalRequests.tenantId, approvalRequestSteps.tenantId),
-                  eq(approvalRequests.id, approvalRequestSteps.requestId),
-                ),
-              )
-              .where(
-                and(
-                  eq(approvalRequestSteps.tenantId, tenantId),
-                  inArray(approvalRequestSteps.requestId, [...requestIds]),
-                ),
-              )
-              .orderBy(asc(approvalRequestSteps.stepNumber)),
-          "approvals.request.steps",
-        )
+  const agreementsOf = (tenantId: string, requestIds: ReadonlyArray<string>) =>
+    database.query(
+      (db) =>
+        db
+          .select()
+          .from(approvalStepAgreements)
+          .where(
+            and(
+              eq(approvalStepAgreements.tenantId, tenantId),
+              inArray(approvalStepAgreements.requestId, [...requestIds]),
+            ),
+          )
+          .orderBy(asc(approvalStepAgreements.createdAt), asc(approvalStepAgreements.member)),
+      "approvals.request.agreements",
+    )
+
+  const stepsOf = Effect.fnUntraced(function* (
+    tenantId: string,
+    requestIds: ReadonlyArray<string>,
+  ) {
+    if (requestIds.length === 0) return []
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            ...getColumns(approvalRequestSteps),
+            legalEntityId: approvalRequests.legalEntityId,
+          })
+          .from(approvalRequestSteps)
+          .innerJoin(
+            approvalRequests,
+            and(
+              eq(approvalRequests.tenantId, approvalRequestSteps.tenantId),
+              eq(approvalRequests.id, approvalRequestSteps.requestId),
+            ),
+          )
+          .where(
+            and(
+              eq(approvalRequestSteps.tenantId, tenantId),
+              inArray(approvalRequestSteps.requestId, [...requestIds]),
+            ),
+          )
+          .orderBy(asc(approvalRequestSteps.stepNumber)),
+      "approvals.request.steps",
+    )
+
+    const agreements = rows.some((row) => row.agreement === "all")
+      ? Map.groupBy(yield* agreementsOf(tenantId, requestIds), stepKey)
+      : new Map<string, StepRow["agreements"]>()
+
+    return rows.map((row): StepRow => ({ ...row, agreements: agreements.get(stepKey(row)) ?? [] }))
+  })
 
   const withSteps = (rows: ReadonlyArray<typeof approvalRequests.$inferSelect>) =>
     Effect.gen(function* () {
@@ -319,6 +372,7 @@ export const makeApprovalService = Effect.gen(function* () {
                 ...factsOf(decoded),
                 reason: decoded.reason,
                 requestedBy: decoded.principal.userAccountId,
+                contributors: [...new Set(decoded.contributors)],
               })
               .onConflictDoNothing()
               .returning({ id: approvalRequests.id }),
@@ -342,6 +396,7 @@ export const makeApprovalService = Effect.gen(function* () {
           approverCapability: step.approverCapability,
           scopeLegalEntityId: step.scopeLegalEntityId,
           resolver: step.resolver,
+          agreement: step.agreement,
           requestedBy: decoded.principal.userAccountId,
         }))
 
@@ -459,25 +514,20 @@ export const makeApprovalService = Effect.gen(function* () {
     steps: ReadonlyArray<StepRow>,
     decider: string,
     onBehalfOf: string | null,
-    earlier: ReadonlyArray<string>,
+    tookPart: ReadonlyArray<string>,
   ) => {
     const scope = { tenantId: row.tenantId, requestId: row.id }
     const people = new Set([decider, ...(onBehalfOf === null ? [] : [onBehalfOf])])
 
-    // Who asks never decides, nor through a delegation, nor after withdrawing an earlier request.
-    if ([row.requestedBy, ...earlier].some((requester) => people.has(requester))) {
+    // Who asked or took part never decides, nor through a delegation, nor after withdrawing before.
+    if ([row.requestedBy, ...tookPart].some((person) => people.has(person))) {
       return new SelfApprovalForbidden(scope)
     }
 
     // One person decides one step: not the same user, nor the person they acted for.
-
-    const decidedBefore = steps.some(
-      (step) =>
-        (step.decidedBy !== null && people.has(step.decidedBy)) ||
-        (step.onBehalfOf !== null && people.has(step.onBehalfOf)),
-    )
-
-    return decidedBefore ? new DistinctApproverRequired(scope) : undefined
+    return decidersOf(steps).some((person) => people.has(person))
+      ? new DistinctApproverRequired(scope)
+      : undefined
   }
 
   /** The request locked with its steps, and the step that is next to be decided (or the last). */
@@ -523,10 +573,91 @@ export const makeApprovalService = Effect.gen(function* () {
     return { row, steps, current }
   })
 
+  /** Records that one of the people who must all agree did. */
+  const agree = (step: StepRow, member: string, decision: StepDecision) =>
+    database.query(
+      (db) =>
+        db.insert(approvalStepAgreements).values({
+          tenantId: step.tenantId,
+          requestId: step.requestId,
+          stepNumber: step.stepNumber,
+          member,
+          decidedBy: decision.decidedBy,
+          reason: decision.decisionReason,
+          createdAt: decision.decidedAt,
+        }),
+      "approvals.request.step.agree",
+    )
+
+  /** Decides a step of a locked request, and with it the request when nothing else waits. */
+  const closeStep = Effect.fnUntraced(function* (
+    row: typeof approvalRequests.$inferSelect,
+    steps: ReadonlyArray<StepRow>,
+    stepNumber: number,
+    decision: StepDecision,
+  ) {
+    const { status, decidedBy, decidedAt } = decision
+
+    yield* database.query(
+      (db) =>
+        db
+          .update(approvalRequestSteps)
+          .set(decision)
+          .where(
+            and(
+              eq(approvalRequestSteps.tenantId, row.tenantId),
+              eq(approvalRequestSteps.requestId, row.id),
+              eq(approvalRequestSteps.stepNumber, stepNumber),
+            ),
+          ),
+      "approvals.request.step.decide",
+    )
+
+    if (!endsRequest(status, steps, stepNumber)) return row
+
+    const [decided] = yield* database.query(
+      (db) =>
+        db
+          .update(approvalRequests)
+          .set({ status, decidedBy, decidedAt })
+          .where(eq(approvalRequests.id, row.id))
+          .returning(),
+      "approvals.request.decide",
+    )
+
+    return decided!
+  })
+
+  /** Closes the step, unless it is an agreement that others still have to join. */
+  const recordDecision = Effect.fnUntraced(function* (
+    row: typeof approvalRequests.$inferSelect,
+    steps: ReadonlyArray<StepRow>,
+    current: StepRow,
+    named: StepApprovers | undefined,
+    decision: StepDecision,
+  ) {
+    // One rejection ends the request, also where everyone must agree.
+    if (decision.status === "approved" && current.agreement === "all") {
+      const member = decision.onBehalfOf ?? decision.decidedBy
+      yield* agree(current, member, decision)
+
+      if (named?.awaiting?.some((person) => person !== member) === true) return row
+    }
+
+    return yield* closeStep(row, steps, current.stepNumber, decision)
+  })
+
   const decide = Effect.fn("ApprovalService.decide")(function* (
     input: Schema.Codec.Encoded<typeof DecideApprovalInput>,
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(DecideApprovalInput)(input)
+
+    if (decoded.decision === "reject" && decoded.reason === undefined) {
+      const { tenantId, requestId } = decoded
+
+      return yield* Effect.fail(new ApprovalReasonRequired({ tenantId, requestId }))
+    }
+
     const day = yield* today
     const decider = decoded.principal.userAccountId
 
@@ -547,50 +678,20 @@ export const makeApprovalService = Effect.gen(function* () {
           )
         }
 
-        const earlier = (yield* approvers.earlierRequesters(row.tenantId, [row.id])).get(row.id)
-        const conflict = conflictOf(row, steps, decider, onBehalfOf, earlier ?? [])
+        const tookPart = (yield* approvers.participants(row.tenantId, [row.id])).get(row.id)
+        const conflict = conflictOf(row, steps, decider, onBehalfOf, tookPart ?? [])
 
         if (conflict !== undefined) return yield* Effect.fail(conflict)
 
-        const status = decoded.decision === "approve" ? "approved" : "rejected"
-        const decidedAt = new Date()
+        const decided = yield* recordDecision(row, steps, current, named, {
+          status: decoded.decision === "approve" ? "approved" : "rejected",
+          decidedBy: decider,
+          onBehalfOf,
+          decidedAt: new Date(),
+          decisionReason: decoded.reason ?? null,
+        })
 
-        yield* database.query(
-          (db) =>
-            db
-              .update(approvalRequestSteps)
-              .set({
-                status,
-                decidedBy: decider,
-                onBehalfOf,
-                decidedAt,
-                decisionReason: decoded.reason ?? null,
-              })
-              .where(
-                and(
-                  eq(approvalRequestSteps.tenantId, decoded.tenantId),
-                  eq(approvalRequestSteps.requestId, row.id),
-                  eq(approvalRequestSteps.stepNumber, current.stepNumber),
-                ),
-              ),
-          "approvals.request.step.decide",
-        )
-
-        const finished = endsRequest(status, steps, current.stepNumber)
-
-        const updated = finished
-          ? (yield* database.query(
-              (db) =>
-                db
-                  .update(approvalRequests)
-                  .set({ status, decidedBy: decider, decidedAt })
-                  .where(eq(approvalRequests.id, row.id))
-                  .returning(),
-              "approvals.request.decide",
-            ))[0]!
-          : row
-
-        return (yield* withSteps([updated]))[0]!
+        return (yield* withSteps([decided]))[0]!
       }),
       "approvals.request.decide.atomic",
     )
@@ -610,7 +711,7 @@ export const makeApprovalService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        const { row, steps } = yield* lockRequest(decoded)
+        const { row, steps, current } = yield* lockRequest(decoded)
 
         if (row.status !== "pending") {
           return yield* Effect.fail(
@@ -627,7 +728,24 @@ export const makeApprovalService = Effect.gen(function* () {
 
         yield* approvers.freeze(stuck, principal.userAccountId)
 
-        return (yield* withSteps([row]))[0]!
+        // Those who agreed before may be all who are named now.
+        const last = current.agreements.at(-1)
+
+        const complete =
+          last !== undefined &&
+          (yield* approvers.approversOf(steps)).get(stepKey(current))?.awaiting?.length === 0
+
+        return (yield* withSteps([
+          complete
+            ? yield* closeStep(row, steps, current.stepNumber, {
+                status: "approved",
+                decidedBy: last.decidedBy,
+                onBehalfOf: last.member === last.decidedBy ? null : last.member,
+                decidedAt: last.createdAt,
+                decisionReason: last.reason,
+              })
+            : row,
+        ]))[0]!
       }),
       "approvals.request.resolve.atomic",
     )

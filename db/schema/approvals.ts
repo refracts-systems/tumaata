@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   check,
   date,
   foreignKey,
@@ -33,6 +34,16 @@ export const approvalStatus = approvalsSchema.enum("approval_status", [
   "rejected",
   "withdrawn",
 ])
+
+/** How many of the people who may decide a step have to: one of them, or all of them. */
+const approvalAgreements = ["one", "all"] as const
+
+/** Everyone who holds a capability is not a fixed list, so "all" needs a resolver. */
+const agreementCheck = (table: {
+  readonly agreement: AnyPgColumn
+  readonly resolver: AnyPgColumn
+}) =>
+  sql`${table.agreement} = 'one' or (${table.agreement} = 'all' and ${table.resolver} is not null)`
 
 /** The policy of a subject type; its steps decide who approves which amounts (ADR-0128). */
 export const approvalPolicies = approvalsSchema.table(
@@ -81,10 +92,13 @@ export const approvalPolicySteps = approvalsSchema.table(
     scopeLegalEntityId: uuid("scope_legal_entity_id"),
     // Narrows who may decide the step to the resolver's answer; null leaves every holder (ADR-0174).
     resolver: text("resolver"),
+    // Whether one of them decides the step or everyone the resolver names must agree (ADR-0195).
+    agreement: text("agreement", { enum: approvalAgreements }).notNull().default("one"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.subjectType, table.stepNumber] }),
+    check("approval_policy_steps_agreement_check", agreementCheck(table)),
     check("approval_policy_steps_number_check", sql`${table.stepNumber} >= 1`),
     check("approval_policy_steps_above_check", sql`${table.above} >= 0`),
     check(
@@ -189,6 +203,8 @@ export const approvalRequests = approvalsSchema.table(
     // The entity of the document. Null needs an approver with a tenant-wide grant (ADR-0187).
     legalEntityId: uuid("legal_entity_id"),
     amount: money("amount"),
+    // Who else took part in the document, as its owner named them; they decide nothing (ADR-0195).
+    contributors: text("contributors").array().notNull().default([]),
     // The other measures the owner stated, frozen with the request (ADR-0195).
     measures: jsonb("measures").$type<Readonly<Record<string, string>>>().notNull().default({}),
     reason: text("reason").notNull(),
@@ -218,7 +234,8 @@ export const approvalRequests = approvalsSchema.table(
     // Separation of duties: the requester never decides their own request.
     check(
       "approval_requests_separation_of_duties_check",
-      sql`${table.decidedBy} is null or ${table.decidedBy} <> ${table.requestedBy}`,
+      sql`${table.decidedBy} is null or (${table.decidedBy} <> ${table.requestedBy} and
+      ${table.decidedBy} <> all (${table.contributors}))`,
     ),
     foreignKey({
       columns: [table.tenantId],
@@ -241,6 +258,7 @@ export const approvalRequestSteps = approvalsSchema.table(
     approverCapability: text("approver_capability").notNull(),
     scopeLegalEntityId: uuid("scope_legal_entity_id"),
     resolver: text("resolver"),
+    agreement: text("agreement", { enum: approvalAgreements }).notNull().default("one"),
     requestedBy: text("requested_by").notNull(),
     status: approvalStatus("status").notNull().default("pending"),
     decidedBy: text("decided_by"),
@@ -253,6 +271,7 @@ export const approvalRequestSteps = approvalsSchema.table(
   (table) => [
     primaryKey({ columns: [table.tenantId, table.requestId, table.stepNumber] }),
     check("approval_request_steps_number_check", sql`${table.stepNumber} >= 1`),
+    check("approval_request_steps_agreement_check", agreementCheck(table)),
     check(
       "approval_request_steps_decision_check",
       sql`(${table.status}::text in ('pending', 'withdrawn') and ${table.decidedBy} is null and ${table.onBehalfOf} is null and ${table.decidedAt} is null) or
@@ -276,6 +295,41 @@ export const approvalRequestSteps = approvalsSchema.table(
       columns: [table.tenantId, table.requestId],
       foreignColumns: [approvalRequests.tenantId, approvalRequests.id],
       name: "approval_request_steps_request_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * Who agreed so far in a step that needs everyone it names (ADR-0195). `member` is the person the
+ * agreement counts for: the one who gave it, or the delegator. Rows are only added.
+ */
+export const approvalStepAgreements = approvalsSchema.table(
+  "approval_step_agreements",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    requestId: uuid("request_id").notNull(),
+    stepNumber: integer("step_number").notNull(),
+    member: text("member").notNull(),
+    decidedBy: text("decided_by").notNull(),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.requestId, table.stepNumber, table.member] }),
+    // One person agrees once in a request, for themselves or for one other person.
+    unique("approval_step_agreements_decider_key").on(
+      table.tenantId,
+      table.requestId,
+      table.decidedBy,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.requestId, table.stepNumber],
+      foreignColumns: [
+        approvalRequestSteps.tenantId,
+        approvalRequestSteps.requestId,
+        approvalRequestSteps.stepNumber,
+      ],
+      name: "approval_step_agreements_step_fkey",
     }).onDelete("cascade"),
   ],
 )

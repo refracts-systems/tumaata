@@ -1,7 +1,7 @@
 # ADR-0195: Match Approval Steps on Released Measures
 
 - Status: Accepted
-- Implementation: Partial (measures and the discount of a quotation)
+- Implementation: Implemented (measures and the discount of a quotation)
 - Date: 2026-12-24
 - Amends: ADR-0128 (decision 1, the amount range; decision 2, one decision per step)
 - Compatible with: ADR-0103, ADR-0125, ADR-0174, ADR-0187
@@ -78,15 +78,16 @@ needs one step per person, in an order that means nothing.
 
 ## Implementation status
 
-Partially implemented as of 2026-12-24. The current rules are in
+Implemented as of 2026-12-24. The current rules are in
 [`authorization.md`](../architecture/authorization.md) and `SAL-QUOT-4` of the
 [Sales rules](../../erp/modules/sales/RULES.md).
 
 - [x] Released measures, and a policy refused for another one (decision 1)
 - [x] Steps that cover every amount, or test ranges and choices (decision 2)
 - [x] Measures frozen on the request; the owner compares them exactly (decision 3)
-- [ ] A step where everyone must agree (decision 4)
+- [x] A step where everyone must agree, for a team or another resolver (decision 4)
 - [x] A reason kept with a decision (decision 5)
-- [ ] A rejection refused without a reason; the approvals screen does not ask for one yet (decision 5)
-- [ ] People who took part named by the owner and refused (decision 6)
+- [x] A rejection refused without a reason (decision 5)
+- [x] People who took part named by the owner and refused: who drafted a purchase order or a quotation
+      (decision 6). A quality release names its inspector when it uses approvals
 - [x] Existing policies keep their amount range, and a simulation replays the measures (decision 7)

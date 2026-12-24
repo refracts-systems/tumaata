@@ -80,16 +80,23 @@ it.effect(
         await page
           .getByRole("button", { name: "Reject Purchase order for 600.00", exact: true })
           .click()
+        const form = page.getByRole("form", { name: "Reject Purchase order for 600.00" })
+        await form.getByLabel("Why is it rejected?").fill("Too expensive")
+        await form.getByRole("button", { name: "Reject", exact: true }).click()
         await page.getByText("You requested this approval yourself").waitFor()
         await page.getByRole("link", { name: "Purchase order", exact: true }).waitFor()
-        assert.deepEqual(decisions, [{ decision: "reject" }])
+        assert.deepEqual(decisions, [{ decision: "reject", reason: "Too expensive" }])
 
         refuse = false
+        await form.getByRole("button", { name: "Back", exact: true }).click()
         await page
           .getByRole("button", { name: "Approve Purchase order for 600.00", exact: true })
           .click()
         await page.getByText("Nothing is waiting for a decision.").waitFor()
-        assert.deepEqual(decisions, [{ decision: "reject" }, { decision: "approve" }])
+        assert.deepEqual(decisions, [
+          { decision: "reject", reason: "Too expensive" },
+          { decision: "approve" },
+        ])
       })
 
       assert.deepEqual(errors, [])

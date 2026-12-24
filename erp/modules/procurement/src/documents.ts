@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, sum } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, sum } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -489,9 +489,25 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   ) {
     const subject = { ...scope, subjectType: PurchaseApprovalSubject, amount: total }
 
+    const drafterOf = database.query(
+      (db) =>
+        db
+          .select({ createdBy: purchaseOrders.createdBy })
+          .from(purchaseOrders)
+          .where(
+            and(
+              eq(purchaseOrders.tenantId, scope.tenantId),
+              eq(purchaseOrders.id, purchaseOrderId),
+              isNotNull(purchaseOrders.createdBy),
+            ),
+          ),
+      "procurement.purchase_order.drafter",
+    )
+
     const approval = (yield* approvals.isRequired(subject))
       ? yield* approvals.submit({
           ...subject,
+          contributors: (yield* drafterOf).map(({ createdBy }) => createdBy!),
           subjectId: purchaseOrderId,
           legalEntityId,
           reason: "Purchase order total exceeds the approval threshold",
@@ -576,6 +592,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             legalEntityId,
             currency: decoded.currency,
             total,
+            createdBy: decoded.principal.userAccountId,
           })
           await tx.insert(purchaseOrderLines).values(
             lines.map((line, index) => ({

@@ -463,10 +463,11 @@ owner of the subject type states beside the amount, such as `discount_percent` o
 composition root names each type with its measures, and a step on another measure is refused. A measure a
 request does not state counts as met, so a gap asks for an approval. The request keeps its measures as
 submitted, and its owner accepts the approval only for exactly those (`standsFor`). A decision may carry a
-reason, which the step keeps.
+reason, which the step keeps, and a rejection must (`ApprovalReasonRequired`).
 A request copies the steps that cover it when it is submitted and they are decided in order;
-a rejection ends the request. The requester decides no step, and one person decides only one step of
-a request, in either case also through a delegation. A policy is accepted only for a subject type whose
+a rejection ends the request. The requester decides no step, nor does anyone the document's owner names as
+a contributor, such as who drafted it when somebody else submits; and one person decides only one step of
+a request. Each holds through a delegation too. A policy is accepted only for a subject type whose
 owner asks for approval; the composition root names those types. Reading policies needs
 `approvals.policy.read`, and a type listed without steps needs no approval.
 
@@ -489,12 +490,19 @@ situation for it, whatever its age, and puts it in the inbox of the holders of
 kept, and it is refused while someone can still decide, so a request in flight never moves to another
 approver. A policy may also name one team that is told with them
 (`PUT /approvals/policies/{subjectType}/exception-team`), which changes who hears of an exception and never who
-decides. The first resolver, `direct_manager`, returns the requester's manager from
+decides. `team:<id>` names the active members of a team, and `direct_manager` the requester's manager from
 the tenant membership ([identity-and-principals.md](./identity-and-principals.md#provisioning-and-deprovisioning))
 and does not climb further. Steps without a resolver are used as soon as they are configured. Steps
 with one wait as a draft that never changes, while the policy in use stays; configuring again
 replaces the draft. A draft cannot be activated until a simulation of it has replayed Approvals' own
 requests of the last 90 days; the activation records which one.
+
+A step takes one decision, or with `agreement: "all"` an approval of everyone its resolver named, which is
+why it needs a resolver ([ADR-0195](../decisions/0195-match-approval-steps-on-released-measures.md)). They agree in
+any order, a delegate agrees for one of them, and one rejection ends the request. The step shows who agreed
+and who is awaited. Members who asked, took part, or decided an earlier step are not waited for. When one who
+is awaited can no longer decide, the step is a "no approver resolved" exception; naming the members again
+keeps the agreements already given and passes the step when nobody else is named.
 
 The requester may withdraw a pending request, for as long as they are an active member
 (`POST /approvals/requests/{id}/withdraw`). The request, its steps, and its decisions stay as history,

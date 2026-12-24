@@ -337,6 +337,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
               customerId: decoded.customerId,
               legalEntityId: legalEntityOfCustomer(decoded.tenantId, decoded.customerId),
               total: decoded.total,
+              createdBy: decoded.principal.userAccountId,
             })
             .returning(quotationSelection),
         "sales.quotation.create",

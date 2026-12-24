@@ -99,6 +99,7 @@ const coreApiErrorPolicy = {
   TeamNameTaken: "conflict",
   TeamNotFound: "not_found",
   SelfApprovalForbidden: "conflict",
+  ApprovalReasonRequired: "invalid_request",
   IdentityAuthorizationDenied: "forbidden",
   TenantTimeZoneUnknown: "service_unavailable",
   TenantMembershipAlreadyExists: "conflict",

@@ -135,6 +135,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               tenantId,
               requestId: request.id,
               decision,
+              reason: "checked",
             })
 
           // ---- Order: the second capability cannot decide the first step.
