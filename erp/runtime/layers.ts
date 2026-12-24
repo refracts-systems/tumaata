@@ -88,6 +88,7 @@ import {
   BillVarianceSubject,
 } from "../modules/billing/mod.ts"
 import {
+  CashClosesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   SettlementLive,
@@ -443,6 +444,10 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
   )
 
+  const CashCloseServiceLive = CashClosesLive.pipe(
+    Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, LegalEntityDayServiceLive)),
+  )
+
   const StockDayServiceLive = StockDaysLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, LegalEntityDayServiceLive)),
   )
@@ -586,6 +591,7 @@ export const serviceLayers = (
     OrgUnitServiceLive,
     LegalEntityDayServiceLive,
     StockDayServiceLive,
+    CashCloseServiceLive,
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
     ApprovalServiceLive,

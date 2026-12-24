@@ -124,6 +124,10 @@ export const CapabilityIds = [
   "settlement.payment.receive",
   "settlement.payment.make",
   "settlement.report.read",
+  "settlement.cash_drawer.configure",
+  "settlement.cash_day.count",
+  "settlement.cash_day.approve",
+  "settlement.cash_day.reopen",
   "settlement.bank_statement.import",
   "settlement.bank_statement.reconcile",
   "approvals.policy.read",
@@ -563,6 +567,22 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("settlement.report.read", "settlement", "report", "read", ["tenant", "legal_entity"]),
+  definition("settlement.cash_drawer.configure", "settlement", "cash_drawer", "configure", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("settlement.cash_day.count", "settlement", "cash_day", "count", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("settlement.cash_day.approve", "settlement", "cash_day", "approve", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("settlement.cash_day.reopen", "settlement", "cash_day", "reopen", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition("settlement.bank_statement.import", "settlement", "bank_statement", "import", [
     "tenant",
     "legal_entity",

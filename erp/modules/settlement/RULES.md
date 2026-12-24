@@ -122,3 +122,19 @@ Enforced by: `src/service.ts` and `src/bank-repeats.ts`;
 Aging and the overdue receivables report use the Billing due date when present. Items without
 a recorded due date use the current terms assignment or immediate payment.
 See [ADR-0154](../../../docs/decisions/0154-capture-invoice-facts-at-issuance.md).
+
+### `SET-CASH-1` A cash day is counted once, and a difference needs a second person
+
+A legal entity has at most one cash drawer: the account its cash is kept in and the bank account it is
+deposited to. A count names a day that has begun in the entity's time zone and is after the last closed
+one. The expected amount is the ledger balance of the drawer account at the end of that day. When the
+cash agrees, the day closes at once and the deposit is posted. When it differs, the count needs a reason
+and waits until somebody other than the counter approves or returns it. Approving posts the deposit and
+puts the difference on the `cash_over_short` posting role. As for a payment, whoever causes the posting
+also needs `accounting.document_journal.post`.
+
+A counted or closed day holds: a payment through the drawer account dated on it or before it is refused
+(`CashDayClosed`). A returned count releases the day. Only the last closed day can be reopened, with a
+reason; its posting stays, and the next count takes the cash received since.
+Enforced by: `src/cash-closes.ts` and `src/cash-days.ts`; `tests/chains/cash-close.postgres.test.ts`.
+See [ADR-0193](../../../docs/decisions/0193-close-cash-days-per-legal-entity.md).

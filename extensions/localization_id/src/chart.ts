@@ -35,6 +35,7 @@ export const indonesiaTrading: ChartTemplate = {
     { code: "5-1100", name: "Harga pokok penjualan", type: "expense", parentCode: "5-0000" },
     { code: "5-1200", name: "Selisih harga pembelian", type: "expense", parentCode: "5-0000" },
     { code: "5-1300", name: "Penyesuaian persediaan", type: "expense", parentCode: "5-0000" },
+    { code: "5-1400", name: "Selisih kas", type: "expense", parentCode: "5-0000" },
   ],
   postingRules: {
     cash: "1-1100",
@@ -49,5 +50,6 @@ export const indonesiaTrading: ChartTemplate = {
     cost_of_goods_sold: "5-1100",
     purchase_price_variance: "5-1200",
     inventory_adjustment: "5-1300",
+    cash_over_short: "5-1400",
   },
 }

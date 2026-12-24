@@ -480,6 +480,7 @@ export type BankMatchFailure =
   | CommonFailure
 
 export type PaymentFailure =
+  | SettlementErrors.CashDayClosed
   | SettlementErrors.InvalidWithholding
   | SettlementErrors.SettlementIdInUse
   | SettlementErrors.AllocationBeforePayment

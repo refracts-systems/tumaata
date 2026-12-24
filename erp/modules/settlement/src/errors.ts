@@ -117,3 +117,27 @@ export class SettlementIdInUse extends Schema.TaggedError<SettlementIdInUse>()(
     id: Uuid,
   },
 ) {}
+
+/** The cash of the day is counted or closed; no payment through the drawer is dated on it (ADR-0193). */
+export class CashDayClosed extends Schema.TaggedError<CashDayClosed>()("CashDayClosed", {
+  tenantId: Uuid,
+  legalEntityId: Uuid,
+  closedThrough: Schema.String,
+}) {}
+
+/** The cash day cannot change this way as things stand. */
+export class CashCloseInvalid extends Schema.TaggedError<CashCloseInvalid>()("CashCloseInvalid", {
+  tenantId: Uuid,
+  reason: Schema.String,
+}) {}
+
+export class CashCloseNotFound extends Schema.TaggedError<CashCloseNotFound>()(
+  "CashCloseNotFound",
+  { tenantId: Uuid, closeId: Uuid },
+) {}
+
+/** The legal entity has not named its cash drawer and bank account. */
+export class CashDrawerNotConfigured extends Schema.TaggedError<CashDrawerNotConfigured>()(
+  "CashDrawerNotConfigured",
+  { tenantId: Uuid, legalEntityId: Uuid },
+) {}

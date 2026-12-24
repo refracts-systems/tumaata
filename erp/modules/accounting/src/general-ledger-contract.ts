@@ -41,6 +41,7 @@ export const PostingRole = Schema.Literals([
   "inventory_adjustment",
   "cash",
   "migration_clearing",
+  "cash_over_short",
 ])
 
 export type PostingRole = Schema.Schema.Type<typeof PostingRole>
@@ -410,6 +411,16 @@ export interface GeneralLedgerService {
   readonly roleBalance: (
     input: Schema.Codec.Encoded<typeof RoleBalanceInput>,
   ) => Effect.Effect<RoleBalance, AccountingErrors.PostingRuleNotFound | CommonFailure>
+  /**
+   * The signed debit balance of one account at the end of a day. For a module that already
+   * authorized its caller and needs one account, not the right to read the ledger.
+   */
+  readonly accountBalance: (account: {
+    readonly tenantId: string
+    readonly legalEntityId: string
+    readonly accountId: string
+    readonly asOf: string
+  }) => Effect.Effect<string, DatabaseFailure>
 }
 
 export const GeneralLedgerService = Context.Service<GeneralLedgerService>(

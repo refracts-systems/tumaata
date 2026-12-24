@@ -32,7 +32,13 @@ import {
   BankRepeatDecision,
   BankRepeatDecisions,
   BankStatement,
+  CashClose,
+  CashCloseService,
+  CashDays,
+  CashDrawer,
+  CountCashInput,
   CreatePaymentTermInput,
+  ReturnCashCloseInput,
   CustomerStatement,
   Payment,
   PaymentDirection,
@@ -61,6 +67,51 @@ const ReceiptPayload = Schema.Struct({
 })
 
 export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
+  HttpApiEndpoint.get("listCashDays", "/settlement/legal-entities/:id/cash-days", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: CashDays,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("configureCashDrawer", "/settlement/legal-entities/:id/cash-drawer", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: CashDrawer,
+    success: CashDays,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("countCash", "/settlement/legal-entities/:id/cash-days", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      closeId: CountCashInput.fields.closeId,
+      day: CountCashInput.fields.day,
+      counted: CountCashInput.fields.counted,
+      reason: CountCashInput.fields.reason,
+    }),
+    success: CashClose,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("approveCashClose", "/settlement/cash-closes/:id/approve", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: CashClose,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("returnCashClose", "/settlement/cash-closes/:id/return", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ reason: ReturnCashCloseInput.fields.reason }),
+    success: CashClose,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("reopenCashDay", "/settlement/cash-closes/:id/reopen", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ reason: ReturnCashCloseInput.fields.reason }),
+    success: CashClose,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("createPaymentTerm", "/settlement/payment-terms", {
     headers: TenantHeaders,
     payload: Schema.Struct({
@@ -232,6 +283,12 @@ export const SettlementHttpErrors = apiErrorMapping({
   BankLineRepeatConflict: "conflict",
   BankMatchExceedsAvailable: "conflict",
   SettlementIdInUse: "conflict",
+  CashCloseInvalid: "conflict",
+  CashCloseNotFound: "not_found",
+  CashDayClosed: "conflict",
+  CashDrawerNotConfigured: "conflict",
+  LegalEntityNotFound: "not_found",
+  TenantTimeZoneUnknown: "service_unavailable",
   BankMatchMismatch: "conflict",
   BankMatchNotFound: "not_found",
   BankStatementNotFound: "not_found",
@@ -258,8 +315,101 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const settlement = yield* SettlementService
+      const cashCloses = yield* CashCloseService
 
       return handlers
+        .handle(
+          "listCashDays",
+          Effect.fn("Http.Settlement.listCashDays")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              cashCloses.list({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "configureCashDrawer",
+          Effect.fn("Http.Settlement.configureCashDrawer")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              cashCloses.configureDrawer({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "countCash",
+          Effect.fn("Http.Settlement.countCash")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              cashCloses.count({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "approveCashClose",
+          Effect.fn("Http.Settlement.approveCashClose")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              cashCloses.approve({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                closeId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "returnCashClose",
+          Effect.fn("Http.Settlement.returnCashClose")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              cashCloses.sendBack({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                closeId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "reopenCashDay",
+          Effect.fn("Http.Settlement.reopenCashDay")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              cashCloses.reopen({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                closeId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
         .handle(
           "createPaymentTerm",
           Effect.fn("Http.Settlement.createPaymentTerm")(function* ({ headers, payload }) {

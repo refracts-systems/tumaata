@@ -51,6 +51,7 @@ import {
   makeBankRepeats,
   storedLines,
 } from "./bank-repeats.ts"
+import { makeCashDays } from "./cash-days.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
 import {
   AgingInput,
@@ -250,6 +251,7 @@ const sumBuckets = (rows: Iterable<Buckets>) => {
 
 export const makeSettlementService = Effect.gen(function* () {
   const database = yield* Database
+  const cashDays = makeCashDays(database)
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
   const ofEntity = legalEntityCommand(authorization)
@@ -445,6 +447,8 @@ export const makeSettlementService = Effect.gen(function* () {
         }
 
         yield* checkWithholding(input)
+        // A count of the day waits for this payment, or this payment for the count (ADR-0193).
+        yield* cashDays.lock(input, "pay")
 
         const paymentId = input.paymentId ?? uuidv7()
         const rule = rules[direction]
@@ -469,6 +473,12 @@ export const makeSettlementService = Effect.gen(function* () {
           description: allocated.number,
           source: { type: "settlement.payment", id: paymentId },
           lines: paymentLines(direction, input),
+        })
+
+        // The posting names the cash account, also when a posting rule chose it.
+        yield* cashDays.requireOpen(input, {
+          day: input.paymentDate,
+          accountIds: journal.lines.map((line) => line.accountId),
         })
 
         yield* database.query(

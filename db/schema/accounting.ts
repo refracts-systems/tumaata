@@ -58,6 +58,7 @@ export const postingRole = accountingSchema.enum("posting_role", [
   "inventory_adjustment",
   "cash",
   "migration_clearing",
+  "cash_over_short",
 ])
 
 export const financialEngine = accountingSchema.enum("financial_engine", [
