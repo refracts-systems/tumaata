@@ -28,6 +28,8 @@
 >   [`../decisions/0170-combine-capability-roles-relationships-and-typed-policies.md`](../decisions/0170-combine-capability-roles-relationships-and-typed-policies.md)
 > - Teams as grant recipients:
 >   [`../decisions/0171-add-teams-as-recipients-of-role-grants.md`](../decisions/0171-add-teams-as-recipients-of-role-grants.md)
+> - Grants for one legal entity:
+>   [`../decisions/0187-limit-role-grants-to-a-legal-entity.md`](../decisions/0187-limit-role-grants-to-a-legal-entity.md)
 
 ## Goals
 
@@ -229,6 +231,15 @@ A grant may be limited to:
 Tenant IDs from headers, URLs, cookies, payloads, and IdP organization claims are untrusted
 selectors. tumaata resolves the tenant through active membership and scope before reading or mutating
 business data. PostgreSQL composite keys and RLS remain an independent tenant boundary.
+
+The first narrower scope is the legal entity
+([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). It is decided and not built; until
+then every grant covers the whole tenant. The rules that code written now should already fit:
+
+- a role grant covers the tenant or one legal entity; a direct capability grant covers the tenant;
+- a check that names no legal entity accepts only a tenant-wide grant;
+- the legal entity comes from the stored record, and a record without one needs a tenant-wide grant;
+- a list is filtered to the entities the person may see, and a total names the entities it counted.
 
 Scopes are never encoded into role or capability IDs. Do not create role variants such as
 `FINANCE_MANAGER_PT_A_JAKARTA`; use one role plus explicit scoped grants.
