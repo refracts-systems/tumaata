@@ -1,15 +1,22 @@
-import { and, asc, eq, ilike, inArray, or, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { customers, orderLines, orders, quotations } from "../../../../db/schema/sales.ts"
+import {
+  customers,
+  orderLines,
+  orders,
+  quotations,
+  customerSearchText,
+} from "../../../../db/schema/sales.ts"
 import {
   Database,
   type DrizzleTransaction,
   DatabaseFailure,
   isDatabaseConstraint,
   omitUndefined,
+  wordsMatch,
 } from "../../../../framework/foundation/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type {
@@ -119,16 +126,10 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
   const clock = yield* Clock.Clock
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 
-  const escapeLikePattern = (value: string): string =>
-    value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")
-
   const listCustomers = Effect.fn("SalesStore.listCustomers")(function* (
     decoded: ListCustomersCommand,
     filter: EntityFilter,
   ) {
-    const search =
-      decoded.search === undefined ? undefined : `%${escapeLikePattern(decoded.search)}%`
-
     return yield* database.query(
       (db) =>
         db
@@ -139,9 +140,9 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
               eq(customers.tenantId, decoded.tenantId),
               filter.within(customers.legalEntityId),
               decoded.ids === undefined ? undefined : inArray(customers.id, [...decoded.ids]),
-              search === undefined
+              decoded.search === undefined
                 ? undefined
-                : or(ilike(customers.name, search), ilike(customers.email, search)),
+                : wordsMatch(customerSearchText(customers), decoded.search),
             ),
           )
           .orderBy(asc(customers.name), asc(customers.id))

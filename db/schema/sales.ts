@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -76,6 +77,12 @@ export const customerGroups = salesSchema.table(
   ],
 )
 
+/** What a customer is searched by; the index and the query have to use the same expression. */
+export const customerSearchText = (table: {
+  readonly name: AnyPgColumn
+  readonly email: AnyPgColumn
+}) => sql`(${table.name} || ' ' || ${table.email})`
+
 export const customers = salesSchema.table(
   "customers",
   {
@@ -99,6 +106,11 @@ export const customers = salesSchema.table(
   },
   (table) => [
     unique("customers_tenant_id_id_key").on(table.tenantId, table.id),
+    // How a name is searched: by the start of its words (ADR-0201).
+    index("customers_search_idx").using(
+      "gin",
+      sql`system.search_vector(${customerSearchText(table)})`,
+    ),
     unique("customers_tenant_party_relationship_key").on(table.tenantId, table.partyRelationshipId),
     foreignKey({
       columns: [table.tenantId, table.customerGroupId],

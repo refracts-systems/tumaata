@@ -209,7 +209,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               .pipe(Effect.map((found) => found.map(({ label }) => label)))
 
           assert.deepStrictEqual(yield* candidates("parent", "induk"), ["PT Induk 100%"])
-          assert.deepStrictEqual(yield* candidates("parent", "%"), ["PT Induk 100%"])
+          assert.deepStrictEqual(yield* candidates("parent", "100"), ["PT Induk 100%"])
           assert.deepStrictEqual(yield* candidates("usual_products", "p-1"), ["P-1 Produk P-1"])
           assert.instanceOf(yield* Effect.flip(candidates("nothing", "")), CustomFieldNotDefined)
           assert.instanceOf(

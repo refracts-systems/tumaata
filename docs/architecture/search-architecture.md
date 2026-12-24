@@ -96,6 +96,21 @@ behavior through a typed public query when another package or API requires it.
 The implementation may use provider-specific indexes privately, but public DTOs and errors do not
 expose Drizzle, PostgreSQL, extension, or external-engine types.
 
+#### Names of customers, suppliers, products, and items
+
+A name is found by the start of its words, without case or accents
+([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)). Every word of the search has to
+start a word of the name, in any order, and at least one needs three letters. The middle of a word finds
+nothing, and spelling mistakes are not guessed. A letter of a script that is written without spaces, such as
+kanji, is a word by itself. A product or item is also found by its code, exactly or by the start of its parts.
+
+`system.search_words` splits a text, and `system.search_vector` and `system.search_query` use it for the row
+and for the search, so both sides are always split alike. It needs no extension, and its collation is fixed,
+so an index does not depend on the locale of the server. An owner adds a GIN index on
+`system.search_vector(<its columns>)` and asks with `wordsMatch` from `framework/foundation/search`. Suppliers
+have no name of their own: Procurement asks Party which relationships match, and then narrows its own list to
+what the caller may see. No list tells how many rows it left out.
+
 ### Cross-domain search
 
 A global search capability must not import another domain's tables, repositories, or implementation

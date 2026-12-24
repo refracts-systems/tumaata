@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { uuidv7 } from "../../../../framework/foundation/mod.ts"
+import { uuidv7, matchesWords } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
@@ -143,15 +143,14 @@ export const makeInventoryMemoryLayer = () =>
           Effect.gen(function* () {
             const decoded = yield* Schema.decodeUnknownEffect(ListItemsInput)(input)
             yield* authorize(decoded.principal, decoded.tenantId, InventoryCapabilities.itemRead)
-            const search = decoded.search?.toLocaleLowerCase()
 
             return [...storedItems.values()]
               .filter(
                 (item) =>
                   item.tenantId === decoded.tenantId &&
-                  (search === undefined ||
-                    item.sku.toLocaleLowerCase().includes(search) ||
-                    item.name.toLocaleLowerCase().includes(search)),
+                  (decoded.search === undefined ||
+                    item.sku.toLowerCase() === decoded.search.trim().toLowerCase() ||
+                    matchesWords(decoded.search, item.sku, item.name)),
               )
               .sort((left, right) => left.id.localeCompare(right.id))
               .slice(0, decoded.limit ?? 200)

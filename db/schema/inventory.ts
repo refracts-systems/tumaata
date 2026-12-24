@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -97,6 +98,10 @@ export const warehouses = inventorySchema.table(
   ],
 )
 
+/** What an item is searched by; the index and the query have to use the same expression. */
+export const itemSearchText = (table: { readonly sku: AnyPgColumn; readonly name: AnyPgColumn }) =>
+  sql`(${table.sku} || ' ' || ${table.name})`
+
 export const items = inventorySchema.table(
   "items",
   {
@@ -113,6 +118,8 @@ export const items = inventorySchema.table(
   (table) => [
     unique("items_tenant_id_id_key").on(table.tenantId, table.id),
     unique("items_tenant_sku_key").on(table.tenantId, table.sku),
+    // How a name is searched: by the start of its words (ADR-0201).
+    index("items_search_idx").using("gin", sql`system.search_vector(${itemSearchText(table)})`),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],

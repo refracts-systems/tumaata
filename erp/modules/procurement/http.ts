@@ -64,6 +64,7 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
   HttpApiEndpoint.get("listSupplierAccounts", "/procurement/supplier-accounts", {
     headers: tenantHeaders,
     query: {
+      search: Schema.optionalKey(ShortString),
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
           Schema.check(Schema.isInt()),

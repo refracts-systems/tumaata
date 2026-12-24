@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, ne } from "drizzle-orm"
+import { and, asc, eq, inArray, ne } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
 import {
@@ -12,7 +12,7 @@ import {
   partyRoles,
   relatedPartyPaths,
 } from "../../../../db/schema/party.ts"
-import { Database, isDatabaseConstraint } from "../../../../framework/foundation/mod.ts"
+import { Database, isDatabaseConstraint, wordsMatch } from "../../../../framework/foundation/mod.ts"
 import type {
   PartyDetail,
   PartyKind,
@@ -100,8 +100,6 @@ const relatedPartyPathSelection = {
 }
 
 /** Text to find as it is written: `%` and `_` are not wildcards. */
-export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`)
-
 export const makePartyPostgresStore = Effect.gen(function* () {
   const database = yield* Database
 
@@ -126,7 +124,7 @@ export const makePartyPostgresStore = Effect.gen(function* () {
           .where(
             and(
               eq(parties.tenantId, tenantId),
-              search === null ? undefined : ilike(parties.name, `%${escapeLike(search)}%`),
+              search === null ? undefined : wordsMatch(parties.name, search),
               kind === null ? undefined : eq(parties.kind, kind),
             ),
           )
@@ -136,6 +134,39 @@ export const makePartyPostgresStore = Effect.gen(function* () {
     )
 
     return rows.map(({ legalEntityId, ...party }) => ({ party, legalEntityId }))
+  })
+
+  const searchRelationships = Effect.fn("PartyStore.searchRelationships")(function* (
+    tenantId: string,
+    kind: PartyRelationshipKind,
+    search: string,
+    limit: number,
+  ) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({ id: partyRelationships.id })
+          .from(partyRelationships)
+          .innerJoin(
+            parties,
+            and(
+              eq(parties.tenantId, partyRelationships.tenantId),
+              eq(parties.id, partyRelationships.partyId),
+            ),
+          )
+          .where(
+            and(
+              eq(partyRelationships.tenantId, tenantId),
+              eq(partyRelationships.kind, kind),
+              wordsMatch(parties.name, search),
+            ),
+          )
+          .orderBy(asc(parties.name), asc(partyRelationships.id))
+          .limit(limit),
+      "party.relationship.search",
+    )
+
+    return rows.map(({ id }) => id)
   })
 
   const findNames = Effect.fn("PartyStore.findNames")(function* (
@@ -822,6 +853,7 @@ export const makePartyPostgresStore = Effect.gen(function* () {
   return {
     list,
     findNames,
+    searchRelationships,
     getDetail,
     getLegalEntity,
     lockDocumentParties,

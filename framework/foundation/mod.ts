@@ -14,6 +14,8 @@ export * from "./money/mod.ts"
 
 export * from "./optional/mod.ts"
 
+export * from "./search/mod.ts"
+
 export * from "./tabular/mod.ts"
 
 export * from "./time/mod.ts"

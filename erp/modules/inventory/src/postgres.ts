@@ -1,16 +1,4 @@
-import {
-  and,
-  type AnyColumn,
-  asc,
-  eq,
-  exists,
-  gte,
-  ilike,
-  inArray,
-  or,
-  type SQL,
-  sql,
-} from "drizzle-orm"
+import { and, type AnyColumn, asc, eq, exists, gte, inArray, or, type SQL, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -25,6 +13,7 @@ import {
   stockTransfers,
   warehouses,
   identityAssignments,
+  itemSearchText,
 } from "../../../../db/schema/inventory.ts"
 import {
   Database,
@@ -34,6 +23,7 @@ import {
   isDatabaseConstraint,
   omitUndefined,
   uuidv7,
+  wordsMatch,
 } from "../../../../framework/foundation/mod.ts"
 import {
   type AuthorizationDenied,
@@ -541,9 +531,6 @@ const mapTransferCreateError = (
       })
     : error
 
-const escapeLikePattern = (value: string) =>
-  value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")
-
 export type CompleteTransferOutcome = Data.TaggedEnum<{
   NotFound: {}
   Existing: {
@@ -983,7 +970,6 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
           tenantId: decoded.tenantId,
           capability: InventoryCapabilities.itemRead,
         })
-        const search = decoded.search === undefined ? undefined : escapeLikePattern(decoded.search)
 
         return yield* database.query(
           (db) =>
@@ -993,9 +979,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               .where(
                 and(
                   eq(items.tenantId, decoded.tenantId),
-                  search === undefined
+                  decoded.search === undefined
                     ? undefined
-                    : or(ilike(items.sku, `%${search}%`), ilike(items.name, `%${search}%`)),
+                    : or(
+                        eq(sql`lower(${items.sku})`, decoded.search.trim().toLowerCase()),
+                        wordsMatch(itemSearchText(items), decoded.search),
+                      ),
                 ),
               )
               .orderBy(asc(items.id))

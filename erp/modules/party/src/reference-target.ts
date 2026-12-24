@@ -1,14 +1,13 @@
-import { and, asc, eq, exists, ilike, inArray } from "drizzle-orm"
+import { and, asc, eq, exists, inArray } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
 import { parties, partyRelationships } from "../../../../db/schema/party.ts"
-import { Database } from "../../../../framework/foundation/mod.ts"
+import { Database, wordsMatch } from "../../../../framework/foundation/mod.ts"
 import type {
   CustomFieldScopeType,
   ReferenceTarget,
 } from "../../../../framework/modules/custom-fields/mod.ts"
 import { PartyCapabilities } from "./capabilities.ts"
-import { escapeLike } from "./postgres.ts"
 
 /**
  * Parties as the target of custom fields (ADR-0176). A party is active when it has an active
@@ -61,7 +60,7 @@ export const partyReferenceTarget = Effect.map(Database, (database): ReferenceTa
               .where(
                 and(
                   eq(parties.tenantId, tenantId),
-                  ilike(parties.name, `%${escapeLike(text)}%`),
+                  wordsMatch(parties.name, text),
                   related(db, scope),
                 ),
               )

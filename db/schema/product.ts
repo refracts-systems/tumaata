@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm"
-import { boolean, check, foreignKey, pgSchema, text, unique, uuid } from "drizzle-orm/pg-core"
+import {
+  type AnyPgColumn,
+  boolean,
+  check,
+  foreignKey,
+  index,
+  pgSchema,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
 import { createdAt, id, updatedAt } from "./common.ts"
@@ -13,6 +23,12 @@ export const productType = productSchema.enum("product_type", [
 ])
 
 /** The product master that Sales, Procurement, Billing, and Inventory reference (ADR-0097). */
+/** What a product is searched by; the index and the query have to use the same expression. */
+export const productSearchText = (table: {
+  readonly code: AnyPgColumn
+  readonly name: AnyPgColumn
+}) => sql`(${table.code} || ' ' || ${table.name})`
+
 export const products = productSchema.table(
   "products",
   {
@@ -30,6 +46,11 @@ export const products = productSchema.table(
   (table) => [
     unique("products_tenant_id_id_key").on(table.tenantId, table.id),
     unique("products_tenant_code_key").on(table.tenantId, table.code),
+    // How a name is searched: by the start of its words (ADR-0201).
+    index("products_search_idx").using(
+      "gin",
+      sql`system.search_vector(${productSearchText(table)})`,
+    ),
     check(
       "products_code_check",
       sql`${table.code} = upper(btrim(${table.code})) and ${table.code} ~ '[^[:space:]]'`,

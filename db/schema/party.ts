@@ -43,6 +43,8 @@ export const parties = partySchema.table(
   },
   (table) => [
     unique("parties_tenant_id_id_key").on(table.tenantId, table.id),
+    // How a name is searched: by the start of its words (ADR-0201).
+    index("parties_search_idx").using("gin", sql`system.search_vector(${table.name})`),
     check("parties_document_language_check", sql`${table.documentLanguage} in ('id', 'en')`),
     check("parties_send_channel_check", sql`${table.sendChannel} in ('print', 'email', 'both')`),
     foreignKey({
