@@ -25,7 +25,7 @@ import {
 import { SalesCapabilities, SalesDocumentService, SalesService } from "../../sales/mod.ts"
 import { SettlementCapabilities, SettlementService } from "../../settlement/mod.ts"
 import { TaxCapabilities, TaxService } from "../../tax/mod.ts"
-import { InsightsService } from "../mod.ts"
+import { InsightsService, type KpiDetail, type KpiName } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "kpi-user", sessionId: "kpi-session" }
@@ -314,6 +314,82 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // Cash: only the payment on account of October (a ledger balance, debit positive).
           assert.deepStrictEqual(flat(october.cash), ["ok", "25.00", "0.00"])
+
+          assert.strictEqual(october.currency, "IDR")
+
+          // ---- One KPI in depth: six months, oldest first, and the documents behind this month.
+          const detail = (
+            kpi: KpiName,
+            period = "2026-10",
+            as = scope,
+            legalEntity = legalEntityId,
+          ) => insights.kpiDetail({ ...as, legalEntityId: legalEntity, kpi, period })
+
+          const rowsOf = (read: KpiDetail) =>
+            read.documents?.map((row) => [
+              row.type,
+              row.number,
+              row.partyName,
+              row.date,
+              row.daysOverdue,
+              row.amount,
+            ])
+
+          const sold = yield* detail("netSales")
+          assert.strictEqual(sold.currency, "IDR")
+          assert.deepStrictEqual(
+            sold.trend.map((month) => [month.period, month.value]),
+            [
+              ["2026-05", "0.00"],
+              ["2026-06", "0.00"],
+              ["2026-07", "0.00"],
+              ["2026-08", "0.00"],
+              ["2026-09", "40.00"],
+              ["2026-10", "60.00"],
+            ],
+          )
+          assert.deepStrictEqual(rowsOf(sold), [
+            [
+              "billing.customer_invoice",
+              "INV/2026/00002",
+              "PT Pembeli",
+              "2026-10-06",
+              null,
+              "60.00",
+            ],
+          ])
+
+          assert.deepStrictEqual(rowsOf(yield* detail("receivableOverdue")), [
+            ["billing.customer_invoice", "INV/2026/00002", "PT Pembeli", "2026-10-06", 25, "60.00"],
+          ])
+
+          const owed = yield* detail("payableOverdue")
+          assert.deepStrictEqual(
+            owed.documents?.map((row) => [row.type, row.partyName, row.daysOverdue, row.amount]),
+            [["billing.supplier_bill", "PT Pemasok", 49, "33.30"]],
+          )
+
+          // What was still to deliver at the end of September, not the order's total.
+          assert.deepStrictEqual(rowsOf(yield* detail("confirmedUndelivered", "2026-09")), [
+            ["sales.order", "SO/2026/00001", customer.name, "2026-09-03", null, "60.00"],
+          ])
+
+          // A ledger balance has a trend and no documents.
+          const held = yield* detail("cash")
+          assert.strictEqual(held.trend.at(-1)?.value, "25.00")
+          assert.isNull(held.documents)
+
+          const noRule = yield* detail("cash", "2026-10", scope, second.legalEntityId)
+          assert.strictEqual(noRule.status, "unavailable")
+          assert.isNull(noRule.trend.at(-1)?.value)
+
+          // A caller without the owner's read is refused; one without Accounting's gets no currency.
+          const reader = { principal: salesReader, tenantId }
+          assert.instanceOf(
+            yield* Effect.flip(detail("netSales", "2026-10", reader)),
+            AuthorizationDenied,
+          )
+          assert.isNull((yield* detail("confirmedUndelivered", "2026-09", reader)).currency)
 
           // ---- Another legal entity of the tenant has none of it.
           const other = yield* kpis("2026-10", scope, second.legalEntityId)

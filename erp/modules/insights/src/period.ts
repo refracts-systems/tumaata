@@ -1,3 +1,13 @@
+/** The `count` periods that end with `period`, oldest first. */
+export const periodsUpTo = (period: string, count: number) => {
+  const year = Number(period.slice(0, 4))
+  const month = Number(period.slice(5, 7))
+
+  return Array.from({ length: count }, (_, index) =>
+    new Date(Date.UTC(year, month - count + index, 1)).toISOString().slice(0, 7),
+  )
+}
+
 /** The first day, last day, and previous month of a `YYYY-MM` period. */
 export const periodDates = (period: string) => {
   const year = Number(period.slice(0, 4))

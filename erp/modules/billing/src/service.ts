@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, lte, min, sql, sum } from "drizzle-orm"
+import { and, asc, count, desc, eq, gte, inArray, lte, min, sql, sum } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -58,6 +58,7 @@ import {
   isCreditNote,
   ListBillingDocumentsInput,
   ListOpenItemsInput,
+  LargestInvoicesInput,
   NetSalesInput,
   type DocumentFacts,
   FindReferencesInput,
@@ -1204,6 +1205,39 @@ export const makeBillingService = Effect.gen(function* () {
     }
   })
 
+  const largestInvoices = Effect.fn("BillingService.largestInvoices")(function* (
+    input: Schema.Codec.Encoded<typeof LargestInvoicesInput>,
+  ) {
+    const decoded = yield* authorized(LargestInvoicesInput, BillingCapabilities.documentRead)(input)
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            invoiceId: invoices.id,
+            number: invoices.number,
+            partyId: invoices.partyId,
+            invoiceDate: invoices.invoiceDate,
+            subtotal: invoices.subtotal,
+          })
+          .from(invoices)
+          .where(
+            and(
+              eq(invoices.tenantId, decoded.tenantId),
+              eq(invoices.legalEntityId, decoded.legalEntityId),
+              eq(invoices.kind, "customer_invoice"),
+              gte(invoices.invoiceDate, decoded.from),
+              lte(invoices.invoiceDate, decoded.to),
+            ),
+          )
+          .orderBy(desc(invoices.subtotal), asc(invoices.number))
+          .limit(decoded.limit),
+      "billing.largest_invoices",
+    )
+
+    return rows.map((row) => ({ ...row, subtotal: normalize(row.subtotal) }))
+  })
+
   const counterpartyTrade = Effect.fn("BillingService.counterpartyTrade")(function* (
     input: Schema.Codec.Encoded<typeof CounterpartyTradeInput>,
   ) {
@@ -1570,6 +1604,7 @@ export const makeBillingService = Effect.gen(function* () {
     getPipelineFacts,
     listBillMismatches,
     netSales,
+    largestInvoices,
     counterpartyTrade,
     findByNumber,
     findReferences,

@@ -207,7 +207,9 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
   )
 
   const insights = InsightsLive.pipe(
-    Layer.provide(Layer.mergeAll(ledger, orgUnits, exchangeRates, sales, billing, settlement)),
+    Layer.provide(
+      Layer.mergeAll(ledger, orgUnits, exchangeRates, party, sales, billing, settlement),
+    ),
   )
 
   const localization = LocalizationIdLive.pipe(Layer.provide(Layer.mergeAll(platform, ledger, tax)))

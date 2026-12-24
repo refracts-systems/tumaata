@@ -29,6 +29,17 @@ export const KpisInput = Schema.Struct({
  */
 export const KpiStatus = Schema.Literals(["ok", "denied", "unavailable"])
 
+export const KpiName = Schema.Literals([
+  "netSales",
+  "receivableOverdue",
+  "payableOverdue",
+  "cash",
+  "confirmedUndelivered",
+  "inventoryValue",
+])
+
+export type KpiName = Schema.Schema.Type<typeof KpiName>
+
 /** One amount for the period and the same amount for the previous period. */
 export const Kpi = Schema.Struct({
   status: KpiStatus,
@@ -59,6 +70,8 @@ export const UndeliveredKpi = Schema.Struct({
  */
 export const Kpis = Schema.Struct({
   legalEntityId: Uuid,
+  /** The entity's base currency; null when it has none configured or the caller may not read it. */
+  currency: Schema.NullOr(Schema.String),
   period: Period,
   from: CalendarDate,
   to: CalendarDate,
@@ -73,6 +86,44 @@ export const Kpis = Schema.Struct({
 
 export type Kpis = Schema.Schema.Type<typeof Kpis>
 
+export const KpiDetailInput = Schema.Struct({ ...KpisInput.fields, kpi: KpiName })
+
+/** A document behind a KPI, with the part of it that the figure counts. */
+export const KpiDocument = Schema.Struct({
+  /** The document type name that `POST /documents/references` also takes. */
+  type: Schema.String,
+  id: Uuid,
+  number: Schema.NullOr(Schema.String),
+  partyId: Schema.NullOr(Uuid),
+  /** Null when the caller may not read Party. */
+  partyName: Schema.NullOr(Schema.String),
+  /** The day it was invoiced, was due, or was confirmed. */
+  date: Schema.NullOr(CalendarDate),
+  daysOverdue: Schema.NullOr(Schema.Int),
+  amount: SignedAmount,
+})
+
+export type KpiDocument = Schema.Schema.Type<typeof KpiDocument>
+
+/**
+ * One KPI in more depth: its value in the last six months, oldest first, and the five largest
+ * documents behind this month's figure. Amounts count as in `Kpis`: an invoice before tax, what is
+ * still open of an overdue document, what is still to deliver of an order. Credit notes lower
+ * `netSales` but are not listed. `documents` is null for a ledger balance (cash, inventory value),
+ * which no single document makes up. A caller its owner denies gets the denial, not this shape.
+ */
+export const KpiDetail = Schema.Struct({
+  legalEntityId: Uuid,
+  kpi: KpiName,
+  period: Period,
+  currency: Schema.NullOr(Schema.String),
+  status: Schema.Literals(["ok", "unavailable"]),
+  trend: Schema.Array(Schema.Struct({ period: Period, value: Schema.NullOr(SignedAmount) })),
+  documents: Schema.NullOr(Schema.Array(KpiDocument)),
+})
+
+export type KpiDetail = Schema.Schema.Type<typeof KpiDetail>
+
 export type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /** Read-only figures joined from the modules that own the data; it owns no data itself. */
@@ -80,6 +131,10 @@ export interface InsightsService {
   readonly kpis: (
     input: Schema.Codec.Encoded<typeof KpisInput>,
   ) => Effect.Effect<Kpis, CommonFailure>
+  /** The six-month trend and the largest documents of one KPI. */
+  readonly kpiDetail: (
+    input: Schema.Codec.Encoded<typeof KpiDetailInput>,
+  ) => Effect.Effect<KpiDetail, CommonFailure>
   /** The KPIs of a unit's legal entities in the group currency, with per-entity lines. */
   readonly groupKpis: (
     input: Schema.Codec.Encoded<typeof GroupKpisInput>,
@@ -97,6 +152,8 @@ const Amounts = Schema.Record(Schema.String, Schema.NullOr(SignedAmount))
 /** One legal entity of a group read: its figures, the rate they were translated at, and why not. */
 export const GroupEntity = Schema.Struct({
   legalEntityId: Uuid,
+  /** Null when the caller may not read Party. */
+  name: Schema.NullOr(Schema.String),
   /** The entity's base currency; null when accounting is not configured for it. */
   currency: Schema.NullOr(Schema.String),
   /** The rate at the end of the period (or the as-of day); null when none was entered. */
@@ -104,6 +161,8 @@ export const GroupEntity = Schema.Struct({
   /** The rate a period earlier, for the previous figures; the same as `rate` for statements. */
   previousRate: Schema.NullOr(Schema.String),
   status: Schema.Literals(["ok", "denied", "unavailable"]),
+  /** Why the status is not `ok`: no permission, no base currency, or no rate for the day. */
+  reason: Schema.NullOr(Schema.Literals(["denied", "currency_missing", "rate_missing"])),
   /** The figures in the entity's own currency; null where its owner gave none. */
   figures: Amounts,
   /** The same figures in the group currency. */
@@ -186,8 +245,10 @@ export const GroupStatementsInput = Schema.Struct({
 
 /**
  * Profit and loss over \`from\` to \`to\` and the balance sheet at \`to\`, as section totals per entity
- * and in the group currency: revenue, expenses, netIncome, assets, liabilities, equity,
- * unclosedEarnings, and totalLiabilitiesAndEquity.
+ * and in the group currency: revenue, costOfGoodsSold, grossProfit, expenses, operatingExpenses,
+ * netIncome, assets, liabilities, equity, unclosedEarnings, and totalLiabilitiesAndEquity.
+ * `costOfGoodsSold` is the account of that posting role; it, `grossProfit`, and
+ * `operatingExpenses` (every other expense) are null for an entity without the role.
  */
 export const GroupStatements = Schema.Struct({
   unitId: Uuid,

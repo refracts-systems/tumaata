@@ -2,21 +2,12 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import {
-  formatSignedMinor,
-  requireSignedMajorToMinor,
-} from "../../../../framework/foundation/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
-import { GeneralLedgerService } from "../../accounting/mod.ts"
-import { BillingService } from "../../billing/mod.ts"
-import { SalesDocumentService } from "../../sales/mod.ts"
-import { SettlementService } from "../../settlement/mod.ts"
 import { InsightsService, type Kpis, KpisInput } from "./contract.ts"
-import { type Answer, type EntityRead, makeGroupReads, type Overdue, type Pair } from "./group.ts"
+import { makeKpiDetail } from "./detail.ts"
+import { makeFigureReads, type Overdue } from "./figures.ts"
+import { type Answer, type EntityRead, makeGroupReads, type Pair } from "./group.ts"
 import { periodDates } from "./period.ts"
-
-const minor = (value: string) => requireSignedMajorToMinor(value, 2)
-const major = (value: bigint) => formatSignedMinor(value, 2)
 
 type Owner = "AuthorizationDenied" | "PostingRuleNotFound"
 
@@ -54,19 +45,6 @@ const answerer = (denials: Array<AuthorizationDenied>) => {
   return pair
 }
 
-const overdueOf = (buckets: {
-  readonly days1To30: string
-  readonly days31To60: string
-  readonly days61To90: string
-  readonly over90: string
-}) =>
-  major(
-    [buckets.days1To30, buckets.days31To60, buckets.days61To90, buckets.over90].reduce(
-      (sum, bucket) => sum + minor(bucket),
-      0n,
-    ),
-  )
-
 const totalOf = (answer: Answer<Overdue>): Answer<string> =>
   answer.status === "ok" ? { status: "ok", value: answer.value.total } : answer
 
@@ -90,10 +68,7 @@ const undeliveredOf = (figures: Pair<{ readonly value: string; readonly orders: 
 })
 
 export const makeInsightsService = Effect.gen(function* () {
-  const ledger = yield* GeneralLedgerService
-  const billing = yield* BillingService
-  const salesDocuments = yield* SalesDocumentService
-  const settlement = yield* SettlementService
+  const figures = yield* makeFigureReads
 
   const readEntity = Effect.fn("InsightsService.readEntity")(function* (
     input: Schema.Codec.Encoded<typeof KpisInput>,
@@ -116,49 +91,36 @@ export const makeInsightsService = Effect.gen(function* () {
     /** The date a balance is read at: this period's last day, or the previous period's. */
     const lastDay = (current: boolean) => (current ? dates.to : dates.previousTo)
 
-    const overdue = (side: "receivable" | "payable", asOf: string) =>
-      settlement.aging({ ...scope, side, asOf }).pipe(
-        Effect.map((report): Overdue => ({
-          total: overdueOf(report.totals),
-          byParty: new Map(report.rows.map((row) => [row.partyId, overdueOf(row)])),
-        })),
-      )
+    const sales = yield* pair((current) =>
+      figures.netSales(scope, {
+        from: current ? dates.from : dates.previousFrom,
+        to: lastDay(current),
+      }),
+    )
 
-    const netSales = (current: boolean) =>
-      billing
-        .netSales({
-          ...scope,
-          from: current ? dates.from : dates.previousFrom,
-          to: lastDay(current),
-        })
-        .pipe(Effect.map((sales) => sales.netSales))
+    const receivable = yield* pair((current) =>
+      figures.overdue(scope, "receivable", lastDay(current)),
+    )
 
-    const roleBalance = (role: "cash" | "inventory", current: boolean) =>
-      ledger
-        .roleBalance({ ...scope, role, asOf: lastDay(current) })
-        .pipe(Effect.map((balance) => balance.balance))
+    const payable = yield* pair((current) => figures.overdue(scope, "payable", lastDay(current)))
+    const cash = yield* pair((current) => figures.roleBalance(scope, "cash", lastDay(current)))
 
-    const undelivered = (current: boolean) =>
-      salesDocuments
-        .getUndeliveredOrders({ ...scope, asOf: lastDay(current) })
-        .pipe(Effect.map((result) => ({ value: result.value, orders: result.orders })))
+    const stock = yield* pair((current) =>
+      figures.roleBalance(scope, "inventory", lastDay(current)),
+    )
 
-    const sales = yield* pair(netSales)
-    const receivable = yield* pair((current) => overdue("receivable", lastDay(current)))
-    const payable = yield* pair((current) => overdue("payable", lastDay(current)))
-    const cash = yield* pair((current) => roleBalance("cash", current))
-    const stock = yield* pair((current) => roleBalance("inventory", current))
-    const toDeliver = yield* pair(undelivered)
+    const toDeliver = yield* pair((current) => figures.undelivered(scope, lastDay(current)))
 
     // Settlement answers both overdue figures, so it is left out of the count of owners asked.
     const asked = [sales, receivable, cash, toDeliver, stock]
 
-    if (asked.every((figures) => figures.current.status === "denied")) {
+    if (asked.every((figure) => figure.current.status === "denied")) {
       return yield* Effect.fail(denials[0]!)
     }
 
     const kpis = {
       legalEntityId: decoded.legalEntityId,
+      currency: yield* figures.currency(scope),
       period: decoded.period,
       from: dates.from,
       to: dates.to,
@@ -182,7 +144,9 @@ export const makeInsightsService = Effect.gen(function* () {
 
   const group = yield* makeGroupReads(readEntity)
 
-  return { kpis: kpisOf, ...group } satisfies InsightsService
+  const kpiDetail = yield* makeKpiDetail(figures)
+
+  return { kpis: kpisOf, kpiDetail, ...group } satisfies InsightsService
 })
 
 export const InsightsLive = Layer.effect(InsightsService, makeInsightsService)

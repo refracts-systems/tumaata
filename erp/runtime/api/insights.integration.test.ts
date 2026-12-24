@@ -13,6 +13,7 @@ import { partial } from "../../../tests/support/partial.ts"
 import {
   InsightsService,
   type GroupKpis,
+  type KpiDetail,
   type InsightsServiceContract,
   type KpisType,
 } from "../../modules/insights/mod.ts"
@@ -28,6 +29,7 @@ const figure = { status: "ok", value: "10.00", previous: "8.00" } as const
 
 const kpis: KpisType = {
   legalEntityId,
+  currency: "IDR",
   period: "2026-10",
   from: "2026-10-01",
   to: "2026-10-31",
@@ -38,6 +40,16 @@ const kpis: KpisType = {
   cash: figure,
   confirmedUndelivered: { ...figure, orders: 2, previousOrders: 3 },
   inventoryValue: { status: "unavailable", value: null, previous: null },
+}
+
+const detail: KpiDetail = {
+  legalEntityId,
+  kpi: "netSales",
+  period: "2026-10",
+  currency: "IDR",
+  status: "ok",
+  trend: [{ period: "2026-10", value: "10.00" }],
+  documents: [],
 }
 
 const groupKpis: GroupKpis = {
@@ -63,6 +75,7 @@ it.layer(TestHttpServices)("insights KPI API contract", (it) => {
   it.effect("reads the figures of a legal entity and a period, and maps a denial", () =>
     Effect.gen(function* () {
       const observed: unknown[] = []
+      const details: unknown[] = []
 
       const bearer = Layer.succeed(BearerAuth, {
         bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
@@ -76,6 +89,12 @@ it.layer(TestHttpServices)("insights KPI API contract", (it) => {
 
       const insights = partial<InsightsServiceContract>()({
         groupKpis: () => Effect.succeed(groupKpis),
+        kpiDetail: (input: Parameters<InsightsServiceContract["kpiDetail"]>[0]) =>
+          Effect.sync(() => {
+            details.push(input)
+
+            return detail
+          }),
         kpis: (input: Parameters<InsightsServiceContract["kpis"]>[0]) =>
           input.legalEntityId === deniedEntityId
             ? Effect.fail(
@@ -131,6 +150,15 @@ it.layer(TestHttpServices)("insights KPI API contract", (it) => {
 
         assert.notInstanceOf(refused, ApiForbidden)
       }
+
+      const query = { legalEntityId, period: "2026-10" }
+
+      assert.deepStrictEqual(
+        yield* client.Insights.insightsKpiDetail({ headers, params: { kpi: "netSales" }, query }),
+        detail,
+      )
+
+      assert.deepStrictEqual(details, [{ principal, tenantId, kpi: "netSales", ...query }])
 
       // The refused reads reached no service call.
       assert.strictEqual(observed.length, 1)

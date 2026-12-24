@@ -256,12 +256,13 @@ export const AgingInput = Schema.Struct({
 
 export const OverdueInput = Schema.Struct({
   ...ScopedInput,
+  side: SettlementSide,
   legalEntityId: Uuid,
   asOf: CalendarDate,
 })
 
-/** An open customer document past its due date by the party's payment terms. */
-export const OverdueReceivable = Schema.Struct({
+/** An open invoice or bill past its due date by the party's payment terms. */
+export const OverdueDocument = Schema.Struct({
   invoiceId: Uuid,
   partyId: Uuid,
   number: Schema.String,
@@ -270,7 +271,7 @@ export const OverdueReceivable = Schema.Struct({
   daysOverdue: Schema.Int,
 })
 
-export type OverdueReceivable = Schema.Schema.Type<typeof OverdueReceivable>
+export type OverdueDocument = Schema.Schema.Type<typeof OverdueDocument>
 
 export const StatementInput = Schema.Struct({
   ...ScopedInput,
@@ -539,9 +540,9 @@ export interface SettlementService {
     input: Schema.Codec.Encoded<typeof AgingInput>,
   ) => Effect.Effect<AgingReport, CommonFailure>
   /** The open customer documents past their due date on a day, most overdue first. */
-  readonly listOverdueReceivables: (
+  readonly listOverdue: (
     input: Schema.Codec.Encoded<typeof OverdueInput>,
-  ) => Effect.Effect<ReadonlyArray<OverdueReceivable>, CommonFailure>
+  ) => Effect.Effect<ReadonlyArray<OverdueDocument>, CommonFailure>
   readonly customerStatement: (
     input: Schema.Codec.Encoded<typeof StatementInput>,
   ) => Effect.Effect<CustomerStatement, CommonFailure>

@@ -408,6 +408,8 @@ export const UndeliveredOrders = Schema.Struct({
   asOf: CalendarDate,
   orders: Schema.Int,
   value: FinancialMajorAmount,
+  /** What each of those orders still has to deliver, largest first. */
+  byOrder: Schema.Array(Schema.Struct({ orderId: Uuid, value: FinancialMajorAmount })),
 })
 
 export type UndeliveredOrders = Schema.Schema.Type<typeof UndeliveredOrders>

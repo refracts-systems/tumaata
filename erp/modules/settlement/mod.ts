@@ -33,7 +33,7 @@ export {
   NumberLookupInput,
   PaymentFacts,
   OverdueInput,
-  OverdueReceivable,
+  OverdueDocument,
   Payment,
   PaymentDirection,
   PaymentTerm,

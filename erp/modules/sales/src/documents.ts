@@ -1120,16 +1120,25 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           ),
         )
 
-      const value = rows.reduce(
-        (total, row) => total + BigInt(row.remaining) * requireExactMajorToMinor(row.unitPrice, 2),
-        0n,
-      )
+      const byOrder = new Map<string, bigint>()
+
+      for (const row of rows) {
+        const worth = BigInt(row.remaining) * requireExactMajorToMinor(row.unitPrice, 2)
+        byOrder.set(row.orderId, (byOrder.get(row.orderId) ?? 0n) + worth)
+      }
+
+      const value = [...byOrder.values()].reduce((total, worth) => total + worth, 0n)
 
       return {
         legalEntityId,
         asOf,
-        orders: new Set(rows.map((row) => row.orderId)).size,
+        orders: byOrder.size,
         value: formatSignedMinor(value, 2),
+        byOrder: [...byOrder]
+          .toSorted(([leftId, left], [rightId, right]) =>
+            left === right ? leftId.localeCompare(rightId) : left < right ? 1 : -1,
+          )
+          .map(([orderId, worth]) => ({ orderId, value: formatSignedMinor(worth, 2) })),
       } satisfies UndeliveredOrders
     }, "sales.orders.undelivered")
   })
