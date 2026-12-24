@@ -10,7 +10,8 @@ Each rule has an identifier that the test enforcing it names as `[ID]`; `tests/a
 fails when a rule has no such test or a test names an unknown rule.
 
 Why: [ADR-0132](../../docs/decisions/0132-adopt-a-helpdesk-extension-for-work-without-a-document.md),
-[ADR-0136](../../docs/decisions/0136-adopt-per-extension-migration-chains.md).
+[ADR-0136](../../docs/decisions/0136-adopt-per-extension-migration-chains.md),
+[ADR-0190](../../docs/decisions/0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md).
 
 ### `HD-AUTH-1` Helpdesk capabilities are denied by default
 
@@ -53,6 +54,13 @@ database check `tickets_subject_not_approval_check` refuses it when written dire
 A ticket belongs to at most one incident (`TicketAlreadyInIncident`). Resolving an incident resolves
 exactly its still-open tickets, each keeping its own note; resolving it again, or an unknown incident,
 fails (`IncidentInvalidState`, `IncidentNotFound`). Closing a ticket never closes its incident.
+
+### `HD-HIS-1` Every change of a ticket stays in its history
+
+Creating, assigning, moving, resolving, closing, reopening, and linking a ticket each write one row in
+the same transaction: who, when, the status and assignee it left, and the resolution or the incident's
+title. Resolving an incident writes one row for each ticket it resolves. Whoever may read the ticket
+reads its history. The database refuses to change, delete, or truncate the rows.
 
 ### `HD-MIG-1` The extension owns its migration chain
 

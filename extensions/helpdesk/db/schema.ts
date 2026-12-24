@@ -37,6 +37,16 @@ export const ticketPriority = helpdeskSchema.enum("ticket_priority", [
   "low",
 ])
 
+export const ticketEventKind = helpdeskSchema.enum("ticket_event_kind", [
+  "created",
+  "assigned",
+  "transitioned",
+  "resolved",
+  "closed",
+  "reopened",
+  "linked",
+])
+
 export const incidentStatus = helpdeskSchema.enum("incident_status", ["open", "resolved"])
 
 /** Several tickets that share one cause (ADR-0132). */
@@ -117,6 +127,31 @@ export const tickets = helpdeskSchema.table(
       columns: [table.tenantId, table.incidentId],
       foreignColumns: [incidents.tenantId, incidents.id],
       name: "tickets_incident_fkey",
+    }),
+  ],
+)
+
+/** What happened to a ticket, one row per change; the database refuses to edit it (ADR-0190). */
+export const ticketEvents = helpdeskSchema.table(
+  "ticket_events",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    kind: ticketEventKind("kind").notNull(),
+    actor: text("actor").notNull(),
+    // The ticket as the change left it.
+    status: ticketStatus("status").notNull(),
+    assignee: text("assignee"),
+    note: text("note"),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("ticket_events_ticket_idx").on(table.tenantId, table.ticketId, table.occurredAt),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "ticket_events_ticket_fkey",
     }),
   ],
 )

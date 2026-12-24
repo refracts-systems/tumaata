@@ -13,6 +13,8 @@ export {
   ResolveTicketInput,
   slaWorkingDays,
   Ticket,
+  TicketEvent,
+  TicketEventKind,
   TicketPriority,
   TicketQueryInput,
   TicketStatus,

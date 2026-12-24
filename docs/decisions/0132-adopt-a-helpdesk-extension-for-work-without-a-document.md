@@ -1,6 +1,7 @@
 # ADR-0132: Adopt a Helpdesk Extension for Work Without a Document
 
 - Status: Accepted
+- Implementation: Implemented
 - Date: 2026-11-25
 - Amends: None
 - Compatible with: ADR-0004, ADR-0006, ADR-0091, ADR-0094, ADR-0095, ADR-0129
@@ -97,3 +98,9 @@ The owner accepted the recommendations:
 - An approval reference is refused; a requester cannot read another's ticket without the capability.
 - Resolving an incident resolves exactly its open tickets, once.
 - The module's imports are public entry points only (boundary lint).
+
+## Implementation status
+
+Implemented as of 2026-12-24. The current rules are in
+[`RULES.md`](../../extensions/helpdesk/RULES.md). [ADR-0190](./0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md)
+adds the history of a ticket, tiers, and shift handover.

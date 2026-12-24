@@ -15,7 +15,7 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
-import { HelpdeskService, Incident, Ticket, TicketPriority } from "./mod.ts"
+import { HelpdeskService, Incident, Ticket, TicketEvent, TicketPriority } from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
   Schema.check(Schema.isInt()),
@@ -64,6 +64,14 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
       params: { id: Uuid },
       headers: TenantHeaders,
       success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listTicketEvents", "/helpdesk/tickets/:id/events", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(TicketEvent),
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -255,6 +263,20 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
 
           return yield* HelpdeskHttpErrors.apiEffect(
             helpdesk.getTicket({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listTicketEvents",
+        Effect.fn("Http.Helpdesk.listTicketEvents")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listEvents({
               principal,
               tenantId: headers["x-tenant-id"],
               ticketId: params.id,
