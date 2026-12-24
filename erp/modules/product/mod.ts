@@ -1,3 +1,5 @@
+export { ProductCategories, ProductCategoriesLive } from "./src/categories.ts"
+
 export { ProductCapabilities } from "./src/capabilities.ts"
 
 export {

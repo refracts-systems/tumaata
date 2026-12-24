@@ -4,6 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { StockConditionService } from "../../../erp/modules/inventory/mod.ts"
+import { ProductCategories } from "../../../erp/modules/product/mod.ts"
 import { Database, omitNullish, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
 import { ApprovalService } from "../../../framework/modules/approvals/mod.ts"
 import {
@@ -13,27 +14,26 @@ import {
 } from "../../../framework/modules/authorization/mod.ts"
 import { CustomFieldReferences } from "../../../framework/modules/custom-fields/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
-import {
-  inspectionDecisionParts,
-  inspectionDecisions,
-  inspectionRules,
-  inspections,
-} from "../db/schema.ts"
+import { inspectionDecisionParts, inspectionDecisions, inspections } from "../db/schema.ts"
 import { QualityCapabilities } from "./capabilities.ts"
 import {
+  CategoryRuleInput,
   DecideInspectionInput,
   type Inspection,
   type InspectionDecision,
   InspectionInput,
   InspectionReleaseSubject,
+  ItemRuleInput,
   ListInspectionRulesInput,
   ListInspectionsInput,
   ListSupplierLevelsInput,
   OpenInspectionInput,
   QualityService,
+  SetCategoryRuleInput,
   SetInspectionRuleInput,
 } from "./contract.ts"
 import {
+  InspectionCategoryUnknown,
   InspectionDecisionInvalid,
   InspectionInvalidState,
   InspectionNotFound,
@@ -41,8 +41,9 @@ import {
   InspectionSupplierRefused,
   SecondReleaseNotConfigured,
 } from "./errors.ts"
+import { makeRuleStore } from "./rules.ts"
 import { levelOf } from "./sampling.ts"
-import { INSPECTION_TYPE, makeInspectionStore, toRule } from "./store.ts"
+import { INSPECTION_TYPE, makeInspectionStore } from "./store.ts"
 import { makeSupplierRecords } from "./supplier-records.ts"
 import { accepted, type Decide, factsOf, judge, type Judged } from "./verdict.ts"
 
@@ -52,6 +53,8 @@ export const makeQualityService = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const conditions = yield* StockConditionService
   const store = makeInspectionStore(database, yield* NumberingService)
+  const categories = yield* ProductCategories
+  const rules = makeRuleStore(database, categories)
   const records = makeSupplierRecords(database)
   const parties = (yield* CustomFieldReferences).target("party.party")
 
@@ -83,17 +86,33 @@ export const makeQualityService = Effect.gen(function* () {
       QualityCapabilities.inspectionRead,
     )(input)
 
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(inspectionRules)
-          .where(eq(inspectionRules.tenantId, decoded.tenantId))
-          .orderBy(asc(inspectionRules.itemId)),
-      "quality.rule.list",
-    )
+    return yield* rules.list(decoded.tenantId)
+  })
 
-    return rows.map(toRule)
+  const listCategoryRules = Effect.fn("QualityService.listCategoryRules")(function* (
+    input: Schema.Codec.Encoded<typeof ListInspectionRulesInput>,
+  ) {
+    const { decoded } = yield* reaching(
+      ListInspectionRulesInput,
+      QualityCapabilities.inspectionRead,
+    )(input)
+
+    return yield* rules.listCategories(decoded.tenantId)
+  })
+
+  const appliedRule = Effect.fnUntraced(function* (tenantId: string, itemId: string) {
+    const applied = (yield* rules.appliedTo(tenantId, [itemId])).get(itemId)
+    const category = (yield* categories.categoriesOf(tenantId, [itemId])).get(itemId) ?? null
+
+    return { itemId, category, from: applied?.from ?? "none", rule: applied?.rule ?? null } as const
+  })
+
+  const getRule = Effect.fn("QualityService.getRule")(function* (
+    input: Schema.Codec.Encoded<typeof ItemRuleInput>,
+  ) {
+    const { decoded } = yield* reaching(ItemRuleInput, QualityCapabilities.inspectionRead)(input)
+
+    return yield* appliedRule(decoded.tenantId, decoded.itemId)
   })
 
   const setRule = Effect.fn("QualityService.setRule")(function* (
@@ -108,22 +127,56 @@ export const makeQualityService = Effect.gen(function* () {
       ...asked
     } = yield* authorized(SetInspectionRuleInput, QualityCapabilities.ruleConfigure)(input)
 
-    const rule = { ...asked, sampling, supplierLevels, updatedBy: principal.userAccountId }
-
-    const [row] = yield* database.query(
-      (db) =>
-        db
-          .insert(inspectionRules)
-          .values({ tenantId, itemId, ...rule })
-          .onConflictDoUpdate({
-            target: [inspectionRules.tenantId, inspectionRules.itemId],
-            set: { ...rule, updatedAt: new Date() },
-          })
-          .returning(),
-      "quality.rule.set",
+    return yield* rules.set(
+      { tenantId, itemId },
+      { ...asked, sampling, supplierLevels, updatedBy: principal.userAccountId },
     )
+  })
 
-    return toRule(row!)
+  const clearRule = Effect.fn("QualityService.clearRule")(function* (
+    input: Schema.Codec.Encoded<typeof ItemRuleInput>,
+  ) {
+    const { tenantId, itemId } = yield* authorized(
+      ItemRuleInput,
+      QualityCapabilities.ruleConfigure,
+    )(input)
+
+    yield* rules.clear(tenantId, itemId)
+
+    return yield* appliedRule(tenantId, itemId)
+  })
+
+  const setCategoryRule = Effect.fn("QualityService.setCategoryRule")(function* (
+    input: Schema.Codec.Encoded<typeof SetCategoryRuleInput>,
+  ) {
+    const {
+      principal,
+      tenantId,
+      category,
+      sampling = null,
+      supplierLevels = null,
+      ...asked
+    } = yield* authorized(SetCategoryRuleInput, QualityCapabilities.ruleConfigure)(input)
+
+    if (!(yield* categories.inUse(tenantId, category))) {
+      return yield* Effect.fail(new InspectionCategoryUnknown({ tenantId, category }))
+    }
+
+    return yield* rules.setCategory(
+      { tenantId, category },
+      { ...asked, sampling, supplierLevels, updatedBy: principal.userAccountId },
+    )
+  })
+
+  const clearCategoryRule = Effect.fn("QualityService.clearCategoryRule")(function* (
+    input: Schema.Codec.Encoded<typeof CategoryRuleInput>,
+  ) {
+    const { tenantId, category } = yield* authorized(
+      CategoryRuleInput,
+      QualityCapabilities.ruleConfigure,
+    )(input)
+
+    yield* rules.clearCategory(tenantId, category)
   })
 
   const list = Effect.fn("QualityService.list")(function* (
@@ -169,10 +222,10 @@ export const makeQualityService = Effect.gen(function* () {
     )(input)
 
     const found = yield* records.list(tenantId, omitUndefined({ itemId, supplierPartyId }))
-    const rules = yield* store.rulesOf(tenantId, [...new Set(found.map((row) => row.itemId))])
+    const applied = yield* rules.appliedTo(tenantId, [...new Set(found.map((row) => row.itemId))])
 
     return found.map(({ verdicts, ...record }) => {
-      const levels = rules.get(record.itemId)?.supplierLevels ?? null
+      const levels = applied.get(record.itemId)?.rule.supplierLevels ?? null
 
       return { ...record, level: levels === null ? "normal" : levelOf(levels, verdicts) }
     })
@@ -232,7 +285,7 @@ export const makeQualityService = Effect.gen(function* () {
           yield* requireSupplier({ tenantId, legalEntityId, supplierPartyId })
         }
 
-        const rules = yield* store.rulesOf(tenantId, [itemId])
+        const applied = yield* rules.appliedTo(tenantId, [itemId])
 
         return yield* store.create(
           {
@@ -246,7 +299,7 @@ export const makeQualityService = Effect.gen(function* () {
             reason,
             openedBy: principal.userAccountId,
           },
-          rules.get(itemId),
+          applied.get(itemId)?.rule,
         )
       }),
       "quality.inspection.open",
@@ -471,7 +524,12 @@ export const makeQualityService = Effect.gen(function* () {
 
   return {
     listRules,
+    getRule,
     setRule,
+    clearRule,
+    listCategoryRules,
+    setCategoryRule,
+    clearCategoryRule,
     list,
     listSupplierLevels,
     get,

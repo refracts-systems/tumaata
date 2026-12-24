@@ -8,10 +8,12 @@ import {
   StockArrivalCheck,
   type StockIdentity,
 } from "../../../erp/modules/inventory/mod.ts"
+import { ProductCategories } from "../../../erp/modules/product/mod.ts"
 import { Database, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
 import { inspections } from "../db/schema.ts"
-import type { InspectionRule } from "./contract.ts"
+import type { RuleTerms } from "./contract.ts"
+import { makeRuleStore } from "./rules.ts"
 import { historyOf, levelOf } from "./sampling.ts"
 import { INSPECTION_TYPE, makeInspectionStore, undecided } from "./store.ts"
 import { makeSupplierRecords } from "./supplier-records.ts"
@@ -26,12 +28,14 @@ const ArrivalsLive = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database
     const store = makeInspectionStore(database, yield* NumberingService)
+    const ruleStore = makeRuleStore(database, yield* ProductCategories)
     const records = makeSupplierRecords(database)
 
     /** The level of the supplier's goods, and whether this arrival passes without a look. */
     const levelFor = Effect.fnUntraced(function* (
       { tenantId, supplierPartyId }: Omit<ArrivedStock, "lines">,
-      { itemId, supplierLevels }: InspectionRule,
+      itemId: string,
+      { supplierLevels }: RuleTerms,
     ) {
       if (supplierPartyId === undefined || supplierLevels === null) {
         return { level: "normal" as const, skips: false }
@@ -51,10 +55,10 @@ const ArrivalsLive = Layer.effect(
     const inspect = Effect.fnUntraced(function* (
       { principal, ...arrived }: Omit<ArrivedStock, "lines">,
       { itemId, quantity, identity }: ArrivedLine,
-      rule: InspectionRule,
+      rule: RuleTerms,
     ) {
       const { supplierPartyId, source, ...place } = arrived
-      const { level, skips } = yield* levelFor({ principal, ...arrived }, rule)
+      const { level, skips } = yield* levelFor({ principal, ...arrived }, itemId, rule)
 
       if (skips && supplierPartyId !== undefined) {
         yield* records.skip({
@@ -89,13 +93,14 @@ const ArrivalsLive = Layer.effect(
 
     return Effect.fn("Quality.inspectArrivals")(function* ({ lines, ...arrived }) {
       // Locked, so two arrivals from one supplier are counted one after the other.
-      const rules = yield* store.lockRulesOf(
+      const rules = yield* ruleStore.appliedTo(
         arrived.tenantId,
         lines.map(({ itemId }) => itemId),
+        true,
       )
 
       const held = yield* Effect.forEach(lines, (line) => {
-        const rule = rules.get(line.itemId)
+        const rule = rules.get(line.itemId)?.rule
 
         return rule?.onReceipt === true ? inspect(arrived, line, rule) : Effect.succeed([])
       })

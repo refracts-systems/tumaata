@@ -1,33 +1,20 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
 
-import {
-  AccountingCapabilities,
-  AccountingFiscalCalendarLive,
-  GeneralLedgerService,
-} from "../../erp/modules/accounting/mod.ts"
+import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
   InventoryCapabilities,
   InventoryService,
-  StockConditionsLive,
   StockKeepingService,
 } from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
 import { runAllMigrations } from "../../erp/runtime/migrator/extensions.ts"
-import {
-  QualityCapabilities,
-  QualityLive,
-  QualityService,
-  QualityStockPortsLive,
-} from "../../extensions/quality/mod.ts"
-import { Database, omitUndefined, uuidv7 } from "../../framework/foundation/mod.ts"
-import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
-import { makePostgresDatabase } from "../../framework/platform/mod.ts"
+import { QualityCapabilities, QualityService } from "../../extensions/quality/mod.ts"
+import { omitUndefined, uuidv7 } from "../../framework/foundation/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
-import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { qualityChainLayers } from "../support/quality-layers.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const person = (name: string) => ({ userAccountId: name, sessionId: `${name}-session` })
@@ -45,7 +32,6 @@ it.effect.skipIf(databaseUrl === undefined)(
       Effect.gen(function* () {
         yield* runAllMigrations(client)
         const { tenantId, legalEntityId } = yield* seedErpFixture(client)
-        const database = Layer.succeed(Database, makePostgresDatabase(client))
 
         const granted = (who: typeof keeper, capabilities: ReadonlyArray<string>) =>
           capabilities.map((capability) => ({
@@ -72,20 +58,6 @@ it.effect.skipIf(databaseUrl === undefined)(
             QualityCapabilities.inspectionRead,
           ]),
         ]
-
-        const numbering = NumberingLive.pipe(
-          Layer.provideMerge(
-            Layer.merge(database, AccountingFiscalCalendarLive.pipe(Layer.provide(database))),
-          ),
-        )
-
-        const ports = QualityStockPortsLive.pipe(Layer.provide(numbering))
-        const chain = erpChainLayers(client, grants).pipe(Layer.provide(ports))
-
-        const services = QualityLive.pipe(
-          Layer.provideMerge(StockConditionsLive.pipe(Layer.provide(ports))),
-          Layer.provideMerge(chain),
-        )
 
         yield* Effect.gen(function* () {
           const quality = yield* QualityService
@@ -331,7 +303,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
             assert.strictEqual(constraint, "supplier_record_immutable")
           }
-        }).pipe(Effect.provide(services))
+        }).pipe(Effect.provide(qualityChainLayers(client, grants)))
       }),
     ),
   { timeout: 300_000 },

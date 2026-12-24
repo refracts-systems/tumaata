@@ -4,7 +4,7 @@ import { QualityCapabilities } from "./src/capabilities.ts"
 export const QualityModule = defineModule({
   name: "quality",
   layer: "extensions",
-  dependsOn: ["inventory"],
+  dependsOn: ["inventory", "product"],
   schemas: ["quality"],
   capabilities: QualityCapabilities,
   actions: [],

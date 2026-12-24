@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -45,34 +46,58 @@ export const inspectionLevel = qualitySchema.enum("inspection_level", [
 
 export const partOutcome = qualitySchema.enum("part_outcome", ["accept", "reject", "return"])
 
+/** What a rule asks, whether it is kept for an item or for a category. */
+const ruleColumns = () => ({
+  onReceipt: boolean("on_receipt").notNull(),
+  secondRelease: boolean("second_release").notNull(),
+  characteristics: jsonb("characteristics").notNull(),
+  /** How many units to check by quantity; null leaves it to the inspector. */
+  sampling: jsonb("sampling"),
+  /** How a supplier's record changes the sample; null treats every supplier alike. */
+  supplierLevels: jsonb("supplier_levels"),
+})
+
+const ruleChecks = (
+  name: string,
+  table: Record<"characteristics" | "sampling" | "supplierLevels", AnyPgColumn>,
+) => [
+  check(`${name}_characteristics_check`, sql`jsonb_typeof(${table.characteristics}) = 'array'`),
+  check(`${name}_sampling_check`, sql`jsonb_typeof(${table.sampling}) = 'array'`),
+  check(`${name}_supplier_levels_check`, sql`jsonb_typeof(${table.supplierLevels}) = 'object'`),
+]
+
 /** What an item asks of its inspections (ADR-0197). An item without a rule arrives available. */
 export const inspectionRules = qualitySchema.table(
   "inspection_rules",
   {
     tenantId: uuid("tenant_id").notNull(),
     itemId: uuid("item_id").notNull(),
-    onReceipt: boolean("on_receipt").notNull(),
-    secondRelease: boolean("second_release").notNull(),
-    characteristics: jsonb("characteristics").notNull(),
-    /** How many units to check by quantity; null leaves it to the inspector. */
-    sampling: jsonb("sampling"),
-    /** How a supplier's record changes the sample; null treats every supplier alike. */
-    supplierLevels: jsonb("supplier_levels"),
+    ...ruleColumns(),
     updatedBy: text("updated_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.itemId] }),
-    check(
-      "inspection_rules_characteristics_check",
-      sql`jsonb_typeof(${table.characteristics}) = 'array'`,
-    ),
-    check("inspection_rules_sampling_check", sql`jsonb_typeof(${table.sampling}) = 'array'`),
-    check(
-      "inspection_rules_supplier_levels_check",
-      sql`jsonb_typeof(${table.supplierLevels}) = 'object'`,
-    ),
+    ...ruleChecks("inspection_rules", table),
+  ],
+)
+
+/** What the items of a category ask when they have no rule of their own (ADR-0219). */
+export const categoryInspectionRules = qualitySchema.table(
+  "category_inspection_rules",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    /** The name of a product category, as Product keeps it. */
+    category: text("category").notNull(),
+    ...ruleColumns(),
+    updatedBy: text("updated_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.category] }),
+    ...ruleChecks("category_inspection_rules", table),
   ],
 )
 

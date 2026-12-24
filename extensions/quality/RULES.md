@@ -12,11 +12,12 @@ fails when a rule has no such test or a test names an unknown rule.
 Why: [ADR-0197](../../docs/decisions/0197-separate-stock-condition-from-identity-and-place.md),
 [ADR-0136](../../docs/decisions/0136-adopt-per-extension-migration-chains.md),
 [ADR-0195](../../docs/decisions/0195-match-approval-steps-on-released-measures.md),
-[ADR-0203](../../docs/decisions/0203-choose-inspection-effort-from-supplier-history.md).
+[ADR-0203](../../docs/decisions/0203-choose-inspection-effort-from-supplier-history.md),
+[ADR-0219](../../docs/decisions/0219-keep-an-inspection-rule-for-a-category.md).
 
 ### `QC-AUTH-1` Quality capabilities are denied by default
 
-Setting a rule needs `quality.rule.configure` for the tenant, because warehouses share items. Reading
+Setting or removing a rule needs `quality.rule.configure` for the tenant, because warehouses share items. Reading
 inspections and rules needs `quality.inspection.read`. Opening, deciding, and completing need
 `quality.inspection.perform` and, for the stock, `inventory.stock_condition.inspect`. The last three can be
 limited to a warehouse, and the list shows only what the caller reaches. The record of a supplier covers
@@ -31,6 +32,15 @@ When an item's rule says `onReceipt`, a receipt opens one inspection per item in
 number of the legal entity and keeps the rule as it was. Other items arrive available. A person can also
 open an inspection for stock on hand, available or blocked, with a reason; the id they give makes a
 repeated request return the same inspection.
+
+### `QC-CAT-1` An item follows its own rule, or that of its category
+
+A rule can be kept for an item or for a product category. An item with a rule of its own follows only that one,
+also when it asks for nothing; nothing of the two is combined. Without one it follows the rule of the category its
+product has at the moment of the arrival. Without either its goods arrive available. The record of a supplier
+stays that of one item (`QC-LEVEL-1`). A rule for a category that no product has fails with
+`InspectionCategoryUnknown`. `GET /quality/items/:id/inspection-rule` says which rule applies and where it comes
+from. "The rule of an item" below means the one it follows.
 
 ### `QC-DEC-1` A decision accounts for every unit
 

@@ -8,6 +8,9 @@ export {
 } from "./src/characteristics.ts"
 
 export {
+  AppliedInspectionRule,
+  CategoryInspectionRule,
+  CategoryRuleInput,
   DecideInspectionInput,
   Inspection,
   InspectionDecision,
@@ -15,17 +18,20 @@ export {
   InspectionReleaseSubject,
   InspectionRule,
   InspectionStatus,
+  ItemRuleInput,
   ListInspectionRulesInput,
   ListInspectionsInput,
   ListSupplierLevelsInput,
   OpenInspectionInput,
   PartOutcome,
   QualityService,
+  SetCategoryRuleInput,
   SetInspectionRuleInput,
   SupplierQuality,
 } from "./src/contract.ts"
 
 export {
+  InspectionCategoryUnknown,
   InspectionDecisionInvalid,
   InspectionInvalidState,
   InspectionNotFound,

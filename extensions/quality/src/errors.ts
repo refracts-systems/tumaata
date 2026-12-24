@@ -25,6 +25,12 @@ export class InspectionSupplierRefused extends Schema.TaggedError<InspectionSupp
   { tenantId: Uuid, supplierPartyId: Uuid },
 ) {}
 
+/** No product has the category, so a rule for it would never apply. */
+export class InspectionCategoryUnknown extends Schema.TaggedError<InspectionCategoryUnknown>()(
+  "InspectionCategoryUnknown",
+  { tenantId: Uuid, category: Schema.String },
+) {}
+
 /** The item asks for a second function, and no approval policy says who that is. */
 export class SecondReleaseNotConfigured extends Schema.TaggedError<SecondReleaseNotConfigured>()(
   "SecondReleaseNotConfigured",
