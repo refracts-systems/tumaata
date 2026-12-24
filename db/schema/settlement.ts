@@ -6,6 +6,7 @@ import {
   foreignKey,
   index,
   integer,
+  numeric,
   pgSchema,
   primaryKey,
   text,
@@ -351,8 +352,8 @@ export const refundClaims = settlementSchema.table(
 )
 
 /**
- * One imported bank statement file. The checksum of the file content makes a repeated import of
- * the same file return this statement instead of creating a second one (ADR-0116).
+ * One imported bank statement file. The checksum of the file content and its balances makes a
+ * repeated import return this statement instead of creating a second one (ADR-0116, ADR-0215).
  */
 export const bankStatements = settlementSchema.table(
   "bank_statements",
@@ -363,6 +364,11 @@ export const bankStatements = settlementSchema.table(
     bankAccountId: uuid("bank_account_id").notNull(),
     sourceName: text("source_name").notNull(),
     checksum: text("checksum").notNull(),
+    /** The balances the bank states for whole days, all four or none (ADR-0215). */
+    periodFrom: date("period_from", { mode: "string" }),
+    periodTo: date("period_to", { mode: "string" }),
+    openingBalance: numeric("opening_balance", { precision: 24, scale: 2 }),
+    closingBalance: numeric("closing_balance", { precision: 24, scale: 2 }),
     importedBy: text("imported_by").notNull(),
     createdAt: createdAt(),
   },
@@ -384,6 +390,11 @@ export const bankStatements = settlementSchema.table(
       foreignColumns: [accounts.tenantId, accounts.id],
       name: "bank_statements_bank_account_fkey",
     }),
+    check(
+      "bank_statements_balances_check",
+      sql`num_nulls(${table.periodFrom}, ${table.periodTo}, ${table.openingBalance}, ${table.closingBalance}) in (0, 4)
+        and ${table.periodFrom} <= ${table.periodTo}`,
+    ),
     check("bank_statements_checksum_check", sql`${table.checksum} ~ '^[0-9a-f]{64}$'`),
   ],
 )

@@ -414,6 +414,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
                 bankAccountId,
                 sourceName: input.sourceName,
                 checksum: "0".repeat(64),
+                balances: null,
                 lineCount: 1,
                 suspectedCount: 0,
               }),
@@ -437,6 +438,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
           Effect.succeed({
             legalEntityId,
             bankAccountId,
+            balances: { last: null, gaps: [], withoutBalances: 0 },
             suspectedCount: 2,
             lines: [],
             payments: [],
@@ -543,6 +545,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         {
           legalEntityId,
           bankAccountId,
+          balances: { last: null, gaps: [], withoutBalances: 0 },
           suspectedCount: 2,
           lines: [],
           payments: [],

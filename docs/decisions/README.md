@@ -245,6 +245,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0212`](./0212-tell-who-took-a-promise-that-it-was-not-kept.md)                                      | Tell Who Took a Promise That It Was Not Kept                                                     | Accepted   | Implemented    |
 | [`0213`](./0213-propose-the-lots-that-expire-first.md)                                                | Propose the Lots That Expire First                                                               | Accepted   | Implemented    |
 | [`0214`](./0214-review-the-discount-of-an-order-without-a-quotation.md)                               | Review the Discount of an Order Without a Quotation                                              | Accepted   | Implemented    |
+| [`0215`](./0215-state-the-balances-of-a-bank-statement.md)                                            | State the Balances of a Bank Statement                                                           | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 
