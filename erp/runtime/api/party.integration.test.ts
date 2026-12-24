@@ -16,7 +16,9 @@ import {
   type OrgUnit,
   OrgUnitService,
   PartyCapabilities,
+  RegisteredPlaceService,
 } from "../../modules/party/mod.ts"
+import { unusedService } from "../../../tests/support/unused-service.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
 import { PartyHttpHandlers as PartyHandlers } from "../../modules/party/http.ts"
 
@@ -132,6 +134,9 @@ it.layer(TestHttpServices)("Party API", (it) => {
         Layer.provide(contacts),
         Layer.provide(orgUnitStub.layer),
         Layer.provide(legalEntityDays),
+        Layer.provide(
+          Layer.succeed(RegisteredPlaceService, unusedService<RegisteredPlaceService>("places")),
+        ),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Parties"]).pipe(

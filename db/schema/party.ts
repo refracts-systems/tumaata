@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   index,
   foreignKey,
   integer,
@@ -120,6 +121,44 @@ export const legalEntities = partySchema.table(
   ],
 )
 
+/** A place of business with the number an authority gave it (ADR-0205). Only its end is ever added. */
+export const registeredPlaces = partySchema.table(
+  "registered_places",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    scheme: text("scheme").notNull(),
+    value: text("value").notNull(),
+    name: text("name").notNull(),
+    validFrom: date("valid_from").notNull(),
+    validUntil: date("valid_until"),
+    recordedBy: text("recorded_by").notNull(),
+    endedBy: text("ended_by"),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("registered_places_tenant_key").on(table.tenantId, table.id),
+    // An authority gives a number to one place only.
+    unique("registered_places_number_key").on(table.tenantId, table.scheme, table.value),
+    index("registered_places_party_idx").on(table.tenantId, table.partyId),
+    foreignKey({
+      columns: [table.tenantId, table.partyId],
+      foreignColumns: [parties.tenantId, parties.id],
+      name: "registered_places_party_fkey",
+    }),
+    check(
+      "registered_places_text_check",
+      sql`${table.scheme} ~ '^[A-Z][A-Z0-9_-]*$' and ${table.value} ~ '^\\S(.*\\S)?$' and ${table.name} ~ '\\S' and ${table.recordedBy} ~ '\\S'`,
+    ),
+    check(
+      "registered_places_end_check",
+      sql`(${table.validUntil} is null) = (${table.endedBy} is null) and (${table.validUntil} is null) = (${table.endedAt} is null) and ${table.validUntil} >= ${table.validFrom}`,
+    ),
+  ],
+)
+
 export const branches = partySchema.table(
   "branches",
   {
@@ -130,6 +169,8 @@ export const branches = partySchema.table(
     timezone: text("timezone"),
     localTaxRegistration: text("local_tax_registration"),
     dedicatedJournalCode: text("dedicated_journal_code"),
+    /** The registered place it works from, always one of its own legal entity (ADR-0205). */
+    placeId: uuid("place_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -146,6 +187,12 @@ export const branches = partySchema.table(
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
       name: "branches_tenant_legal_entity_fkey",
     }),
+    foreignKey({
+      columns: [table.tenantId, table.placeId],
+      foreignColumns: [registeredPlaces.tenantId, registeredPlaces.id],
+      name: "branches_place_fkey",
+    }),
+    index("branches_place_idx").on(table.tenantId, table.placeId),
   ],
 )
 

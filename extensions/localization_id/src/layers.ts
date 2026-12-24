@@ -12,7 +12,7 @@ import { TaxService } from "../../../erp/modules/tax/mod.ts"
 import { LocalizationIdCapabilities } from "./capabilities.ts"
 import { indonesiaTrading, indonesiaTradingTemplateId } from "./chart.ts"
 import { LocalizationIdService, SetupInput } from "./contract.ts"
-import { identifierRejection } from "./identifiers.ts"
+import { identifierRejection, placeRejection } from "./identifiers.ts"
 
 /**
  * The PPN codes of 2026: 11 percent on sales and on purchases. The effective rate is the statutory
@@ -66,7 +66,8 @@ export const IndonesianChartTemplatesLive = Layer.succeed(ChartTemplateRegistry,
   templates: { [indonesiaTradingTemplateId]: indonesiaTrading },
 })
 
-/** NPWP and NIK value rules, offered to Party's identifier schemes. */
+/** NPWP, NIK, and NITKU value rules, offered to Party's identifier schemes. */
 export const IndonesianIdentifierSchemesLive = Layer.succeed(IdentifierSchemes, {
   rejection: identifierRejection,
+  placeRejection,
 })

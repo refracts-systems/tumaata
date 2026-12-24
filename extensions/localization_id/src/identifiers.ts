@@ -28,6 +28,30 @@ export const nikRejection = (value: string): string | undefined => {
     : "The birth date inside a NIK is not a real date"
 }
 
+/** The 16-digit form: since 2024 a 15-digit NPWP is written with a zero in front. */
+const sixteenDigits = (value: string) => digitsOf(value).padStart(16, "0")
+
+/**
+ * A NITKU is the 16-digit NPWP of the taxpayer and six digits that Coretax gives the place. It is only
+ * ever copied from Coretax, never made here.
+ */
+export const nitkuRejection = (
+  value: string,
+  ownerIdentifiers: ReadonlyArray<{ readonly scheme: string; readonly value: string }>,
+): string | undefined => {
+  if (!/^\d{22}$/.test(value)) return "A NITKU has 22 digits, without dots or dashes"
+
+  const taxpayers = ownerIdentifiers.flatMap((identifier) =>
+    identifier.scheme === "NPWP" ? [sixteenDigits(identifier.value)] : [],
+  )
+
+  if (taxpayers.length === 0) return "Record the NPWP of the party first"
+
+  return taxpayers.includes(value.slice(0, 16))
+    ? undefined
+    : "The first 16 digits of a NITKU are the NPWP of its party"
+}
+
 const rules = new Map([
   ["NPWP", npwpRejection],
   ["NIK", nikRejection],
@@ -38,3 +62,11 @@ export const identifierRejection = (input: {
   readonly scheme: string
   readonly value: string
 }): string | undefined => rules.get(input.scheme)?.(input.value)
+
+/** The same for the number of a place; NITKU is the only one that Indonesia has. */
+export const placeRejection = (input: {
+  readonly scheme: string
+  readonly value: string
+  readonly ownerIdentifiers: ReadonlyArray<{ readonly scheme: string; readonly value: string }>
+}): string | undefined =>
+  input.scheme === "NITKU" ? nitkuRejection(input.value, input.ownerIdentifiers) : undefined
