@@ -23,7 +23,16 @@ import {
   AddTeamMemberPayload,
   Capability,
   CapabilityCatalog,
+  AcceptRoleTemplatePayload,
   AccessPolicy,
+  AccessReview,
+  AccessReviewItem,
+  AccessReviews,
+  AnswerAccessReviewPayload,
+  CopyRoleTemplatePayload,
+  OpenAccessReviewPayload,
+  RoleTemplateCatalog,
+  RoleTemplateDifference,
   CreateDutyRulePayload,
   CreateRolePayload,
   DutyConflict,
@@ -374,6 +383,75 @@ const DutyRules = HttpApiGroup.make("DutyRules").add(
   }).middleware(BearerAuth),
 )
 
+const CreatedAccessReview = AccessReview.pipe(HttpApiSchema.status(201))
+const CopiedRole = Role.pipe(HttpApiSchema.status(201))
+
+const AccessReviewsGroup = HttpApiGroup.make("AccessReviews").add(
+  HttpApiEndpoint.get("listAccessReviews", "/access-reviews", {
+    headers: tenantHeaders,
+    success: AccessReviews,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("openAccessReview", "/access-reviews", {
+    headers: tenantHeaders,
+    payload: OpenAccessReviewPayload,
+    success: CreatedAccessReview,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listMyAccessReviewItems", "/access-reviews/mine", {
+    headers: tenantHeaders,
+    success: Schema.Array(AccessReviewItem),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listAccessReviewItems", "/access-reviews/:id/items", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Array(AccessReviewItem),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("closeAccessReview", "/access-reviews/:id/close", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: AccessReview,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("answerAccessReviewItem", "/access-review-items/:id/answers", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: AnswerAccessReviewPayload,
+    success: AccessReviewItem,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
+const RoleTemplatesGroup = HttpApiGroup.make("RoleTemplates").add(
+  HttpApiEndpoint.get("listRoleTemplates", "/role-templates", {
+    headers: tenantHeaders,
+    success: RoleTemplateCatalog,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("copyRoleTemplate", "/role-templates/:key/copies", {
+    params: { key: Schema.String },
+    headers: tenantHeaders,
+    payload: CopyRoleTemplatePayload,
+    success: CopiedRole,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("compareRoleTemplate", "/roles/:id/template", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: RoleTemplateDifference,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("acceptRoleTemplate", "/roles/:id/template/accept", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: AcceptRoleTemplatePayload,
+    success: Role,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
   HttpApiEndpoint.get("listEmergencyAccess", "/emergency-access", {
     headers: tenantHeaders,
@@ -612,6 +690,8 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     Roles,
     DutyRules,
     EmergencyAccessGroup,
+    AccessReviewsGroup,
+    RoleTemplatesGroup,
     Teams,
     MembershipManagers,
     Approvals,

@@ -19,6 +19,8 @@ import {
   DutyConflictOpen,
   DutyRuleService,
   EmergencyAccessService,
+  AccessReviewService,
+  RoleTemplateService,
   RoleService,
   TeamService,
 } from "../../../framework/modules/authorization/mod.ts"
@@ -74,6 +76,10 @@ const coreApiErrorPolicy = {
   GrantEndsInPast: "conflict",
   RoleGrantNotFound: "not_found",
   RoleInUse: "conflict",
+  AccessReviewNotFound: "not_found",
+  AccessReviewRefused: "conflict",
+  RoleTemplateAdditionInvalid: "conflict",
+  RoleTemplateNotFound: "not_found",
   DutyConflictOpen: "conflict",
   DutyExceptionNotFound: "not_found",
   DutyExceptionOwnerInvalid: "conflict",
@@ -700,6 +706,141 @@ export const DutyRuleHandlers = HttpApiBuilder.group(TumaataApi, "DutyRules", (h
   }),
 )
 
+export const AccessReviewHandlers = HttpApiBuilder.group(TumaataApi, "AccessReviews", (handlers) =>
+  Effect.gen(function* () {
+    const service = yield* AccessReviewService
+
+    return handlers
+      .handle(
+        "listAccessReviews",
+        Effect.fn("Http.AccessReviews.listAccessReviews")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(service.list({ principal, tenantId: headers["x-tenant-id"] }))
+        }),
+      )
+      .handle(
+        "openAccessReview",
+        Effect.fn("Http.AccessReviews.openAccessReview")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.open({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "listMyAccessReviewItems",
+        Effect.fn("Http.AccessReviews.listMyAccessReviewItems")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(service.mine({ principal, tenantId: headers["x-tenant-id"] }))
+        }),
+      )
+      .handle(
+        "listAccessReviewItems",
+        Effect.fn("Http.AccessReviews.listAccessReviewItems")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.items({ principal, tenantId: headers["x-tenant-id"], reviewId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "closeAccessReview",
+        Effect.fn("Http.AccessReviews.closeAccessReview")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.close({ principal, tenantId: headers["x-tenant-id"], reviewId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "answerAccessReviewItem",
+        Effect.fn("Http.AccessReviews.answerAccessReviewItem")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.answer({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              itemId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+  }),
+)
+
+export const RoleTemplateHandlers = HttpApiBuilder.group(TumaataApi, "RoleTemplates", (handlers) =>
+  Effect.gen(function* () {
+    const service = yield* RoleTemplateService
+
+    return handlers
+      .handle(
+        "listRoleTemplates",
+        Effect.fn("Http.RoleTemplates.listRoleTemplates")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.catalog({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "copyRoleTemplate",
+        Effect.fn("Http.RoleTemplates.copyRoleTemplate")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.copy({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              template: params.key,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "compareRoleTemplate",
+        Effect.fn("Http.RoleTemplates.compareRoleTemplate")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.difference({ principal, tenantId: headers["x-tenant-id"], roleId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "acceptRoleTemplate",
+        Effect.fn("Http.RoleTemplates.acceptRoleTemplate")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            service.accept({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              roleId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+  }),
+)
+
 export const EmergencyAccessHandlers = HttpApiBuilder.group(
   TumaataApi,
   "EmergencyAccess",
@@ -1293,6 +1434,8 @@ export const ApiHandlers = Layer.mergeAll(
   RoleHandlers,
   DutyRuleHandlers,
   EmergencyAccessHandlers,
+  AccessReviewHandlers,
+  RoleTemplateHandlers,
   TeamHandlers,
   MembershipManagerHandlers,
   ApprovalHandlers,

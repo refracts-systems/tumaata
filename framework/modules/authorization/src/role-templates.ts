@@ -1,0 +1,262 @@
+import type { Capability } from "./contract.ts"
+
+/**
+ * A role that tumaata proposes (ADR-0199 decision 8). A tenant copies it and owns the copy. Each
+ * capability names the version of the template that brought it, so a later version can show what is new.
+ */
+export type RoleTemplate = {
+  readonly key: string
+  readonly version: number
+  readonly capabilities: Partial<Record<Capability, number>>
+}
+
+/** The first version of a template: every capability came with it. */
+const first = (key: string, capabilities: ReadonlyArray<Capability>): RoleTemplate => ({
+  key,
+  version: 1,
+  // SAFETY: the entries are built from capabilities.
+  capabilities: Object.fromEntries(capabilities.map((id) => [id, 1])) as Partial<
+    Record<Capability, number>
+  >,
+})
+
+/**
+ * The roles of the example company in docs/design/roles-and-duties.md, each with everything its work
+ * asks for: a receipt also reads the supplier and posts its journal, so its person needs that too. A
+ * test does the daily work of a company with these roles alone. To change one, raise its version and give each new capability that version.
+ */
+export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
+  first("sales", [
+    "party.read",
+    "product.product.read",
+    "sales.customer.read",
+    "sales.order.confirm",
+    "sales.order.create",
+    "sales.order.read",
+    "sales.price_list.read",
+    "sales.quotation.create",
+    "sales.quotation.decide",
+    "sales.quotation.read",
+    "sales.quotation.send",
+  ]),
+  first("sales_manager", [
+    "party.party_relationship.read",
+    "party.read",
+    "product.product.read",
+    "sales.customer.create",
+    "sales.customer.read",
+    "sales.customer_group.configure",
+    "sales.order.cancel",
+    "sales.order.read",
+    "sales.price_list.configure",
+    "sales.price_list.read",
+    "sales.quotation.read",
+  ]),
+  first("buyer", [
+    "accounting.document_journal.post",
+    "accounting.legal_entity.read",
+    "inventory.stock.issue",
+    "party.party_relationship.read",
+    "party.read",
+    "procurement.purchase_order.confirm",
+    "procurement.purchase_order.create",
+    "procurement.purchase_order.read",
+    "procurement.purchase_return.create",
+    "procurement.supplier_price.read",
+    "product.product.read",
+    "tax.tax_code.read",
+  ]),
+  first("purchasing_manager", [
+    "party.party_relationship.read",
+    "party.read",
+    "procurement.purchase_order.cancel",
+    "procurement.purchase_order.read",
+    "procurement.supplier_account.create",
+    "procurement.supplier_price.configure",
+    "procurement.supplier_price.read",
+    "product.product.read",
+  ]),
+  first("warehouse_staff", [
+    "accounting.document_journal.post",
+    "inventory.item.read",
+    "inventory.stock.count",
+    "inventory.stock.issue",
+    "inventory.stock.read",
+    "inventory.stock.receive",
+    "inventory.stock_condition.hold",
+    "inventory.stock_transfer.create",
+    "inventory.warehouse.read",
+    "party.party_relationship.read",
+    "procurement.purchase_order.read",
+    "procurement.purchase_receipt.receive",
+    "product.product.read",
+    "sales.delivery.record",
+    "sales.order.read",
+  ]),
+  first("warehouse_manager", [
+    "inventory.item.read",
+    "inventory.stock.adjust",
+    "inventory.stock.read",
+    "inventory.stock.release",
+    "inventory.stock.reserve",
+    "inventory.stock_condition.release",
+    "inventory.stock_transfer.complete",
+    "inventory.stock_transfer.confirm",
+    "inventory.warehouse.read",
+    "product.product.read",
+  ]),
+  first("receivables", [
+    "accounting.document_journal.post",
+    "billing.credit_note.create",
+    "billing.customer_invoice.create",
+    "billing.document.read",
+    "billing.settlement.apply",
+    "party.read",
+    "product.product.read",
+    "sales.customer.read",
+    "sales.order.read",
+    "settlement.bank_statement.import",
+    "settlement.bank_statement.reconcile",
+    "settlement.payment.receive",
+    "settlement.report.read",
+    "tax.tax_code.read",
+  ]),
+  first("payables", [
+    "accounting.document_journal.post",
+    "billing.document.read",
+    "billing.settlement.apply",
+    "billing.supplier_bill.create",
+    "party.party_relationship.read",
+    "party.read",
+    "procurement.purchase_order.read",
+    "product.product.read",
+    "settlement.payment.make",
+    "settlement.report.read",
+    "tax.tax_code.read",
+  ]),
+  first("accountant", [
+    "accounting.account.read",
+    "accounting.journal.post",
+    "accounting.journal.read",
+    "accounting.ledger.read",
+    "accounting.legal_entity.read",
+    "accounting.period.read",
+  ]),
+  first("finance_manager", [
+    "accounting.journal.read",
+    "accounting.ledger.read",
+    "accounting.legal_entity.read",
+    "accounting.period.close",
+    "accounting.period.open",
+    "accounting.period.read",
+    "approvals.request.read",
+    "procurement.purchase_order.approve",
+    "procurement.purchase_order.read",
+    "sales.credit_limit.configure",
+    "settlement.payment_term.configure",
+    "settlement.payment_term.read",
+    "settlement.report.read",
+  ]),
+  first("finance_director", [
+    "accounting.ledger.read",
+    "accounting.legal_entity.read",
+    "accounting.opening_balance.post",
+    "approvals.policy.configure",
+    "approvals.policy.read",
+    "approvals.request.read",
+    "procurement.purchase_order.approve",
+    "procurement.purchase_order.read",
+    "settlement.report.read",
+  ]),
+  first("director", [
+    "accounting.ledger.read",
+    "accounting.legal_entity.read",
+    "inventory.stock.read",
+    "procurement.purchase_order.read",
+    "sales.order.read",
+    "settlement.report.read",
+    "situations.situation.read",
+  ]),
+  first("access_administrator", [
+    "authorization.access_review.decide",
+    "authorization.access_review.open",
+    "authorization.duty_rule.read",
+    "authorization.role.assign",
+    "authorization.role.configure",
+    "authorization.role.read",
+    "authorization.team.create",
+    "authorization.team.read",
+    "authorization.team.update",
+    "authorization.team_membership.add",
+    "authorization.team_membership.remove",
+    "authorization.tenant_membership.activate",
+    "authorization.tenant_membership.add",
+    "authorization.tenant_membership.read",
+    "authorization.tenant_membership.suspend",
+    "identity.directory.read",
+    "identity.membership_manager.set",
+    "identity.user_account.create",
+    "identity.user_account.read",
+  ]),
+]
+
+/** A pair of duties worth separating, with a code the client explains (ADR-0144). */
+export type SuggestedDutyPair = {
+  readonly key: string
+  readonly first: Capability
+  readonly second: Capability
+}
+
+/** Off until a tenant makes a duty rule of it (ADR-0191). No template holds both halves of a pair. */
+export const SuggestedDutyPairs: ReadonlyArray<SuggestedDutyPair> = [
+  {
+    key: "receive_and_bill",
+    first: "procurement.purchase_receipt.receive",
+    second: "billing.supplier_bill.create",
+  },
+  {
+    key: "supplier_account_and_pay",
+    first: "party.party_bank_account.add",
+    second: "settlement.payment.make",
+  },
+  {
+    key: "pay_and_reconcile",
+    first: "settlement.payment.make",
+    second: "settlement.bank_statement.reconcile",
+  },
+  {
+    key: "journal_and_close",
+    first: "accounting.journal.post",
+    second: "accounting.period.close",
+  },
+  { key: "count_and_adjust", first: "inventory.stock.count", second: "inventory.stock.adjust" },
+  {
+    key: "hold_and_release",
+    first: "inventory.stock_condition.hold",
+    second: "inventory.stock_condition.release",
+  },
+  { key: "grant_and_pay", first: "authorization.role.assign", second: "settlement.payment.make" },
+]
+
+// SAFETY: a template is written with capabilities as its keys.
+export const capabilitiesOf = (template: RoleTemplate) =>
+  Object.keys(template.capabilities) as Array<Capability>
+
+/**
+ * How a copy differs from its template. `added` is what came after the version the copy was last
+ * compared with; `without` is what the tenant left out before; `extra` is what the tenant added.
+ */
+export const compareWithTemplate = (
+  copy: { readonly version: number; readonly capabilities: ReadonlyArray<Capability> },
+  template: RoleTemplate,
+) => {
+  const held = new Set(copy.capabilities)
+  const absent = capabilitiesOf(template).filter((id) => !held.has(id))
+  const isNew = (id: Capability) => (template.capabilities[id] ?? 0) > copy.version
+
+  return {
+    added: absent.filter(isNew),
+    without: absent.filter((id) => !isNew(id)),
+    extra: copy.capabilities.filter((id) => template.capabilities[id] === undefined),
+  }
+}

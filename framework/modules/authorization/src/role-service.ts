@@ -123,6 +123,10 @@ export const makeRoleService = Effect.gen(function* () {
         isKnownCapability(capability) ? [capability] : [],
       ),
       holders: held.get(role.id) ?? 0,
+      template:
+        role.templateKey === null || role.templateVersion === null
+          ? null
+          : { key: role.templateKey, version: role.templateVersion },
     }))
   })
 

@@ -45,6 +45,17 @@ export const makeMembershipManagerService = Effect.gen(function* () {
       )
       .pipe(Effect.map((rows) => rows[0]))
 
+  const currentIn = (tenantId: string) =>
+    database.query(
+      (db) =>
+        db
+          .select()
+          .from(membershipManagers)
+          .where(and(eq(membershipManagers.tenantId, tenantId), isNull(membershipManagers.endedAt)))
+          .orderBy(asc(membershipManagers.id)),
+      "identity.membership_manager.list",
+    )
+
   const requireManager = Effect.fnUntraced(function* (
     tenantId: string,
     userAccountId: string,
@@ -132,17 +143,13 @@ export const makeMembershipManagerService = Effect.gen(function* () {
     const { principal, tenantId } = yield* Schema.decodeUnknownEffect(ListManagersInput)(input)
     yield* access.authorize({ principal, tenantId, capability: IdentityCapabilities.directoryRead })
 
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(membershipManagers)
-          .where(and(eq(membershipManagers.tenantId, tenantId), isNull(membershipManagers.endedAt)))
-          .orderBy(asc(membershipManagers.id)),
-      "identity.membership_manager.list",
-    )
+    return (yield* currentIn(tenantId)).map(toManager)
+  })
 
-    return rows.map(toManager)
+  const managersIn = Effect.fn("MembershipManagerService.managersIn")(function* (tenantId: string) {
+    const rows = yield* currentIn(tenantId)
+
+    return new Map(rows.map(({ userAccountId, managerId }) => [userAccountId, managerId]))
   })
 
   const managerOf = Effect.fn("MembershipManagerService.managerOf")(function* (member: {
@@ -155,7 +162,7 @@ export const makeMembershipManagerService = Effect.gen(function* () {
     return (yield* current(member))?.managerId ?? null
   })
 
-  return { set, list, managerOf } satisfies MembershipManagerService
+  return { set, list, managerOf, managersIn } satisfies MembershipManagerService
 })
 
 export const MembershipManagersLive = Layer.effect(

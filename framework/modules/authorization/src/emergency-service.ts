@@ -10,12 +10,12 @@ import {
   roleGrants,
 } from "../../../../db/schema/authorization.ts"
 import { Database, omitUndefined } from "../../../foundation/mod.ts"
+import { readAccessPolicy } from "./access-policy.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
 import { roleGrantInForce } from "./effective-grants.ts"
 import {
   AccessPolicyInput,
-  defaultEmergencyHours,
   type EmergencyAccess,
   EmergencyAccessService,
   GiveEmergencyAccessInput,
@@ -32,18 +32,6 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
   const grants = yield* makeRoleGrants
-
-  const readPolicy = (tenantId: string) =>
-    database
-      .query(
-        (db) =>
-          db
-            .select({ emergencyHours: accessPolicies.emergencyHours })
-            .from(accessPolicies)
-            .where(eq(accessPolicies.tenantId, tenantId)),
-        "authorization.access_policy.get",
-      )
-      .pipe(Effect.map(([policy]) => policy ?? { emergencyHours: defaultEmergencyHours }))
 
   /** The emergency grants of a filter with their uses and reviews, the newest first. */
   const read = Effect.fnUntraced(function* (tenantId: string, filter: SQL | undefined, limit = 1) {
@@ -116,7 +104,7 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
     )(input)
 
     const { principal, tenantId, roleId, userAccountId, legalEntityId, hours, reason } = decoded
-    const { emergencyHours: allowedHours } = yield* readPolicy(tenantId)
+    const { emergencyHours: allowedHours } = yield* readAccessPolicy(database, tenantId)
 
     if (hours > allowedHours) {
       return yield* Effect.fail(new EmergencyTooLong({ tenantId, allowedHours }))
@@ -192,18 +180,19 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
       AuthorizationCapabilities.roleRead,
     )(input)
 
-    return yield* readPolicy(tenantId)
+    return yield* readAccessPolicy(database, tenantId)
   })
 
   const setPolicy = Effect.fn("EmergencyAccessService.setPolicy")(function* (
     input: Schema.Codec.Encoded<typeof SetAccessPolicyInput>,
   ) {
-    const { principal, tenantId, emergencyHours } = yield* authorized(
+    const { principal, tenantId, emergencyHours, reviewMonths } = yield* authorized(
       SetAccessPolicyInput,
       AuthorizationCapabilities.accessPolicyConfigure,
     )(input)
 
-    const values = { emergencyHours, updatedBy: principal.userAccountId, updatedAt: sql`now()` }
+    const policy = { emergencyHours, reviewMonths }
+    const values = { ...policy, updatedBy: principal.userAccountId, updatedAt: sql`now()` }
 
     yield* database.query(
       (db) =>
@@ -214,7 +203,7 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
       "authorization.access_policy.set",
     )
 
-    return { emergencyHours }
+    return policy
   })
 
   return { give, list, review, policy, setPolicy } satisfies EmergencyAccessService

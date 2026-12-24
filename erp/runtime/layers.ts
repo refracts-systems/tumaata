@@ -13,6 +13,8 @@ import {
   AuthorizationLive as AuthorizationServiceLayer,
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
+  AccessReviewsLive as AccessReviewsServiceLayer,
+  RoleTemplatesLive as RoleTemplatesServiceLayer,
   RolesLive as RolesServiceLayer,
   TeamsLive as TeamsServiceLayer,
 } from "../../framework/modules/authorization/mod.ts"
@@ -79,6 +81,7 @@ import {
 } from "./adapters/financial-ledger.ts"
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
+import { MemberManagersLive } from "./adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
@@ -147,6 +150,10 @@ export const serviceLayers = (
   const DutyRulesLive = DutyRulesServiceLayer.pipe(Layer.provide(GrantRequirements))
   const EmergencyAccessLive = EmergencyAccessServiceLayer.pipe(Layer.provide(GrantRequirements))
   const RolesLive = RolesServiceLayer.pipe(Layer.provide(GrantRequirements))
+
+  const RoleTemplatesLive = RoleTemplatesServiceLayer.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, RolesLive)),
+  )
 
   const TeamsLive = TeamsServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
@@ -259,6 +266,11 @@ export const serviceLayers = (
   const MembershipManagersLive = MembershipManagersServiceLayer.pipe(
     Layer.provide(IdentityMembershipAccessLive),
     Layer.provide(BusinessRequirements),
+  )
+
+  const AccessReviewsLive = AccessReviewsServiceLayer.pipe(
+    Layer.provide(BusinessRequirements),
+    Layer.provide(MemberManagersLive.pipe(Layer.provide(MembershipManagersLive))),
   )
 
   const ApprovalServiceLive = ApprovalsLive.pipe(
@@ -614,6 +626,8 @@ export const serviceLayers = (
     ApprovalServiceLive,
     DutyRulesLive,
     EmergencyAccessLive,
+    AccessReviewsLive,
+    RoleTemplatesLive,
     RolesLive,
     TeamsLive,
     MembershipManagersLive,

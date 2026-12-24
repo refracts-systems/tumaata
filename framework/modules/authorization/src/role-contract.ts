@@ -36,6 +36,8 @@ export const Role = Schema.Struct({
   capabilities: Schema.Array(Capability),
   /** The active members who have the role now. */
   holders: Schema.Int,
+  /** The template it was copied from, and the version it was last compared with (ADR-0199). */
+  template: Schema.NullOr(Schema.Struct({ key: Schema.String, version: Schema.Int })),
 })
 
 export type Role = Schema.Schema.Type<typeof Role>

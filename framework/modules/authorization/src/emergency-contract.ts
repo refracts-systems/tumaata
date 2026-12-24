@@ -23,7 +23,7 @@ import { RoleGrant } from "./role-contract.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
-export const defaultEmergencyHours = 4
+export const defaultAccessPolicy = { emergencyHours: 4, reviewMonths: 3 }
 
 const EmergencyHours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 72 }))
 
@@ -52,7 +52,12 @@ export const EmergencyAccess = Schema.Struct({
 export type EmergencyAccess = Schema.Schema.Type<typeof EmergencyAccess>
 
 /** What the tenant allows for access. */
-export const AccessPolicy = Schema.Struct({ emergencyHours: EmergencyHours })
+export const AccessPolicy = Schema.Struct({
+  /** The longest that emergency access lasts. */
+  emergencyHours: EmergencyHours,
+  /** The months from one access review to the next. */
+  reviewMonths: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
+})
 
 export type AccessPolicy = Schema.Schema.Type<typeof AccessPolicy>
 
