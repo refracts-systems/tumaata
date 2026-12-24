@@ -269,6 +269,17 @@ export const PostDocumentEntryInput = Schema.Struct({
   source: Schema.Struct({ type: SourceType, id: Uuid }),
 })
 
+/** The opposite of entries that one document posted before, as one entry. */
+export const PostDocumentReversalInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  postingDate: CalendarDate,
+  reference: EntryFields.reference,
+  description: EntryFields.description,
+  source: PostDocumentEntryInput.fields.source,
+  entryIds: Schema.Array(Uuid).check(Schema.isMinLength(1)),
+})
+
 export const CheckDocumentCurrencyInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
@@ -404,6 +415,10 @@ export interface GeneralLedgerService {
   ) => Effect.Effect<LedgerEntry, AccountingErrors.AccountDayClosed | PostEntryFailure>
   readonly postDocumentEntry: (
     input: Schema.Codec.Encoded<typeof PostDocumentEntryInput>,
+  ) => Effect.Effect<LedgerEntry, PostEntryFailure>
+  /** Posts the opposite of a document's own entries, on the accounts they used then. */
+  readonly postDocumentReversal: (
+    input: Schema.Codec.Encoded<typeof PostDocumentReversalInput>,
   ) => Effect.Effect<LedgerEntry, PostEntryFailure>
   readonly checkDocumentCurrency: (
     input: Schema.Codec.Encoded<typeof CheckDocumentCurrencyInput>,

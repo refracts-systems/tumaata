@@ -239,6 +239,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0206`](./0206-exchange-indonesian-tax-invoices-by-file.md)                                          | Exchange Indonesian Tax Invoices by File                                                         | Accepted   | Implemented    |
 | [`0207`](./0207-buy-services-like-goods-without-stock.md)                                             | Buy Services Like Goods, Without Stock                                                           | Accepted   | Implemented    |
 | [`0208`](./0208-withhold-income-tax-as-its-own-document.md)                                           | Withhold Income Tax as Its Own Document                                                          | Accepted   | Implemented    |
+| [`0209`](./0209-undo-a-payment-as-a-whole.md)                                                         | Undo a Payment as a Whole                                                                        | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

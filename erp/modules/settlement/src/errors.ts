@@ -131,6 +131,16 @@ export class SettlementIdInUse extends Schema.TaggedError<SettlementIdInUse>()(
   },
 ) {}
 
+/** The payment cannot be reversed this way: it was used later, given back, or reversed differently. */
+export class PaymentReversalRefused extends Schema.TaggedError<PaymentReversalRefused>()(
+  "PaymentReversalRefused",
+  {
+    tenantId: Uuid,
+    paymentId: Uuid,
+    reason: Schema.Literals(["before_use", "refunded", "already_reversed"]),
+  },
+) {}
+
 /** The cash of the day is counted or closed; no payment through the drawer is dated on it (ADR-0193). */
 export class CashDayClosed extends Schema.TaggedError<CashDayClosed>()("CashDayClosed", {
   tenantId: Uuid,

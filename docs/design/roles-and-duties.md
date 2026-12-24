@@ -58,6 +58,7 @@ stop a grant that would open a conflict (ADR-0199).
 | Count stock and adjust it | The counter would approve their own difference | proposal |
 | Ask for a customer's return and credit it | One person could credit goods that were kept | proposal |
 | Credit a customer and send the money back | One person could pay out a credit nobody checked | proposal |
+| Take in money and undo the receipt | One person could keep the money and open the invoice again | proposal |
 | Grant access and hold a finance capability | A person could give themselves the missing half | proposal |
 
 ## Questions for the first pilot

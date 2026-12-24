@@ -21,6 +21,7 @@ import { ChartTemplateRegistry, templateById } from "./chart-templates.ts"
 import { buildBalanceSheet, buildProfitAndLoss } from "./financial-statements.ts"
 import { OPENING_CONTROL_ROLES, openingJournalReference } from "./opening-journal.ts"
 import {
+  PostDocumentReversalInput,
   AccountDays,
   ApplyChartTemplateInput,
   BalanceSheetInput,
@@ -283,6 +284,29 @@ export const makeGeneralLedgerServiceFromStore = <R>(
         source: decoded.source,
         lines: decoded.lines,
       })
+    })
+
+    const postDocumentReversal = Effect.fn("GeneralLedgerService.postDocumentReversal")(function* (
+      input: Schema.Codec.Encoded<typeof PostDocumentReversalInput>,
+    ) {
+      const { entryIds, description, ...entry } = yield* ofEntity(
+        PostDocumentReversalInput,
+        AccountingCapabilities.documentJournalPost,
+      )(input)
+
+      const activity = yield* store.entryActivity({ ...entry, entryIds })
+
+      const lines = activity.flatMap(({ accountId, debit, credit }) => {
+        const net = minor(debit) - minor(credit)
+
+        if (net === 0n) return []
+
+        return net > 0n
+          ? [{ accountId, debit: "0", credit: signed(net) }]
+          : [{ accountId, debit: signed(-net), credit: "0" }]
+      })
+
+      return yield* post({ ...entry, description: description ?? null, lines })
     })
 
     const checkDocumentCurrency = Effect.fn("GeneralLedgerService.checkDocumentCurrency")(
@@ -559,6 +583,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
       listPostingRules,
       postManualEntry,
       postDocumentEntry,
+      postDocumentReversal,
       checkDocumentCurrency,
       postOpeningJournal,
       verifyMigrationClearing,

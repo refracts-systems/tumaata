@@ -91,6 +91,14 @@ export const RefundClaim = Schema.Union([
 
 export type RefundClaim = Schema.Schema.Type<typeof RefundClaim>
 
+/** Why and when a payment was undone; its allocations and claims no longer count from that day. */
+export const PaymentReversal = Schema.Struct({
+  reversedOn: CalendarDate,
+  reason: Text,
+  reversedBy: Schema.String,
+  journalEntryId: Uuid,
+})
+
 export const Payment = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -114,6 +122,8 @@ export const Payment = Schema.Struct({
   refundedAmount: FinancialMajorAmount,
   /** Present only when the payer withheld tax from this receipt. */
   withholding: Schema.optionalKey(Withholding),
+  /** Present only when the whole payment was undone (ADR-0209). */
+  reversal: Schema.optionalKey(PaymentReversal),
 })
 
 export type Payment = Schema.Schema.Type<typeof Payment>
@@ -141,7 +151,7 @@ export type AgingReport = Schema.Schema.Type<typeof AgingReport>
 
 export const StatementEntry = Schema.Struct({
   date: CalendarDate,
-  kind: Schema.Literals(["invoice", "credit_note", "payment", "advance", "refund"]),
+  kind: Schema.Literals(["invoice", "credit_note", "payment", "advance", "refund", "reversal"]),
   documentId: Uuid,
   number: Schema.String,
   /** Increases what the customer owes when positive. */
@@ -271,6 +281,14 @@ export const AllocatePaymentInput = Schema.Struct({
   /** The business date of the allocation, never before the payment date. */
   allocatedOn: CalendarDate,
   allocations: Schema.Array(Allocation).check(Schema.isMinLength(1)),
+})
+
+export const ReversePaymentInput = Schema.Struct({
+  ...ScopedInput,
+  paymentId: Uuid,
+  /** The day it bounced or was found wrong, not before the payment or its last use. */
+  reversedOn: CalendarDate,
+  reason: Text,
 })
 
 export const NumberLookupInput = Schema.Struct({ ...ScopedInput, number: Text })
@@ -537,6 +555,15 @@ export const BankReconciliationInput = Schema.Struct({
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
+export type PaymentReversalFailure =
+  | SettlementErrors.PaymentReversalRefused
+  | SettlementErrors.PaymentNotFound
+  | SettlementErrors.CashDayClosed
+  | BillingDocumentNotFound
+  | SettlementConflict
+  | PostEntryFailure
+  | CommonFailure
+
 export type BankMatchFailure =
   | SettlementErrors.BankLineNotFound
   | SettlementErrors.BankLineRepeatConflict
@@ -617,6 +644,13 @@ export interface SettlementService {
   readonly allocatePayment: (
     input: Schema.Codec.Encoded<typeof AllocatePaymentInput>,
   ) => Effect.Effect<Payment, PaymentFailure>
+  /**
+   * Undoes a whole payment of any kind: a cheque that bounced or a wrong entry (ADR-0209). What it settled
+   * or gave back is open again; repeatable with the same day and reason.
+   */
+  readonly reversePayment: (
+    input: Schema.Codec.Encoded<typeof ReversePaymentInput>,
+  ) => Effect.Effect<Payment, PaymentReversalFailure>
   /** The payment register, newest first; authorized like the reports because it reads money. */
   readonly listPayments: (
     input: Schema.Codec.Encoded<typeof ListPaymentsInput>,
