@@ -40,10 +40,14 @@ import {
   CreatePaymentTermInput,
   ReturnCashCloseInput,
   CustomerStatement,
+  OrderAdvanceInput,
+  OrderAdvances,
+  OrderAdvancesService,
   Payment,
   PaymentDirection,
   PaymentTerm,
   PaymentTermUsage,
+  RefundInput,
   SettlementService,
   SettlementSide,
   Withholding,
@@ -60,6 +64,13 @@ const PaymentFields = {
 }
 
 const PaymentPayload = Schema.Struct(PaymentFields)
+
+const AdvancePayload = Schema.Struct({
+  paymentId: OrderAdvanceInput.fields.paymentId,
+  paymentDate: OrderAdvanceInput.fields.paymentDate,
+  amount: OrderAdvanceInput.fields.amount,
+  cashAccountId: OrderAdvanceInput.fields.cashAccountId,
+})
 
 const ReceiptPayload = Schema.Struct({
   ...PaymentFields,
@@ -157,6 +168,46 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
   HttpApiEndpoint.post("makePayment", "/settlement/payments", {
     headers: TenantHeaders,
     payload: PaymentPayload,
+    success: Payment.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("receiveOrderAdvance", "/settlement/sales-orders/:id/advances", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: AdvancePayload,
+    success: Payment.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("payOrderAdvance", "/settlement/purchase-orders/:id/advances", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: AdvancePayload,
+    success: Payment.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("salesOrderAdvances", "/settlement/sales-orders/:id/advances", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: OrderAdvances,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("purchaseOrderAdvances", "/settlement/purchase-orders/:id/advances", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: OrderAdvances,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("refund", "/settlement/refunds", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      paymentId: RefundInput.fields.paymentId,
+      legalEntityId: RefundInput.fields.legalEntityId,
+      partyId: RefundInput.fields.partyId,
+      direction: RefundInput.fields.direction,
+      paymentDate: RefundInput.fields.paymentDate,
+      cashAccountId: RefundInput.fields.cashAccountId,
+      claims: RefundInput.fields.claims,
+    }),
     success: Payment.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
@@ -279,6 +330,15 @@ export const SettlementHttpErrors = apiErrorMapping({
   AllocationBeforePayment: "conflict",
   AllocationExceedsPayment: "conflict",
   AllocationMismatch: "conflict",
+  AdvanceExceedsOrder: "conflict",
+  CustomerLegalEntityRequired: "conflict",
+  PartyRelationshipNotFound: "not_found",
+  PurchaseOrderInvalidState: "conflict",
+  PurchaseOrderNotFound: "not_found",
+  SalesOrderInvalidState: "conflict",
+  SalesOrderNotFound: "not_found",
+  RefundExceedsClaim: "conflict",
+  RefundMismatch: "conflict",
   BankLineNotFound: "not_found",
   BankLineRepeatConflict: "conflict",
   BankMatchExceedsAvailable: "conflict",
@@ -316,6 +376,7 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
     Effect.gen(function* () {
       const settlement = yield* SettlementService
       const cashCloses = yield* CashCloseService
+      const advances = yield* OrderAdvancesService
 
       return handlers
         .handle(
@@ -507,6 +568,78 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 ...payload,
               }),
+            )
+          }),
+        )
+        .handle(
+          "receiveOrderAdvance",
+          Effect.fn("Http.Settlement.receiveOrderAdvance")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              advances.receiveForSalesOrder({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                orderId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "payOrderAdvance",
+          Effect.fn("Http.Settlement.payOrderAdvance")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              advances.payForPurchaseOrder({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                orderId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "salesOrderAdvances",
+          Effect.fn("Http.Settlement.salesOrderAdvances")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              advances.ofSalesOrder({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                orderId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "purchaseOrderAdvances",
+          Effect.fn("Http.Settlement.purchaseOrderAdvances")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              advances.ofPurchaseOrder({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                orderId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "refund",
+          Effect.fn("Http.Settlement.refund")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.refund({ principal, tenantId: headers["x-tenant-id"], ...payload }),
             )
           }),
         )

@@ -362,6 +362,8 @@ const statementKinds = {
   invoice: "Invoice",
   credit_note: "Credit note",
   payment: "Payment",
+  advance: "Advance",
+  refund: "Refund",
 } as const
 
 function StatementTable(props: {

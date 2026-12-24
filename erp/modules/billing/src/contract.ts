@@ -188,6 +188,17 @@ export const ApplySettlementInput = Schema.Struct({
   settledOn: CalendarDate,
 })
 
+/** Uses what is left of a credit note for another document of the same party. */
+export const ApplyCreditInput = Schema.Struct({
+  ...ScopedInput,
+  creditNoteId: Uuid,
+  invoiceId: Uuid,
+  amount: FinancialMajorAmount.check(
+    Schema.makeFilter((value) => /[1-9]/.test(value), { expected: "a positive amount" }),
+  ),
+  appliedOn: CalendarDate,
+})
+
 export const GetBillingDocumentInput = Schema.Struct({ ...ScopedInput, invoiceId: Uuid })
 
 /** `layoutId` prints this once with a layout chosen by hand (ADR-0175); nothing records it. */
@@ -560,6 +571,20 @@ export interface BillingService {
     | SalesOrderNotFound
     | TaxCodeNotFound
     | PostEntryFailure
+    | CommonFailure
+  >
+  /**
+   * Sets the rest of a credit note off against an open document of the same party (BIL-CREDIT-2).
+   * Both are on the same control account, so nothing is posted. Returns the credit note.
+   */
+  readonly applyCredit: (
+    input: Schema.Codec.Encoded<typeof ApplyCreditInput>,
+  ) => Effect.Effect<
+    BillingDocument,
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.CreditNotApplicable
+    | BillingErrors.SettlementExceedsOpenAmount
+    | BillingErrors.SettlementConflict
     | CommonFailure
   >
   /** Reduces a document's open amount for a payment or other settlement source. */

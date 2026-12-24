@@ -36,6 +36,17 @@ export const PaymentDirection = Schema.Literals(["incoming", "outgoing"])
 
 export type PaymentDirection = Schema.Schema.Type<typeof PaymentDirection>
 
+/** What the money is for: documents of the party, an order before its invoice, or giving it back. */
+export const PaymentPurpose = Schema.Literals(["settlement", "advance", "refund"])
+
+export type PaymentPurpose = Schema.Schema.Type<typeof PaymentPurpose>
+
+/** The order an advance is for, such as `sales.order`. */
+export const AdvanceSource = Schema.Struct({
+  type: Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_.]*$/)),
+  id: Uuid,
+})
+
 export const PaymentTerm = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -72,6 +83,14 @@ export const Withholding = Schema.Struct({
   accountId: Uuid,
 })
 
+/** What a refund gives back: the open rest of a credit note, or money of a payment not used. */
+export const RefundClaim = Schema.Union([
+  Schema.Struct({ creditNoteId: Uuid, amount: PositiveAmount }),
+  Schema.Struct({ paymentId: Uuid, amount: PositiveAmount }),
+])
+
+export type RefundClaim = Schema.Schema.Type<typeof RefundClaim>
+
 export const Payment = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -86,6 +105,13 @@ export const Payment = Schema.Struct({
   cashAccountId: Schema.NullOr(Uuid),
   journalEntryId: Uuid,
   allocations: Schema.Array(Allocation),
+  purpose: PaymentPurpose,
+  /** Present only on an advance. */
+  source: Schema.optionalKey(AdvanceSource),
+  /** Present only on a refund. */
+  claims: Schema.optionalKey(Schema.Array(RefundClaim)),
+  /** What was given back of it by refunds. */
+  refundedAmount: FinancialMajorAmount,
   /** Present only when the payer withheld tax from this receipt. */
   withholding: Schema.optionalKey(Withholding),
 })
@@ -115,7 +141,7 @@ export type AgingReport = Schema.Schema.Type<typeof AgingReport>
 
 export const StatementEntry = Schema.Struct({
   date: CalendarDate,
-  kind: Schema.Literals(["invoice", "credit_note", "payment"]),
+  kind: Schema.Literals(["invoice", "credit_note", "payment", "advance", "refund"]),
   documentId: Uuid,
   number: Schema.String,
   /** Increases what the customer owes when positive. */
@@ -205,6 +231,40 @@ export const ReceivePaymentInput = Schema.Struct({
 
 export const MakePaymentInput = Schema.Struct(PaymentFields)
 
+const MoneyFields = {
+  paymentId: PaymentFields.paymentId,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  direction: PaymentDirection,
+  paymentDate: CalendarDate,
+  cashAccountId: PaymentFields.cashAccountId,
+}
+
+/** Money for an order before its invoice; it settles nothing until it is allocated. */
+export const RecordAdvanceInput = Schema.Struct({
+  ...ScopedInput,
+  ...MoneyFields,
+  amount: PositiveAmount,
+  source: AdvanceSource,
+})
+
+export const RefundInput = Schema.Struct({
+  ...ScopedInput,
+  ...MoneyFields,
+  /** The refund is the sum of what it gives back; each document or payment is named once. */
+  claims: Schema.Array(RefundClaim).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(200),
+    Schema.makeFilter(
+      (claims) =>
+        new Set(
+          claims.map((claim) => ("paymentId" in claim ? claim.paymentId : claim.creditNoteId)),
+        ).size === claims.length,
+      { expected: "each credit note or payment is refunded once per refund" },
+    ),
+  ),
+})
+
 export const AllocatePaymentInput = Schema.Struct({
   ...ScopedInput,
   paymentId: Uuid,
@@ -250,6 +310,9 @@ export const ListPaymentsInput = Schema.Struct({
   partyId: Schema.optionalKey(Uuid),
   /** Only payments that settle this document. */
   invoiceId: Schema.optionalKey(Uuid),
+  purpose: Schema.optionalKey(PaymentPurpose),
+  /** Only advances for this order. */
+  sourceId: Schema.optionalKey(Uuid),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
@@ -487,6 +550,8 @@ export type PaymentFailure =
   | SettlementErrors.AllocationExceedsPayment
   | SettlementErrors.AllocationMismatch
   | SettlementErrors.PaymentNotFound
+  | SettlementErrors.RefundExceedsClaim
+  | SettlementErrors.RefundMismatch
   | BillingDocumentNotFound
   | SettlementConflict
   | SettlementExceedsOpenAmount
@@ -532,6 +597,17 @@ export interface SettlementService {
   /** Records a supplier payment: payables against cash, allocated to supplier documents. */
   readonly makePayment: (
     input: Schema.Codec.Encoded<typeof MakePaymentInput>,
+  ) => Effect.Effect<Payment, PaymentFailure>
+  /**
+   * Records an advance for an order (ADR-0200): cash against the advances of customers or suppliers.
+   * The caller vouches for the order; allocating the advance moves it to the invoice.
+   */
+  readonly recordAdvance: (
+    input: Schema.Codec.Encoded<typeof RecordAdvanceInput>,
+  ) => Effect.Effect<Payment, PaymentFailure>
+  /** Gives back the open rest of credit notes and money that was not used, all of it at once. */
+  readonly refund: (
+    input: Schema.Codec.Encoded<typeof RefundInput>,
   ) => Effect.Effect<Payment, PaymentFailure>
   /** Allocates the unallocated part of a recorded payment. */
   readonly allocatePayment: (

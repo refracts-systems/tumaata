@@ -64,7 +64,7 @@ export const CustomerStatement = Schema.Struct({
   entries: Schema.Array(
     Schema.Struct({
       date: CalendarDate,
-      kind: Schema.Literals(["invoice", "credit_note", "payment"]),
+      kind: Schema.Literals(["invoice", "credit_note", "payment", "advance", "refund"]),
       documentId: Uuid,
       number: Schema.String,
       amount: Amount,

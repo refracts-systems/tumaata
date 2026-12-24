@@ -13,6 +13,7 @@ export {
 } from "./src/document.ts"
 
 export {
+  ApplyCreditInput,
   ApplySettlementInput,
   BillingDocument,
   BillingDocumentLine,

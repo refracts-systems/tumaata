@@ -100,6 +100,8 @@ import {
 import {
   CashAccountDaysLive,
   CashClosesLive,
+  OrderAdvancesLive,
+  SettlementOrderAdvancesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   SettlementLive,
@@ -403,9 +405,12 @@ export const serviceLayers = (
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, ProductServiceLive)),
   )
 
+  const OrderAdvancesReceivedLive = SettlementOrderAdvancesLive.pipe(Layer.provide(DatabaseLive))
+
   const SalesDocumentServiceLive = SalesDocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        OrderAdvancesReceivedLive,
         CreditExposureLive,
         BusinessRequirements,
         PartyLive,
@@ -609,6 +614,17 @@ export const serviceLayers = (
     ),
   )
 
+  const OrderAdvancesServiceLive = OrderAdvancesLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        SalesDocumentServiceLive,
+        PurchaseDocumentServiceLive,
+        SettlementServiceLive,
+      ),
+    ),
+  )
+
   const OnboardingServiceLive = OnboardingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -681,6 +697,7 @@ export const serviceLayers = (
     MembershipManagersLive,
     PurchaseDocumentServiceLive,
     OrderToCashServiceLive,
+    OrderAdvancesServiceLive,
     OnboardingServiceLive,
   )
 

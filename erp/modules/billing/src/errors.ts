@@ -116,3 +116,9 @@ export class NothingToCredit extends Schema.TaggedError<NothingToCredit>()("Noth
   tenantId: Uuid,
   returnId: Uuid,
 }) {}
+
+/** The credit note and the document are not of one party and side, or the day is before one of them. */
+export class CreditNotApplicable extends Schema.TaggedError<CreditNotApplicable>()(
+  "CreditNotApplicable",
+  { tenantId: Uuid, creditNoteId: Uuid, invoiceId: Uuid },
+) {}

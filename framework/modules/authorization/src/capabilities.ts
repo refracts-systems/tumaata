@@ -114,6 +114,7 @@ export const CapabilityIds = [
   "sales.quotation.decide",
   "sales.delivery.record",
   "sales.delivery_proof.record",
+  "sales.order_advance.request",
   "sales.customer_return.request",
   "sales.customer_return.receive",
   "sales.invoicing_term.configure",
@@ -133,6 +134,7 @@ export const CapabilityIds = [
   "settlement.payment_term.read",
   "settlement.payment.receive",
   "settlement.payment.make",
+  "settlement.refund.pay",
   "settlement.report.read",
   "settlement.cash_drawer.configure",
   "settlement.cash_day.count",
@@ -597,6 +599,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
     "warehouse",
   ]),
+  definition("sales.order_advance.request", "sales", "order_advance", "request", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition("sales.customer_return.request", "sales", "customer_return", "request", [
     "tenant",
     "legal_entity",
@@ -653,6 +659,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "tenant",
     "legal_entity",
   ]),
+  definition("settlement.refund.pay", "settlement", "refund", "pay", ["tenant", "legal_entity"]),
   definition("settlement.report.read", "settlement", "report", "read", ["tenant", "legal_entity"]),
   definition("settlement.cash_drawer.configure", "settlement", "cash_drawer", "configure", [
     "tenant",

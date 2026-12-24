@@ -109,6 +109,7 @@ const matching: PurchaseMatchingType = {
   legalEntityId: "018f0000-0000-7000-8000-000000000006",
   status: "confirmed",
   currency: "IDR",
+  total: "0.00",
   lines: [],
 }
 

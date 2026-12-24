@@ -162,7 +162,14 @@ export {
   ReturnIdInUse,
   ReturnInvalidState,
   ReturnNotFound,
+  AdvanceOutstanding,
+  AdvanceRequestIdInUse,
+  AdvanceRequestNotFound,
 } from "./src/errors.ts"
+
+export { AdvanceRequest, RequestAdvanceInput } from "./src/advances-contract.ts"
+
+export { OrderAdvancesReceived } from "./src/order-advances.ts"
 
 export {
   CustomerReturn,

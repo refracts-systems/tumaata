@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, sum } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, sql, sum } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -226,6 +226,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             supplierAccountId: purchaseOrders.supplierAccountId,
             currency: purchaseOrders.currency,
             legalEntityId: purchaseOrders.legalEntityId,
+            total: sql<string>`coalesce(${purchaseOrders.grandTotal}, ${purchaseOrders.total})::text`,
           })
           .from(purchaseOrders)
           .where(and(eq(purchaseOrders.tenantId, tenantId), eq(purchaseOrders.id, purchaseOrderId)))
@@ -299,6 +300,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       return {
         purchaseOrderId,
         supplierAccountId: loaded.order.supplierAccountId,
+        total: loaded.order.total,
         partyId: supplier.partyId,
         // The entity recorded on the order; an older confirmed order has none.
         legalEntityId: loaded.order.legalEntityId ?? supplier.legalEntityId,

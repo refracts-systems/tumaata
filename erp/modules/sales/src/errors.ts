@@ -252,3 +252,20 @@ export class ReturnApprovalRequired extends Schema.TaggedError<ReturnApprovalReq
   "ReturnApprovalRequired",
   { tenantId: Uuid, returnId: Uuid, status: Schema.String },
 ) {}
+
+export class AdvanceRequestNotFound extends Schema.TaggedError<AdvanceRequestNotFound>()(
+  "AdvanceRequestNotFound",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
+/** The chosen id already names another request for an advance. */
+export class AdvanceRequestIdInUse extends Schema.TaggedError<AdvanceRequestIdInUse>()(
+  "AdvanceRequestIdInUse",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
+/** The order waits for an advance before it is delivered. */
+export class AdvanceOutstanding extends Schema.TaggedError<AdvanceOutstanding>()(
+  "AdvanceOutstanding",
+  { tenantId: Uuid, orderId: Uuid, requested: Schema.String, received: Schema.String },
+) {}

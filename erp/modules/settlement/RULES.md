@@ -93,6 +93,34 @@ The allocations of one command sum to at most the payment's unallocated amount. 
 with `AllocationExceedsPayment` and changes nothing; allocating exactly the unallocated amount
 succeeds.
 
+### `SET-ADV-1` An advance is held apart until a document uses it
+
+`receiveForSalesOrder` (`settlement.payment.receive`) and `payForPurchaseOrder` (`settlement.payment.make`)
+record money for a confirmed order before its invoice. It is posted to `customer_advance`, a liability, or
+to `supplier_advance`, an asset, and not to the receivables or payables; aging therefore leaves it out, and
+the customer statement shows it. Advances paid for one purchase order never exceed the order with its tax
+(`AdvanceExceedsOrder`).
+
+Allocating an advance to a document of the party moves that much from the advance account to the control
+account on the day of the allocation (`settlement.advance_use`). Nothing uses an advance by itself. The
+tax that an advance causes is not posted here; it belongs to the localization.
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+Enforced by: `src/order-advances-service.ts`; `tests/chains/order-advances.postgres.test.ts`.
+
+### `SET-REFUND-1` A refund gives back only what is left, and says of what
+
+`refund` pays out to a customer (`settlement.refund.pay`) or takes in from a supplier
+(`settlement.payment.receive`). It names each open credit note and each payment it gives back, with an
+amount; its own amount is their sum. All of them belong to the party and the legal entity and are not dated
+later (`RefundMismatch`), and none gives more than is left of it (`RefundExceedsClaim`), also when two
+refunds run at once. An advance is taken from the advance account, everything else from the control account.
+
+PostgreSQL keeps, for each payment, unallocated = amount - allocations - refunds of it, and for a refund,
+amount = the sum of what it names. Claims never change.
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+Enforced by: `src/service.ts`; `settlement.assert_payment_balance`;
+`tests/chains/order-advances.postgres.test.ts`.
+
 ### `SET-PAY-1` A repeated payment id returns the recorded payment
 
 An id of a payment with another direction, legal entity, party, date, or amount is refused

@@ -283,6 +283,15 @@ and takes stockable products into Inventory in one transaction, never more than 
 The stock waits in `inspection` at the cost of its delivery (`INV-RET-1`). A repeated receipt id returns the
 recorded receipt.
 
+### `SAL-ADV-1` An order can wait for an advance before it is delivered
+
+`requestAdvance` (`sales.order_advance.request`) asks for an amount of a confirmed order by a day; an order
+can have several, and `cancelAdvanceRequest` stops asking. A request posts nothing. While the requests that
+hold the delivery ask for more than has come in for the order, `recordDelivery` fails with
+`AdvanceOutstanding`. What came in, less what was given back, is Settlement's answer through the port
+`OrderAdvancesReceived` (`SET-ADV-1`).
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+
 ### `SAL-NUM-1` A quotation is numbered when sent, an order when confirmed
 
 `sendQuotation` gives the quotation `QT/<fiscal year>/<value>` and `confirmOrder` gives the order

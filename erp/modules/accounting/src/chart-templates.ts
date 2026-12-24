@@ -25,11 +25,13 @@ const neutralTrading: ChartTemplate = {
     { code: "1200", name: "Accounts receivable", type: "asset", parentCode: "1000" },
     { code: "1300", name: "Inventory", type: "asset", parentCode: "1000" },
     { code: "1400", name: "Input tax receivable", type: "asset", parentCode: "1000" },
+    { code: "1500", name: "Advances to suppliers", type: "asset", parentCode: "1000" },
     { code: "1900", name: "Migration clearing", type: "asset", parentCode: "1000" },
     { code: "2000", name: "Liabilities", type: "liability" },
     { code: "2100", name: "Accounts payable", type: "liability", parentCode: "2000" },
     { code: "2200", name: "Output tax payable", type: "liability", parentCode: "2000" },
     { code: "2300", name: "Goods received not invoiced", type: "liability", parentCode: "2000" },
+    { code: "2400", name: "Customer advances", type: "liability", parentCode: "2000" },
     { code: "3000", name: "Equity", type: "equity" },
     { code: "3100", name: "Owner's equity", type: "equity", parentCode: "3000" },
     { code: "3200", name: "Retained earnings", type: "equity", parentCode: "3000" },
@@ -55,6 +57,8 @@ const neutralTrading: ChartTemplate = {
     purchase_price_variance: "5200",
     inventory_adjustment: "5300",
     cash_over_short: "5400",
+    customer_advance: "2400",
+    supplier_advance: "1500",
   },
 }
 

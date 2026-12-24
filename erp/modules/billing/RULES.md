@@ -209,6 +209,15 @@ Enforced by: `src/matching.ts` (`creditShare`: the value returned after k credit
 (`matched_value >= 0`); property test in `tests/matching.test.ts` (total returned); the
 procure-to-pay chain test.
 
+### `BIL-CREDIT-2` The rest of a credit note is set off against another document of the same party
+
+`applyCredit` (`billing.settlement.apply`) takes an amount off an open credit note and off an open invoice
+(or supplier bill) of the same party, side, and legal entity, on a day on or after both
+(`CreditNotApplicable`). Neither falls below zero (`SettlementExceedsOpenAmount`). Both are on one control
+account already, so nothing is posted. The same amount asked again changes nothing; another amount for the
+same two documents is refused (`SettlementConflict`).
+Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
+
 ### `BIL-RETURN-1` A return credits what it settled and an invoice charged
 
 `creditReturn` (`billing.credit_note.create`) credits a customer return in Sales: the units its credit

@@ -81,19 +81,38 @@ part of the order.
 ## Implementation status
 
 Partial as of 2026-12-24. The rules are `SAL-OBL-1`, `SAL-POD-1`, and `SAL-RET-1` to `SAL-RET-3` in
-[Sales](../../erp/modules/sales/RULES.md), `BIL-RETURN-1` in
-[Billing](../../erp/modules/billing/RULES.md), and `INV-RET-1` in
+[Sales](../../erp/modules/sales/RULES.md), `BIL-RETURN-1` and `BIL-CREDIT-2` in
+[Billing](../../erp/modules/billing/RULES.md), `SAL-ADV-1`, `SET-ADV-1`, and `SET-REFUND-1` in Sales and
+[Settlement](../../erp/modules/settlement/RULES.md), and `INV-RET-1` in
 [Inventory](../../erp/modules/inventory/RULES.md).
 
 - [x] Each quantity as its own fact, added up from documents (decision 1)
 - [x] Proof of delivery, and a worklist of differences without a decision (decision 2)
 - [x] Invoicing after delivery or after proof, as a term copied into the order (decision 3)
-- [x] Returns with their goods, credit, or replacement (decision 4), except paying the money back
+- [x] Returns with their goods, credit, or replacement, and paying the money back (decision 4)
 - [x] Approval by discount for a quotation and by credit for a return (decision 5)
-- [ ] Refunds, a monthly invoice, and down payments (decisions 4, 6, and 7)
+- [x] Advances for sales and purchase orders: requested, received or paid, used, and refunded (decision 7)
+- [ ] A monthly invoice (decision 6)
+- [ ] Tax documents of advances and joined invoices (decision 8), after a tax adviser confirmed them
 
 Two things turned out simpler than decided. The follow-up of a difference is a return whose origin is the
 proof: a second delivery, a credit, a return, and a stock correction are all combinations of "do the goods
 come back" and "what does the customer get", so one document answers both. And those are two separate
 answers per line instead of one list of outcomes. The attachment of a proof is a reference to where it is kept until
 the repository has a shared store for files.
+
+For money, one payment record carries a purpose (`settlement`, `advance`, or `refund`) instead of three kinds
+of documents. Only the account it waits on differs, so bank matching, cash days, and numbering work for all
+three, and the purchase side follows without rules of its own. Three choices were made while building:
+
+- A refund names what it gives back and has no rest. Money that leaves without a reason cannot be recorded.
+- Refunding has its own capability, so whoever issues a credit note need not be able to send the money.
+  The duty pair `credit_and_refund` proposes that separation.
+- A request can hold the delivery. SAP and Odoo leave this to a payment term or a manual block; here the
+  order says which money it waits for.
+
+A legal entity whose chart was applied earlier has no accounts for advances; its first advance fails with
+`PostingRuleNotFound` until someone adds them, as with `cash_over_short` (ADR-0193).
+
+An advance cannot carry withheld tax yet; the withheld part is recorded with the receipt that settles the
+invoice (`SET-WHT-1`).
