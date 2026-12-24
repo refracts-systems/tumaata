@@ -169,6 +169,8 @@ export const ReceiveValuedStockInput = Schema.Struct({
   source: StockSource,
   /** The account role credited for the received value. */
   counterRole: Schema.Literals(["goods_received_not_invoiced", "inventory_adjustment"]),
+  /** The party that supplied the goods, for a quality module that keeps its record (ADR-0203). */
+  supplierPartyId: Schema.optionalKey(Uuid),
   lines: DocumentLines(
     Schema.Struct({
       itemId: Uuid,
@@ -375,6 +377,7 @@ export type ArrivedStock = {
   readonly legalEntityId: string
   readonly warehouseId: string
   readonly source: Schema.Schema.Type<typeof StockSource>
+  readonly supplierPartyId?: string
   readonly lines: ReadonlyArray<{
     readonly itemId: string
     readonly quantity: string

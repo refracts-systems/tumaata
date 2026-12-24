@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
 import {
+  type ArrivedStock,
   InspectionClaims,
   StockArrivalCheck,
   type StockIdentity,
@@ -10,47 +11,96 @@ import {
 import { Database, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
 import { inspections } from "../db/schema.ts"
+import type { InspectionRule } from "./contract.ts"
+import { historyOf, levelOf } from "./sampling.ts"
 import { INSPECTION_TYPE, makeInspectionStore, undecided } from "./store.ts"
+import { makeSupplierRecords } from "./supplier-records.ts"
 
 const reason = "Inspection on receipt"
 
-/** Opens an inspection for each received item whose rule asks for one (QC-ARR-1). */
+type ArrivedLine = ArrivedStock["lines"][number]
+
+/** Opens an inspection for each received item whose rule asks for one (QC-ARR-1, QC-LEVEL-1). */
 const ArrivalsLive = Layer.effect(
   StockArrivalCheck,
   Effect.gen(function* () {
-    const store = makeInspectionStore(yield* Database, yield* NumberingService)
+    const database = yield* Database
+    const store = makeInspectionStore(database, yield* NumberingService)
+    const records = makeSupplierRecords(database)
 
-    return Effect.fn("Quality.inspectArrivals")(function* ({ principal, lines, ...arrived }) {
-      const rules = yield* store.rulesOf(
+    /** The level of the supplier's goods, and whether this arrival passes without a look. */
+    const levelFor = Effect.fnUntraced(function* (
+      { tenantId, supplierPartyId }: Omit<ArrivedStock, "lines">,
+      { itemId, supplierLevels }: InspectionRule,
+    ) {
+      if (supplierPartyId === undefined || supplierLevels === null) {
+        return { level: "normal" as const, skips: false }
+      }
+
+      const pair = { tenantId, itemId, supplierPartyId }
+      const passed = yield* records.verdicts(pair, historyOf(supplierLevels))
+      const level = levelOf(supplierLevels, passed)
+
+      if (level !== "relaxed") return { level, skips: false }
+
+      const skipped = yield* records.skippedInARow(pair)
+
+      return { level, skips: skipped + 1 < supplierLevels.relaxed!.inspectOneIn }
+    })
+
+    const inspect = Effect.fnUntraced(function* (
+      { principal, ...arrived }: Omit<ArrivedStock, "lines">,
+      { itemId, quantity, identity }: ArrivedLine,
+      rule: InspectionRule,
+    ) {
+      const { supplierPartyId, source, ...place } = arrived
+      const { level, skips } = yield* levelFor({ principal, ...arrived }, rule)
+
+      if (skips && supplierPartyId !== undefined) {
+        yield* records.skip({
+          ...place,
+          itemId,
+          quantity,
+          supplierPartyId,
+          sourceType: source.type,
+          sourceId: source.id,
+          receivedBy: principal.userAccountId,
+        })
+
+        return []
+      }
+
+      const { id } = yield* store.create(
+        {
+          ...arrived,
+          ...omitUndefined({ identity }),
+          id: uuidv7(),
+          itemId,
+          quantity,
+          level,
+          reason,
+          openedBy: principal.userAccountId,
+        },
+        rule,
+      )
+
+      return [{ itemId, to: "inspection" as const, reason, source: { type: INSPECTION_TYPE, id } }]
+    })
+
+    return Effect.fn("Quality.inspectArrivals")(function* ({ lines, ...arrived }) {
+      // Locked, so two arrivals from one supplier are counted one after the other.
+      const rules = yield* store.lockRulesOf(
         arrived.tenantId,
         lines.map(({ itemId }) => itemId),
       )
 
-      return yield* Effect.forEach(
-        lines.filter(({ itemId }) => rules.get(itemId)?.onReceipt === true),
-        ({ itemId, quantity, identity }) =>
-          store
-            .create(
-              {
-                ...arrived,
-                ...omitUndefined({ identity }),
-                id: uuidv7(),
-                itemId,
-                quantity,
-                reason,
-                openedBy: principal.userAccountId,
-              },
-              rules.get(itemId),
-            )
-            .pipe(
-              Effect.map(({ id }) => ({
-                itemId,
-                to: "inspection" as const,
-                reason,
-                source: { type: INSPECTION_TYPE, id },
-              })),
-            ),
-      )
+      const held = yield* Effect.forEach(lines, (line) => {
+        const rule = rules.get(line.itemId)
+
+        return rule?.onReceipt === true ? inspect(arrived, line, rule) : Effect.succeed([])
+      })
+
+      return held.flat()
     })
   }),
 )

@@ -11,6 +11,7 @@ import {
   reachingWarehouses,
   scopedCommand,
 } from "../../../framework/modules/authorization/mod.ts"
+import { CustomFieldReferences } from "../../../framework/modules/custom-fields/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
 import {
   inspectionDecisionParts,
@@ -19,7 +20,6 @@ import {
   inspections,
 } from "../db/schema.ts"
 import { QualityCapabilities } from "./capabilities.ts"
-import { evaluate, type InspectionResult } from "./characteristics.ts"
 import {
   DecideInspectionInput,
   type Inspection,
@@ -28,6 +28,7 @@ import {
   InspectionReleaseSubject,
   ListInspectionRulesInput,
   ListInspectionsInput,
+  ListSupplierLevelsInput,
   OpenInspectionInput,
   QualityService,
   SetInspectionRuleInput,
@@ -37,55 +38,13 @@ import {
   InspectionInvalidState,
   InspectionNotFound,
   InspectionReleaseRequired,
+  InspectionSupplierRefused,
   SecondReleaseNotConfigured,
 } from "./errors.ts"
-import { partitionProblem } from "./partition.ts"
+import { levelOf } from "./sampling.ts"
 import { INSPECTION_TYPE, makeInspectionStore, toRule } from "./store.ts"
-
-type Decide = Schema.Schema.Type<typeof DecideInspectionInput>
-
-const failed = (results: ReadonlyArray<InspectionResult>) => results.some(({ passed }) => !passed)
-
-const accepted = (parts: Decide["parts"]) =>
-  parts.reduce(
-    (total, { outcome, quantity }) => (outcome === "accept" ? total + BigInt(quantity) : total),
-    0n,
-  )
-
-/** The results, or why the decision does not fit the inspection (QC-DEC-1). */
-const judge = (inspection: Inspection, decision: Decide) => {
-  const { quantity, identity, characteristics } = inspection
-
-  if (BigInt(decision.checkedQuantity) > BigInt(quantity)) {
-    return { problem: "more units were checked than there are" }
-  }
-
-  const problem = partitionProblem({ quantity, identity: identity ?? undefined }, decision.parts)
-
-  if (problem !== undefined) return { problem }
-
-  const evaluated = evaluate(characteristics, decision.findings)
-
-  if ("problem" in evaluated) return evaluated
-
-  return failed(evaluated.results) && accepted(decision.parts) > 0n && decision.note === undefined
-    ? { problem: "a note says why goods are accepted although a characteristic failed" }
-    : evaluated
-}
-
-/** What the second function decides about; its approval stands for exactly this. */
-const factsOf = (
-  inspection: Inspection,
-  results: ReadonlyArray<InspectionResult>,
-  parts: Decide["parts"],
-) => ({
-  amount: "0.00",
-  measures: {
-    second_release: inspection.secondRelease ? "yes" : "no",
-    failed_results: failed(results) ? "yes" : "no",
-    accepted_quantity: String(accepted(parts)),
-  },
-})
+import { makeSupplierRecords } from "./supplier-records.ts"
+import { accepted, type Decide, factsOf, judge, type Judged } from "./verdict.ts"
 
 export const makeQualityService = Effect.gen(function* () {
   const database = yield* Database
@@ -93,8 +52,27 @@ export const makeQualityService = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const conditions = yield* StockConditionService
   const store = makeInspectionStore(database, yield* NumberingService)
+  const records = makeSupplierRecords(database)
+  const parties = (yield* CustomFieldReferences).target("party.party")
+
+  // The application registers Party's documents; without them nobody can be named.
+  if (parties === undefined) return yield* Effect.die("party.party is not referenceable")
+
   const authorized = scopedCommand(authorization)
   const reaching = reachingWarehouses(authorization)
+
+  /** Refuses a supplier that is not an active party of the legal entity. */
+  const requireSupplier = Effect.fnUntraced(function* ({
+    tenantId,
+    legalEntityId,
+    supplierPartyId,
+  }: Record<"tenantId" | "legalEntityId" | "supplierPartyId", string>) {
+    const [supplier] = yield* parties.resolve(tenantId, [supplierPartyId], { legalEntityId })
+
+    if (supplier?.active !== true) {
+      return yield* Effect.fail(new InspectionSupplierRefused({ tenantId, supplierPartyId }))
+    }
+  })
 
   const listRules = Effect.fn("QualityService.listRules")(function* (
     input: Schema.Codec.Encoded<typeof ListInspectionRulesInput>,
@@ -121,12 +99,16 @@ export const makeQualityService = Effect.gen(function* () {
   const setRule = Effect.fn("QualityService.setRule")(function* (
     input: Schema.Codec.Encoded<typeof SetInspectionRuleInput>,
   ) {
-    const { principal, tenantId, itemId, ...asked } = yield* authorized(
-      SetInspectionRuleInput,
-      QualityCapabilities.ruleConfigure,
-    )(input)
+    const {
+      principal,
+      tenantId,
+      itemId,
+      sampling = null,
+      supplierLevels = null,
+      ...asked
+    } = yield* authorized(SetInspectionRuleInput, QualityCapabilities.ruleConfigure)(input)
 
-    const rule = { ...asked, updatedBy: principal.userAccountId }
+    const rule = { ...asked, sampling, supplierLevels, updatedBy: principal.userAccountId }
 
     const [row] = yield* database.query(
       (db) =>
@@ -177,6 +159,25 @@ export const makeQualityService = Effect.gen(function* () {
     return yield* store.withDecisions(rows)
   })
 
+  const listSupplierLevels = Effect.fn("QualityService.listSupplierLevels")(function* (
+    input: Schema.Codec.Encoded<typeof ListSupplierLevelsInput>,
+  ) {
+    // A record covers every warehouse, so reading it needs a grant for the tenant.
+    const { tenantId, itemId, supplierPartyId } = yield* authorized(
+      ListSupplierLevelsInput,
+      QualityCapabilities.inspectionRead,
+    )(input)
+
+    const found = yield* records.list(tenantId, omitUndefined({ itemId, supplierPartyId }))
+    const rules = yield* store.rulesOf(tenantId, [...new Set(found.map((row) => row.itemId))])
+
+    return found.map(({ verdicts, ...record }) => {
+      const levels = rules.get(record.itemId)?.supplierLevels ?? null
+
+      return { ...record, level: levels === null ? "normal" : levelOf(levels, verdicts) }
+    })
+  })
+
   /** Loads and locks an inspection the caller may work on; another warehouse's does not exist. */
   const reach = (
     capability: (typeof QualityCapabilities)[keyof typeof QualityCapabilities],
@@ -211,7 +212,7 @@ export const makeQualityService = Effect.gen(function* () {
       QualityCapabilities.inspectionPerform,
     )(input)
 
-    const { inspectionId, from, ...asked } = decoded
+    const { inspectionId, from, supplierPartyId, ...asked } = decoded
     const { principal, tenantId, warehouseId, itemId, quantity, identity, reason } = asked
 
     return yield* database.withTransaction(
@@ -227,11 +228,15 @@ export const makeQualityService = Effect.gen(function* () {
 
         yield* require({ id: warehouseId, legalEntityId })
 
+        if (supplierPartyId !== undefined) {
+          yield* requireSupplier({ tenantId, legalEntityId, supplierPartyId })
+        }
+
         const rules = yield* store.rulesOf(tenantId, [itemId])
 
         return yield* store.create(
           {
-            ...omitUndefined({ identity }),
+            ...omitUndefined({ identity, supplierPartyId }),
             id: inspectionId,
             tenantId,
             legalEntityId,
@@ -317,11 +322,9 @@ export const makeQualityService = Effect.gen(function* () {
     )
 
   /** Records a decision with its parts and gives the inspection as it is then. */
-  const record = Effect.fnUntraced(function* (
-    decided: Decide,
-    results: ReadonlyArray<InspectionResult>,
-  ) {
-    const { principal, tenantId, inspectionId, checkedQuantity, note, parts } = decided
+  const record = Effect.fnUntraced(function* (decided: Decide, { results, passed }: Judged) {
+    const { principal, tenantId, inspectionId, checkedQuantity, parts } = decided
+    const { defectiveQuantity, note } = decided
     const id = uuidv7()
 
     yield* database.transaction(async (tx) => {
@@ -330,8 +333,9 @@ export const makeQualityService = Effect.gen(function* () {
         tenantId,
         inspectionId,
         checkedQuantity,
+        passed,
         results,
-        ...omitUndefined({ note }),
+        ...omitUndefined({ defectiveQuantity, note }),
         decidedBy: principal.userAccountId,
         decidedAt: new Date(),
       })
@@ -347,13 +351,13 @@ export const makeQualityService = Effect.gen(function* () {
   const askRelease = Effect.fnUntraced(function* (
     { principal, tenantId, parts }: Decide,
     inspection: Inspection,
-    results: ReadonlyArray<InspectionResult>,
+    judged: Judged,
   ) {
     // Refusing goods needs no release.
     if (accepted(parts) === 0n) return false
 
     const { subjectType } = InspectionReleaseSubject
-    const facts = factsOf(inspection, results, parts)
+    const facts = factsOf(inspection, judged, parts)
     const scope = { principal, tenantId, subjectType }
 
     if (!(yield* approvals.isRequired({ ...scope, ...facts }))) {
@@ -409,9 +413,9 @@ export const makeQualityService = Effect.gen(function* () {
           )
         }
 
-        const recorded = yield* record(decoded, judged.results)
+        const recorded = yield* record(decoded, judged)
 
-        if (yield* askRelease(decoded, recorded, judged.results)) {
+        if (yield* askRelease(decoded, recorded, judged)) {
           yield* setStatus(tenantId, inspectionId, "proposed")
         } else {
           yield* apply(decoded, recorded, recorded.decisions[0]!)
@@ -465,7 +469,16 @@ export const makeQualityService = Effect.gen(function* () {
     )
   })
 
-  return { listRules, setRule, list, get, open, decide, complete } satisfies QualityService
+  return {
+    listRules,
+    setRule,
+    list,
+    listSupplierLevels,
+    get,
+    open,
+    decide,
+    complete,
+  } satisfies QualityService
 })
 
 export const QualityLive = Layer.effect(QualityService, makeQualityService)

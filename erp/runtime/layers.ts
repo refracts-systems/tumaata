@@ -526,6 +526,7 @@ export const serviceLayers = (
         NumberingServiceLive,
         ApprovalServiceLive,
         StockConditionServiceLive,
+        CustomFieldReferencesLive,
       ),
     ),
   )

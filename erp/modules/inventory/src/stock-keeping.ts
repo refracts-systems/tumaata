@@ -150,6 +150,8 @@ type Plan = Movement & {
   readonly conditions?: ReadonlyMap<string, StockCondition>
   /** The goods are new to the company, so the quality module may hold them (ADR-0197). */
   readonly arrives?: boolean
+  /** The party that supplied them, when the document knows it (ADR-0203). */
+  readonly supplierPartyId?: string
   /** Why goods wait in inspection on arrival, when no quality rule takes them (ADR-0200). */
   readonly inspects?: string
   /** Reads under the locks what the changes are, for a count of tracked items (ADR-0137). */
@@ -757,6 +759,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
               legalEntityId,
               warehouseId,
               source,
+              ...omitUndefined({ supplierPartyId: plan.supplierPartyId }),
               lines: arrivals,
             })
           : []

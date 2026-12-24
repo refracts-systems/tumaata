@@ -36,6 +36,13 @@ export const inspectionStatus = qualitySchema.enum("inspection_status", [
   "decided",
 ])
 
+/** How closely goods are looked at, from the record of their supplier (ADR-0203). */
+export const inspectionLevel = qualitySchema.enum("inspection_level", [
+  "tightened",
+  "normal",
+  "relaxed",
+])
+
 export const partOutcome = qualitySchema.enum("part_outcome", ["accept", "reject", "return"])
 
 /** What an item asks of its inspections (ADR-0197). An item without a rule arrives available. */
@@ -47,6 +54,10 @@ export const inspectionRules = qualitySchema.table(
     onReceipt: boolean("on_receipt").notNull(),
     secondRelease: boolean("second_release").notNull(),
     characteristics: jsonb("characteristics").notNull(),
+    /** How many units to check by quantity; null leaves it to the inspector. */
+    sampling: jsonb("sampling"),
+    /** How a supplier's record changes the sample; null treats every supplier alike. */
+    supplierLevels: jsonb("supplier_levels"),
     updatedBy: text("updated_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -56,6 +67,11 @@ export const inspectionRules = qualitySchema.table(
     check(
       "inspection_rules_characteristics_check",
       sql`jsonb_typeof(${table.characteristics}) = 'array'`,
+    ),
+    check("inspection_rules_sampling_check", sql`jsonb_typeof(${table.sampling}) = 'array'`),
+    check(
+      "inspection_rules_supplier_levels_check",
+      sql`jsonb_typeof(${table.supplierLevels}) = 'object'`,
     ),
   ],
 )
@@ -78,6 +94,12 @@ export const inspections = qualitySchema.table(
     sourceType: text("source_type"),
     sourceId: uuid("source_id"),
     reason: text("reason").notNull(),
+    /** The party that supplied the goods, when it is known. */
+    supplierPartyId: uuid("supplier_party_id"),
+    level: inspectionLevel("level").notNull().default("normal"),
+    /** The least number of units to check, and how many defects among them still pass. */
+    sampleSize: bigint("sample_size", { mode: "string" }),
+    acceptUpTo: bigint("accept_up_to", { mode: "string" }),
     secondRelease: boolean("second_release").notNull(),
     characteristics: jsonb("characteristics").notNull(),
     openedBy: text("opened_by").notNull(),
@@ -88,7 +110,14 @@ export const inspections = qualitySchema.table(
     unique("inspections_tenant_id_id_key").on(table.tenantId, table.id),
     unique("inspections_number_key").on(table.tenantId, table.legalEntityId, table.number),
     index("inspections_item_idx").on(table.tenantId, table.itemId, table.status),
+    index("inspections_supplier_idx")
+      .on(table.tenantId, table.itemId, table.supplierPartyId, table.createdAt)
+      .where(sql`${table.supplierPartyId} is not null`),
     check("inspections_quantity_check", sql`${table.quantity} > 0`),
+    check(
+      "inspections_sample_check",
+      sql`(${table.sampleSize} is null) = (${table.acceptUpTo} is null) and (${table.sampleSize} is null or (${table.sampleSize} between 1 and ${table.quantity} and ${table.acceptUpTo} >= 0 and ${table.acceptUpTo} < ${table.sampleSize}))`,
+    ),
     check(
       "inspections_source_check",
       sql`(${table.sourceType} is null) = (${table.sourceId} is null)`,
@@ -110,6 +139,10 @@ export const inspectionDecisions = qualitySchema.table(
     inspectionId: uuid("inspection_id").notNull(),
     /** How many units were looked at; a sample is fewer than the quantity. */
     checkedQuantity: bigint("checked_quantity", { mode: "string" }).notNull(),
+    /** How many of them were defective; null when nobody counted and no sample asked. */
+    defectiveQuantity: bigint("defective_quantity", { mode: "string" }),
+    /** The verdict about the goods, which is what a supplier's record is made of. */
+    passed: boolean("passed").notNull(),
     results: jsonb("results").notNull(),
     note: text("note"),
     decidedBy: text("decided_by").notNull(),
@@ -127,6 +160,10 @@ export const inspectionDecisions = qualitySchema.table(
       name: "inspection_decisions_inspection_fkey",
     }),
     check("inspection_decisions_checked_check", sql`${table.checkedQuantity} > 0`),
+    check(
+      "inspection_decisions_defective_check",
+      sql`${table.defectiveQuantity} between 0 and ${table.checkedQuantity}`,
+    ),
     check("inspection_decisions_results_check", sql`jsonb_typeof(${table.results}) = 'array'`),
     check(
       "inspection_decisions_applied_check",
@@ -161,5 +198,38 @@ export const inspectionDecisionParts = qualitySchema.table(
       "inspection_decision_parts_reason_check",
       sql`${table.outcome} = 'accept' or ${table.reason} is not null`,
     ),
+  ],
+)
+
+/** Goods of a trusted supplier that arrived available, so that nobody has to guess why. */
+export const skippedArrivals = qualitySchema.table(
+  "skipped_arrivals",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    warehouseId: uuid("warehouse_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    supplierPartyId: uuid("supplier_party_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    sourceType: text("source_type").notNull(),
+    sourceId: uuid("source_id").notNull(),
+    receivedBy: text("received_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("skipped_arrivals_source_key").on(
+      table.tenantId,
+      table.sourceType,
+      table.sourceId,
+      table.itemId,
+    ),
+    index("skipped_arrivals_supplier_idx").on(
+      table.tenantId,
+      table.itemId,
+      table.supplierPartyId,
+      table.createdAt,
+    ),
+    check("skipped_arrivals_quantity_check", sql`${table.quantity} > 0`),
   ],
 )

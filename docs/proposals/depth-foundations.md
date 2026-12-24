@@ -71,7 +71,7 @@ The first version is behind it on contracts. Its own strength is the evidence fo
 | --- | --- |
 | First | Identity for stock on hand, three conditions, release by quality, block a lot everywhere |
 | Then | Trace from a lot to its supplier, its remaining stock, and its customers; a recall with a list of who to call; supplier lot number, production and best-before date; first expired first out as a proposal a person can change; inspection of returns and of lots near expiry |
-| Then | Sampling plans, results per characteristic, and a quality level per supplier that tightens or relaxes inspections |
+| Built | Sampling plans, results per characteristic, and a level per supplier and item that tightens or relaxes inspections ([ADR-0203](../decisions/0203-choose-inspection-effort-from-supplier-history.md)) |
 | Later | Split and merge a lot with its ancestry, bins, handling units, stock owned by someone else, attributes and grade of a lot, cost per lot |
 | Kept open by | Conditions that are no place, a trace that reads movements with their source, and lot ancestry as its own relation |
 
@@ -129,7 +129,6 @@ This list is about depth in the areas above. Whole modules are in the
 | Gap | Why it matters | Where it goes |
 | --- | --- | --- |
 | No trace from a lot to every customer | A recall needs it within hours | Documents reads Inventory and Sales, after ADR-0196 |
-| No sampling or supplier quality level | Every receipt is checked fully or not at all | A quality module, after ADR-0197 |
 
 ## Order
 
