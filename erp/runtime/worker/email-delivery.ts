@@ -74,11 +74,14 @@ const submit = (submission: EmailSubmission) =>
       ),
       Effect.catchTags({
         CommunicationTransportFailure: (failure) =>
-          Effect.succeed({
-            kind: failure.kind,
-            providerId: failure.providerId,
-            providerMessageId: null,
-          }),
+          // The stored attempt keeps only the kind; the reason tells an operator what to fix.
+          Effect.logWarning("e-mail not accepted", failure.kind, failure.reason).pipe(
+            Effect.as({
+              kind: failure.kind,
+              providerId: failure.providerId,
+              providerMessageId: null,
+            }),
+          ),
         SchemaError: () => Effect.succeed({ ...unknown, providerId: "unreported" }),
       }),
     )
@@ -136,7 +139,7 @@ const runNext = <E extends { readonly _tag: string }, R>(kind: EmailKind<E, R>, 
 
 /**
  * One pass over the stored e-mails of one kind: makes the attempts that are due. The transport is
- * injected; no production entry point composes one until a deployment chooses its provider.
+ * injected; `email-main.ts` composes the relay of the deployment (ADR-0204).
  */
 export const runEmailsOnce = Effect.fnUntraced(function* <E extends { readonly _tag: string }, R>(
   kind: EmailKind<E, R>,

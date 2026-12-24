@@ -1,6 +1,6 @@
 # tumaata Communication Platform Architecture
 
-> **Status:** Canonical target architecture; durable situation escalation and purchase order e-mail without an active provider, and evaluation-only invoice preview
+> **Status:** Canonical target architecture; durable escalation, purchase order, and reminder e-mail that a deployment turns on, and evaluation-only invoice preview
 >
 > **Owns:** Communication intent, recipient/context/template boundaries, channel message contracts,
 > immutable communication artifacts, delivery-attempt semantics, and timeline projection rules.
@@ -445,10 +445,9 @@ The decision is kept with the person and the time in `communication.escalation_r
 changes; repeating it returns it, and a different one is refused. It sends nothing, and the message
 keeps its status and attempts.
 
-Limits today: no provider adapter or worker entry point is composed, so no e-mail leaves a deployment
-and each escalation leaves one pending send job per recipient. A worker activated later turns escalations older
-than a day into `deadline-passed` messages and sends only the recent ones. Also,
-the provider port cannot look up an earlier submission, so an unknown outcome is not reconciled
+Limits today: while a deployment does not send (§6.8), each escalation leaves one pending send job per
+recipient. A worker started later turns escalations older than a day into `deadline-passed` messages and sends
+only the recent ones. Also, the provider port cannot look up an earlier submission, so an unknown outcome is not reconciled
 automatically; no screen shows the messages, only the routes above; and the text is Indonesian only,
 because no user language is stored yet (ADR-0144).
 
@@ -480,9 +479,8 @@ confirmed purchase order to a contact of its supplier. Confirming an order sends
 
 The order decides the legal entity, so a person whose role is limited to another one is refused.
 
-Routes: `GET /communication/purchase-orders/:id/email-preview` and
-`GET /communication/purchase-orders/:id/emails`. No route sends, and no worker or provider is composed,
-until a deployment passes the gates of ADR-0148. The sender address is a setting of the worker and is
+Routes: `GET /communication/purchase-orders/:id/email-preview`, and `GET` and `POST
+/communication/purchase-orders/:id/emails`. The `POST` sends, while the deployment does (§6.8). The sender address is a setting of the worker and is
 not part of the preview.
 
 ### 6.6 What a user wants by e-mail
@@ -543,9 +541,28 @@ A proposal and a run also need `party.read`, because they show addresses. A prop
 debt itself, so they need `settlement.report.read` and `billing.document.read`; the worker also needs
 `communication.communication.send` and `accounting.legal_entity.read`.
 
-Routes under `/communication`: `reminders/proposal`, `reminder-runs`, `reminder-policy`, and
-`reminder-holds`. As for purchase orders, no route starts a run until a deployment passes the gates of
-ADR-0148.
+Routes under `/communication`: `reminders/proposal`, `reminder-runs` with `/:id/withdraw`, `reminder-policy`,
+and `reminder-holds`. A run is started only while the deployment sends (§6.8), and can always be withdrawn.
+
+### 6.8 Sending
+
+[ADR-0204](../decisions/0204-send-stored-email-through-the-relay-of-a-deployment.md) sends the e-mails of
+§6.4, §6.5, and §6.7 through the SMTP relay of the deployment.
+[`email-delivery.md`](../operations/email-delivery.md) says how to run it.
+
+`TUMAATA_EMAIL_SENDING` is off by default. While it is off, the API answers `service_unavailable` to a request
+to send an order or to start a reminder run, and stores nothing.
+
+The connection is encrypted and signed in; no setting changes that. Each message has its own connection.
+
+| What happened                                                              | Outcome     |
+| -------------------------------------------------------------------------- | ----------- |
+| No connection, a wrong certificate, a refused sign-in or sender            | `temporary` |
+| The relay refuses the recipient or the message for now (4xx)               | `temporary` |
+| The relay refuses the recipient or the message for good (5xx)              | `permanent` |
+| The body was being sent, and the connection or the answer was lost         | `unknown`   |
+
+The log names the step and the code of a refusal, never the relay's words, because they can name the recipient.
 
 ## 7. Idempotency and retry
 
@@ -816,13 +833,14 @@ addresses, invoice numbers, and communication IDs are not metric labels.
 
 The implementation provides renderer/provider-neutral foundation contracts, a
 PostgreSQL attempt log, durable situation escalation e-mail behind an injected provider with operator
-routes (§6.4), durable purchase order e-mail behind the same port with read routes only (§6.5), an
-evaluation-only durable invoice preview,
+routes (§6.4), durable purchase order e-mail and payment reminders behind the same port (§6.5, §6.7), an SMTP relay adapter
+and an e-mail worker that a deployment turns on (§6.8), an evaluation-only durable invoice preview,
 and an isolated SMTP invoice adapter ([ADR-0149](../decisions/0149-evaluate-smtp-invoice-transport.md)). It does not add:
 
 - a generic `chatter_messages` table;
-- a production SMTP/SES/provider configuration;
-- a composed production email worker, or a route that sends;
+- a relay, credentials, or a sender chosen for a deployment;
+- a production route or worker for invoice e-mail;
+- bounce handling;
 - campaign/marketing behavior;
 - a global Activity Timeline table;
 - arbitrary HTML/JavaScript execution;

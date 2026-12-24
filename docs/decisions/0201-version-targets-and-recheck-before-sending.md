@@ -81,8 +81,8 @@ Partial as of 2026-12-24. The rules are `INS-TARGET-1` and `INS-TARGET-2` in
 - [x] KPI targets as dated versions, for a legal entity and for a unit (decision 1)
 - [x] Reminder runs that are proposed, reviewed, and rechecked before each message (decisions 2, 3, and 5),
       as [communication.md](../architecture/communication.md) §6.7 describes
-- [ ] Automatic runs (decision 4). They wait for a tenant's history of reviewed runs, and every send waits
-      for a deployment that chooses its mail provider (ADR-0148)
+- [ ] Automatic runs (decision 4). They wait for a tenant's history of reviewed runs. A person
+      starts a run once the deployment sends e-mail (ADR-0204)
 - [x] E-mail preferences per kind of message, and a severity from which the tenant requires it
       (decision 6), as [communication.md](../architecture/communication.md) §6.6 describes
 - [x] Search by the start of each word, filtered by permission (decisions 7 and 8), as

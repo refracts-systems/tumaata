@@ -25,6 +25,8 @@ import {
   EmailPreference,
   EmailPreferenceService,
   EmailRequirement,
+  EmailSending,
+  EmailSendingInactive,
   EmailSeverity,
   EscalationEmail,
   EscalationEmailService,
@@ -49,6 +51,8 @@ import {
   ReminderRun,
   ReminderRunSummary,
   ReminderService,
+  SendPurchaseOrderEmailInput,
+  StartReminderRunInput,
   RecordInvoiceRecoveryObservationInput,
   ResumeInvoicePreflightInput,
 } from "./mod.ts"
@@ -156,8 +160,8 @@ const PurchaseOrderEmailView = Schema.Struct({
 
 /**
  * What became of situation escalation e-mails, with an operator's decision on those that failed, and
- * the e-mails of a purchase order. No route sends an order until a deployment activates customer and
- * supplier mail (ADR-0148, ADR-0189).
+ * the e-mails of a purchase order, and payment reminders. Sending an order or starting a run answers
+ * `service_unavailable` until the deployment sends e-mail (ADR-0204).
  */
 export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
   HttpApiEndpoint.get("proposeReminders", "/communication/reminders/proposal", {
@@ -170,6 +174,22 @@ export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
     query: { legalEntityId: Uuid, ...pageQuery },
     headers: TenantHeaders,
     success: HttpApiSchema.WithHeaders(Schema.Array(ReminderRunSummary), noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("startReminderRun", "/communication/reminder-runs", {
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      runId: Uuid,
+      messages: StartReminderRunInput.fields.messages,
+    }),
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderRun, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("withdrawReminderRun", "/communication/reminder-runs/:id/withdraw", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderRun, noStore),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("getReminderRun", "/communication/reminder-runs/:id", {
@@ -243,6 +263,18 @@ export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
       error: ApiErrors,
     },
   ).middleware(BearerAuth),
+  HttpApiEndpoint.post("sendPurchaseOrderEmail", "/communication/purchase-orders/:id/emails", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      emailId: Uuid,
+      contactId: Uuid,
+      previewedContentHash: SendPurchaseOrderEmailInput.fields.previewedContentHash,
+      resend: SendPurchaseOrderEmailInput.fields.resend,
+    }),
+    success: HttpApiSchema.WithHeaders(PurchaseOrderEmailView, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listPurchaseOrderEmails", "/communication/purchase-orders/:id/emails", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -384,8 +416,11 @@ const preferenceErrors = apiErrorMapping({
 
 const reminderErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
+  DocumentHashFailure: "service_unavailable",
+  EmailSendingInactive: "service_unavailable",
   LegalEntityNotFound: "not_found",
   ReminderHoldNotFound: "not_found",
+  ReminderRunIdInUse: "conflict",
   ReminderRunNotFound: "not_found",
   ReminderSubjectNotFound: "not_found",
   TenantTimeZoneUnknown: "service_unavailable",
@@ -393,9 +428,15 @@ const reminderErrors = apiErrorMapping({
 
 const purchaseOrderErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
+  CommunicationNotFound: "not_found",
   DocumentHashFailure: "service_unavailable",
+  EmailSendingInactive: "service_unavailable",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
+  PurchaseOrderEmailChanged: "conflict",
+  PurchaseOrderEmailIdInUse: "conflict",
+  PurchaseOrderEmailInProgress: "conflict",
+  PurchaseOrderEmailUnconfirmed: "conflict",
   PurchaseOrderNotFound: "not_found",
   PurchaseOrderNotSendable: "conflict",
   SupplierContactUnavailable: "conflict",
@@ -468,6 +509,13 @@ const escalationView = (email: EscalationEmail) => ({
   resolution: email.resolution,
 })
 
+const orderEmailView = ({
+  tenantId: _tenantId,
+  purchaseOrderId: _purchaseOrderId,
+  attempts,
+  ...email
+}: PurchaseOrderEmail) => ({ ...email, attempts: attempts.map(attemptView) })
+
 export const CommunicationHttpHandlers = HttpApiBuilder.group(
   CommunicationHttpApi,
   "Communication",
@@ -478,7 +526,77 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
       const preferences = yield* EmailPreferenceService
       const reminders = yield* ReminderService
 
+      // A request nobody delivers would only wait, so it is refused before it is stored.
+      const whenSending = (yield* EmailSending)
+        ? Effect.void
+        : Effect.fail(new EmailSendingInactive())
+
       return handlers
+        .handle(
+          "startReminderRun",
+          Effect.fn("Http.Communication.startReminderRun")(function* ({
+            headers: requestHeaders,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              Effect.andThen(
+                whenSending,
+                reminders.startRun({
+                  principal,
+                  tenantId: requestHeaders["x-tenant-id"],
+                  ...payload,
+                }),
+              ),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "withdrawReminderRun",
+          Effect.fn("Http.Communication.withdrawReminderRun")(function* ({
+            headers: requestHeaders,
+            params,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.withdrawRun({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                runId: params.id,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "sendPurchaseOrderEmail",
+          Effect.fn("Http.Communication.sendPurchaseOrder")(function* ({
+            headers: requestHeaders,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const email = yield* purchaseOrderErrors.apiEffect(
+              Effect.andThen(
+                whenSending,
+                orderEmails.send({
+                  principal,
+                  tenantId: requestHeaders["x-tenant-id"],
+                  purchaseOrderId: params.id,
+                  ...payload,
+                }),
+              ),
+            )
+
+            return HttpApiSchema.withHeaders({ body: orderEmailView(email), headers })
+          }),
+        )
         .handle(
           "proposeReminders",
           Effect.fn("Http.Communication.proposeReminders")(function* ({
@@ -698,17 +816,7 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
             )
 
             return HttpApiSchema.withHeaders({
-              body: emails.map(
-                ({
-                  tenantId: _tenantId,
-                  purchaseOrderId: _purchaseOrderId,
-                  attempts,
-                  ...email
-                }) => ({
-                  ...email,
-                  attempts: attempts.map(attemptView),
-                }),
-              ),
+              body: emails.map(orderEmailView),
               headers,
             })
           }),

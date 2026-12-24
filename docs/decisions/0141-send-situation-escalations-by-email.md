@@ -50,7 +50,7 @@ The owner accepted:
 
 ## Implementation status
 
-Partially implemented as of 2026-12-19. No e-mail leaves a deployment yet. Current behavior is in
+Partially implemented as of 2026-12-24. Current behavior is in
 [`communication.md`](../architecture/communication.md) §6.4, not here.
 
 - [x] Escalation event in the escalation's transaction; the consumer receives it through PgQue instead
@@ -61,7 +61,7 @@ Partially implemented as of 2026-12-19. No e-mail leaves a deployment yet. Curre
 - [ ] Reconciling an unknown attempt automatically; the provider port has no lookup yet, so an
       operator decides (decision 3)
 - [x] Sending through the provider port (decision 4)
-- [ ] A provider adapter and worker entry point, chosen per deployment (decision 4)
+- [x] An SMTP adapter and a worker, which a deployment turns on (decision 4, ADR-0204)
 - [x] Addresses from identity, with skipped recipients recorded (decision 5)
 - [x] A route that shows skipped and failed messages; no screen yet (decision 5)
 

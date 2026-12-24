@@ -178,3 +178,11 @@ export {
   makeSmtpInvoiceEvaluationTransport,
   SmtpInvoiceEvaluationConfiguration,
 } from "./src/smtp-invoice-evaluation.ts"
+
+export {
+  classifySmtpError,
+  layerSmtpEmailTransport,
+  makeSmtpEmailTransport,
+} from "./src/smtp-email.ts"
+
+export type { SmtpRelayConfiguration } from "./src/smtp-email.ts"
