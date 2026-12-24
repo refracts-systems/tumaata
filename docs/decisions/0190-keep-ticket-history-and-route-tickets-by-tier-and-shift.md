@@ -1,7 +1,7 @@
 # ADR-0190: Keep Ticket History and Route Tickets by Tier and Shift
 
 - Status: Proposed
-- Implementation: Partial (ticket history)
+- Implementation: Partial (ticket history, and priority from impact and urgency)
 - Date: 2026-12-24
 - Amends: ADR-0132 (decision 2: what a ticket records; decision 3: where the priority comes from)
 - Compatible with: ADR-0037, ADR-0091, ADR-0136, ADR-0187
@@ -97,6 +97,6 @@ Partially implemented as of 2026-12-24. The current rules are in
 [`RULES.md`](../../extensions/helpdesk/RULES.md).
 
 - [x] Ticket history (decision 1)
-- [ ] Priority from impact and urgency (decision 2)
+- [x] Priority from impact and urgency (decision 2)
 - [ ] Tiers (decision 3) and notes hidden from the requester (decision 5)
 - [ ] Shift handover (decision 4)

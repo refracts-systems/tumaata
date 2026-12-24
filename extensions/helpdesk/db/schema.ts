@@ -37,6 +37,9 @@ export const ticketPriority = helpdeskSchema.enum("ticket_priority", [
   "low",
 ])
 
+/** How far a problem reaches, and how soon it hurts; the two give the priority (ADR-0190). */
+export const ticketLevel = helpdeskSchema.enum("ticket_level", ["high", "medium", "low"])
+
 export const ticketEventKind = helpdeskSchema.enum("ticket_event_kind", [
   "created",
   "assigned",
@@ -86,6 +89,8 @@ export const tickets = helpdeskSchema.table(
     description: text("description").notNull().default(""),
     category: text("category").notNull().default("general"),
     priority: ticketPriority("priority").notNull().default("normal"),
+    impact: ticketLevel("impact"),
+    urgency: ticketLevel("urgency"),
     status: ticketStatus("status").notNull().default("open"),
     requester: text("requester").notNull(),
     assignee: text("assignee"),
@@ -117,6 +122,10 @@ export const tickets = helpdeskSchema.table(
     check(
       "tickets_subject_check",
       sql`(${table.subjectType} is null) = (${table.subjectId} is null)`,
+    ),
+    check(
+      "tickets_impact_urgency_check",
+      sql`(${table.impact} is null) = (${table.urgency} is null)`,
     ),
     // An approval is decided in Approvals and never becomes a ticket.
     check(

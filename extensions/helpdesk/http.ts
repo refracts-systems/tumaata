@@ -15,7 +15,14 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
-import { HelpdeskService, Incident, Ticket, TicketEvent, TicketPriority } from "./mod.ts"
+import {
+  HelpdeskService,
+  Incident,
+  Ticket,
+  TicketEvent,
+  TicketLevel,
+  TicketPriority,
+} from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
   Schema.check(Schema.isInt()),
@@ -32,6 +39,8 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
         description: Schema.optionalKey(Schema.String),
         category: Schema.optionalKey(Schema.String),
         priority: Schema.optionalKey(TicketPriority),
+        impact: Schema.optionalKey(TicketLevel),
+        urgency: Schema.optionalKey(TicketLevel),
         subjectType: Schema.optionalKey(Schema.String),
         subjectId: Schema.optionalKey(Uuid),
       }),
