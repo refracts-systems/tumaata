@@ -71,6 +71,7 @@
 - [`./proposals/erp-module-parity-plan.md`](./proposals/erp-module-parity-plan.md)
 - [`./proposals/erp-chains-next-steps.md`](./proposals/erp-chains-next-steps.md)
 - [`./proposals/erp-handoff.md`](./proposals/erp-handoff.md)
+- [`./proposals/depth-foundations.md`](./proposals/depth-foundations.md)
 - [`./proposals/scope-sla-and-work.md`](./proposals/scope-sla-and-work.md)
 - [`./proposals/open-tabs-and-drafts.md`](./proposals/open-tabs-and-drafts.md)
 - [`./proposals/task-test-work-placement.md`](./proposals/task-test-work-placement.md)
