@@ -30,6 +30,8 @@ import { SituationsHttpGroup, SituationsHttpHandlers } from "../modules/situatio
 import { SituationsModule } from "../modules/situations/mod.ts"
 import { TaxHttpGroup, TaxHttpHandlers } from "../modules/tax/http.ts"
 import { TaxModule } from "../modules/tax/mod.ts"
+import { GovernanceHttpGroup, GovernanceHttpHandlers } from "../../extensions/governance/http.ts"
+import { GovernanceModule } from "../../extensions/governance/mod.ts"
 import { HelpdeskHttpGroup, HelpdeskHttpHandlers } from "../../extensions/helpdesk/http.ts"
 import { HelpdeskModule } from "../../extensions/helpdesk/mod.ts"
 import {
@@ -55,6 +57,7 @@ export const ErpModules: ReadonlyArray<ModuleManifest> = [
   SettlementModule,
   SituationsModule,
   TaxModule,
+  GovernanceModule,
   HelpdeskModule,
   LocalizationIdModule,
 ]
@@ -76,6 +79,7 @@ export const ErpHttpGroups = [
   SettlementHttpGroup,
   SituationsHttpGroup,
   TaxHttpGroup,
+  GovernanceHttpGroup,
   HelpdeskHttpGroup,
   LocalizationIdHttpGroup,
 ] as const
@@ -97,6 +101,7 @@ export const ErpHttpHandlers = [
   SettlementHttpHandlers,
   SituationsHttpHandlers,
   TaxHttpHandlers,
+  GovernanceHttpHandlers,
   HelpdeskHttpHandlers,
   LocalizationIdHttpHandlers,
 ] as const
