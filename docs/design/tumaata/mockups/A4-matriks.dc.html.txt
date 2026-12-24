@@ -1375,7 +1375,7 @@ class Component extends DCLogic {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('15 ada', '15 exist'), nAdj: T('4 sesuaikan', '4 adjust'), nNew: T('1 baru', '1 new'),
+        nOk: T('16 ada', '16 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('1 baru', '1 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
@@ -1396,7 +1396,7 @@ class Component extends DCLogic {
         { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
         { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
         { gid: "G-11", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pita grup dan BU di atas badan hukum", "Group and BU band above legal entities") },
-        { gid: "G-06", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Penyetuju tidak ada: berhenti dan naik ke pemilik kebijakan (ADR-0174, sebagian)", "No approver: stops and goes to the policy owner (ADR-0174, partial)") },
+        { gid: "G-06", kind: 'ok', word: T('Ada', 'Exists'), label: T("Penyetuju tidak ada: berhenti dan naik ke pemilik kebijakan atau tim yang ditunjuk (ADR-0174)", "No approver: stops and goes to the policy owners or the team it names (ADR-0174)") },
         { gid: "·", kind: 'new', word: T('Baru', 'New'), label: T("Dua penyetuju berbeda pendapat: hari ini satu penolakan menolak seluruh permintaan", "Two approvers disagree: today one rejection rejects the whole request") }
         ]
       },

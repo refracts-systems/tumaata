@@ -147,8 +147,8 @@ posting cut-off is separate; [day close](./day-close.md) holds the owner's decis
 
 What the mockup boards need from the backend that the code did not have when they were compared on
 2026-12-23. A gap is **built**, **open** (the rule is decided, the code is missing), or **owner**
-(someone must decide first; the question is stated). The "Status backend" markers on boards A1 to A7
-match this list since 2026-12-24; the markers on the other boards are older than it.
+(someone must decide first; the question is stated). The "Status backend" markers on every board match
+this list since 2026-12-24.
 
 Markers that were already built when compared: G-01 to G-03, G-06 to G-11, G-13, G-18, B-07
 (approval policies over HTTP), B-23 (a ticket's creation time), the boards E14 and E15, and
@@ -242,7 +242,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | ----- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
 | E11   | Roles, who has them, and why a person may do something | built: `/roles`, `/role-grants`, `/tenant-memberships/:id/access`                                                       |
 | E11   | Grants for one legal entity, branch, or warehouse      | owner: which level first, and does a list without a scope refuse or filter?                                             |
-| E11   | Separation-of-duties rules, violations, and exceptions | owner: which pairs of capabilities conflict, and does a conflict block the grant or only report it?                     |
+| E11   | Separation-of-duties rules, violations, and exceptions | built: `/duty-rules` and a report (ADR-0191); owner: does a conflict block the grant?                                   |
 | E11   | Access review campaigns                                | owner: who reviews (ADR-0174 gives managers), and is access that nobody confirmed revoked by itself?                    |
 | E11   | Emergency and service accounts                         | owner: who may open an emergency account, and for how long?                                                             |
 | E11   | Role templates from modules, with versions             | owner: do modules ship ready roles, and who accepts a new version?                                                      |
@@ -259,7 +259,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E6    | What I decided today and what waits for tomorrow | built: `GET /approvals/my-day?date=`; the person's open situations are `GET /situations?ownerId=&status=open` |
 |       | Opening receivables and payables                 | built: `POST /billing/opening-items`, and the import kind `open_item`                                         |
 |       | Opening stock over HTTP                          | built: `POST /inventory/warehouses/{id}/opening-stock`; it is not an import kind                              |
-|       | Posting cut-off at the end of a day              | owner: needs the legal entity's time zone, see [day close](./day-close.md)                                    |
+|       | Posting cut-off at the end of a day              | built for stock (ADR-0192) and cash (ADR-0193) per legal entity                                               |
 | E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                                                             |
 
 ### Boards without markers (E2 to E10, A1 to A7)
@@ -274,7 +274,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E10   | A bulk job with a result per row                    | owner: comes with reminders, its only action                                                                                       |
 | E4    | Short flow names and roles in Process Studio        | deferred with the process engine: both belong to a published flow, and no draft, flow name, or grant of a flow to a role is stored |
 | A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                                                                                        |
-| A7    | Audit and governance                                | deferred: accepted, a new module (ADR-0134)                                                                                        |
+| A7    | Audit and governance                                | built: decision records, restricted notes, and their read log (ADR-0134, ADR-0194)                                                 |
 | A2    | Manufacturing and projects                          | deferred: accepted, new modules (ADR-0135)                                                                                         |
 | A3    | Other countries' tax, language, and time zones      | deferred: one localization exists                                                                                                  |
 
@@ -305,10 +305,10 @@ The owner took these decisions; each replaces a question this page asked before.
     repository; the policy is tenant data set through `configurePolicy`.
   - A sales order has no approval; the credit-limit gate (ADR-0108, `SAL-CREDIT-1`) already stops
     it.
-  - **Escalation policy (not built).** An approval that nobody takes within 2 working days goes to
-    the owner of the flow; after 2 more working days, to the supervisor. A situation of High
-    severity escalates after 1 working day. This is a written policy only: there is no timer and no
-    SLA engine, and none is built for it.
+  - **Escalation policy.** Work that nobody takes within 2 working days goes to the owner of the
+    flow; after 2 more working days, to the supervisor. A situation of High severity escalates after
+    1 working day. This is built for situations (`erp/modules/situations/src/rules.ts`), not for
+    approvals.
 
 ## Order
 
@@ -316,6 +316,6 @@ The owner took these decisions; each replaces a question this page asked before.
    first because the lookup needs the numbers.
 2. E3: count queries in sales, billing, and procurement, the pipeline read, then the Yard screen.
 3. E5: number lookup in each owning module, the search read, then the palette.
-4. E6: the recap is built; the posting cut-off after its decision.
+4. E6: the recap and the cut-offs for stock and cash are built.
 
 Each step is one branch and one pull request, with a test for every rule it adds.

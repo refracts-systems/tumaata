@@ -330,7 +330,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 
 <div class="grid2">
 <section class="card main" aria-labelledby="si-h">
-<div class="cardh"><h2 id="si-h">Situasi</h2><span class="hint" style="margin:0" data-g="B-11 · Sesuaikan" data-k="adj">Deteksi terakhir 08:00 · berikutnya 09:00</span></div>
+<div class="cardh"><h2 id="si-h">Situasi</h2><span class="hint" style="margin:0" data-g="B-11 · Ada" data-k="ok">Deteksi terakhir 08:00 · berikutnya 09:00</span></div>
 <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-bottom:1px solid var(--ln2)">
 <div role="group" aria-label="Status" style="display:flex;gap:6px"><sc-for list="{{fStatus}}" as="x" hint-placeholder-count="2"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div>
 <label class="sr" for="f-type">Jenis situasi</label><select id="f-type" class="in" style="width:auto;min-width:230px" value="{{ft}}" onChange="{{ onType }}"><sc-for list="{{fType}}" as="x" hint-placeholder-count="4"><option value="{{x.v}}">{{x.label}}</option></sc-for></select>
@@ -339,7 +339,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <sc-if value="{{ hasPick }}" hint-placeholder-val="{{ false }}">
 <div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--sel);border-bottom:1px solid var(--ln2)" role="region" aria-label="Tindakan massal">
 <b>{{pickCount}}</b>
-<label class="sr" for="as-u">Tugaskan ke</label><select id="as-u" class="in" style="width:200px" onChange="{{ onAssignee }}" data-g="B-11 · Sesuaikan" data-k="adj"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select>
+<label class="sr" for="as-u">Tugaskan ke</label><select id="as-u" class="in" style="width:200px" onChange="{{ onAssignee }}" data-g="B-11 · Ada" data-k="ok"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select>
 <button class="b" type="button" onClick="{{ assign }}" disabled="{{ overMax }}">Tugaskan</button>
 <button class="b g" type="button" onClick="{{ clearPick }}">Batal pilih</button>
 <sc-if value="{{ overMax }}" hint-placeholder-val="{{ false }}"><span class="err" role="alert">Maksimal 100 situasi sekali tugaskan.</span></sc-if>
@@ -352,7 +352,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <sc-for list="{{sits}}" as="r" hint-placeholder-count="6"><tr class="{{r.cls}}">
 <td><input type="checkbox" id="{{r.cid}}" checked="{{ r.picked }}" onChange="{{ r.toggle }}" disabled="{{ r.resolved }}" style="width:20px;height:20px"><label class="sr" for="{{r.cid}}">Pilih {{r.label}}</label></td>
 <td><b>{{r.label}}</b><sc-if value="{{ r.resolved }}" hint-placeholder-val="{{ false }}"><div class="hint">Selesai {{r.resolvedAt}}</div></sc-if></td>
-<td data-g="{{r.gNo}}" data-k="adj"><span class="mono" style="font-weight:700">{{r.no}}</span><div style="font-size:13px;color:var(--mu)">{{r.party}}</div></td>
+<td data-g="{{r.gNo}}" data-k="ok"><span class="mono" style="font-weight:700">{{r.no}}</span><div style="font-size:13px;color:var(--mu)">{{r.party}}</div></td>
 <td><span class="st {{r.svc}}">{{r.svt}}</span></td>
 <td>{{r.owner}}</td>
 <td style="font-size:13px;line-height:1.45" data-g="{{r.gEsc}}" data-k="ok">{{r.esc}}<div class="mono" style="color:var(--mu)">terdeteksi {{r.det}}</div></td>
@@ -368,7 +368,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <div class="pad" style="display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--ln2)"><button class="chip" type="button" aria-pressed="{{ onlyUnread }}" onClick="{{ toggleUnread }}">Hanya belum dibaca</button><button class="b g" type="button" onClick="{{ readAll }}" disabled="{{ noUnread }}" style="min-height:34px">Tandai semua dibaca</button></div>
 <sc-if value="{{ noInbox }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Tidak ada kabar baru.</div></sc-if>
 <ul style="list-style:none;margin:0;padding:0">
-<sc-for list="{{inbox}}" as="m" hint-placeholder-count="4"><li style="border-bottom:1px solid var(--ln2)"><button type="button" onClick="{{ m.read }}" style="display:grid;grid-template-columns:12px 1fr;gap:10px;width:100%;text-align:left;padding:10px 16px;background:{{m.bg}};border:0;color:var(--ink);font:400 14px/1.45 'Inter',Arial,sans-serif"><span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;margin-top:5px;background:{{m.dot}}"></span><span data-g="{{m.g}}" data-k="adj"><b>{{m.kind}}</b> · {{m.what}}<span style="display:block;color:var(--mu);font-size:13px">{{m.meta}}</span><span class="sr">{{m.readText}}</span></span></button></li></sc-for>
+<sc-for list="{{inbox}}" as="m" hint-placeholder-count="4"><li style="border-bottom:1px solid var(--ln2)"><button type="button" onClick="{{ m.read }}" style="display:grid;grid-template-columns:12px 1fr;gap:10px;width:100%;text-align:left;padding:10px 16px;background:{{m.bg}};border:0;color:var(--ink);font:400 14px/1.45 'Inter',Arial,sans-serif"><span aria-hidden="true" style="width:10px;height:10px;border-radius:50%;margin-top:5px;background:{{m.dot}}"></span><span data-g="{{m.g}}" data-k="ok"><b>{{m.kind}}</b> · {{m.what}}<span style="display:block;color:var(--mu);font-size:13px">{{m.meta}}</span><span class="sr">{{m.readText}}</span></span></button></li></sc-for>
 </ul>
 </section>
 
@@ -376,7 +376,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <div class="cardh"><h2 id="fo-h">Yang Anda ikuti</h2></div>
 <div class="pad" style="display:grid;gap:10px">
 <div class="hint" style="margin:0">Mengikuti hanya memberi kabar, tidak memberi hak bertindak. Satu langganan untuk satu jenis alur atau satu dokumen.</div>
-<div style="display:flex;gap:8px" data-g="B-10 · Sesuaikan" data-k="adj"><label class="sr" for="fo-t">Jenis alur</label><select id="fo-t" class="in" onChange="{{ onFlow }}"><sc-for list="{{flowOpts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.label}}</option></sc-for></select><button class="b" type="button" onClick="{{ addFlow }}" disabled="{{ flowDup }}">Ikuti</button></div>
+<div style="display:flex;gap:8px" data-g="B-10 · Ada" data-k="ok"><label class="sr" for="fo-t">Jenis alur</label><select id="fo-t" class="in" onChange="{{ onFlow }}"><sc-for list="{{flowOpts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.label}}</option></sc-for></select><button class="b" type="button" onClick="{{ addFlow }}" disabled="{{ flowDup }}">Ikuti</button></div>
 <sc-if value="{{ flowDup }}" hint-placeholder-val="{{ false }}"><div class="hint" style="margin:0">Alur ini sudah Anda ikuti.</div></sc-if>
 <ul style="list-style:none;margin:0;padding:0">
 <sc-for list="{{follows}}" as="f" hint-placeholder-count="3"><li style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln2);font-size:14px"><span>{{f.label}}</span><button class="b g" type="button" onClick="{{ f.remove }}" style="min-height:32px;font-size:13px">Berhenti</button></li></sc-for>
@@ -423,8 +423,8 @@ class Component extends DCLogic {
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET /situations?legalEntityId=&type=&owner=&status=open|resolved&limit≤200", ["type, severity, subjectType, subjectId, ownerId (bisa kosong)", "escalationLevel, escalationDueAt, detectedAt, resolvedAt"]], ["POST /situations/assign", ["situationIds (maks 100), ownerId"]], ["GET /situations/inbox?unreadOnly=", ["kind (opened | escalated | resolved), severity, escalationLevel, createdAt, readAt"]], ["POST /situations/inbox/read", ["Menandai dibaca (satu atau semua)"]], ["GET, POST /situations/follows · DELETE /situations/follows/:id", ["Satu jenis alur, ATAU satu dokumen (subjectType + subjectId)"]]];
-    const NEEDS = ["Nomor dan nama pihak dari subjek situasi (sekarang hanya subjectType dan subjectId).", "Kotak masuk tidak membawa jenis situasi maupun subjek, jadi kabar belum bisa menyebut atau membuka situasinya.", "Nilai yang sah untuk \"jenis alur\" pada follow belum jelas; mockup memakai jenis situasi.", "Waktu detektor terakhir berjalan, supaya keadaan kosong bisa menyebutnya.", "Daftar pengguna yang bisa ditugaskan."];
-    const BS = [["G-08", "ok", "Deteksi tiga jenis situasi, tugaskan massal maks 100"], ["G-09", "ok", "Eskalasi menurut kalender kerja dan kotak masuk"], ["G-10", "ok", "Ikuti alur atau satu dokumen"], ["G-05", "adj", "Pratinjau dan log kirim pengingat (rute HTTP)"], ["B-08", "adj", "Nomor dokumen dan pihak di setiap situasi"], ["B-09", "adj", "Jenis dan dokumen di item kotak masuk"], ["B-10", "adj", "Alur yang bisa diikuti: O2C, P2P, Pembukuan"], ["B-11", "adj", "Waktu deteksi dan daftar orang yang bisa ditugaskan"], ["ADR-0141", "adj", "E-mail eskalasi: antrean, percobaan ulang, dan catatan ada; penyedia kirim belum dipasang"], ["ADR-0141", "new", "Pilihan per orang: kabar lewat e-mail untuk situasi Tinggi"]];
+    const NEEDS = ["Penyedia e-mail untuk mengirim pengingat dan eskalasi (ADR-0141).", "Keputusan pemilik: pilihan per orang untuk kabar lewat e-mail."];
+    const BS = [["G-08", "ok", "Deteksi tiga jenis situasi, tugaskan massal maks 100"], ["G-09", "ok", "Eskalasi menurut kalender kerja dan kotak masuk"], ["G-10", "ok", "Ikuti alur atau satu dokumen"], ["G-05", "adj", "Pratinjau dan log kirim pengingat (rute HTTP)"], ["B-08", "ok", "Nomor dokumen dan pihak di setiap situasi"], ["B-09", "ok", "Jenis dan dokumen di item kotak masuk"], ["B-10", "ok", "Alur yang bisa diikuti: O2C dan P2P"], ["B-11", "ok", "Waktu deteksi dan daftar orang yang bisa ditugaskan"], ["ADR-0141", "adj", "E-mail eskalasi: antrean, percobaan ulang, dan catatan ada; penyedia kirim belum dipasang"], ["ADR-0141", "new", "Pilihan per orang: kabar lewat e-mail untuk situasi Tinggi"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -477,8 +477,8 @@ class Component extends DCLogic {
           const f = isFollowed(r);
           return { cls: on ? 'on' : '', cid: 'c-' + r.id, picked: on, resolved: r.status === 'resolved', resolvedAt: r.resolvedAt || '',
             toggle: () => set({ pick: on ? s.pick.filter((x) => x !== r.id) : s.pick.concat([r.id]), toast: '' }),
-            label: TY[r.type], subj: SUBJ[r.subjectType], sid: r.sid, no: r.no, party: r.party, gNo: 'B-08 · Sesuaikan', gEsc: 'G-09 · Ada',
-            hasAct: r.status === 'open', actLabel: ACT[r.type], gAct: r.type === 'receivable_overdue' ? 'G-05 · Sesuaikan' : 'B-08 · Sesuaikan', kAct: 'adj',
+            label: TY[r.type], subj: SUBJ[r.subjectType], sid: r.sid, no: r.no, party: r.party, gNo: 'B-08 · Ada', gEsc: 'G-09 · Ada',
+            hasAct: r.status === 'open', actLabel: ACT[r.type], gAct: r.type === 'receivable_overdue' ? 'G-05 · Sesuaikan' : 'B-08 · Ada', kAct: r.type === 'receivable_overdue' ? 'adj' : 'ok',
             act: () => r.type === 'receivable_overdue' ? set({ prev: r.id }) : set({ toast: 'Membuka ' + r.no + '.' }), svc: SV[r.sev][0], svt: SV[r.sev][1],
             owner: r.owner ? (r.owner === ME ? 'Anda' : r.owner) : 'Belum ada pemilik',
             esc: r.status === 'resolved' ? '–' : 'Sekarang ' + LV[r.lvl] + (r.due ? '. Naik lagi ' + r.due : '. Level tertinggi'),
@@ -491,7 +491,7 @@ class Component extends DCLogic {
         onlyUnread: s.onlyUnread ? 'true' : 'false', toggleUnread: () => set({ onlyUnread: !s.onlyUnread }),
         noUnread: unread === 0, readAll: () => set({ inbox: s.inbox.map((m) => Object.assign({}, m, { readAt: m.readAt || '08:12' })) }),
         noInbox: ib.length === 0,
-        inbox: ib.map((m) => ({ g: 'B-09 · Sesuaikan', kind: { opened: 'Baru', escalated: 'Naik', resolved: 'Selesai' }[m.kind], what: TY[m.type] + ' ' + m.no + (m.kind === 'escalated' ? ', naik ke ' + LV[m.lvl] : ''),
+        inbox: ib.map((m) => ({ g: 'B-09 · Ada', kind: { opened: 'Baru', escalated: 'Naik', resolved: 'Selesai' }[m.kind], what: TY[m.type] + ' ' + m.no + (m.kind === 'escalated' ? ', naik ke ' + LV[m.lvl] : ''),
           meta: m.at + (m.readAt ? ' · dibaca' : ''), readText: m.readAt ? 'sudah dibaca' : 'belum dibaca',
           bg: m.readAt ? 'transparent' : 'var(--sel)', dot: m.readAt ? 'transparent' : 'var(--ac)',
           read: () => set({ inbox: s.inbox.map((x) => x.id === m.id ? Object.assign({}, x, { readAt: x.readAt || '08:12' }) : x) }) })),

@@ -1416,7 +1416,7 @@ class Component extends DCLogic {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('11 ada', '11 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('5 baru', '5 new'),
+        nOk: T('11 ada', '11 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('4 baru', '4 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
@@ -1434,7 +1434,7 @@ class Component extends DCLogic {
         { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
         { gid: "G-12", kind: 'new', word: T('Baru', 'New'), label: T("Manufaktur dan proyek (C5, C7): lingkup sudah diputuskan (ADR-0135), belum dibangun", "Manufacturing and projects (C5, C7): scope decided (ADR-0135), not built") },
         { gid: "C4", kind: 'new', word: T('Baru', 'New'), label: T("Izin per cabang dan wilayah: menunggu keputusan pemilik, izin hari ini per badan hukum (ADR-0187)", "Grants per branch and region: waits for the owner, grants today are per legal entity (ADR-0187)") },
-        { gid: "C4", kind: 'new', word: T('Baru', 'New'), label: T("Hitung kas kasir dan selisihnya", "Cashier cash count and its difference") },
+        { gid: "C4", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Hitung kas dan selisih per badan hukum sudah ada (ADR-0193); per cabang dan batas Rp 250.000 belum", "Cash count and difference per legal entity exist (ADR-0193); per branch and the Rp 250,000 limit do not") },
         { gid: "C5", kind: 'new', word: T('Baru', 'New'), label: T("Penahanan mutu yang memblokir stok, dilepas dua fungsi", "Quality hold that blocks stock, released by two functions") },
         { gid: "C7", kind: 'new', word: T('Baru', 'New'), label: T("Halaman proyek, change order, dan penugasan orang", "Project page, change orders, and staffing") }
         ]
