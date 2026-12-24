@@ -194,7 +194,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           const queue = yield* helpdesk.queue({ ...scope, principal: agent })
-          assert.strictEqual(queue[0]?.id, ticket.id)
+          assert.strictEqual(queue[0]!.id, ticket.id)
 
           // ---- Resolve, close, and the requester's right to reopen.
           const resolved = yield* helpdesk.resolve({
@@ -596,10 +596,10 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(yield* holderOf(waitingTicket.id), lead.userAccountId)
           assert.isNull(yield* holderOf(hard.id))
           assert.deepStrictEqual(
-            (yield* history(agent, waitingTicket.id)).at(-1)?.note,
+            (yield* history(agent, waitingTicket.id)).at(-1)!.note,
             "Hubungi vendor pagi ini",
           )
-          assert.isNull((yield* history(requester, waitingTicket.id)).at(-1)?.note)
+          assert.isNull((yield* history(requester, waitingTicket.id)).at(-1)!.note)
           assert.strictEqual(
             (yield* Effect.flip(
               helpdesk.acceptHandover({ ...scope, principal: lead, handoverId: again.id }),
