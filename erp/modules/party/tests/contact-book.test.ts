@@ -13,6 +13,8 @@ import { withTemporaryDatabase } from "../../../../tests/support/postgres-databa
 import {
   makePartyContactsTestLayer,
   PartyBankAccountAlreadyExists,
+  PartyBankAccountEnteredBySelf,
+  PartyBankAccountNotFound,
   PartyCapabilities,
   PartyContactService,
   PartyContactsLive,
@@ -28,7 +30,13 @@ const capabilities = [
   PartyCapabilities.partyAddressAdd,
   PartyCapabilities.partyContactAdd,
   PartyCapabilities.partyBankAccountAdd,
+  PartyCapabilities.partyBankAccountConfirm,
   PartyCapabilities.documentPreferenceConfigure,
+]
+
+const everyone = (tenant: string) => [
+  ...grantsFor(principal.userAccountId, tenant, capabilities),
+  ...grantsFor("contacts-checker", tenant, [PartyCapabilities.partyBankAccountConfirm]),
 ]
 
 /** The same contract runs against the memory store and PostgreSQL. */
@@ -89,6 +97,30 @@ const exerciseContactBook = (scope: { tenantId: string; partyId: string }) =>
     )
 
     assert.instanceOf(duplicate, PartyBankAccountAlreadyExists)
+    assert.deepStrictEqual(
+      [account.createdBy, account.confirmedAt],
+      [principal.userAccountId, null],
+    )
+
+    const confirmation = { ...base, bankAccountId: account.id }
+    assert.instanceOf(
+      yield* Effect.flip(contacts.confirmBankAccount(confirmation)),
+      PartyBankAccountEnteredBySelf,
+    )
+
+    const checker = { ...principal, userAccountId: "contacts-checker" }
+
+    const confirmed = yield* contacts.confirmBankAccount({ ...confirmation, principal: checker })
+
+    assert.strictEqual(confirmed.confirmedBy, checker.userAccountId)
+    assert.deepStrictEqual(
+      yield* contacts.confirmBankAccount({ ...confirmation, principal: checker }),
+      confirmed,
+    )
+    assert.instanceOf(
+      yield* Effect.flip(contacts.confirmBankAccount({ ...confirmation, bankAccountId: uuidv7() })),
+      PartyBankAccountNotFound,
+    )
 
     const unknownParty = yield* Effect.flip(
       contacts.addContact({ ...base, partyId: uuidv7(), name: "Nobody" }),
@@ -119,7 +151,15 @@ const exerciseContactBook = (scope: { tenantId: string; partyId: string }) =>
     )
     assert.strictEqual(second.postalCode, "10230")
     assert.deepStrictEqual(book.contacts, [contact])
-    assert.deepStrictEqual(book.bankAccounts, [account])
+    assert.deepStrictEqual(book.bankAccounts, [confirmed])
+    assert.deepStrictEqual(
+      yield* contacts.listBankAccounts({
+        principal,
+        tenantId: scope.tenantId,
+        partyIds: [scope.partyId],
+      }),
+      [confirmed],
+    )
 
     // ADR-0186: nothing chosen until someone chooses; null takes a choice back.
     assert.deepStrictEqual(book.preferences, { documentLanguage: null, sendChannel: null })
@@ -149,11 +189,7 @@ describe("party contact book", () => {
       Effect.provide(
         makePartyContactsTestLayer(
           (tenant, party) => tenant === tenantId && party === partyId,
-        ).pipe(
-          Layer.provide(
-            makeAuthorizationTestLayer(grantsFor(principal.userAccountId, tenantId, capabilities)),
-          ),
-        ),
+        ).pipe(Layer.provide(makeAuthorizationTestLayer(everyone(tenantId)))),
       ),
     ),
   )
@@ -195,9 +231,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           Layer.provide(
             Layer.mergeAll(
               Layer.succeed(Database, makePostgresDatabase(client)),
-              makeAuthorizationTestLayer(
-                grantsFor(principal.userAccountId, fixture.tenantId, capabilities),
-              ),
+              makeAuthorizationTestLayer(everyone(fixture.tenantId)),
             ),
           ),
         )

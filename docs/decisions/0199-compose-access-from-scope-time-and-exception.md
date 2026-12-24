@@ -90,7 +90,8 @@ Partial as of 2026-12-24. The current rules are in
 - [x] A conflict of duties stops the change, and exceptions with an owner and an end date (decision 6)
 - [x] The owner of an exception told before and after it ends (decision 6,
       [ADR-0202](./0202-let-owners-contribute-situation-types.md))
-- [ ] The check that compares documents (decision 7)
+- [x] The check that compares documents (decision 7): `SET-PAYEE-1` of the
+      [Settlement rules](../../erp/modules/settlement/RULES.md)
 - [x] Grants for a warehouse (decision 2)
 - [ ] Grants for a branch (decision 2). No document or warehouse names one of the
       branches that Party keeps, so nothing could be checked against it
@@ -106,6 +107,9 @@ Decided while building:
   on without stopping its work first.
 - Emergency access needs an exception as well when it opens a conflict. A quick grant is not a way around the
   rule, and the exception takes the same administrator one more step.
+- The document check asks for something a person can do: compare the account with what the supplier sent. SAP
+  holds a payment back until a second person confirms such a change; tumaata tells first, because a company
+  with one bookkeeper must still be able to pay. Holding back can follow as a setting on the same fact.
 - A manager answers without a capability, because the manager link already says whose access it is. The
   answer ends access and never gives any.
 - A person's direct grants are one question, because they carry no reason or end date to judge one by one.

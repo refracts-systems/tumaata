@@ -15,6 +15,7 @@ export const LegalEntitySituationTypes = [
   "approval_waiting",
   "ticket_response_deadline",
   "ticket_resolution_deadline",
+  "payee_account_unconfirmed",
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -55,6 +56,7 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_ticket",
   "situations.next_step.open_duty_conflicts",
   "situations.next_step.open_access_reviews",
+  "situations.next_step.open_payee_accounts",
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
@@ -84,6 +86,11 @@ export const NextSteps = {
   },
   ticket_response_deadline: openTicket,
   ticket_resolution_deadline: openTicket,
+  payee_account_unconfirmed: {
+    targetType: "party.party",
+    readCapability: "party.read",
+    messageCode: "situations.next_step.open_payee_accounts",
+  },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
     readCapability: "authorization.duty_rule.read",
@@ -168,6 +175,7 @@ export const flowOf = {
   approval_waiting: "procure_to_pay",
   ticket_response_deadline: "service",
   ticket_resolution_deadline: "service",
+  payee_account_unconfirmed: "procure_to_pay",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",

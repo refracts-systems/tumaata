@@ -18,7 +18,7 @@ Depth is the word of the org charts: operate runs the steps, own answers for the
 across flows. Scope is the intended one: `[LE]` legal entity, `[WH]` warehouse, `[T]` tenant. A grant can
 be limited to a legal entity or a warehouse. A role is limited only as far as its widest capability, so the
 templates split what a role shares with everybody (`shared_records`), sets for the whole company
-(`price_manager`, `finance_policies`), or posts in the books (`warehouse_documents`) from its daily work.
+(`price_manager`, `party_records`, `finance_policies`), or posts in the books (`warehouse_documents`) from its daily work.
 
 | Role | Depth | Main work | Often, on | Capabilities |
 | --- | --- | --- | --- | --- |
@@ -29,9 +29,10 @@ templates split what a role shares with everybody (`shared_records`), sets for t
 | Warehouse staff | Operate | Receive, deliver, return, count, transfer | Daily, tablet and phone | `procurement.purchase_receipt.receive`, `sales.delivery.record`, `sales.delivery_proof.record`, `sales.customer_return.receive`, `inventory.stock.count`, `inventory.stock_transfer.create` `[WH]` |
 | Warehouse manager | Own | Adjustments, transfers, reservations | Daily, desktop and tablet | `inventory.stock.adjust`, `inventory.stock_transfer.confirm` `[WH]` |
 | Receivables | Operate | Invoices, receipts, bank matching, credit notes | Daily, desktop | `billing.customer_invoice.create`, `billing.credit_note.create`, `communication.reminder_run.start`, `settlement.payment.receive`, `settlement.bank_statement.reconcile` `[LE]` |
+| Company records | Operate | Customers and suppliers with their addresses, contacts, and bank accounts | Weekly, desktop | `party.create`, `party.party_address.add`, `party.party_contact.add`, `party.party_bank_account.add` `[T]` |
 | Payables | Operate | Supplier bills and payments | Daily, desktop | `billing.supplier_bill.create`, `settlement.payment.make` `[LE]` |
 | Finance manager | Own | Approvals, periods, credit limits, payment terms | Daily, desktop | `procurement.purchase_order.approve`, `accounting.journal.post`, `accounting.period.open`, `.close`, `sales.credit_limit.configure`, `settlement.payment_term.configure` `[LE]` |
-| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `accounting.opening_balance.post`, `accounting.migration.sign_off` `[LE]`, `approvals.policy.configure` `[T]`, `insights.kpi_target.set` |
+| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `accounting.opening_balance.post`, `accounting.migration.sign_off` `[LE]`, `approvals.policy.configure`, `insights.kpi_target.set`, `party.party_bank_account.confirm` `[T]` |
 | President director | Oversee | One summary and the rare large decision | Weekly, phone | read capabilities only `[LE]` |
 | IT | none | Accounts, access, imports | Weekly, desktop | `identity.user_account.create`, `communication.email_requirement.configure`, `onboarding.import.apply` `[T]`, and granting access |
 
@@ -40,13 +41,15 @@ work queue on a tablet (warehouse), and one status page (president director).
 
 ## Duties one person should not combine
 
-The code refuses the first two. The others are proposals for a company's own duty rules (ADR-0191), which
+The code refuses the first three. The others are proposals for a company's own duty rules (ADR-0191), which
 stop a grant that would open a conflict (ADR-0199).
 
 | Duties | Why | State |
 | --- | --- | --- |
 | Raise and approve a purchase order | Nobody approves their own request | refused |
 | Bill above the receipt and approve the variance | Same | refused |
+| Enter a party's bank account and confirm it | The second look would be the first one again | refused |
+| Enter a supplier's bank account and pay it | One person could pay themselves | proposal, and found on the payment (`SET-PAYEE-1`) |
 | Receive goods and enter the supplier's bill | One person could pay for goods that never came | proposal |
 | Pay and reconcile the bank | The payer would confirm their own payment | proposal |
 | Post manual journals and close the period | The last journal would have no second look | proposal |

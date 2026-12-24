@@ -37,6 +37,12 @@ export const SituationTypeWords = {
     definition:
       "A ticket is not solved, and half or more of the promised time to solve it is used. A pause while the requester is asked does not count.",
   },
+  payee_account_unconfirmed: {
+    id: "Rekening penerima belum dikonfirmasi",
+    en: "Payee account not confirmed",
+    definition:
+      "Somebody paid a party whose bank account they had entered themselves, and no second person has compared the account with what the party sent.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

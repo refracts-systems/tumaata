@@ -670,6 +670,7 @@ export const makeSettlementService = Effect.gen(function* () {
           ...withheldColumns(input),
           sourceType: source?.type ?? null,
           sourceId: source?.id ?? null,
+          createdBy: principal.userAccountId,
         }),
       "settlement.payment.insert",
     )

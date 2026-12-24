@@ -119,6 +119,8 @@ export const payments = settlementSchema.table(
     /** The order an advance is for, as `<module>.<document>` and its id. */
     sourceType: text("source_type"),
     sourceId: uuid("source_id"),
+    /** Null when it was recorded before tumaata kept who did (ADR-0199). */
+    createdBy: text("created_by"),
     createdAt: createdAt(),
   },
   (table) => [

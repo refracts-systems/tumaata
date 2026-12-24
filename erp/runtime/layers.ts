@@ -85,6 +85,7 @@ import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
 import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.ts"
+import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
@@ -101,6 +102,7 @@ import {
   CashAccountDaysLive,
   CashClosesLive,
   OrderAdvancesLive,
+  PayeeAccountCheckLive,
   SettlementOrderAdvancesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
@@ -546,6 +548,10 @@ export const serviceLayers = (
     ),
   )
 
+  const PayeeAccountCheckServiceLive = PayeeAccountCheckLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, PartyContactServiceLive)),
+  )
+
   const SituationsServiceLive = SituationsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -557,9 +563,17 @@ export const serviceLayers = (
         ProcessJobEnqueuerLive,
         ProcessJobTimesLive.pipe(Layer.provide(DatabaseLive)),
         TicketSituationSourcesLive.pipe(
+          Layer.provide(PayeeAccountSituationSourceLive),
           Layer.provide(AccessSituationSourcesLive),
           Layer.provide(NoSituationSourcesLive),
-          Layer.provide(Layer.mergeAll(BusinessRequirements, DutyRulesLive, AccessReviewsLive)),
+          Layer.provide(
+            Layer.mergeAll(
+              BusinessRequirements,
+              DutyRulesLive,
+              AccessReviewsLive,
+              PayeeAccountCheckServiceLive,
+            ),
+          ),
         ),
       ),
     ),
@@ -726,6 +740,7 @@ export const serviceLayers = (
     PurchaseDocumentServiceLive,
     OrderToCashServiceLive,
     OrderAdvancesServiceLive,
+    PayeeAccountCheckServiceLive,
     OnboardingServiceLive,
   )
 

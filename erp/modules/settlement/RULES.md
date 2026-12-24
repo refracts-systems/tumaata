@@ -126,6 +126,19 @@ Enforced by: `src/service.ts`; `settlement.assert_payment_balance`;
 An id of a payment with another direction, legal entity, party, date, or amount is refused
 (`SettlementIdInUse`). Allocations are not compared: the reply shows them.
 
+### `SET-PAYEE-1` A payment to an account the payer entered is found, and a second person confirms the account
+
+`PayeeAccountCheckService.paymentsToOwnEntry` (`settlement.report.read` and `party.read`) lists the outgoing
+payments of a period made by the person who had entered a bank account of the paid party before that. It
+reads the documents, so it also finds what an exception to a duty rule allowed. A payment names no bank
+account, so every account that person had entered for the party is shown.
+
+While nobody has confirmed such an account, the party is a situation (`payee_account_unconfirmed`, high) for
+whoever may confirm it (`party.party_bank_account.confirm`). Party refuses the person who entered it. No
+payment is held back, and one recorded before 2026-12-24 names no person and is not found.
+Enforced by: `src/payee-account-check.ts` and `../party/src/contact-book.ts`; `tests/chains/payee-account-check.postgres.test.ts`.
+See [ADR-0199](../../../docs/decisions/0199-compose-access-from-scope-time-and-exception.md).
+
 ### `SET-READ-1` Payments and reports are read in their own legal entity
 
 `settlement.report.read` can be given for one legal entity

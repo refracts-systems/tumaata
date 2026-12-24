@@ -43,8 +43,10 @@ import {
   OrderAdvanceInput,
   OrderAdvances,
   OrderAdvancesService,
+  PayeeAccountCheckService,
   Payment,
   PaymentDirection,
+  PaymentToOwnEntry,
   PaymentTerm,
   PaymentTermUsage,
   RefundInput,
@@ -232,6 +234,12 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     success: Schema.Array(Payment),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("paymentsToOwnEntry", "/settlement/payments-to-own-entry", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid, from: CalendarDate, to: CalendarDate },
+    success: Schema.Array(PaymentToOwnEntry),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("agingReport", "/settlement/aging", {
     headers: TenantHeaders,
     query: { legalEntityId: Uuid, side: SettlementSide, asOf: CalendarDate },
@@ -378,6 +386,7 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
       const settlement = yield* SettlementService
       const cashCloses = yield* CashCloseService
       const advances = yield* OrderAdvancesService
+      const payeeAccounts = yield* PayeeAccountCheckService
 
       return handlers
         .handle(
@@ -666,6 +675,20 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
 
             return yield* SettlementHttpErrors.apiEffect(
               settlement.listPayments({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "paymentsToOwnEntry",
+          Effect.fn("Http.Settlement.paymentsToOwnEntry")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              payeeAccounts.paymentsToOwnEntry({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...query,
+              }),
             )
           }),
         )

@@ -213,6 +213,16 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     success: PartyBankAccount.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post(
+    "confirmBankAccount",
+    "/parties/:id/bank-accounts/:bankAccountId/confirmation",
+    {
+      params: { id: Uuid, bankAccountId: Uuid },
+      headers: tenantHeaders,
+      success: PartyBankAccount,
+      error: errors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("getLegalEntityDay", "/legal-entities/:id/day", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -272,6 +282,8 @@ export const PartyHttpErrors = apiErrorMapping({
   OrgUnitInvalid: "conflict",
   OrgUnitNotFound: "not_found",
   PartyBankAccountAlreadyExists: "conflict",
+  PartyBankAccountEnteredBySelf: "forbidden",
+  PartyBankAccountNotFound: "not_found",
   PartyPrimaryAddressExists: "conflict",
   PartyNotFound: "not_found",
   PartyRelationshipAlreadyExists: "conflict",
@@ -418,6 +430,16 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
           const scope = yield* partyScope(headers, params)
 
           return yield* coreApiEffect(contacts.addBankAccount({ ...scope, ...payload }))
+        }),
+      )
+      .handle(
+        "confirmBankAccount",
+        Effect.fn("Http.Parties.confirmBankAccount")(function* ({ headers, params }) {
+          const scope = yield* partyScope(headers, params)
+
+          return yield* coreApiEffect(
+            contacts.confirmBankAccount({ ...scope, bankAccountId: params.bankAccountId }),
+          )
         }),
       )
       .handle(

@@ -35,11 +35,18 @@ import {
   InvalidBankStatement,
   OrderAdvancesService,
   type OrderAdvancesServiceContract,
+  PayeeAccountCheckService,
+  type PayeeAccountCheckServiceContract,
   SettlementService,
   type PaymentType,
   type SettlementServiceContract,
 } from "../../modules/settlement/mod.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
+
+const noPayeeAccountCheck = Layer.succeed(
+  PayeeAccountCheckService,
+  partial<PayeeAccountCheckServiceContract>()({}),
+)
 
 const noOrderAdvances = Layer.succeed(
   OrderAdvancesService,
@@ -182,6 +189,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         Layer.provide(Layer.succeed(SettlementService, settlement)),
         Layer.provide(noCashCloses),
         Layer.provide(noOrderAdvances),
+        Layer.provide(noPayeeAccountCheck),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Billing", "Settlement"]).pipe(
@@ -455,6 +463,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         Layer.provide(Layer.succeed(SettlementService, settlement)),
         Layer.provide(noCashCloses),
         Layer.provide(noOrderAdvances),
+        Layer.provide(noPayeeAccountCheck),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Settlement"]).pipe(

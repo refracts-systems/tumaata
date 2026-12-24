@@ -1,5 +1,5 @@
 import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
-import { and, asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -25,6 +25,8 @@ import {
 import { PartyCapabilities } from "./capabilities.ts"
 import {
   PartyBankAccountAlreadyExists,
+  PartyBankAccountEnteredBySelf,
+  PartyBankAccountNotFound,
   PartyNotFound,
   PartyPrimaryAddressExists,
 } from "./errors.ts"
@@ -83,6 +85,12 @@ export const PartyBankAccount = Schema.Struct({
   ),
   accountHolder: Text,
   currency: Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/)),
+  /** Null when it was entered before tumaata kept who did. */
+  createdBy: Schema.NullOr(Schema.String),
+  createdAt: Schema.String,
+  /** The second person who compared it with what the party sent, and when. */
+  confirmedBy: Schema.NullOr(Schema.String),
+  confirmedAt: Schema.NullOr(Schema.String),
 })
 
 export type PartyBankAccount = Schema.Schema.Type<typeof PartyBankAccount>
@@ -150,6 +158,14 @@ export const AddPartyBankAccountInput = Schema.Struct({
   currency: PartyBankAccount.fields.currency,
 })
 
+export const ConfirmPartyBankAccountInput = Schema.Struct({ ...PartyScope, bankAccountId: Uuid })
+
+export const ListPartyBankAccountsInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  partyIds: Schema.Array(Uuid).check(Schema.isMaxLength(2_000)),
+})
+
 export const GetPartyContactBookInput = Schema.Struct(PartyScope)
 
 /** Replaces both preferences. */
@@ -162,7 +178,17 @@ type AddAddressCommand = Omit<Schema.Schema.Type<typeof AddPartyAddressInput>, "
 
 type AddContactCommand = Omit<Schema.Schema.Type<typeof AddPartyContactInput>, "principal">
 
-type AddBankAccountCommand = Omit<Schema.Schema.Type<typeof AddPartyBankAccountInput>, "principal">
+type AddBankAccountCommand = Omit<
+  Schema.Schema.Type<typeof AddPartyBankAccountInput>,
+  "principal"
+> & { readonly createdBy: string }
+
+type ConfirmBankAccountCommand = Omit<
+  Schema.Schema.Type<typeof ConfirmPartyBankAccountInput>,
+  "principal"
+> & { readonly confirmedBy: string }
+
+type ConfirmFailure = PartyBankAccountNotFound | PartyBankAccountEnteredBySelf
 
 type SetPreferencesCommand = Omit<
   Schema.Schema.Type<typeof SetDocumentPreferencesInput>,
@@ -191,6 +217,17 @@ export interface PartyContactService {
     PartyBankAccount,
     PartyNotFound | PartyBankAccountAlreadyExists | CommonFailure
   >
+  /**
+   * Records that a second person compared an account with what the party sent (ADR-0199). The person who
+   * entered it cannot. A repeat returns the first confirmation.
+   */
+  readonly confirmBankAccount: (
+    input: Schema.Codec.Encoded<typeof ConfirmPartyBankAccountInput>,
+  ) => Effect.Effect<PartyBankAccount, ConfirmFailure | CommonFailure>
+  /** The bank accounts of the given parties. */
+  readonly listBankAccounts: (
+    input: Schema.Codec.Encoded<typeof ListPartyBankAccountsInput>,
+  ) => Effect.Effect<ReadonlyArray<PartyBankAccount>, CommonFailure>
   readonly setDocumentPreferences: (
     input: Schema.Codec.Encoded<typeof SetDocumentPreferencesInput>,
   ) => Effect.Effect<PartyDocumentPreferences, PartyNotFound | CommonFailure>
@@ -220,6 +257,13 @@ interface ContactBookStore {
     PartyBankAccount,
     PartyNotFound | PartyBankAccountAlreadyExists | DatabaseFailure
   >
+  readonly confirmBankAccount: (
+    command: ConfirmBankAccountCommand,
+  ) => Effect.Effect<PartyBankAccount, ConfirmFailure | DatabaseFailure>
+  readonly listBankAccounts: (
+    tenantId: string,
+    partyIds: ReadonlyArray<string>,
+  ) => Effect.Effect<ReadonlyArray<PartyBankAccount>, DatabaseFailure>
   readonly setDocumentPreferences: (
     command: SetPreferencesCommand,
   ) => Effect.Effect<PartyDocumentPreferences, PartyNotFound | DatabaseFailure>
@@ -258,7 +302,35 @@ const bankAccountValues = (command: AddBankAccountCommand) => ({
   accountNumber: command.accountNumber,
   accountHolder: command.accountHolder,
   currency: command.currency,
+  createdBy: command.createdBy,
 })
+
+const bankAccountOf = ({
+  createdAt,
+  updatedAt: _updatedAt,
+  confirmedAt,
+  ...row
+}: typeof partyBankAccounts.$inferSelect): PartyBankAccount => ({
+  ...row,
+  createdAt: createdAt.toISOString(),
+  confirmedAt: confirmedAt?.toISOString() ?? null,
+})
+
+/** What confirming finds: nothing to confirm, the wrong person, or an account to answer with. */
+const requireConfirmable = (
+  command: ConfirmBankAccountCommand,
+  account: PartyBankAccount | undefined,
+): Effect.Effect<PartyBankAccount, ConfirmFailure> => {
+  const { tenantId, partyId, bankAccountId, confirmedBy } = command
+
+  if (account === undefined) {
+    return Effect.fail(new PartyBankAccountNotFound({ tenantId, partyId, bankAccountId }))
+  }
+
+  return account.createdBy === confirmedBy
+    ? Effect.fail(new PartyBankAccountEnteredBySelf({ tenantId, partyId, bankAccountId }))
+    : Effect.succeed(account)
+}
 
 const noPreferences: PartyDocumentPreferences = { documentLanguage: null, sendChannel: null }
 
@@ -355,15 +427,11 @@ const makePostgresContactBookStore = Effect.gen(function* () {
     addBankAccount: (command) =>
       database
         .query(
-          (db) =>
-            db
-              .insert(partyBankAccounts)
-              .values(bankAccountValues(command))
-              .returning({ id: partyBankAccounts.id }),
+          (db) => db.insert(partyBankAccounts).values(bankAccountValues(command)).returning(),
           "party.bank_account.add",
         )
         .pipe(
-          Effect.map((rows) => ({ id: rows[0]!.id, ...bankAccountValues(command) })),
+          Effect.map((rows) => bankAccountOf(rows[0]!)),
           Effect.mapError((error) =>
             isDatabaseConstraint(error, "party_bank_accounts_party_bank_number_key")
               ? new PartyBankAccountAlreadyExists({
@@ -379,6 +447,58 @@ const makePostgresContactBookStore = Effect.gen(function* () {
                 )(error),
           ),
         ),
+    confirmBankAccount: (command) => {
+      const one = and(
+        eq(partyBankAccounts.tenantId, command.tenantId),
+        eq(partyBankAccounts.partyId, command.partyId),
+        eq(partyBankAccounts.id, command.bankAccountId),
+      )
+
+      return database.withTransaction(
+        Effect.gen(function* () {
+          const [row] = yield* database.query(
+            (db) => db.select().from(partyBankAccounts).where(one).for("update"),
+            "party.bank_account.lock",
+          )
+
+          const account = yield* requireConfirmable(command, row && bankAccountOf(row))
+
+          if (account.confirmedAt !== null) return account
+
+          const now = new Date()
+
+          const [confirmed] = yield* database.query(
+            (db) =>
+              db
+                .update(partyBankAccounts)
+                .set({ confirmedBy: command.confirmedBy, confirmedAt: now, updatedAt: now })
+                .where(and(one, isNull(partyBankAccounts.confirmedAt)))
+                .returning(),
+            "party.bank_account.confirm",
+          )
+
+          return bankAccountOf(confirmed!)
+        }),
+        "party.bank_account.confirmation",
+      )
+    },
+    listBankAccounts: (tenantId, partyIds) =>
+      database
+        .query(
+          (db) =>
+            db
+              .select()
+              .from(partyBankAccounts)
+              .where(
+                and(
+                  eq(partyBankAccounts.tenantId, tenantId),
+                  inArray(partyBankAccounts.partyId, [...partyIds]),
+                ),
+              )
+              .orderBy(asc(partyBankAccounts.id)),
+          "party.bank_account.list",
+        )
+        .pipe(Effect.map((rows) => rows.map(bankAccountOf))),
     setDocumentPreferences: ({ tenantId, partyId, documentLanguage, sendChannel }) =>
       database
         .query(
@@ -435,7 +555,7 @@ const makePostgresContactBookStore = Effect.gen(function* () {
           partyId,
           addresses: addresses.map(({ createdAt: _c, updatedAt: _u, ...row }) => row),
           contacts: contacts.map(({ createdAt: _c, updatedAt: _u, ...row }) => row),
-          bankAccounts: bankAccounts.map(({ createdAt: _c, updatedAt: _u, ...row }) => row),
+          bankAccounts: bankAccounts.map(bankAccountOf),
           preferences,
         }
       }, "party.contact_book.read"),
@@ -517,11 +637,45 @@ const makeMemoryContactBookStore = (knownParty: (tenantId: string, partyId: stri
           )
         }
 
-        const account = { id: uuidv7(), ...bankAccountValues(command) }
+        const account = {
+          id: uuidv7(),
+          ...bankAccountValues(command),
+          createdAt: new Date().toISOString(),
+          confirmedBy: null,
+          confirmedAt: null,
+        }
+
         bankAccounts.push(account)
 
         return Effect.succeed(account)
       }),
+    confirmBankAccount: (command) =>
+      Effect.suspend(() => {
+        const index = bankAccounts.findIndex(
+          (account) =>
+            account.id === command.bankAccountId &&
+            account.tenantId === command.tenantId &&
+            account.partyId === command.partyId,
+        )
+
+        return Effect.map(requireConfirmable(command, bankAccounts[index]), (account) => {
+          const confirmed = {
+            ...account,
+            confirmedBy: account.confirmedBy ?? command.confirmedBy,
+            confirmedAt: account.confirmedAt ?? new Date().toISOString(),
+          }
+
+          bankAccounts[index] = confirmed
+
+          return confirmed
+        })
+      }),
+    listBankAccounts: (tenantId, partyIds) =>
+      Effect.sync(() =>
+        bankAccounts.filter(
+          (account) => account.tenantId === tenantId && partyIds.includes(account.partyId),
+        ),
+      ),
     setDocumentPreferences: ({ tenantId, partyId, documentLanguage, sendChannel }) =>
       Effect.map(requireParty(tenantId, partyId), () => {
         const chosen = { documentLanguage, sendChannel }
@@ -575,6 +729,13 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
     const addContact = command(AddPartyContactInput, PartyCapabilities.partyContactAdd)
     const addBankAccount = command(AddPartyBankAccountInput, PartyCapabilities.partyBankAccountAdd)
 
+    const confirmBankAccount = command(
+      ConfirmPartyBankAccountInput,
+      PartyCapabilities.partyBankAccountConfirm,
+    )
+
+    const listBankAccounts = command(ListPartyBankAccountsInput, PartyCapabilities.partyRead)
+
     const setPreferences = command(
       SetDocumentPreferencesInput,
       PartyCapabilities.documentPreferenceConfigure,
@@ -603,7 +764,26 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
       addBankAccount: Effect.fn("PartyContactService.addBankAccount")(function* (
         input: Schema.Codec.Encoded<typeof AddPartyBankAccountInput>,
       ) {
-        return yield* store.addBankAccount(yield* addBankAccount(input))
+        const { userAccountId: createdBy } = input.principal
+
+        return yield* store.addBankAccount({ ...(yield* addBankAccount(input)), createdBy })
+      }),
+      confirmBankAccount: Effect.fn("PartyContactService.confirmBankAccount")(function* (
+        input: Schema.Codec.Encoded<typeof ConfirmPartyBankAccountInput>,
+      ) {
+        const { userAccountId: confirmedBy } = input.principal
+
+        return yield* store.confirmBankAccount({
+          ...(yield* confirmBankAccount(input)),
+          confirmedBy,
+        })
+      }),
+      listBankAccounts: Effect.fn("PartyContactService.listBankAccounts")(function* (
+        input: Schema.Codec.Encoded<typeof ListPartyBankAccountsInput>,
+      ) {
+        const { tenantId, partyIds } = yield* listBankAccounts(input)
+
+        return partyIds.length === 0 ? [] : yield* store.listBankAccounts(tenantId, partyIds)
       }),
       setDocumentPreferences: Effect.fn("PartyContactService.setDocumentPreferences")(function* (
         input: Schema.Codec.Encoded<typeof SetDocumentPreferencesInput>,

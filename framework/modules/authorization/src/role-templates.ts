@@ -49,7 +49,7 @@ const extended = (
 /**
  * The roles of the example company in docs/design/roles-and-duties.md. A role can be limited only as
  * far as its widest capability, so what a whole company shares (`shared_records`), sets once
- * (`price_manager`, `finance_policies`), or keeps per legal entity (`warehouse_documents`) stands
+ * (`price_manager`, `party_records`, `finance_policies`), or keeps per legal entity (`warehouse_documents`) stands
  * apart from the daily work. A person holds several: warehouse staff hold `warehouse_staff` for their
  * warehouse, `warehouse_documents` for its legal entity, and `shared_records`. A test does the daily
  * work of a company with these roles alone. To change one, raise its version and give each new
@@ -227,13 +227,28 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     ["accounting.migration.sign_off"],
   ),
   extended(
-    first("finance_policies", "tenant", [
-      "approvals.policy.configure",
-      "approvals.policy.read",
-      "settlement.payment_term.configure",
-    ]),
-    ["insights.kpi_target.set"],
+    extended(
+      first("finance_policies", "tenant", [
+        "approvals.policy.configure",
+        "approvals.policy.read",
+        "settlement.payment_term.configure",
+      ]),
+      ["insights.kpi_target.set"],
+    ),
+    // The second person of a supplier's bank account (ADR-0199 decision 7).
+    ["party.party_bank_account.confirm", "party.read"],
   ),
+  first("party_records", "tenant", [
+    "party.create",
+    "party.party_address.add",
+    "party.party_bank_account.add",
+    "party.party_contact.add",
+    "party.party_identifier.attach",
+    "party.party_relationship.create",
+    "party.party_relationship.read",
+    "party.party_role.assign",
+    "party.read",
+  ]),
   first("director", "legal_entity", [
     "accounting.ledger.read",
     "accounting.legal_entity.read",
