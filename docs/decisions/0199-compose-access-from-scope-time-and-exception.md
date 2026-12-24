@@ -1,0 +1,87 @@
+# ADR-0199: Compose Access from Scope, Time, and Exception
+
+- Status: Accepted
+- Implementation: Not built
+- Date: 2026-12-24
+- Amends: ADR-0187 (decision 1, a grant covers the tenant or one legal entity); ADR-0191 (decision 2, no blocking)
+- Compatible with: ADR-0169, ADR-0170, ADR-0171, ADR-0185
+- Supersedes: None
+- Superseded by: None
+- Changes: `docs/architecture/authorization.md`
+
+> **Related documents**
+>
+> - ADR index: [`./README.md`](./README.md)
+> - How the foundations fit together: [`../proposals/depth-foundations.md`](../proposals/depth-foundations.md)
+> - Current rules: [`../architecture/authorization.md`](../architecture/authorization.md)
+> - Grants per legal entity: [`./0187-limit-role-grants-to-a-legal-entity.md`](./0187-limit-role-grants-to-a-legal-entity.md)
+> - Conflicting duties: [`./0191-report-conflicting-duties-before-blocking-them.md`](./0191-report-conflicting-duties-before-blocking-them.md)
+
+## Context
+
+Board E11 asks for five things: access per warehouse or branch, a periodic review, emergency access, role
+templates, and a decision on conflicting duties. Built one by one they become five mechanisms that each
+answer "may this person do this?" in their own way.
+
+## Decision
+
+1. **There is one answer, and it comes from grants.** A grant is who, which role, where, and from when to
+   when. Everything below creates, ends, or comments on grants. Nothing adds a second way to be allowed.
+2. **"Where" grows by one step at a time: warehouse, then branch.** The rules of ADR-0187 apply: the place
+   comes from the stored record, a list is filtered, a direct request is refused, and a total says what it
+   left out. A warehouse grant covers only capabilities whose whole path names the warehouse. It gives no
+   right to the stock value of the legal entity.
+3. **Emergency access is a short grant to a named person.** It has a reason, at most the hours the tenant
+   allows (4 by default), and a review by someone else afterwards. There is no shared account. It lifts no
+   business rule: a closed period stays closed, and nobody approves their own request.
+4. **A review asks a question about grants that exist.** A campaign takes a list of them at one moment. The
+   direct manager answers keep, remove, or ask; the administrator answers where there is no manager;
+   nobody reviews themselves. The reviewer sees where the access comes from, its end date, and its
+   conflicts. Quarterly by default.
+5. **Silence is not an answer.** A grant nobody reviewed is escalated and shown as "not reviewed". It is
+   not removed by itself, because one absent manager could stop a warehouse, and it is never shown as kept.
+6. **A conflict of duties stops the grant.** It can go on with an exception that has a reason, an owner
+   other than the recipient where the tenant has one, an end date, and the legal entity. When the
+   exception ends, the conflict returns to the report and to its owner; the grant does not vanish in the
+   middle of a working day. Rules are off until a tenant names pairs (ADR-0191 decision 1).
+7. **The report compares people; a second check compares documents.** The same person entering a bank
+   account and paying it is found on the document, also when an exception allowed both rights.
+8. **A role template is copied, not linked.** tumaata ships templates with the capabilities and suggested
+   conflict pairs. A copy belongs to the tenant. A new version shows the difference, and an administrator
+   accepts each addition; an update never widens access by itself.
+9. **Sign-in uses OpenID Connect** (ADR-0169), tested first with the provider of the pilot. Holders of
+   step-up capabilities need a second factor. Identity says who someone is and never what they may do.
+
+## Alternatives Considered
+
+- **Remove what nobody reviewed.** Microsoft Entra offers it and warns that it can remove everyone's
+  access. Not the default; a tenant setting can come later.
+- **A role per warehouse.** Rejected by ADR-0187: roles would multiply by places.
+- **A break-glass account.** Rejected: a shared account cannot answer who did it.
+- **Block without exceptions.** Rejected by ADR-0191: a small company has one person for both duties.
+
+## Consequences
+
+### Positive
+
+- One explanation, "allowed by this grant, here, until then", covers normal, emergency, and exceptional
+  access.
+- Branch, department, or project can follow warehouse without a new concept.
+
+### Negative
+
+- Each capability must have its whole path checked before it can be limited to a warehouse.
+- An exception that ends asks for work from a person.
+
+## Validation
+
+- A person limited to one warehouse is refused in another of the same entity, by list, by direct link, and
+  through a transfer that touches both.
+- An emergency grant ends by itself, and an action under it names the person and the grant.
+- A conflicting grant without an exception writes nothing, also through a team or a changed role.
+- A review that nobody answers changes no access.
+
+## Implementation status
+
+Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
+change that builds each part updates them.

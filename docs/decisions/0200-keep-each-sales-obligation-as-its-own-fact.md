@@ -1,0 +1,84 @@
+# ADR-0200: Keep Each Sales Obligation as Its Own Fact
+
+- Status: Accepted
+- Implementation: Not built
+- Date: 2026-12-24
+- Amends: None
+- Compatible with: ADR-0100, ADR-0101, ADR-0119, ADR-0125, ADR-0195, ADR-0197
+- Supersedes: None
+- Superseded by: None
+- Changes: `erp/modules/sales/RULES.md`, `erp/modules/billing/RULES.md`, `erp/modules/settlement/RULES.md`
+
+> **Related documents**
+>
+> - ADR index: [`./README.md`](./README.md)
+> - How the foundations fit together: [`../proposals/depth-foundations.md`](../proposals/depth-foundations.md)
+> - Sales rules: [`../../erp/modules/sales/RULES.md`](../../erp/modules/sales/RULES.md)
+> - Billing rules: [`../../erp/modules/billing/RULES.md`](../../erp/modules/billing/RULES.md)
+
+## Context
+
+Boards E2 and E3 need proof of delivery, refunds, a discount review, one invoice a month, and down
+payments. Today Billing invoices what was delivered (`BIL-INV-1`), a credit note returns no goods
+(`BIL-CREDIT-1`), no document records a customer's return, and money received before an invoice is not
+part of the order.
+
+## Decision
+
+1. **Per order line, each quantity is its own fact:** ordered, delivered, received by the customer,
+   returned, invoiced, and credited. Per order, money is: advance received, used, and refunded. Each is
+   the sum of documents. No document edits another one's figure.
+2. **Proof of delivery records what the customer received:** the date, the receiver, the quantity per
+   line, a reason for a difference, and an attachment. It never changes the delivery. A difference opens a
+   follow-up with an owner, which ends in a second delivery, a credit, a return, or a stock correction.
+3. **When to invoice is a term of the customer,** frozen on the order: after delivery (default) or after
+   proof. After proof, the received quantity is invoiced, and the rest waits visibly.
+4. **A return is a document of Sales.** It names the delivery, the reason, and one outcome per line: credit
+   only, return and credit, replace, or refuse. Goods that come back enter in `inspection` (ADR-0197).
+   The credit is a Billing credit note, and the money goes back through Settlement. Each step can be seen
+   as done or waiting.
+5. **Discount and refund ask for approval by measure** (ADR-0195): the highest discount percent of a line and
+   the lost amount for an order, the credit amount for a return. A change after approval asks again. The
+   credit limit check stays separate.
+6. **A monthly invoice selects; it does not calculate.** The customer's term says "per delivery" or "per
+   month". Before the month ends, the system prepares a draft from the deliveries not yet invoiced. Each
+   line keeps its delivery, price, and tax code. What was left out is listed with its reason. A person
+   posts it.
+7. **A down payment is a liability until it is used.** Its request posts nothing; the payment posts the
+   liability and the tax that is due then. An invoice takes from it explicitly. The database keeps used
+   plus refunded within what was received.
+8. **Tax belongs to the localization.** Core says when an advance was received and which deliveries an
+   invoice joins. `localization_id` decides which tax document follows and by when. A tax adviser confirms
+   the Indonesian rules for joined invoices and advances before that part is built.
+
+## Alternatives Considered
+
+- **Correct the delivery to the received quantity.** SAP invoices the confirmed quantity. We do too, but
+  keep both figures, because the difference is a loss somebody owns.
+- **Refund as a helpdesk ticket.** Rejected by ADR-0132: a ticket never stands for a document.
+- **Down payment as a negative invoice line only.** Rejected: the remaining advance would be a calculation
+  over invoices, and nothing would stop using it twice.
+
+## Consequences
+
+### Positive
+
+- "What do we still owe this customer, and what do they owe us?" is answered per line.
+- Invoicing by milestone, blanket orders, and deposits on rental can use the same facts.
+
+### Negative
+
+- More states to show. The screens lead with what is waiting, not with six quantities.
+
+## Validation
+
+- Received never exceeds delivered; returned never exceeds received, or delivered without proof; credited
+  never exceeds invoiced.
+- Two invoices that use the same advance at once cannot take more than remains.
+- An order approved at one discount cannot be confirmed at a higher one.
+- A delivery is on at most one monthly invoice, and a missing one is listed with its reason.
+
+## Implementation status
+
+Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
+change that builds each part updates them.
