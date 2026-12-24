@@ -2,7 +2,7 @@
 // value of one item. The service locks and writes; these functions only decide amounts.
 import * as Data from "effect/Data"
 
-import { type Balance, hasAvailableStock } from "./stock-rules.ts"
+import { type Balance, hasAvailableStock, type StockCondition } from "./stock-rules.ts"
 
 export type { Balance }
 
@@ -20,6 +20,8 @@ export type PlannedLine = {
   readonly issueValue?: bigint
   /** Gains without a receipt value use the average cost, or this cost when nothing is valued. */
   readonly fallbackUnitCost?: bigint
+  /** The condition of the units; `available` when omitted (ADR-0197). */
+  readonly condition?: StockCondition
 }
 
 export type ValuedLine = {
@@ -59,9 +61,11 @@ export const costIssue = (line: PlannedLine, valuation: Valuation): LineValue =>
   return LineValue.Valued({ line: { itemId: line.itemId, quantity: line.quantity, value: -cost } })
 }
 
-/** An issue needs available stock in the warehouse and then valued stock to take its cost from. */
+/** An issue needs stock of its condition in the warehouse and then valued stock to take its cost from. */
 export const valueIssue = (line: PlannedLine, balance: Balance, valuation: Valuation): LineValue =>
-  hasAvailableStock(balance, -line.quantity) ? costIssue(line, valuation) : LineValue.Unavailable()
+  hasAvailableStock(balance, -line.quantity, line.condition)
+    ? costIssue(line, valuation)
+    : LineValue.Unavailable()
 
 /** A receipt adds its value; a gain without one takes the average or the fallback cost. */
 export const valueReceipt = (line: PlannedLine, valuation: Valuation): LineValue => {

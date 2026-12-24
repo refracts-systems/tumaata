@@ -17,7 +17,9 @@ names an unknown rule. A rule no test enforces says
 ### `INV-STOCK-1` Reservations never exceed available stock
 
 Receiving and reserving are atomic. A reservation above available stock fails with `StockUnavailable`
-and changes nothing. A reservation is released or fulfilled exactly once.
+and changes nothing. A reservation is released or fulfilled exactly once. Available stock is on hand less
+what is in inspection, blocked, and reserved (`INV-COND-1`). Reserved stock can be put in inspection or
+blocked later; the reservation then stays and cannot be fulfilled (`INV-COND-2`).
 
 ### `INV-STOCK-2` Stock is the sum of append-only movements
 
@@ -244,3 +246,53 @@ needs an identity. The database refuses any other change of the mode of a used i
 (`item_tracking_locked`).
 Enforced by: `src/identity-assignments.ts`; triggers of the migration `stock_identity_assignment`;
 `tests/chains/stock-identity-assignment.postgres.test.ts`.
+
+## Condition
+
+Why: [ADR-0197](../../../docs/decisions/0197-separate-stock-condition-from-identity-and-place.md).
+
+### `INV-COND-1` Only available stock is promised or leaves
+
+Stock on hand is in one of three conditions: `available`, `inspection`, or `blocked`. A balance, of an item
+or of a lot, keeps the two unusable quantities, and `available` is the rest, so the three always sum to on
+hand. A serial has one condition while it is in stock. Condition says nothing about what the stock is,
+where it is, or who it is promised to.
+
+A reservation, a delivery, a fulfilment, a transfer, and a correction that removes stock take available
+stock only; otherwise they fail with `StockUnavailable` or `TrackedIdentityUnavailable` before anything is
+written. The database refuses a direct write that reserves unusable stock (`stock_reservation_condition`),
+issues it as available (`stock_balances_condition_check`), changes a condition without a recorded change or
+movement (`stock_condition_consistency`), or gives lots or serials another condition than their balance
+(`stock_condition_identity`). A receipt arrives `available`, also of a lot that is held.
+Enforced by: `src/stock-rules.ts`; `src/tracking.ts`; triggers of the migration `stock_condition`;
+`tests/chains/stock-condition.postgres.test.ts`.
+
+### `INV-COND-2` A change of condition is a recorded fact, not a movement
+
+A change has a quantity, the condition before and after, the lots or serials of a tracked item, a reason,
+who made it, and the document that asked for it when there is one. It is never edited, and it writes no
+movement, value, or journal, so a closed stock day does not refuse it. The caller gives its id: the same
+request again returns the recorded change, and other content fails with `StockConditionChangeConflict`.
+
+To hold stock (`inventory.stock_condition.hold`) and to release it to `available`
+(`inventory.stock_condition.release`) are two capabilities. Stock can be held although it is reserved. The
+answer lists the open reservations that the available stock may not cover; they stay until they are
+released, or fulfilled once the stock is available again.
+
+Goods that were thrown away are a stock count of the units still in that condition: a line with
+`condition` counts only those, and the shortage leaves at its value with its journal (`INV-VAL-2`). Without
+`condition` a line counts everything on hand, and what is short leaves the available stock.
+
+An identity assignment is refused while the item has unusable stock (`StockIdentityWorkOpen`).
+Enforced by: `src/stock-conditions.ts`; `src/stock-keeping.ts`; `src/identity-assignments.ts`;
+`tests/chains/stock-condition.postgres.test.ts`.
+
+### `INV-COND-3` A lot is held in every warehouse at once
+
+One command holds all of a lot, in every legal entity, so it needs a tenant-wide grant. A transfer that is
+being confirmed is waited for, and the units are held where it put them. The answer has one change per
+warehouse and earlier condition, the open reservations that name the lot and cannot be fulfilled, and the
+newest 200 issues of the lot by a document or a fulfilled reservation, which is who has the rest. Transfers,
+counts, and corrections are not among them. Holding a held lot again changes nothing and gives the same
+report.
+Enforced by: `src/stock-conditions.ts`; `tests/chains/stock-condition.postgres.test.ts`.

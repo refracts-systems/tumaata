@@ -440,6 +440,8 @@ it.effect("preserves Inventory projection validation and tenant-shaped values", 
       itemId: item.id,
       onHand: "10",
       reserved: "2",
+      inspection: "0",
+      blocked: "0",
       unitOfMeasure: "EA",
     }
 

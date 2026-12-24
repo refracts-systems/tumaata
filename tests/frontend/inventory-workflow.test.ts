@@ -86,6 +86,8 @@ it.effect(
           itemId,
           onHand: "10",
           reserved: "2",
+          inspection: "0",
+          blocked: "0",
           unitOfMeasure: "EA",
         },
       ]

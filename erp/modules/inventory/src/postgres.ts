@@ -92,15 +92,18 @@ import type { StockIdentity } from "./stock-identity.ts"
 import {
   adjustmentProblem,
   availabilityProblem,
+  balanceOf,
   type ExpiredLot,
   expiredLot,
   freeIdentity,
+  heldUnusable,
   holdIdentity,
   identityFailure,
   identityKey,
   identityMismatch,
   type IdentityProblem,
   moveIdentityBetween,
+  quantitiesOf,
   trackingOf,
   writeAdjustmentIdentity,
   writeIdentity,
@@ -142,6 +145,8 @@ const balanceSelection = {
   itemId: stockBalances.itemId,
   onHand: stockBalances.onHand,
   reserved: stockBalances.reserved,
+  inspection: stockBalances.inspection,
+  blocked: stockBalances.blocked,
   unitOfMeasure: items.unitOfMeasure,
 }
 
@@ -386,15 +391,10 @@ type StoredLine = Parameters<typeof toTransferLine>[0]
 
 /** Whether the source balance can cover a line. */
 const hasLine = (
-  balance: { readonly onHand: string; readonly reserved: string } | undefined,
+  balance: Parameters<typeof balanceOf>[0] | undefined,
   line: { readonly quantity: string },
 ) =>
-  hasAvailableStock(
-    balance === undefined
-      ? undefined
-      : { onHand: BigInt(balance.onHand), reserved: BigInt(balance.reserved) },
-    BigInt(line.quantity),
-  )
+  hasAvailableStock(balance === undefined ? undefined : balanceOf(balance), BigInt(line.quantity))
 
 /** The first line whose identity does not fit its item's tracking mode and quantity. */
 const firstIdentityMismatch = async (
@@ -586,7 +586,8 @@ const givenIdentityConflict = ({ tracking, held, given }: FulfilmentArgs) => {
 
 /** A reservation that held no identity takes the given one, which must be free in the warehouse. */
 const unheldIdentityProblem = async (tx: DrizzleTransaction, args: FulfilmentArgs) => {
-  if (args.held !== undefined) return undefined
+  // What it holds was free when it was promised; its condition can have changed since.
+  if (args.held !== undefined) return heldUnusable(tx, { ...args, identity: args.held })
 
   return (
     identityMismatch(args.itemId, args.tracking, args.units, args.given) ??
@@ -759,6 +760,8 @@ export type ReceiveStockOutcome = Data.TaggedEnum<{
       itemId: string
       onHand: string
       reserved: string
+      inspection: string
+      blocked: string
     }
   }
 }>
@@ -1240,8 +1243,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 tenantId: stockBalances.tenantId,
                 warehouseId: stockBalances.warehouseId,
                 itemId: stockBalances.itemId,
-                onHand: stockBalances.onHand,
-                reserved: stockBalances.reserved,
+                ...quantitiesOf(stockBalances),
               })
 
             await tx.insert(movements).values({
@@ -1367,10 +1369,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 const occurredAt = now()
 
                 const [balance] = await tx
-                  .select({
-                    onHand: stockBalances.onHand,
-                    reserved: stockBalances.reserved,
-                  })
+                  .select(quantitiesOf(stockBalances))
                   .from(stockBalances)
                   .where(
                     and(
@@ -1423,9 +1422,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 if (adjustment < 0n) {
                   if (
                     !correctionKeepsReservations(
-                      balance === undefined
-                        ? undefined
-                        : { onHand: BigInt(balance.onHand), reserved: BigInt(balance.reserved) },
+                      balance === undefined ? undefined : balanceOf(balance),
                       adjustment,
                     )
                   )
@@ -1677,7 +1674,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                   eq(stockBalances.tenantId, decoded.tenantId),
                   eq(stockBalances.warehouseId, decoded.warehouseId),
                   eq(stockBalances.itemId, decoded.itemId),
-                  gte(sql`${stockBalances.onHand} - ${stockBalances.reserved}`, decoded.quantity),
+                  // Only stock in condition `available` can be promised (INV-COND-1).
+                  gte(
+                    sql`${stockBalances.onHand} - ${stockBalances.inspection} -
+                      ${stockBalances.blocked} - ${stockBalances.reserved}`,
+                    decoded.quantity,
+                  ),
                 ),
               )
               .returning({ itemId: stockBalances.itemId })
@@ -1959,6 +1961,19 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             return FulfillReservationOutcome.InvalidState({ status: closing.status })
           }
 
+          // The balance is locked before the lots and serials, as every other movement locks.
+          await tx
+            .select({ itemId: stockBalances.itemId })
+            .from(stockBalances)
+            .where(
+              and(
+                eq(stockBalances.tenantId, decoded.tenantId),
+                eq(stockBalances.warehouseId, reservation.warehouseId),
+                eq(stockBalances.itemId, reservation.itemId),
+              ),
+            )
+            .for("update")
+
           const tracking = await trackingOfItem(tx, decoded.tenantId, reservation.itemId)
           const units = BigInt(reservation.quantity)
           const held = reservation.identity ?? undefined
@@ -1993,7 +2008,8 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 eq(stockBalances.tenantId, decoded.tenantId),
                 eq(stockBalances.warehouseId, reservation.warehouseId),
                 eq(stockBalances.itemId, reservation.itemId),
-                sql`${stockBalances.onHand} >= ${reservation.quantity}`,
+                sql`${stockBalances.onHand} - ${stockBalances.inspection} -
+                  ${stockBalances.blocked} >= ${reservation.quantity}`,
                 sql`${stockBalances.reserved} >= ${reservation.quantity}`,
               ),
             )
@@ -2266,8 +2282,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               : await tx
                   .select({
                     itemId: stockBalances.itemId,
-                    onHand: stockBalances.onHand,
-                    reserved: stockBalances.reserved,
+                    ...quantitiesOf(stockBalances),
                   })
                   .from(stockBalances)
                   .where(

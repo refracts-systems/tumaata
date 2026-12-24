@@ -181,6 +181,9 @@ export const makeInventoryMemoryLayer = () =>
                     itemId,
                     onHand: String(balance.onHand),
                     reserved: String(balance.reserved),
+                    // The memory store keeps no conditions: all its stock is available.
+                    inspection: "0",
+                    blocked: "0",
                     unitOfMeasure: item.unitOfMeasure,
                   },
                 ]
@@ -356,6 +359,8 @@ export const makeInventoryMemoryLayer = () =>
               itemId: decoded.itemId,
               onHand: String(balance.onHand),
               reserved: String(balance.reserved),
+              inspection: "0",
+              blocked: "0",
               unitOfMeasure: storedItems.get(decoded.itemId)!.unitOfMeasure,
             }
           }),

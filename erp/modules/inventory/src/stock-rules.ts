@@ -7,11 +7,37 @@ import * as Data from "effect/Data"
  * moves.
  */
 
-export type Balance = { readonly onHand: bigint; readonly reserved: bigint }
+/** Whether stock may be used (ADR-0197); it says nothing of what, where, or for whom it is. */
+export type StockCondition = "available" | "inspection" | "blocked"
 
-/** Stock a reservation, a transfer, or an issue may still take; a missing balance has none. */
-export const hasAvailableStock = (balance: Balance | undefined, quantity: bigint) =>
-  balance !== undefined && balance.onHand - balance.reserved >= quantity
+export type Balance = {
+  readonly onHand: bigint
+  readonly reserved: bigint
+  /** On hand and not usable. A store that keeps no conditions leaves both out. */
+  readonly inspection?: bigint
+  readonly blocked?: bigint
+}
+
+/** What is on hand in one condition; `available` is what the other two leave, promised or not. */
+export const heldIn = (balance: Balance, condition: StockCondition) =>
+  condition === "available"
+    ? balance.onHand - (balance.inspection ?? 0n) - (balance.blocked ?? 0n)
+    : (balance[condition] ?? 0n)
+
+/**
+ * Whether stock in a condition may still leave or be promised (INV-STOCK-1, INV-COND-1). Available
+ * stock must be free of reservations. Unusable stock is promised to nobody, but the stock left
+ * must still cover the reservations. A missing balance has none.
+ */
+export const hasAvailableStock = (
+  balance: Balance | undefined,
+  quantity: bigint,
+  condition: StockCondition = "available",
+) =>
+  balance !== undefined &&
+  (condition === "available"
+    ? heldIn(balance, condition) - balance.reserved >= quantity
+    : heldIn(balance, condition) >= quantity && balance.onHand - balance.reserved >= quantity)
 
 export type ReservationStatus = "active" | "released" | "fulfilled"
 
@@ -41,9 +67,9 @@ export const decideReservationClose = (
     : ReservationCloseDecision.InvalidState({ status })
 }
 
-/** A correction may remove stock down to the reserved quantity, never below it. */
+/** A correction may remove available stock down to the reserved quantity, never below it. */
 export const correctionKeepsReservations = (balance: Balance | undefined, adjustment: bigint) =>
-  (balance?.onHand ?? 0n) + adjustment >= (balance?.reserved ?? 0n)
+  adjustment >= 0n || hasAvailableStock(balance, -adjustment)
 
 /** A correction states the unit of measure of the item it corrects. */
 export const unitOfMeasureMatches = (itemUnitOfMeasure: string, unitOfMeasure: string) =>
@@ -113,6 +139,7 @@ export const applyBalanceMovement = (balance: Balance, movement: BalanceMovement
     Reserve: ({ quantity }) => ({ ...balance, reserved: balance.reserved + quantity }),
     Release: ({ quantity }) => ({ ...balance, reserved: balance.reserved - quantity }),
     Fulfill: ({ quantity }) => ({
+      ...balance,
       onHand: balance.onHand - quantity,
       reserved: balance.reserved - quantity,
     }),

@@ -109,6 +109,9 @@ export const StockBalance = Schema.Struct({
   itemId: Uuid,
   onHand: NonNegativeQuantity,
   reserved: NonNegativeQuantity,
+  /** On hand and not usable (ADR-0197); the rest of on hand is available, promised or not. */
+  inspection: NonNegativeQuantity,
+  blocked: NonNegativeQuantity,
   unitOfMeasure: UnitOfMeasure,
 }).check(
   Schema.makeFilter((balance) => BigInt(balance.reserved) <= BigInt(balance.onHand), {

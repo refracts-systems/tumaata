@@ -19,6 +19,7 @@ import type { InventoryService as InventoryServiceContract } from "../../modules
 import {
   InventoryService,
   IdentityAssignmentService,
+  StockConditionService,
   StockDayService,
   StockKeepingService,
   type StockKeepingServiceContract,
@@ -58,6 +59,8 @@ const balance = {
   itemId,
   onHand: "10",
   reserved: "2",
+  inspection: "0",
+  blocked: "0",
   unitOfMeasure: "EA",
 }
 
@@ -174,8 +177,54 @@ const identityAssignments = Layer.succeed(
   }),
 )
 
+const conditionCalls: unknown[] = []
+
+const conditionChange = {
+  id: movementId,
+  warehouseId,
+  itemId,
+  quantity: "2",
+  from: "available" as const,
+  to: "blocked" as const,
+  identity: null,
+  reason: "Penyok",
+  source: null,
+  changedBy: "user",
+  changedAt: "2027-01-11T00:00:00.000Z",
+}
+
+const stockConditions = Layer.succeed(
+  StockConditionService,
+  StockConditionService.of({
+    list: (input) =>
+      Effect.sync(() => {
+        conditionCalls.push(input)
+
+        return [conditionChange]
+      }),
+    change: (input) =>
+      Effect.sync(() => {
+        conditionCalls.push(input)
+
+        return { change: conditionChange, reservationIds: [reservationId] }
+      }),
+    holdLot: (input) =>
+      Effect.sync(() => {
+        conditionCalls.push(input)
+
+        return {
+          changes: [conditionChange],
+          reservationIds: [],
+          issued: [],
+          moreIssued: false,
+        }
+      }),
+  }),
+)
+
 const tenantToday = Layer.mergeAll(
   identityAssignments,
+  stockConditions,
   stockDays,
   Layer.succeed(
     AuthService,
@@ -332,6 +381,65 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       assert.deepStrictEqual(assignmentCalls, [
         { principal, tenantId, itemId, ...payload },
         { principal, tenantId, itemId },
+      ])
+    }),
+  )
+
+  // [INV-COND-1] [INV-COND-2] ADR-0197: the routes pass the condition, the reason, and the lot.
+  it.effect("changes a condition, holds a lot, and lists the changes", () =>
+    Effect.gen(function* () {
+      const bearer = Layer.succeed(BearerAuth, {
+        bearer: (effect) => Effect.provideService(effect, CurrentPrincipal, principal),
+      })
+
+      const bearerClient = HttpApiMiddleware.layerClient(BearerAuth, ({ request, next }) =>
+        next(HttpClientRequest.bearerToken(request, "inventory-token")),
+      )
+
+      const handlers = InventoryHandlers.pipe(
+        Layer.provide(bearer),
+        Layer.provide(tenantToday),
+        Layer.provide(Layer.succeed(InventoryService, inventoryService)),
+        Layer.provide(
+          Layer.succeed(
+            StockKeepingService,
+            unusedService<StockKeepingServiceContract>("stock keeping"),
+          ),
+        ),
+      )
+
+      const client = yield* HttpApiTest.groups(TumaataApi, ["Inventory"]).pipe(
+        Effect.provide(Layer.mergeAll(handlers, bearerClient, bearer)),
+      )
+
+      const headers = { "x-tenant-id": tenantId }
+
+      const change = {
+        changeId: movementId,
+        itemId,
+        quantity: "2",
+        from: "available" as const,
+        to: "blocked" as const,
+        reason: "Penyok",
+      }
+
+      const hold = { lot: "L1", to: "blocked" as const, reason: "Recall" }
+      conditionCalls.length = 0
+
+      assert.deepStrictEqual(
+        yield* client.Inventory.changeStockCondition({
+          headers,
+          params: { id: warehouseId },
+          payload: change,
+        }),
+        { change: conditionChange, reservationIds: [reservationId] },
+      )
+      yield* client.Inventory.holdLot({ headers, params: { id: itemId }, payload: hold })
+      yield* client.Inventory.listStockConditionChanges({ headers, query: { itemId, limit: 5 } })
+      assert.deepStrictEqual(conditionCalls, [
+        { principal, tenantId, warehouseId, ...change },
+        { principal, tenantId, itemId, ...hold },
+        { principal, tenantId, itemId, limit: 5 },
       ])
     }),
   )
@@ -501,7 +609,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
 
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
-        Layer.provide(Layer.mergeAll(identityAssignments, stockDays, unknownZone)),
+        Layer.provide(Layer.mergeAll(identityAssignments, stockConditions, stockDays, unknownZone)),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(
