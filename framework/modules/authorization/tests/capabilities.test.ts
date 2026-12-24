@@ -116,6 +116,7 @@ describe("capability naming contract", () => {
         "helpdesk.ticket.read",
         "helpdesk.ticket.assign",
         "helpdesk.ticket.resolve",
+        "helpdesk.target.configure",
         "procurement.supplier_price.configure",
         "procurement.supplier_price.read",
         "procurement.purchase_return.create",

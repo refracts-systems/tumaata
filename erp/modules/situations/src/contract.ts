@@ -15,6 +15,7 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type {
   CalendarInvalid,
+  ServiceHoursChanged,
   FollowNotAllowed,
   FollowNotFound,
   OwnerNotEligible,
@@ -22,6 +23,7 @@ import type {
   SituationNotFound,
 } from "./errors.ts"
 import { NextStepMessageCodes } from "./rules.ts"
+import { PublishedHours, type ServiceHours } from "./service-time.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
@@ -175,6 +177,13 @@ export const Calendar = Schema.Struct({
   nonWorkingDays: Schema.Array(Schema.Struct({ day: CalendarDate, name: Schema.String })),
 })
 
+/** Publishes the next version of the hours a legal entity promises service in. */
+export const PublishServiceHoursInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  hours: PublishedHours,
+})
+
 export const GetCalendarInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
 /** A flow or one subject, never both. */
@@ -302,6 +311,17 @@ export interface SituationsService {
   readonly configureCalendar: (
     input: Schema.Codec.Encoded<typeof ConfigureCalendarInput>,
   ) => Effect.Effect<Schema.Schema.Type<typeof Calendar>, CalendarInvalid | CommonFailure>
+  /**
+   * The hours in force now, with the calendar's days off. Until some are published, a working day
+   * of the calendar counts from midnight to midnight UTC.
+   */
+  readonly getServiceHours: (
+    input: Schema.Codec.Encoded<typeof GetCalendarInput>,
+  ) => Effect.Effect<ServiceHours, CommonFailure>
+  /** A clock that already runs keeps the version it started with. */
+  readonly publishServiceHours: (
+    input: Schema.Codec.Encoded<typeof PublishServiceHoursInput>,
+  ) => Effect.Effect<ServiceHours, ServiceHoursChanged | CommonFailure>
   readonly getCalendar: (
     input: Schema.Codec.Encoded<typeof GetCalendarInput>,
   ) => Effect.Effect<Schema.Schema.Type<typeof Calendar>, CommonFailure>
