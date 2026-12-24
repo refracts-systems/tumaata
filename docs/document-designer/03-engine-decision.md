@@ -116,3 +116,23 @@ Terus terang: **karena preview dan render ada di server, sebagian besar alasan u
 | Repo, design system, dan pipeline kedua                           |     |
 
 `document-rendering.md` menempatkan designer di `apps/web` (TERVERIFIKASI). Saya tetap merencanakan desktop sesuai permintaan. Jika alasannya bukan konsultan migrasi atau file lokal, web lebih murah. Inti (format template, API, engine) sama untuk keduanya, jadi keputusan ini bisa ditunda sampai tahap 5 roadmap.
+
+## 7. Referensi ERP lain
+
+Dilihat 2026-12-24, hanya untuk perbandingan.
+
+| ERP              | Cara mengubah layout                                                                                                                                                                                                                                                                                               | Tempat designer                | Label                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | ------------------------------------------------------------------------- |
+| Odoo             | Editor visual di Studio dan edit XML; [dokumentasi](https://www.odoo.com/documentation/19.0/applications/studio/pdf_reports.html) memperingatkan edit XML bisa bermasalah saat upgrade. Laporan QWeb dirender [wkhtmltopdf](https://www.odoo.com/documentation/saas-19.2/developer/reference/backend/reports.html) | Browser                        | Studio: sebagian dari ringkasan halaman; wkhtmltopdf: ringkasan pencarian |
+| ERPNext / Frappe | [Print Format Editor](https://docs.frappe.io/framework/user/en/printing/print-format-editor): drag-and-drop, draft dan publish terpisah, renderer Chromium atau Typst; Typst tidak bisa merender blok HTML custom                                                                                                  | Browser                        | TERVERIFIKASI                                                             |
+| Business Central | [Layout](https://learn.microsoft.com/en-us/dynamics365/business-central/ui-manage-report-layouts) Word, RDLC, Excel, atau eksternal; layout bawaan extension tidak bisa diubah, hanya dibuat turunannya                                                                                                            | File layout diunggah ke server | TERVERIFIKASI (tempat designer: ASUMSI)                                   |
+| NetSuite         | [Template Editor](https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/chapter_4453550706.html): WYSIWYG atau source code                                                                                                                                                                                 | Browser                        | TERVERIFIKASI; FreeMarker/BFO dari ringkasan pencarian                    |
+| SAP S/4HANA      | [Unduh template, edit di Adobe LiveCycle Designer, unggah lagi](https://learning.sap.com/courses/implementing-sap-s-4hana-cloud-public-edition/using-key-user-in-app-extensibility-to-customize-output-management-templates)                                                                                       | Desktop                        | Ringkasan pencarian                                                       |
+
+Pelajaran (ASUMSI):
+
+- Designer di browser lazim. Desktop yang ditemukan adalah jalur SAP (dan alat Office), jadi alasan desktop terkuat tetap konsultan migrasi (§6).
+- Typst sebagai renderer template sudah dipakai Frappe.
+- Versi template immutable dan kontrak berversi mengurangi masalah upgrade seperti yang diperingatkan Odoo.
+- Odoo, Frappe, dan NetSuite mengizinkan kode di template. Tumaata sengaja tidak.
+- [frappe/print_designer](https://www.github.com/frappe/print_designer) berlisensi AGPL-3.0 (ringkasan pencarian): jangan salin kodenya tanpa menilai kewajibannya.

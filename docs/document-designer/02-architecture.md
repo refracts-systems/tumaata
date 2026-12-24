@@ -79,6 +79,7 @@ Aturan pajak:
 
 - Pembulatan yang berlaku: half up per baris, lalu dijumlah per kode (TERVERIFIKASI: `tax/src/tax-decisions.ts` `computeTaxLines`).
 - Tanggal tarif untuk PO: tanggal konfirmasi. **Perlu konfirmasi Anda/bisnis.** Supplier bill memakai tanggal pajaknya sendiri, jadi pajaknya bisa berbeda dari PO.
+- Cetakan PO memberi label **"estimasi pajak"** pada nilai pajak; pajak yang mengikat ditentukan saat invoice. Label ini teks template bawaan, bukan data kontrak. Referensi: ERP lain tidak punya satu aturan baku untuk tanggalnya ([AX 2012 membuatnya bisa diatur](https://technet.microsoft.com/EN-US/library/aa556805.aspx), [pajak PO dan invoice bisa berbeda](https://technet.microsoft.com/en-us/library/hh292600.aspx), [forum SAP](https://archive.sap.com/discussions/thread/3814541); ringkasan pencarian). Aturan pajak Indonesia BELUM DIKETAHUI.
 - Baris tanpa row di `line_terms` berarti "pajak tidak tercatat", bukan 0,00. Jalur lama `createPurchaseOrder` tidak menulis terms (TERVERIFIKASI: satu-satunya `insert(purchaseOrderLineTerms)` ada di `draftPurchaseOrder`, `documents.ts`); jalur itu harus ikut menulis atau dihapus.
 - **Temuan:** `ComputeTaxInput` membatasi 500 baris, API menerima 1000 (TERVERIFIKASI: `tax/src/contract.ts`, `MaxApiCollectionItems`). Karena pajak dibulatkan per baris, perhitungan bisa dipecah per 500 tanpa mengubah hasil.
 - `createPurchaseOrder` dan `draftPurchaseOrder` sama-sama harus diubah. Payload API jadi mewajibkan `currency`: ini perubahan yang memutus klien lama.

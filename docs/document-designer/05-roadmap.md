@@ -45,6 +45,7 @@ Lolos jika:
 - veraPDF PDF/A-2u lolos;
 - render ulang dari snapshot yang sama menghasilkan hash yang sama;
 - mengubah data master setelah konfirmasi tidak mengubah hasil;
+- nilai pajak berlabel "estimasi pajak";
 - draft mencetak watermark DRAFT; PO tanpa legal entity ditolak;
 - ≤ 10 detik, ≤ 512 MiB;
 - pengulangan job (idempotency key sama) tidak membuat artifact kedua.
