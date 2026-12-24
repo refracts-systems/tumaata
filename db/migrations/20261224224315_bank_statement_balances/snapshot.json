@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "20115da2-c9da-4e98-b9fa-aa3dd0380d67",
+  "id": "c93a42e1-e991-4a73-bc5d-c857733263eb",
   "prevIds": [
-    "3adf9b09-57c4-4424-9139-6f6254f656da"
+    "0d9f748c-bd82-430a-82ee-7908c5990c21"
   ],
   "ddl": [
     {
@@ -15242,6 +15242,45 @@
       "generated": null,
       "identity": null,
       "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "sales",
+      "table": "orders"
+    },
+    {
+      "type": "numeric(5,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'0'",
+      "generated": null,
+      "identity": null,
+      "name": "discount_percent",
+      "entityType": "columns",
+      "schema": "sales",
+      "table": "orders"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'unlisted'",
+      "generated": null,
+      "identity": null,
+      "name": "price_basis",
+      "entityType": "columns",
+      "schema": "sales",
+      "table": "orders"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_by",
       "entityType": "columns",
       "schema": "sales",
       "table": "orders"
@@ -39491,6 +39530,13 @@
     {
       "value": "\"currency\" ~ '^[A-Z]{3}$'",
       "name": "orders_currency_check",
+      "entityType": "checks",
+      "schema": "sales",
+      "table": "orders"
+    },
+    {
+      "value": "\"price_basis\" in ('quotation', 'listed', 'unlisted') and \"discount_percent\" between 0 and 100",
+      "name": "orders_price_basis_check",
       "entityType": "checks",
       "schema": "sales",
       "table": "orders"
