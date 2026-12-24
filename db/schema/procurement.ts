@@ -90,8 +90,8 @@ export const purchaseOrders = procurementSchema.table(
     // What every amount on the order is stated in (ADR-0188). Null only on orders created before it
     // was recorded: a draft records it before it can be confirmed, a confirmed order never does.
     currency: text("currency"),
-    // ADR-0095 number, allocated when the order is confirmed; null while it is a draft, and for a
-    // supplier whose relationship has no legal entity.
+    // ADR-0095 number, allocated when the order is confirmed; null while it is a draft, and on
+    // orders confirmed before orders were numbered.
     number: text("number"),
     // The supplier's legal entity, recorded when the order is drafted (ADR-0188): the scope of its
     // number and the filter of per-legal-entity reads. Null on orders confirmed before it existed.
@@ -435,5 +435,33 @@ export const purchaseReturnLines = procurementSchema.table(
       name: "purchase_return_lines_order_line_fkey",
     }),
     check("purchase_return_lines_quantity_check", sql`${table.quantity} > 0`),
+  ],
+)
+
+/**
+ * Who made a copy of an order that kept no snapshot, and what it had to leave out (ADR-0188 decision
+ * 14). Append-only.
+ */
+export const purchaseOrderUnofficialPrints = procurementSchema.table(
+  "purchase_order_unofficial_prints",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    printedBy: text("printed_by").notNull(),
+    notRecorded: text("not_recorded").array().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("purchase_order_unofficial_prints_order_idx").on(table.tenantId, table.purchaseOrderId),
+    foreignKey({
+      columns: [table.tenantId, table.purchaseOrderId],
+      foreignColumns: [purchaseOrders.tenantId, purchaseOrders.id],
+      name: "purchase_order_unofficial_prints_order_fkey",
+    }),
+    check(
+      "purchase_order_unofficial_prints_printed_by_check",
+      sql`${table.printedBy} ~ '[^[:space:]]'`,
+    ),
   ],
 )

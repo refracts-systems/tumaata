@@ -16,6 +16,7 @@ import { TaxCapabilities, TaxService } from "../../tax/mod.ts"
 import {
   ProcurementCapabilities,
   ProcurementService,
+  PurchaseDocumentService,
   PurchaseOrderDocumentSnapshot,
 } from "../mod.ts"
 
@@ -37,6 +38,87 @@ const refused = (client: Sql, statement: string) =>
     catch: (cause) => cause,
   }).pipe(Effect.flip, Effect.map(postgresConstraint))
 
+/** A supplier with addresses and identifiers, a taxed product, and the command to order it. */
+const orderFixture = Effect.fnUntraced(function* (
+  client: Sql,
+  entity: {
+    readonly tenantId: string
+    readonly legalEntityId: string
+    readonly otherEntityId: string
+  },
+) {
+  const { tenantId, legalEntityId, otherEntityId } = entity
+  const party = yield* PartyService
+  const products = yield* ProductService
+  const tax = yield* TaxService
+  const procurement = yield* ProcurementService
+  const scope = { principal: buyer, tenantId }
+  const run = (query: string) => Effect.promise(async () => await client.unsafe(query))
+
+  const vendor = yield* party.create({ ...scope, kind: "organization", name: "PT Vendor" })
+  yield* party.assignRole({ ...scope, partyId: vendor.id, role: "supplier" })
+
+  const relationship = yield* party.createRelationship({
+    ...scope,
+    partyId: vendor.id,
+    legalEntityId,
+    kind: "supplier",
+  })
+
+  yield* run(`
+    insert into party.party_addresses
+      (tenant_id, party_id, purpose, line1, city, country_code, is_primary)
+    values
+      ('${tenantId}', '${vendor.id}', 'shipping', 'Gudang 1', 'Bekasi', 'ID', true),
+      ('${tenantId}', '${vendor.id}', 'billing', 'Jalan Lama 2', 'Bandung', 'ID', false),
+      ('${tenantId}', '${vendor.id}', 'billing', 'Jalan Merdeka 1', 'Bandung', 'ID', true);
+    insert into party.party_identifiers
+      (tenant_id, party_id, provider, scheme, scope, legal_entity_id, value)
+    values
+      ('${tenantId}', '${vendor.id}', 'DJP', 'NPWP', 'tax', null, '0123456789012345'),
+      ('${tenantId}', '${vendor.id}', 'ERP', 'VENDOR', 'own', '${legalEntityId}', 'V-1'),
+      ('${tenantId}', '${vendor.id}', 'ERP', 'VENDOR', 'own', '${otherEntityId}',
+        'V-2');
+    update party.parties set document_language = 'en' where id = '${vendor.id}'`)
+
+  const supplier = yield* procurement.createSupplierAccount({
+    ...scope,
+    supplierRelationshipId: relationship.id,
+  })
+
+  const flour = yield* products.createProduct({
+    ...scope,
+    code: "FLOUR",
+    name: "Flour",
+    type: "stockable",
+    unitOfMeasure: "KG",
+  })
+
+  const code = yield* tax.createTaxCode({
+    ...scope,
+    code: "PPN-M",
+    name: "PPN Masukan",
+    rate: "11",
+    direction: "purchase",
+  })
+
+  yield* tax.setProductTaxDefault({
+    ...scope,
+    productId: flour.id,
+    direction: "purchase",
+    taxCodeId: code.id,
+  })
+
+  const create = procurement.createPurchaseOrder({
+    ...scope,
+    supplierAccountId: supplier.id,
+    currency: "IDR",
+    lines: [{ itemId: flour.id, quantity: "3", unitPrice: "33.35" }],
+  })
+
+  return { vendor, flour, code, create }
+})
+
 // [PRC-PO-1] [PRC-DOC-1]
 it.effect.skipIf(databaseUrl === undefined)(
   "a confirmed order keeps what it said, whatever changes afterwards",
@@ -49,8 +131,6 @@ it.effect.skipIf(databaseUrl === undefined)(
         const other = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "PT Lain"))
 
         yield* Effect.gen(function* () {
-          const party = yield* PartyService
-          const products = yield* ProductService
           const tax = yield* TaxService
           const procurement = yield* ProcurementService
           const scope = { principal: buyer, tenantId }
@@ -58,65 +138,10 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           yield* TestClock.setTime(Date.UTC(2026, 11, 24, 3))
 
-          const vendor = yield* party.create({ ...scope, kind: "organization", name: "PT Vendor" })
-          yield* party.assignRole({ ...scope, partyId: vendor.id, role: "supplier" })
-
-          const relationship = yield* party.createRelationship({
-            ...scope,
-            partyId: vendor.id,
+          const { vendor, flour, code, create } = yield* orderFixture(client, {
+            tenantId,
             legalEntityId,
-            kind: "supplier",
-          })
-
-          yield* run(`
-            insert into party.party_addresses
-              (tenant_id, party_id, purpose, line1, city, country_code, is_primary)
-            values
-              ('${tenantId}', '${vendor.id}', 'shipping', 'Gudang 1', 'Bekasi', 'ID', true),
-              ('${tenantId}', '${vendor.id}', 'billing', 'Jalan Lama 2', 'Bandung', 'ID', false),
-              ('${tenantId}', '${vendor.id}', 'billing', 'Jalan Merdeka 1', 'Bandung', 'ID', true);
-            insert into party.party_identifiers
-              (tenant_id, party_id, provider, scheme, scope, legal_entity_id, value)
-            values
-              ('${tenantId}', '${vendor.id}', 'DJP', 'NPWP', 'tax', null, '0123456789012345'),
-              ('${tenantId}', '${vendor.id}', 'ERP', 'VENDOR', 'own', '${legalEntityId}', 'V-1'),
-              ('${tenantId}', '${vendor.id}', 'ERP', 'VENDOR', 'own', '${other.legalEntityId}',
-                'V-2');
-            update party.parties set document_language = 'en' where id = '${vendor.id}'`)
-
-          const supplier = yield* procurement.createSupplierAccount({
-            ...scope,
-            supplierRelationshipId: relationship.id,
-          })
-
-          const flour = yield* products.createProduct({
-            ...scope,
-            code: "FLOUR",
-            name: "Flour",
-            type: "stockable",
-            unitOfMeasure: "KG",
-          })
-
-          const code = yield* tax.createTaxCode({
-            ...scope,
-            code: "PPN-M",
-            name: "PPN Masukan",
-            rate: "11",
-            direction: "purchase",
-          })
-
-          yield* tax.setProductTaxDefault({
-            ...scope,
-            productId: flour.id,
-            direction: "purchase",
-            taxCodeId: code.id,
-          })
-
-          const create = procurement.createPurchaseOrder({
-            ...scope,
-            supplierAccountId: supplier.id,
-            currency: "IDR",
-            lines: [{ itemId: flour.id, quantity: "3", unitPrice: "33.35" }],
+            otherEntityId: other.legalEntityId,
           })
 
           const { id: purchaseOrderId } = yield* create
@@ -253,6 +278,192 @@ it.effect.skipIf(databaseUrl === undefined)(
             "purchase_orders_issued_snapshot_check",
           )
         }).pipe(Effect.provide(erpChainLayers(client, grantsFor(tenantId))))
+      }),
+    ),
+  { timeout: 180_000 },
+)
+
+// [PRC-DOC-2]
+it.effect.skipIf(databaseUrl === undefined)(
+  "an order prints as what it is: draft, official, cancelled, or an unofficial copy",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const other = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "PT Lain"))
+
+        yield* Effect.gen(function* () {
+          const procurement = yield* ProcurementService
+          const documents = yield* PurchaseDocumentService
+          const scope = { principal: buyer, tenantId }
+          const run = (query: string) => Effect.promise(async () => await client.unsafe(query))
+
+          yield* TestClock.setTime(Date.UTC(2026, 11, 24, 3))
+
+          const { vendor, create } = yield* orderFixture(client, {
+            tenantId,
+            legalEntityId,
+            otherEntityId: other.legalEntityId,
+          })
+
+          const { id: purchaseOrderId } = yield* create
+          const print = documents.printPurchaseOrder({ ...scope, purchaseOrderId })
+
+          const rename = (name: string) =>
+            run(`update party.parties set name = '${name}' where id = '${vendor.id}'`)
+
+          // A draft follows the current data, and its tax is an estimate at the rate of today.
+          assert.strictEqual((yield* print).supplier.name, "PT Vendor")
+          yield* rename("PT Draf")
+
+          const draft = yield* print
+
+          assert.deepStrictEqual(
+            [draft.source, draft.status, draft.number, draft.supplier.name, draft.notRecorded],
+            ["draft", "draft", null, "PT Draf", []],
+          )
+          assert.deepStrictEqual(
+            [draft.total, draft.taxTotal, draft.grandTotal, draft.lines[0]?.productCode],
+            ["100.05", "11.01", "111.06", "FLOUR"],
+          )
+
+          const confirmed = yield* procurement.confirmPurchaseOrder({
+            ...scope,
+            purchaseOrderId,
+            idempotencyKey: "print-confirm",
+          })
+
+          yield* rename("PT Berubah")
+
+          const official = yield* print
+
+          assert.deepStrictEqual(
+            [official.source, official.status, official.number, official.supplier.name],
+            ["snapshot", "confirmed", confirmed.number, "PT Draf"],
+          )
+          // The number another legal entity uses for this supplier is not printed.
+          assert.deepStrictEqual(
+            official.supplier.identifiers.map(({ value }) => value),
+            ["0123456789012345", "V-1"],
+          )
+
+          yield* procurement.cancelPurchaseOrder({ ...scope, purchaseOrderId })
+          assert.deepStrictEqual(yield* print, { ...official, status: "cancelled" })
+
+          // The snapshot is enough for a reader of orders; a draft also reads parties and products.
+          const reader = { userAccountId: "order-reader", sessionId: "order-reader" }
+          const { id: draftId } = yield* create
+
+          assert.deepStrictEqual(
+            yield* documents.printPurchaseOrder({ principal: reader, tenantId, purchaseOrderId }),
+            yield* print,
+          )
+          assert.strictEqual(
+            (yield* documents
+              .printPurchaseOrder({ principal: reader, tenantId, purchaseOrderId: draftId })
+              .pipe(Effect.flip))._tag,
+            "AuthorizationDenied",
+          )
+
+          const copies = run(`
+            select printed_by, not_recorded from procurement.purchase_order_unofficial_prints
+            where purchase_order_id = '${purchaseOrderId}' order by id`)
+
+          assert.lengthOf(yield* copies, 0)
+
+          // An order that recorded its tax but kept no snapshot still states that tax.
+          yield* run(`
+            alter table procurement.purchase_orders disable trigger user;
+            update procurement.purchase_orders set issued_snapshot = null
+            where id = '${purchaseOrderId}';
+            alter table procurement.purchase_orders enable trigger user`)
+
+          const taxed = yield* print
+
+          assert.deepStrictEqual(
+            [taxed.source, taxed.taxTotal, taxed.grandTotal, taxed.lines[0]?.taxAmount],
+            ["unofficial", "11.01", "111.06", "11.01"],
+          )
+          assert.deepStrictEqual(taxed.notRecorded, [])
+
+          // The order as an older one was: confirmed before any of this was recorded.
+          yield* run(`
+            alter table procurement.purchase_orders disable trigger user;
+            alter table procurement.purchase_order_lines disable trigger user;
+            alter table procurement.purchase_order_line_terms disable trigger user;
+            update procurement.purchase_orders
+            set issued_snapshot = null, currency = null, legal_entity_id = null, number = null,
+              tax_total = null, grand_total = null
+            where id = '${purchaseOrderId}';
+            update procurement.purchase_order_lines set position = null, unit_of_measure = null
+            where purchase_order_id = '${purchaseOrderId}';
+            delete from procurement.purchase_order_line_terms
+            where purchase_order_id = '${purchaseOrderId}';
+            alter table procurement.purchase_orders enable trigger user;
+            alter table procurement.purchase_order_lines enable trigger user;
+            alter table procurement.purchase_order_line_terms enable trigger user`)
+
+          const unofficial = yield* print
+
+          assert.deepStrictEqual(
+            [unofficial.source, unofficial.issuer, unofficial.supplier.name, unofficial.taxTotal],
+            ["unofficial", null, "PT Berubah", null],
+          )
+          // Identifiers of one legal entity are left out when the order names none.
+          assert.deepStrictEqual(
+            unofficial.supplier.identifiers.map(({ value }) => value),
+            ["0123456789012345"],
+          )
+          assert.deepStrictEqual(unofficial.notRecorded, [
+            "number",
+            "currency",
+            "issuer",
+            "position",
+            "unit",
+            "tax",
+          ])
+          assert.deepStrictEqual(
+            (yield* copies).map((row) => [row["printed_by"], row["not_recorded"]]),
+            [
+              [buyer.userAccountId, []],
+              [buyer.userAccountId, unofficial.notRecorded],
+            ],
+          )
+
+          for (const change of ["update", "delete"]) {
+            assert.strictEqual(
+              yield* refused(
+                client,
+                change === "update"
+                  ? "update procurement.purchase_order_unofficial_prints set printed_by = 'x'"
+                  : "delete from procurement.purchase_order_unofficial_prints",
+              ),
+              "purchase_order_unofficial_prints_append_only",
+            )
+          }
+
+          const stranger = { userAccountId: "stranger", sessionId: "stranger" }
+
+          assert.strictEqual(
+            (yield* documents
+              .printPurchaseOrder({ principal: stranger, tenantId, purchaseOrderId })
+              .pipe(Effect.flip))._tag,
+            "AuthorizationDenied",
+          )
+          assert.lengthOf(yield* copies, 2)
+        }).pipe(
+          Effect.provide(
+            erpChainLayers(client, [
+              ...grantsFor(tenantId),
+              {
+                userAccountId: "order-reader",
+                tenantId,
+                capability: ProcurementCapabilities.purchaseOrderRead,
+              },
+            ]),
+          ),
+        )
       }),
     ),
   { timeout: 180_000 },

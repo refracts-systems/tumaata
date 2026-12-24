@@ -22,10 +22,12 @@ import { PurchaseOrderInvalidState } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
-const DocumentParty = Schema.Struct({
+export const DocumentParty = Schema.Struct({
   name: DocumentParties.fields.issuer.fields.name,
   ...DocumentPartyIdentity.fields,
 })
+
+export type DocumentParty = Schema.Schema.Type<typeof DocumentParty>
 
 /** What a confirmed order says, whatever changes afterwards in the records it was made from. */
 export const PurchaseOrderDocumentPayload = Schema.Struct({

@@ -1,7 +1,7 @@
 # ADR-0188: Record Purchase Order Facts at Issuance
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented (what an order prints; no renderer or screen uses it yet)
 - Date: 2026-12-24
 - Amends: ADR-0104 (decision 1: what a priced purchase order records, and when it takes its legal entity)
 - Compatible with: ADR-0095, ADR-0103, ADR-0125, ADR-0154, ADR-0173, ADR-0186, ADR-0187
@@ -154,7 +154,8 @@ the designer.
 
 ## Implementation status
 
-Partially implemented as of 2026-12-24. The current rules are
+Implemented as of 2026-12-24, in the Procurement service and the HTTP API; no screen prints an order
+yet. The current rules are
 [`PRC-CUR-1`](../../erp/modules/procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency)
 and
 [`PRC-PO-5`](../../erp/modules/procurement/RULES.md#prc-po-5-an-order-records-the-position-unit-and-estimated-tax-of-its-lines).
@@ -170,4 +171,4 @@ and
 - [x] Line position and unit, and the draft completion of them (decisions 4 and 15)
 - [x] Tax amounts and the protection of tax terms (decisions 5, 6, and 17)
 - [x] The snapshot at confirmation and the new event version (decisions 8 to 10 and 12)
-- [ ] Printing (decisions 13 and 14)
+- [x] Printing: what an order prints, and the record of each unofficial copy (decisions 13 and 14)

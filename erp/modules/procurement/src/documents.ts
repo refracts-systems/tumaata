@@ -37,6 +37,7 @@ import { PartyService } from "../../party/mod.ts"
 import { ProductNotFound, ProductService } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
 import { makePipeline } from "./pipeline.ts"
+import { makePrintPurchaseOrder } from "./print.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { ProcurementService } from "./contract.ts"
 import {
@@ -1092,6 +1093,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     ...(yield* makePipeline),
     findByNumber,
     findReferences: yield* makeFindReferences,
+    printPurchaseOrder: yield* makePrintPurchaseOrder,
     receiveValued,
     returnToSupplier,
   } satisfies PurchaseDocumentService

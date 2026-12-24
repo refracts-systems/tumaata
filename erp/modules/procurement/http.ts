@@ -31,6 +31,7 @@ import {
 import {
   GoodsReceipt,
   DraftedPurchaseOrder,
+  PrintedPurchaseOrder,
   PricedPurchaseOrder,
   ProcurementService,
   PurchaseCurrency,
@@ -194,6 +195,13 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     params: { id: Uuid },
     headers: tenantHeaders,
     success: PurchaseMatching,
+    error: errors,
+  }).middleware(BearerAuth),
+  // A POST, because an unofficial copy is recorded with who made it.
+  HttpApiEndpoint.post("printPurchaseOrder", "/procurement/purchase-orders/:id/print", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: PrintedPurchaseOrder,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("receiveValued", "/procurement/purchase-orders/:id/valued-receipts", {
@@ -521,6 +529,20 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
 
             return yield* coreApiEffect(
               documents.getMatching({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                purchaseOrderId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "printPurchaseOrder",
+          Effect.fn("Http.Procurement.printPurchaseOrder")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.printPurchaseOrder({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 purchaseOrderId: params.id,

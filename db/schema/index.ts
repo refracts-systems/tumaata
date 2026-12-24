@@ -142,6 +142,7 @@ export {
   purchaseReceipts,
   purchaseOrderLineTerms,
   purchaseReturnLines,
+  purchaseOrderUnofficialPrints,
   purchaseReturns,
   supplierPrices,
   supplierAccounts,
