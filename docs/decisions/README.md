@@ -221,6 +221,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0188`](./0188-record-purchase-order-facts-at-issuance.md)                                           | Record Purchase Order Facts at Issuance                                                          | Accepted   | Implemented    |
 | [`0189`](./0189-send-a-purchase-order-after-a-person-reviews-it.md)                                   | Send a Purchase Order After a Person Reviews It                                                  | Accepted   | Partial        |
 | [`0190`](./0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md)                           | Keep Ticket History and Route Tickets by Tier and Shift                                          | Proposed   | Implemented    |
+| [`0191`](./0191-report-conflicting-duties-before-blocking-them.md)                                    | Report Conflicting Duties Before Blocking Them                                                   | Proposed   | Implemented    |
 
 <!-- adr-index:end -->
 

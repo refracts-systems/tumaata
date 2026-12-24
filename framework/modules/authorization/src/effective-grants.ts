@@ -63,9 +63,10 @@ export const roleHolders = (db: DrizzleDatabase) =>
  * Every capability an active member holds and where it comes from. It is read at decision time from
  * the grants themselves, so a revoked, expired, or suspended grant stops at once. Every check and
  * every list of holders reads this one query (ADR-0170, ADR-0171). A reader decides with `covers`
- * whether a grant for one legal entity counts, or shows the entity; it never leaves it out.
+ * whether a grant for one legal entity counts, or shows the entity; it never leaves it out. A query
+ * that compares two grants of one person reads it twice, under two aliases.
  */
-export const effectiveGrants = (db: DrizzleDatabase) => {
+export const effectiveGrants = (db: DrizzleDatabase, alias = "held") => {
   const holders = roleHolders(db)
 
   const held = unionAll(
@@ -101,7 +102,7 @@ export const effectiveGrants = (db: DrizzleDatabase) => {
           isNull(roleCapabilities.removedAt),
         ),
       ),
-  ).as("held")
+  ).as(alias)
 
   /**
    * Whether a grant covers an action in this legal entity. Without one the action is not tied to a

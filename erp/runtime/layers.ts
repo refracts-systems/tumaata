@@ -11,6 +11,7 @@ import type { FinancialVerificationSignerService } from "../modules/accounting/m
 import { AuthLive as AuthServiceLayer } from "../../framework/modules/auth/mod.ts"
 import {
   AuthorizationLive as AuthorizationServiceLayer,
+  DutyRulesLive as DutyRulesServiceLayer,
   RolesLive as RolesServiceLayer,
   TeamsLive as TeamsServiceLayer,
 } from "../../framework/modules/authorization/mod.ts"
@@ -131,6 +132,8 @@ export const serviceLayers = (
   const AuthorizationLive = AuthorizationServiceLayer.pipe(Layer.provide(DatabaseLive))
 
   const BusinessRequirements = Layer.mergeAll(PlatformCore, AuthorizationLive)
+
+  const DutyRulesLive = DutyRulesServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
   const RolesLive = RolesServiceLayer.pipe(
     Layer.provide(
@@ -575,6 +578,7 @@ export const serviceLayers = (
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
     ApprovalServiceLive,
+    DutyRulesLive,
     RolesLive,
     TeamsLive,
     MembershipManagersLive,

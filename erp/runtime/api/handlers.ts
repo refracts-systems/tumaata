@@ -16,6 +16,7 @@ import {
   AuthorizationService,
   CapabilityDefinitions,
   RoleCannotBeLimited,
+  DutyRuleService,
   RoleService,
   TeamService,
 } from "../../../framework/modules/authorization/mod.ts"
@@ -71,6 +72,9 @@ const coreApiErrorPolicy = {
   GrantEndsInPast: "conflict",
   RoleGrantNotFound: "not_found",
   RoleInUse: "conflict",
+  DutyRuleExists: "conflict",
+  DutyRuleInvalid: "conflict",
+  DutyRuleNotFound: "not_found",
   RoleNameTaken: "conflict",
   RoleNotFound: "not_found",
   SelfGrantForbidden: "conflict",
@@ -616,6 +620,52 @@ export const AuthorizationHandlers = HttpApiBuilder.group(TumaataApi, "Authoriza
   }),
 )
 
+export const DutyRuleHandlers = HttpApiBuilder.group(TumaataApi, "DutyRules", (handlers) =>
+  Effect.gen(function* () {
+    const duties = yield* DutyRuleService
+
+    return handlers
+      .handle(
+        "listDutyRules",
+        Effect.fn("Http.DutyRules.listDutyRules")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(duties.list({ principal, tenantId: headers["x-tenant-id"] }))
+        }),
+      )
+      .handle(
+        "createDutyRule",
+        Effect.fn("Http.DutyRules.createDutyRule")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            duties.create({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "removeDutyRule",
+        Effect.fn("Http.DutyRules.removeDutyRule")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            duties.remove({ principal, tenantId: headers["x-tenant-id"], ruleId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "listDutyConflicts",
+        Effect.fn("Http.DutyRules.listDutyConflicts")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            duties.conflicts({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+  }),
+)
+
 export const RoleHandlers = HttpApiBuilder.group(TumaataApi, "Roles", (handlers) =>
   Effect.gen(function* () {
     const roles = yield* RoleService
@@ -1112,6 +1162,7 @@ export const ApiHandlers = Layer.mergeAll(
   UserAccountHandlers,
   AuthorizationHandlers,
   RoleHandlers,
+  DutyRuleHandlers,
   TeamHandlers,
   MembershipManagerHandlers,
   ApprovalHandlers,
