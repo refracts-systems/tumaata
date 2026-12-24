@@ -16,7 +16,19 @@ import type {
   PostEntryFailure,
 } from "../../accounting/mod.ts"
 import type { OpeningItemAlreadyLoaded, OpeningItemConflict } from "../../billing/mod.ts"
-import type { StockNotStockable } from "../../inventory/mod.ts"
+import type {
+  InventoryReferenceNotFound,
+  OpeningStockAlreadyLoaded,
+  OpeningStockConflict,
+  OpeningStockInTransitNotCarried,
+  OpeningStockLotTrackingUnsupported,
+  OpeningStockReservationsNotCarried,
+  StockDayClosed,
+  StockNotStockable,
+  TrackedIdentityInvalid,
+  TrackedIdentityRequired,
+  TrackedIdentityUnavailable,
+} from "../../inventory/mod.ts"
 import type {
   LegalEntityNotFound,
   PartyNotFound,
@@ -64,6 +76,7 @@ export const ImportObjectKind = Schema.Literals([
   "payment_term",
   "party_term",
   "open_item",
+  "opening_stock",
 ])
 
 export const ImportBatchStatus = Schema.Literals(["staged", "rehearsed", "applied"])
@@ -112,6 +125,13 @@ export const ImportRowErrorCode = Schema.Literals([
   "currency_invalid",
   "currency_mismatch",
   "amount_invalid",
+  "quantity_invalid",
+  "identity_invalid",
+  "identity_mismatch",
+  "warehouse_unknown",
+  "item_unknown",
+  "position_duplicate",
+  "position_taken",
   "cell_not_text",
   "source_record_changed",
 ])
@@ -294,6 +314,16 @@ export interface OnboardingService {
     | EventIdempotencyConflict
     | OpeningItemAlreadyLoaded
     | OpeningItemConflict
+    | InventoryReferenceNotFound
+    | OpeningStockAlreadyLoaded
+    | OpeningStockConflict
+    | OpeningStockInTransitNotCarried
+    | OpeningStockLotTrackingUnsupported
+    | OpeningStockReservationsNotCarried
+    | StockDayClosed
+    | TrackedIdentityInvalid
+    | TrackedIdentityRequired
+    | TrackedIdentityUnavailable
     | DocumentCurrencyMismatch
     | LegalEntityNotFound
     | PostEntryFailure

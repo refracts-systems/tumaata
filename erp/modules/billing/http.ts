@@ -288,6 +288,7 @@ export const BillingHttpErrors = apiErrorMapping({
   FinancialEngineActivated: "conflict",
   InvalidJournalLine: "conflict",
   JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
   NothingToInvoice: "conflict",
   PartyRelationshipNotFound: "not_found",
   PostingRuleNotFound: "conflict",

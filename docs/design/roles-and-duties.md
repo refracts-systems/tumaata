@@ -31,7 +31,7 @@ templates split what a role shares with everybody (`shared_records`), sets for t
 | Receivables | Operate | Invoices, receipts, bank matching, credit notes | Daily, desktop | `billing.customer_invoice.create`, `billing.credit_note.create`, `communication.reminder_run.start`, `settlement.payment.receive`, `settlement.bank_statement.reconcile` `[LE]` |
 | Payables | Operate | Supplier bills and payments | Daily, desktop | `billing.supplier_bill.create`, `settlement.payment.make` `[LE]` |
 | Finance manager | Own | Approvals, periods, credit limits, payment terms | Daily, desktop | `procurement.purchase_order.approve`, `accounting.journal.post`, `accounting.period.open`, `.close`, `sales.credit_limit.configure`, `settlement.payment_term.configure` `[LE]` |
-| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `accounting.opening_balance.post` `[LE]`, `approvals.policy.configure` `[T]`, `insights.kpi_target.set` |
+| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `accounting.opening_balance.post`, `accounting.migration.sign_off` `[LE]`, `approvals.policy.configure` `[T]`, `insights.kpi_target.set` |
 | President director | Oversee | One summary and the rare large decision | Weekly, phone | read capabilities only `[LE]` |
 | IT | none | Accounts, access, imports | Weekly, desktop | `identity.user_account.create`, `communication.email_requirement.configure`, `onboarding.import.apply` `[T]`, and granting access |
 

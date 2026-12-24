@@ -261,20 +261,21 @@ pick lists return ids, except delegates, which come by name because the caller s
 | ----- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
 | E6    | What I decided today and what waits for tomorrow | built: `GET /approvals/my-day?date=`; the person's open situations are `GET /situations?ownerId=&status=open` |
 |       | Opening receivables and payables                 | built: `POST /billing/opening-items`, and the import kind `open_item`                                         |
-|       | Opening stock over HTTP                          | built: `POST /inventory/warehouses/{id}/opening-stock`; it is not an import kind                              |
+|       | Opening stock                                    | built: `POST /inventory/warehouses/{id}/opening-stock`, and the import kind `opening_stock`                    |
+|       | Accepting the opening balances                   | built: `/accounting/legal-entities/{id}/migration-sign-offs` (ADR-0117)                                        |
 |       | Posting cut-off at the end of a day              | built for stock (ADR-0192) and cash (ADR-0193) per legal entity                                               |
-| E10   | Reminders to customers in bulk                   | owner: e-mail provider (ADR-0141)                                                                             |
+| E10   | Reminders to customers in bulk                   | built: proposal, holds, policy, and runs under `/communication` (ADR-0201); starting one waits for a mail provider (ADR-0148) |
 
 ### Boards without markers (E2 to E10, A1 to A7)
 
 | Board | What it needs                                       | State                                                                                                                                                                        |
 | ----- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E2    | One invoice a month for all deliveries              | decided, not built ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); waits for a tax adviser                                                    |
-| E2    | A down payment deducted from later invoices         | decided, not built ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); waits for a tax adviser                                                    |
-| E3    | Proof of delivery, and refunds as open cases        | decided, not built: Sales keeps the proof and the return ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md))                                       |
+| E2    | One invoice a month for all deliveries | built: `/billing/combined-invoices` ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); the tax document of it waits for a tax adviser |
+| E2    | A down payment deducted from later invoices | built: an order's advance request, and what is left of it on the invoice ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); the tax document waits for a tax adviser |
+| E3    | Proof of delivery, and refunds as open cases | built: Sales keeps the proof and the return, and Settlement the refund ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)) |
 | E3    | Review of a discount above a limit on a sales order | built for a quotation (`SAL-QUOT-4`, [ADR-0195](../decisions/0195-match-approval-steps-on-released-measures.md)); decided, not built: an order without one |
-| E5    | Search by name, sentence, or misspelling            | decided, not built: names by the start of each word; no sentences or misspelling ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md))               |
-| E10   | A bulk job with a result per row                    | decided, not built: comes with reminders, its only action ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md))                                      |
+| E5    | Search by name, sentence, or misspelling | built: names by the start of each word; no sentences or misspelling ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)) |
+| E10   | A bulk job with a result per row | built: a reminder run, its only action, reports each customer and each invoice ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)) |
 | E4    | Short flow names and roles in Process Studio        | deferred with the process engine: both belong to a published flow, and no draft, flow name, or grant of a flow to a role is stored                                           |
 | A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                                                                                                                                  |
 | A7    | Audit and governance                                | built: decision records, restricted notes, and their read log (ADR-0134, ADR-0194)                                                                                           |

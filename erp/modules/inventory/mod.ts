@@ -97,6 +97,8 @@ export {
   ValuedStockMovement,
 } from "./src/stock-keeping-contract.ts"
 
+export type { OpeningStockProblem } from "./src/opening-stock-check.ts"
+
 export type {
   OpeningStockLoad as OpeningStockLoadType,
   StockKeepingService as StockKeepingServiceContract,

@@ -48,6 +48,10 @@ import {
   LedgerEntry,
   LedgerLineInput,
   MigrationClearingVerification,
+  MigrationSignOff,
+  MigrationSignOffService,
+  SignOffMigrationInput,
+  WithdrawMigrationSignOffInput,
   PostingRole,
   PostingRule,
   ProfitAndLoss,
@@ -398,6 +402,37 @@ export const AccountingHttpGroup = HttpApiGroup.make("Accounting").add(
       error: errors,
     },
   ).middleware(BearerAuth),
+  HttpApiEndpoint.get(
+    "listMigrationSignOffs",
+    "/accounting/legal-entities/:id/migration-sign-offs",
+    {
+      params: { id: Uuid },
+      headers: tenantHeaders,
+      success: Schema.Array(MigrationSignOff),
+      error: errors,
+    },
+  ).middleware(BearerAuth),
+  HttpApiEndpoint.post("signOffMigration", "/accounting/legal-entities/:id/migration-sign-offs", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      asOf: SignOffMigrationInput.fields.asOf,
+      note: SignOffMigrationInput.fields.note,
+    }),
+    success: MigrationSignOff.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post(
+    "withdrawMigrationSignOff",
+    "/accounting/legal-entities/:id/migration-sign-offs/withdrawal",
+    {
+      params: { id: Uuid },
+      headers: tenantHeaders,
+      payload: Schema.Struct({ reason: WithdrawMigrationSignOffInput.fields.reason }),
+      success: MigrationSignOff,
+      error: errors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.get("profitAndLoss", "/accounting/legal-entities/:id/profit-and-loss", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -494,8 +529,11 @@ export const AccountingHttpErrors = apiErrorMapping({
   PostingRuleNotFound: "conflict",
   InvalidRevenuePostingProfile: "conflict",
   JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
   JournalReferenceAlreadyExists: "conflict",
+  MigrationAlreadySignedOff: "conflict",
   MigrationClearingNotZero: "conflict",
+  MigrationNotSignedOff: "conflict",
   OpeningJournalControlAccount: "conflict",
   OpeningJournalNotPosted: "conflict",
   RevenueJournalNotFound: "not_found",
@@ -517,6 +555,7 @@ export const AccountingHttpHandlers = HttpApiBuilder.group(
       const financialOperations = yield* FinancialOperationService
       const ledger = yield* GeneralLedgerService
       const rates = yield* ExchangeRateService
+      const signOffs = yield* MigrationSignOffService
 
       return handlers
         .handle(
@@ -652,6 +691,54 @@ export const AccountingHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 legalEntityId: params.id,
                 ...query,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listMigrationSignOffs",
+          Effect.fn("Http.Accounting.listMigrationSignOffs")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              signOffs.list({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "signOffMigration",
+          Effect.fn("Http.Accounting.signOffMigration")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              signOffs.sign({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "withdrawMigrationSignOff",
+          Effect.fn("Http.Accounting.withdrawMigrationSignOff")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              signOffs.withdraw({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+                ...payload,
               }),
             )
           }),

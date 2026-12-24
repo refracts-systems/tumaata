@@ -358,6 +358,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   InvalidJournalLine: "conflict",
   InvalidWithholding: "conflict",
   JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
   PaymentNotFound: "not_found",
   PartyTermAlreadyAssigned: "conflict",
   PaymentTermAlreadyExists: "conflict",

@@ -326,6 +326,7 @@ export type PostEntryFailure =
   | AccountingErrors.FinancialEngineActivated
   | AccountingErrors.InvalidJournalLine
   | AccountingErrors.JournalIdempotencyConflict
+  | AccountingErrors.MigrationSignedOff
   | AccountingErrors.PostingRuleNotFound
   | AccountingErrors.UnbalancedJournal
   | CommonFailure

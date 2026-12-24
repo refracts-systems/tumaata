@@ -42,6 +42,7 @@ export type PostEntryOutcome = Data.TaggedEnum<{
   RuleMissing: { readonly role: PostingRole }
   AccountMissing: {}
   IdempotencyConflict: {}
+  MigrationSignedOff: {}
 }>
 
 export const PostEntryOutcome = Data.taggedEnum<PostEntryOutcome>()

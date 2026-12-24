@@ -16,6 +16,7 @@ import {
   FinancialOperationService,
   type FinancialOperationService as FinancialOperationServiceContract,
   GeneralLedgerService,
+  MigrationSignOffService,
   type GeneralLedgerServiceContract,
 } from "../../modules/accounting/mod.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
@@ -132,6 +133,7 @@ const financialOperations = partial<FinancialOperationServiceContract>()({})
 
 // The ledger endpoints are covered by the general-ledger tests; these contracts never reach them.
 const ledger = unusedService<GeneralLedgerServiceContract>("ledger")
+const signOffs = unusedService<MigrationSignOffService>("migration sign-offs")
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
@@ -153,6 +155,7 @@ it.layer(TestHttpServices)("Accounting API contracts", (it) => {
         Layer.provide(Layer.succeed(AccountingService, accountingService)),
         Layer.provide(Layer.succeed(FinancialOperationService, financialOperations)),
         Layer.provide(Layer.succeed(GeneralLedgerService, ledger)),
+        Layer.provide(Layer.succeed(MigrationSignOffService, signOffs)),
         Layer.provide(Layer.succeed(ExchangeRateService, exchangeRates)),
       )
 

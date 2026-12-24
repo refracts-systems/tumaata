@@ -23,6 +23,8 @@ export const AccountingCapabilities = {
   documentJournalPost: "accounting.document_journal.post",
   ledgerRead: "accounting.ledger.read",
   openingBalancePost: "accounting.opening_balance.post",
+  /** Accepts the opening balances of a legal entity, or takes that back. */
+  migrationSignOff: "accounting.migration.sign_off",
   exchangeRateConfigure: "accounting.exchange_rate.configure",
   exchangeRateRead: "accounting.exchange_rate.read",
 } as const

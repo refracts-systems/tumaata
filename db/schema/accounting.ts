@@ -1001,3 +1001,47 @@ export const exchangeRates = accountingSchema.table(
     }).onDelete("cascade"),
   ],
 )
+
+/** Who accepted the opening balances of a legal entity, and which figures (ADR-0117). */
+export const migrationSignOffs = accountingSchema.table(
+  "migration_sign_offs",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    asOf: date("as_of").notNull(),
+    openingEntryId: uuid("opening_entry_id").notNull(),
+    /** Nothing posts to this account while the sign-off stands. */
+    clearingAccountId: uuid("clearing_account_id").notNull(),
+    receivable: money("receivable").notNull(),
+    payable: money("payable").notNull(),
+    inventory: money("inventory").notNull(),
+    note: text("note").notNull(),
+    signedBy: text("signed_by").notNull(),
+    createdAt: createdAt(),
+    withdrawnBy: text("withdrawn_by"),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    withdrawnReason: text("withdrawn_reason"),
+  },
+  (table) => [
+    uniqueIndex("migration_sign_offs_standing_key")
+      .on(table.tenantId, table.legalEntityId)
+      .where(sql`${table.withdrawnAt} is null`),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "migration_sign_offs_legal_entity_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.clearingAccountId],
+      foreignColumns: [accounts.tenantId, accounts.id],
+      name: "migration_sign_offs_account_fkey",
+    }),
+    check("migration_sign_offs_note_check", sql`${table.note} ~ '[^[:space:]]'`),
+    check(
+      "migration_sign_offs_withdrawal_check",
+      sql`num_nulls(${table.withdrawnBy}, ${table.withdrawnAt}, ${table.withdrawnReason}) in (0, 3) and
+      (${table.withdrawnReason} is null or ${table.withdrawnReason} ~ '[^[:space:]]')`,
+    ),
+  ],
+)

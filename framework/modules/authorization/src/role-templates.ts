@@ -213,15 +213,19 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
 
     ["communication.reminder.read", "communication.reminder_policy.configure"],
   ),
-  first("finance_director", "legal_entity", [
-    "accounting.ledger.read",
-    "accounting.legal_entity.read",
-    "accounting.opening_balance.post",
-    "approvals.request.read",
-    "procurement.purchase_order.approve",
-    "procurement.purchase_order.read",
-    "settlement.report.read",
-  ]),
+  extended(
+    first("finance_director", "legal_entity", [
+      "accounting.ledger.read",
+      "accounting.legal_entity.read",
+      "accounting.opening_balance.post",
+      "approvals.request.read",
+      "procurement.purchase_order.approve",
+      "procurement.purchase_order.read",
+      "settlement.report.read",
+    ]),
+
+    ["accounting.migration.sign_off"],
+  ),
   extended(
     first("finance_policies", "tenant", [
       "approvals.policy.configure",

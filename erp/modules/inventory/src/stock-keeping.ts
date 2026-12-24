@@ -38,6 +38,7 @@ import {
 import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
+import { makeOpeningStockCheck } from "./opening-stock-check.ts"
 import {
   firstUncarried,
   OpeningRejection,
@@ -1778,6 +1779,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     issueValued,
     receiveReturned,
     countStock,
+    checkOpeningStock: makeOpeningStockCheck(database, authorization),
     loadOpeningStock,
     valuation,
   } satisfies StockKeepingService

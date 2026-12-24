@@ -461,6 +461,7 @@ export const InventoryHttpErrors = apiErrorMapping({
   StockIdentityCountDiffers: "conflict",
   StockIdentityWorkOpen: "conflict",
   JournalIdempotencyConflict: "conflict",
+  MigrationSignedOff: "conflict",
   OpeningStockAlreadyLoaded: "conflict",
   OpeningStockConflict: "conflict",
   OpeningStockInTransitNotCarried: "conflict",

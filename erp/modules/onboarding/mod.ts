@@ -36,6 +36,8 @@ export { AddressMappingRevision } from "./src/address-import.ts"
 
 export { OpenItemMappingRevision } from "./src/open-item-import.ts"
 
+export { OpeningStockMappingRevision } from "./src/opening-stock-import.ts"
+
 export { PartyMappingRevision } from "./src/party-import.ts"
 
 export { PriceMappingRevision } from "./src/price-import.ts"
