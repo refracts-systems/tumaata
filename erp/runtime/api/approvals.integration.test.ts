@@ -62,6 +62,7 @@ const request: ApprovalRequestType = {
   tenantId,
   subjectType: "procurement.purchase_order",
   subjectId,
+  legalEntityId: null,
   amount: "600.00",
   reason: "Purchase order above the approval limit",
   status: "pending",

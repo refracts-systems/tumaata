@@ -9,6 +9,7 @@ import {
   ReplicaConsistencyFailure,
   requireExactMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
+import type { ApprovalLegalEntityMismatch } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type {
   AccountingLegalEntityNotFound,
@@ -309,6 +310,7 @@ export interface ProcurementService {
     input: Schema.Codec.Encoded<typeof ConfirmPurchaseOrderInput>,
   ) => Effect.Effect<
     PurchaseOrder,
+    | ApprovalLegalEntityMismatch
     | PurchaseOrderApprovalRequired
     | PurchaseOrderConfirmationIdempotencyConflict
     | PurchaseOrderCurrencyRequired

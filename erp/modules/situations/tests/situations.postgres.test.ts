@@ -244,6 +244,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             tenantId,
             subjectType: "test.waiting",
             subjectId: uuidv7(),
+            legalEntityId: null,
             amount: "300.00",
             reason: "order",
           })
@@ -743,6 +744,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             tenantId,
             subjectType: "test.waiting",
             subjectId: uuidv7(),
+            legalEntityId: null,
             amount: "300.00",
             reason: "order",
           })

@@ -50,7 +50,11 @@ type DraftRow = typeof approvalPolicyDrafts.$inferSelect
 type SimulationRow = typeof approvalPolicySimulations.$inferSelect
 
 /** A request of the past, as far as a policy looks at it. */
-type PastRequest = { readonly amount: string; readonly requestedBy: string }
+type PastRequest = {
+  readonly amount: string
+  readonly requestedBy: string
+  readonly legalEntityId: string | null
+}
 
 const decodeSteps = Schema.decodeUnknownEffect(Schema.Array(ApprovalPolicyStep))
 const decodeSimulated = Schema.decodeUnknownEffect(Schema.Array(SimulatedStep))
@@ -86,7 +90,7 @@ const toSimulation = (row: SimulationRow) =>
 /** Why a step cannot be part of a policy, if it cannot. */
 const stepProblem = (step: StepInput, resolvers: ReadonlyArray<ApprovalResolver>) => {
   if (step.scopeLegalEntityId !== undefined) {
-    return "a step scope is not enforced yet, so it is refused"
+    return "a step cannot name a legal entity: approvers are found in the document's own"
   }
 
   if (step.upTo !== undefined && minor(step.upTo) <= minor(step.above)) {
@@ -388,17 +392,19 @@ export const makePolicies = (
 
     const holders = yield* approvers.holdersOf(
       tenantId,
-      steps.map((step) => step.approverCapability),
+      past.flatMap(({ legalEntityId }) =>
+        steps.map(({ approverCapability }) => ({ legalEntityId, approverCapability })),
+      ),
     )
 
     /** Who could have decided each step that covers the request, in order. */
-    const decidersOf = ({ amount, requestedBy }: PastRequest) => {
+    const decidersOf = ({ amount, requestedBy, legalEntityId }: PastRequest) => {
       const excluded = new Set([requestedBy])
 
       return steps.flatMap((step) => {
         if (!covers(step, amount)) return []
 
-        const holding = holders.get(step.approverCapability) ?? new Set<string>()
+        const holding = holders({ legalEntityId, approverCapability: step.approverCapability })
         const answer = answers.get(`${step.resolver}:${requestedBy}`) ?? []
         const able = qualified(step.resolver === null ? holding : answer, holding, excluded)
 
@@ -438,7 +444,11 @@ export const makePolicies = (
     const past = yield* database.query(
       (db) =>
         db
-          .select({ amount: approvalRequests.amount, requestedBy: approvalRequests.requestedBy })
+          .select({
+            amount: approvalRequests.amount,
+            requestedBy: approvalRequests.requestedBy,
+            legalEntityId: approvalRequests.legalEntityId,
+          })
           .from(approvalRequests)
           .where(
             and(

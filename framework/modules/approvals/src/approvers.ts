@@ -12,7 +12,21 @@ import type { DatabaseService } from "../../../foundation/mod.ts"
 import { type AuthorizationServiceContract, Capability } from "../../authorization/mod.ts"
 import type { ApprovalResolver } from "./contract.ts"
 
-export type StepRow = typeof approvalRequestSteps.$inferSelect
+/** A step with the legal entity of its request, where its approvers must hold the capability. */
+export type StepRow = typeof approvalRequestSteps.$inferSelect & {
+  readonly legalEntityId: string | null
+}
+
+/** Whose holders are asked for: a capability in one legal entity, or tenant-wide for null. */
+export type Holding = {
+  readonly legalEntityId: string | null
+  readonly approverCapability: string
+}
+
+const holdingKey = ({ legalEntityId, approverCapability }: Holding) =>
+  `${legalEntityId ?? "tenant"}:${approverCapability}`
+
+const nobody: ReadonlySet<string> = new Set()
 
 /** Whom a resolver named for a step, and whether none of them can decide it now. */
 export type StepApprovers = {
@@ -42,21 +56,31 @@ export const makeApprovers = (
   authorization: AuthorizationServiceContract,
   resolvers: ReadonlyArray<ApprovalResolver>,
 ) => {
+  /** Who holds each capability in the legal entity it is asked for (ADR-0187). */
   const holdersOf = Effect.fn("ApprovalService.holdersOf")(function* (
     tenantId: string,
-    capabilities: ReadonlyArray<string>,
+    holdings: ReadonlyArray<Holding>,
   ) {
     const holders = new Map<string, ReadonlySet<string>>()
 
-    for (const name of new Set(capabilities)) {
-      const capability = yield* Schema.decodeUnknownEffect(Capability)(name)
-      holders.set(
-        name,
-        new Set(yield* authorization.listCapabilityHolders({ tenantId, capability })),
-      )
+    for (const holding of holdings) {
+      const key = holdingKey(holding)
+
+      if (holders.has(key)) continue
+
+      const { legalEntityId, approverCapability } = holding
+      const capability = yield* Schema.decodeUnknownEffect(Capability)(approverCapability)
+
+      const members = yield* authorization.listCapabilityHolders({
+        tenantId,
+        capability,
+        legalEntityId,
+      })
+
+      holders.set(key, new Set(members))
     }
 
-    return holders
+    return (holding: Holding) => holders.get(holdingKey(holding)) ?? nobody
   })
 
   /** A resolver that is no longer registered names nobody, so its steps fail closed. */
@@ -170,10 +194,7 @@ export const makeApprovers = (
     const latest = new Map(rows.map((row) => [stepKey(row), row.members]))
     const waiting = resolved.filter((step) => step.status === "pending")
 
-    const holders = yield* holdersOf(
-      tenantId,
-      waiting.map((step) => step.approverCapability),
-    )
+    const holders = yield* holdersOf(tenantId, waiting)
 
     const byRequest = Map.groupBy(steps, (step) => step.requestId)
 
@@ -187,7 +208,7 @@ export const makeApprovers = (
 
       const able = qualified(
         members,
-        holders.get(step.approverCapability) ?? new Set(),
+        holders(step),
         new Set([step.requestedBy, ...(earlier.get(step.requestId) ?? []), ...deciders]),
       )
 

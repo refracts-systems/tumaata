@@ -38,10 +38,10 @@ import { toTenantMembership } from "./store.ts"
 
 const escapeLikePattern = (value: string): string => value.replace(/[\\%_]/g, "\\$&")
 
-/** The active members who hold a capability in the whole tenant now, in any way. */
+/** The active members who hold a capability now, in the whole tenant or in the entity named. */
 const readHolders = (
   database: DatabaseService,
-  { tenantId, capability }: Schema.Schema.Type<typeof CapabilityHoldersInput>,
+  { tenantId, capability, legalEntityId }: Schema.Schema.Type<typeof CapabilityHoldersInput>,
 ) =>
   database
     .query((db) => {
@@ -51,7 +51,13 @@ const readHolders = (
         .selectDistinct({ userAccountId: held.userAccountId })
         .from(held)
         .innerJoin(tenantMemberships, active)
-        .where(and(eq(held.tenantId, tenantId), eq(held.capability, capability), covers(undefined)))
+        .where(
+          and(
+            eq(held.tenantId, tenantId),
+            eq(held.capability, capability),
+            covers(legalEntityId ?? undefined),
+          ),
+        )
         .orderBy(asc(held.userAccountId))
     }, "authorization.holders.list")
     .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId)))

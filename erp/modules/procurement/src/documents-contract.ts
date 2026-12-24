@@ -11,7 +11,10 @@ import {
   NonNegativeQuantity,
   TrimmedText,
 } from "../../../../framework/foundation/mod.ts"
-import type { ApprovalRequest } from "../../../../framework/modules/approvals/mod.ts"
+import type {
+  ApprovalLegalEntityMismatch,
+  ApprovalRequest,
+} from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
@@ -316,6 +319,7 @@ export interface PurchaseDocumentService {
     input: Schema.Codec.Encoded<typeof DraftPurchaseOrderInput>,
   ) => Effect.Effect<
     PricedPurchaseOrder,
+    | ApprovalLegalEntityMismatch
     | ProcurementErrors.SupplierAccountNotFound
     | ProcurementErrors.SupplierPriceNotFound
     | ProcurementErrors.SupplierPriceCurrencyMismatch
@@ -334,6 +338,7 @@ export interface PurchaseDocumentService {
     input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
   ) => Effect.Effect<
     PricedPurchaseOrder,
+    | ApprovalLegalEntityMismatch
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
     | ProcurementErrors.PurchaseOrderCurrencyRequired
@@ -357,6 +362,7 @@ export interface PurchaseDocumentService {
     input: Schema.Codec.Encoded<typeof ReleasePurchaseOrderInput>,
   ) => Effect.Effect<
     PurchaseMatching,
+    | ApprovalLegalEntityMismatch
     | ProcurementErrors.PurchaseOrderApprovalRequired
     | ProcurementErrors.PurchaseOrderConfirmationIdempotencyConflict
     | ProcurementErrors.PurchaseOrderCurrencyRequired

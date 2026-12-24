@@ -94,6 +94,7 @@ const setup = Effect.fnUntraced(function* (client: Sql) {
       ...as(requester),
       subjectType,
       subjectId: uuidv7(),
+      legalEntityId: null,
       amount,
       reason: "order",
     })
@@ -431,7 +432,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         yield* usePolicy([byManager])
 
-        const subject = { subjectType, subjectId: uuidv7() }
+        const subject = { subjectType, subjectId: uuidv7(), legalEntityId: null }
 
         const ask = (who: string, amount: string) =>
           approvals.submit({ ...as(who), ...subject, amount, reason: "order" })
@@ -572,6 +573,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...as(people.buyer),
           subjectType,
           subjectId,
+          legalEntityId: null,
           amount: "500.00",
           reason: "order",
         })

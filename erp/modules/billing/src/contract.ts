@@ -12,7 +12,10 @@ import {
   DottedName,
   TrimmedText,
 } from "../../../../framework/foundation/mod.ts"
-import { ApprovalRequest } from "../../../../framework/modules/approvals/mod.ts"
+import {
+  type ApprovalLegalEntityMismatch,
+  ApprovalRequest,
+} from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
@@ -508,6 +511,7 @@ export interface BillingService {
     input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
   ) => Effect.Effect<
     BillVarianceRequest,
+    | ApprovalLegalEntityMismatch
     | BillingErrors.BillExceedsReceipt
     | BillingErrors.BillExcessWithoutValue
     | BillingErrors.BillVarianceContentChanged

@@ -460,6 +460,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const submitWhenRequired = Effect.fnUntraced(function* (
     scope: { readonly principal: Principal; readonly tenantId: string },
     purchaseOrderId: string,
+    legalEntityId: string | null,
     total: string,
   ) {
     const subject = { ...scope, subjectType: PurchaseApprovalSubject, amount: total }
@@ -468,6 +469,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       ? yield* approvals.submit({
           ...subject,
           subjectId: purchaseOrderId,
+          legalEntityId,
           reason: "Purchase order total exceeds the approval threshold",
         })
       : null
@@ -568,7 +570,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           )
         }, "procurement.purchase_order.draft")
 
-        return yield* submitWhenRequired(scope, purchaseOrderId, total)
+        return yield* submitWhenRequired(scope, purchaseOrderId, legalEntityId, total)
       }),
       "procurement.purchase_order.draft.atomic",
     )
@@ -599,6 +601,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           return yield* submitWhenRequired(
             { principal, tenantId },
             purchaseOrderId,
+            matching.legalEntityId,
             orderTotal(matching),
           )
         }),

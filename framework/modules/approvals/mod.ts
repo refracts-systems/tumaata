@@ -46,6 +46,7 @@ export type {
 export {
   ApprovalAlreadyDecided,
   ApprovalDraftNotFound,
+  ApprovalLegalEntityMismatch,
   ApprovalSimulationRequired,
   ApproverNotDesignated,
   ApproversAlreadyResolved,

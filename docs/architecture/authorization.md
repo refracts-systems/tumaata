@@ -380,10 +380,16 @@ An approval policy is an ordered list of steps ([ADR-0128](../decisions/0128-ado
 each has an amount range (above, up to and including), an approver capability, and an optional scope.
 A request copies the steps that cover its amount when it is submitted and they are decided in order;
 a rejection ends the request. The requester decides no step, and one person decides only one step of
-a request, in either case also through a delegation. A step scope is stored but not enforced and is
-refused at configuration until grants can be scoped. A policy is accepted only for a subject type whose
+a request, in either case also through a delegation. A policy is accepted only for a subject type whose
 owner asks for approval; the composition root names those types. Reading policies needs
 `approvals.policy.read`, and a type listed without steps needs no approval.
+
+A request stores the legal entity of its document, which the document's owner gives, and a step is decided
+by a holder of its capability in that entity or in the whole tenant
+([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). A request without a legal entity
+needs a tenant-wide holder. The same entity decides for whom a resolver names, for a delegator, for the
+simulation of a draft, and for what `GET /approvals/my-day` shows; reading requests is limited in the
+same way. A step that names a legal entity itself is refused at configuration.
 
 A step may also name a resolver, an Approvals extension point that answers which members may decide
 it for one request ([ADR-0174](../decisions/0174-narrow-approval-steps-with-resolvers.md)). Resolvers
@@ -415,7 +421,8 @@ person's day and closes nothing ([ADR-0161](../decisions/0161-place-work-outside
 
 An approver may delegate one capability they hold to one other user for a range of days (UTC). The
 delegation is created and revoked, never edited or deleted; it is not transitive; and it works only
-while the delegator still holds the capability. A decision made through it records the delegate and
+while and where the delegator still holds the capability, so someone who holds it for one legal entity can
+delegate it and the delegate decides only there. A decision made through it records the delegate and
 the delegator ("on behalf of"). Approvals owns this; it is not a grant.
 
 High-risk workflows must preserve actor, initiator, delegation, capability, scope, and approval

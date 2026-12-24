@@ -100,9 +100,11 @@ describe("capability naming contract", () => {
         "settlement.report.read",
         "settlement.bank_statement.import",
         "settlement.bank_statement.reconcile",
+        "approvals.request.read",
         "procurement.supplier_price.configure",
         "procurement.supplier_price.read",
         "procurement.purchase_return.create",
+        "procurement.purchase_order.approve",
       ],
     )
   })

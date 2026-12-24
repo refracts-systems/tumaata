@@ -1,4 +1,17 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or } from "drizzle-orm"
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getColumns,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+} from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -9,11 +22,12 @@ import {
   approvalRequests,
   approvalRequestSteps,
 } from "../../../../db/schema/approvals.ts"
-import { Database } from "../../../foundation/mod.ts"
+import { Database, omitUndefined } from "../../../foundation/mod.ts"
 import {
   type AuthorizationDenied,
   AuthorizationService,
   Capability,
+  reachingCommand,
 } from "../../authorization/mod.ts"
 import { covers, normalize } from "./amounts.ts"
 import { makeApprovers, type StepApprovers, stepKey, type StepRow } from "./approvers.ts"
@@ -42,6 +56,7 @@ import {
 } from "./contract.ts"
 import {
   ApprovalAlreadyDecided,
+  ApprovalLegalEntityMismatch,
   ApproverNotDesignated,
   ApproversAlreadyResolved,
   ApprovalPolicyNotFound,
@@ -113,6 +128,7 @@ const toRequest = (
   tenantId: row.tenantId,
   subjectType: row.subjectType,
   subjectId: row.subjectId,
+  legalEntityId: row.legalEntityId,
   amount: normalize(row.amount),
   reason: row.reason,
   status: row.status,
@@ -141,6 +157,7 @@ export const makeApprovalService = Effect.gen(function* () {
   const subjects = yield* ApprovalSubjects
   const resolvers = yield* ApprovalResolvers
   const approvers = makeApprovers(database, authorization, resolvers)
+  const reaching = reachingCommand(authorization)
 
   const { activeSteps, ...policies } = makePolicies(
     database,
@@ -184,8 +201,18 @@ export const makeApprovalService = Effect.gen(function* () {
       : database.query(
           (db) =>
             db
-              .select()
+              .select({
+                ...getColumns(approvalRequestSteps),
+                legalEntityId: approvalRequests.legalEntityId,
+              })
               .from(approvalRequestSteps)
+              .innerJoin(
+                approvalRequests,
+                and(
+                  eq(approvalRequests.tenantId, approvalRequestSteps.tenantId),
+                  eq(approvalRequests.id, approvalRequestSteps.requestId),
+                ),
+              )
               .where(
                 and(
                   eq(approvalRequestSteps.tenantId, tenantId),
@@ -213,12 +240,23 @@ export const makeApprovalService = Effect.gen(function* () {
         yield* today,
       )
 
+      const delegated = new Set(delegations.map((delegation) => delegation.capability))
+
+      const holders = yield* approvers.holdersOf(
+        rows[0]!.tenantId,
+        steps.filter((step) => step.status === "pending" && delegated.has(step.approverCapability)),
+      )
+
+      /** A delegate decides only where the delegator could. */
+      const usable = (step: StepRow) =>
+        delegations.filter((delegation) => holders(step).has(delegation.delegator))
+
       return rows.map((row) =>
         toRequest(
           row,
           steps
             .filter((step) => step.requestId === row.id)
-            .map((step) => toStep(step, delegations, named.get(stepKey(step)))),
+            .map((step) => toStep(step, usable(step), named.get(stepKey(step)))),
         ),
       )
     })
@@ -268,6 +306,7 @@ export const makeApprovalService = Effect.gen(function* () {
                 tenantId: decoded.tenantId,
                 subjectType: decoded.subjectType,
                 subjectId: decoded.subjectId,
+                legalEntityId: decoded.legalEntityId,
                 amount: decoded.amount,
                 reason: decoded.reason,
                 requestedBy: decoded.principal.userAccountId,
@@ -320,6 +359,15 @@ export const makeApprovalService = Effect.gen(function* () {
     // The request that stood in the way was withdrawn just now, so this one is stored next.
     while (request === null) request = yield* store(decoded)
 
+    // A request made before requests named an entity stays with the tenant-wide approvers.
+    if (request.legalEntityId !== null && request.legalEntityId !== decoded.legalEntityId) {
+      const { tenantId, subjectType, subjectId } = decoded
+
+      return yield* Effect.fail(
+        new ApprovalLegalEntityMismatch({ tenantId, subjectType, subjectId }),
+      )
+    }
+
     return request
   })
 
@@ -332,8 +380,8 @@ export const makeApprovalService = Effect.gen(function* () {
     )
 
   /**
-   * Who a decision counts as: the caller themself when they hold the step's capability, otherwise the
-   * delegator whose delegation in force lets them decide, as long as that delegator still holds it.
+   * Who a decision counts as: the caller themself when they hold the step's capability in the
+   * request's legal entity (ADR-0187), otherwise the delegator whose delegation in force lets them decide, as long as that delegator still holds it.
    * When a resolver named the approvers, the caller or that delegator has to be one of them.
    */
   const actingFor = Effect.fn("ApprovalService.actingFor")(function* (
@@ -343,14 +391,22 @@ export const makeApprovalService = Effect.gen(function* () {
     day: string,
   ) {
     const { principal, tenantId } = decoded
+    const legalEntityId = step.legalEntityId ?? undefined
     const capability = yield* Schema.decodeUnknownEffect(Capability)(step.approverCapability)
     const isNamed = (person: string) => named === undefined || named.members.includes(person)
 
     const denialOf = (person: Schema.Schema.Type<typeof DecideApprovalInput>["principal"]) =>
-      authorization.authorize({ principal: person, tenantId, capability }).pipe(
-        Effect.as<AuthorizationDenied | null>(null),
-        Effect.catchTag("AuthorizationDenied", (denied) => Effect.succeed(denied)),
-      )
+      authorization
+        .authorize({
+          principal: person,
+          tenantId,
+          capability,
+          ...omitUndefined({ legalEntityId }),
+        })
+        .pipe(
+          Effect.as<AuthorizationDenied | null>(null),
+          Effect.catchTag("AuthorizationDenied", (denied) => Effect.succeed(denied)),
+        )
 
     const denied = yield* denialOf(principal)
 
@@ -565,13 +621,10 @@ export const makeApprovalService = Effect.gen(function* () {
   const list = Effect.fn("ApprovalService.list")(function* (
     input: Schema.Codec.Encoded<typeof ListApprovalsInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(ListApprovalsInput)(input)
-
-    yield* authorization.authorize({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      capability: ApprovalCapabilities.requestRead,
-    })
+    const { decoded, within } = yield* reaching(
+      ListApprovalsInput,
+      ApprovalCapabilities.requestRead,
+    )(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -581,6 +634,7 @@ export const makeApprovalService = Effect.gen(function* () {
           .where(
             and(
               eq(approvalRequests.tenantId, decoded.tenantId),
+              within(approvalRequests.legalEntityId),
               ...(decoded.status === undefined
                 ? []
                 : [eq(approvalRequests.status, decoded.status)]),
@@ -597,13 +651,10 @@ export const makeApprovalService = Effect.gen(function* () {
   const listWaiting = Effect.fn("ApprovalService.listWaiting")(function* (
     input: Schema.Codec.Encoded<typeof WaitingInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(WaitingInput)(input)
-
-    yield* authorization.authorize({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      capability: ApprovalCapabilities.requestRead,
-    })
+    const { decoded, within } = yield* reaching(
+      WaitingInput,
+      ApprovalCapabilities.requestRead,
+    )(input)
 
     const olderThan = new Date(decoded.olderThan)
 
@@ -616,6 +667,7 @@ export const makeApprovalService = Effect.gen(function* () {
             and(
               eq(approvalRequests.tenantId, decoded.tenantId),
               eq(approvalRequests.status, "pending"),
+              within(approvalRequests.legalEntityId),
               or(
                 lt(approvalRequests.createdAt, olderThan),
                 inArray(
@@ -693,13 +745,10 @@ export const makeApprovalService = Effect.gen(function* () {
   const findSubjects = Effect.fn("ApprovalService.findSubjects")(function* (
     input: Schema.Codec.Encoded<typeof RequestSubjectsInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(RequestSubjectsInput)(input)
-
-    yield* authorization.authorize({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      capability: ApprovalCapabilities.requestRead,
-    })
+    const { decoded, within } = yield* reaching(
+      RequestSubjectsInput,
+      ApprovalCapabilities.requestRead,
+    )(input)
 
     if (decoded.requestIds.length === 0) return []
 
@@ -715,6 +764,7 @@ export const makeApprovalService = Effect.gen(function* () {
           .where(
             and(
               eq(approvalRequests.tenantId, decoded.tenantId),
+              within(approvalRequests.legalEntityId),
               inArray(approvalRequests.id, [...decoded.requestIds]),
             ),
           ),
@@ -729,7 +779,8 @@ export const makeApprovalService = Effect.gen(function* () {
     const delegator = decoded.principal.userAccountId
 
     // A delegator can only hand over what they hold themselves, so a delegate cannot pass it on.
-    yield* authorization.authorize({
+    // Holding it for one legal entity is enough: a decision checks the delegator in the request's.
+    yield* authorization.legalEntityReach({
       principal: decoded.principal,
       tenantId: decoded.tenantId,
       capability: yield* Schema.decodeUnknownEffect(Capability)(decoded.capability),

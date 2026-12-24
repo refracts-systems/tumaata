@@ -142,7 +142,8 @@ The capabilities to add a supplier, set its prices, and draft, confirm, cancel, 
 purchase order can be given for one legal entity
 ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). The entity is the supplier's for a new order and a price, and the one stored on the order for the
 rest; an order that stores none needs a tenant-wide grant. Receiving and returning goods also need the
-stock capability in the warehouse's entity. Approving an order still needs a tenant-wide grant.
+stock capability in the warehouse's entity. An approver decides in the order's entity
+(`PRC-REL-1`).
 Enforced by: `reachingCommand` in `src/postgres.ts` and `src/documents.ts`, `requireOrderEntity` in
 `src/store.ts`; `tests/chains/limited-order-commands.postgres.test.ts`.
 
@@ -181,7 +182,9 @@ Release first checks that the amount is at least the total, then confirms throug
 also refused (with the request status `approved`). The refusal carries the request status, or
 `missing` when no request exists; the older command also leaves a pending request for an approver.
 The requester cannot decide their own request (`SelfApprovalForbidden`, also enforced by the
-database), and decisions are final.
+database), and decisions are final. The request takes the order's legal entity, and its approvers must
+hold the capability there or in the whole tenant
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md) decision 11).
 Why: [ADR-0125](../../../docs/decisions/0125-require-an-approval-for-exactly-the-amount-it-releases.md)
 (an approval is valid only for the amount it was requested for; it amends ADR-0103).
 Enforced by: `src/order-lifecycle.ts` (`decideApprovalCover`, called by the release check in

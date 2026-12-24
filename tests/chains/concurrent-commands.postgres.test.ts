@@ -312,6 +312,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...scope,
             subjectType: "procurement.purchase_order",
             subjectId: uuidv7(),
+            legalEntityId: null,
             amount: "500.00",
             reason: "Purchase order total exceeds the approval threshold",
           })
