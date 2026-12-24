@@ -220,6 +220,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0187`](./0187-limit-role-grants-to-a-legal-entity.md)                                               | Limit Role Grants to a Legal Entity                                                              | Accepted   | Partial        |
 | [`0188`](./0188-record-purchase-order-facts-at-issuance.md)                                           | Record Purchase Order Facts at Issuance                                                          | Accepted   | Implemented    |
 | [`0189`](./0189-send-a-purchase-order-after-a-person-reviews-it.md)                                   | Send a Purchase Order After a Person Reviews It                                                  | Accepted   | Partial        |
+| [`0191`](./0191-report-conflicting-duties-before-blocking-them.md)                                    | Report Conflicting Duties Before Blocking Them                                                   | Proposed   | Implemented    |
 
 <!-- adr-index:end -->
 

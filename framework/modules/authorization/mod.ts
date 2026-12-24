@@ -54,6 +54,9 @@ export {
   GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
+  DutyRuleExists,
+  DutyRuleInvalid,
+  DutyRuleNotFound,
   RoleNameTaken,
   RoleNotFound,
   SelfGrantForbidden,
@@ -110,6 +113,18 @@ export {
 export type { RoleService as RoleServiceContract } from "./src/role-contract.ts"
 
 export { makeRoleService, RolesLive } from "./src/role-service.ts"
+
+export {
+  CreateDutyRuleInput,
+  CreateDutyRulePayload,
+  DutyConflict,
+  DutyRule,
+  DutyRuleInput,
+  DutyRuleService,
+  DutyScopeInput,
+} from "./src/duty-contract.ts"
+
+export { DutyRulesLive, makeDutyRuleService } from "./src/duty-service.ts"
 
 export {
   AddTeamMemberInput,
