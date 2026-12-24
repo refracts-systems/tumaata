@@ -36,7 +36,9 @@ import {
   InventoryService,
   Item,
   LotExpiryFilter,
+  LotProposal,
   LotStockPage,
+  ProposeLotsInput,
   OpeningStockInput,
   OpeningStockLoad,
   ReleasedLot,
@@ -127,6 +129,18 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       ),
     },
     success: LotStockPage,
+    error: errors,
+  }).middleware(BearerAuth),
+  // It stores nothing; the lines are too many for a query.
+  HttpApiEndpoint.post("proposeLots", "/inventory/lot-proposals", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      warehouseId: ProposeLotsInput.fields.warehouseId,
+      on: ProposeLotsInput.fields.on,
+      daysLeft: ProposeLotsInput.fields.daysLeft,
+      lines: ProposeLotsInput.fields.lines,
+    }),
+    success: LotProposal,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listStockReservations", "/inventory/reservations", {
@@ -744,6 +758,20 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
                   stockKeeping.listLots({ principal, tenantId, ...query, ...date }),
                 ),
               ),
+            )
+          }),
+        )
+        .handle(
+          "proposeLots",
+          Effect.fn("Http.Inventory.proposeLots")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              stockKeeping.proposeLots({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
             )
           }),
         )

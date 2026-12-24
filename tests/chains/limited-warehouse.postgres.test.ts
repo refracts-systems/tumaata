@@ -251,6 +251,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               inventory.listStockReservations(at),
               inventory.listStockMovements(at),
               stock.listLots(at),
+              stock.proposeLots({ ...at, on: day, lines: [{ itemId, quantity: "1" }] }),
               inventory.receiveStock({ ...at, itemId, quantity: "3" }),
               inventory.adjustStock({
                 ...at,
