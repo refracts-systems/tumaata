@@ -647,9 +647,11 @@ body,[class*="d-"]{background:#E9E9EC}
 </div>
 </sc-for>
 </section>
+<sc-if value="{{ gv.hasRestr }}" hint-placeholder-val="{{ false }}">
 <section class="card" style="margin-top:16px" aria-labelledby="rs-h"><div class="sh"><h2 id="rs-h" class="sht minc">{{gv.restrTitle}}</h2><span class="lockchip">{{gv.restrChip}}</span></div>
 <sc-for list="{{gv.restr}}" as="w" hint-placeholder-count="1"><div class="actr"><button class="codeb" type="button" onClick="{{ w.open }}">{{w.code}}</button> · {{w.t}}<div class="kc">{{w.sub}}</div></div></sc-for>
 </section>
+</sc-if>
 </sc-if>
 <sc-if value="{{ gv.normal }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ hm.insTop }}" hint-placeholder-val="{{ false }}">
@@ -900,9 +902,13 @@ class Component extends DCLogic {
         hist: [['25 Nov 05:00', ['Stok turun ke 38, di bawah batas 120', 'Stock fell to 38, below the limit of 120']]] }
     };
     DOCS['IA-2026-07'] = { tag: 'AUD', chain: 'gl', step: 'journal', title: ['Temuan IA-2026-07: jurnal manual tanpa orang kedua', 'Finding IA-2026-07: manual journals without a second person'], owner: 'Hendra T.', status: [T('Perbaikan berjalan · tenggat 15 Des', 'Remediation running · due 15 Dec'), T('Perbaikan berjalan · tenggat 15 Des', 'Remediation running · due 15 Dec')], amount: T('Tingkat Tinggi', 'High severity'), party: 'Internal Audit', links: [[T('Temuan', 'Finding'), OK, 'done'], [T('Rencana', 'Plan'), WAIT, 'now'], [T('Uji ulang', 'Retest'), NY, '']], hist: [['18 Nov 10:00', ['Aturan orang kedua untuk jurnal manual diaktifkan', 'Second-person rule for manual journals switched on']], ['12 Nov 14:00', ['Temuan diterbitkan Internal Audit', 'Finding issued by Internal Audit']]] };
-    DOCS['WB-2026-03'] = { tag: 'AUD', chain: 'p2p', step: 'po', title: ['Laporan terbatas WB-2026-03', 'Restricted report WB-2026-03'], owner: 'Lukas H.', status: [T('Ditelaah · terbatas', 'Under review · restricted'), T('Ditelaah · terbatas', 'Under review · restricted')], amount: T('Terbatas', 'Restricted'), party: T('Pelapor anonim', 'Anonymous reporter'), links: [[T('Diterima', 'Received'), OK, 'done'], [T('Telaah', 'Review'), WAIT, 'now'], [T('Komite', 'Committee'), NY, '']], hist: [['20 Nov 21:14', ['Diterima lewat kanal anonim', 'Received through the anonymous channel']]] };
+    DOCS['WB-2026-03'] = { readers: ['board', 'ia'], tag: 'AUD', chain: 'p2p', step: 'po', title: ['Laporan terbatas WB-2026-03', 'Restricted report WB-2026-03'], owner: 'Lukas H.', status: [T('Ditelaah · terbatas', 'Under review · restricted'), T('Ditelaah · terbatas', 'Under review · restricted')], amount: T('Terbatas', 'Restricted'), party: T('Pelapor anonim', 'Anonymous reporter'), links: [[T('Diterima', 'Received'), OK, 'done'], [T('Telaah', 'Review'), WAIT, 'now'], [T('Komite', 'Committee'), NY, '']], hist: [['20 Nov 21:14', ['Diterima lewat kanal anonim', 'Received through the anonymous channel']]] };
+    // A restricted record is absent, not locked, for everyone outside its readers: no search hit, tab, relation, or page.
+    const canSee = (c) => !DOCS[c].readers || DOCS[c].readers.indexOf(s.role) >= 0;
+    const seen = Object.keys(DOCS).filter(canSee);
     const ROLES = {
       board: { name: ['Komite Audit (Komisaris)', 'Audit Committee (Commissioner)'], depth: 'watch', depthName: ['Pengawas', 'Oversight'], person: 'Sri M.', initials: 'SM', approval: true, chains: [['gl', ['report']]], news: [], rows: [] },
+      boc: { name: ['Dewan Komisaris', 'Board of Commissioners'], depth: 'watch', depthName: ['Pengawas', 'Oversight'], person: 'Wibowo S.', initials: 'WS', approval: true, chains: [['gl', ['report']]], news: [], rows: [] },
       ia: { name: ['Internal Audit', 'Internal Audit'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Lukas H.', initials: 'LH', approval: false, chains: [['gl', ['journal', 'period', 'report']]], news: [],
         rows: [['a1', 'WB-2026-03', ['Laporan whistleblower: dugaan konflik kepentingan pengadaan', 'Whistleblower report: suspected procurement conflict of interest'], ['Catatan terbatas: hanya Komite Audit dan Internal Audit. Identitas pelapor disembunyikan.', 'Restricted record: Audit Committee and Internal Audit only. The reporter is anonymous.'], ['Mulai penelaahan', 'Start review']],
           ['a2', 'IA-2026-07', ['Temuan: jurnal manual tanpa orang kedua', 'Finding: manual journals without a second person'], ['Anda pemilik temuan; tenggat perbaikan 15 Des.', 'You own the finding; remediation due 15 Dec.'], ['Pantau', 'Track']]] },
@@ -915,6 +921,7 @@ class Component extends DCLogic {
     const stepOf = (id) => { for (const k of Object.keys(CH)) { const x = CH[k].steps.find((y) => y[0] === id); if (x) return { chain: k, step: x }; } return null; };
 
     const openDoc = (code) => {
+      if (!canSee(code)) return;
       const tabs = s.tabs.indexOf(code) >= 0 ? s.tabs : s.tabs.concat([code]).slice(-5);
       set(Object.assign({}, shut, { view: 'doc', doc: code, dtab: 'sum', tabs }));
     };
@@ -976,11 +983,11 @@ class Component extends DCLogic {
     // The document page is named by its code and has three sections.
     let d = { chain: '', step: '', code: '', title: '', tag: '', type: '', bg: '#AE522C', owner: '', status: '', amount: '', party: '', links: [], hist: [], rel: [], toStep: goHome, isSum: true, isHist: false, isRel: false, noRel: false };
     let dtabs = [];
-    if (s.view === 'doc' && DOCS[s.doc]) {
+    if (s.view === 'doc' && DOCS[s.doc] && canSee(s.doc)) {
       const x = DOCS[s.doc];
       const approvedHere = R.rows.some((r) => r[1] === s.doc && s.done[r[0]] === 'ok');
       const hist = (approvedHere ? [[T('Sekarang', 'Now'), T('Disetujui oleh Anda (' + roleName + ')', 'Approved by you (' + roleName + ')')]] : []).concat(x.hist.map((h) => [h[0], P(h[1])]));
-      const rel = Object.keys(DOCS).filter((c) => c !== s.doc && (DOCS[c].party === x.party || DOCS[c].chain === x.chain)).slice(0, 4).map((c) => ({
+      const rel = seen.filter((c) => c !== s.doc && (DOCS[c].party === x.party || DOCS[c].chain === x.chain)).slice(0, 4).map((c) => ({
         code: c, tag: DOCS[c].tag, bg: COL[DOCS[c].tag], title: P(DOCS[c].title),
         why: DOCS[c].party === x.party ? T('Pihak yang sama: ', 'Same party: ') + DOCS[c].party : T('Alur yang sama: ', 'Same flow: ') + P(CH[DOCS[c].chain].name),
         al: T('Buka ', 'Open ') + c, open: () => openDoc(c)
@@ -1027,7 +1034,7 @@ class Component extends DCLogic {
     Object.keys(CH).forEach((k) => CH[k].steps.forEach((x) => places.push({ name: P(x[1]), sub: P(CH[k].name), pick: () => goPlace(x[0]) })));
     ADMIN.forEach((a) => places.push({ name: P(a[1]), sub: T('Pengaturan', 'Settings'), pick: () => goPlace(a[0]) }));
     places.push({ name: T('Atur alur', 'Workflows'), sub: T('Proses', 'Processes'), pick: () => goPlace('studio') });
-    const objs = Object.keys(DOCS).map((c) => ({ name: c, sub: P(TYPES[DOCS[c].tag]) + ' · ' + DOCS[c].party, pick: () => openDoc(c) }));
+    const objs = seen.map((c) => ({ name: c, sub: P(TYPES[DOCS[c].tag]) + ' · ' + DOCS[c].party, pick: () => openDoc(c) }));
     const cmds = [
       { name: T('Buat pesanan pembelian', 'Create purchase order'), sub: T('Perintah', 'Command'), pick: () => makeNew('po') },
       { name: T('Lihat sebagai Internal Audit', 'View as Internal Audit'), sub: T('Peran', 'Role'), pick: () => set(Object.assign({}, shut, { role: 'ia', view: 'home' })) },
@@ -1040,7 +1047,7 @@ class Component extends DCLogic {
       { name: T('Tempat', 'Places'), items: places.filter((x) => tri(x.name, x.sub)).slice(0, needle === '' ? 4 : 6) }
     ].filter((x) => x.items.length > 0);
 
-    const tabs = [{ name: T('Perlu tindakan', 'Needs action'), cls: s.view === 'home' ? 'on' : '', cur: s.view === 'home' ? 'page' : 'false', closable: false, pick: goHome, close: goHome, al: '' }].concat(s.tabs.map((c) => {
+    const tabs = [{ name: T('Perlu tindakan', 'Needs action'), cls: s.view === 'home' ? 'on' : '', cur: s.view === 'home' ? 'page' : 'false', closable: false, pick: goHome, close: goHome, al: '' }].concat(s.tabs.filter(canSee).map((c) => {
       const on = s.view === 'doc' && s.doc === c;
       return { name: c, cls: on ? 'on' : '', cur: on ? 'page' : 'false', closable: true, al: T('Tutup tab ', 'Close tab ') + c, pick: () => openDoc(c), close: () => { const t = s.tabs.filter((x) => x !== c); set(on ? { tabs: t, view: 'home' } : { tabs: t }); } };
     }));
@@ -1055,8 +1062,7 @@ class Component extends DCLogic {
       T('Kirim pengingat ke 12 pelanggan terbesar.', 'Send a reminder to the 12 largest customers.'), T('12 pelanggan ini menyumbang 78% nilai yang tertahan.', 'These 12 customers hold 78% of the value.'), T('Kirim pengingat', 'Send reminders'), 'ext', T('Terkirim ke 12 pelanggan', 'Sent to 12 customers'), 'invoice',
       { preview: T('12 email dengan templat pengingat standar. Penerima antara lain PT Abadi Sentosa dan PT Sentosa Raya.', '12 emails using the standard reminder template. Recipients include PT Abadi Sentosa and PT Sentosa Raya.'), sendLabel: T('Kirim 12 email', 'Send 12 emails') });
     const SITS = {
-      board: [], ia: [],
-      dk: [S('r1', 'mid', T('Satu catatan terbatas menyangkut alur Pembukuan', 'One restricted record concerns the Accounting flow'), T('Hanya Komite Audit dan Internal Audit yang bisa membaca isinya.', 'Only the Audit Committee and Internal Audit can read it.'), T('Tidak ada tindakan dari Anda sampai Internal Audit meminta.', 'No action from you until Internal Audit asks.'), T('Visibilitas dibatasi oleh aturan kepatuhan, bukan oleh jabatan.', 'Visibility is limited by a compliance rule, not by rank.'), T('Mengerti', 'Understood'), 'int', T('Dicatat', 'Noted'), 'journal')]
+      board: [], boc: [], ia: [], dk: []
     };
     const sitSt = s.sit || {};
     const sits = SITS[s.role].map((x) => {
@@ -1081,6 +1087,7 @@ class Component extends DCLogic {
     const K = (label, val, cmp, place) => ({ label: P(label), val, cmp, pick: () => goPlace(place) });
     const KP = {
       board: [K(['Temuan terbuka', 'Open findings'], '4', T('1 Tinggi, tenggat 15 Des', '1 High, due 15 Dec'), 'report')],
+      boc: [K(['Keputusan rapat berikutnya', 'Next meeting decisions'], '1', T('capex, 4 Des', 'capex, 4 Dec'), 'report')],
       ia: [K(['Temuan terbuka', 'Open findings'], '4', T('1 lewat tenggat', '1 overdue'), 'report'), K(['Laporan whistleblower', 'Whistleblower reports'], '1', T('terbatas', 'restricted'), 'report')],
       dk: [K(['Temuan untuk Anda', 'Findings for you'], '1', T('tenggat 15 Des', 'due 15 Dec'), 'journal'), K(['Jurnal manual bulan ini', 'Manual journals this month'], '38', T('semua dengan orang kedua sejak 18 Nov', 'all with a second person since 18 Nov'), 'journal')]
     };
@@ -1101,7 +1108,7 @@ class Component extends DCLogic {
       ? T(openSits + ' situasi perlu arahan Anda, ' + leftN + ' persetujuan', openSits + ' situations need your direction, ' + leftN + ' approval' + (leftN === 1 ? '' : 's'))
       : (leftN === 0 && openSits === 0 ? T('Semua beres untuk hari ini', 'All clear for today') : T(leftN + (R.approval ? ' perlu persetujuan Anda, ' : ' perlu tindakan Anda, ') + openSits + ' situasi tanpa pemilik', leftN + (R.approval ? ' awaiting your approval, ' : ' need your action, ') + openSits + ' unowned situation' + (openSits === 1 ? '' : 's')));
     const hm = {
-      title: s.role === 'board' ? T('2 keputusan untuk rapat 4 Desember', '2 decisions for the 4 December meeting') : title, intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
+      title: s.role === 'board' || s.role === 'boc' ? T('1 keputusan untuk rapat 4 Desember', '1 decision for the 4 December meeting') : title, intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
       insTop: watch, insSide: !watch && !hid.ins, tasksFirst: !watch, tasksLast: watch, hasTeam: team.length > 0,
       showPin: !hid.pin, showAct: !hid.act, anyHidden: !!(hid.ins || hid.pin || hid.act),
       hideIns: hideOne('ins'), hidePin: hideOne('pin'), hideAct: hideOne('act'), showAll: () => set({ hide: {} }),
@@ -1175,13 +1182,14 @@ class Component extends DCLogic {
           yesDo: () => set({ bd: Object.assign({}, bd, { [id]: 'yes' }) }), noDo: () => set({ bd: Object.assign({}, bd, { [id]: 'no' }) }), askDo: () => set({ bd: Object.assign({}, bd, { [id]: 'ask' }) }),
           undo: () => { const n = Object.assign({}, bd); delete n[id]; set({ bd: n }); } });
         return {
-          isBoard: s.role === 'board', normal: s.role !== 'board',
-          meetTitle: T('Keputusan untuk rapat berikutnya', 'Decisions for the next meeting'), meetDate: T('Rapat Komite Audit · 4 Des 2026', 'Audit Committee meeting · 4 Dec 2026'),
-          meetNote: T('Hanya dua hal. Setiap keputusan dijelaskan dengan bahasa biasa: apa yang diminta, kenapa ke Anda, dan apa akibatnya.', 'Only two items. Each decision is explained in plain words: what is asked, why it comes to you, and what follows.'),
+          isBoard: s.role === 'board' || s.role === 'boc', normal: s.role !== 'board' && s.role !== 'boc', hasRestr: s.role === 'board',
+          meetTitle: T('Keputusan untuk rapat berikutnya', 'Decisions for the next meeting'), meetDate: s.role === 'boc' ? T('Rapat Dewan Komisaris · 4 Des 2026', 'Board of Commissioners meeting · 4 Dec 2026') : T('Rapat Komite Audit · 4 Des 2026', 'Audit Committee meeting · 4 Dec 2026'),
+          meetNote: T('Hanya satu hal. Setiap keputusan dijelaskan dengan bahasa biasa: apa yang diminta, kenapa ke Anda, dan apa akibatnya.', 'Only one item. Each decision is explained in plain words: what is asked, why it comes to you, and what follows.'),
           askedL: T('Yang diminta', 'What is asked'), whyL: T('Kenapa ke Anda', 'Why it comes to you'), yesL: T('Kalau disetujui', 'If approved'), noL: T('Kalau ditolak', 'If rejected'),
           yesB: T('Setuju', 'Approve'), noB: T('Tolak', 'Reject'), askB: T('Minta penjelasan', 'Ask for an explanation'),
-          decisions: [
-            mk('q1', T('Keputusan', 'Decision'), T('Capex lini produksi baru Rp 48 miliar', 'New production line capex Rp 48 bn'), T('Persetujuan investasi lini produksi 3 di Pabrik Gresik.', 'Approval of the investment in production line 3 at the Gresik plant.'), T('Nilai di atas Rp25 M wajib disetujui Dewan Komisaris menurut anggaran dasar.', 'Amounts above Rp25 bn need the Board of Commissioners under the articles.'), T('Direksi menandatangani kontrak minggu ini; mesin tiba April 2027.', 'The Directors sign this week; machines arrive April 2027.'), T('Proyek mundur ke anggaran 2027; kapasitas tetap 82%.', 'The project moves to the 2027 budget; capacity stays at 82%.'), T('Lampiran: studi kelayakan, pendapat Komite Risiko, ringkasan tender 3 pemasok.', 'Attached: feasibility study, Risk Committee opinion, summary of a 3-supplier tender.')),
+          decisions: s.role === 'boc' ? [
+            mk('q1', T('Keputusan', 'Decision'), T('Capex lini produksi baru Rp 48 miliar', 'New production line capex Rp 48 bn'), T('Persetujuan investasi lini produksi 3 di Pabrik Gresik.', 'Approval of the investment in production line 3 at the Gresik plant.'), T('Nilai di atas Rp25 M wajib disetujui Dewan Komisaris menurut anggaran dasar.', 'Amounts above Rp25 bn need the Board of Commissioners under the articles.'), T('Direksi menandatangani kontrak minggu ini; mesin tiba April 2027.', 'The Directors sign this week; machines arrive April 2027.'), T('Proyek mundur ke anggaran 2027; kapasitas tetap 82%.', 'The project moves to the 2027 budget; capacity stays at 82%.'), T('Lampiran: studi kelayakan, pendapat Komite Risiko, ringkasan tender 3 pemasok.', 'Attached: feasibility study, Risk Committee opinion, summary of a 3-supplier tender.'))
+          ] : [
             mk('q2', T('Laporan', 'Report'), T('Temuan audit Q3: jurnal manual tanpa orang kedua', 'Q3 audit finding: manual journals without a second person'), T('Menerima laporan dan menyetujui tenggat perbaikan 15 Desember.', 'Accept the report and approve the 15 December remediation deadline.'), T('Komite Audit menerima semua temuan tingkat Tinggi dari Internal Audit.', 'The Audit Committee receives every High finding from Internal Audit.'), T('Direktur Keuangan wajib selesai sebelum tenggat; statusnya terlihat di sini.', 'The Finance Director must finish by the deadline; the status shows here.'), T('Komite meminta tenggat lain atau penjelasan tambahan.', 'The Committee asks for another deadline or more explanation.'), T('Lampiran: laporan IA-2026-07, tanggapan Direktur Keuangan.', 'Attached: report IA-2026-07, Finance Director response.'))
           ],
           restrTitle: T('Catatan terbatas', 'Restricted records'), restrChip: T('Hanya Komite Audit dan Internal Audit', 'Audit Committee and Internal Audit only'),
