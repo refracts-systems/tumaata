@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { payments, refundClaims } from "../../../../db/schema/settlement.ts"
+import { paymentReversals, payments, refundClaims } from "../../../../db/schema/settlement.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 import { OrderAdvancesReceived } from "../../sales/mod.ts"
 
@@ -26,6 +26,11 @@ export const SettlementOrderAdvancesLive = Layer.effect(
                     select sum(${refundClaims.amount}) from ${refundClaims}
                     where ${refundClaims.tenantId} = ${payments.tenantId}
                       and ${refundClaims.paymentId} = ${payments.id}
+                      and not exists (
+                        select from ${paymentReversals} undone
+                        where undone.tenant_id = ${refundClaims.tenantId}
+                          and undone.payment_id = ${refundClaims.refundId}
+                      )
                   ), 0)), 0)::numeric(24,2)::text`,
                 })
                 .from(payments)
@@ -35,6 +40,11 @@ export const SettlementOrderAdvancesLive = Layer.effect(
                     eq(payments.direction, "incoming"),
                     eq(payments.sourceType, "sales.order"),
                     eq(payments.sourceId, orderId),
+                    sql`not exists (
+                      select from ${paymentReversals}
+                      where ${paymentReversals.tenantId} = ${payments.tenantId}
+                        and ${paymentReversals.paymentId} = ${payments.id}
+                    )`,
                   ),
                 ),
             "settlement.order_advances.received",

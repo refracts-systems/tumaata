@@ -217,7 +217,15 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
       "settlement.report.read",
     ]),
 
-    ["communication.reminder.read", "communication.reminder_policy.configure"],
+    [
+      "communication.reminder.read",
+      "communication.reminder_policy.configure",
+      // Whoever records money does not also undo it (ADR-0209).
+      "accounting.document_journal.post",
+      "billing.document.read",
+      "billing.settlement.apply",
+      "settlement.payment.reverse",
+    ],
   ),
   extended(
     first("finance_director", "legal_entity", [
@@ -346,6 +354,11 @@ export const SuggestedDutyPairs: ReadonlyArray<SuggestedDutyPair> = [
     key: "credit_and_refund",
     first: "billing.credit_note.create",
     second: "settlement.refund.pay",
+  },
+  {
+    key: "receive_and_reverse",
+    first: "settlement.payment.receive",
+    second: "settlement.payment.reverse",
   },
   { key: "grant_and_pay", first: "authorization.role.assign", second: "settlement.payment.make" },
 ]

@@ -10,6 +10,7 @@ import {
   bankStatements,
   partyPaymentTerms,
   paymentAllocations,
+  paymentReversals,
   payments,
   paymentTerms,
   refundClaims,
@@ -105,6 +106,7 @@ import {
   RefundExceedsClaim,
   RefundMismatch,
 } from "./errors.ts"
+import { makePaymentReversal } from "./payment-reversals.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -177,6 +179,9 @@ const cashOf = (payment: Payment) =>
   minor(payment.amount) -
   (payment.withholding === undefined ? 0n : minor(payment.withholding.amount))
 
+const isOwnDirection = (line: { readonly amount: bigint }, { direction }: Payment) =>
+  line.amount > 0n === (direction === "incoming")
+
 /** Why a line and a payment cannot be matched, if they cannot. */
 const matchMismatch = (
   line: { readonly amount: bigint; readonly legalEntityId: string; readonly bankAccountId: string },
@@ -186,7 +191,8 @@ const matchMismatch = (
 
   if (line.bankAccountId !== payment.cashAccountId) return "bank_account" as const
 
-  return line.amount > 0n === (payment.direction === "incoming")
+  // The money of a reversed payment also went back, on a line of the other direction.
+  return payment.reversal !== undefined || isOwnDirection(line, payment)
     ? undefined
     : ("direction" as const)
 }
@@ -334,11 +340,23 @@ const describePayments = async (
     )
     .orderBy(asc(refundClaims.id))
 
+  const reversals = await tx
+    .select()
+    .from(paymentReversals)
+    .where(
+      and(
+        eq(paymentReversals.tenantId, tenantId),
+        inArray(paymentReversals.paymentId, [...ids, ...claims.map((claim) => claim.refundId)]),
+      ),
+    )
+
+  const reversed = new Map(reversals.map((reversal) => [reversal.paymentId, reversal]))
+
   return headers.map((header) => {
     const { purpose, sourceType, sourceId } = header
 
     const givenBack = claims
-      .filter((claim) => claim.paymentId === header.id)
+      .filter((claim) => claim.paymentId === header.id && !reversed.has(claim.refundId))
       .reduce((sum, claim) => sum + minor(claim.amount), 0n)
 
     return {
@@ -365,11 +383,22 @@ const describePayments = async (
           purpose === "refund"
             ? claims.flatMap((claim) => (claim.refundId === header.id ? claimOf(claim) : []))
             : undefined,
+        reversal: reversalOf(reversed.get(header.id)),
       }),
       ...withholdingOf(header),
     }
   })
 }
+
+const reversalOf = (row: typeof paymentReversals.$inferSelect | undefined) =>
+  row === undefined
+    ? undefined
+    : {
+        reversedOn: row.reversedOn,
+        reason: row.reason,
+        reversedBy: row.reversedBy,
+        journalEntryId: row.journalEntryId,
+      }
 
 const claimOf = (row: typeof refundClaims.$inferSelect): ReadonlyArray<RefundClaim> => {
   const amount = normalize(row.amount)
@@ -878,6 +907,15 @@ export const makeSettlementService = Effect.gen(function* () {
     )
   })
 
+  const reversePayment = makePaymentReversal({
+    database,
+    authorization,
+    ledger,
+    billing,
+    cashDays,
+    loadPayment,
+  })
+
   const paymentTermSelection = {
     id: paymentTerms.id,
     tenantId: paymentTerms.tenantId,
@@ -1115,6 +1153,10 @@ export const makeSettlementService = Effect.gen(function* () {
       where ${refundClaims.tenantId} = ${payments.tenantId}
         and ${refundClaims.paymentId} = ${payments.id}
         and refund.payment_date <= ${asOf}
+        and not exists (
+          select from ${paymentReversals} undone where undone.tenant_id = refund.tenant_id
+            and undone.payment_id = refund.id and undone.reversed_on <= ${asOf}
+        )
     ), 0)`
 
     return database.query(
@@ -1131,6 +1173,12 @@ export const makeSettlementService = Effect.gen(function* () {
               eq(payments.purpose, "settlement"),
               sql`${unallocatedAsOf} > 0`,
               lte(payments.paymentDate, asOf),
+              sql`not exists (
+                select from ${paymentReversals}
+                where ${paymentReversals.tenantId} = ${payments.tenantId}
+                  and ${paymentReversals.paymentId} = ${payments.id}
+                  and ${paymentReversals.reversedOn} <= ${asOf}
+              )`,
               partyId === undefined ? undefined : eq(payments.partyId, partyId),
             ),
           ),
@@ -1379,8 +1427,16 @@ export const makeSettlementService = Effect.gen(function* () {
             paymentDate: payments.paymentDate,
             amount: payments.amount,
             purpose: payments.purpose,
+            reversedOn: paymentReversals.reversedOn,
           })
           .from(payments)
+          .leftJoin(
+            paymentReversals,
+            and(
+              eq(paymentReversals.tenantId, payments.tenantId),
+              eq(paymentReversals.paymentId, payments.id),
+            ),
+          )
           .where(
             and(
               eq(payments.tenantId, decoded.tenantId),
@@ -1405,13 +1461,16 @@ export const makeSettlementService = Effect.gen(function* () {
         amount:
           document.kind === "customer_invoice" ? minor(document.total) : -minor(document.total),
       })),
-      ...received.map((payment) => ({
-        date: payment.paymentDate,
-        kind: payment.purpose === "settlement" ? ("payment" as const) : payment.purpose,
-        documentId: payment.id,
-        number: payment.number,
-        amount: payment.purpose === "refund" ? minor(payment.amount) : -minor(payment.amount),
-      })),
+      ...received.flatMap(({ id: documentId, number, purpose, ...payment }) => {
+        const amount = purpose === "refund" ? minor(payment.amount) : -minor(payment.amount)
+        const kind = purpose === "settlement" ? ("payment" as const) : purpose
+        const entry = { date: payment.paymentDate, kind, documentId, number, amount }
+        const { reversedOn } = payment
+
+        return reversedOn === null || reversedOn > decoded.to
+          ? [entry]
+          : [entry, { ...entry, date: reversedOn, kind: "reversal" as const, amount: -amount }]
+      }),
     ].toSorted(
       (left, right) =>
         left.date.localeCompare(right.date) || left.number.localeCompare(right.number),
@@ -1607,22 +1666,37 @@ export const makeSettlementService = Effect.gen(function* () {
     reversed: row.reversedAt !== null,
   })
 
-  /** What active matches already cover, summed by line or by payment. */
-  const matchedTotal = (tenantId: string, by: "line" | "payment", id: string) =>
+  /** What active matches already cover of a line, or of a payment on lines of the same sign. */
+  const matchedTotal = (
+    tenantId: string,
+    by: { readonly lineId: string } | { readonly paymentId: string; readonly incoming: boolean },
+  ) =>
     database
       .query(
         (db) =>
           db
             .select({ total: sql<string>`coalesce(sum(${bankLineMatches.amount}), 0)` })
             .from(bankLineMatches)
+            .innerJoin(
+              bankStatementLines,
+              and(
+                eq(bankStatementLines.tenantId, bankLineMatches.tenantId),
+                eq(bankStatementLines.id, bankLineMatches.lineId),
+              ),
+            )
             .where(
               and(
                 eq(bankLineMatches.tenantId, tenantId),
-                eq(by === "line" ? bankLineMatches.lineId : bankLineMatches.paymentId, id),
                 isNull(bankLineMatches.reversedAt),
+                "lineId" in by
+                  ? eq(bankLineMatches.lineId, by.lineId)
+                  : and(
+                      eq(bankLineMatches.paymentId, by.paymentId),
+                      sql`(${bankStatementLines.amount} > 0) = ${by.incoming}`,
+                    ),
               ),
             ),
-        `settlement.bank_match.total_by_${by}`,
+        "settlement.bank_match.total",
       )
       .pipe(Effect.map((rows) => minor(rows[0]!.total)))
 
@@ -1723,8 +1797,12 @@ export const makeSettlementService = Effect.gen(function* () {
             new BankMatchMismatch({ tenantId, lineId, paymentId, reason: mismatch }),
           )
 
-        const lineOpen = abs(line.amount) - (yield* matchedTotal(tenantId, "line", lineId))
-        const paymentOpen = cashOf(payment) - (yield* matchedTotal(tenantId, "payment", paymentId))
+        const lineOpen = abs(line.amount) - (yield* matchedTotal(tenantId, { lineId }))
+        const incoming = line.amount > 0n
+
+        const paymentOpen =
+          cashOf(payment) - (yield* matchedTotal(tenantId, { paymentId, incoming }))
+
         const available = lineOpen < paymentOpen ? lineOpen : paymentOpen
 
         if (minor(decoded.amount) > available) {
@@ -1850,14 +1928,21 @@ export const makeSettlementService = Effect.gen(function* () {
 
     const unmatchedOnLine = sql<string>`abs(${bankStatementLines.amount}) - ${matchedOnLine}`
 
+    // In the direction of the payment; what went back of a reversed one counts against it.
     const matchedOnPayment = sql<string>`coalesce((
-      select sum(${bankLineMatches.amount}) from ${bankLineMatches}
+      select sum(case when (line.amount > 0) = (${payments.direction} = 'incoming')
+        then ${bankLineMatches.amount} else -${bankLineMatches.amount} end)
+      from ${bankLineMatches}
+      join ${bankStatementLines} line on line.tenant_id = ${bankLineMatches.tenantId}
+        and line.id = ${bankLineMatches.lineId}
       where ${bankLineMatches.tenantId} = ${payments.tenantId}
         and ${bankLineMatches.paymentId} = ${payments.id}
         and ${bankLineMatches.reversedAt} is null
     ), 0)`
 
-    const unmatchedCash = sql<string>`${payments.amount} - ${payments.withheldAmount} - ${matchedOnPayment}`
+    // A reversed payment moved no money in the end, so it waits only for the other of two lines.
+    const unmatchedCash = sql<string>`case when ${paymentReversals.paymentId} is null
+      then ${payments.amount} - ${payments.withheldAmount} else 0 end - ${matchedOnPayment}`
 
     const lines = yield* database.query(
       (db) =>
@@ -1906,19 +1991,28 @@ export const makeSettlementService = Effect.gen(function* () {
           .select({
             id: payments.id,
             number: payments.number,
-            direction: payments.direction,
+            direction: sql<PaymentDirection>`case when ${unmatchedCash} > 0 then ${payments.direction}::text
+              when ${payments.direction} = 'incoming' then 'outgoing' else 'incoming' end`,
             partyId: payments.partyId,
-            paymentDate: payments.paymentDate,
+            paymentDate: sql<string>`case when ${unmatchedCash} > 0 then ${payments.paymentDate}
+              else ${paymentReversals.reversedOn} end::text`,
             unallocatedAmount: payments.unallocatedAmount,
-            unmatched: unmatchedCash,
+            unmatched: sql<string>`abs(${unmatchedCash})`,
           })
           .from(payments)
+          .leftJoin(
+            paymentReversals,
+            and(
+              eq(paymentReversals.tenantId, payments.tenantId),
+              eq(paymentReversals.paymentId, payments.id),
+            ),
+          )
           .where(
             and(
               eq(payments.tenantId, tenantId),
               eq(payments.legalEntityId, legalEntityId),
               eq(payments.cashAccountId, bankAccountId),
-              sql`${unmatchedCash} > 0`,
+              sql`${unmatchedCash} <> 0`,
             ),
           )
           .orderBy(asc(payments.paymentDate), asc(payments.number))
@@ -2027,6 +2121,7 @@ export const makeSettlementService = Effect.gen(function* () {
     recordAdvance,
     refund,
     allocatePayment,
+    reversePayment,
     listPayments,
     findByNumber,
     findReferences,

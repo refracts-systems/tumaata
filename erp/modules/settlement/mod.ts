@@ -67,6 +67,8 @@ export {
   RefundClaim,
   RefundInput,
   ReverseBankMatchInput,
+  ReversePaymentInput,
+  PaymentReversal,
   SettlementService,
   SettlementSide,
   StatementEntry,
@@ -106,6 +108,7 @@ export {
   PaymentTermPartyNotFound,
   RefundExceedsClaim,
   RefundMismatch,
+  PaymentReversalRefused,
 } from "./src/errors.ts"
 
 export {
