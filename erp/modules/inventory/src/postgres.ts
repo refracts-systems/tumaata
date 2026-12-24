@@ -1,4 +1,16 @@
-import { and, asc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm"
+import {
+  and,
+  type AnyColumn,
+  asc,
+  eq,
+  exists,
+  gte,
+  ilike,
+  inArray,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -16,11 +28,16 @@ import {
 import {
   Database,
   DatabaseFailure,
+  type DrizzleDatabase,
   type DrizzleTransaction,
   isDatabaseConstraint,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationDenied,
+  AuthorizationService,
+  reachingCommand,
+} from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
 import {
@@ -754,15 +771,94 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
   const clock = yield* Clock.Clock
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 
+  const reaching = reachingCommand(authorization)
+
+  type Reach = {
+    readonly wholeTenant: boolean
+    readonly within: (legalEntityId: AnyColumn) => SQL | undefined
+    readonly require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>
+  }
+
+  /**
+   * Stock belongs to the legal entity of its warehouse, which never changes, so a command may check it
+   * before it locks anything. A record that does not exist is refused to a limited caller.
+   */
+  const requireEntityOf = (
+    reach: Reach,
+    entity: (db: DrizzleDatabase) => Promise<ReadonlyArray<{ legalEntityId: string }>>,
+  ) =>
+    reach.wholeTenant
+      ? Effect.void
+      : database
+          .query(entity, "inventory.legal_entity.lookup")
+          .pipe(Effect.flatMap(([row]) => reach.require(row?.legalEntityId ?? null)))
+
+  const requireWarehouse = (reach: Reach, tenantId: string, warehouseId: string) =>
+    requireEntityOf(reach, (db) =>
+      db
+        .select({ legalEntityId: warehouses.legalEntityId })
+        .from(warehouses)
+        .where(and(eq(warehouses.tenantId, tenantId), eq(warehouses.id, warehouseId))),
+    )
+
+  const requireReservation = (
+    reach: Reach,
+    { tenantId, reservationId }: { readonly tenantId: string; readonly reservationId: string },
+  ) =>
+    requireEntityOf(reach, (db) =>
+      db
+        .select({ legalEntityId: warehouses.legalEntityId })
+        .from(reservations)
+        .innerJoin(
+          warehouses,
+          and(
+            eq(warehouses.tenantId, reservations.tenantId),
+            eq(warehouses.id, reservations.warehouseId),
+          ),
+        )
+        .where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId))),
+    )
+
+  const requireTransfer = (
+    reach: Reach,
+    { tenantId, transferId }: { readonly tenantId: string; readonly transferId: string },
+  ) =>
+    requireEntityOf(reach, (db) =>
+      db
+        .select({ legalEntityId: stockTransfers.legalEntityId })
+        .from(stockTransfers)
+        .where(and(eq(stockTransfers.tenantId, tenantId), eq(stockTransfers.id, transferId))),
+    )
+
+  const warehouseWithin = (
+    db: DrizzleDatabase,
+    reach: Reach,
+    row: { readonly tenantId: AnyColumn; readonly warehouseId: AnyColumn },
+  ) =>
+    reach.wholeTenant
+      ? undefined
+      : exists(
+          db
+            .select({ id: warehouses.id })
+            .from(warehouses)
+            .where(
+              and(
+                eq(warehouses.tenantId, row.tenantId),
+                eq(warehouses.id, row.warehouseId),
+                reach.within(warehouses.legalEntityId),
+              ),
+            ),
+        )
+
   const store = {
     listWarehouses: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListWarehousesInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.warehouseRead,
-        })
+        const { decoded, within, require } = yield* reaching(
+          ListWarehousesInput,
+          InventoryCapabilities.warehouseRead,
+        )(input)
+
+        if (decoded.legalEntityId !== undefined) yield* require(decoded.legalEntityId)
 
         return yield* database.query(
           (db) =>
@@ -772,6 +868,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               .where(
                 and(
                   eq(warehouses.tenantId, decoded.tenantId),
+                  within(warehouses.legalEntityId),
                   decoded.legalEntityId === undefined
                     ? undefined
                     : eq(warehouses.legalEntityId, decoded.legalEntityId),
@@ -812,12 +909,14 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     listStockBalances: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListStockBalancesInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockRead,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ListStockBalancesInput,
+          InventoryCapabilities.stockRead,
+        )(input)
+
+        if (decoded.warehouseId !== undefined) {
+          yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
+        }
 
         return yield* database.query(
           (db) =>
@@ -831,6 +930,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               .where(
                 and(
                   eq(stockBalances.tenantId, decoded.tenantId),
+                  warehouseWithin(db, reach, stockBalances),
                   decoded.warehouseId === undefined
                     ? undefined
                     : eq(stockBalances.warehouseId, decoded.warehouseId),
@@ -846,12 +946,14 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     listStockReservations: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListStockReservationsInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockRead,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ListStockReservationsInput,
+          InventoryCapabilities.stockRead,
+        )(input)
+
+        if (decoded.warehouseId !== undefined) {
+          yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
+        }
 
         return yield* database
           .query(
@@ -862,6 +964,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 .where(
                   and(
                     eq(reservations.tenantId, decoded.tenantId),
+                    warehouseWithin(db, reach, reservations),
                     decoded.warehouseId === undefined
                       ? undefined
                       : eq(reservations.warehouseId, decoded.warehouseId),
@@ -881,12 +984,14 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     listStockTransfers: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListStockTransfersInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockRead,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ListStockTransfersInput,
+          InventoryCapabilities.stockRead,
+        )(input)
+
+        if (decoded.warehouseId !== undefined) {
+          yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
+        }
 
         return yield* database.transaction(async (tx) => {
           const transfers = await tx
@@ -895,6 +1000,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             .where(
               and(
                 eq(stockTransfers.tenantId, decoded.tenantId),
+                reach.within(stockTransfers.legalEntityId),
                 decoded.warehouseId === undefined
                   ? undefined
                   : or(
@@ -944,12 +1050,14 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     listStockMovements: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListStockMovementsInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockRead,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ListStockMovementsInput,
+          InventoryCapabilities.stockRead,
+        )(input)
+
+        if (decoded.warehouseId !== undefined) {
+          yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
+        }
 
         return yield* database.query(
           (db) =>
@@ -959,6 +1067,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               .where(
                 and(
                   eq(movements.tenantId, decoded.tenantId),
+                  warehouseWithin(db, reach, movements),
                   decoded.warehouseId === undefined
                     ? undefined
                     : eq(movements.warehouseId, decoded.warehouseId),
@@ -973,12 +1082,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     createWarehouse: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(CreateWarehouseInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.warehouseCreate,
-        })
+        const { decoded, require } = yield* reaching(
+          CreateWarehouseInput,
+          InventoryCapabilities.warehouseCreate,
+        )(input)
+
+        yield* require(decoded.legalEntityId)
+
         const name = decoded.name.trim()
         const primaryBranchId = decoded.primaryBranchId ?? null
 
@@ -1075,12 +1185,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     receiveStock: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ReceiveStockInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockReceive,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ReceiveStockInput,
+          InventoryCapabilities.stockReceive,
+        )(input)
+
+        yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
 
         const balance = yield* database
           .transaction(async (tx) => {
@@ -1179,12 +1289,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     adjustStock: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(AdjustStockInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockAdjust,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          AdjustStockInput,
+          InventoryCapabilities.stockAdjust,
+        )(input)
+
+        yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
+
         const unitOfMeasure = decoded.unitOfMeasure.trim().toUpperCase()
         const reason = decoded.reason.trim()
         const commandId = decoded.commandId.trim()
@@ -1478,12 +1589,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     reserveStock: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ReserveStockInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockReserve,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ReserveStockInput,
+          InventoryCapabilities.stockReserve,
+        )(input)
+
+        yield* requireWarehouse(reach, decoded.tenantId, decoded.warehouseId)
+
         const normalizedIdempotencyKey = decoded.idempotencyKey?.trim()
 
         /** A retry is the same request: same stock, quantity, and lots or serials. */
@@ -1692,12 +1804,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     releaseReservation: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ReleaseReservationInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockRelease,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ReleaseReservationInput,
+          InventoryCapabilities.stockRelease,
+        )(input)
+
+        yield* requireReservation(reach, decoded)
 
         const result = yield* database.transaction(async (tx) => {
           const [locked] = await tx
@@ -1814,12 +1926,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     fulfillReservation: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(FulfillReservationInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockFulfill,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          FulfillReservationInput,
+          InventoryCapabilities.stockFulfill,
+        )(input)
+
+        yield* requireReservation(reach, decoded)
 
         const result = yield* database.transaction(async (tx) => {
           const [locked] = await tx
@@ -1959,12 +2071,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     createTransfer: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(CreateStockTransferInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockTransferCreate,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          CreateStockTransferInput,
+          InventoryCapabilities.stockTransferCreate,
+        )(input)
+
+        yield* requireWarehouse(reach, decoded.tenantId, decoded.sourceWarehouseId)
+        yield* requireWarehouse(reach, decoded.tenantId, decoded.destinationWarehouseId)
 
         if (decoded.sourceWarehouseId === decoded.destinationWarehouseId) {
           return yield* Effect.fail(
@@ -2110,12 +2223,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     confirmTransfer: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ConfirmStockTransferInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockTransferConfirm,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ConfirmStockTransferInput,
+          InventoryCapabilities.stockTransferConfirm,
+        )(input)
+
+        yield* requireTransfer(reach, decoded)
 
         const result = yield* database.transaction(async (tx) => {
           const [row] = await tx
@@ -2272,12 +2385,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     completeTransfer: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(CompleteStockTransferInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: InventoryCapabilities.stockTransferComplete,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          CompleteStockTransferInput,
+          InventoryCapabilities.stockTransferComplete,
+        )(input)
+
+        yield* requireTransfer(reach, decoded)
 
         const result = yield* database.transaction(async (tx) => {
           const [row] = await tx

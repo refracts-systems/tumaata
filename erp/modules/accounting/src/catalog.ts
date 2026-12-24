@@ -54,7 +54,7 @@ export const AccountingFinancialOperationPostAction = defineActionCatalogEntry({
     UnbalancedJournal,
   ],
   requiredCapability: AccountingCapabilities.journalPost,
-  scope: ["tenant"],
+  scope: ["tenant", "legal_entity"],
   idempotency: "inherent",
   transactionSemantics: "local_atomic",
   timeoutPolicy: { timeoutMs: 30_000 },

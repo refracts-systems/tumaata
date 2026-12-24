@@ -25,7 +25,10 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
+  type AuthorizationDenied,
   AuthorizationService,
+  legalEntityCommand,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod.ts"
@@ -102,6 +105,8 @@ type Movement = {
   readonly source: { readonly type: string; readonly id: string }
   readonly reason: string
   readonly itemIds: ReadonlyArray<string>
+  /** Refuses a caller who may not act in the legal entity of the warehouse (ADR-0187). */
+  readonly require: (legalEntityId: string) => Effect.Effect<void, AuthorizationDenied>
 }
 
 type Plan = Movement & {
@@ -367,10 +372,11 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
+  const reaching = reachingCommand(authorization)
   const ledger = yield* GeneralLedgerService
   const productService = yield* ProductService
 
-  const replay = (tenantId: string, source: Movement["source"], legalEntityId: string) =>
+  const replay = (tenantId: string, source: Movement["source"]) =>
     database
       .query(
         (db) =>
@@ -381,6 +387,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
               quantity: valuationEntries.quantity,
               value: valuationEntries.value,
               journalEntryId: valuationEntries.journalEntryId,
+              legalEntityId: valuationEntries.legalEntityId,
             })
             .from(valuationEntries)
             .where(
@@ -398,7 +405,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
           rows.length === 0
             ? undefined
             : {
-                legalEntityId,
+                legalEntityId: rows[0]!.legalEntityId,
                 source,
                 lines: rows.map((row) => ({
                   itemId: row.itemId,
@@ -591,6 +598,8 @@ export const makeStockKeepingService = Effect.gen(function* () {
         )
       }
 
+      yield* plan.require(warehouse.legalEntityId)
+
       return warehouse.legalEntityId
     })
 
@@ -656,9 +665,15 @@ export const makeStockKeepingService = Effect.gen(function* () {
     database.withTransaction(
       Effect.gen(function* () {
         const legalEntityId = yield* loadWarehouseLegalEntity(plan)
-        const replayed = yield* replay(plan.tenantId, plan.source, legalEntityId)
+        const replayed = yield* replay(plan.tenantId, plan.source)
 
-        if (replayed !== undefined) return replayed
+        if (replayed !== undefined) {
+          // The source can have moved stock of another legal entity than the warehouse named now.
+          yield* plan.require(replayed.legalEntityId)
+
+          return replayed
+        }
+
         const locked = yield* lockStock(plan, legalEntityId)
 
         if (locked.missingItemId !== undefined) {
@@ -920,7 +935,10 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const lookupSerial = Effect.fn("StockKeepingService.lookupSerial")(function* (
     input: Schema.Codec.Encoded<typeof LookupSerialInput>,
   ) {
-    const decoded = yield* authorized(LookupSerialInput, InventoryCapabilities.stockRead)(input)
+    const { decoded, within } = yield* reaching(
+      LookupSerialInput,
+      InventoryCapabilities.stockRead,
+    )(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -945,7 +963,12 @@ export const makeStockKeepingService = Effect.gen(function* () {
             ),
           )
           .where(
-            and(eq(serialUnits.tenantId, decoded.tenantId), eq(serialUnits.serial, decoded.serial)),
+            // A unit that left belongs to no warehouse, so to no legal entity.
+            and(
+              eq(serialUnits.tenantId, decoded.tenantId),
+              eq(serialUnits.serial, decoded.serial),
+              within(warehouses.legalEntityId),
+            ),
           )
           .orderBy(asc(serialUnits.itemId)),
       "inventory.serial.lookup",
@@ -968,8 +991,26 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const listLots = Effect.fn("StockKeepingService.listLots")(function* (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,
   ) {
-    const decoded = yield* authorized(ListLotsInput, InventoryCapabilities.stockRead)(input)
+    const { decoded, within, wholeTenant, require } = yield* reaching(
+      ListLotsInput,
+      InventoryCapabilities.stockRead,
+    )(input)
+
     const { businessDate, expiry, itemId, warehouseId, tenantId, limit = 100 } = decoded
+
+    // One warehouse of another legal entity is refused, not shown as empty (ADR-0187 decision 9).
+    if (warehouseId !== undefined && !wholeTenant) {
+      const [warehouse] = yield* database.query(
+        (db) =>
+          db
+            .select({ legalEntityId: warehouses.legalEntityId })
+            .from(warehouses)
+            .where(and(eq(warehouses.tenantId, tenantId), eq(warehouses.id, warehouseId))),
+        "inventory.lot.warehouse",
+      )
+
+      yield* require(warehouse?.legalEntityId ?? null)
+    }
 
     // The expiry date itself is still in date (INV-TRK-6).
     const inExpiry =
@@ -1014,6 +1055,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
           .where(
             and(
               eq(lotBalances.tenantId, tenantId),
+              within(warehouses.legalEntityId),
               gt(lotBalances.onHand, "0"),
               itemId === undefined ? undefined : eq(lots.itemId, itemId),
               warehouseId === undefined ? undefined : eq(lotBalances.warehouseId, warehouseId),
@@ -1032,13 +1074,14 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const receiveValued = Effect.fn("StockKeepingService.receiveValued")(function* (
     input: Schema.Codec.Encoded<typeof ReceiveValuedStockInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       ReceiveValuedStockInput,
       InventoryCapabilities.stockReceive,
     )(input)
 
     return yield* move({
       ...decoded,
+      require,
       reason: `receipt ${decoded.source.type}`,
       gainRole: decoded.counterRole,
       lossRole: decoded.counterRole,
@@ -1056,7 +1099,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const issueValued = Effect.fn("StockKeepingService.issueValued")(function* (
     input: Schema.Codec.Encoded<typeof IssueValuedStockInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       IssueValuedStockInput,
       InventoryCapabilities.stockIssue,
     )(input)
@@ -1097,6 +1140,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
 
     return yield* move({
       ...decoded,
+      require,
       reason: `issue ${decoded.source.type}`,
       gainRole: decoded.counterRole,
       lossRole: decoded.counterRole,
@@ -1119,9 +1163,13 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const countStock = Effect.fn("StockKeepingService.countStock")(function* (
     input: Schema.Codec.Encoded<typeof CountStockInput>,
   ) {
-    const decoded = yield* authorized(CountStockInput, InventoryCapabilities.stockCount)(input)
+    const { decoded, require } = yield* reaching(
+      CountStockInput,
+      InventoryCapabilities.stockCount,
+    )(input)
 
     return yield* move({
+      require,
       principal: decoded.principal,
       tenantId: decoded.tenantId,
       warehouseId: decoded.warehouseId,
@@ -1197,7 +1245,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const loadOpeningStock = Effect.fn("StockKeepingService.loadOpeningStock")(function* (
     input: Schema.Codec.Encoded<typeof OpeningStockInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       OpeningStockInput,
       InventoryCapabilities.openingStockLoad,
     )(input)
@@ -1216,6 +1264,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
       warehouseId: decoded.warehouseId,
       source: { type: OPENING_SOURCE_TYPE, id: decoded.openingId },
       reason: "opening stock",
+      require,
       itemIds: requested.map((row) => row.itemId),
     }
 
@@ -1404,7 +1453,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const valuation = Effect.fn("StockKeepingService.valuation")(function* (
     input: Schema.Codec.Encoded<typeof ValuationReportInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* legalEntityCommand(authorization)(
       ValuationReportInput,
       InventoryCapabilities.valuationRead,
     )(input)

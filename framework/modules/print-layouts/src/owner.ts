@@ -7,8 +7,8 @@ import { Principal } from "../../auth/mod.ts"
 import {
   AuthorizationService,
   type CapabilityType,
-  legalEntityRead,
-  reachingRead,
+  legalEntityCommand,
+  reachingCommand,
   scopedCommand,
 } from "../../authorization/mod.ts"
 import {
@@ -122,7 +122,7 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
       getLayout: Effect.fn("OwnerPrintLayout.getLayout")(function* (
         input: Schema.Codec.Encoded<typeof OwnerGetLayoutInput>,
       ) {
-        const decoded = yield* legalEntityRead(authorization)(OwnerGetLayoutInput, options.read)(
+        const decoded = yield* legalEntityCommand(authorization)(OwnerGetLayoutInput, options.read)(
           input,
         )
 
@@ -217,7 +217,7 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
       layoutVersion: Effect.fn("OwnerPrintLayout.layoutVersion")(function* (
         input: Schema.Codec.Encoded<typeof OwnerLayoutVersionInput>,
       ) {
-        const { decoded, require } = yield* reachingRead(authorization)(
+        const { decoded, require } = yield* reachingCommand(authorization)(
           OwnerLayoutVersionInput,
           options.read,
         )(input)

@@ -6,7 +6,7 @@ import { customers, deliveries, orders, quotations } from "../../../../db/schema
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { type DocumentFacts, FindReferencesInput } from "./documents-contract.ts"
@@ -23,7 +23,7 @@ type Asked = Pick<EntityFilter, "within"> & {
 /** Reads what a list shows of quotations, orders, or deliveries it links to, by id. */
 export const makeFindReferences = Effect.gen(function* () {
   const database = yield* Database
-  const reaching = reachingRead(yield* AuthorizationService)
+  const reaching = reachingCommand(yield* AuthorizationService)
 
   const quotationFacts = ({ tenantId, ids, within }: Asked) =>
     database.query(

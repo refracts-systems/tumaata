@@ -26,7 +26,7 @@ import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -143,7 +143,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
-  const reaching = reachingRead(authorization)
+  const reaching = reachingCommand(authorization)
   const rates = yield* ExchangeRateService
   const approvals = yield* ApprovalService
   const numbering = yield* NumberingService

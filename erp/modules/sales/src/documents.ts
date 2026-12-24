@@ -25,7 +25,7 @@ import {
 import {
   type AuthorizationDenied,
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -136,7 +136,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
-  const reaching = reachingRead(authorization)
+  const reaching = reachingCommand(authorization)
   const party = yield* PartyService
   const tax = yield* TaxService
   const exposure = yield* CreditExposure

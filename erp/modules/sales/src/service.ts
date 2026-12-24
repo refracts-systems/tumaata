@@ -6,7 +6,7 @@ import { FinancialMajorAmount, uuidv7 } from "../../../../framework/foundation/m
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -43,7 +43,7 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
   Effect.gen(function* () {
     const store = yield* storeEffect
     const authorization = yield* AuthorizationService
-    const reaching = reachingRead(authorization)
+    const reaching = reachingCommand(authorization)
     const messaging = yield* MessagingService
     const exposure = yield* CreditExposure
     const numbering = yield* NumberingService

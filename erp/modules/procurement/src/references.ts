@@ -11,7 +11,7 @@ import {
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { type DocumentFacts, FindReferencesInput } from "./documents-contract.ts"
@@ -28,7 +28,7 @@ type Asked = {
 /** Reads what a list shows of purchase orders, receipts, or returns it links to, by id. */
 export const makeFindReferences = Effect.gen(function* () {
   const database = yield* Database
-  const reaching = reachingRead(yield* AuthorizationService)
+  const reaching = reachingCommand(yield* AuthorizationService)
 
   const supplierOfOrder = and(
     eq(supplierAccounts.tenantId, purchaseOrders.tenantId),

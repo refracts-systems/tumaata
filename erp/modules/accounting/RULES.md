@@ -44,6 +44,17 @@ not balance fails with `UnbalancedJournal` and records nothing. A deferred datab
 (`journal_entries_balanced_check`) enforces it for posted entries as well, but the typed error is
 the contract.
 
+### `ACC-ENT-1` Journals, periods, and posting rules belong to one legal entity
+
+The capabilities to post, read, and configure them can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)); the chart of accounts and
+exchange rates are shared and cannot. Three commands still need a tenant-wide grant:
+`AccountingService.postJournal`, whose journal names no legal entity, and the revenue journal of an order
+with its reversal. A read of base currencies needs the capability in every entity it names.
+Enforced by: `legalEntityCommand` and `reachingCommand` in `src/general-ledger-service.ts`,
+`src/postgres.ts`, and `src/exchange-rates.ts`;
+`tests/chains/limited-ledger-stock-commands.postgres.test.ts`.
+
 ## Base currency read by other modules
 
 Another module learns a legal entity's base currency through

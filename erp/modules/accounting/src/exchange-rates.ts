@@ -18,6 +18,7 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   type AuthorizationDenied,
   AuthorizationService,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { AccountingCapabilities } from "./capabilities.ts"
@@ -179,10 +180,12 @@ export const makeExchangeRateService = Effect.gen(function* () {
   const legalEntityCurrencies = Effect.fn("ExchangeRateService.legalEntityCurrencies")(function* (
     input: Schema.Codec.Encoded<typeof LegalEntityCurrenciesInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reachingCommand(authorization)(
       LegalEntityCurrenciesInput,
       AccountingCapabilities.legalEntityRead,
     )(input)
+
+    yield* Effect.forEach(decoded.legalEntityIds, require, { discard: true })
 
     if (decoded.legalEntityIds.length === 0) return new Map<string, string>()
 

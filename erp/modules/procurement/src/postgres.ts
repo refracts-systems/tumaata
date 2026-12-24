@@ -26,7 +26,7 @@ import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ExchangeRateService } from "../../accounting/mod.ts"
 import { InventoryService } from "../../inventory/mod.ts"
@@ -178,7 +178,7 @@ export const makeProcurementService = Effect.gen(function* () {
   const rates = yield* ExchangeRateService
   const readYourWrites = yield* Effect.serviceOption(PostgresReadYourWrites)
   const authorization = yield* AuthorizationService
-  const reaching = reachingRead(authorization)
+  const reaching = reachingCommand(authorization)
   const party = yield* PartyService
   const messaging = yield* MessagingService
   const numbering = yield* NumberingService

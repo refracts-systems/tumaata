@@ -50,8 +50,20 @@ Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
 
 ### `INV-AUTH-1` Inventory capabilities are denied by default
 
-A caller without the capability in the tenant is denied, and stock adjustment needs its own
-capability.
+A caller without the capability is denied, and stock adjustment needs its own capability. Which legal
+entity a grant reaches is in `INV-ENT-1`.
+
+### `INV-ENT-1` Stock is moved and read in the legal entity of its warehouse
+
+Warehouse, stock, transfer, opening stock, and valuation capabilities can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). The entity is the
+warehouse's, which no command changes. A command or a list for a warehouse of another entity is refused,
+and a list that names none leaves its rows out. A limited person is refused, not told, when a warehouse,
+a reservation, or a transfer does not exist, and a source that already moved stock of another entity is
+not repeated to them. A serial that left belongs to no warehouse, so only a
+tenant-wide reader finds it. Items are shared and need a tenant-wide grant.
+Enforced by: `requireWarehouse`, `requireReservation`, and `requireTransfer` in `src/postgres.ts`;
+`src/stock-keeping.ts`; `tests/chains/limited-ledger-stock-commands.postgres.test.ts`.
 
 ## Valuation
 
@@ -90,7 +102,7 @@ Why: [ADR-0117](../../../docs/decisions/0117-load-opening-positions-against-migr
 [ADR-0121](../../../docs/decisions/0121-post-opening-stock-against-migration-clearing-in-the-load.md).
 These replace ADR-0100 point 4.
 
-### `INV-OPEN-1` Loading opening stock needs the capability in the tenant
+### `INV-OPEN-1` Loading opening stock needs the capability
 
 ### `INV-OPEN-2` The load carries on-hand stock only
 
