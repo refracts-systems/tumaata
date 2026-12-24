@@ -171,16 +171,16 @@ button,input{cursor:pointer;font:inherit}
 .stOn [aria-labelledby="pt-h"]::after,.stOn [aria-labelledby="pt-h2"]::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .spine .steps{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .spine .steps::after{content:"G-02 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
-.stOn .spine .pl.quiet{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .spine .pl.quiet::after{content:"G-10 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
-.stOn .sit{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .sit::after{content:"G-08 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
-.stOn .esc{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .esc::after{content:"G-09 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn .spine .pl.quiet{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .spine .pl.quiet::after{content:"G-10 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .sit{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .sit::after{content:"G-08 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .esc{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .esc::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .conf{outline:2px dashed #6E4E00;outline-offset:2px;position:relative}
 .stOn .conf::after{content:"G-05 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
-.stOn [aria-labelledby="tm-h"]{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn [aria-labelledby="tm-h"]{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .mf{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .mf::after{content:"G-01 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'IBM Plex Mono',monospace;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .chain{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
@@ -1765,21 +1765,21 @@ class Component extends DCLogic {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('6 ada', '6 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('4 baru', '4 new'),
+        nOk: T('10 ada', '10 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('0 baru', '0 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: approval satu ambang, tanpa menyetujui sendiri", "Needs action: single-threshold approval, no self-approval") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: approval bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Rantai dokumen lewat modul documents (ADR-0107)", "Document chain via the documents module (ADR-0107)") },
         { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor SO, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
         { gid: "G-02", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pantau alur: hitungan dokumen per tahap (PR #187)", "Watch flows: document counts per stage (PR #187)") },
         { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
-        { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: KPI dari laporan tetap berbasis SQL", "Insight: KPIs from fixed SQL reports") },
+        { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: angka KPI ada, target per KPI menunggu keputusan pemilik", "Insights: KPI figures exist, a target per KPI waits for the owner") },
         { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
-        { gid: "G-08", kind: 'new', word: T('Baru', 'New'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
-        { gid: "G-09", kind: 'new', word: T('Baru', 'New'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
-        { gid: "G-09", kind: 'new', word: T('Baru', 'New'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
-        { gid: "G-10", kind: 'new', word: T('Baru', 'New'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") }
+        { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
+        { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") }
         ]
       },
       mnavOpen: s.mnav ? 'true' : 'false', mnavCls: s.mnav ? 'mshow' : '', toggleMnav: () => this.setState({ mnav: !s.mnav }),

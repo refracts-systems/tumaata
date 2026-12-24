@@ -372,20 +372,20 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 </div>
 
 <sc-if value="{{ isK }}" hint-placeholder-val="{{ true }}">
-<div class="note {{elimCls}}" role="note" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center" data-g="ADR-0139 · Baru" data-k="new"><span style="flex:1 1 360px">{{elimText}}</span><button class="b g" type="button" aria-pressed="{{ elimPressed }}" onClick="{{ toggleElim }}" style="min-height:34px">{{elimBtn}}</button></div>
+<div class="note {{elimCls}}" role="note" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center" data-g="ADR-0139 · Ada" data-k="ok"><span style="flex:1 1 360px">{{elimText}}</span><button class="b g" type="button" aria-pressed="{{ elimPressed }}" onClick="{{ toggleElim }}" style="min-height:34px">{{elimBtn}}</button></div>
 <sc-if value="{{ incomplete }}" hint-placeholder-val="{{ true }}"><div class="note bad" role="note" style="margin-bottom:12px"><b>Total tidak lengkap.</b> {{incompleteText}}</div></sc-if>
 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px" role="group" aria-label="KPI"><sc-for list="{{kpiTabs}}" as="x" hint-placeholder-count="6"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div>
 <section class="card" aria-labelledby="kt-h">
 <div class="cardh"><h2 id="kt-h">{{kpiName}} · {{selName}}</h2><span class="hint" style="margin:0 0 0 auto">November 2026 · mata uang grup {{gcur}}</span></div>
 <sc-if value="{{ noEnt }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Unit ini belum punya badan hukum. Tetapkan dari panel kiri.</div></sc-if>
 <div class="tbox"><table class="t"><thead><tr><th>Badan hukum</th><th>Mata uang</th><th class="r">Kurs (bln lalu)</th><th>Status</th><th class="r">Nilai asli</th><th class="r">Nilai {{gcur}}</th><th class="r">Pembanding {{gcur}}</th></tr></thead><tbody>
-<sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td data-g="B-12 · Sesuaikan" data-k="adj">{{r.name}}</td><td class="mono">{{r.cur}}</td><td class="r">{{r.rate}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span><sc-if value="{{ r.hasWhy }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="B-13 · Sesuaikan" data-k="adj">{{r.why}} <button class="lk" type="button" onClick="{{ toR }}" style="font-size:13px;min-height:auto">Isi kurs</button></div></sc-if></td><td class="r">{{r.orig}}</td><td class="r">{{r.tr}}</td><td class="r">{{r.prev}}</td></tr></sc-for>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr><td data-g="B-12 · Ada" data-k="ok">{{r.name}}</td><td class="mono">{{r.cur}}</td><td class="r">{{r.rate}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span><sc-if value="{{ r.hasWhy }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="B-13 · Ada" data-k="ok">{{r.why}} <button class="lk" type="button" onClick="{{ toR }}" style="font-size:13px;min-height:auto">Isi kurs</button></div></sc-if></td><td class="r">{{r.orig}}</td><td class="r">{{r.tr}}</td><td class="r">{{r.prev}}</td></tr></sc-for>
 </tbody><tfoot><tr><td colspan="5" style="font-weight:700;border-top:1px solid var(--ink)">Total {{selName}}<div class="hint">{{totalNote}}</div></td><td class="r" style="font-weight:700;border-top:1px solid var(--ink)">{{total}}</td><td class="r" style="font-weight:700;border-top:1px solid var(--ink)">{{totalPrev}}</td></tr></tfoot></table></div>
 </section>
 </sc-if>
 
 <sc-if value="{{ isL }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="pl-h" data-g="B-14 · Sesuaikan" data-k="adj">
+<section class="card" aria-labelledby="pl-h" data-g="B-14 · Ada" data-k="ok">
 <div class="cardh"><h2 id="pl-h">Laba rugi · {{selName}}</h2><span class="hint" style="margin:0 0 0 auto">November 2026 · dalam {{gcur}}</span></div>
 <div class="tbox"><table class="t"><thead><tr><th>Baris</th><sc-for list="{{plCols}}" as="c" hint-placeholder-count="3"><th class="r">{{c.name}}</th></sc-for><th class="r">Grup</th></tr></thead><tbody>
 <sc-for list="{{plRows}}" as="r" hint-placeholder-count="5"><tr><td style="font-weight:{{r.w}}">{{r.label}}</td><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3"><td class="r" style="font-weight:{{r.w}}">{{c.v}}</td></sc-for><td class="r" style="font-weight:700">{{r.total}}</td></tr></sc-for>
@@ -448,8 +448,8 @@ class Component extends DCLogic {
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET, POST /org-units", ["kind (group | business_unit), name, parentId, currency, legalEntityIds[]"]], ["POST /org-units/:id/move · POST /org-units/:id/legal-entities", ["Induk baru · daftar badan hukum unit"]], ["GET /insights/group/kpis?unitId=&period=", ["groupCurrency", "entities[]: currency, rate, previousRate, status, figures, translated", "totals dan complete per angka", "Catatan: unitId akan pindah ke /insights/kpis (ADR-0130)"]], ["GET, PUT /accounting/exchange-rates", ["fromCurrency, toCurrency, rateDate, rate"]]];
-    const NEEDS = ["Nama badan hukum di entities[] (sekarang klien harus memetakan id ke nama sendiri).", "Alasan status entitas selain izin, misalnya kurs belum diisi.", "Bentuk baris GET /insights/group/statements, supaya laporan grup bisa digambar.", "Eliminasi antar perusahaan (ADR-0139, masih usulan)."];
-    const BS = [["G-11", "ok", "Unit organisasi, kurs, KPI grup dengan penanda lengkap"], ["B-12", "adj", "Nama badan hukum di hasil grup"], ["B-13", "adj", "Alasan status entitas, misalnya kurs belum diisi"], ["B-14", "adj", "Baris laba rugi grup per entitas"], ["ADR-0139", "new", "Eliminasi antar perusahaan"]];
+    const NEEDS = ["Eliminasi antar perusahaan di laporan grup; di KPI grup sudah ada (ADR-0139)."];
+    const BS = [["G-11", "ok", "Unit organisasi, kurs, KPI grup dengan penanda lengkap"], ["B-12", "ok", "Nama badan hukum di hasil grup"], ["B-13", "ok", "Alasan status entitas, misalnya kurs belum diisi"], ["B-14", "ok", "Baris laba rugi grup per entitas"], ["ADR-0139", "ok", "Eliminasi antar perusahaan di KPI grup"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const blk = [
       { c: 'ok', w: 'Selesai', t: 'PT Maju Jaya, PT Maju Retail, dan Steelco Sdn Bhd sudah menyerahkan angka November.' },

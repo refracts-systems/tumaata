@@ -330,7 +330,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <button class="b g" type="button" onClick="{{ prevP }}" aria-label="Periode sebelumnya">‹</button>
 <div><div class="minc" style="font-size:22px;font-weight:600">{{periodName}}</div><div class="mono" style="font-size:12px;color:var(--mu)">{{periodRange}}</div></div>
 <button class="b g" type="button" onClick="{{ nextP }}" aria-label="Periode berikutnya" disabled="{{ atLatest }}">›</button>
-<span class="st mu" data-g="B-01 · Sesuaikan" data-k="adj">Mata uang IDR</span>
+<span class="st mu" data-g="B-01 · Ada" data-k="ok">Mata uang IDR</span>
 <span style="margin-left:auto;font-size:14px;color:var(--mu)">Dibanding {{prevName}}</span>
 </div>
 <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div class="note mu" role="status" style="margin-bottom:14px">Belum ada transaksi di {{periodName}}. Angka di bawah memang nol, bukan gagal dimuat.</div></sc-if>
@@ -340,11 +340,11 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h2 id="{{k.hid}}" style="margin:0;font:600 15px 'Inter',Arial,sans-serif">{{k.label}}</h2><sc-if value="{{ k.notOk }}" hint-placeholder-val="{{ false }}"><span class="st {{k.stCls}}">{{k.stText}}</span></sc-if></div>
 <sc-if value="{{ k.ok }}" hint-placeholder-val="{{ true }}">
 <div class="mono" style="font-size:28px;font-weight:700;margin-top:10px">{{k.value}}</div>
-<sc-if value="{{ k.hasOrders }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;margin-top:2px" data-g="{{k.ordG}}" data-k="adj">{{k.orders}}</div></sc-if>
+<sc-if value="{{ k.hasOrders }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;margin-top:2px" data-g="{{k.ordG}}" data-k="ok">{{k.orders}}</div></sc-if>
 <div style="font-size:14px;color:var(--mu);margin-top:8px;line-height:1.45">{{k.delta}}</div>
-<div aria-hidden="true" style="display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px" data-g="{{k.trG}}" data-k="new"><sc-for list="{{k.bars}}" as="b" hint-placeholder-count="6"><span style="flex:1;background:{{b.c}};height:{{b.h}}"></span></sc-for></div>
+<div aria-hidden="true" style="display:flex;align-items:flex-end;gap:4px;height:34px;margin-top:10px" data-g="{{k.trG}}" data-k="ok"><sc-for list="{{k.bars}}" as="b" hint-placeholder-count="6"><span style="flex:1;background:{{b.c}};height:{{b.h}}"></span></sc-for></div>
 <div class="hint">{{k.target}}</div>
-<button class="b g" type="button" onClick="{{ k.open }}" aria-expanded="{{ k.isOpen }}" style="margin-top:10px;min-height:36px" data-g="{{k.ddG}}" data-k="new">{{k.openLabel}}</button>
+<button class="b g" type="button" onClick="{{ k.open }}" aria-expanded="{{ k.isOpen }}" style="margin-top:10px;min-height:36px" data-g="{{k.ddG}}" data-k="ok">{{k.openLabel}}</button>
 </sc-if>
 <sc-if value="{{ k.notOk }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:var(--mu)">{{k.msg}}</p></sc-if>
 </section>
@@ -352,7 +352,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 </div>
 
 <sc-if value="{{ hasDetail }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="dd-h" style="margin-top:16px" data-g="B-03 · Baru" data-k="new">
+<section class="card" aria-labelledby="dd-h" style="margin-top:16px" data-g="B-03 · Ada" data-k="ok">
 <div class="cardh"><h2 id="dd-h">Rincian: {{dd.label}}</h2><span class="hint" style="margin:0">{{dd.sub}}</span><button class="b g" type="button" onClick="{{ closeDd }}" style="margin-left:auto;min-height:36px">Tutup</button></div>
 <div class="tbox"><table class="t"><thead><tr><th>Dokumen</th><th>Pihak</th><th>{{dd.col}}</th><th class="r">Nilai</th></tr></thead><tbody>
 <sc-for list="{{dd.rows}}" as="r" hint-placeholder-count="5"><tr><td class="mono" style="font-weight:700">{{r.no}}</td><td>{{r.party}}</td><td>{{r.info}}</td><td class="r">{{r.v}}</td></tr></sc-for>
@@ -398,8 +398,8 @@ class Component extends DCLogic {
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET /insights/kpis?legalEntityId=&period=YYYY-MM", ["period, from, to, previousPeriod", "kpis.<nama>.status (ok | denied | unavailable), value, previous", "confirmedUndelivered.orders dan previousOrders"]], ["Dibutuhkan desain (belum ada)", ["currency di balasan (B-01)", "pembanding tanpa order batal (B-02)", "tren 6 bulan, target, dan rincian 5 dokumen terbesar per KPI (B-03)"]]];
-    const NEEDS = ["B-01 mata uang di balasan KPI", "B-02 pembanding \"belum terkirim\" tanpa order batal", "B-03 tren, target, dan rincian per KPI"];
-    const BS = [["G-04", "ok", "Enam KPI per badan hukum dan periode, status per angka"], ["B-01", "adj", "Mata uang ikut di balasan KPI"], ["B-02", "adj", "Pembanding \"belum terkirim\" tanpa order batal"], ["B-03", "new", "Tren 6 bulan, target, dan rincian dokumen per KPI"]];
+    const NEEDS = ["B-03 target per KPI: siapa yang menetapkan dan untuk cakupan apa"];
+    const BS = [["G-04", "ok", "Enam KPI per badan hukum dan periode, status per angka"], ["B-01", "ok", "Mata uang ikut di balasan KPI"], ["B-02", "ok", "Pembanding \"belum terkirim\" tanpa order batal"], ["B-03", "ok", "Tren 6 bulan dan rincian dokumen per KPI"], ["B-03", "new", "Target per KPI: perlu keputusan"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -466,10 +466,10 @@ class Component extends DCLogic {
             stCls: x.st === 'denied' ? 'bad' : 'mu', stText: x.st === 'denied' ? 'Ditolak izin' : 'Tidak tersedia',
             msg: x.st === 'denied' ? 'Anda tidak punya izin melihat angka ini. Lima angka lain tetap tampil.' : 'Angka ini belum bisa dihitung untuk badan hukum ini. Bukan berarti nol.',
             value: idr(v), delta,
-            hasOrders: x.o !== undefined, ordG: 'B-02 · Sesuaikan', orders: x.o !== undefined ? Math.round(x.o * (s.st === 'empty' ? 0 : 1)) + ' order (' + pn + ': ' + (s.st === 'empty' ? '–' : x.po) + ', sudah tanpa order batal)' : '',
-            trG: 'B-03 · Baru', bars: tr.map((t, i) => ({ h: Math.max(3, Math.round(t / mx * 34)) + 'px', c: i === tr.length - 1 ? 'var(--ac)' : 'var(--ln)' })),
+            hasOrders: x.o !== undefined, ordG: 'B-02 · Ada', orders: x.o !== undefined ? Math.round(x.o * (s.st === 'empty' ? 0 : 1)) + ' order (' + pn + ': ' + (s.st === 'empty' ? '–' : x.po) + ', sudah tanpa order batal)' : '',
+            trG: 'B-03 · Ada', bars: tr.map((t, i) => ({ h: Math.max(3, Math.round(t / mx * 34)) + 'px', c: i === tr.length - 1 ? 'var(--ac)' : 'var(--ln)' })),
             target: x.tg === null || x.tg === undefined ? 'Enam bulan terakhir. Tanpa target.' : (x.tg === 0 ? 'Enam bulan terakhir. Target: nol.' : 'Enam bulan terakhir. Target ' + idr(x.tg) + '.'),
-            ddG: 'B-03 · Baru', open: () => set({ open: isOpen ? '' : x.k }), isOpen: isOpen ? 'true' : 'false', openLabel: isOpen ? 'Tutup rincian' : 'Lihat rincian',
+            ddG: 'B-03 · Ada', open: () => set({ open: isOpen ? '' : x.k }), isOpen: isOpen ? 'true' : 'false', openLabel: isOpen ? 'Tutup rincian' : 'Lihat rincian',
             ring: isOpen ? 'outline:3px solid var(--ac);outline-offset:-3px' : ''
           };
         }),
