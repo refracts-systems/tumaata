@@ -91,7 +91,7 @@ export const SerialTrace = Schema.Struct({
   sku: Schema.String,
   itemName: Schema.String,
   serial: Schema.String,
-  status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing"]),
+  status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing", "renamed"]),
   warehouseId: Schema.NullOr(Uuid),
   warehouseName: Schema.NullOr(Schema.String),
   issuedBy: Schema.NullOr(Schema.Struct({ type: Schema.String, id: Uuid })),

@@ -4,6 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import {
+  identityAssignmentLines,
   identityAssignments,
   items,
   itemValuations,
@@ -1007,6 +1008,10 @@ export const makeStockKeepingService = Effect.gen(function* () {
               id: identityAssignments.id,
               number: identityAssignments.number,
               assignedAt: identityAssignments.createdAt,
+              replaces: sql<unknown>`(select line.replaces from ${identityAssignmentLines} line
+                where line.tenant_id = ${serialUnits.tenantId}
+                  and line.assignment_id = ${serialUnits.receivedSourceId}
+                  and line.identity -> 'serials' ? ${serialUnits.serial} limit 1)`,
             },
           })
           .from(serialUnits)
@@ -1061,6 +1066,8 @@ export const makeStockKeepingService = Effect.gen(function* () {
               assignmentId: assignment.id,
               number: assignment.number,
               assignedAt: assignment.assignedAt.toISOString(),
+              // SAFETY: the column is written only from a validated StockIdentity.
+              replaces: assignment.replaces as StockIdentity | null,
             },
     }))
   })

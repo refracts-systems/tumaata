@@ -231,23 +231,31 @@ uses the same tenant date: "expired" is before it, "expiring" is from it to 60 d
 ### `INV-TRK-7` An assignment names the stock on hand without moving it
 
 Why: [ADR-0196](../../../docs/decisions/0196-give-stock-on-hand-an-identity.md).
-An identity assignment turns an item from `none` to `lot` or `serial` and names every unit on hand, in
+An identity assignment changes how an item that moved before is tracked, and names every unit on hand, in
 every warehouse of the tenant, in one transaction. It keeps its number, reason, who counted, and who
 posted it, and is never edited. It writes no movement, no value, and no journal. When the units named in a
 warehouse are not the units it holds, it fails with `StockIdentityCountDiffers`; a stock count comes first.
 A serial named twice, or a lot given two expiry dates, fails with `TrackedIdentityInvalid`.
+
+From lots to serials, or back, each line also says what the same units are called now (`replaces`), and the
+lines together replace exactly the lots or serials on hand (`TrackedIdentityInvalid`). Turning tracking off
+takes no lines, needs `inventory.stock_identity.clear`, and keeps on the document what every unit was called.
+The old names stay readable: a serial becomes `renamed` and says which document did it, and a lot holds
+nothing. The document is where a trace continues, because a hold or a recall follows one name at a time.
 
 Active reservations and confirmed transfers of the item are settled first (`StockIdentityWorkOpen` lists
 them). A draft transfer does not block it, but its line names no identity, so it can no longer be
 confirmed (`TrackedIdentityRequired`). A closed stock day refuses it (`INV-DAY-1`). It covers every legal
 entity, so `inventory.stock_identity.assign` is a tenant-wide grant.
 
-Movements before the assignment name no lot or serial. The record of a serial says in `knownFrom` which
-assignment first named it, and nothing is known from before. A movement keeps its item locked from the
+Movements from before an item was tracked name no lot or serial, and the list of movements marks them
+(`beforeTracking`). The record of a serial says in `knownFrom` which assignment named it and what it
+replaced; when it replaced nothing, nothing is known from before. A movement keeps its item locked from the
 moment it reads the mode, so a receipt either commits first and makes the count differ, or waits and
-needs an identity. The database refuses any other change of the mode of a used item
-(`item_tracking_locked`).
-Enforced by: `src/identity-assignments.ts`; triggers of the migration `stock_identity_assignment`;
+needs an identity. The database refuses any change of the mode of a used item but the one its latest
+assignment records (`item_tracking_locked`).
+Enforced by: `src/identity-assignments.ts`; triggers of the migrations `stock_identity_assignment` and
+`stock_identity_modes`;
 `tests/chains/stock-identity-assignment.postgres.test.ts`.
 
 ## Condition
