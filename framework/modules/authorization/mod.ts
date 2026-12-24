@@ -11,6 +11,7 @@ export {
   getCapabilityDefinition,
   isCapabilityIdFormat,
   isKnownCapability,
+  beyondWarehouseCapabilities,
   tenantOnlyCapabilities,
   LegacyCapabilityIds,
 } from "./src/capabilities.ts"
@@ -31,6 +32,7 @@ export {
   TenantMembership,
   TenantMembershipInput,
   LegalEntityCapabilities,
+  WarehouseCapabilities,
   TenantMembershipStatus,
 } from "./src/contract.ts"
 
@@ -47,6 +49,7 @@ export type {
 export {
   AuthorizationDenied,
   GrantLegalEntityNotFound,
+  GrantWarehouseNotFound,
   RoleCannotBeLimited,
   CapabilityAlreadyGranted,
   RoleAlreadyGranted,
@@ -101,6 +104,7 @@ export type {
 
 export {
   GrantLegalEntities,
+  GrantWarehouses,
   CreateRoleInput,
   CreateRolePayload,
   GrantRoleInput,
@@ -159,7 +163,12 @@ export { AccessReviewsLive, makeAccessReviewService } from "./src/review-service
 
 export { reviewItemState } from "./src/review-store.ts"
 
-export { compareWithTemplate, RoleTemplates, SuggestedDutyPairs } from "./src/role-templates.ts"
+export {
+  capabilitiesOf,
+  compareWithTemplate,
+  RoleTemplates,
+  SuggestedDutyPairs,
+} from "./src/role-templates.ts"
 
 export {
   AcceptRoleTemplatePayload,
@@ -196,4 +205,9 @@ export { makeTeamService, TeamsLive } from "./src/team-service.ts"
 
 export { makeAuthorizationService } from "./src/service.ts"
 
-export { legalEntityCommand, reachingCommand, scopedCommand } from "./src/scoped-command.ts"
+export {
+  legalEntityCommand,
+  reachingCommand,
+  reachingWarehouses,
+  scopedCommand,
+} from "./src/scoped-command.ts"

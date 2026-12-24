@@ -37,6 +37,7 @@ import {
   type AuthorizationDenied,
   AuthorizationService,
   reachingCommand,
+  reachingWarehouses,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
@@ -775,32 +776,46 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
   const clock = yield* Clock.Clock
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 
-  const reaching = reachingCommand(authorization)
+  const reaching = reachingWarehouses(authorization)
+  const reachingEntity = reachingCommand(authorization)
+
+  type Warehouse<T> = { readonly id: T; readonly legalEntityId: T }
 
   type Reach = {
     readonly wholeTenant: boolean
-    readonly within: (legalEntityId: AnyColumn) => SQL | undefined
-    readonly require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>
+    readonly within: (warehouse: Warehouse<AnyColumn>) => SQL | undefined
+    readonly require: (
+      warehouse: Warehouse<string> | undefined,
+    ) => Effect.Effect<void, AuthorizationDenied>
   }
 
+  const place = { id: warehouses.id, legalEntityId: warehouses.legalEntityId }
+
   /**
-   * Stock belongs to the legal entity of its warehouse, which never changes, so a command may check it
-   * before it locks anything. A record that does not exist is refused to a limited caller.
+   * Stock belongs to a warehouse, whose legal entity never changes, so a command may check both before
+   * it locks anything. A record that does not exist is refused to a limited caller, and one that
+   * touches two warehouses needs the capability in both (ADR-0199).
    */
-  const requireEntityOf = (
+  const requirePlaces = (
     reach: Reach,
-    entity: (db: DrizzleDatabase) => Promise<ReadonlyArray<{ legalEntityId: string }>>,
+    places: (db: DrizzleDatabase) => Promise<ReadonlyArray<Warehouse<string>>>,
   ) =>
     reach.wholeTenant
       ? Effect.void
       : database
-          .query(entity, "inventory.legal_entity.lookup")
-          .pipe(Effect.flatMap(([row]) => reach.require(row?.legalEntityId ?? null)))
+          .query(places, "inventory.warehouse.lookup")
+          .pipe(
+            Effect.flatMap((found) =>
+              found.length === 0
+                ? reach.require(undefined)
+                : Effect.forEach(found, reach.require, { discard: true }),
+            ),
+          )
 
   const requireWarehouse = (reach: Reach, tenantId: string, warehouseId: string) =>
-    requireEntityOf(reach, (db) =>
+    requirePlaces(reach, (db) =>
       db
-        .select({ legalEntityId: warehouses.legalEntityId })
+        .select(place)
         .from(warehouses)
         .where(and(eq(warehouses.tenantId, tenantId), eq(warehouses.id, warehouseId))),
     )
@@ -809,9 +824,9 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
     reach: Reach,
     { tenantId, reservationId }: { readonly tenantId: string; readonly reservationId: string },
   ) =>
-    requireEntityOf(reach, (db) =>
+    requirePlaces(reach, (db) =>
       db
-        .select({ legalEntityId: warehouses.legalEntityId })
+        .select(place)
         .from(reservations)
         .innerJoin(
           warehouses,
@@ -823,16 +838,36 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
         .where(and(eq(reservations.tenantId, tenantId), eq(reservations.id, reservationId))),
     )
 
+  const ofTransfer = and(
+    eq(warehouses.tenantId, stockTransfers.tenantId),
+    or(
+      eq(warehouses.id, stockTransfers.sourceWarehouseId),
+      eq(warehouses.id, stockTransfers.destinationWarehouseId),
+    ),
+  )
+
   const requireTransfer = (
     reach: Reach,
     { tenantId, transferId }: { readonly tenantId: string; readonly transferId: string },
   ) =>
-    requireEntityOf(reach, (db) =>
+    requirePlaces(reach, (db) =>
       db
-        .select({ legalEntityId: stockTransfers.legalEntityId })
+        .select(place)
         .from(stockTransfers)
+        .innerJoin(warehouses, ofTransfer)
         .where(and(eq(stockTransfers.tenantId, tenantId), eq(stockTransfers.id, transferId))),
     )
+
+  /** A transfer is shown to whoever may see one of its two warehouses. */
+  const transferWithin = (db: DrizzleDatabase, reach: Reach) =>
+    reach.wholeTenant
+      ? undefined
+      : exists(
+          db
+            .select({ id: warehouses.id })
+            .from(warehouses)
+            .where(and(ofTransfer, reach.within(warehouses))),
+        )
 
   const warehouseWithin = (
     db: DrizzleDatabase,
@@ -849,7 +884,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               and(
                 eq(warehouses.tenantId, row.tenantId),
                 eq(warehouses.id, row.warehouseId),
-                reach.within(warehouses.legalEntityId),
+                reach.within(warehouses),
               ),
             ),
         )
@@ -857,12 +892,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
   const store = {
     listWarehouses: (input) =>
       Effect.gen(function* () {
-        const { decoded, within, require } = yield* reaching(
+        const { decoded, within, requireSome } = yield* reaching(
           ListWarehousesInput,
           InventoryCapabilities.warehouseRead,
         )(input)
 
-        if (decoded.legalEntityId !== undefined) yield* require(decoded.legalEntityId)
+        if (decoded.legalEntityId !== undefined) yield* requireSome(decoded.legalEntityId)
 
         return yield* database.query(
           (db) =>
@@ -872,7 +907,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               .where(
                 and(
                   eq(warehouses.tenantId, decoded.tenantId),
-                  within(warehouses.legalEntityId),
+                  within(warehouses),
                   decoded.legalEntityId === undefined
                     ? undefined
                     : eq(warehouses.legalEntityId, decoded.legalEntityId),
@@ -1004,7 +1039,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             .where(
               and(
                 eq(stockTransfers.tenantId, decoded.tenantId),
-                reach.within(stockTransfers.legalEntityId),
+                transferWithin(tx, reach),
                 decoded.warehouseId === undefined
                   ? undefined
                   : or(
@@ -1086,7 +1121,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       }),
     createWarehouse: (input) =>
       Effect.gen(function* () {
-        const { decoded, require } = yield* reaching(
+        const { decoded, require } = yield* reachingEntity(
           CreateWarehouseInput,
           InventoryCapabilities.warehouseCreate,
         )(input)

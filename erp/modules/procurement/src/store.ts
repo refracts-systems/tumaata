@@ -92,6 +92,20 @@ export const requireOrderEntity = Effect.fnUntraced(function* (
   if (stored !== undefined) yield* read.require(stored.legalEntityId)
 })
 
+type WarehouseReach = {
+  readonly wholeTenant: boolean
+  readonly require: (
+    warehouse: { readonly id: string; readonly legalEntityId: string } | undefined,
+  ) => Effect.Effect<void, AuthorizationDenied>
+}
+
+/** The check of a receipt: the order names the legal entity, and one grant covers both (ADR-0199). */
+export const receivingInto = (reach: WarehouseReach, warehouseId: string) => ({
+  wholeTenant: reach.wholeTenant,
+  require: (legalEntityId: string | null) =>
+    reach.require(legalEntityId === null ? undefined : { id: warehouseId, legalEntityId }),
+})
+
 export const supplierAccountSelection = {
   id: supplierAccounts.id,
   tenantId: supplierAccounts.tenantId,

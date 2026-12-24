@@ -1,11 +1,14 @@
 import { assert, describe, it } from "@effect/vitest"
 
 import {
+  beyondWarehouseCapabilities,
+  capabilitiesOf,
   CapabilityIds,
   compareWithTemplate,
   reviewItemState,
   RoleTemplates,
   SuggestedDutyPairs,
+  tenantOnlyCapabilities,
 } from "../mod.ts"
 
 const known = new Set<string>(CapabilityIds)
@@ -20,6 +23,21 @@ describe("role templates", () => {
         assert.isAtLeast(since, 1)
         assert.isAtMost(since, version)
       }
+    }
+  })
+
+  it("say how far a grant of each can be limited", () => {
+    for (const template of RoleTemplates) {
+      const capabilities = capabilitiesOf(template)
+
+      const narrowest =
+        tenantOnlyCapabilities(capabilities).length > 0
+          ? "tenant"
+          : beyondWarehouseCapabilities(capabilities).length > 0
+            ? "legal_entity"
+            : "warehouse"
+
+      assert.strictEqual(template.scope, narrowest, template.key)
     }
   })
 
@@ -38,6 +56,7 @@ describe("role templates", () => {
     const template = {
       key: "example",
       version: 3,
+      scope: "legal_entity" as const,
       capabilities: {
         "sales.order.read": 1,
         "sales.order.create": 1,

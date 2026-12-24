@@ -10,7 +10,7 @@ import type {
   RoleTemplateAdditionInvalid,
   RoleTemplateNotFound,
 } from "./errors.ts"
-import { CreateRolePayload, type Role, type RoleService } from "./role-contract.ts"
+import { CreateRolePayload, GrantScope, type Role, type RoleService } from "./role-contract.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
@@ -18,6 +18,8 @@ const ScopedInput = { principal: Principal, tenantId: Uuid }
 export const RoleTemplateView = Schema.Struct({
   key: Schema.String,
   version: Schema.Int,
+  /** The narrowest place that a grant of it can be limited to. */
+  scope: GrantScope,
   capabilities: Schema.Array(Capability),
 })
 

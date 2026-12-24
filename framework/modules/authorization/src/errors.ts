@@ -85,6 +85,7 @@ export class DutyConflictOpen extends Schema.TaggedError<DutyConflictOpen>()("Du
       risk: Schema.String,
       userAccountId: Schema.String,
       legalEntityId: Schema.NullOr(Schema.String),
+      warehouseId: Schema.NullOr(Schema.String),
     }),
   ),
 }) {}
@@ -148,6 +149,11 @@ export class RoleTemplateNotFound extends Schema.TaggedError<RoleTemplateNotFoun
 export class RoleTemplateAdditionInvalid extends Schema.TaggedError<RoleTemplateAdditionInvalid>()(
   "RoleTemplateAdditionInvalid",
   { tenantId: Schema.String, roleId: Schema.String, capabilities: Schema.Array(Schema.String) },
+) {}
+
+export class GrantWarehouseNotFound extends Schema.TaggedError<GrantWarehouseNotFound>()(
+  "GrantWarehouseNotFound",
+  { tenantId: Schema.String, warehouseId: Schema.String },
 ) {}
 
 export class RoleNameTaken extends Schema.TaggedError<RoleNameTaken>()("RoleNameTaken", {

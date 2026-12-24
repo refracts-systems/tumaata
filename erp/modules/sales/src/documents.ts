@@ -26,6 +26,7 @@ import { ApprovalService, standsFor } from "../../../../framework/modules/approv
 import {
   AuthorizationService,
   reachingCommand,
+  reachingWarehouses,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -1291,22 +1292,31 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const recordDelivery = Effect.fn("SalesDocumentService.recordDelivery")(function* (
     input: Schema.Codec.Encoded<typeof RecordDeliveryInput>,
   ) {
-    const { decoded, require } = yield* reaching(
+    const { decoded, require } = yield* reachingWarehouses(authorization)(
       RecordDeliveryInput,
       SalesCapabilities.deliveryRecord,
     )(input)
 
+    // The order names the legal entity and the caller the warehouse; one grant has to cover both.
+    const requireHere = (legalEntityId: string | null) =>
+      require(legalEntityId === null ? undefined : { id: decoded.warehouseId, legalEntityId })
+
     return yield* database.withTransaction(
       Effect.gen(function* () {
         // Locking the order serializes deliveries, so the cumulative guard holds.
-        const fulfillment = yield* loadFulfillment(decoded.tenantId, decoded.orderId, true, require)
+        const fulfillment = yield* loadFulfillment(
+          decoded.tenantId,
+          decoded.orderId,
+          true,
+          requireHere,
+        )
 
         if (decoded.deliveryId !== undefined) {
           const recorded = yield* loadDelivery(decoded.tenantId, decoded.deliveryId)
 
           if (recorded !== undefined) {
             // The caller chose the id, so it may name a delivery of another order.
-            yield* require(recorded.legalEntityId)
+            yield* require({ id: recorded.warehouseId, legalEntityId: recorded.legalEntityId })
 
             yield* requireSameDelivery(decoded, recorded)
 

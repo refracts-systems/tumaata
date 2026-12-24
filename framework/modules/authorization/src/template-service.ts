@@ -102,6 +102,7 @@ export const makeRoleTemplateService = Effect.gen(function* () {
       templates: RoleTemplates.map((template) => ({
         key: template.key,
         version: template.version,
+        scope: template.scope,
         capabilities: capabilitiesOf(template),
       })),
       dutyRules: SuggestedDutyPairs.map((pair) => ({

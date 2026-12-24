@@ -87,11 +87,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             {
               capability: "sales.order.read",
               sources: [
-                { role: null, team: null, legalEntityId: null },
+                { role: null, team: null, legalEntityId: null, warehouseId: null },
                 {
                   role: { grantId: grant.id, roleId: role.id, name: "Pembelian" },
                   team: null,
                   legalEntityId: null,
+                  warehouseId: null,
                 },
               ],
             },

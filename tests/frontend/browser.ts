@@ -95,6 +95,7 @@ export const mockLocalAuth = async (
         activeTenant: activeTenant ?? null,
         capabilities: [],
         legalEntityCapabilities: [],
+        warehouseCapabilities: [],
       }),
     })
   })

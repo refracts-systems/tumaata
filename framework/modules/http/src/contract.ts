@@ -45,6 +45,7 @@ export class ApiConflict extends Schema.TaggedError<ApiConflict>()(
           risk: Schema.String,
           userAccountId: Schema.String,
           legalEntityId: Schema.NullOr(Schema.String),
+          warehouseId: Schema.NullOr(Schema.String),
         }),
       ),
     ),

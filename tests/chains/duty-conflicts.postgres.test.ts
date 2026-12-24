@@ -84,7 +84,13 @@ it.effect.skipIf(databaseUrl === undefined)(
         const refused = yield* authorization.grant(direct).pipe(Effect.flip)
 
         assert.deepStrictEqual("conflicts" in refused ? refused.conflicts : null, [
-          { ruleId: rule.id, risk: "Risiko", userAccountId: people.direct, legalEntityId: null },
+          {
+            ruleId: rule.id,
+            risk: "Risiko",
+            userAccountId: people.direct,
+            legalEntityId: null,
+            warehouseId: null,
+          },
         ])
 
         // ---- The two halves given at the same time do not both get in.

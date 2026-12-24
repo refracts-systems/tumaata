@@ -28,6 +28,8 @@ export const AuthorizationInput = Schema.Struct({
   capability: Capability,
   /** Where the action takes place. Without it, only a tenant-wide grant is accepted (ADR-0187). */
   legalEntityId: Schema.optionalKey(Schema.String),
+  /** The warehouse of that legal entity it takes place in; a grant for it is then accepted (ADR-0199). */
+  warehouseId: Schema.optionalKey(Schema.String),
 })
 
 export const LegalEntityReachInput = Schema.Struct({
@@ -38,6 +40,20 @@ export const LegalEntityReachInput = Schema.Struct({
 
 /** Where a person holds a capability: the whole tenant, or only these legal entities. */
 export type LegalEntityReach = "tenant" | ReadonlyArray<string>
+
+/**
+ * Where a person holds a capability that can be limited to a warehouse: the whole tenant, or these
+ * legal entities with all their warehouses, and these single warehouses.
+ */
+export type WarehouseReach =
+  | "tenant"
+  | {
+      readonly legalEntityIds: ReadonlyArray<string>
+      readonly warehouses: ReadonlyArray<{
+        readonly warehouseId: string
+        readonly legalEntityId: string
+      }>
+    }
 
 export const GrantCapabilityInput = Schema.Struct({
   userAccountId: Schema.String,
@@ -112,6 +128,8 @@ export const AuthorizationDecision = Schema.Struct({
   emergencyGrantId: Schema.optionalKey(Schema.String),
   /** The one legal entity the grant covers; left out when it covers the whole tenant. */
   legalEntityId: Schema.optionalKey(Schema.String),
+  /** The one warehouse of that entity it covers; left out when it covers all of them. */
+  warehouseId: Schema.optionalKey(Schema.String),
 })
 
 /** What a member may do in one legal entity only. */
@@ -120,10 +138,18 @@ export const LegalEntityCapabilities = Schema.Struct({
   capabilities: Schema.Array(Capability),
 })
 
+/** What a member may do in one warehouse only. */
+export const WarehouseCapabilities = Schema.Struct({
+  warehouseId: Schema.String,
+  legalEntityId: Schema.String,
+  capabilities: Schema.Array(Capability),
+})
+
 export type EffectiveCapabilities = {
   /** In the whole tenant. */
   readonly tenant: ReadonlyArray<Capability>
   readonly legalEntities: ReadonlyArray<Schema.Schema.Type<typeof LegalEntityCapabilities>>
+  readonly warehouses: ReadonlyArray<Schema.Schema.Type<typeof WarehouseCapabilities>>
 }
 
 export interface AuthorizationService {
@@ -171,6 +197,13 @@ export interface AuthorizationService {
     input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
   ) => Effect.Effect<
     LegalEntityReach,
+    import("./errors.ts").AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+  >
+  /** The same for a capability that a warehouse can limit (ADR-0199). */
+  readonly warehouseReach: (
+    input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
+  ) => Effect.Effect<
+    WarehouseReach,
     import("./errors.ts").AuthorizationDenied | DatabaseFailure | Schema.SchemaError
   >
   /** The active members who hold a capability, directly or through a role, in the whole tenant or in the entity named. */

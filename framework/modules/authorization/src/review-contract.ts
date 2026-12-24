@@ -57,6 +57,8 @@ export const AccessReviewItem = Schema.Struct({
   sourceName: Schema.NullOr(Schema.String),
   /** The one legal entity it covers; null for the whole tenant, and for a team. */
   legalEntityId: Schema.NullOr(Uuid),
+  /** The one warehouse of that entity it covers; null for all of it. */
+  warehouseId: Schema.NullOr(Uuid),
   /** The last day of the grant or of the team membership, when it has one. */
   validTo: Schema.NullOr(CalendarDate),
   /** What it gave when the review was opened. */

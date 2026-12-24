@@ -10,6 +10,7 @@ import type {
   EmergencyReviewRefused,
   EmergencyTooLong,
   GrantLegalEntityNotFound,
+  GrantWarehouseNotFound,
   RoleAlreadyGranted,
   RoleCannotBeLimited,
   RoleGrantNotFound,
@@ -64,7 +65,9 @@ export type AccessPolicy = Schema.Schema.Type<typeof AccessPolicy>
 export const GiveEmergencyAccessPayload = Schema.Struct({
   roleId: Uuid,
   userAccountId: Uuid,
+  /** At most one of the two; without one it covers the whole tenant. */
   legalEntityId: Schema.optionalKey(Uuid),
+  warehouseId: Schema.optionalKey(Uuid),
   hours: EmergencyHours,
   reason: TrimmedText(500),
 })
@@ -110,6 +113,7 @@ export interface EmergencyAccessService {
     | DutyConflictOpen
     | EmergencyTooLong
     | GrantLegalEntityNotFound
+    | GrantWarehouseNotFound
     | RoleAlreadyGranted
     | RoleCannotBeLimited
     | RoleNotFound

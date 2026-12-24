@@ -30,7 +30,10 @@ import {
 import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
-import { AuthorizationCapabilities } from "../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationCapabilities,
+  AuthorizationDenied,
+} from "../../framework/modules/authorization/mod.ts"
 import { accessFixture } from "../support/access-fixture.ts"
 import { addFixtureBillingAddress, seedLegalEntity } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
@@ -79,16 +82,6 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...Object.values(TaxCapabilities),
         ])
 
-        for (const template of staff) {
-          const role = yield* templates.copy({ ...admin, template, name: template })
-          yield* roles.grant({
-            ...admin,
-            roleId: role.id,
-            userAccountId: people[template],
-            reason: "Jabatan",
-          })
-        }
-
         yield* Effect.gen(function* () {
           const accounting = yield* AccountingService
           const billing = yield* BillingService
@@ -112,6 +105,14 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const legal = { ...admin, legalEntityId }
 
+          const roleOf = (template: string) =>
+            templates.copy({ ...admin, template, name: template })
+
+          type Holder = Omit<Parameters<typeof roles.grant>[0], "principal" | "tenantId" | "reason">
+
+          const give = (holder: Holder) => roles.grant({ ...admin, ...holder, reason: "Jabatan" })
+          const shared = yield* roleOf("shared_records")
+
           const accounts = yield* ledger.applyChartTemplate({
             ...legal,
             template: "neutral_trading",
@@ -131,6 +132,27 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const warehouse = yield* inventory.createWarehouse({ ...legal, name: "Gudang" })
           const second = yield* inventory.createWarehouse({ ...legal, name: "Toko" })
+          const other = yield* inventory.createWarehouse({ ...legal, name: "Gudang lain" })
+
+          // ---- Everybody reads the shared records, and does their work in their own place only.
+          for (const template of staff) {
+            const { id: roleId } = yield* roleOf(template)
+            const userAccountId = people[template]
+            yield* give({ roleId: shared.id, userAccountId })
+
+            const places = template.startsWith("warehouse")
+              ? [{ warehouseId: warehouse.id }, { warehouseId: second.id }]
+              : [{ legalEntityId }]
+
+            for (const place of places) yield* give({ roleId, userAccountId, ...place })
+          }
+
+          const documents = yield* roleOf("warehouse_documents")
+          yield* give({
+            roleId: documents.id,
+            userAccountId: people.warehouse_staff,
+            legalEntityId,
+          })
 
           const widget = yield* products.createProduct({
             ...admin,
@@ -197,13 +219,18 @@ it.effect.skipIf(databaseUrl === undefined)(
           const { purchaseOrderLineId } = released.lines[0]!
           const receivingStaff = as(people.warehouse_staff)
 
-          yield* purchasing.receiveValued({
-            ...receivingStaff,
-            purchaseOrderId,
-            warehouseId: warehouse.id,
-            receiptDate: day,
-            lines: [{ purchaseOrderLineId, quantity: "20" }],
-          })
+          const receive = (warehouseId: string) =>
+            purchasing.receiveValued({
+              ...receivingStaff,
+              purchaseOrderId,
+              warehouseId,
+              receiptDate: day,
+              lines: [{ purchaseOrderLineId, quantity: "20" }],
+            })
+
+          // The person may read the order, but only their own warehouses take its goods.
+          assert.instanceOf(yield* Effect.flip(receive(other.id)), AuthorizationDenied)
+          yield* receive(warehouse.id)
 
           yield* purchasing.returnToSupplier({
             ...buying,
@@ -262,13 +289,17 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const { lines } = yield* selling.getFulfillment({ ...receivingStaff, orderId })
 
-          yield* orderToCash.deliverOrder({
-            ...receivingStaff,
-            orderId,
-            warehouseId: warehouse.id,
-            deliveryDate: day,
-            lines: [{ orderLineId: lines[0]!.orderLineId, quantity: "4" }],
-          })
+          const deliver = (warehouseId: string) =>
+            orderToCash.deliverOrder({
+              ...receivingStaff,
+              orderId,
+              warehouseId,
+              deliveryDate: day,
+              lines: [{ orderLineId: lines[0]!.orderLineId, quantity: "4" }],
+            })
+
+          assert.instanceOf(yield* Effect.flip(deliver(other.id)), AuthorizationDenied)
+          yield* deliver(warehouse.id)
 
           const collecting = as(people.receivables)
 
