@@ -6,6 +6,7 @@
 - Compatible with: ADR-0004, ADR-0006, ADR-0126, ADR-0128
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0218 (decision 2: when an approval is late)
 - Changes: None
 
 > **Related documents**

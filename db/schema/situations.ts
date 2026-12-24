@@ -113,6 +113,8 @@ export const situations = situationsSchema.table(
     // Null for a situation of the whole tenant (ADR-0202).
     legalEntityId: uuid("legal_entity_id"),
     type: text("type").notNull(),
+    // The business flow whose followers are told; an approval has that of its document (ADR-0218).
+    flow: text("flow").notNull(),
     subjectType: text("subject_type").notNull(),
     subjectId: uuid("subject_id").notNull(),
     severity: situationSeverity("severity").notNull(),
@@ -136,6 +138,10 @@ export const situations = situationsSchema.table(
       "situations_type_check",
       sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken') and ${table.legalEntityId} is not null) or
       (${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered') and ${table.legalEntityId} is null)`,
+    ),
+    check(
+      "situations_flow_check",
+      sql`${table.flow} in ('order_to_cash', 'procure_to_pay', 'service', 'access')`,
     ),
     check("situations_escalation_level_check", sql`${table.escalationLevel} between 0 and 2`),
     check(

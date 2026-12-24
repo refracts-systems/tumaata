@@ -10,6 +10,7 @@ import {
   makeAuthorizationTestLayer,
 } from "../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
+import { ApprovalDeadlinesLive } from "../../erp/runtime/adapters/approval-deadlines.ts"
 import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import {
   customFieldPointsOf,
@@ -178,7 +179,12 @@ export const erpChainLayers = (
 
   const creditExposure = BillingCreditExposureLive.pipe(Layer.provide(platform))
 
-  const approvals = ApprovalsLive.pipe(Layer.provide(platform))
+  const approvals = ApprovalsLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(
+      ApprovalDeadlinesLive.pipe(Layer.provide(WorkingCalendarLive.pipe(Layer.provide(platform)))),
+    ),
+  )
 
   const orderAdvances = SettlementOrderAdvancesLive.pipe(Layer.provide(database))
 

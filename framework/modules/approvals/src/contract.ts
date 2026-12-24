@@ -45,6 +45,12 @@ const CapabilityId = Schema.String.check(
 /** Whether one person decides a step, or everyone its resolver names must agree (ADR-0195). */
 export const ApprovalAgreement = Schema.Literals(["one", "all"])
 
+/** The working days a step has when its policy names none (ADR-0129). */
+export const defaultStepDays = 2
+
+/** How long a step may wait, in working days of the document's legal entity (ADR-0218). */
+const StepDays = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 60 }))
+
 /**
  * One step of a policy (ADR-0128): requests it covers need a holder of the capability in the
  * document's legal entity. It covers amounts above `above` and up to `upTo`, or any amount when
@@ -63,6 +69,7 @@ export const ApprovalPolicyStep = Schema.Struct({
   resolver: Schema.NullOr(Schema.String),
   // A draft stored before this choice existed has none.
   agreement: ApprovalAgreement.pipe(Schema.withDecodingDefaultKey(Effect.succeed("one" as const))),
+  withinDays: StepDays.pipe(Schema.withDecodingDefaultKey(Effect.succeed(defaultStepDays))),
 })
 
 export type ApprovalPolicyStep = Schema.Schema.Type<typeof ApprovalPolicyStep>
@@ -148,6 +155,9 @@ export const ApprovalRequestStep = Schema.Struct({
   decidedAt: Schema.NullOr(InstantString),
   /** What the person who decided wrote with the decision, or null. */
   decisionReason: Schema.NullOr(Schema.String),
+  withinDays: Schema.Int,
+  /** Until when it may wait; null until the steps before it are approved. It keeps this once decided. */
+  dueAt: Schema.NullOr(InstantString),
   delegates: Schema.Array(ApprovalDelegate),
   /** The resolver that narrowed the step, and whom it named; both null when every holder decides. */
   resolver: Schema.NullOr(Schema.String),
@@ -227,6 +237,26 @@ export const ApprovalResolvers = Context.Reference<ReadonlyArray<ApprovalResolve
   { defaultValue: () => [] },
 )
 
+/**
+ * When a step is due that began to wait at `from`. The composition root answers with the working hours of
+ * the legal entity, or of nobody in particular for null; without it every day counts.
+ */
+export type ApprovalDeadlines = {
+  readonly dueAfter: (step: {
+    readonly tenantId: string
+    readonly legalEntityId: string | null
+    readonly from: Date
+    readonly workingDays: number
+  }) => Effect.Effect<Date, DatabaseFailure | Schema.SchemaError>
+}
+
+export const ApprovalDeadlines = Context.Reference<ApprovalDeadlines>("tumaata/ApprovalDeadlines", {
+  defaultValue: () => ({
+    dueAfter: ({ from, workingDays }) =>
+      Effect.succeed(new Date(from.getTime() + workingDays * 86_400_000)),
+  }),
+})
+
 /** A registered resolver by its name, or `team:<id>` for the active members of a team. */
 const ResolverName = Schema.String.check(
   Schema.isPattern(/^(?:[a-z][a-z0-9_]*|team:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/),
@@ -242,6 +272,8 @@ export const PolicyStepInput = Schema.Struct({
   resolver: Schema.optionalKey(ResolverName),
   /** `all` needs a resolver, because every holder of a capability is not a fixed list. */
   agreement: Schema.optionalKey(ApprovalAgreement),
+  /** The working days it may wait before the people who can decide it are told; two when left out. */
+  withinDays: Schema.optionalKey(StepDays),
 })
 
 /**
@@ -343,14 +375,14 @@ export const ListApprovalsInput = Schema.Struct({
 
 export const WaitingInput = Schema.Struct({
   ...ScopedInput,
-  /** Requests submitted before this instant. */
-  olderThan: InstantString,
+  /** Requests whose current step was due before this instant. */
+  dueBefore: InstantString,
   /** Only the requests of this entity and, for a tenant-wide reader, those without one. */
   legalEntityId: Schema.optionalKey(Uuid),
 })
 
 /**
- * A pending request and when it was submitted; `reachesLastStep` when its amount is in the policy's
+ * A pending request whose current step is late; `candidates` may decide it now. `reachesLastStep` when its amount is in the policy's
  * last step, `noApprover` when a resolver named nobody who can decide it.
  */
 export const WaitingApproval = Schema.Struct({
@@ -359,6 +391,9 @@ export const WaitingApproval = Schema.Struct({
   subjectId: Uuid,
   amount: FinancialMajorAmount,
   requestedAt: InstantString,
+  stepNumber: Schema.Int,
+  dueAt: Schema.NullOr(InstantString),
+  candidates: Schema.Array(Schema.String),
   reachesLastStep: Schema.Boolean,
   noApprover: Schema.Boolean,
   /** The active members of the policy's exception team; empty unless `noApprover`. */

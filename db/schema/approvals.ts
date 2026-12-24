@@ -94,11 +94,14 @@ export const approvalPolicySteps = approvalsSchema.table(
     resolver: text("resolver"),
     // Whether one of them decides the step or everyone the resolver names must agree (ADR-0195).
     agreement: text("agreement", { enum: approvalAgreements }).notNull().default("one"),
+    // How long it may wait, in working days of the document's legal entity (ADR-0218).
+    withinDays: integer("within_days").notNull().default(2),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.subjectType, table.stepNumber] }),
     check("approval_policy_steps_agreement_check", agreementCheck(table)),
+    check("approval_policy_steps_within_days_check", sql`${table.withinDays} between 1 and 60`),
     check("approval_policy_steps_number_check", sql`${table.stepNumber} >= 1`),
     check("approval_policy_steps_above_check", sql`${table.above} >= 0`),
     check(
@@ -259,6 +262,9 @@ export const approvalRequestSteps = approvalsSchema.table(
     scopeLegalEntityId: uuid("scope_legal_entity_id"),
     resolver: text("resolver"),
     agreement: text("agreement", { enum: approvalAgreements }).notNull().default("one"),
+    withinDays: integer("within_days").notNull().default(2),
+    // Set once, when its turn comes, so a later change of the calendar does not move it (ADR-0218).
+    dueAt: timestamp("due_at", { withTimezone: true }),
     requestedBy: text("requested_by").notNull(),
     status: approvalStatus("status").notNull().default("pending"),
     decidedBy: text("decided_by"),
@@ -270,6 +276,10 @@ export const approvalRequestSteps = approvalsSchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.requestId, table.stepNumber] }),
+    index("approval_request_steps_due_idx")
+      .on(table.tenantId, table.dueAt)
+      .where(sql`${table.decidedAt} is null`),
+    check("approval_request_steps_within_days_check", sql`${table.withinDays} between 1 and 60`),
     check("approval_request_steps_number_check", sql`${table.stepNumber} >= 1`),
     check("approval_request_steps_agreement_check", agreementCheck(table)),
     check(

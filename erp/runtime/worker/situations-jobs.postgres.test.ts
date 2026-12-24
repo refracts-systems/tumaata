@@ -81,7 +81,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* rows(
-            client`update approvals.approval_requests set created_at = now() - interval '30 days' returning id`,
+            client`update approvals.approval_request_steps set due_at = now() - interval '28 days' returning request_id`,
           )
 
           assert.strictEqual((yield* pass).ran, 12)

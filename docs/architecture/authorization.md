@@ -485,7 +485,7 @@ are a delegate in force of someone in it, and hold the step's capability at deci
 is frozen on the request step with the resolver's name at submission. If no member qualifies, the
 step fails closed as a "no approver resolved" exception, never falling back to all capability
 holders. The request stays pending and says so (`noApprover`); the next detection run opens a
-situation for it, whatever its age, and puts it in the inbox of the holders of
+situation for it, before it is late too, and puts it in the inbox of the holders of
 `approvals.policy.configure`. A holder may re-run the resolver after the cause is fixed: each run is
 kept, and it is refused while someone can still decide, so a request in flight never moves to another
 approver. A policy may also name one team that is told with them
@@ -503,6 +503,11 @@ any order, a delegate agrees for one of them, and one rejection ends the request
 and who is awaited. Members who asked, took part, or decided an earlier step are not waited for. When one who
 is awaited can no longer decide, the step is a "no approver resolved" exception; naming the members again
 keeps the agreements already given and passes the step when nobody else is named.
+
+Each step may wait a number of working days (`withinDays`, two when the policy says nothing), counted in the working
+hours of the document's legal entity ([ADR-0218](../decisions/0218-give-each-approval-step-a-deadline.md)). Its clock
+starts at the submission or at the approval of the step before, and `dueAt` is stored then. A late step opens a
+situation in the flow of its document and tells whoever can decide it now. Nothing is decided because time passed.
 
 The requester may withdraw a pending request, for as long as they are an active member
 (`POST /approvals/requests/{id}/withdraw`). The request, its steps, and its decisions stay as history,

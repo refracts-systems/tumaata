@@ -91,7 +91,8 @@ ahead of tumaata today.
 | Level | Content |
 | --- | --- |
 | First | Measures, conditions, one or everyone, a reason for a rejection, people who took part are excluded |
-| Then | Deadline per step on the working calendar with escalation, more resolvers (cost center, warehouse, project), one screen that compares a changed document with the approved one |
+| Built since | A deadline per step in working days, and a notice to whoever can decide it (ADR-0218) |
+| Then | More resolvers (cost center, warehouse, project), one screen that compares a changed document with the approved one |
 | Later | Majority, an approval outside tumaata by a signed link, a process in Process Studio that calls the same step |
 | Kept open by | Freezing measures and the number needed on the request, and keeping conditions closed |
 

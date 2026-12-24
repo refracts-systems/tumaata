@@ -49,6 +49,8 @@ export const Situation = Schema.Struct({
   /** Null for a situation of the whole tenant, which only a tenant-wide reader sees. */
   legalEntityId: Schema.NullOr(Uuid),
   type: SituationType,
+  /** The business flow whose followers are told. */
+  flow: BusinessFlow,
   subjectType: Schema.String,
   subjectId: Uuid,
   severity: Severity,

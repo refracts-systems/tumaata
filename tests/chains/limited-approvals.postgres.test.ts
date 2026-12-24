@@ -149,7 +149,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(
           (yield* approvals.listWaiting({
             ...as(people.here),
-            olderThan: "2100-01-01T00:00:00.000Z",
+            dueBefore: "2100-01-01T00:00:00.000Z",
           })).map(({ requestId }) => requestId),
           [inHere.id],
         )

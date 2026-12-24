@@ -83,6 +83,7 @@ import {
   financialLedgerLayer,
   financialStoreObservationLayer,
 } from "./adapters/financial-ledger.ts"
+import { ApprovalDeadlinesLive } from "./adapters/approval-deadlines.ts"
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
@@ -228,6 +229,11 @@ export const serviceLayers = (
 
   const ApprovalServiceLive = ApprovalsLive.pipe(
     Layer.provide(BusinessRequirements),
+    Layer.provide(
+      ApprovalDeadlinesLive.pipe(
+        Layer.provide(WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements))),
+      ),
+    ),
     Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
     Layer.provide(
       Layer.succeed(ApprovalSubjects, [

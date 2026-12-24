@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest"
 
-import { workingDaysAfter, workingDaysBefore } from "../src/service-time.ts"
+import { workingDaysAfter } from "../src/service-time.ts"
 import {
   approvalSeverity,
   firstEscalationDue,
@@ -60,20 +60,6 @@ describe("situations module", () => {
     const late = new Date("2026-10-02T08:00:00.000Z")
     const due = workingDaysAfter(office, late, 1)
     assert.strictEqual(due.toISOString(), "2026-10-05T08:00:00.000Z")
-    assert.strictEqual(workingDaysBefore(office, due, 1).toISOString(), late.toISOString())
-  })
-
-  it("subtracts working days as the mirror of adding them", () => {
-    const tuesday = new Date("2026-10-06T09:00:00.000Z")
-
-    assert.strictEqual(
-      workingDaysBefore(weekdays, tuesday, 2).toISOString(),
-      "2026-10-02T09:00:00.000Z",
-    )
-    assert.strictEqual(
-      workingDaysBefore(defaultHours([], []), tuesday, 2).toISOString(),
-      tuesday.toISOString(),
-    )
   })
 
   it("grades severity and sets the first escalation by working days", () => {

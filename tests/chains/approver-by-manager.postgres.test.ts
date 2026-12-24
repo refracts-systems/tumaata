@@ -364,7 +364,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         const waiting = yield* approvals.listWaiting({
           ...admin,
-          olderThan: "2020-01-01T00:00:00.000Z",
+          dueBefore: "2020-01-01T00:00:00.000Z",
         })
 
         assert.deepStrictEqual(
@@ -473,7 +473,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         // ---- It no longer counts or waits, and nobody decides or withdraws it.
         assert.isNull(yield* approvals.getForSubject({ ...admin, ...subject }))
         assert.deepStrictEqual(
-          yield* approvals.listWaiting({ ...admin, olderThan: "2100-01-01T00:00:00.000Z" }),
+          yield* approvals.listWaiting({ ...admin, dueBefore: "2100-01-01T00:00:00.000Z" }),
           [],
         )
         assert.instanceOf(
