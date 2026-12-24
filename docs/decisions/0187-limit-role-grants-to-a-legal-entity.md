@@ -29,7 +29,8 @@ scope of a grant would turn a narrow grant into a tenant-wide one without anyone
 
 Invoices, bills, and payments always store a legal entity. Sales customers,
 quotations, sales orders, purchase orders, and journal entries may have none: some predate the column,
-and a purchase order records its entity only when it is confirmed. Products, parties, price lists, tax
+and a purchase order, or a sales order made without a quotation, records its entity only when it is
+confirmed. Products, parties, price lists, tax
 codes, and exchange rates belong to the tenant.
 
 ## Decision
@@ -51,9 +52,11 @@ codes, and exchange rates belong to the tenant.
 
 4. **A check that names no legal entity accepts only a tenant-wide grant.** A check that names one
    accepts a tenant-wide grant or a grant for that entity. Code that has not changed yet therefore
-   refuses a limited grant and never widens it. Every reader of the shared grant query follows this
-   rule: the check itself, the list of holders, the list of a person's capabilities, the explanation of
-   why a person may act, and the checks against granting to oneself.
+   refuses a limited grant and never widens it. The list of holders of a
+   capability follows the same rule. The checks against granting to oneself do the opposite: a limited
+   grant counts as having the role, so its holder cannot add a capability to that role. The list of a
+   person's capabilities and the explanation of why they may act show a limited grant with its legal
+   entity, never as tenant-wide.
 5. **A capability becomes limitable only when its whole path is ready.** A command that calls another
    module as the same person needs that module's checks to name the legal entity too. The change that
    marks a capability in the catalog has a test in which a person limited to one entity is refused in
@@ -135,7 +138,8 @@ the legal entities under the unit.
   an entity, and allowed everywhere with a tenant-wide grant.
 - A list, its count, and its total cover the same entities.
 - A revoked, expired, or suspended limited grant stops at once, as today.
-- Nobody limits, widens, or gives a grant to themselves by naming a legal entity.
+- Nobody limits, widens, or gives a grant to themselves by naming a legal entity. A person who holds a
+  role for one entity only cannot add a capability to it.
 
 ## Implementation status
 
