@@ -177,6 +177,7 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   IncidentInvalidState: "conflict",
   IncidentNotFound: "not_found",
   TicketAlreadyInIncident: "conflict",
+  TicketAssigneeRefused: "conflict",
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
   TicketSubjectRefused: "conflict",

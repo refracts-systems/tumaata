@@ -34,6 +34,7 @@ import {
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
+  TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
@@ -329,11 +330,22 @@ export const makeHelpdeskService = Effect.gen(function* () {
   ) {
     const decoded = yield* authorized(AssignTicketInput, HelpdeskCapabilities.ticketAssign)(input)
 
+    const { tenantId, ticketId, assignee } = decoded
+
+    const agents = yield* authorization.listCapabilityHolders({
+      tenantId,
+      capability: HelpdeskCapabilities.ticketResolve,
+    })
+
+    if (!agents.includes(assignee)) {
+      return yield* Effect.fail(new TicketAssigneeRefused({ tenantId, ticketId, assignee }))
+    }
+
     return yield* change(
-      decoded.tenantId,
-      decoded.ticketId,
+      tenantId,
+      ticketId,
       () => Effect.succeed(true),
-      () => ({ assignee: decoded.assignee, status: "in_progress" }),
+      () => ({ assignee, status: "in_progress" }),
       unresolved,
     )
   })
