@@ -491,6 +491,12 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- A client-chosen id used in another entity gives nothing of what it recorded there.
           const repeated = (scope: typeof admin): ReadonlyArray<Command> => [
+            billing.invoiceSalesOrder({
+              ...scope,
+              orderId: here.orderId,
+              invoiceDate: day,
+              invoiceId: elsewhere.invoiceId,
+            }),
             billing.billPurchaseOrder({ ...billOf(scope, here), billId: elsewhere.invoiceId }),
             billing.requestBillVariance({
               ...billOf(scope, here),
@@ -521,6 +527,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // [BIL-DOC-1] [SET-BANK-3] [SET-PAY-1] Nor does it answer with another document to whoever
           // may read both.
           assert.deepStrictEqual(yield* refusals(repeated(admin)), [
+            "InvoiceIssuanceConflict",
             "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",

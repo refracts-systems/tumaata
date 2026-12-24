@@ -154,12 +154,11 @@ type StockDocumentKey = {
 const requireSameDocument = (
   requested: StockDocumentKey & { readonly tenantId: string },
   documentId: string,
-  recorded: StockDocumentKey | undefined,
+  recorded: StockDocumentKey,
 ) =>
-  recorded === undefined ||
-  (recorded.purchaseOrderId === requested.purchaseOrderId &&
-    recorded.warehouseId === requested.warehouseId &&
-    recorded.returnDate === requested.returnDate)
+  recorded.purchaseOrderId === requested.purchaseOrderId &&
+  recorded.warehouseId === requested.warehouseId &&
+  recorded.returnDate === requested.returnDate
     ? Effect.void
     : Effect.fail(new PurchaseDocumentIdInUse({ tenantId: requested.tenantId, documentId }))
 
@@ -940,7 +939,11 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           "procurement.receipt.get",
         ))[0]
 
-        yield* requireSameDocument(decoded, receiptId, recorded)
+        if (recorded !== undefined) {
+          // The caller chose the id, so it may name a receipt of an order in another entity.
+          yield* requireOrderEntity(database, reach, { ...recorded, tenantId: decoded.tenantId })
+          yield* requireSameDocument(decoded, receiptId, recorded)
+        }
 
         const matching = yield* loadMatching(
           decoded.principal,
@@ -1038,7 +1041,10 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           "procurement.return.get",
         ))[0]
 
-        yield* requireSameDocument(decoded, returnId, recorded)
+        if (recorded !== undefined) {
+          yield* requireOrderEntity(database, reach, { ...recorded, tenantId: decoded.tenantId })
+          yield* requireSameDocument(decoded, returnId, recorded)
+        }
 
         let number = recorded?.number
 

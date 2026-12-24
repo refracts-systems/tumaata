@@ -25,6 +25,7 @@ import {
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import {
+  type AuthorizationDenied,
   AuthorizationService,
   legalEntityCommand,
   reachingCommand,
@@ -623,6 +624,7 @@ export const makeBillingService = Effect.gen(function* () {
 
   const replayInvoice = Effect.fn("Billing.replayInvoice")(function* (
     input: Schema.Schema.Type<typeof InvoiceSalesOrderInput>,
+    require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>,
   ) {
     if (input.invoiceId === undefined) return undefined
 
@@ -630,6 +632,9 @@ export const makeBillingService = Effect.gen(function* () {
     const posted = yield* existing(input.tenantId, input.invoiceId)
 
     if (posted === undefined) return undefined
+
+    // First, so a conflict does not tell that another legal entity has this id.
+    yield* require(posted.legalEntityId)
 
     if (
       posted.kind !== "customer_invoice" ||
@@ -653,13 +658,9 @@ export const makeBillingService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        const replay = yield* replayInvoice(decoded)
+        const replay = yield* replayInvoice(decoded, require)
 
-        if (replay !== undefined) {
-          yield* require(replay.legalEntityId)
-
-          return replay
-        }
+        if (replay !== undefined) return replay
 
         yield* lockSource(decoded.tenantId, "sales.order", decoded.orderId)
 
