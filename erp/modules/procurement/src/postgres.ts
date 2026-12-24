@@ -25,6 +25,7 @@ import {
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
+import { ExchangeRateService } from "../../accounting/mod.ts"
 import { InventoryService } from "../../inventory/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -48,6 +49,7 @@ import {
 } from "./contract.ts"
 import {
   PurchaseOrderConfirmationIdempotencyConflict,
+  PurchaseOrderCurrencyRequired,
   PurchaseOrderHasReceipts,
   PurchaseOrderInvalidState,
   PurchaseOrderNotFound,
@@ -81,6 +83,7 @@ import {
   toGoodsReceiptLine,
   toPurchaseOrder,
   withProcurementOperationNames,
+  checkBaseCurrency,
 } from "./store.ts"
 import {
   ApprovalCover,
@@ -104,6 +107,7 @@ export type CancelPurchaseOrderOutcome = Data.TaggedEnum<{
       readonly status: "draft" | "confirmed" | "cancelled"
       readonly number: string | null
       readonly confirmedAt: string | null
+      readonly currency: string | null
       readonly total: string
       readonly lines: readonly {
         readonly id: string
@@ -130,6 +134,7 @@ export type ConfirmPurchaseOrderOutcome = Data.TaggedEnum<{
       readonly status: "draft" | "confirmed" | "cancelled"
       readonly number: string | null
       readonly confirmedAt: string | null
+      readonly currency: string | null
       readonly total: string
       readonly lines: readonly {
         readonly id: string
@@ -150,6 +155,7 @@ export type ConfirmPurchaseOrderOutcome = Data.TaggedEnum<{
       readonly status: "draft" | "confirmed" | "cancelled"
       readonly number: string | null
       readonly confirmedAt: string | null
+      readonly currency: string | null
       readonly total: string
       readonly lines: readonly {
         readonly id: string
@@ -165,6 +171,7 @@ export const ConfirmPurchaseOrderOutcome = Data.taggedEnum<ConfirmPurchaseOrderO
 
 export const makeProcurementService = Effect.gen(function* () {
   const database = yield* Database
+  const rates = yield* ExchangeRateService
   const readYourWrites = yield* Effect.serviceOption(PostgresReadYourWrites)
   const authorization = yield* AuthorizationService
   const party = yield* PartyService
@@ -326,6 +333,42 @@ export const makeProcurementService = Effect.gen(function* () {
         const total = deriveTotal(decoded.lines)
         yield* Schema.decodeUnknownEffect(FinancialMajorAmount)(total)
 
+        const [account] = yield* database.query(
+          (db) =>
+            db
+              .select({ supplierRelationshipId: supplierAccounts.supplierRelationshipId })
+              .from(supplierAccounts)
+              .where(
+                and(
+                  eq(supplierAccounts.tenantId, decoded.tenantId),
+                  eq(supplierAccounts.id, decoded.supplierAccountId),
+                ),
+              ),
+          "procurement.purchase_order.create.supplier",
+        )
+
+        if (account === undefined) {
+          return yield* Effect.fail(
+            new SupplierAccountNotFound({
+              tenantId: decoded.tenantId,
+              supplierAccountId: decoded.supplierAccountId,
+            }),
+          )
+        }
+
+        const { legalEntityId } = yield* party.getRelationship({
+          principal: decoded.principal,
+          tenantId: decoded.tenantId,
+          relationshipId: account.supplierRelationshipId,
+        })
+
+        yield* checkBaseCurrency(rates, {
+          principal: decoded.principal,
+          tenantId: decoded.tenantId,
+          legalEntityId,
+          currency: decoded.currency,
+        })
+
         return yield* database
           .transaction(async (tx) => {
             const [order] = await tx
@@ -333,6 +376,8 @@ export const makeProcurementService = Effect.gen(function* () {
               .values({
                 tenantId: decoded.tenantId,
                 supplierAccountId: decoded.supplierAccountId,
+                legalEntityId,
+                currency: decoded.currency,
                 total,
               })
               .returning(purchaseOrderSelection)
@@ -545,6 +590,7 @@ export const makeProcurementService = Effect.gen(function* () {
                     .select({
                       ...purchaseOrderSelection,
                       confirmationIdempotencyKey: purchaseOrders.confirmationIdempotencyKey,
+                      legalEntityId: purchaseOrders.legalEntityId,
                     })
                     .from(purchaseOrders)
                     .where(
@@ -589,6 +635,25 @@ export const makeProcurementService = Effect.gen(function* () {
                 return ConfirmPurchaseOrderOutcome.InvalidState({ status: decision.status })
               }
 
+              const { currency, legalEntityId } = row
+
+              if (currency === null || legalEntityId === null) {
+                return yield* Effect.fail(
+                  new PurchaseOrderCurrencyRequired({
+                    tenantId: decoded.tenantId,
+                    purchaseOrderId: row.id,
+                  }),
+                )
+              }
+              // Before the threshold, so a foreign amount is never compared with it (ADR-0188).
+
+              yield* checkBaseCurrency(rates, {
+                principal: decoded.principal,
+                tenantId: decoded.tenantId,
+                legalEntityId,
+                currency,
+              })
+
               const pending = yield* pendingApproval(
                 decoded.principal,
                 decoded.tenantId,
@@ -602,34 +667,12 @@ export const makeProcurementService = Effect.gen(function* () {
 
               const confirmedAt = now()
 
-              // The number belongs to the supplier's legal entity (ADR-0095), the same one the
-              // receipt takes; it is allocated in this transaction and returned on a retry.
-              const [account] = yield* database.query(
-                (db) =>
-                  db
-                    .select({ supplierRelationshipId: supplierAccounts.supplierRelationshipId })
-                    .from(supplierAccounts)
-                    .where(
-                      and(
-                        eq(supplierAccounts.tenantId, decoded.tenantId),
-                        eq(supplierAccounts.id, row.supplierAccountId),
-                      ),
-                    ),
-                "procurement.purchase_order.confirm.supplier",
-              )
-
-              const relationship = yield* party
-                .getRelationship({
-                  principal: decoded.principal,
-                  tenantId: decoded.tenantId,
-                  relationshipId: account!.supplierRelationshipId,
-                })
-                .pipe(Effect.catchTag("PartyRelationshipNotFound", Effect.die))
-
+              // The number belongs to the legal entity recorded on the draft (ADR-0095, ADR-0188), the
+              // same one the receipt takes; it is allocated in this transaction and returned on a retry.
               const allocated = yield* numbering
                 .allocate({
                   tenantId: decoded.tenantId,
-                  scopeId: relationship.legalEntityId,
+                  scopeId: legalEntityId,
                   documentType: "procurement.purchase_order",
                   documentId: row.id,
                   documentDate: confirmedAt.toISOString().slice(0, 10),
@@ -645,7 +688,6 @@ export const makeProcurementService = Effect.gen(function* () {
                       status: "confirmed",
                       confirmationIdempotencyKey: normalizedIdempotencyKey,
                       number: allocated.number,
-                      legalEntityId: relationship.legalEntityId,
                       confirmedAt,
                       updatedAt: confirmedAt,
                     })

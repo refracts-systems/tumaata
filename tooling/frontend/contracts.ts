@@ -216,6 +216,7 @@ export function procurementSource(): string {
     status: PurchaseOrderStatus,
     number: Schema.NullOr(NonEmptyString),
     confirmedAt: Schema.NullOr(Schema.String),
+    currency: Schema.NullOr(Schema.String),
     total: Money,
     lines: Schema.Array(PurchaseOrderLineSnapshot).check(Schema.isMinLength(1)),
   })

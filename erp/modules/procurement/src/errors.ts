@@ -47,6 +47,28 @@ export class PurchaseOrderNotFound extends Schema.TaggedError<PurchaseOrderNotFo
   },
 ) {}
 
+/** A draft records its currency before an approval is asked for it or it is confirmed (ADR-0188). */
+export class PurchaseOrderCurrencyRequired extends Schema.TaggedError<PurchaseOrderCurrencyRequired>()(
+  "PurchaseOrderCurrencyRequired",
+  {
+    tenantId: Uuid,
+    purchaseOrderId: Uuid,
+  },
+) {}
+
+/** The line would be priced from a supplier price that is not in the order's currency. */
+export class SupplierPriceCurrencyMismatch extends Schema.TaggedError<SupplierPriceCurrencyMismatch>()(
+  "SupplierPriceCurrencyMismatch",
+  {
+    tenantId: Uuid,
+    supplierAccountId: Uuid,
+    productId: Uuid,
+    /** Null on a price saved before prices stated a currency. */
+    priceCurrency: Schema.NullOr(Schema.String),
+    currency: Schema.String,
+  },
+) {}
+
 export class PurchaseOrderConfirmationIdempotencyConflict extends Schema.TaggedError<PurchaseOrderConfirmationIdempotencyConflict>()(
   "PurchaseOrderConfirmationIdempotencyConflict",
   {

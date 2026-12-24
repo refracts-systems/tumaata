@@ -255,6 +255,8 @@ export const serviceLayers = (
     Layer.provide(Layer.succeed(ApprovalSubjects, [PurchaseApprovalSubject, BillVarianceSubject])),
   )
 
+  const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
+
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -264,6 +266,7 @@ export const serviceLayers = (
         MessagingLive,
         ApprovalServiceLive,
         NumberingServiceLive,
+        ExchangeRateServiceLive,
       ),
     ),
   )
@@ -363,6 +366,7 @@ export const serviceLayers = (
         TaxServiceLive,
         StockKeepingServiceLive,
         ProcurementLiveWithRequirements,
+        ExchangeRateServiceLive,
       ),
     ),
   )
@@ -404,8 +408,6 @@ export const serviceLayers = (
   const LocalizationIdServiceLive = LocalizationIdLive.pipe(
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, TaxServiceLive)),
   )
-
-  const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
 
   const DocumentsServiceLive = DocumentsLive.pipe(
     Layer.provide(

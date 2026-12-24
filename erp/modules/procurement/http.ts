@@ -32,6 +32,7 @@ import {
   GoodsReceipt,
   PricedPurchaseOrder,
   ProcurementService,
+  PurchaseCurrency,
   PurchaseDocumentService,
   PurchaseMatching,
   PurchaseStockDocument,
@@ -95,6 +96,7 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     headers: tenantHeaders,
     payload: Schema.Struct({
       supplierAccountId: Uuid,
+      currency: PurchaseCurrency,
       lines: BoundedArray(PurchaseOrderLine).check(Schema.isMinLength(1)),
     }),
     success: CreatedPurchaseOrder,
@@ -141,7 +143,12 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("setSupplierPrice", "/procurement/supplier-prices", {
     headers: tenantHeaders,
-    payload: SupplierPrice,
+    payload: Schema.Struct({
+      supplierAccountId: Uuid,
+      productId: Uuid,
+      unitPrice: FinancialMajorAmount,
+      currency: PurchaseCurrency,
+    }),
     success: SupplierPrice,
     error: errors,
   }).middleware(BearerAuth),
@@ -149,6 +156,7 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     headers: tenantHeaders,
     payload: Schema.Struct({
       supplierAccountId: Uuid,
+      currency: PurchaseCurrency,
       lines: BoundedArray(
         Schema.Struct({
           productId: Uuid,
@@ -165,6 +173,13 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     params: { id: Uuid },
     headers: tenantHeaders,
     success: PricedPurchaseOrder,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("setPurchaseOrderCurrency", "/procurement/purchase-orders/:id/currency", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ currency: PurchaseCurrency }),
+    success: PurchaseMatching,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("releasePurchaseOrder", "/procurement/purchase-orders/:id/release", {
@@ -227,12 +242,14 @@ export const ProcurementHttpErrors = apiErrorMapping({
   AccountNotFound: "not_found",
   AccountingLegalEntityNotFound: "not_found",
   AccountingPeriodNotOpen: "conflict",
+  DocumentCurrencyMismatch: "conflict",
   FinancialEngineActivated: "conflict",
   InvalidJournalLine: "conflict",
   JournalIdempotencyConflict: "conflict",
   PostingRuleNotFound: "conflict",
   UnbalancedJournal: "conflict",
   PurchaseOrderConfirmationIdempotencyConflict: "conflict",
+  PurchaseOrderCurrencyRequired: "conflict",
   PurchaseOrderHasReceipts: "conflict",
   PurchaseOrderInvalidState: "conflict",
   PurchaseOrderNotFound: "not_found",
@@ -244,6 +261,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   PurchaseReceiptWarehouseLegalEntityMismatch: "conflict",
   SupplierAccountAlreadyExists: "conflict",
   SupplierAccountNotFound: "not_found",
+  SupplierPriceCurrencyMismatch: "conflict",
   SupplierRelationshipNotEligible: "conflict",
 })
 
@@ -451,6 +469,25 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 purchaseOrderId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "setPurchaseOrderCurrency",
+          Effect.fn("Http.Procurement.setPurchaseOrderCurrency")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.setPurchaseOrderCurrency({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                purchaseOrderId: params.id,
+                ...payload,
               }),
             )
           }),

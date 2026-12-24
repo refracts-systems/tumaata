@@ -34,8 +34,9 @@ names an unknown rule. The sections after the rules describe the module around t
 ### `PRC-PO-1` A confirmed purchase order is a frozen snapshot
 
 A draft has no confirmation key or time; a confirmed order has both; a cancelled order keeps them.
-After confirmation the order, its Supplier Account, confirmation identity, lines, total, and creation
-time cannot change, and cancellation (`confirmed -> cancelled`, idempotent) preserves them.
+After confirmation the order, its Supplier Account, number, legal entity, currency, confirmation
+identity, lines, total, and creation time cannot change, and cancellation (`confirmed -> cancelled`,
+idempotent) preserves them.
 PostgreSQL enforces these invariants. A cancelled order never reconfirms, and cancelling an order
 that has a receipt fails with `PurchaseOrderHasReceipts`.
 Enforced by: `src/order-lifecycle.ts`, the one place that decides confirmation and cancellation for
@@ -64,11 +65,34 @@ Enforced by: `src/order-lifecycle.ts`; `tests/order-lifecycle.test.ts`;
 ### `PRC-NUM-1` A purchase order is numbered when confirmed
 
 `confirmPurchaseOrder` gives the order `PO/<fiscal year>/<value>` from the gapless series of the
-supplier's legal entity (ADR-0095), which it records on the order, in the confirmation transaction: a rollback returns the value, and
-a repeated confirmation returns the number already issued. A draft has none (PostgreSQL rejects a draft
-with a number), and a new fiscal year restarts at 1. Resolving the legal entity reads the supplier's
-relationship through Party, so confirming needs `party.party_relationship.read` as well. The date of the
+legal entity recorded on the order (ADR-0095, `PRC-CUR-1`), in the confirmation transaction: a
+rollback returns the value, and a repeated confirmation returns the number already issued. A draft has
+none (PostgreSQL rejects a draft with a number), and a new fiscal year restarts at 1. The date of the
 number is the UTC date of the confirmation.
+
+### `PRC-CUR-1` A purchase order is stated in its legal entity's base currency
+
+A purchase order and a supplier price state their currency. An order takes the legal entity of its
+supplier's relationship when it is drafted, and may state only that legal entity's base currency.
+Drafting by either path (`createPurchaseOrder`, `draftPurchaseOrder`), recording a currency,
+requesting approval, releasing a draft, and confirming fail with `DocumentCurrencyMismatch` otherwise,
+and with `AccountingLegalEntityNotFound` when the legal entity has no accounting configuration.
+Accounting answers the check, so each of these needs `accounting.legal_entity.read` as well.
+
+A supplier price may be stated in any currency. A line without a unit price of its own is priced only
+from a price stated in the order's currency (`SupplierPriceCurrencyMismatch`), which a price saved
+before prices stated one is not.
+
+Orders and prices from before have no currency, and none is guessed. A draft records one with
+`setPurchaseOrderCurrency` (`procurement.purchase_order.create`); until then approval, release, and
+confirmation fail with `PurchaseOrderCurrencyRequired`. A confirmed or cancelled order from before
+stays without one and is replayed, received, returned, and cancelled as before.
+
+PostgreSQL refuses to confirm an order without a currency and a legal entity, and to change its number,
+legal entity, or currency after confirmation, also while cancelling.
+Why: [ADR-0188](../../../docs/decisions/0188-record-purchase-order-facts-at-issuance.md).
+Enforced by: `checkBaseCurrency` in `src/store.ts`, used by `src/postgres.ts`, `src/documents.ts`, and
+`src/memory.ts`; the `purchase_order_mutation_trigger` trigger; `tests/currency.postgres.test.ts`.
 
 ### `PRC-PO-4` A purchase order outside the tenant is not found
 
@@ -82,7 +106,7 @@ relationship is rejected, and a missing Supplier Account is reported as such.
 ### `PRC-AUTH-1` Procurement capabilities are denied by default
 
 Creation, reads, confirmation, and cancellation each need their capability; creating an order also
-needs Party relationship-read authority.
+needs Party relationship-read authority and Accounting's legal-entity read (`PRC-CUR-1`).
 
 ### `PRC-READ-1` Replica reads wait and never fall back to the primary
 
@@ -102,13 +126,14 @@ order is not rendered.
 ### `PRC-PRICE-1` One supplier price per supplier account and product
 
 `setSupplierPrice` (`procurement.supplier_price.configure`) replaces the price of a product for a
-supplier account; reading needs `procurement.supplier_price.read`.
+supplier account, together with the currency it is stated in; reading needs
+`procurement.supplier_price.read`.
 
 ### `PRC-DRAFT-1` A document purchase order is priced and checked for approval when drafted
 
 `draftPurchaseOrder` (`procurement.purchase_order.create`) accepts only stockable products
-(`PurchaseLineNotStockable`), prices each line from an explicit price or the supplier price
-(`SupplierPriceNotFound`), defaults the tax code through Tax for the purchase direction, and derives
+(`PurchaseLineNotStockable`), prices each line from an explicit price or the supplier price in the
+order's currency (`SupplierPriceNotFound`, `PRC-CUR-1`), defaults the tax code through Tax for the purchase direction, and derives
 the total. In the same transaction it submits an approval request when the policy requires one for
 that total (strictly above the threshold) and returns it with the order.
 Why: [ADR-0103](../../../docs/decisions/0103-adopt-threshold-approvals-with-separation-of-duties.md),
@@ -228,6 +253,7 @@ A Purchase Order contains:
 - opaque UUID identity;
 - Tenant identity;
 - one tenant-local Supplier Account;
+- the legal entity it is drafted for and its currency (`PRC-CUR-1`);
 - status: `draft`, `confirmed`, or `cancelled`;
 - zero confirmation metadata while draft;
 - one immutable confirmation identity and `confirmedAt` after confirmation;
@@ -241,7 +267,7 @@ The public snapshot exposes stable line identity because future receipt evidence
 immutable order line. Create input never accepts or controls that identity. Confirmation idempotency
 metadata, private update timestamps, database constraint names, and driver failures remain private.
 
-The current model has no line position, unit-of-measure registry, currency, tax, discount, requested
+The current model has no line position, unit-of-measure registry, tax amount, discount, requested
 delivery date, warehouse, receipt quantity, supplier document number, amendment version, or
 replacement link. Those fields must not be inferred from generic ERP expectations.
 
@@ -255,9 +281,9 @@ All other transitions are invalid.
 
 | Transition or query      | Preconditions                                                  | Effect                                                              | Capability                           | Retry behavior                                                                 | Public business failure                                                                              |
 | ------------------------ | -------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `absent -> draft`        | Supplier Account exists in the Tenant; at least one valid line | Atomically persist header and lines; derive total                   | `procurement.purchase_order.create`  | No idempotency identity; a retry may create another draft                      | `SupplierAccountNotFound`                                                                            |
+| `absent -> draft`        | Supplier Account exists in the Tenant; at least one valid line | Atomically persist header and lines; derive total                   | `procurement.purchase_order.create`  | No idempotency identity; a retry may create another draft                      | `SupplierAccountNotFound`, `DocumentCurrencyMismatch`, `AccountingLegalEntityNotFound`              |
 | read                     | Order exists in the Tenant                                     | Return draft, confirmed, or cancelled snapshot                      | `procurement.purchase_order.read`    | Safe repeat                                                                    | `PurchaseOrderNotFound`                                                                              |
-| `draft -> confirmed`     | Current state is draft                                         | Record confirmation identity and timestamp; freeze header and lines | `procurement.purchase_order.confirm` | Same key and order returns the original result; another key or order conflicts | `PurchaseOrderConfirmationIdempotencyConflict`, `PurchaseOrderInvalidState`, `PurchaseOrderNotFound` |
+| `draft -> confirmed`     | Current state is draft                                         | Record confirmation identity and timestamp; freeze header and lines | `procurement.purchase_order.confirm` | Same key and order returns the original result; another key or order conflicts | `PurchaseOrderConfirmationIdempotencyConflict`, `PurchaseOrderInvalidState`, `PurchaseOrderNotFound`, `PurchaseOrderCurrencyRequired`, `DocumentCurrencyMismatch` |
 | `confirmed -> cancelled` | Current state is confirmed                                     | Change only terminal status and private update timestamp            | `procurement.purchase_order.cancel`  | Natural idempotency: cancelled returns the existing result                     | `PurchaseOrderInvalidState`, `PurchaseOrderNotFound`                                                 |
 
 A draft has no committed effect and therefore is not cancelled. A mistaken confirmed order is
@@ -291,6 +317,7 @@ After confirmation, these facts cannot change:
 
 - order and Tenant identity;
 - Supplier Account;
+- number, legal entity, and currency;
 - confirmation identity and timestamp;
 - line membership and line values;
 - total and creation timestamp.
@@ -344,6 +371,7 @@ PostgreSQL enforces at least:
 - every order starts as draft;
 - only `draft -> confirmed -> cancelled` transitions are legal;
 - status and confirmation metadata agree;
+- a confirmation records a currency and a legal entity;
 - confirmation identity is unique within a Tenant;
 - confirmed and cancelled headers cannot be deleted or edited;
 - confirmed and cancelled lines cannot be inserted, updated, moved, or deleted;

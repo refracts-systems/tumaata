@@ -10,11 +10,13 @@ import { makeNumberingTestLayer } from "../../../../framework/modules/numbering/
 import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
+import { AccountingCapabilities } from "../../accounting/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makePartyTestLayer, PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { InventoryCapabilities } from "../../inventory/mod.ts"
 import { ProductCapabilities } from "../../product/mod.ts"
 import { TaxCapabilities } from "../../tax/mod.ts"
+import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
 import { makeProcurementTestLayer, ProcurementCapabilities, ProcurementService } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -47,7 +49,12 @@ const trace = (procurement: Procurement, tenantId: string, supplierAccountId: st
 
   return Effect.gen(function* () {
     const create = () =>
-      procurement.createPurchaseOrder({ ...scope, supplierAccountId, lines: [line] })
+      procurement.createPurchaseOrder({
+        ...scope,
+        supplierAccountId,
+        currency: "IDR",
+        lines: [line],
+      })
 
     const confirm = (purchaseOrderId: string, key: string) =>
       describe(procurement.confirmPurchaseOrder({ ...scope, purchaseOrderId, idempotencyKey: key }))
@@ -104,7 +111,13 @@ it.effect.skipIf(databaseUrl === undefined)(
 
       const procurementLayer = makeProcurementTestLayer().pipe(
         Layer.provide(
-          Layer.mergeAll(authorization, party, makeMessagingTestLayer(), makeNumberingTestLayer()),
+          Layer.mergeAll(
+            authorization,
+            party,
+            makeMessagingTestLayer(),
+            makeNumberingTestLayer(),
+            rupiahBaseCurrency,
+          ),
         ),
       )
 
@@ -145,6 +158,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const { tenantId, legalEntityId } = yield* seedErpFixture(client)
 
           const grants = [
+            AccountingCapabilities.legalEntityRead,
             ...Object.values(InventoryCapabilities),
             ...Object.values(PartyCapabilities),
             ...Object.values(ProcurementCapabilities),

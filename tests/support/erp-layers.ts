@@ -167,13 +167,27 @@ export const erpChainLayers = (
   const approvals = ApprovalsLive.pipe(Layer.provide(platform))
   const inventory = InventoryLive.pipe(Layer.provide(Layer.merge(platform, messaging)))
 
+  const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
+
   const procurement = ProcurementLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, party, inventory, messaging, approvals, numbering)),
+    Layer.provide(
+      Layer.mergeAll(platform, party, inventory, messaging, approvals, numbering, exchangeRates),
+    ),
   )
 
   const purchasing = PurchaseDocumentsLive.pipe(
     Layer.provide(
-      Layer.mergeAll(platform, approvals, numbering, party, product, tax, stock, procurement),
+      Layer.mergeAll(
+        platform,
+        approvals,
+        numbering,
+        party,
+        product,
+        tax,
+        stock,
+        procurement,
+        exchangeRates,
+      ),
     ),
   )
 
@@ -216,8 +230,6 @@ export const erpChainLayers = (
   const settlement = SettlementLive.pipe(
     Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering, XlsxReaderLive)),
   )
-
-  const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
 
   const documents = DocumentsLive.pipe(
     Layer.provide(

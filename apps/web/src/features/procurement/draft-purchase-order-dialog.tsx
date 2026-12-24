@@ -13,6 +13,7 @@ import { Form } from "../../ui/primitives/form.tsx"
 import { Input } from "../../ui/primitives/input.tsx"
 import { Select } from "../../ui/primitives/select.tsx"
 import { draftPayload } from "./documents-payloads.ts"
+import { CurrencyField } from "./currency-field.tsx"
 import { createDraftPurchaseOrderMutation } from "./documents-queries.ts"
 import { draftFailureMessages } from "./documents.ts"
 
@@ -76,6 +77,11 @@ function DraftForm(props: {
   const directory = createPartyDirectoryQuery(scope)
   const [lineCount, setLineCount] = createSignal(1)
   const [invalid, setInvalid] = createSignal(false)
+  const [supplierAccountId, setSupplierAccountId] = createSignal("")
+
+  const supplier = () =>
+    props.supplierAccounts.find((account) => account.id === supplierAccountId())
+
   const names = () => namesFrom(directory.data)
 
   const mutation = createDraftPurchaseOrderMutation(scope, (order) => {
@@ -98,7 +104,7 @@ function DraftForm(props: {
         required
         error={
           invalid()
-            ? "Choose a supplier and fill each used line with a whole quantity and, optionally, a unit price such as 6.50."
+            ? "Choose a supplier, enter a three-letter currency, and fill each used line with a whole quantity and, optionally, a unit price such as 6.50."
             : undefined
         }
       >
@@ -113,9 +119,15 @@ function DraftForm(props: {
             }))}
             required
             disabled={mutation.isPending}
+            onChange={(event) => setSupplierAccountId(event.currentTarget.value)}
           />
         )}
       </FormField>
+      <Show when={supplier()?.legalEntityId} keyed>
+        {(legalEntityId) => (
+          <CurrencyField legalEntityId={legalEntityId} disabled={mutation.isPending} />
+        )}
+      </Show>
       <For each={Array.from({ length: lineCount() }, (_, index) => index)}>
         {(index) => (
           <OrderLine index={index} products={products.data} disabled={mutation.isPending} />

@@ -15,7 +15,11 @@ import type { ApprovalRequest } from "../../../../framework/modules/approvals/mo
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
-import type { PostEntryFailure } from "../../accounting/mod.ts"
+import type {
+  AccountingLegalEntityNotFound,
+  DocumentCurrencyMismatch,
+  PostEntryFailure,
+} from "../../accounting/mod.ts"
 import type {
   InventoryReferenceNotFound,
   LotExpired,
@@ -29,6 +33,7 @@ import type {
 import { StockIdentity } from "../../inventory/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
+import { PurchaseCurrency } from "./contract.ts"
 import type * as ProcurementErrors from "./errors.ts"
 
 const Quantity = PositiveQuantity
@@ -151,6 +156,8 @@ export const SupplierPrice = Schema.Struct({
   supplierAccountId: Uuid,
   productId: Uuid,
   unitPrice: FinancialMajorAmount,
+  /** Null on a price saved before prices stated a currency; it is not used to price an order. */
+  currency: Schema.NullOr(PurchaseCurrency),
 })
 
 export const ListSupplierPricesInput = Schema.Struct({ ...ScopedInput, supplierAccountId: Uuid })
@@ -191,6 +198,7 @@ export const PurchaseMatching = Schema.Struct({
   partyId: Uuid,
   legalEntityId: Uuid,
   status: Schema.Literals(["draft", "confirmed", "cancelled"]),
+  currency: Schema.NullOr(PurchaseCurrency),
   lines: Schema.Array(MatchingLine),
 })
 
@@ -215,11 +223,20 @@ export const SetSupplierPriceInput = Schema.Struct({
   supplierAccountId: Uuid,
   productId: Uuid,
   unitPrice: FinancialMajorAmount,
+  currency: PurchaseCurrency,
+})
+
+export const SetPurchaseOrderCurrencyInput = Schema.Struct({
+  ...ScopedInput,
+  purchaseOrderId: Uuid,
+  currency: PurchaseCurrency,
 })
 
 export const DraftPurchaseOrderInput = Schema.Struct({
   ...ScopedInput,
   supplierAccountId: Uuid,
+
+  currency: PurchaseCurrency,
   lines: Schema.Array(
     Schema.Struct({
       productId: Uuid,
@@ -263,6 +280,9 @@ export const ReturnToSupplierInput = Schema.Struct({
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
+/** An order's currency is its legal entity's base currency, checked with Accounting. */
+type CurrencyFailure = AccountingLegalEntityNotFound | DocumentCurrencyMismatch
+
 type StockFailure =
   | InventoryReferenceNotFound
   | StockUnavailable
@@ -298,7 +318,9 @@ export interface PurchaseDocumentService {
     PricedPurchaseOrder,
     | ProcurementErrors.SupplierAccountNotFound
     | ProcurementErrors.SupplierPriceNotFound
+    | ProcurementErrors.SupplierPriceCurrencyMismatch
     | ProcurementErrors.PurchaseLineNotStockable
+    | CurrencyFailure
     | ProductNotFound
     | PartyRelationshipNotFound
     | CommonFailure
@@ -314,6 +336,19 @@ export interface PurchaseDocumentService {
     PricedPurchaseOrder,
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
+    | ProcurementErrors.PurchaseOrderCurrencyRequired
+    | CurrencyFailure
+    | PartyRelationshipNotFound
+    | CommonFailure
+  >
+  /** Records the currency of a draft made before orders stated one (ADR-0188). */
+  readonly setPurchaseOrderCurrency: (
+    input: Schema.Codec.Encoded<typeof SetPurchaseOrderCurrencyInput>,
+  ) => Effect.Effect<
+    PurchaseMatching,
+    | ProcurementErrors.PurchaseOrderNotFound
+    | ProcurementErrors.PurchaseOrderInvalidState
+    | CurrencyFailure
     | PartyRelationshipNotFound
     | CommonFailure
   >
@@ -324,6 +359,8 @@ export interface PurchaseDocumentService {
     PurchaseMatching,
     | ProcurementErrors.PurchaseOrderApprovalRequired
     | ProcurementErrors.PurchaseOrderConfirmationIdempotencyConflict
+    | ProcurementErrors.PurchaseOrderCurrencyRequired
+    | CurrencyFailure
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
     | PartyRelationshipNotFound

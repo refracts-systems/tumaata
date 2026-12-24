@@ -14,6 +14,7 @@ import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
+import { AccountingCapabilities, ExchangeRatesLive } from "../../accounting/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { makeProcurementService, ProcurementCapabilities, ProcurementService } from "../mod.ts"
@@ -42,6 +43,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const grants = [
           ...Object.values(PartyCapabilities),
           ...Object.values(ProcurementCapabilities),
+          AccountingCapabilities.legalEntityRead,
         ]
           .map((capability) => ({ userAccountId: principal.userAccountId, tenantId, capability }))
           .concat([
@@ -96,6 +98,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             procurement.createPurchaseOrder({
               ...scope,
               supplierAccountId: supplier.id,
+              currency: "IDR",
               lines: [{ itemId: uuidv7(), quantity: "2", unitPrice: "12.50" }],
             })
 
@@ -136,8 +139,8 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const second = yield* draftOrder()
 
-          // Numbering reads the supplier's relationship, so a caller who may not read it is denied
-          // and takes no number.
+          // Confirming reads the legal entity's base currency, so a caller who may not read it is
+          // denied and takes no number.
           const denied = yield* Effect.flip(
             procurement.confirmPurchaseOrder({
               principal: confirmer,
@@ -161,6 +164,14 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(Database, database),
               Layer.succeed(AuthorizationService, authorization),
               Layer.succeed(PartyService, party),
+              ExchangeRatesLive.pipe(
+                Layer.provide(
+                  Layer.merge(
+                    Layer.succeed(Database, database),
+                    Layer.succeed(AuthorizationService, authorization),
+                  ),
+                ),
+              ),
               Layer.succeed(MessagingService, {
                 ...messaging,
                 append: () =>

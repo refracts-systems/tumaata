@@ -434,6 +434,7 @@ it.live.skipIf(databaseUrl === undefined)(
           headers,
           payload: {
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ productId: product.id, quantity: "100", unitPrice: "6.00" }],
           },
         })
@@ -483,6 +484,7 @@ it.live.skipIf(databaseUrl === undefined)(
           headers,
           payload: {
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ productId: product.id, quantity: "101", unitPrice: "6.00" }],
           },
         })

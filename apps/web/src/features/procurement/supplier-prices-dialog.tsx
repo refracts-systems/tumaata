@@ -11,11 +11,12 @@ import { FormField } from "../../ui/primitives/form-field.tsx"
 import { Form } from "../../ui/primitives/form.tsx"
 import { Input } from "../../ui/primitives/input.tsx"
 import { Select } from "../../ui/primitives/select.tsx"
+import { CurrencyField } from "./currency-field.tsx"
 import { createSetPriceMutation, createSupplierPricesQuery } from "./documents-queries.ts"
 import { pricePayload } from "./documents-payloads.ts"
 import { priceFailureMessages } from "./documents.ts"
 
-function PriceList(props: { supplierAccountId: string }) {
+function PriceList(props: { supplierAccountId: string; legalEntityId: string }) {
   const scope = useContext(ApiRuntime)
   const supplierAccountId = untrack(() => props.supplierAccountId)
   const prices = createSupplierPricesQuery(scope, supplierAccountId)
@@ -48,6 +49,11 @@ function PriceList(props: { supplierAccountId: string }) {
               face: "figure",
               cell: (price) => formatDecimal(price.unitPrice),
             },
+            {
+              id: "currency",
+              header: "Currency",
+              cell: (price) => price.currency ?? "Not recorded",
+            },
           ]}
         />
       </Show>
@@ -64,7 +70,11 @@ function PriceList(props: { supplierAccountId: string }) {
         <FormField
           label="Product"
           required
-          error={invalid() ? "Choose a product and enter a price such as 6.50." : undefined}
+          error={
+            invalid()
+              ? "Choose a product, and enter a price such as 6.50 and a three-letter currency."
+              : undefined
+          }
         >
           {(fieldProps) => (
             <Select
@@ -92,6 +102,7 @@ function PriceList(props: { supplierAccountId: string }) {
             />
           )}
         </FormField>
+        <CurrencyField legalEntityId={props.legalEntityId} disabled={mutation.isPending} />
         <Button variant="primary" type="submit" loading={mutation.isPending}>
           Set price
         </Button>
@@ -114,6 +125,7 @@ function PriceList(props: { supplierAccountId: string }) {
 /** The prices a supplier charges, used when a purchase order line has no price of its own. */
 export function SupplierPricesDialog(props: {
   supplierAccountId: string
+  legalEntityId: string
   reload: () => Promise<void>
 }) {
   return (
@@ -123,7 +135,10 @@ export function SupplierPricesDialog(props: {
       description="Prices apply to purchase order lines that do not enter a unit price."
     >
       <QueryBoundary label="supplier prices" retry={props.reload}>
-        <PriceList supplierAccountId={props.supplierAccountId} />
+        <PriceList
+          supplierAccountId={props.supplierAccountId}
+          legalEntityId={props.legalEntityId}
+        />
       </QueryBoundary>
     </Dialog>
   )

@@ -44,6 +44,7 @@ import {
   SupplierRelationshipNotEligible,
 } from "../mod.ts"
 import { postgresCode, postgresConstraint } from "../../../../tests/support/postgres-error.ts"
+import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "procurement-postgres", sessionId: "session" }
@@ -123,6 +124,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(PartyService, party),
               Layer.succeed(MessagingService, messaging),
               NumberingLive.pipe(Layer.provide(Layer.succeed(Database, database))),
+              rupiahBaseCurrency,
             ),
           )
 
@@ -220,6 +222,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: account.id,
+            currency: "IDR",
             lines,
           })
 
@@ -421,6 +424,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: account.id,
+            currency: "IDR",
             lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "2.00" }],
           })
 
@@ -438,6 +442,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: account.id,
+            currency: "IDR",
             lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "3.00" }],
           })
 
@@ -488,6 +493,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 principal,
                 tenantId: tenant.id,
                 supplierAccountId: otherAccount.id,
+                currency: "IDR",
                 lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "1.00" }],
               }),
             ),
@@ -498,6 +504,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: account.id,
+            currency: "IDR",
             lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "4.00" }],
           })
 
@@ -749,6 +756,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: account.id,
+            currency: "IDR",
             lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "5.00" }],
           })
 
@@ -788,8 +796,9 @@ it.effect.skipIf(databaseUrl === undefined)(
           const inconsistentTotal = yield* postgresFailure(() =>
             client.begin(async (transaction) => {
               const [inconsistentOrder] = await transaction<{ id: string }[]>`
-                insert into procurement.purchase_orders (tenant_id, supplier_account_id, total)
-                values (${tenant.id}, ${account.id}, 11.00)
+                insert into procurement.purchase_orders
+                  (tenant_id, supplier_account_id, total, currency, legal_entity_id)
+                values (${tenant.id}, ${account.id}, 11.00, 'IDR', ${relationship.legalEntityId})
                 returning id
               `
 
@@ -849,6 +858,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 principal,
                 tenantId: tenant.id,
                 supplierAccountId: account.id,
+                currency: "IDR",
                 lines: [
                   {
                     itemId: uuidv7(),
@@ -946,6 +956,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(PartyService, party),
               Layer.succeed(MessagingService, messaging),
               NumberingLive.pipe(Layer.provide(requirements)),
+              rupiahBaseCurrency,
             ),
           )
 
@@ -1008,6 +1019,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: supplierAccount.id,
+            currency: "IDR",
             lines: [{ itemId: item.id, quantity: "3", unitPrice: "1.00" }],
           })
 
@@ -1173,6 +1185,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: supplierAccount.id,
+            currency: "IDR",
             lines: [{ itemId: otherItem.id, quantity: "1", unitPrice: "1.00" }],
           })
 
@@ -1388,6 +1401,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             principal,
             tenantId: tenant.id,
             supplierAccountId: supplierAccount.id,
+            currency: "IDR",
             lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "1.00" }],
           })
 

@@ -196,12 +196,14 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...scope,
             supplierAccountId: supplier.id,
             productId: widget.id,
+            currency: "IDR",
             unitPrice: "6.00",
           })
 
           const drafted = yield* purchasing.draftPurchaseOrder({
             ...scope,
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ productId: widget.id, quantity: "5" }],
           })
 

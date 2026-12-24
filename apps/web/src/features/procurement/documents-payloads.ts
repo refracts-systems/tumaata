@@ -5,6 +5,15 @@ import type { PurchaseMatching } from "./documents.ts"
 const positiveInteger = /^[1-9]\d*$/
 const money = /^\d+(\.\d{1,2})?$/
 
+const currencyCode = /^[A-Z]{3}$/
+
+/** The typed currency code in capitals, or undefined when it is not three letters. */
+export const currencyOf = (value: FormValue) => {
+  const currency = formText(value.currency).toUpperCase()
+
+  return currencyCode.test(currency) ? currency : undefined
+}
+
 type Line = PurchaseMatching["lines"][number]
 
 /** Units that can still be received on a line. */
@@ -14,7 +23,7 @@ export const receivable = (line: Line) => Math.max(0, Number(line.ordered) - Num
 export const returnable = (line: Line) => Math.max(0, Number(line.received) - Number(line.returned))
 
 /**
- * The draft payload from `supplierAccountId` and `productId-n`, `quantity-n`, `unitPrice-n` for
+ * The draft payload from `supplierAccountId`, `currency`, and `productId-n`, `quantity-n`, `unitPrice-n` for
  * each of `lineCount` rows. A row without a product is skipped; a used row needs a whole quantity,
  * and an optional unit price with at most two decimals. Undefined when the supplier is missing,
  * no row is filled, or a used row is malformed.
@@ -36,7 +45,11 @@ export const draftPayload = (value: FormValue, lineCount: number) => {
     lines.push(unitPrice === "" ? { productId, quantity } : { productId, quantity, unitPrice })
   }
 
-  return supplierAccountId === "" || lines.length === 0 ? undefined : { supplierAccountId, lines }
+  const currency = currencyOf(value)
+
+  return supplierAccountId === "" || currency === undefined || lines.length === 0
+    ? undefined
+    : { supplierAccountId, currency, lines }
 }
 
 /**
@@ -68,14 +81,17 @@ export const stockPayload = (
 }
 
 /**
- * The payload that sets one supplier price from `productId` and `unitPrice`. Undefined when the
- * product is missing or the price is not a non-negative amount with at most two decimals.
+ * The payload that sets one supplier price from `productId`, `unitPrice`, and `currency`.
+ * Undefined when the product or currency is missing or the price is not a non-negative amount with
+ * at most two decimals.
  */
 export const pricePayload = (value: FormValue, supplierAccountId: string) => {
   const productId = formText(value.productId)
   const unitPrice = formText(value.unitPrice)
 
-  return productId === "" || !money.test(unitPrice)
+  const currency = currencyOf(value)
+
+  return productId === "" || currency === undefined || !money.test(unitPrice)
     ? undefined
-    : { supplierAccountId, productId, unitPrice }
+    : { supplierAccountId, productId, unitPrice, currency }
 }

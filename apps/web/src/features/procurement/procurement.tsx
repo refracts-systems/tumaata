@@ -219,7 +219,11 @@ function SupplierAccountsTable(props: {
           id: "prices",
           header: "Prices",
           cell: (account) => (
-            <SupplierPricesDialog supplierAccountId={account.id} reload={props.reload} />
+            <SupplierPricesDialog
+              supplierAccountId={account.id}
+              legalEntityId={account.legalEntityId}
+              reload={props.reload}
+            />
           ),
         },
       ]}
@@ -364,6 +368,10 @@ function PurchaseOrderFacts(props: { order: PurchaseOrder }) {
           <dd class={layout.detailValue}>
             <Badge tone={statusTone(props.order.status)}>{props.order.status}</Badge>
           </dd>
+        </div>
+        <div class={layout.detailItem}>
+          <dt class={layout.detailTerm}>Currency</dt>
+          <dd class={layout.detailValue}>{props.order.currency ?? "Not recorded"}</dd>
         </div>
         <div class={layout.detailItem}>
           <dt class={layout.detailTerm}>Total (major amount)</dt>

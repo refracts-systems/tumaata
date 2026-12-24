@@ -18,6 +18,7 @@ import {
   ProcurementService,
   PurchaseOrderInvalidState as PurchaseOrderInvalidStateError,
 } from "../mod.ts"
+import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
 import {
   CancelPurchaseOrder,
   ConfirmPurchaseOrder,
@@ -412,6 +413,7 @@ describe("procurement authorization on the production service", () => {
           principal,
           tenantId,
           supplierAccountId: missing,
+          currency: "IDR",
           lines: [{ itemId: missing, quantity: "1", unitPrice: "1.00" }],
         }),
     },
@@ -464,7 +466,13 @@ describe("procurement authorization on the production service", () => {
 
     const procurement = makeProcurementTestLayer().pipe(
       Layer.provide(
-        Layer.mergeAll(authorization, party, makeMessagingTestLayer(), makeNumberingTestLayer()),
+        Layer.mergeAll(
+          authorization,
+          party,
+          makeMessagingTestLayer(),
+          makeNumberingTestLayer(),
+          rupiahBaseCurrency,
+        ),
       ),
     )
 

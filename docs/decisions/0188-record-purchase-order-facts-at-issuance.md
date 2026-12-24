@@ -1,7 +1,7 @@
 # ADR-0188: Record Purchase Order Facts at Issuance
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-24
 - Amends: ADR-0104 (decision 1: what a priced purchase order records, and when it takes its legal entity)
 - Compatible with: ADR-0095, ADR-0103, ADR-0125, ADR-0154, ADR-0173, ADR-0186, ADR-0187
@@ -154,4 +154,18 @@ the designer.
 
 ## Implementation status
 
-Not built yet.
+Partially implemented as of 2026-12-24. The current rule is
+[`PRC-CUR-1`](../../erp/modules/procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency).
+
+- [x] Orders and supplier prices state their currency, the order's currency is its legal entity's
+      base currency, and both ways of creating an order apply the rules (decisions 1, 2, and 7)
+- [x] The legal entity is recorded on the draft and used when confirming (decision 3)
+- [x] Drafts are completed and roles and grants get the reads the steps take; older confirmed and
+      cancelled orders get nothing; a supplier price without a currency waits to be saved again
+      (decisions 11, 15, and 16), for the facts above
+- [x] PostgreSQL protects the number, legal entity, and currency after confirmation, also while
+      cancelling (decision 17)
+- [ ] Line position and unit, and the draft completion of them (decisions 4 and 15)
+- [ ] Tax amounts and the protection of tax terms (decisions 5, 6, and 17)
+- [ ] The snapshot at confirmation, the new event version, and printing (decisions 8 to 10 and 12
+      to 14)

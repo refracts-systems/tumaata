@@ -243,6 +243,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const purchase = yield* procurement.createPurchaseOrder({
             ...scope,
             supplierAccountId: supplier.id,
+            currency: "IDR",
             lines: [{ itemId: widget.id, quantity: "5", unitPrice: "6.00" }],
           })
 

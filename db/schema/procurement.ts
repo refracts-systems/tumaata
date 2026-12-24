@@ -66,11 +66,14 @@ export const purchaseOrders = procurementSchema.table(
     confirmationIdempotencyKey: text("confirmation_idempotency_key"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     total: money("total"),
+    // What every amount on the order is stated in (ADR-0188). Null only on orders created before it
+    // was recorded: a draft records it before it can be confirmed, a confirmed order never does.
+    currency: text("currency"),
     // ADR-0095 number, allocated when the order is confirmed; null while it is a draft, and for a
     // supplier whose relationship has no legal entity.
     number: text("number"),
-    // The supplier's legal entity, recorded at confirmation: the scope the number was issued in and
-    // the filter of per-legal-entity reads. Null on a draft and on orders confirmed before it existed.
+    // The supplier's legal entity, recorded when the order is drafted (ADR-0188): the scope of its
+    // number and the filter of per-legal-entity reads. Null on orders confirmed before it existed.
     legalEntityId: uuid("legal_entity_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -98,6 +101,7 @@ export const purchaseOrders = procurementSchema.table(
       table.confirmationIdempotencyKey,
     ),
     check("purchase_orders_total_check", sql`${table.total} >= 0`),
+    check("purchase_orders_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check(
       "purchase_orders_draft_number_check",
       sql`${table.status} <> 'draft' or ${table.number} is null`,
@@ -258,6 +262,8 @@ export const supplierPrices = procurementSchema.table(
     supplierAccountId: uuid("supplier_account_id").notNull(),
     productId: uuid("product_id").notNull(),
     unitPrice: money("unit_price"),
+    // Null only on prices saved before ADR-0188; such a price is not used until it is saved again.
+    currency: text("currency"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -274,6 +280,7 @@ export const supplierPrices = procurementSchema.table(
       name: "supplier_prices_product_fkey",
     }),
     check("supplier_prices_unit_price_check", sql`${table.unitPrice} >= 0`),
+    check("supplier_prices_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
   ],
 )
 

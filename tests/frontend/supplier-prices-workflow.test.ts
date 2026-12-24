@@ -20,7 +20,8 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const { page, url, errors } = yield* builtApp
-      const prices = [{ supplierAccountId, productId: widgetId, unitPrice: "6.00" }]
+      // A price saved before prices stated a currency has none.
+      const prices = [{ supplierAccountId, productId: widgetId, unitPrice: "6.00", currency: null }]
       const listed: Array<string | null> = []
       const posted: unknown[] = []
 
@@ -35,6 +36,8 @@ it.effect(
               },
             ]),
           "GET /product/products": (route) => fulfillJson(route, 200, products),
+          "GET /accounting/configurations": (route) =>
+            fulfillJson(route, 200, [{ baseCurrency: "IDR" }]),
           "GET /procurement/purchase-orders": (route) => fulfillJson(route, 200, []),
           "GET /procurement/supplier-accounts": (route) =>
             fulfillJson(route, 200, [
@@ -67,6 +70,7 @@ it.effect(
 
         const dialog = await openedDialog(page, "Supplier prices")
         await dialog.getByRole("cell", { name: "6.00", exact: true }).waitFor()
+        await dialog.getByRole("cell", { name: "Not recorded", exact: true }).waitFor()
         assert.deepEqual(listed, [supplierAccountId])
         assert.deepEqual(
           (await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze()).violations,
@@ -77,14 +81,20 @@ it.effect(
         await dialog.getByLabel("Product").selectOption(cableId)
         await dialog.getByLabel("Unit price").fill("6.505")
         await dialog.getByRole("button", { name: "Set price", exact: true }).click()
-        await dialog.getByText("Choose a product and enter a price such as 6.50.").waitFor()
+        await dialog
+          .getByText(
+            "Choose a product, and enter a price such as 6.50 and a three-letter currency.",
+          )
+          .waitFor()
         assert.deepEqual(posted, [])
 
         await dialog.getByLabel("Product").selectOption(cableId)
         await dialog.getByLabel("Unit price").fill("4.25")
         await dialog.getByRole("button", { name: "Set price", exact: true }).click()
         await dialog.getByRole("cell", { name: "4.25", exact: true }).waitFor()
-        assert.deepEqual(posted, [{ supplierAccountId, productId: cableId, unitPrice: "4.25" }])
+        assert.deepEqual(posted, [
+          { supplierAccountId, productId: cableId, unitPrice: "4.25", currency: "IDR" },
+        ])
         await dialog.getByText("Price saved.").waitFor()
       })
 
