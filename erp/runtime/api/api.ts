@@ -11,6 +11,7 @@ import {
   ApprovalPolicy,
   ApprovalRequest,
   ApprovalStatus,
+  DecisionReason,
   CreateDelegationInput,
   Delegation,
   PersonDay,
@@ -500,7 +501,10 @@ const Approvals = HttpApiGroup.make("Approvals").add(
   HttpApiEndpoint.post("decideApprovalRequest", "/approvals/requests/:id/decision", {
     params: { id: Uuid },
     headers: tenantHeaders,
-    payload: Schema.Struct({ decision: Schema.Literals(["approve", "reject"]) }),
+    payload: Schema.Struct({
+      decision: Schema.Literals(["approve", "reject"]),
+      reason: Schema.optionalKey(DecisionReason),
+    }),
     success: ApprovalRequest,
     error: errors,
   }).middleware(BearerAuth),

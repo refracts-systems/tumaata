@@ -1,5 +1,5 @@
 import * as Context from "effect/Context"
-import type * as Effect from "effect/Effect"
+import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
@@ -10,6 +10,7 @@ import {
 } from "../../../foundation/mod.ts"
 import { Principal } from "../../auth/mod.ts"
 import type { AuthorizationDenied } from "../../authorization/mod.ts"
+import { ApprovalMeasure, MeasureTest, MeasureValues } from "./measures.ts"
 import type {
   ApprovalAlreadyDecided,
   ApprovalDraftNotFound,
@@ -41,14 +42,17 @@ const CapabilityId = Schema.String.check(
 )
 
 /**
- * One step of a policy (ADR-0128): amounts above `above` and up to `upTo` need a holder of the
- * capability in the document's legal entity. A step that names an entity itself is refused, so
- * `scopeLegalEntityId` is always null.
+ * One step of a policy (ADR-0128): requests it covers need a holder of the capability in the
+ * document's legal entity. It covers amounts above `above` and up to `upTo`, or any amount when
+ * `above` is null, for which every one of `tests` holds (ADR-0195). A step that names an entity itself
+ * is refused, so `scopeLegalEntityId` is always null.
  */
 export const ApprovalPolicyStep = Schema.Struct({
   stepNumber: Schema.Int,
-  above: FinancialMajorAmount,
+  above: Schema.NullOr(FinancialMajorAmount),
   upTo: Schema.NullOr(FinancialMajorAmount),
+  // A draft stored before ADR-0195 has none.
+  tests: Schema.Array(MeasureTest).pipe(Schema.withDecodingDefaultKey(Effect.succeed([]))),
   approverCapability: Schema.String,
   scopeLegalEntityId: Schema.NullOr(Uuid),
   /** Narrows who may decide the step to the resolver's answer; null leaves every holder. */
@@ -96,6 +100,8 @@ export type ApprovalPolicyDraft = Schema.Schema.Type<typeof ApprovalPolicyDraft>
 export const ApprovalPolicy = Schema.Struct({
   tenantId: Uuid,
   subjectType: SubjectType,
+  /** What a step may test beside the amount. */
+  measures: Schema.Array(ApprovalMeasure),
   steps: Schema.Array(ApprovalPolicyStep),
   draft: Schema.NullOr(ApprovalPolicyDraft),
   /** The team that is also told when nobody can decide a step. */
@@ -126,6 +132,8 @@ export const ApprovalRequestStep = Schema.Struct({
   decidedBy: Schema.NullOr(Schema.String),
   onBehalfOf: Schema.NullOr(Schema.String),
   decidedAt: Schema.NullOr(InstantString),
+  /** What the person who decided wrote with the decision, or null. */
+  decisionReason: Schema.NullOr(Schema.String),
   delegates: Schema.Array(ApprovalDelegate),
   /** The resolver that narrowed the step, and whom it named; both null when every holder decides. */
   resolver: Schema.NullOr(Schema.String),
@@ -144,6 +152,8 @@ export const ApprovalRequest = Schema.Struct({
   /** The entity of the document, where an approver must hold the capability; null for none. */
   legalEntityId: Schema.NullOr(Uuid),
   amount: FinancialMajorAmount,
+  /** The other measures as they were submitted; the approval stands for exactly these. */
+  measures: MeasureValues,
   reason: Schema.String,
   status: ApprovalStatus,
   requestedBy: Schema.String,
@@ -161,11 +171,17 @@ export type SubjectApproval = ApprovalRequest & {
   readonly status: "pending" | "approved" | "rejected"
 }
 
+/** A subject type whose owner asks for approval, and what it states beside the amount. */
+export type ApprovalSubject = {
+  readonly subjectType: string
+  readonly measures: ReadonlyArray<ApprovalMeasure>
+}
+
 /**
  * The subject types whose owners ask for approval. The composition root provides them, because this
- * module does not know its callers. Without them any well-formed type is accepted.
+ * module does not know its callers. Without them any well-formed type and measure is accepted.
  */
-export const ApprovalSubjects = Context.Reference<ReadonlyArray<string> | null>(
+export const ApprovalSubjects = Context.Reference<ReadonlyArray<ApprovalSubject> | null>(
   "tumaata/ApprovalSubjects",
   { defaultValue: () => null },
 )
@@ -188,8 +204,10 @@ export const ApprovalResolvers = Context.Reference<ReadonlyArray<ApprovalResolve
 )
 
 export const PolicyStepInput = Schema.Struct({
-  above: FinancialMajorAmount,
+  /** Left out, the step covers every amount. */
+  above: Schema.optionalKey(FinancialMajorAmount),
   upTo: Schema.optionalKey(FinancialMajorAmount),
+  tests: Schema.optionalKey(Schema.Array(MeasureTest).check(Schema.isMaxLength(10))),
   approverCapability: CapabilityId,
   scopeLegalEntityId: Schema.optionalKey(Uuid),
   resolver: Schema.optionalKey(Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]*$/))),
@@ -271,13 +289,17 @@ export const SubmitApprovalInput = Schema.Struct({
   /** The stored entity of the document; null when it has none, which needs a tenant-wide approver. */
   legalEntityId: Schema.NullOr(Uuid),
   amount: FinancialMajorAmount,
+  measures: Schema.optionalKey(MeasureValues),
   reason: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
 })
+
+export const DecisionReason = Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(500))
 
 export const DecideApprovalInput = Schema.Struct({
   ...ScopedInput,
   requestId: Uuid,
   decision: Schema.Literals(["approve", "reject"]),
+  reason: Schema.optionalKey(DecisionReason),
 })
 
 export const ListApprovalsInput = Schema.Struct({
@@ -357,6 +379,7 @@ export const RequirementInput = Schema.Struct({
   ...ScopedInput,
   subjectType: SubjectType,
   amount: FinancialMajorAmount,
+  measures: Schema.optionalKey(MeasureValues),
 })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
@@ -414,7 +437,7 @@ export interface ApprovalService {
     | ApproversAlreadyResolved
     | CommonFailure
   >
-  /** True when a policy exists and the amount exceeds its threshold. */
+  /** True when a step of the policy covers the amount and the measures. */
   readonly isRequired: (
     input: Schema.Codec.Encoded<typeof RequirementInput>,
   ) => Effect.Effect<boolean, CommonFailure>

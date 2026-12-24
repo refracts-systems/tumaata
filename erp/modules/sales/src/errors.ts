@@ -148,6 +148,12 @@ export class ProductPriceNotFound extends Schema.TaggedError<ProductPriceNotFoun
 ) {}
 
 /** The quotation is past its last valid day, so it can no longer be accepted; draft a new one. */
+/** The approval policy asks for an approval of this quotation; `status` is that of its request. */
+export class QuotationApprovalRequired extends Schema.TaggedError<QuotationApprovalRequired>()(
+  "QuotationApprovalRequired",
+  { tenantId: Uuid, quotationId: Uuid, status: Schema.String },
+) {}
+
 export class QuotationLapsed extends Schema.TaggedError<QuotationLapsed>()("QuotationLapsed", {
   tenantId: Uuid,
   quotationId: Uuid,

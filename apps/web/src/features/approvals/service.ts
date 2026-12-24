@@ -80,6 +80,7 @@ export const decisionFailureMessages = {
 /** Reader-friendly names for the subject types that raise approval requests. */
 const subjectLabels = new Map([
   ["procurement.purchase_order", "Purchase order"],
+  ["sales.quotation", "Quotation"],
   ["billing.supplier_bill_variance", "Supplier bill above receipt"],
 ])
 

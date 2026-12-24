@@ -36,7 +36,7 @@ import {
   PurchaseApprovalSubject,
 } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
-import { SalesCapabilities } from "../../erp/modules/sales/mod.ts"
+import { QuotationApprovalSubject, SalesCapabilities } from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { AuthSession, TumaataApi } from "../../erp/runtime/api/api.ts"
@@ -434,9 +434,17 @@ it.live.skipIf(databaseUrl === undefined)(
             subjectType: BillVarianceSubject,
             steps: [],
             draft: null,
+            measures: [],
             exceptionTeamId: null,
           },
           policy,
+          {
+            tenantId,
+            ...QuotationApprovalSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
         ])
 
         // Procure-to-Pay: order, receipt, bill, payment.

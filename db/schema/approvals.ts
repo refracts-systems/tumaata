@@ -20,6 +20,11 @@ import { tenants } from "./auth.ts"
 import { teams } from "./authorization.ts"
 import { createdAt, id, money, updatedAt } from "./common.ts"
 
+/** One condition of a policy step; Approvals validates it before it is stored. */
+type MeasureTest =
+  | { readonly measure: string; readonly above: string; readonly upTo: string | null }
+  | { readonly measure: string; readonly oneOf: ReadonlyArray<string> }
+
 export const approvalsSchema = pgSchema("approvals")
 
 export const approvalStatus = approvalsSchema.enum("approval_status", [
@@ -67,8 +72,11 @@ export const approvalPolicySteps = approvalsSchema.table(
     tenantId: uuid("tenant_id").notNull(),
     subjectType: text("subject_type").notNull(),
     stepNumber: integer("step_number").notNull(),
-    above: money("above"),
+    // Null covers every amount (ADR-0195).
+    above: numeric("above", { precision: 24, scale: 2 }),
     upTo: numeric("up_to", { precision: 24, scale: 2 }),
+    // What else must hold, by measure; every one of them.
+    tests: jsonb("tests").$type<ReadonlyArray<MeasureTest>>().notNull().default([]),
     approverCapability: text("approver_capability").notNull(),
     scopeLegalEntityId: uuid("scope_legal_entity_id"),
     // Narrows who may decide the step to the resolver's answer; null leaves every holder (ADR-0174).
@@ -81,7 +89,7 @@ export const approvalPolicySteps = approvalsSchema.table(
     check("approval_policy_steps_above_check", sql`${table.above} >= 0`),
     check(
       "approval_policy_steps_range_check",
-      sql`${table.upTo} is null or ${table.upTo} > ${table.above}`,
+      sql`${table.upTo} is null or (${table.above} is not null and ${table.upTo} > ${table.above})`,
     ),
     foreignKey({
       columns: [table.tenantId, table.subjectType],
@@ -181,6 +189,8 @@ export const approvalRequests = approvalsSchema.table(
     // The entity of the document. Null needs an approver with a tenant-wide grant (ADR-0187).
     legalEntityId: uuid("legal_entity_id"),
     amount: money("amount"),
+    // The other measures the owner stated, frozen with the request (ADR-0195).
+    measures: jsonb("measures").$type<Readonly<Record<string, string>>>().notNull().default({}),
     reason: text("reason").notNull(),
     status: approvalStatus("status").notNull().default("pending"),
     requestedBy: text("requested_by").notNull(),
@@ -237,6 +247,7 @@ export const approvalRequestSteps = approvalsSchema.table(
     // The delegator when the step was decided through a delegation.
     onBehalfOf: text("on_behalf_of"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionReason: text("decision_reason"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -246,6 +257,10 @@ export const approvalRequestSteps = approvalsSchema.table(
       "approval_request_steps_decision_check",
       sql`(${table.status}::text in ('pending', 'withdrawn') and ${table.decidedBy} is null and ${table.onBehalfOf} is null and ${table.decidedAt} is null) or
       (${table.status}::text in ('approved', 'rejected') and ${table.decidedBy} is not null and ${table.decidedAt} is not null)`,
+    ),
+    check(
+      "approval_request_steps_reason_check",
+      sql`${table.decisionReason} is null or ${table.decidedBy} is not null`,
     ),
     // Separation of duties at every step, also through a delegation.
     check(

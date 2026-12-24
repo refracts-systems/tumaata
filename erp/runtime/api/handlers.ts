@@ -1096,7 +1096,7 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               requestId: params.id,
-              decision: payload.decision,
+              ...payload,
             }),
           )
         }),

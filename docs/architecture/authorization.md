@@ -390,8 +390,15 @@ changing the rules `authorization.duty_rule.configure`. A removed rule is kept a
 ### Approval steps and delegation
 
 An approval policy is an ordered list of steps ([ADR-0128](../decisions/0128-adopt-tiered-approvals-and-delegation.md)):
-each has an amount range (above, up to and including), an approver capability, and an optional scope.
-A request copies the steps that cover its amount when it is submitted and they are decided in order;
+each has an approver capability and says which requests it covers: an amount range (above, up to and
+including) or every amount, and tests on released measures that must all hold
+([ADR-0195](../decisions/0195-match-approval-steps-on-released-measures.md)). A measure is something the
+owner of the subject type states beside the amount, such as `discount_percent` of a quotation; the
+composition root names each type with its measures, and a step on another measure is refused. A measure a
+request does not state counts as met, so a gap asks for an approval. The request keeps its measures as
+submitted, and its owner accepts the approval only for exactly those (`standsFor`). A decision may carry a
+reason, which the step keeps.
+A request copies the steps that cover it when it is submitted and they are decided in order;
 a rejection ends the request. The requester decides no step, and one person decides only one step of
 a request, in either case also through a delegation. A policy is accepted only for a subject type whose
 owner asks for approval; the composition root names those types. Reading policies needs

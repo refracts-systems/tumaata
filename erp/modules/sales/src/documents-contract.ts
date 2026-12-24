@@ -12,6 +12,10 @@ import {
   NonNegativeQuantity,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
+import type {
+  ApprovalLegalEntityMismatch,
+  ApprovalSubject,
+} from "../../../../framework/modules/approvals/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { PartyNotFound, PartyRelationshipNotFound } from "../../party/mod.ts"
 import { OrderCurrency } from "./contract.ts"
@@ -31,6 +35,7 @@ import type {
   PricePeriodInvalid,
   PriceProductNotFound,
   ProductPriceNotFound,
+  QuotationApprovalRequired,
   QuotationInvalidState,
   QuotationLapsed,
   QuotationNotFound,
@@ -39,6 +44,12 @@ import type {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
+
+/** What a quotation states to its approval policy: its total and its highest line discount. */
+export const QuotationApprovalSubject = {
+  subjectType: "sales.quotation",
+  measures: [{ name: "discount_percent", kind: "percent", choices: [] }],
+} as const satisfies ApprovalSubject
 
 const Text = TrimmedText(256)
 
@@ -547,9 +558,20 @@ export interface SalesDocumentService {
   readonly getQuotation: (
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
   ) => Effect.Effect<SalesQuotation, QuotationNotFound | CommonFailure>
+  /**
+   * Refused until an approval stands for exactly its total and highest discount, when the policy asks
+   * for one; the first refusal asks for that approval.
+   */
   readonly sendQuotation: (
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
-  ) => Effect.Effect<SalesQuotation, QuotationNotFound | QuotationInvalidState | CommonFailure>
+  ) => Effect.Effect<
+    SalesQuotation,
+    | ApprovalLegalEntityMismatch
+    | QuotationApprovalRequired
+    | QuotationNotFound
+    | QuotationInvalidState
+    | CommonFailure
+  >
   readonly acceptQuotation: (
     input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,
   ) => Effect.Effect<
