@@ -185,6 +185,63 @@ it.effect.skipIf(databaseUrl === undefined)(
           [["test.picky", 0]],
         )
         assert.deepStrictEqual(handled, [good.eventId])
+
+        // ---- An operator gives the event up, then the consumer. Both are recorded, and stay so.
+        const [dead] = yield* rows(client<{ id: string }[]>`
+          select dl_id::text as id from pgque.dead_letter
+        `)
+
+        const refused = (query: PromiseLike<unknown>) =>
+          Effect.tryPromise({ try: async () => await query, catch: String }).pipe(Effect.flip)
+
+        const closeLetter = (id: string, reason: string) =>
+          client`select messaging.close_dead_letter(${id}, 'Siti', ${reason})`
+
+        const remove = (consumerId: string) =>
+          client`select messaging.remove_event_consumer(${consumerId}, 'Siti', 'Retired')`
+
+        assert.include(yield* refused(remove("test.picky")), "still has dead letters")
+        assert.include(yield* refused(closeLetter(dead!.id, " ")), "reason_check")
+        assert.strictEqual((yield* delivery.status).deadLetters, 1)
+
+        yield* rows(closeLetter(dead!.id, "Sent by hand"))
+        assert.strictEqual((yield* delivery.status).deadLetters, 0)
+        assert.include(yield* refused(closeLetter(dead!.id, "Again")), "does not exist")
+
+        yield* rows(remove("test.picky"))
+        assert.deepStrictEqual((yield* delivery.status).consumers, [])
+        assert.include(yield* refused(remove("test.picky")), "does not exist")
+
+        const actions = yield* rows(client<
+          { action: string; consumer: string; entry: string | null; reason: string }[]
+        >`
+          select action, consumer_id as consumer, entry, reason
+          from messaging.delivery_operator_actions order by id
+        `)
+
+        assert.deepStrictEqual(
+          actions.map(({ entry, ...action }) => ({
+            ...action,
+            entry: entry === null ? null : JSON.parse(entry),
+          })),
+          [
+            {
+              action: "dead_letter_closed",
+              consumer: "test.picky",
+              entry: { tenantId, eventId: bad.eventId },
+              reason: "Sent by hand",
+            },
+            { action: "consumer_removed", consumer: "test.picky", entry: null, reason: "Retired" },
+          ],
+        )
+
+        for (const change of [
+          client`update messaging.delivery_operator_actions set reason = 'Other'`,
+          client`delete from messaging.delivery_operator_actions`,
+          client`truncate messaging.delivery_operator_actions`,
+        ]) {
+          assert.include(yield* refused(change), "append-only")
+        }
       }),
     ),
   60_000,

@@ -96,3 +96,34 @@ export const consumerReceipts = messagingSchema.table(
     check("consumer_receipts_idempotency_key_check", sql`${table.idempotencyKey} ~ '[^[:space:]]'`),
   ],
 )
+
+/** Who gave up a failed event or a consumer's position, and why (ADR-0182). Rows never change. */
+export const deliveryOperatorActions = messagingSchema.table(
+  "delivery_operator_actions",
+  {
+    id: uuidv7("id")
+      .default(sql`uuidv7()`)
+      .primaryKey(),
+    action: text("action").notNull(),
+    consumerId: text("consumer_id").notNull(),
+    /** The closed entry as PgQue held it: its type, the event it names, and the error's name. */
+    entryType: text("entry_type"),
+    entry: text("entry"),
+    failure: text("failure"),
+    operator: text("operator").notNull(),
+    reason: text("reason").notNull(),
+    databaseRole: text("database_role")
+      .default(sql`session_user`)
+      .notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      "delivery_operator_actions_action_check",
+      sql`(${table.action} = 'dead_letter_closed' and ${table.entry} is not null)
+        or (${table.action} = 'consumer_removed' and ${table.entry} is null)`,
+    ),
+    check("delivery_operator_actions_operator_check", sql`${table.operator} ~ '[^[:space:]]'`),
+    check("delivery_operator_actions_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
+  ],
+)

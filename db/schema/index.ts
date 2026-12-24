@@ -87,6 +87,7 @@ export {
 
 export {
   consumerReceipts,
+  deliveryOperatorActions,
   eventOutbox as messagingEventOutbox,
   messagingSchema,
 } from "./messaging.ts"

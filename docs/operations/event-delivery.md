@@ -55,16 +55,22 @@ select pgque.dlq_replay(<dl_id>);
 select * from pgque.dlq_replay_all('tumaata_events');
 ```
 
-To give an event up, delete its row from `pgque.dead_letter`. Record who decided and why; nothing in
-the database keeps that yet.
+To give an event up, close it with your name and the reason:
+
+```sql
+select messaging.close_dead_letter(<dl_id>, '<who decided>', '<why>');
+```
+
+Do not delete the row by hand: `messaging.delivery_operator_actions` would then not show who did it. That
+table keeps every closed event and removed consumer, and its rows cannot be changed.
 
 ## Remove a consumer
 
 A consumer that no longer exists in the code keeps its position and blocks rotation. Removing it gives
-that position up. Record the decision, then run:
+that position up. It is refused while the consumer has dead letters, because PgQue would drop them too.
 
 ```sql
-select pgque.unsubscribe('tumaata_events', '<consumer id>');
+select messaging.remove_event_consumer('<consumer id>', '<who decided>', '<why>');
 ```
 
 ## Restore

@@ -93,7 +93,8 @@ in [`../operations/event-delivery.md`](../operations/event-delivery.md).
 - **tumaata's worker runs the ticker, retries, and rotation**, one tick per second by default.
   `pg_cron` is not required.
 - **A stopped consumer is an incident.** It blocks table rotation, so the queue grows for all consumers.
-  Removing it gives up its position and is a recorded operator action.
+  Removing it gives up its position. That, and closing a dead letter, is recorded with who decided and
+  why in `messaging.delivery_operator_actions`, whose rows never change.
 - **The installer is a pinned, unmodified release file** applied by a reviewed migration. Provisioning
   creates the `pgque_*` roles first.
 - **After a logical restore, PgQue is rebuilt before writes are accepted.** PgQue compares transaction

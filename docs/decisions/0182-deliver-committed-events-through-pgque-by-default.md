@@ -168,7 +168,7 @@ its public events through `MessagingService`.
 
 ## Implementation status
 
-Partly built as of 2026-12-23, compared with the code on that date. Current behavior is in
+Partly built as of 2026-12-24, compared with the code on that date. Current behavior is in
 [`pgque-messaging.md`](../architecture/pgque-messaging.md) and
 [`event-delivery.md`](../operations/event-delivery.md).
 
@@ -179,7 +179,7 @@ Partly built as of 2026-12-23, compared with the code on that date. Current beha
 - [x] Registered consumers with receipts (decision 5)
 - [x] Event worker with ticker, retries, and rotation (decision 7)
 - [x] Figures in the worker's log, dead letters, and SQL to replay or close them (decision 8)
-- [ ] A stored record of who closed a dead letter or removed a consumer (decision 8)
+- [x] A stored record of who closed a dead letter or removed a consumer (decision 8)
 - [x] Startup check, rebuild command, and restore runbook (decision 10)
 - [x] Escalation e-mail as the first consumer (decision 11)
 - [ ] Purchase order e-mail; Communication does not store those messages yet (decision 11)
