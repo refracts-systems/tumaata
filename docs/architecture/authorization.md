@@ -301,7 +301,8 @@ A warehouse is the next step down
   to the legal entity, so warehouse staff need a second role there;
 - a transfer needs the capability in both warehouses. Whoever may see one of them sees the transfer.
 
-Branch is not built: nothing in tumaata has a branch yet, so there is no stored record to check.
+Branch is not built: Party keeps the branches of a legal entity, but no document or warehouse names one, so
+there is no stored record to check.
 
 Scopes are never encoded into role or capability IDs. Do not create role variants such as
 `FINANCE_MANAGER_PT_A_JAKARTA`; use one role plus explicit scoped grants.

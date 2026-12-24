@@ -92,7 +92,8 @@ Partial as of 2026-12-24. The current rules are in
       It waits for situations about a tenant instead of a legal entity
 - [ ] The check that compares documents (decision 7)
 - [x] Grants for a warehouse (decision 2)
-- [ ] Grants for a branch (decision 2). No record has a branch yet, so nothing could be checked against it
+- [ ] Grants for a branch (decision 2). No document or warehouse names one of the
+      branches that Party keeps, so nothing could be checked against it
 - [x] Review campaigns (decisions 4 and 5)
 - [ ] Someone told that a review is due or that items are unanswered; it waits for the same situations
 - [x] Role templates and suggested duty pairs (decision 8)
