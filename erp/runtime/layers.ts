@@ -82,6 +82,7 @@ import {
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
+import { SituationSourcesLive } from "./adapters/situation-sources.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
@@ -509,6 +510,9 @@ export const serviceLayers = (
         SettlementServiceLive,
         ProcessJobEnqueuerLive,
         ProcessJobTimesLive.pipe(Layer.provide(DatabaseLive)),
+        SituationSourcesLive.pipe(
+          Layer.provide(Layer.mergeAll(BusinessRequirements, DutyRulesLive, AccessReviewsLive)),
+        ),
       ),
     ),
   )

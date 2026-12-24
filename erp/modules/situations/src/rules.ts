@@ -1,3 +1,4 @@
+import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
 import { addWorkingDays } from "./calendar.ts"
 
 export type Severity = "low" | "medium" | "high"
@@ -7,10 +8,32 @@ export type CalendarDays = {
   readonly nonWorkingDays: ReadonlySet<string>
 }
 
-/** The three situations detected from data that exists today (ADR-0129). */
-export const SituationTypes = ["receivable_overdue", "bill_mismatch", "approval_waiting"] as const
+/** The situations of one legal entity: its documents, requests, and tickets (ADR-0129, ADR-0202). */
+export const LegalEntitySituationTypes = [
+  "receivable_overdue",
+  "bill_mismatch",
+  "approval_waiting",
+  "ticket_response_deadline",
+  "ticket_resolution_deadline",
+] as const
 
-export type SituationType = (typeof SituationTypes)[number]
+/** The situations of the whole tenant, such as who has access. */
+export const TenantSituationTypes = [
+  "duty_exception_ending",
+  "access_review_due",
+  "access_review_unanswered",
+] as const
+
+export const SituationTypes = [...LegalEntitySituationTypes, ...TenantSituationTypes] as const
+
+export type LegalEntitySituationType = (typeof LegalEntitySituationTypes)[number]
+export type TenantSituationType = (typeof TenantSituationTypes)[number]
+export type SituationType = LegalEntitySituationType | TenantSituationType
+
+const order: Readonly<Record<Severity, number>> = { low: 0, medium: 1, high: 2 }
+
+/** Whether a situation got worse, so the people it concerns are told again. */
+export const isWorse = (next: Severity, before: Severity) => order[next] > order[before]
 
 /**
  * The one next step a person is offered for a situation (ADR-0178): the screen to open, the
@@ -18,7 +41,7 @@ export type SituationType = (typeof SituationTypes)[number]
  */
 export type NextStepRule = {
   readonly targetType: string
-  readonly readCapability: "billing.document.read" | "approvals.request.read"
+  readonly readCapability: CapabilityType
   readonly messageCode: NextStepMessageCode
 }
 
@@ -27,9 +50,18 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_overdue_invoice",
   "situations.next_step.open_bill_variance",
   "situations.next_step.open_waiting_request",
+  "situations.next_step.open_ticket",
+  "situations.next_step.open_duty_conflicts",
+  "situations.next_step.open_access_reviews",
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
+
+const openTicket = {
+  targetType: "helpdesk.ticket",
+  readCapability: "helpdesk.ticket.read",
+  messageCode: "situations.next_step.open_ticket",
+} as const
 
 /** Each situation type names its next step, or null for none, when the type is added. */
 export const NextSteps = {
@@ -47,6 +79,23 @@ export const NextSteps = {
     targetType: "approvals.request",
     readCapability: "approvals.request.read",
     messageCode: "situations.next_step.open_waiting_request",
+  },
+  ticket_response_deadline: openTicket,
+  ticket_resolution_deadline: openTicket,
+  duty_exception_ending: {
+    targetType: "authorization.duty_exception",
+    readCapability: "authorization.duty_rule.read",
+    messageCode: "situations.next_step.open_duty_conflicts",
+  },
+  access_review_due: {
+    targetType: "authorization.access_reviews",
+    readCapability: "authorization.access_review.open",
+    messageCode: "situations.next_step.open_access_reviews",
+  },
+  access_review_unanswered: {
+    targetType: "authorization.access_review",
+    readCapability: "authorization.access_review.decide",
+    messageCode: "situations.next_step.open_access_reviews",
   },
 } as const satisfies Record<SituationType, NextStepRule | null>
 
@@ -102,8 +151,12 @@ export const nextEscalation = (level: number, due: Date, calendar: CalendarDays)
       }
     : { level: 2, due: null }
 
+export const BusinessFlows = ["order_to_cash", "procure_to_pay", "service", "access"] as const
+
+export type BusinessFlow = (typeof BusinessFlows)[number]
+
 /**
- * The business flow each situation type stops, for people who follow a flow. An approval waits in
+ * The business flow each situation type belongs to, for people who follow a flow. An approval waits in
  * Procure-to-Pay because only purchase orders and bill variances ask for one today; a new approval
  * subject of another flow has to be told apart here.
  */
@@ -111,4 +164,9 @@ export const flowOf = {
   receivable_overdue: "order_to_cash",
   bill_mismatch: "procure_to_pay",
   approval_waiting: "procure_to_pay",
-} as const satisfies Record<SituationType, "order_to_cash" | "procure_to_pay">
+  ticket_response_deadline: "service",
+  ticket_resolution_deadline: "service",
+  duty_exception_ending: "access",
+  access_review_due: "access",
+  access_review_unanswered: "access",
+} as const satisfies Record<SituationType, BusinessFlow>

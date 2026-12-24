@@ -3,8 +3,10 @@ import type { Sql } from "postgres"
 
 import { Database } from "../../framework/foundation/mod.ts"
 import {
+  AccessReviewsLive,
   AuthorizationService,
   type AuthorizationServiceContract,
+  DutyRulesLive,
   makeAuthorizationTestLayer,
 } from "../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
@@ -41,7 +43,12 @@ import {
   IndonesianIdentifierSchemesLive,
   LocalizationIdLive,
 } from "../../extensions/localization_id/mod.ts"
-import { partyReferenceTarget, PartyContactsLive, PartyLive } from "../../erp/modules/party/mod.ts"
+import {
+  PartyGrantLegalEntitiesLive,
+  partyReferenceTarget,
+  PartyContactsLive,
+  PartyLive,
+} from "../../erp/modules/party/mod.ts"
 import {
   OrderToCashLive,
   ProcessJobEnqueuerLive,
@@ -69,6 +76,10 @@ import {
 } from "../../erp/modules/sales/mod.ts"
 import { TaxLive } from "../../erp/modules/tax/mod.ts"
 import { makeMessagingService, MessagingService } from "../../framework/modules/messaging/mod.ts"
+import { MembershipManagersLive } from "../../framework/modules/identity/mod.ts"
+import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
+import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
+import { SituationSourcesLive } from "../../erp/runtime/adapters/situation-sources.ts"
 import { XlsxReaderLive } from "../../erp/runtime/spreadsheet/xlsx-reader.ts"
 
 type Grant = {
@@ -275,9 +286,37 @@ export const erpChainLayers = (
 
   const jobTimes = ProcessJobTimesLive.pipe(Layer.provide(database))
 
+  const duties = DutyRulesLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(PartyGrantLegalEntitiesLive.pipe(Layer.provide(database))),
+  )
+
+  const managers = MembershipManagersLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(IdentityMembershipAccessLive.pipe(Layer.provide(platform))),
+  )
+
+  const reviews = AccessReviewsLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(MemberManagersLive.pipe(Layer.provide(managers))),
+  )
+
+  const situationSources = SituationSourcesLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, duties, reviews)),
+  )
+
   const situations = SituationsLive.pipe(
     Layer.provide(
-      Layer.mergeAll(platform, messaging, approvals, billing, settlement, jobEnqueuer, jobTimes),
+      Layer.mergeAll(
+        platform,
+        messaging,
+        approvals,
+        billing,
+        settlement,
+        jobEnqueuer,
+        jobTimes,
+        situationSources,
+      ),
     ),
   )
 

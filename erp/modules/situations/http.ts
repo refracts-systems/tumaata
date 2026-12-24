@@ -59,7 +59,7 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
   .add(
     HttpApiEndpoint.get("situationDetectionTimes", "/situations/detection-times", {
       headers: TenantHeaders,
-      query: { legalEntityId: Uuid },
+      query: { legalEntityId: Schema.optionalKey(Uuid) },
       success: Schema.Array(DetectionTime),
       error: ApiErrors,
     }).middleware(BearerAuth),

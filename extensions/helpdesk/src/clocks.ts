@@ -23,22 +23,16 @@ type StoredClock = Clock &
 
 const decodeHours = Schema.decodeUnknownEffect(ServiceHours)
 
-/** The clocks of tickets as they are stored; every change happens under the ticket's lock. */
-export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCalendar) => {
-  const load = Effect.fnUntraced(function* (tenantId: string, ticketId: string) {
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(ticketClocks)
-          .where(and(eq(ticketClocks.tenantId, tenantId), eq(ticketClocks.ticketId, ticketId)))
-          .orderBy(asc(ticketClocks.cycle), asc(ticketClocks.metric)),
-      "helpdesk.clock.list",
-    )
+/** Stored clocks with their segments and the hours each started with. */
+const withSegments = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  tenantId: string,
+  rows: ReadonlyArray<typeof ticketClocks.$inferSelect>,
+) {
+  if (rows.length === 0) return []
 
-    if (rows.length === 0) return []
-
-    const segments = yield* database.query(
+  const segments = Map.groupBy(
+    yield* database.query(
       (db) =>
         db
           .select()
@@ -54,18 +48,75 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
           )
           .orderBy(asc(clockSegments.position)),
       "helpdesk.clock.segments",
-    )
+    ),
+    ({ clockId }) => clockId,
+  )
 
-    return yield* Effect.forEach(rows, (row) =>
-      decodeHours(row.hours).pipe(
-        Effect.map((hours): StoredClock => ({
-          ...row,
-          hours,
-          segments: segments.filter(({ clockId }) => clockId === row.id),
-        })),
-      ),
-    )
-  })
+  return yield* Effect.forEach(rows, (row) =>
+    decodeHours(row.hours).pipe(
+      Effect.map((hours): StoredClock => ({
+        ...row,
+        hours,
+        segments: segments.get(row.id) ?? [],
+      })),
+    ),
+  )
+})
+
+/** How much of its promise each unfinished clock of one kind has used, in one legal entity. */
+export const runningClocks = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  { tenantId, legalEntityId }: { readonly tenantId: string; readonly legalEntityId: string },
+  metric: ClockMetric,
+  at: Date,
+) {
+  const found = yield* database.query(
+    (db) =>
+      db
+        .select({ clock: ticketClocks, assignee: tickets.assignee })
+        .from(ticketClocks)
+        .innerJoin(
+          tickets,
+          and(eq(tickets.tenantId, ticketClocks.tenantId), eq(tickets.id, ticketClocks.ticketId)),
+        )
+        .where(
+          and(
+            eq(ticketClocks.tenantId, tenantId),
+            eq(tickets.legalEntityId, legalEntityId),
+            eq(ticketClocks.metric, metric),
+            isNull(ticketClocks.finishedAt),
+          ),
+        ),
+    "helpdesk.clock.running",
+  )
+
+  const clocks = yield* withSegments(
+    database,
+    tenantId,
+    found.map(({ clock }) => clock),
+  )
+
+  return clocks.map((clock, index) => ({
+    ticketId: found[index]!.clock.ticketId,
+    assignee: found[index]!.assignee,
+    usedPercent: measure(clock, at).usedPercent,
+  }))
+})
+
+/** The clocks of tickets as they are stored; every change happens under the ticket's lock. */
+export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCalendar) => {
+  const load = (tenantId: string, ticketId: string) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select()
+            .from(ticketClocks)
+            .where(and(eq(ticketClocks.tenantId, tenantId), eq(ticketClocks.ticketId, ticketId)))
+            .orderBy(asc(ticketClocks.cycle), asc(ticketClocks.metric)),
+        "helpdesk.clock.list",
+      )
+      .pipe(Effect.flatMap((rows) => withSegments(database, tenantId, rows)))
 
   /** Writes what an operation changed: the clock, the end of its last segment, and new segments. */
   const save = Effect.fnUntraced(function* (tenantId: string, clock: StoredClock) {

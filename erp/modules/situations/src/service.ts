@@ -14,13 +14,10 @@ import {
   type DatabaseFailure,
   Database,
   DurableJobEnqueuer,
+  omitUndefined,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
-import {
-  ApprovalCapabilities,
-  ApprovalService,
-} from "../../../../framework/modules/approvals/mod.ts"
+import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
 import {
   AuthorizationService,
   legalEntityCommand,
@@ -28,12 +25,9 @@ import {
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
-import { BillingService } from "../../billing/mod.ts"
 import { ProcessJobTimes, ProcessSituationJobTypes } from "../../process/mod.ts"
-import { SettlementService } from "../../settlement/mod.ts"
-import { subtractWorkingDays } from "./calendar.ts"
 import { makeHoursStore } from "./working-calendar.ts"
-import type { LoadedCalendar } from "./calendar-store.ts"
+import { calendarOf, type LoadedCalendar } from "./calendar-store.ts"
 import { escalationCapability, SituationsCapabilities } from "./capabilities.ts"
 import {
   AdvanceInput,
@@ -58,7 +52,6 @@ import {
   type NextStep,
   type Situation,
   SituationsService,
-  SituationType as SituationTypes,
   SuggestNextStepsInput,
   UnfollowInput,
 } from "./contract.ts"
@@ -70,18 +63,32 @@ import {
   SituationAlreadyOwned,
   SituationNotFound,
 } from "./errors.ts"
-import { SituationEscalatedEvent, SituationOpenedEvent, SituationResolvedEvent } from "./events.ts"
 import {
-  approvalSeverity,
+  SituationEscalatedEvent,
+  SituationOpenedEvent,
+  SituationRaisedEvent,
+  SituationResolvedEvent,
+} from "./events.ts"
+import { makeOwnerSources } from "./owner-sources.ts"
+import {
+  isTenantSource,
+  type Finding,
+  type Found,
+  type SituationScope,
+  type SituationSource,
+  SituationSources,
+} from "./sources.ts"
+import {
   firstEscalationDue,
   flowOf,
-  mismatchSeverity,
+  isWorse,
+  LegalEntitySituationTypes,
   nextEscalation,
   nextStepOf,
   type NextStepRule,
-  receivableSeverity,
   type Severity,
   type SituationType,
+  TenantSituationTypes,
 } from "./rules.ts"
 
 type Row = typeof situations.$inferSelect
@@ -92,13 +99,11 @@ const statusFilter = (status: "open" | "resolved" | undefined) => {
   return status === "resolved" ? sql`${situations.resolvedAt} is not null` : undefined
 }
 
-type ReadFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
-
 const toSituation = (row: Row): Situation => ({
   id: row.id,
   tenantId: row.tenantId,
   legalEntityId: row.legalEntityId,
-  // SAFETY: the type column is constrained to the three detected types.
+  // SAFETY: the type column is constrained to the detected types.
   type: row.type as SituationType,
   subjectType: row.subjectType,
   subjectId: row.subjectId,
@@ -110,27 +115,27 @@ const toSituation = (row: Row): Situation => ({
   resolvedAt: row.resolvedAt?.toISOString() ?? null,
 })
 
-const SLA_WORKING_DAYS = 2
-
-/** What a detector found: the subjects that need a situation now, and how severe each is. */
-type Finding = {
-  readonly subjectType: string
-  readonly severity: Severity
-  /** Who else is told when it opens: the holders of this capability. */
-  readonly notify?: string
-  /** And these people. */
-  readonly tell?: ReadonlyArray<string>
-}
-
-type Found = ReadonlyMap<string, Finding>
+type Scope = SituationScope<string | null>
 
 const consumerId = "situations.inbox.v1"
 
 const eventOf = {
   opened: SituationOpenedEvent,
+  raised: SituationRaisedEvent,
   escalated: SituationEscalatedEvent,
   resolved: SituationResolvedEvent,
 } as const
+
+const ofPlace = (legalEntityId: string | null) =>
+  legalEntityId === null
+    ? isNull(situations.legalEntityId)
+    : eq(situations.legalEntityId, legalEntityId)
+
+type Notice = keyof typeof eventOf
+
+/** A situation of the whole tenant names no legal entity, which asks for a tenant-wide grant. */
+const inEntity = (legalEntityId: string | null) =>
+  omitUndefined({ legalEntityId: legalEntityId ?? undefined })
 
 export const makeSituationsService = Effect.gen(function* () {
   const database = yield* Database
@@ -142,9 +147,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const hours = makeHoursStore(database)
   const jobs = yield* DurableJobEnqueuer
   const jobTimes = yield* ProcessJobTimes
-  const approvals = yield* ApprovalService
-  const billing = yield* BillingService
-  const settlement = yield* SettlementService
+  const sources = [...(yield* makeOwnerSources), ...(yield* SituationSources)]
 
   /** The database clock is the time authority (ADR-0126); a caller may name an instant to test. */
   const instantOf = (at: string | undefined) =>
@@ -154,13 +157,16 @@ export const makeSituationsService = Effect.gen(function* () {
           .pipe(Effect.map((rows) => new Date(String(rows[0]?.["now"]))))
       : Effect.succeed(new Date(at))
 
-  const loadCalendar = (tenantId: string, legalEntityId: string) =>
-    hours.calendar({ tenantId, legalEntityId })
+  /** What belongs to the whole tenant counts Monday to Friday, because no entity's days are its own. */
+  const loadCalendar = (tenantId: string, legalEntityId: string | null) =>
+    legalEntityId === null
+      ? Effect.succeed(calendarOf(undefined, []))
+      : hours.calendar({ tenantId, legalEntityId })
 
   /** Delivers one event to the people it concerns, once: its followers, and any extra recipients. */
   const deliver = Effect.fn("SituationsService.deliver")(function* (
     row: Row,
-    kind: "opened" | "escalated" | "resolved",
+    kind: Notice,
     eventId: string,
     extraRecipients: ReadonlyArray<string>,
   ) {
@@ -193,7 +199,7 @@ export const makeSituationsService = Effect.gen(function* () {
           principal: { userAccountId: userId, sessionId: "notification" },
           tenantId: row.tenantId,
           capability: SituationsCapabilities.situationRead,
-          legalEntityId: row.legalEntityId,
+          ...inEntity(row.legalEntityId),
         })
         .pipe(
           Effect.as(true),
@@ -231,7 +237,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const publish = Effect.fn("SituationsService.publish")(function* (
     principalId: string,
     row: Row,
-    kind: "opened" | "escalated" | "resolved",
+    kind: Notice,
     occurredAt: Date,
     extraRecipients: ReadonlyArray<string>,
   ) {
@@ -249,14 +255,15 @@ export const makeSituationsService = Effect.gen(function* () {
       commandId: uuidv7(),
       correlationId: row.id,
       causationId: null,
-      // One event per situation, kind, and level, so a repeated run publishes nothing new.
-      idempotencyKey: `${row.id}:${kind}:${row.escalationLevel}`,
+      // One event per situation, kind, and level, so a repeated run publishes nothing new. A severity can
+      // rise more than once, so that names its instant.
+      idempotencyKey: `${row.id}:${kind}:${kind === "raised" ? occurredAt.toISOString() : row.escalationLevel}`,
       actorPrincipalId: principalId,
       occurredAt: occurredAt.toISOString(),
       payload: {
         situationId: row.id,
         type: row.type,
-        legalEntityId: row.legalEntityId,
+        ...inEntity(row.legalEntityId),
         severity: row.severity,
         escalationLevel: row.escalationLevel,
       },
@@ -271,93 +278,8 @@ export const makeSituationsService = Effect.gen(function* () {
   })
 
   /** Who holds a capability for the situations of an entity (ADR-0187), or tenant-wide for none. */
-  const holdersOf = (tenantId: string, legalEntityId: string | null, capability: string) =>
-    authorization.listCapabilityHolders({
-      tenantId,
-      legalEntityId,
-      // SAFETY: callers pass only capabilities of SituationsCapabilities, which are registered.
-      capability: capability as Parameters<
-        typeof authorization.listCapabilityHolders
-      >[0]["capability"],
-    })
-
-  /** What each detector reads from its owner, as the subjects that need a situation. */
-  const receivables = (scope: Scope, at: Date) =>
-    settlement
-      .listOverdue({ ...scope, side: "receivable", asOf: at.toISOString().slice(0, 10) })
-      .pipe(
-        Effect.map(
-          (items): Found =>
-            new Map(
-              items.map((item) => [
-                item.invoiceId,
-                { subjectType: "billing.document", severity: receivableSeverity(item.daysOverdue) },
-              ]),
-            ),
-        ),
-      )
-
-  const mismatches = (scope: Scope) =>
-    Effect.gen(function* () {
-      const bills = yield* billing.listBillMismatches(scope)
-      const found = new Map<string, { subjectType: string; severity: Severity }>()
-
-      for (const bill of bills) {
-        const gap = bill.difference.replace(/^-/, "")
-
-        const needsApproval = yield* approvals.isRequired({
-          principal: scope.principal,
-          tenantId: scope.tenantId,
-          subjectType: "billing.supplier_bill_variance",
-          amount: gap,
-        })
-
-        found.set(bill.invoiceId, {
-          subjectType: "billing.document",
-          severity: mismatchSeverity(needsApproval),
-        })
-      }
-
-      // SAFETY: the map holds exactly the entries built above.
-      return found as Found
-    })
-
-  const waitingApprovals = (scope: Scope, at: Date, calendar: LoadedCalendar) =>
-    approvals
-      .listWaiting({
-        principal: scope.principal,
-        tenantId: scope.tenantId,
-        legalEntityId: scope.legalEntityId,
-        olderThan: waitingCutoff(at, calendar).toISOString(),
-      })
-      .pipe(
-        Effect.map(
-          (items): Found =>
-            new Map(
-              items.map((item) => [
-                item.requestId,
-                item.noApprover
-                  ? {
-                      subjectType: "approvals.request",
-                      // Waiting longer does not help, so its policy's owners are told (ADR-0174).
-                      severity: "high",
-                      notify: ApprovalCapabilities.policyConfigure,
-                      tell: item.exceptionTeam,
-                    }
-                  : {
-                      subjectType: "approvals.request",
-                      severity: approvalSeverity(item.reachesLastStep),
-                    },
-              ]),
-            ),
-        ),
-      )
-
-  type Scope = {
-    readonly principal: Schema.Schema.Type<typeof DetectInput>["principal"]
-    readonly tenantId: string
-    readonly legalEntityId: string
-  }
+  const holdersOf = (tenantId: string, legalEntityId: string | null, capability: CapabilityType) =>
+    authorization.listCapabilityHolders({ tenantId, legalEntityId, capability })
 
   /**
    * Schedules the next step of a situation's escalation run at its due time. The key names the
@@ -377,6 +299,14 @@ export const makeSituationsService = Effect.gen(function* () {
       correlationId: row.id,
       scheduledAt: row.escalationDueAt.toISOString(),
     })
+  })
+
+  /** Who a finding names, besides the followers. */
+  const toldOf = Effect.fnUntraced(function* (scope: Scope, { notify, tell }: Finding) {
+    const holders =
+      notify === undefined ? [] : yield* holdersOf(scope.tenantId, scope.legalEntityId, notify)
+
+    return [...new Set([...holders, ...(tell ?? [])])]
   })
 
   /** Opens a situation for a subject that has none; false if another run opened it first. */
@@ -409,25 +339,25 @@ export const makeSituationsService = Effect.gen(function* () {
 
     if (row === undefined) return false
 
-    const holders =
-      finding.notify === undefined
-        ? []
-        : yield* holdersOf(scope.tenantId, scope.legalEntityId, finding.notify)
-
-    const told = [...new Set([...holders, ...(finding.tell ?? [])])]
-
-    yield* publish(scope.principal.userAccountId, row, "opened", at, told)
+    yield* publish(scope.principal.userAccountId, row, "opened", at, yield* toldOf(scope, finding))
     yield* scheduleEscalation(row)
 
     return true
   })
 
-  /** Brings an open situation's severity up to date; a situation that turns high is due sooner. */
+  /**
+   * Brings an open situation's severity up to date. One that turns high is due sooner, and one that
+   * got worse is told again; false if another run was first.
+   */
   const reviseOne = Effect.fn("SituationsService.reviseOne")(function* (
+    scope: Scope,
     existing: Row,
-    severity: Severity,
+    finding: Finding,
+    at: Date,
     calendar: LoadedCalendar,
   ) {
+    const { severity } = finding
+
     const sooner =
       existing.ownerId === null && existing.escalationLevel === 0 && severity === "high"
 
@@ -441,12 +371,33 @@ export const makeSituationsService = Effect.gen(function* () {
               ? firstEscalationDue("high", existing.detectedAt, calendar)
               : existing.escalationDueAt,
           })
-          .where(eq(situations.id, existing.id))
+          .where(
+            and(
+              eq(situations.id, existing.id),
+              eq(situations.severity, existing.severity),
+              // Somebody can take it meanwhile, which ends its escalation.
+              existing.ownerId === null ? isNull(situations.ownerId) : undefined,
+              isNull(situations.resolvedAt),
+            ),
+          )
           .returning(),
       "situations.update",
     )
 
-    if (revised !== undefined) yield* scheduleEscalation(revised)
+    if (revised === undefined) return false
+
+    if (isWorse(severity, existing.severity)) {
+      const told = [
+        ...(yield* toldOf(scope, finding)),
+        ...(revised.ownerId === null ? [] : [revised.ownerId]),
+      ]
+
+      yield* publish(scope.principal.userAccountId, revised, "raised", at, told)
+    }
+
+    yield* scheduleEscalation(revised)
+
+    return true
   })
 
   /** Resolves a situation whose cause is gone; false if it was already resolved. */
@@ -487,7 +438,7 @@ export const makeSituationsService = Effect.gen(function* () {
           .where(
             and(
               eq(situations.tenantId, scope.tenantId),
-              eq(situations.legalEntityId, scope.legalEntityId),
+              ofPlace(scope.legalEntityId),
               eq(situations.type, type),
               isNull(situations.resolvedAt),
             ),
@@ -508,9 +459,9 @@ export const makeSituationsService = Effect.gen(function* () {
 
         if (yield* database.withTransaction(opening, "situations.open")) opened += 1
       } else if (existing.severity !== finding.severity) {
-        const revision = reviseOne(existing, finding.severity, calendar)
-        yield* database.withTransaction(revision, "situations.revise")
-        updated += 1
+        const revision = reviseOne(scope, existing, finding, at, calendar)
+
+        if (yield* database.withTransaction(revision, "situations.revise")) updated += 1
       } else {
         // A situation opened before its run was scheduled gets its job now.
         yield* scheduleEscalation(existing)
@@ -523,6 +474,26 @@ export const makeSituationsService = Effect.gen(function* () {
 
     return { type, status: "ran" as const, opened, updated, resolved }
   })
+
+  type Detector = Pick<SituationSource, "type"> & {
+    readonly read: (at: Date) => ReturnType<SituationSource["read"]>
+  }
+
+  /** The sources that look at a place, each ready to read it. */
+  const detectorsOf = ({ legalEntityId, ...caller }: Scope) =>
+    sources.flatMap((source): ReadonlyArray<Detector> => {
+      const { type } = source
+
+      if (isTenantSource(source)) {
+        return legalEntityId === null
+          ? [{ type, read: (at) => source.read({ ...caller, legalEntityId }, at) }]
+          : []
+      }
+
+      return legalEntityId === null
+        ? []
+        : [{ type, read: (at) => source.read({ ...caller, legalEntityId }, at) }]
+    })
 
   const detect = Effect.fn("SituationsService.detect")(function* (
     input: Schema.Codec.Encoded<typeof DetectInput>,
@@ -538,7 +509,7 @@ export const makeSituationsService = Effect.gen(function* () {
     }
 
     // An owner that denies the caller leaves its type untouched: with no read, nothing is known.
-    const run = (type: SituationType, read: Effect.Effect<Found, ReadFailure>) =>
+    const run = (type: SituationType, read: ReturnType<SituationSource["read"]>) =>
       read.pipe(
         Effect.flatMap((found) => detectType(scope, type, found, at, calendar)),
         Effect.catchTag("AuthorizationDenied", () =>
@@ -552,20 +523,13 @@ export const makeSituationsService = Effect.gen(function* () {
         ),
       )
 
-    const detectors = {
-      receivable_overdue: () => receivables(scope, at),
-      bill_mismatch: () => mismatches(scope),
-      approval_waiting: () => waitingApprovals(scope, at, calendar),
-    } as const
-
-    const types =
-      decoded.type === undefined
-        ? (["receivable_overdue", "bill_mismatch", "approval_waiting"] as const)
-        : [decoded.type]
-
     const outcomes = []
 
-    for (const type of types) outcomes.push(yield* run(type, detectors[type]()))
+    for (const { type, read } of detectorsOf(scope)) {
+      if (decoded.type === undefined || decoded.type === type) {
+        outcomes.push(yield* run(type, read(at)))
+      }
+    }
 
     return {
       legalEntityId: decoded.legalEntityId,
@@ -674,7 +638,7 @@ export const makeSituationsService = Effect.gen(function* () {
             .where(
               and(
                 eq(situations.tenantId, decoded.tenantId),
-                eq(situations.legalEntityId, decoded.legalEntityId),
+                ofPlace(decoded.legalEntityId),
                 isNull(situations.resolvedAt),
                 isNull(situations.ownerId),
                 lte(situations.escalationDueAt, at),
@@ -760,7 +724,7 @@ export const makeSituationsService = Effect.gen(function* () {
     // Seeing a suggestion needs the right to read its subject; a denial leaves it out.
     const mayRead = new Map<string, boolean>()
 
-    const canRead = (capability: NextStepRule["readCapability"], legalEntityId: string) => {
+    const canRead = (capability: NextStepRule["readCapability"], legalEntityId: string | null) => {
       const key = `${legalEntityId}:${capability}`
       const known = mayRead.get(key)
 
@@ -768,11 +732,13 @@ export const makeSituationsService = Effect.gen(function* () {
 
       const { principal, tenantId } = decoded
 
-      return authorization.authorize({ principal, tenantId, capability, legalEntityId }).pipe(
-        Effect.as(true),
-        Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
-        Effect.tap((allowed) => Effect.sync(() => mayRead.set(key, allowed))),
-      )
+      return authorization
+        .authorize({ principal, tenantId, capability, ...inEntity(legalEntityId) })
+        .pipe(
+          Effect.as(true),
+          Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
+          Effect.tap((allowed) => Effect.sync(() => mayRead.set(key, allowed))),
+        )
     }
 
     const steps: Array<NextStep> = []
@@ -1012,17 +978,23 @@ export const makeSituationsService = Effect.gen(function* () {
   const detectionTimes = Effect.fn("SituationsService.detectionTimes")(function* (
     input: Schema.Codec.Encoded<typeof DetectionTimesInput>,
   ) {
-    const decoded = yield* authorizedIn(
+    const { decoded, require } = yield* reaching(
       DetectionTimesInput,
       SituationsCapabilities.situationRead,
     )(input)
 
-    return yield* Effect.forEach(SituationTypes.literals, (type) =>
+    const legalEntityId = decoded.legalEntityId ?? null
+    yield* require(legalEntityId)
+
+    const types: ReadonlyArray<SituationType> =
+      legalEntityId === null ? TenantSituationTypes : LegalEntitySituationTypes
+
+    return yield* Effect.forEach(types, (type) =>
       jobTimes
         .read({
           tenantId: decoded.tenantId,
           jobType: ProcessSituationJobTypes.detect,
-          keyPrefix: detectorKey(type, decoded.legalEntityId),
+          keyPrefix: detectorKey(type, legalEntityId),
         })
         .pipe(
           Effect.map((times) => ({
@@ -1162,7 +1134,7 @@ export const makeSituationsService = Effect.gen(function* () {
   }): InboxItem => ({
     id: row.id,
     situationId: row.situationId,
-    // SAFETY: the type column is constrained to the three detected types.
+    // SAFETY: the type column is constrained to the detected types.
     situationType: situation.type as SituationType,
     subjectType: situation.subjectType,
     subjectId: situation.subjectId,
@@ -1258,9 +1230,5 @@ export const makeSituationsService = Effect.gen(function* () {
     markRead,
   } satisfies SituationsService
 })
-
-/** A request is waiting past its SLA when it is older than two working days (ADR-0129). */
-const waitingCutoff = (at: Date, calendar: LoadedCalendar) =>
-  subtractWorkingDays(at, SLA_WORKING_DAYS, calendar.weekdays, calendar.nonWorkingDays)
 
 export const SituationsLive = Layer.effect(SituationsService, makeSituationsService)

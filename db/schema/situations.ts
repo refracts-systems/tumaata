@@ -110,7 +110,8 @@ export const situations = situationsSchema.table(
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    legalEntityId: uuid("legal_entity_id").notNull(),
+    // Null for a situation of the whole tenant (ADR-0202).
+    legalEntityId: uuid("legal_entity_id"),
     type: text("type").notNull(),
     subjectType: text("subject_type").notNull(),
     subjectId: uuid("subject_id").notNull(),
@@ -133,7 +134,8 @@ export const situations = situationsSchema.table(
       .where(sql`${table.resolvedAt} is null and ${table.escalationDueAt} is not null`),
     check(
       "situations_type_check",
-      sql`${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting')`,
+      sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline') and ${table.legalEntityId} is not null) or
+      (${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered') and ${table.legalEntityId} is null)`,
     ),
     check("situations_escalation_level_check", sql`${table.escalationLevel} between 0 and 2`),
     check(
@@ -208,7 +210,7 @@ export const situationInbox = situationsSchema.table(
   (table) => [
     uniqueIndex("inbox_user_event_key").on(table.tenantId, table.userId, table.eventId),
     index("inbox_user_idx").on(table.tenantId, table.userId, table.readAt),
-    check("inbox_kind_check", sql`${table.kind} in ('opened', 'escalated', 'resolved')`),
+    check("inbox_kind_check", sql`${table.kind} in ('opened', 'raised', 'escalated', 'resolved')`),
     foreignKey({
       columns: [table.situationId],
       foreignColumns: [situations.id],
