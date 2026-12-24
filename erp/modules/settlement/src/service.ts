@@ -1099,6 +1099,7 @@ export const makeSettlementService = Effect.gen(function* () {
     legalEntityId: string,
     direction: PaymentDirection,
     asOf: string,
+    partyId: string | undefined,
   ) => {
     // What was still unallocated on the as-of date: the amount less allocations and refunds by then.
     const unallocatedAsOf = sql<string>`${payments.amount} - coalesce((
@@ -1129,6 +1130,7 @@ export const makeSettlementService = Effect.gen(function* () {
               eq(payments.purpose, "settlement"),
               sql`${unallocatedAsOf} > 0`,
               lte(payments.paymentDate, asOf),
+              partyId === undefined ? undefined : eq(payments.partyId, partyId),
             ),
           ),
       "settlement.payment.unallocated",
@@ -1304,6 +1306,7 @@ export const makeSettlementService = Effect.gen(function* () {
       decoded.legalEntityId,
       direction,
       decoded.asOf,
+      decoded.partyId,
     )) {
       row(payment.partyId).unapplied -= minor(payment.unallocated)
     }
@@ -1324,13 +1327,7 @@ export const makeSettlementService = Effect.gen(function* () {
   ) {
     const decoded = yield* ofEntity(OverdueInput, SettlementCapabilities.reportRead)(input)
 
-    const items = yield* billing.listOpenItems({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      legalEntityId: decoded.legalEntityId,
-      side: decoded.side,
-      asOf: decoded.asOf,
-    })
+    const items = yield* billing.listOpenItems(decoded)
 
     const netDays = yield* netDaysFor(decoded.tenantId, decoded.side, [
       ...new Set(items.map((item) => item.partyId)),

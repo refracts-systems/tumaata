@@ -180,6 +180,10 @@ export const CapabilityIds = [
   "communication.communication.read",
   "communication.communication.send",
   "communication.email_requirement.configure",
+  "communication.reminder.read",
+  "communication.reminder_run.start",
+  "communication.reminder_hold.set",
+  "communication.reminder_policy.configure",
   "procurement.supplier_price.configure",
   "procurement.supplier_price.read",
   "procurement.purchase_return.create",
@@ -767,6 +771,25 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "communication",
     "email_requirement",
     "configure",
+  ),
+  definition("communication.reminder.read", "communication", "reminder", "read", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("communication.reminder_run.start", "communication", "reminder_run", "start", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("communication.reminder_hold.set", "communication", "reminder_hold", "set", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition(
+    "communication.reminder_policy.configure",
+    "communication",
+    "reminder_policy",
+    "configure",
+    ["tenant", "legal_entity"],
   ),
   definition("procurement.supplier_price.configure", "procurement", "supplier_price", "configure", [
     "tenant",

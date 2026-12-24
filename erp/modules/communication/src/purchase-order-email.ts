@@ -1,5 +1,5 @@
 import type { PrintedPurchaseOrder } from "../../procurement/mod.ts"
-import { escapeHtml } from "./html.ts"
+import { decimalText, letterWithTable, subjectLine } from "./email-text.ts"
 
 const words = {
   id: {
@@ -32,17 +32,6 @@ const words = {
   },
 } as const
 
-type Words = (typeof words)[keyof typeof words]
-
-/** Written from the decimal text, so no digit passes through a float. */
-const decimal = (value: string, { group, decimal }: Words, digits: number) => {
-  const [whole = "0", fraction = ""] = value.split(".")
-  const kept = fraction.replace(/0+$/, "").padEnd(digits, "0")
-  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, group)
-
-  return kept === "" ? grouped : `${grouped}${decimal}${kept}`
-}
-
 /** A fact of a confirmed order's snapshot, which always has it. */
 const recorded = (value: string | number | null) => (value === null ? "-" : String(value))
 
@@ -55,52 +44,33 @@ export const purchaseOrderEmail = (order: PrintedPurchaseOrder, timeZone: string
   const number = recorded(order.number)
 
   const money = (value: string | null) =>
-    value === null ? "-" : `${recorded(order.currency)} ${decimal(value, text, 2)}`
+    value === null ? "-" : `${recorded(order.currency)} ${decimalText(value, text, 2)}`
 
   const date = new Intl.DateTimeFormat(text.locale, {
     dateStyle: "long",
     timeZone,
   }).format(new Date(order.confirmedAt ?? order.asOf))
 
-  // A header line cannot hold a control character, which a company name could contain.
-  const subject = text.subject(number, order.issuer?.name ?? "-").replace(/\p{Cc}+/gu, " ")
-  const greeting = text.greeting(order.supplier.name)
-  const intro = text.intro(number, date)
+  const subject = subjectLine(text.subject(number, order.issuer?.name ?? "-"))
 
   const rows = order.lines.map((line) => [
     recorded(line.position),
     `${recorded(line.productCode)} ${recorded(line.productName)}`,
-    `${decimal(line.quantity, text, 0)} ${recorded(line.unitOfMeasure)}`,
+    `${decimalText(line.quantity, text, 0)} ${recorded(line.unitOfMeasure)}`,
     money(line.unitPrice),
     money(line.netAmount),
   ])
 
-  const totals = [
-    [text.total, money(order.total)],
-    [text.tax, money(order.taxTotal)],
-    [text.grandTotal, money(order.grandTotal)],
-  ] as const
-
-  const cells = (tag: "th" | "td", values: ReadonlyArray<string>) =>
-    `<tr>${values.map((value) => `<${tag}>${escapeHtml(value)}</${tag}>`).join("")}</tr>`
-
-  return {
+  return letterWithTable({
     subject,
-    html: [
-      `<h1>${escapeHtml(subject)}</h1>`,
-      ...[greeting, intro].map((line) => `<p>${escapeHtml(line)}</p>`),
-      `<table><thead>${cells("th", text.columns)}</thead>`,
-      `<tbody>${rows.map((row) => cells("td", row)).join("")}</tbody></table>`,
-      ...totals.map(([label, value]) => `<p>${label}: ${escapeHtml(value)}</p>`),
-      `<p>${text.note}</p>`,
-    ].join(""),
-    text: [
-      subject,
-      greeting,
-      intro,
-      [text.columns, ...rows].map((row) => row.join(" | ")).join("\n"),
-      totals.map(([label, value]) => `${label}: ${value}`).join("\n"),
-      text.note,
-    ].join("\n\n"),
-  }
+    before: [text.greeting(order.supplier.name), text.intro(number, date)],
+    columns: text.columns,
+    rows,
+    totals: [
+      [text.total, money(order.total)],
+      [text.tax, money(order.taxTotal)],
+      [text.grandTotal, money(order.grandTotal)],
+    ],
+    after: [text.note],
+  })
 }

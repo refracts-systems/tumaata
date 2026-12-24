@@ -79,7 +79,10 @@ Partial as of 2026-12-24. The rules are `INS-TARGET-1` and `INS-TARGET-2` in
 [Insights](../../erp/modules/insights/RULES.md).
 
 - [x] KPI targets as dated versions, for a legal entity and for a unit (decision 1)
-- [ ] Reminder runs that are proposed, reviewed, and rechecked before each message (decisions 2 to 5)
+- [x] Reminder runs that are proposed, reviewed, and rechecked before each message (decisions 2, 3, and 5),
+      as [communication.md](../architecture/communication.md) §6.7 describes
+- [ ] Automatic runs (decision 4). They wait for a tenant's history of reviewed runs, and every send waits
+      for a deployment that chooses its mail provider (ADR-0148)
 - [x] E-mail preferences per kind of message, and a severity from which the tenant requires it
       (decision 6), as [communication.md](../architecture/communication.md) §6.6 describes
 - [x] Search by the start of each word, filtered by permission (decisions 7 and 8), as
@@ -88,3 +91,8 @@ Partial as of 2026-12-24. The rules are `INS-TARGET-1` and `INS-TARGET-2` in
 A target also says its direction and a tolerance. SAP keeps both on the indicator; here they belong to the
 version, because a company can want more stock in one year and less in the next. Until a month is over, the
 result is marked as not final, so half a month of sales is not shown as a miss.
+
+A reminder's level rises by one per message and never beyond what the days overdue allow. SAP does the same;
+Odoo goes by days alone, which can make the last warning the first thing a customer reads. A dispute, a
+promise to pay, and a postponement are one kind of record, a hold, on an invoice or on the whole customer.
+It only stops reminders: the debt, its due date, and the aging stay as they are.

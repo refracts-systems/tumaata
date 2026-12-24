@@ -66,3 +66,26 @@ export class CommunicationStateFailure extends Schema.TaggedError<CommunicationS
   "CommunicationStateFailure",
   { reason: NonEmptyString },
 ) {}
+
+/** The run id names a run with other messages. */
+export class ReminderRunIdInUse extends Schema.TaggedError<ReminderRunIdInUse>()(
+  "ReminderRunIdInUse",
+  { tenantId: Uuid, runId: Uuid },
+) {}
+
+export class ReminderRunNotFound extends Schema.TaggedError<ReminderRunNotFound>()(
+  "ReminderRunNotFound",
+  { tenantId: Uuid, runId: Uuid },
+) {}
+
+/** No hold with this id applies any more. */
+export class ReminderHoldNotFound extends Schema.TaggedError<ReminderHoldNotFound>()(
+  "ReminderHoldNotFound",
+  { tenantId: Uuid, holdId: Uuid },
+) {}
+
+/** The customer, legal entity, or open invoice that reminders should follow does not exist here. */
+export class ReminderSubjectNotFound extends Schema.TaggedError<ReminderSubjectNotFound>()(
+  "ReminderSubjectNotFound",
+  { tenantId: Uuid, subjectId: Uuid },
+) {}

@@ -7,4 +7,10 @@ export const CommunicationCapabilities = {
   communicationSend: "communication.communication.send",
   /** Decides from which severity on users get an e-mail they turned off. */
   emailRequirementConfigure: "communication.email_requirement.configure",
+  /** Sees what would be sent, what is held, and what became of each run. */
+  reminderRead: "communication.reminder.read",
+  /** Starts a reviewed run, which writes to customers, and withdraws what has not left yet. */
+  reminderRunStart: "communication.reminder_run.start",
+  reminderHoldSet: "communication.reminder_hold.set",
+  reminderPolicyConfigure: "communication.reminder_policy.configure",
 } as const

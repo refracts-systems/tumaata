@@ -320,6 +320,8 @@ export const AgingInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
   side: SettlementSide,
+  /** Only this party; every one when omitted. */
+  partyId: Schema.optionalKey(Uuid),
   asOf: CalendarDate,
 })
 
@@ -327,6 +329,8 @@ export const OverdueInput = Schema.Struct({
   ...ScopedInput,
   side: SettlementSide,
   legalEntityId: Uuid,
+  /** Only this party; every one when omitted. */
+  partyId: Schema.optionalKey(Uuid),
   asOf: CalendarDate,
 })
 

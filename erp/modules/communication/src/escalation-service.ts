@@ -102,7 +102,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
         .pipe(
           Effect.map(([row]) => (row === undefined ? undefined : { ...row, due: row.escalatedAt })),
         ),
-    withdrawn: () => Effect.succeed(null),
+    recheck: (email) => Effect.succeed({ email }),
     change: (tenantId, id, next) =>
       database
         .query(

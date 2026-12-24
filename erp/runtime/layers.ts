@@ -124,6 +124,7 @@ import {
   EmailPreferenceLive,
   EscalationEmailLive,
   PurchaseOrderEmailLive,
+  ReminderLive,
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive } from "../modules/accounting/mod.ts"
@@ -590,6 +591,24 @@ export const serviceLayers = (
     ),
   )
 
+  // Proposed and read over HTTP; no route starts a run until a deployment activates mail (ADR-0201).
+  const ReminderServiceLive = ReminderLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        BillingServiceLive,
+        SettlementServiceLive,
+        ExchangeRateServiceLive,
+        PartyLive,
+        PartyContactServiceLive,
+        LegalEntityDayServiceLive,
+        ProcessJobEnqueuerLive,
+        ProcessLive,
+        CommunicationAttemptLogLive.pipe(Layer.provide(DatabaseLive)),
+      ),
+    ),
+  )
+
   const InsightsServiceLive = InsightsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -678,6 +697,7 @@ export const serviceLayers = (
     EmailPreferenceLive.pipe(Layer.provide(BusinessRequirements)),
     EscalationEmailServiceLive,
     PurchaseOrderEmailServiceLive,
+    ReminderServiceLive,
     GovernanceServiceLive,
     HelpdeskServiceLive,
     QualityServiceLive,

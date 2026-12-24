@@ -117,7 +117,7 @@ audit authority, or a replacement for Workflow, Document, Messaging, or domain-o
 
 `framework/foundation/communication` contains renderer- and provider-neutral contracts and Effect ports.
 `erp/modules/communication` stores escalation e-mails (§6.4), purchase order e-mails (§6.5), and, for
-evaluation only, a frozen invoice preview. Communication owns those messages and the append-only delivery
+evaluation only, a frozen invoice preview. Payment reminders are in §6.7. Communication owns those messages and the append-only delivery
 attempt log ([ADR-0138](../decisions/0138-persist-the-communication-delivery-attempt-log.md)); it
 does not own another domain's aggregate, provider credentials, or a generic mutable communication table.
 
@@ -498,6 +498,54 @@ off is stored as `skipped` with the reason `turned-off`, like one without an add
 
 Routes: `GET` and `PUT /communication/my-email-preferences` for any active member, about themselves only, and
 `PUT /communication/email-requirements`.
+
+### 6.7 Payment reminders
+
+[ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md) reminds customers of overdue
+invoices in runs that a person reviews.
+
+1. `propose` lists each customer of a legal entity with something overdue: the invoices, the level, the
+   amount, the contacts that can be reached, and why a customer or an invoice is left out. It stores nothing.
+2. `startRun` takes what the person kept: per customer the contact, its address, and the invoices. The client
+   chooses the run id, so a repeated request starts one run. What changed since the review stops only the
+   message it belongs to, never the run.
+3. Right before every attempt the worker asks the same rules again and writes the message again. An invoice
+   that was paid, credited, or held leaves the message and says so. A message with nothing left ends as
+   `skipped`. Outcomes, retries, and the limit of 24 hours are those of §6.4, and `reconciling` is never
+   sent again by itself.
+4. `withdrawRun` takes back what no worker has started to send.
+
+| Left out                                        | Reason              |
+| ----------------------------------------------- | ------------------- |
+| Everything is paid, held, or too early          | `nothing-left`      |
+| Unapplied credit is at least what is asked      | `covered-by-credit` |
+| Another reminder to the customer is on its way  | `in-progress`       |
+| The last one is younger than the interval       | `recently-reminded` |
+| No contact with a usable address                | `no-address`        |
+| The contact has another address than reviewed   | `address-changed`   |
+| Somebody withdrew the run                       | `withdrawn`         |
+
+A legal entity sets from how many days overdue each of at most three levels applies, and the days between two
+reminders to one customer. Without a setting the levels start after 1, 15, and 30 days, 7 days apart. An
+invoice rises one level per message that was sent or may have been.
+
+A hold keeps an invoice or a whole customer out: `disputed`, `promised` with the day of the promise, or
+`postponed`. It ends on its day or when somebody releases it. It changes nothing in Billing or Settlement.
+
+| Operation                                  | Capability in the legal entity              |
+| ------------------------------------------ | ------------------------------------------- |
+| `propose`, and reading runs, holds, policy | `communication.reminder.read`               |
+| `startRun`, `withdrawRun`                  | `communication.reminder_run.start`          |
+| `hold`, `releaseHold`                      | `communication.reminder_hold.set`           |
+| `setPolicy`                                | `communication.reminder_policy.configure`   |
+
+A proposal and a run also need `party.read`, because they show addresses. A proposal and the worker read the
+debt itself, so they need `settlement.report.read` and `billing.document.read`; the worker also needs
+`communication.communication.send` and `accounting.legal_entity.read`.
+
+Routes under `/communication`: `reminders/proposal`, `reminder-runs`, `reminder-policy`, and
+`reminder-holds`. As for purchase orders, no route starts a run until a deployment passes the gates of
+ADR-0148.
 
 ## 7. Idempotency and retry
 
