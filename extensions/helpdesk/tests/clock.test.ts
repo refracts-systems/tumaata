@@ -1,6 +1,6 @@
 import { assert, describe, it } from "@effect/vitest"
 
-import type { WorkingHours } from "../../../erp/modules/situations/mod.ts"
+import type { ServiceHours } from "../../../erp/modules/situations/mod.ts"
 import {
   type Clock,
   dueOf,
@@ -12,7 +12,7 @@ import {
   started,
 } from "../src/clock.ts"
 
-const hours: WorkingHours = {
+const hours: ServiceHours = {
   version: 1,
   timeZone: "Asia/Jakarta",
   weekly: [1, 2, 3, 4, 5].flatMap((weekday) => [
@@ -47,7 +47,7 @@ const shown = (clock: Clock, now: string) => {
 
 // [HD-SLA-1] The worked example of docs/proposals/scope-sla-and-work.md, section 3.
 describe("a clock of a ticket", () => {
-  it("counts the working time of its running segments", () => {
+  it("counts the service time of its running segments", () => {
     const before = opened()
     assert.deepStrictEqual(dueOf(before), at("09T16:30"))
     assert.deepStrictEqual(shown(before, "04T17:00"), ["running", 30, 3, false])

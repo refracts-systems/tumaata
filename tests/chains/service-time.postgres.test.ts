@@ -64,7 +64,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           }
 
           // ---- Hours are published in versions; the calendar's days off come along.
-          assert.isNull((yield* situations.getWorkingHours(entity)).version)
+          assert.isNull((yield* situations.getServiceHours(entity)).version)
 
           yield* situations.configureCalendar({
             ...entity,
@@ -72,14 +72,14 @@ it.effect.skipIf(databaseUrl === undefined)(
             nonWorkingDays: [{ day: "2099-01-01", name: "Tahun baru" }],
           })
 
-          const hours = yield* situations.publishWorkingHours({ ...entity, hours: around })
+          const hours = yield* situations.publishServiceHours({ ...entity, hours: around })
           assert.deepStrictEqual(
             [hours.version, hours.timeZone, hours.exceptions],
             [1, "Asia/Jakarta", [{ day: "2099-01-01", name: "Tahun baru", sessions: [] }]],
           )
           assert.strictEqual(
             yield* refusal(
-              situations.publishWorkingHours({ ...entity, principal: agent, hours: around }),
+              situations.publishServiceHours({ ...entity, principal: agent, hours: around }),
             ),
             "AuthorizationDenied",
           )
@@ -153,14 +153,14 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(Date.parse(ticket.dueAt) - Date.parse(ticket.createdAt), 240 * 60_000)
 
           // ---- A later version or target changes no clock that runs.
-          yield* situations.publishWorkingHours({
+          yield* situations.publishServiceHours({
             ...entity,
             hours: { ...around, weekly: [{ weekday: 1, start: "08:00", end: "09:00" }] },
           })
           yield* helpdesk.setTargets({ ...entity, targets: [] })
           assert.strictEqual((yield* clocksOf(ticket.id))[1]!.dueAt, ticket.dueAt)
 
-          yield* situations.publishWorkingHours({ ...entity, hours: around })
+          yield* situations.publishServiceHours({ ...entity, hours: around })
           yield* helpdesk.setTargets({ ...entity, targets })
 
           // ---- Waiting for a colleague does not stop the clock.
@@ -331,7 +331,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             () => client`delete from helpdesk.clock_segments`,
             () => client`update helpdesk.ticket_clocks set hours = '{}'`,
             () => client`update helpdesk.ticket_messages set body = 'lain'`,
-            () => client`update situations.working_hours set time_zone = 'UTC'`,
+            () => client`update situations.service_hours set time_zone = 'UTC'`,
           ]) {
             assert.match(
               String(

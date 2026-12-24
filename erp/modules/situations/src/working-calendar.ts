@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { nonWorkingDays, workingCalendars, workingHours } from "../../../../db/schema/situations.ts"
+import { nonWorkingDays, workingCalendars, serviceHours } from "../../../../db/schema/situations.ts"
 import {
   Database,
   type DatabaseFailure,
@@ -13,8 +13,8 @@ import {
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
 import { calendarOf } from "./calendar-store.ts"
-import { WorkingHoursChanged } from "./errors.ts"
-import { defaultHours, type PublishedHours, withDaysOff, WorkingHours } from "./working-time.ts"
+import { ServiceHoursChanged } from "./errors.ts"
+import { defaultHours, type PublishedHours, withDaysOff, ServiceHours } from "./service-time.ts"
 
 type Entity = { readonly tenantId: string; readonly legalEntityId: string }
 
@@ -26,14 +26,14 @@ export const makeHoursStore = (database: DatabaseService) => {
         (db) =>
           db
             .select()
-            .from(workingHours)
+            .from(serviceHours)
             .where(
               and(
-                eq(workingHours.tenantId, tenantId),
-                eq(workingHours.legalEntityId, legalEntityId),
+                eq(serviceHours.tenantId, tenantId),
+                eq(serviceHours.legalEntityId, legalEntityId),
               ),
             )
-            .orderBy(desc(workingHours.version))
+            .orderBy(desc(serviceHours.version))
             .limit(1),
         "situations.hours.latest",
       )
@@ -80,7 +80,7 @@ export const makeHoursStore = (database: DatabaseService) => {
 
       if (row === undefined) return defaultHours(weekdays, days)
 
-      const published = yield* Schema.decodeUnknownEffect(WorkingHours)({
+      const published = yield* Schema.decodeUnknownEffect(ServiceHours)({
         version: row.version,
         timeZone: row.timeZone,
         weekly: row.weekly,
@@ -106,7 +106,7 @@ export const makeHoursStore = (database: DatabaseService) => {
       yield* database
         .query(
           (db) =>
-            db.insert(workingHours).values({
+            db.insert(serviceHours).values({
               tenantId,
               legalEntityId,
               version: (last?.version ?? 0) + 1,
@@ -117,8 +117,8 @@ export const makeHoursStore = (database: DatabaseService) => {
         )
         .pipe(
           Effect.mapError((error) =>
-            isDatabaseConstraint(error, "working_hours_pkey")
-              ? new WorkingHoursChanged({ tenantId, legalEntityId })
+            isDatabaseConstraint(error, "service_hours_pkey")
+              ? new ServiceHoursChanged({ tenantId, legalEntityId })
               : error,
           ),
         )
@@ -132,14 +132,14 @@ export const makeHoursStore = (database: DatabaseService) => {
 export const HoursOfInput = Schema.Struct({ tenantId: Uuid, legalEntityId: Uuid })
 
 /**
- * The working hours of a legal entity as a port other modules call after they have authorized
+ * The service hours of a legal entity as a port other modules call after they have authorized
  * their own caller, the way numbering is called (ADR-0132). It holds no business fact of the
- * caller's: the caller counts with `workedMillis` and `workedUntil` and keeps the hours it used.
+ * caller's: the caller counts with `serviceMillis` and `serviceUntil` and keeps the hours it used.
  */
 export interface WorkingCalendar {
   readonly hoursOf: (
     input: Schema.Codec.Encoded<typeof HoursOfInput>,
-  ) => Effect.Effect<WorkingHours, DatabaseFailure | Schema.SchemaError>
+  ) => Effect.Effect<ServiceHours, DatabaseFailure | Schema.SchemaError>
 }
 
 export const WorkingCalendar = Context.Service<WorkingCalendar>("tumaata/WorkingCalendar")

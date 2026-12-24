@@ -1509,7 +1509,7 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "working_hours",
+      "name": "service_hours",
       "entityType": "tables",
       "schema": "situations"
     },
@@ -20091,7 +20091,7 @@
       "name": "tenant_id",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "uuid",
@@ -20104,7 +20104,7 @@
       "name": "legal_entity_id",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "integer",
@@ -20117,7 +20117,7 @@
       "name": "version",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "text",
@@ -20130,7 +20130,7 @@
       "name": "time_zone",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "jsonb",
@@ -20143,7 +20143,7 @@
       "name": "weekly",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "jsonb",
@@ -20156,7 +20156,7 @@
       "name": "exceptions",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "integer",
@@ -20169,7 +20169,7 @@
       "name": "nominal_day_minutes",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "text",
@@ -20182,7 +20182,7 @@
       "name": "published_by",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "type": "timestamp with time zone",
@@ -20195,7 +20195,7 @@
       "name": "created_at",
       "entityType": "columns",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "nameExplicit": true,
@@ -27262,10 +27262,10 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "working_hours_legal_entity_fkey",
+      "name": "service_hours_legal_entity_fkey",
       "entityType": "fks",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "columns": [
@@ -27751,10 +27751,10 @@
         "version"
       ],
       "nameExplicit": false,
-      "name": "working_hours_pkey",
+      "name": "service_hours_pkey",
       "entityType": "pks",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     },
     {
       "columns": [
@@ -33422,10 +33422,10 @@
     },
     {
       "value": "\"nominal_day_minutes\" between 1 and 1440",
-      "name": "working_hours_nominal_day_check",
+      "name": "service_hours_nominal_day_check",
       "entityType": "checks",
       "schema": "situations",
-      "table": "working_hours"
+      "table": "service_hours"
     }
   ],
   "renames": []

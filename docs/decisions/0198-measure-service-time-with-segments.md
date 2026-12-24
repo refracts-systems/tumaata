@@ -78,7 +78,7 @@ Partially implemented as of 2026-12-24. The current rules are `HD-SLA-1`, `HD-AS
 - [x] A clock as segments with cause, actor, and evidence (decision 1)
 - [x] First response and resolution clocks (decision 2)
 - [x] A pause only with a message, a reason, and a time to look again (decision 3)
-- [x] Published hours with a time zone, breaks, and dates that differ, kept by each clock (decision 4)
+- [x] Published service hours with a time zone, breaks, and dates that differ, kept by each clock (decision 4)
 - [ ] Situations still count their own whole working days (decisions 4 and 8)
 - [x] Targets by category and priority, by priority, and by default (decision 5)
 - [ ] A target from the customer's contract; contracts do not promise service times yet (decision 5)

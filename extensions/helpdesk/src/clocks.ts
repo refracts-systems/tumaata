@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema"
 
 import { clockSegments, serviceTargets, ticketClocks, tickets } from "../db/schema.ts"
 import type { DatabaseService } from "../../../framework/foundation/mod.ts"
-import { type WorkingCalendar, WorkingHours } from "../../../erp/modules/situations/mod.ts"
+import { type WorkingCalendar, ServiceHours } from "../../../erp/modules/situations/mod.ts"
 import {
   type Clock,
   dueOf,
@@ -21,7 +21,7 @@ import type { TicketRow } from "./history.ts"
 type StoredClock = Clock &
   Pick<typeof ticketClocks.$inferSelect, "id" | "metric" | "cycle" | "targetSource">
 
-const decodeHours = Schema.decodeUnknownEffect(WorkingHours)
+const decodeHours = Schema.decodeUnknownEffect(ServiceHours)
 
 /** The clocks of tickets as they are stored; every change happens under the ticket's lock. */
 export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCalendar) => {
@@ -119,7 +119,7 @@ export const makeTicketClocks = (database: DatabaseService, calendar: WorkingCal
   })
 
   /** The most specific promise: for the category and priority, for the priority, or the default. */
-  const promiseFor = Effect.fnUntraced(function* (ticket: TicketRow, hours: WorkingHours) {
+  const promiseFor = Effect.fnUntraced(function* (ticket: TicketRow, hours: ServiceHours) {
     const { tenantId, legalEntityId, category, priority } = ticket
 
     const promises = yield* database.query(

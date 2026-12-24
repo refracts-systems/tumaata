@@ -49,7 +49,7 @@ import {
   type Follow,
   FollowInput,
   GetCalendarInput,
-  PublishWorkingHoursInput,
+  PublishServiceHoursInput,
   type InboxItem,
   ListFollowsInput,
   ListInboxInput,
@@ -990,7 +990,7 @@ export const makeSituationsService = Effect.gen(function* () {
     return yield* getCalendarOf(decoded.tenantId, decoded.legalEntityId)
   })
 
-  const getWorkingHours = Effect.fn("SituationsService.getWorkingHours")(function* (
+  const getServiceHours = Effect.fn("SituationsService.getServiceHours")(function* (
     input: Schema.Codec.Encoded<typeof GetCalendarInput>,
   ) {
     return yield* hours.load(
@@ -998,12 +998,12 @@ export const makeSituationsService = Effect.gen(function* () {
     )
   })
 
-  const publishWorkingHours = Effect.fn("SituationsService.publishWorkingHours")(function* (
-    input: Schema.Codec.Encoded<typeof PublishWorkingHoursInput>,
+  const publishServiceHours = Effect.fn("SituationsService.publishServiceHours")(function* (
+    input: Schema.Codec.Encoded<typeof PublishServiceHoursInput>,
   ) {
     return yield* hours.publish(
       yield* authorizedIn(
-        PublishWorkingHoursInput,
+        PublishServiceHoursInput,
         SituationsCapabilities.calendarConfigure,
       )(input),
     )
@@ -1248,8 +1248,8 @@ export const makeSituationsService = Effect.gen(function* () {
     assign,
     configureCalendar,
     getCalendar,
-    getWorkingHours,
-    publishWorkingHours,
+    getServiceHours,
+    publishServiceHours,
     detectionTimes,
     follow,
     unfollow,

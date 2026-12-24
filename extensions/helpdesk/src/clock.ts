@@ -1,7 +1,7 @@
 import {
-  workedMillis,
-  workedUntil,
-  type WorkingHours,
+  serviceMillis,
+  serviceUntil,
+  type ServiceHours,
 } from "../../../erp/modules/situations/mod.ts"
 import type { TicketClock } from "./contract.ts"
 
@@ -27,7 +27,7 @@ export type Segment = {
 export type Clock = {
   readonly targetMinutes: number | null
   readonly targetSince: Date
-  readonly hours: WorkingHours
+  readonly hours: ServiceHours
   readonly finishedAt: Date | null
   readonly breachedAt: Date | null
   readonly segments: ReadonlyArray<Segment>
@@ -105,15 +105,15 @@ export const finished = <C extends Clock>(clock: C, at: Date): C => ({
   segments: closed(reviewed(clock.segments, at), at),
 })
 
-const usedIn = (hours: WorkingHours, { mode, startedAt, endedAt }: Segment, until: number) => {
+const usedIn = (hours: ServiceHours, { mode, startedAt, endedAt }: Segment, until: number) => {
   const to = Math.min(endedAt?.getTime() ?? until, until)
 
   return mode === "paused" || to <= startedAt.getTime()
     ? 0
-    : workedMillis(hours, startedAt.getTime(), to)
+    : serviceMillis(hours, startedAt.getTime(), to)
 }
 
-/** When so much working time was used, or will be if nothing changes. */
+/** When so much service time was used, or will be if nothing changes. */
 const reaches = ({ hours, segments }: Clock, millis: number) => {
   let left = millis
 
@@ -122,12 +122,12 @@ const reaches = ({ hours, segments }: Clock, millis: number) => {
     const from = segment.startedAt.getTime()
     const worked = segment.endedAt === null ? undefined : usedIn(hours, segment, Infinity)
 
-    if (worked === undefined || worked >= left) return workedUntil(hours, from, left)
+    if (worked === undefined || worked >= left) return serviceUntil(hours, from, left)
     left -= worked
   }
 
   // A clock that finished in time says when the target would have been used up.
-  return workedUntil(hours, segments.at(-1)!.endedAt!.getTime(), left)
+  return serviceUntil(hours, segments.at(-1)!.endedAt!.getTime(), left)
 }
 
 /** When the target is used up. A target given later is not breached before it was given. */

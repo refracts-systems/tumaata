@@ -30,9 +30,9 @@ export class FollowNotFound extends Schema.TaggedError<FollowNotFound>()("Follow
   followId: Uuid,
 }) {}
 
-/** Another person published working hours in the same moment; read them and publish again. */
-export class WorkingHoursChanged extends Schema.TaggedError<WorkingHoursChanged>()(
-  "WorkingHoursChanged",
+/** Another person published service hours in the same moment; read them and publish again. */
+export class ServiceHoursChanged extends Schema.TaggedError<ServiceHoursChanged>()(
+  "ServiceHoursChanged",
   { tenantId: Uuid, legalEntityId: Uuid },
 ) {}
 

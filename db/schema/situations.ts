@@ -73,11 +73,11 @@ export const nonWorkingDays = situationsSchema.table(
 )
 
 /**
- * The hours a legal entity works, one row per published version (ADR-0198). A version is never
+ * The hours a legal entity promises service in, one row per published version (ADR-0198). A version is never
  * edited: a clock that started with it keeps it.
  */
-export const workingHours = situationsSchema.table(
-  "working_hours",
+export const serviceHours = situationsSchema.table(
+  "service_hours",
   {
     tenantId: uuid("tenant_id").notNull(),
     legalEntityId: uuid("legal_entity_id").notNull(),
@@ -92,11 +92,11 @@ export const workingHours = situationsSchema.table(
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.legalEntityId, table.version] }),
-    check("working_hours_nominal_day_check", sql`${table.nominalDayMinutes} between 1 and 1440`),
+    check("service_hours_nominal_day_check", sql`${table.nominalDayMinutes} between 1 and 1440`),
     foreignKey({
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
-      name: "working_hours_legal_entity_fkey",
+      name: "service_hours_legal_entity_fkey",
     }),
   ],
 )

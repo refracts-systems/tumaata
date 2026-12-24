@@ -35,14 +35,15 @@ A ticket takes the next gapless `HD/<fiscal year>/<value>` number of its legal e
 the one of its resolution clock (`HD-SLA-1`). A ticket past its due instant and not resolved is `breached`
 in the queue, which orders open tickets by due instant.
 
-### `HD-SLA-1` Two clocks measure a ticket in working time
+### `HD-SLA-1` Two clocks measure a ticket in service time
 
 A ticket starts a first response clock and a resolution clock. A clock is a list of segments, each
-`running` or `paused` with its cause, actor, and evidence. Its used time is the working time of its running
+`running` or `paused` with its cause, actor, and evidence. Its used time is the service time of its running
 segments, and its due instant follows from them, its target, and its hours. Nobody types either. The first
 message from an agent, or the resolution, ends the first response, which never pauses.
 
-A clock keeps the working hours it started with; `situations` publishes them per legal entity in versions.
+A clock keeps the service hours it started with; `situations` publishes them per legal entity in versions.
+They are what the company promises, not when a person works: shifts and leave do not change a clock.
 Until some are published, a working day of the calendar counts from midnight to midnight UTC. A new
 priority brings its target from that moment: the time used still counts, a target that is used up already
 is breached from then, and a breach that happened stays. Reopening starts the next cycle of the resolution
