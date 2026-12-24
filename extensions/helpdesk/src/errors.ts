@@ -28,6 +28,13 @@ export class TicketAssigneeRefused extends Schema.TaggedError<TicketAssigneeRefu
   { tenantId: Uuid, ticketId: Uuid, assignee: Schema.String },
 ) {}
 
+/** The requester cannot be asked: they are the one asking, or the time to look again is not ahead. */
+export class TicketAskRefused extends Schema.TaggedError<TicketAskRefused>()("TicketAskRefused", {
+  tenantId: Uuid,
+  ticketId: Uuid,
+  reason: Schema.Literals(["own_ticket", "review_time"]),
+}) {}
+
 /** There is no tier above 3 or below 1. */
 export class TicketTierInvalid extends Schema.TaggedError<TicketTierInvalid>()(
   "TicketTierInvalid",

@@ -147,6 +147,7 @@ export const CapabilityIds = [
   "helpdesk.ticket.read",
   "helpdesk.ticket.assign",
   "helpdesk.ticket.resolve",
+  "helpdesk.target.configure",
   "helpdesk.incident.coordinate",
   "governance.decision.request",
   "governance.decision.decide",
@@ -621,6 +622,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("helpdesk.ticket.read", "helpdesk", "ticket", "read", ["tenant", "legal_entity"]),
   definition("helpdesk.ticket.assign", "helpdesk", "ticket", "assign", ["tenant", "legal_entity"]),
   definition("helpdesk.ticket.resolve", "helpdesk", "ticket", "resolve", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("helpdesk.target.configure", "helpdesk", "target", "configure", [
     "tenant",
     "legal_entity",
   ]),

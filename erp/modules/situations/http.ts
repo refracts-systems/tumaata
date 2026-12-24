@@ -17,6 +17,7 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import {
   DetectionTime,
+  PublishedHours,
   Follow,
   FollowedFlow,
   InboxItem,
@@ -24,6 +25,7 @@ import {
   Situation,
   SituationsService,
   SituationType,
+  ServiceHours,
 } from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
@@ -59,6 +61,23 @@ export const SituationsHttpGroup = HttpApiGroup.make("Situations")
       headers: TenantHeaders,
       query: { legalEntityId: Uuid },
       success: Schema.Array(DetectionTime),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("getServiceHours", "/situations/legal-entities/:id/service-hours", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: ServiceHours,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("publishServiceHours", "/situations/legal-entities/:id/service-hours", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: PublishedHours,
+      success: ServiceHours,
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -140,6 +159,7 @@ export const SituationsHttpErrors = apiErrorMapping({
   OwnerNotEligible: "conflict",
   SituationAlreadyOwned: "conflict",
   SituationNotFound: "not_found",
+  ServiceHoursChanged: "conflict",
 })
 
 export const SituationsHttpHandlers = HttpApiBuilder.group(
@@ -177,6 +197,39 @@ export const SituationsHttpHandlers = HttpApiBuilder.group(
 
             return yield* SituationsHttpErrors.apiEffect(
               situations.detectionTimes({ principal, tenantId: headers["x-tenant-id"], ...query }),
+            )
+          }),
+        )
+        .handle(
+          "getServiceHours",
+          Effect.fn("Http.Situations.getServiceHours")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SituationsHttpErrors.apiEffect(
+              situations.getServiceHours({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "publishServiceHours",
+          Effect.fn("Http.Situations.publishServiceHours")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SituationsHttpErrors.apiEffect(
+              situations.publishServiceHours({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+                hours: payload,
+              }),
             )
           }),
         )

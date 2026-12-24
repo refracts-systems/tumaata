@@ -30,6 +30,12 @@ export class FollowNotFound extends Schema.TaggedError<FollowNotFound>()("Follow
   followId: Uuid,
 }) {}
 
+/** Another person published service hours in the same moment; read them and publish again. */
+export class ServiceHoursChanged extends Schema.TaggedError<ServiceHoursChanged>()(
+  "ServiceHoursChanged",
+  { tenantId: Uuid, legalEntityId: Uuid },
+) {}
+
 export class CalendarInvalid extends Schema.TaggedError<CalendarInvalid>()("CalendarInvalid", {
   tenantId: Uuid,
   reason: Schema.String,

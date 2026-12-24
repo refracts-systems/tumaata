@@ -4,6 +4,8 @@ import {
   check,
   foreignKey,
   index,
+  integer,
+  jsonb,
   pgSchema,
   smallint,
   text,
@@ -54,6 +56,9 @@ export const ticketEventKind = helpdeskSchema.enum("ticket_event_kind", [
   "raised",
   "returned",
   "handed_over",
+  "reprioritized",
+  "asked",
+  "answered",
 ])
 
 export const handoverStatus = helpdeskSchema.enum("handover_status", [
@@ -108,7 +113,7 @@ export const tickets = helpdeskSchema.table(
     status: ticketStatus("status").notNull().default("open"),
     requester: text("requester").notNull(),
     assignee: text("assignee"),
-    // When the SLA runs out, counted in working days from creation (ADR-0132).
+    // When the resolution promise runs out, as the ticket's clock says now (ADR-0198).
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     resolution: text("resolution"),
     resolvedAt: timestamp("resolved_at", { withTimezone: true }),
@@ -177,6 +182,151 @@ export const ticketEvents = helpdeskSchema.table(
       columns: [table.tenantId, table.ticketId],
       foreignColumns: [tickets.tenantId, tickets.id],
       name: "ticket_events_ticket_fkey",
+    }),
+  ],
+)
+
+/** What the requester and the agents wrote to each other; never edited (ADR-0198). */
+export const ticketMessages = helpdeskSchema.table(
+  "ticket_messages",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    author: text("author").notNull(),
+    toRequester: boolean("to_requester").notNull(),
+    body: text("body").notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    unique("ticket_messages_tenant_id_id_key").on(table.tenantId, table.id),
+    index("ticket_messages_ticket_idx").on(table.tenantId, table.ticketId, table.sentAt),
+    check("ticket_messages_body_check", sql`${table.body} ~ '[^[:space:]]'`),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "ticket_messages_ticket_fkey",
+    }),
+  ],
+)
+
+export const clockMetric = helpdeskSchema.enum("clock_metric", ["first_response", "resolution"])
+
+export const targetSource = helpdeskSchema.enum("target_source", [
+  "category",
+  "priority",
+  "default",
+])
+
+/** What a legal entity promises for a priority, and for a category when it promises more (ADR-0198). */
+export const serviceTargets = helpdeskSchema.table(
+  "service_targets",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    category: text("category"),
+    priority: ticketPriority("priority").notNull(),
+    firstResponseMinutes: integer("first_response_minutes"),
+    resolutionMinutes: integer("resolution_minutes").notNull(),
+    setBy: text("set_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("service_targets_promise_key")
+      .on(table.tenantId, table.legalEntityId, table.category, table.priority)
+      .nullsNotDistinct(),
+    check(
+      "service_targets_minutes_check",
+      sql`${table.resolutionMinutes} > 0 and (${table.firstResponseMinutes} is null or ${table.firstResponseMinutes} > 0)`,
+    ),
+  ],
+)
+
+/** A clock of a ticket: what was promised, by which hours, and when it ended (ADR-0198). */
+export const ticketClocks = helpdeskSchema.table(
+  "ticket_clocks",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    metric: clockMetric("metric").notNull(),
+    /** 1, and one more each time the ticket reopens. */
+    cycle: smallint("cycle").notNull(),
+    /** Null when nothing was promised: the clock still measures. */
+    targetMinutes: integer("target_minutes"),
+    targetSource: targetSource("target_source").notNull(),
+    /** Since when the target counts; a shorter one is not breached before it was given. */
+    targetSince: timestamp("target_since", { withTimezone: true }).notNull(),
+    /** The hours the clock started with, complete, so later ones do not change it. */
+    hours: jsonb("hours").notNull(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** A breach under an earlier target; it stays when the target changes. */
+    breachedAt: timestamp("breached_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("ticket_clocks_tenant_id_id_key").on(table.tenantId, table.id),
+    unique("ticket_clocks_cycle_key").on(table.tenantId, table.ticketId, table.metric, table.cycle),
+    check("ticket_clocks_target_check", sql`${table.targetMinutes} > 0`),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "ticket_clocks_ticket_fkey",
+    }),
+  ],
+)
+
+export const segmentMode = helpdeskSchema.enum("segment_mode", ["running", "paused"])
+
+export const segmentCause = helpdeskSchema.enum("segment_cause", [
+  "started",
+  "asked",
+  "answered",
+  "review_due",
+  "resumed",
+  "reprioritized",
+])
+
+/** A stretch of a clock that runs or stands still, and why; only its end is ever filled in. */
+export const clockSegments = helpdeskSchema.table(
+  "clock_segments",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    clockId: uuid("clock_id").notNull(),
+    position: smallint("position").notNull(),
+    mode: segmentMode("mode").notNull(),
+    cause: segmentCause("cause").notNull(),
+    actor: text("actor").notNull(),
+    note: text("note"),
+    /** The message that asked the requester, or their answer. */
+    messageId: uuid("message_id"),
+    /** When a pause ends by itself. */
+    reviewAt: timestamp("review_at", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("clock_segments_position_key").on(table.tenantId, table.clockId, table.position),
+    uniqueIndex("clock_segments_open_key")
+      .on(table.tenantId, table.clockId)
+      .where(sql`${table.endedAt} is null`),
+    check("clock_segments_order_check", sql`${table.endedAt} >= ${table.startedAt}`),
+    // A clock stands still only with a message to the requester and a time to look again.
+    check(
+      "clock_segments_evidence_check",
+      sql`${table.mode} = 'running' or
+      (${table.messageId} is not null and ${table.reviewAt} is not null and ${table.note} is not null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.clockId],
+      foreignColumns: [ticketClocks.tenantId, ticketClocks.id],
+      name: "clock_segments_clock_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.messageId],
+      foreignColumns: [ticketMessages.tenantId, ticketMessages.id],
+      name: "clock_segments_message_fkey",
     }),
   ],
 )

@@ -11,7 +11,8 @@ fails when a rule has no such test or a test names an unknown rule.
 
 Why: [ADR-0132](../../docs/decisions/0132-adopt-a-helpdesk-extension-for-work-without-a-document.md),
 [ADR-0136](../../docs/decisions/0136-adopt-per-extension-migration-chains.md),
-[ADR-0190](../../docs/decisions/0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md).
+[ADR-0190](../../docs/decisions/0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md),
+[ADR-0198](../../docs/decisions/0198-measure-service-time-with-segments.md).
 
 ### `HD-AUTH-1` Helpdesk capabilities are denied by default
 
@@ -28,12 +29,49 @@ entity. The queue of someone with several entities is one list of all their tick
 and never shows another entity's. An assignee, and the recipient of a handover, may resolve tickets in
 the ticket's entity. Incidents group tickets of any entity, so they need a tenant-wide grant.
 
-### `HD-NUM-1` A ticket is numbered per legal entity and due in working days
+### `HD-NUM-1` A ticket is numbered per legal entity and due by its clock
 
-A ticket takes the next gapless `HD/<fiscal year>/<value>` number of its legal entity. Its due instant
-is the creation instant plus 1, 2, 5, or 10 working days for critical, high, normal, or low priority,
-on the legal entity's working calendar. A ticket past its due instant and not resolved is `breached`
+A ticket takes the next gapless `HD/<fiscal year>/<value>` number of its legal entity. Its due instant is
+the one of its resolution clock (`HD-SLA-1`). A ticket past its due instant and not resolved is `breached`
 in the queue, which orders open tickets by due instant.
+
+### `HD-SLA-1` Two clocks measure a ticket in service time
+
+A ticket starts a first response clock and a resolution clock. A clock is a list of segments, each
+`running` or `paused` with its cause, actor, and evidence. Its used time is the service time of its running
+segments, and its due instant follows from them, its target, and its hours. Nobody types either. The first
+message from an agent, or the resolution, ends the first response, which never pauses.
+
+A clock keeps the service hours it started with; `situations` publishes them per legal entity in versions.
+They are what the company promises, not when a person works: shifts and leave do not change a clock.
+Until some are published, a working day of the calendar counts from midnight to midnight UTC. A new
+priority brings its target from that moment: the time used still counts, a target that is used up already
+is breached from then, and a breach that happened stays. Reopening starts the next cycle of the resolution
+and leaves the finished one. The database refuses to change a segment other than to end it, a finished
+clock, its hours, or a breach.
+
+`listClocks` shows both clocks to whoever may read the ticket, with the segments, the share used, and when
+50%, 75%, and 100% are reached. Nothing is sent at those moments yet. A ticket from before there were
+clocks keeps its due instant until it is asked about or gets another priority; then its resolution clock
+is counted from its creation.
+
+### `HD-ASK-1` Only a question to the requester stops the clock
+
+The assignee, or whoever may resolve tickets, asks the requester with a message, a reason, and a time to
+look again, ahead and at most 30 days. That is the only way to pause the resolution clock; the database
+refuses a pause without the three. Moving a ticket to `waiting` for a colleague or a supplier does not. The
+clock goes on at the first of the requester's answer, a change that takes the ticket out of `waiting`, and
+the time to look again, which needs no job. The due instant meanwhile assumes that nobody answers. An
+agent cannot ask about a ticket they requested themselves (`TicketAskRefused`). The requester reads the
+message and the reason; messages are never edited.
+
+### `HD-TGT-1` The most specific promise counts
+
+A legal entity sets working minutes to the first response, which may be none, and to the resolution, for a
+priority and, when it promises something else, for a category and priority
+(`helpdesk.target.configure`). A new clock takes the category's, else the priority's, else 1, 2, 5, or 10
+working days to resolve a critical, high, normal, or low ticket, without a first response. The clock keeps
+its target and which of the three it was. Customer contracts do not carry a target yet.
 
 ### `HD-PRI-1` Impact and urgency give the priority
 
@@ -94,7 +132,7 @@ Creating, assigning, moving, resolving, closing, reopening, and linking a ticket
 the same transaction: who, when, the status and assignee it left, and the resolution or the incident's
 title. Resolving an incident writes one row for each ticket it resolves. Whoever may read the ticket
 reads its history; a requester without the read right does not get the notes agents wrote for each other
-when they raised, returned, or handed over the ticket. The database refuses to change, delete, or truncate the rows.
+when they raised, returned, reprioritized, or handed over the ticket. The database refuses to change, delete, or truncate the rows.
 
 ### `HD-MIG-1` The extension owns its migration chain
 

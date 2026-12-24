@@ -53,6 +53,48 @@ export const TimeZone = Schema.String.check(
   Schema.makeFilter((value) => isTimeZone(value.trim()), { expected: "a known IANA time zone" }),
 )
 
+const clockFormats = new Map<string, Intl.DateTimeFormat>()
+
+/** What the clocks of `timeZone` show at `epochMillis`, as if that were UTC. */
+const wallClock = (timeZone: string, epochMillis: number): number => {
+  const format =
+    clockFormats.get(timeZone) ??
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+    })
+
+  clockFormats.set(timeZone, format)
+
+  const parts = new Map(
+    format.formatToParts(epochMillis).map(({ type, value }) => [type, Number(value)]),
+  )
+
+  return Date.UTC(
+    parts.get("year")!,
+    parts.get("month")! - 1,
+    parts.get("day"),
+    parts.get("hour"),
+    parts.get("minute"),
+  )
+}
+
+/**
+ * The instant, in epoch milliseconds, at which the clocks of a known `timeZone` show `minuteOfDay`
+ * minutes after midnight of `date`. A time that a clock change skips gives the instant after it.
+ */
+export const instantIn = (timeZone: string, date: CalendarDate, minuteOfDay: number): number => {
+  const shown = Date.parse(`${date}T00:00:00.000Z`) + minuteOfDay * 60_000
+  const near = shown - (wallClock(timeZone, shown) - shown)
+
+  return shown - (wallClock(timeZone, near) - near)
+}
+
 /** The calendar date at `epochMillis` in `timeZone`, or `undefined` when the zone is unknown. */
 export const calendarDateIn = (timeZone: string, epochMillis: number): CalendarDate | undefined => {
   const parts = calendarDateFormat(timeZone)?.formatToParts(epochMillis)
