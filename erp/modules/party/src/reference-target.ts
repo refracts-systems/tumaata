@@ -8,6 +8,7 @@ import type {
   ReferenceTarget,
 } from "../../../../framework/modules/custom-fields/mod.ts"
 import { PartyCapabilities } from "./capabilities.ts"
+import { escapeLike } from "./postgres.ts"
 
 /**
  * Parties as the target of custom fields (ADR-0176). A party is active when it has an active
@@ -71,5 +72,3 @@ export const partyReferenceTarget = Effect.map(Database, (database): ReferenceTa
         .pipe(Effect.map((rows) => rows.map((row) => ({ ...row, active: true })))),
   }
 })
-
-const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`)

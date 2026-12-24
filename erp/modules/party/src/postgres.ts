@@ -99,6 +99,9 @@ const relatedPartyPathSelection = {
   depth: relatedPartyPaths.depth,
 }
 
+/** Text to find as it is written: `%` and `_` are not wildcards. */
+export const escapeLike = (value: string) => value.replace(/[\\%_]/g, (match) => `\\${match}`)
+
 export const makePartyPostgresStore = Effect.gen(function* () {
   const database = yield* Database
 
@@ -123,7 +126,7 @@ export const makePartyPostgresStore = Effect.gen(function* () {
           .where(
             and(
               eq(parties.tenantId, tenantId),
-              search === null ? undefined : ilike(parties.name, `%${search}%`),
+              search === null ? undefined : ilike(parties.name, `%${escapeLike(search)}%`),
               kind === null ? undefined : eq(parties.kind, kind),
             ),
           )

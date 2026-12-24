@@ -1027,6 +1027,23 @@ it.effect.skipIf(databaseUrl === undefined)(
             "purchase_receipt_order_state_check",
           )
 
+          // A draft line can change and go; the receipt trigger failed on both at commit before.
+          yield* Effect.promise(() =>
+            client.begin(async (transaction) => {
+              await transaction`update procurement.purchase_order_lines set quantity = quantity
+                where purchase_order_id = ${order.id}`
+
+              const [added] = await transaction<{ id: string }[]>`
+                insert into procurement.purchase_order_lines
+                  (tenant_id, purchase_order_id, item_id, quantity, unit_price)
+                values (${tenant.id}, ${order.id}, ${item.id}, 5, 1)
+                returning id
+              `
+
+              await transaction`delete from procurement.purchase_order_lines where id = ${added!.id}`
+            }),
+          )
+
           const confirmed = yield* procurement.confirmPurchaseOrder({
             principal,
             tenantId: tenant.id,
@@ -1294,6 +1311,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             postgresConstraint(overReceipt),
             "purchase_receipt_lines_ordered_quantity_check",
           )
+
           assert.instanceOf(
             yield* Effect.flip(
               Effect.provideService(
