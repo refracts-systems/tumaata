@@ -11,11 +11,17 @@ import {
   tenantMemberships,
 } from "../../../../db/schema/authorization.ts"
 import { Database, type DatabaseFailure, isDatabaseConstraint } from "../../../foundation/mod.ts"
-import { AuthorizationCapabilities, isKnownCapability } from "./capabilities.ts"
+import {
+  AuthorizationCapabilities,
+  isKnownCapability,
+  tenantOnlyCapabilities,
+} from "./capabilities.ts"
 import { AuthorizationService, type Capability } from "./contract.ts"
 import { effectiveGrants, roleGrantInForce, roleHolders } from "./effective-grants.ts"
 import {
+  GrantLegalEntityNotFound,
   RoleAlreadyGranted,
+  RoleCannotBeLimited,
   RoleGrantAlreadyRevoked,
   RoleGrantNotFound,
   RoleInUse,
@@ -25,6 +31,7 @@ import {
 } from "./errors.ts"
 import {
   CreateRoleInput,
+  GrantLegalEntities,
   GrantRoleInput,
   ListRoleGrantsInput,
   ListRolesInput,
@@ -61,7 +68,8 @@ const toGrant = ({ grant, roleName, teamName, inForce }: GrantRow): RoleGrant =>
   roleName,
   userAccountId: grant.userAccountId,
   team: grant.teamId === null ? null : { id: grant.teamId, name: teamName ?? "" },
-  scope: "tenant",
+  scope: grant.legalEntityId === null ? "tenant" : "legal_entity",
+  legalEntityId: grant.legalEntityId,
   validTo: grant.validTo,
   reason: grant.reason,
   grantedBy: grant.grantedBy,
@@ -84,6 +92,7 @@ const nameTaken = (tenantId: string, name: string) =>
 export const makeRoleService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
+  const legalEntities = yield* GrantLegalEntities
   const authorized = scopedCommand(authorization)
 
   const readGrants = (filter: SQL | undefined, limit: number) =>
@@ -204,6 +213,7 @@ export const makeRoleService = Effect.gen(function* () {
             id: roleGrants.id,
             userAccountId: roleGrants.userAccountId,
             teamId: roleGrants.teamId,
+            legalEntityId: roleGrants.legalEntityId,
           })
           .from(roleGrants)
           .where(
@@ -231,6 +241,15 @@ export const makeRoleService = Effect.gen(function* () {
           .limit(1)
       }, "authorization.role.held_by")
       .pipe(Effect.map((rows) => rows.length > 0))
+
+  /** Refuses capabilities that a grant for one legal entity cannot give. */
+  const requireLimitable = ({ tenantId, roleId }: RoleKey, capabilities: Iterable<Capability>) => {
+    const tenantOnly = tenantOnlyCapabilities(capabilities)
+
+    return tenantOnly.length === 0
+      ? Effect.void
+      : Effect.fail(new RoleCannotBeLimited({ tenantId, roleId, capabilities: tenantOnly }))
+  }
 
   const addCapabilities = (key: RoleKey, capabilities: ReadonlyArray<Capability>, by: string) =>
     capabilities.length === 0
@@ -272,6 +291,10 @@ export const makeRoleService = Effect.gen(function* () {
           tenantId,
           capability: AuthorizationCapabilities.roleAssign,
         })
+      }
+
+      if (grants.some(({ legalEntityId }) => legalEntityId !== null)) {
+        yield* requireLimitable(decoded, added)
       }
     }
 
@@ -420,6 +443,22 @@ export const makeRoleService = Effect.gen(function* () {
     }
   })
 
+  /** Refuses a legal entity that does not exist, or a role that cannot be limited to one. */
+  const requireLegalEntity = Effect.fnUntraced(function* (
+    key: RoleKey,
+    legalEntityId: string | undefined,
+  ) {
+    if (legalEntityId === undefined) return
+    const { tenantId, roleId } = key
+
+    if (!(yield* legalEntities.exists(tenantId, legalEntityId))) {
+      return yield* Effect.fail(new GrantLegalEntityNotFound({ tenantId, legalEntityId }))
+    }
+
+    const [role] = yield* readRoles(tenantId, roleId)
+    yield* requireLimitable(key, role?.capabilities ?? [])
+  })
+
   const grant = Effect.fn("RoleService.grant")(function* (
     input: Schema.Codec.Encoded<typeof GrantRoleInput>,
   ) {
@@ -429,6 +468,7 @@ export const makeRoleService = Effect.gen(function* () {
     const recipient = {
       userAccountId: decoded.userAccountId ?? null,
       teamId: decoded.teamId ?? null,
+      legalEntityId: decoded.legalEntityId ?? null,
     }
 
     yield* requireNotPast(database, tenantId, validTo)
@@ -437,10 +477,13 @@ export const makeRoleService = Effect.gen(function* () {
       Effect.gen(function* () {
         yield* lockRole(decoded)
         yield* requireRecipient(decoded)
+        yield* requireLegalEntity(decoded, decoded.legalEntityId)
 
         const existing = (yield* grantsInForce(decoded)).find(
           (found) =>
-            found.userAccountId === recipient.userAccountId && found.teamId === recipient.teamId,
+            found.userAccountId === recipient.userAccountId &&
+            found.teamId === recipient.teamId &&
+            found.legalEntityId === recipient.legalEntityId,
         )
 
         if (existing !== undefined) {
@@ -546,6 +589,7 @@ export const makeRoleService = Effect.gen(function* () {
           name: roles.name,
           teamId: teams.id,
           teamName: teams.name,
+          legalEntityId: held.legalEntityId,
         })
         .from(held)
         .leftJoin(roleGrants, eq(roleGrants.id, held.roleGrantId))
@@ -565,14 +609,17 @@ export const makeRoleService = Effect.gen(function* () {
           ? [
               {
                 capability,
-                sources: sources.map(({ grantId, roleId, name, teamId, teamName }) => ({
-                  role:
-                    grantId === null || roleId === null || name === null
-                      ? null
-                      : { grantId, roleId, name },
-                  team:
-                    teamId === null || teamName === null ? null : { id: teamId, name: teamName },
-                })),
+                sources: sources.map(
+                  ({ grantId, roleId, name, teamId, teamName, legalEntityId }) => ({
+                    role:
+                      grantId === null || roleId === null || name === null
+                        ? null
+                        : { grantId, roleId, name },
+                    team:
+                      teamId === null || teamName === null ? null : { id: teamId, name: teamName },
+                    legalEntityId,
+                  }),
+                ),
               },
             ]
           : [],

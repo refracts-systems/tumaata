@@ -61,6 +61,17 @@ export class RoleNameTaken extends Schema.TaggedError<RoleNameTaken>()("RoleName
 }) {}
 
 /** The role is still given to someone; revoke those grants first. */
+/** The role holds capabilities that only a tenant-wide grant can give (ADR-0187). */
+export class RoleCannotBeLimited extends Schema.TaggedError<RoleCannotBeLimited>()(
+  "RoleCannotBeLimited",
+  { tenantId: Schema.String, roleId: Schema.String, capabilities: Schema.Array(Capability) },
+) {}
+
+export class GrantLegalEntityNotFound extends Schema.TaggedError<GrantLegalEntityNotFound>()(
+  "GrantLegalEntityNotFound",
+  { tenantId: Schema.String, legalEntityId: Schema.String },
+) {}
+
 export class RoleInUse extends Schema.TaggedError<RoleInUse>()("RoleInUse", {
   tenantId: Schema.String,
   roleId: Schema.String,

@@ -161,7 +161,8 @@ export const GroupEntity = Schema.Struct({
   /** The rate a period earlier, for the previous figures; the same as `rate` for statements. */
   previousRate: Schema.NullOr(Schema.String),
   status: Schema.Literals(["ok", "denied", "unavailable"]),
-  /** Why the status is not `ok`: no permission, no base currency, or no rate for the day. */
+  /** Why the status is not `ok`: no permission for its figures or its rate, no base
+   * currency, or no rate for the day. */
   reason: Schema.NullOr(Schema.Literals(["denied", "currency_missing", "rate_missing"])),
   /** The figures in the entity's own currency; null where its owner gave none. */
   figures: Amounts,

@@ -127,6 +127,7 @@ export const CapabilityIds = [
   "approvals.policy.configure",
   "approvals.request.read",
   "accounting.exchange_rate.configure",
+  "accounting.exchange_rate.read",
   "approvals.delegation.revoke",
   "situations.situation.read",
   "situations.situation.assign",
@@ -257,11 +258,16 @@ export type CapabilityDefinition = Schema.Schema.Type<typeof CapabilityDefinitio
 
 export const CapabilityCatalog = Schema.Array(CapabilityDefinition)
 
+/**
+ * Every capability is granted for the tenant. `legal_entity` is added only when each check of the
+ * capability names the legal entity it acts in (ADR-0187).
+ */
 const definition = (
   id: Capability,
   owner: CapabilityOwner,
   resource: string,
   verb: string,
+  scope: ReadonlyArray<CapabilityScope> = ["tenant"],
 ): CapabilityDefinition => ({
   id,
   owner,
@@ -269,7 +275,7 @@ const definition = (
   verb,
   version: 1,
   stability: "PUBLIC",
-  scope: ["tenant"],
+  scope,
 })
 
 export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
@@ -390,7 +396,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("accounting.posting_rule.configure", "accounting", "posting_rule", "configure"),
   definition("accounting.posting_rule.read", "accounting", "posting_rule", "read"),
   definition("accounting.document_journal.post", "accounting", "document_journal", "post"),
-  definition("accounting.ledger.read", "accounting", "ledger", "read"),
+  definition("accounting.ledger.read", "accounting", "ledger", "read", ["tenant", "legal_entity"]),
   definition("accounting.opening_balance.post", "accounting", "opening_balance", "post"),
   definition("party.party_address.add", "party", "party_address", "add"),
   definition("party.party_contact.add", "party", "party_contact", "add"),
@@ -434,6 +440,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("approvals.policy.configure", "approvals", "policy", "configure"),
   definition("approvals.request.read", "approvals", "request", "read"),
   definition("accounting.exchange_rate.configure", "accounting", "exchange_rate", "configure"),
+  definition("accounting.exchange_rate.read", "accounting", "exchange_rate", "read"),
   definition("approvals.delegation.revoke", "approvals", "delegation", "revoke"),
   definition("situations.situation.read", "situations", "situation", "read"),
   definition("situations.situation.assign", "situations", "situation", "assign"),
@@ -479,6 +486,12 @@ export const isKnownCapability = (value: string): value is Capability => capabil
 
 export const getCapabilityDefinition = (value: Capability) =>
   CapabilityDefinitions.find((definition) => definition.id === value)
+
+/** The capabilities among these that cannot be limited to one legal entity (ADR-0187). */
+export const tenantOnlyCapabilities = (capabilities: Iterable<Capability>) =>
+  [...capabilities].filter(
+    (capability) => !getCapabilityDefinition(capability)?.scope.includes("legal_entity"),
+  )
 
 export const AuthorizationCapabilities = {
   capabilityGrant: "authorization.capability.grant",

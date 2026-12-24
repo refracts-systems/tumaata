@@ -140,7 +140,7 @@ such as amount, accounting period, inventory state, credit limit, or approval li
 ## Current implementation versus target architecture
 
 The current repository proves active tenant membership, direct capability grants, roles and role
-grants, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
+grants, limited to one legal entity for the ledger reports, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
 documented here adds scoped grants, an effective permission matrix, relationship/object
 evaluation, first-class SoD, machine/delegated principal context, and explainable decision evidence.
 
@@ -167,8 +167,14 @@ contract, failure mapping, invariant tests, and activation gate before productio
   renames, hands over, or removes one. A team that still receives a role is not removed.
 - A decision names the team its grant came through. When a person holds a capability in several ways,
   it names the direct grant first, then a personal role.
-- A grant covers the whole tenant. A narrower scope is refused, not stored, because no command says
-  yet in which legal entity, branch, or warehouse it acts.
+- A role grant covers the whole tenant or one legal entity
+  ([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). A direct grant covers the
+  tenant. A narrower scope than a legal entity is refused.
+- Only a capability whose catalog scope includes `legal_entity` can be limited; today that is
+  `accounting.ledger.read`. A role that holds any other capability cannot be given for one legal
+  entity, and such a capability cannot be added to a role that is.
+- `GET /auth/session` returns what the person may do in the whole tenant as `capabilities`, and what
+  they may do in one legal entity as `legalEntityCapabilities`.
 - A removed capability, a revoked grant, and a removed role stay as history. Removing a membership
   deletes its grants, so a member who returns starts without them.
 - A direct grant (`authorization.capability.grant`) to oneself is refused while another active member
@@ -233,10 +239,13 @@ selectors. tumaata resolves the tenant through active membership and scope befor
 business data. PostgreSQL composite keys and RLS remain an independent tenant boundary.
 
 The first narrower scope is the legal entity
-([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). It is decided and not built; until
-then every grant covers the whole tenant. The rules that code written now should already fit:
+([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). The ledger reports follow it; the
+other modules follow one at a time. The rules:
 
-- a role grant covers the tenant or one legal entity; a direct capability grant covers the tenant;
+- `scopedCommand` accepts only a tenant-wide grant; `legalEntityRead`, for a read that asks for one
+  legal entity, also accepts a grant for that entity;
+- a capability gets the scope `legal_entity` only when every check of it names the entity, with a test
+  that a limited person is refused in another;
 - a check that names no legal entity accepts only a tenant-wide grant;
 - the legal entity comes from the stored record, and a record without one needs a tenant-wide grant;
 - a list is filtered to the entities the person may see, and a total names the entities it counted.

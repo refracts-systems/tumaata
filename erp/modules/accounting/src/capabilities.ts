@@ -24,4 +24,5 @@ export const AccountingCapabilities = {
   ledgerRead: "accounting.ledger.read",
   openingBalancePost: "accounting.opening_balance.post",
   exchangeRateConfigure: "accounting.exchange_rate.configure",
+  exchangeRateRead: "accounting.exchange_rate.read",
 } as const

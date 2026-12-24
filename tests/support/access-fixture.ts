@@ -4,6 +4,7 @@ import type { Sql } from "postgres"
 
 import { Database, uuidv7 } from "../../framework/foundation/mod.ts"
 import { makePostgresDatabase, runMigrations } from "../../framework/platform/mod.ts"
+import { PartyGrantLegalEntitiesLive } from "../../erp/modules/party/mod.ts"
 import {
   AuthorizationService,
   type CapabilityType,
@@ -27,6 +28,7 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
   )
 
   const roles = yield* makeRoleService.pipe(
+    Effect.provide(PartyGrantLegalEntitiesLive),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
   )
@@ -73,10 +75,31 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     const holders = yield* authorization.listCapabilityHolders({ tenantId, capability })
     const effective = yield* authorization.listEffectiveCapabilities({ tenantId, userAccountId })
     assert.strictEqual(holders.includes(userAccountId), how !== "denied")
-    assert.strictEqual(effective.includes(capability), how !== "denied")
+    assert.strictEqual(effective.tenant.includes(capability), how !== "denied")
 
     return how
   })
 
-  return { database, authorization, roles, teams, tenantId, people, allow, as, access }
+  const addLegalEntity = Effect.promise(async () => {
+    const [organizationId, legalEntityId] = [uuidv7(), uuidv7()]
+    await client`insert into party.parties (id, tenant_id, kind, name)
+      values (${organizationId}, ${tenantId}, 'organization', 'PT Contoh')`
+    await client`insert into party.legal_entities (id, tenant_id, organization_party_id)
+      values (${legalEntityId}, ${tenantId}, ${organizationId})`
+
+    return legalEntityId
+  })
+
+  return {
+    database,
+    authorization,
+    roles,
+    teams,
+    tenantId,
+    people,
+    allow,
+    as,
+    access,
+    addLegalEntity,
+  }
 })

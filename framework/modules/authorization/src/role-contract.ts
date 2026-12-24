@@ -7,7 +7,9 @@ import { Principal } from "../../auth/mod.ts"
 import { Capability, TenantMembershipStatus } from "./contract.ts"
 import type {
   AuthorizationDenied,
+  GrantLegalEntityNotFound,
   RoleAlreadyGranted,
+  RoleCannotBeLimited,
   RoleGrantAlreadyRevoked,
   GrantEndsInPast,
   RoleGrantNotFound,
@@ -37,6 +39,7 @@ export const Role = Schema.Struct({
 
 export type Role = Schema.Schema.Type<typeof Role>
 
+const GrantScope = Schema.Literals(["tenant", "legal_entity"])
 const NamedTeam = Schema.Struct({ id: Uuid, name: Schema.String })
 
 export const RoleGrant = Schema.Struct({
@@ -47,7 +50,9 @@ export const RoleGrant = Schema.Struct({
   /** Exactly one recipient: a member or a team. */
   userAccountId: Schema.NullOr(Uuid),
   team: Schema.NullOr(NamedTeam),
-  scope: Schema.Literal("tenant"),
+  scope: GrantScope,
+  /** The one legal entity it covers; null for the whole tenant. */
+  legalEntityId: Schema.NullOr(Uuid),
   /** The last day it holds (UTC); null until it is revoked. */
   validTo: Schema.NullOr(CalendarDate),
   reason: Schema.String,
@@ -69,6 +74,8 @@ export const HeldCapability = Schema.Struct({
       role: Schema.NullOr(Schema.Struct({ grantId: Uuid, roleId: Uuid, name: Schema.String })),
       /** The team the role came through, when it did. */
       team: Schema.NullOr(NamedTeam),
+      /** The one legal entity this grant covers; null for the whole tenant. */
+      legalEntityId: Schema.NullOr(Uuid),
     }),
   ),
 })
@@ -102,11 +109,10 @@ const grantFields = {
   teamId: Schema.optionalKey(Uuid),
   validTo: Schema.optionalKey(CalendarDate),
   reason: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
-  /**
-   * Only the whole tenant. A narrower scope is refused rather than stored, because no command says
-   * yet in which legal entity, branch, or warehouse it acts.
-   */
-  scope: Schema.optionalKey(Schema.Literal("tenant")),
+  /** Covers only this legal entity. Another narrower scope, such as a warehouse, is refused. */
+  legalEntityId: Schema.optionalKey(Uuid),
+  /** May be left out; when given, it has to agree with `legalEntityId`. */
+  scope: Schema.optionalKey(GrantScope),
 }
 
 const oneRecipient = Schema.makeFilter(
@@ -115,7 +121,14 @@ const oneRecipient = Schema.makeFilter(
   { expected: "either a member or a team" },
 )
 
-export const GrantRolePayload = Schema.Struct(grantFields).check(oneRecipient)
+const scopeAgrees = Schema.makeFilter(
+  (input: { readonly scope?: "tenant" | "legal_entity"; readonly legalEntityId?: string }) =>
+    input.scope === undefined ||
+    (input.scope === "legal_entity") === (input.legalEntityId !== undefined),
+  { expected: "a legal entity exactly when the scope is a legal entity" },
+)
+
+export const GrantRolePayload = Schema.Struct(grantFields).check(oneRecipient, scopeAgrees)
 
 export const ListRolesInput = Schema.Struct(Scoped)
 
@@ -133,7 +146,7 @@ export const GrantRoleInput = Schema.Struct({
   ...Scoped,
   roleId: Uuid,
   ...grantFields,
-}).check(oneRecipient)
+}).check(oneRecipient, scopeAgrees)
 
 export const RevokeRoleGrantInput = Schema.Struct({ ...Scoped, grantId: Uuid })
 
@@ -152,6 +165,16 @@ export const ListRoleGrantsInput = Schema.Struct({
 
 export const MemberAccessInput = Schema.Struct({ ...Scoped, userAccountId: Uuid })
 
+/** Whether a legal entity exists in a tenant. The module that owns legal entities answers it. */
+export interface GrantLegalEntities {
+  readonly exists: (
+    tenantId: string,
+    legalEntityId: string,
+  ) => Effect.Effect<boolean, DatabaseFailure>
+}
+
+export const GrantLegalEntities = Context.Service<GrantLegalEntities>("tumaata/GrantLegalEntities")
+
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /** Roles and who has them (ADR-0170). Every change is authorized here for its principal. */
@@ -165,11 +188,15 @@ export interface RoleService {
   ) => Effect.Effect<Role, RoleNameTaken | CommonFailure>
   /**
    * A capability added to a role that people have widens what they may do, so it needs the
-   * role-assign capability too, and is refused when the caller is one of them.
+   * role-assign capability too, and is refused when the caller is one of them. One that cannot be
+   * limited is refused while the role is given for a single legal entity.
    */
   readonly update: (
     input: Schema.Codec.Encoded<typeof UpdateRoleInput>,
-  ) => Effect.Effect<Role, RoleNotFound | RoleNameTaken | SelfGrantForbidden | CommonFailure>
+  ) => Effect.Effect<
+    Role,
+    RoleNotFound | RoleNameTaken | RoleCannotBeLimited | SelfGrantForbidden | CommonFailure
+  >
   readonly remove: (
     input: Schema.Codec.Encoded<typeof RoleInput>,
   ) => Effect.Effect<void, RoleNotFound | RoleInUse | CommonFailure>
@@ -179,6 +206,8 @@ export interface RoleService {
     RoleGrant,
     | RoleNotFound
     | RoleAlreadyGranted
+    | RoleCannotBeLimited
+    | GrantLegalEntityNotFound
     | GrantEndsInPast
     | SelfGrantForbidden
     | TeamNotFound

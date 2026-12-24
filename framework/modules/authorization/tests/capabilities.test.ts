@@ -10,6 +10,7 @@ import {
   CapabilityIds,
   isCapabilityIdFormat,
   LegacyCapabilityIds,
+  tenantOnlyCapabilities,
 } from "../mod.ts"
 
 describe("capability naming contract", () => {
@@ -31,8 +32,17 @@ describe("capability naming contract", () => {
       assert.strictEqual(definition.verb, segments.at(-1))
       assert.strictEqual(definition.version, 1)
       assert.strictEqual(definition.stability, "PUBLIC")
-      assert.deepStrictEqual(definition.scope, ["tenant"])
+      assert.include(definition.scope, "tenant")
     }
+  })
+
+  // ADR-0187: a capability joins this list with the test that a limited holder is refused elsewhere.
+  it("limits only the capabilities whose checks name the legal entity", () => {
+    const tenantOnly = new Set<string>(tenantOnlyCapabilities(CapabilityIds))
+    assert.deepStrictEqual(
+      CapabilityIds.filter((id) => !tenantOnly.has(id)),
+      ["accounting.ledger.read"],
+    )
   })
 
   it("registers Process Studio capabilities as canonical tenant-scoped identifiers", () => {

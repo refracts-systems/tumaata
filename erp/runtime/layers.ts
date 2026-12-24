@@ -39,6 +39,7 @@ import { ErpModules } from "./modules.gen.ts"
 import {
   partyReferenceTarget,
   PartyContactsLive,
+  PartyGrantLegalEntitiesLive,
   PartyEventPublisherLive,
   PartyLive as PartyServiceLayer,
 } from "../modules/party/mod.ts"
@@ -125,7 +126,16 @@ export const serviceLayers = (
   const AuthorizationLive = AuthorizationServiceLayer.pipe(Layer.provide(DatabaseLive))
 
   const BusinessRequirements = Layer.mergeAll(PlatformCore, AuthorizationLive)
-  const RolesLive = RolesServiceLayer.pipe(Layer.provide(BusinessRequirements))
+
+  const RolesLive = RolesServiceLayer.pipe(
+    Layer.provide(
+      Layer.merge(
+        BusinessRequirements,
+        PartyGrantLegalEntitiesLive.pipe(Layer.provide(DatabaseLive)),
+      ),
+    ),
+  )
+
   const TeamsLive = TeamsServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
   const MessagingLive = MessagingServiceLayer.pipe(Layer.provide(DatabaseLive))

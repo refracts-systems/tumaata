@@ -70,6 +70,8 @@ export {
   PartyLive,
 } from "./src/layers.ts"
 
+export { PartyGrantLegalEntitiesLive } from "./src/grant-legal-entities.ts"
+
 export {
   AddPartyAddressInput,
   AddPartyBankAccountInput,

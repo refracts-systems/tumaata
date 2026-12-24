@@ -206,7 +206,8 @@ export const teamMemberships = authorizationSchema.table(
 )
 
 /**
- * A role given to a member or a team for the whole tenant, until a day (UTC, inclusive) or until revoked.
+ * A role given to a member or a team, until a day (UTC, inclusive) or until revoked. It covers the
+ * whole tenant, or one legal entity when it names one (ADR-0187).
  * Removing the membership removes its grants, so a member who returns starts without them.
  */
 export const roleGrants = authorizationSchema.table(
@@ -217,6 +218,8 @@ export const roleGrants = authorizationSchema.table(
     roleId: uuid("role_id").notNull(),
     userAccountId: uuid("user_account_id"),
     teamId: uuid("team_id"),
+    /** Party owns legal entities; it confirms that this one exists before the grant is stored. */
+    legalEntityId: uuid("legal_entity_id"),
     validTo: date("valid_to", { mode: "string" }),
     reason: text("reason").notNull(),
     grantedBy: text("granted_by").notNull(),

@@ -156,9 +156,12 @@ export const makeMemoryAuthorizationService = (
           const decoded = yield* Schema.decodeUnknownEffect(TenantMembershipInput)(input)
           const key = membershipKey(decoded.userAccountId, decoded.tenantId)
 
-          return membershipsStore.get(key)?.status === "active"
-            ? CapabilityIds.filter((capability) => grants.has(`${key}:${capability}`)).toSorted()
-            : []
+          const tenant =
+            membershipsStore.get(key)?.status === "active"
+              ? CapabilityIds.filter((capability) => grants.has(`${key}:${capability}`)).toSorted()
+              : []
+
+          return { tenant, legalEntities: [] }
         }),
     ),
     listDirectGrants: Effect.fn("AuthorizationService.listDirectGrants")(

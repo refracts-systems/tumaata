@@ -109,8 +109,8 @@ Partially implemented as of 2026-12-24. The current contract is in
 [`authorization.md`](../architecture/authorization.md#roles-today).
 
 - [x] Roles that bundle capabilities, given to a member for the whole tenant (decision 1, RBAC)
-- [ ] Grants scoped to a legal entity, branch, or warehouse: commands do not name their scope yet.
-      [ADR-0187](./0187-limit-role-grants-to-a-legal-entity.md) decides the legal entity (decision 1,
+- [ ] Grants scoped to a branch or warehouse. A legal entity works for the ledger reports, and
+      [ADR-0187](./0187-limit-role-grants-to-a-legal-entity.md) lists the rest (decision 1,
       organizational attributes)
 - [x] Nobody gives a role to themselves or widens a role they have (decision 4)
 - [x] The direct capability grant refuses oneself too, except for a sole administrator, as
