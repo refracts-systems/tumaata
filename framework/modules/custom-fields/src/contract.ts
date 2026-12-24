@@ -82,6 +82,15 @@ export const CustomFieldDefinition = Schema.Struct({
 
 export type CustomFieldDefinition = Schema.Schema.Type<typeof CustomFieldDefinition>
 
+/** How many documents have a value in a field; for a choice, also per option. */
+export const CustomFieldUsage = Schema.Struct({
+  key: CustomFieldKey,
+  documents: Schema.Int,
+  options: Schema.NullOr(Schema.Array(Schema.Struct({ code: Label, documents: Schema.Int }))),
+})
+
+export type CustomFieldUsage = Schema.Schema.Type<typeof CustomFieldUsage>
+
 /**
  * A value is text, a boolean, or null to clear it; numbers and dates travel as exact strings. A
  * reference is the id of its document, or a list of ids when the field holds several.
@@ -201,6 +210,10 @@ export interface CustomFieldService {
   readonly listFields: (
     input: Schema.Codec.Encoded<typeof ListFieldsInput>,
   ) => Effect.Effect<ReadonlyArray<CustomFieldDefinition>, CommonFailure>
+  /** The usage of every field, also of one without values, in the order of the fields. */
+  readonly countUsage: (
+    input: Schema.Codec.Encoded<typeof ListFieldsInput>,
+  ) => Effect.Effect<ReadonlyArray<CustomFieldUsage>, CommonFailure>
   /** The documents with all the values, never a part of them. */
   readonly filterDocuments: (
     input: Schema.Codec.Encoded<typeof FilterDocumentsInput>,

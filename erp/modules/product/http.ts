@@ -15,6 +15,7 @@ import {
   DefineFieldPayload,
   ReferencedDocument,
   ReferenceLabels,
+  CustomFieldUsage,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
   ApiErrors,
@@ -71,6 +72,11 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
   HttpApiEndpoint.get("listProductCustomFields", "/product/custom-fields", {
     headers: TenantHeaders,
     success: Schema.Array(CustomFieldDefinition),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("countProductFieldUsage", "/product/custom-fields/usage", {
+    headers: TenantHeaders,
+    success: Schema.Array(CustomFieldUsage),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("defineProductCustomField", "/product/custom-fields", {
@@ -208,6 +214,16 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
 
           return yield* ProductHttpErrors.apiEffect(
             fields.listFields({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "countProductFieldUsage",
+        Effect.fn("Http.Product.countProductFieldUsage")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            fields.countUsage({ principal, tenantId: headers["x-tenant-id"] }),
           )
         }),
       )

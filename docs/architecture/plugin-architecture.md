@@ -99,7 +99,8 @@ Custom fields ([ADR-0109](../decisions/0109-release-custom-fields-as-an-extensio
 kinds: text, number, date, boolean, choice, and reference.
 
 - A choice option has a code, a label, and a retired flag. The stored value is the code, and options
-  are retired, never deleted.
+  are retired, never deleted. `GET …/custom-fields/usage` counts, for whoever configures the fields, how
+  many documents have a value in each field and in each option.
 - A reference names one document type whose owner declares the `reference` extension point and
   provides resolve, search, and a read capability. The framework calls targets through a registry
   built at the composition root, so a referencing module never imports a target. A write must name

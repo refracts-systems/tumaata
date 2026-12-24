@@ -208,6 +208,14 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
 
         return yield* fields.listFields({ tenantId: decoded.tenantId, documentType })
       }),
+      /** For the person who changes the fields: it counts over the whole tenant. */
+      countUsage: Effect.fn("OwnerCustomFields.countUsage")(function* (
+        input: Schema.Codec.Encoded<typeof OwnerListFieldsInput>,
+      ) {
+        const { tenantId } = yield* authorized(OwnerListFieldsInput, options.configure)(input)
+
+        return yield* fields.countUsage({ tenantId, documentType })
+      }),
       /** The ids of the documents an owner's list narrows to. */
       filterDocuments: Effect.fn("OwnerCustomFields.filterDocuments")(function* (
         input: Schema.Codec.Encoded<typeof OwnerFilterInput>,

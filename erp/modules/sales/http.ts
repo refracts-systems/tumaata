@@ -34,6 +34,7 @@ import {
   DefineFieldPayload,
   ReferencedDocument,
   ReferenceLabels,
+  CustomFieldUsage,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
   CreatePriceListInput,
@@ -201,6 +202,11 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.get("listSalesCustomFields", "/sales/custom-fields", {
     headers: tenantHeaders,
     success: Schema.Array(CustomFieldDefinition),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("countCustomerFieldUsage", "/sales/custom-fields/usage", {
+    headers: tenantHeaders,
+    success: Schema.Array(CustomFieldUsage),
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("defineSalesCustomField", "/sales/custom-fields", {
@@ -592,6 +598,16 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
 
           return yield* coreApiEffect(
             customerFields.listFields({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "countCustomerFieldUsage",
+        Effect.fn("Http.Sales.countCustomerFieldUsage")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            customerFields.countUsage({ principal, tenantId: headers["x-tenant-id"] }),
           )
         }),
       )
