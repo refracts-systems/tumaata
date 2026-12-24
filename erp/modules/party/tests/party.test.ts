@@ -242,6 +242,57 @@ describe("party contract", () => {
     }),
   )
 
+  it.effect("returns the identity of both document parties only when asked", () =>
+    withParty(
+      Effect.gen(function* () {
+        const party = yield* PartyService
+        const scope = { principal, tenantId }
+
+        const organization = yield* party.create({ ...scope, kind: "organization", name: "Issuer" })
+
+        const legalEntity = yield* party.createLegalEntity({
+          ...scope,
+          organizationId: organization.id,
+        })
+
+        const supplier = yield* party.create({ ...scope, kind: "organization", name: "Supplier" })
+
+        const taxNumber = {
+          provider: "DJP",
+          scheme: "NPWP",
+          scope: "tax",
+          value: "0123456789012345",
+        }
+
+        const ownNumber = {
+          provider: "ERP",
+          scheme: "VENDOR",
+          scope: "own",
+          value: "V-1",
+          legalEntityId: legalEntity.id,
+        }
+
+        yield* party.attachIdentifier({ ...scope, partyId: supplier.id, ...taxNumber })
+        yield* party.attachIdentifier({ ...scope, partyId: supplier.id, ...ownNumber })
+
+        const input = { ...scope, legalEntityId: legalEntity.id, counterpartyId: supplier.id }
+
+        assert.notProperty(yield* party.lockDocumentParties(input), "identity")
+
+        const { identity } = yield* party.lockDocumentParties({ ...input, includeIdentity: true })
+
+        assert.deepStrictEqual(identity, {
+          issuer: { billingAddress: null, identifiers: [] },
+          counterparty: {
+            billingAddress: null,
+            // Each names the legal entity that uses it, so that the reader can choose.
+            identifiers: [{ ...taxNumber, legalEntityId: null }, ownNumber],
+          },
+        })
+      }),
+    ),
+  )
+
   it.effect("creates a party with roles and a scoped external identifier", () =>
     withParty(
       Effect.gen(function* () {
