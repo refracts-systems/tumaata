@@ -485,6 +485,20 @@ Routes: `GET /communication/purchase-orders/:id/email-preview` and
 until a deployment passes the gates of ADR-0148. The sender address is a setting of the worker and is
 not part of the preview.
 
+### 6.6 What a user wants by e-mail
+
+[ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md) lets each user turn off one kind of
+e-mail that tumaata writes to its own users. Today the only kind is `situation_escalation`. The notice inside
+the application stays. A message to a customer or supplier is not a kind: whoever sends it decides.
+
+A tenant can require a kind from a severity on, with `communication.email_requirement.configure`. The
+requirement wins over the preference, and a user's own setting shows it as `requiredFrom`, so nobody is told
+that an e-mail is off while it still comes. Both are read when a message is queued. A recipient who turned it
+off is stored as `skipped` with the reason `turned-off`, like one without an address.
+
+Routes: `GET` and `PUT /communication/my-email-preferences` for any active member, about themselves only, and
+`PUT /communication/email-requirements`.
+
 ## 7. Idempotency and retry
 
 The logical idempotency identity is derived from stable business semantics:

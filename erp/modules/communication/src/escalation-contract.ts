@@ -5,7 +5,7 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 
 /**
  * queued: an attempt is scheduled. accepted: the provider took it. skipped: the recipient has no
- * usable address. failed and reconciling wait for an operator; only reconciling may have been sent.
+ * usable address or turned this e-mail off. failed and reconciling wait for an operator; only reconciling may have been sent.
  */
 export const EscalationEmailStatus = Schema.Literals([
   "queued",
@@ -20,6 +20,7 @@ const Reason = Schema.Literals([
   "no-account",
   "account-disabled",
   "address-invalid",
+  "turned-off",
   "permanent",
   "attempts-exhausted",
   "deadline-passed",

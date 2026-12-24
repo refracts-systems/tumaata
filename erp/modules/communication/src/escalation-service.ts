@@ -40,6 +40,8 @@ import {
   ListEscalationEmailsInput,
 } from "./escalation-contract.ts"
 import { deliveryWindowMs, makeEmailDelivery } from "./email-delivery.ts"
+import type { EmailSeverity } from "./email-preference-contract.ts"
+import { usersWithoutEmail } from "./email-preferences.ts"
 import { escalationEmail } from "./escalation-email.ts"
 
 const EscalatedPayload = Schema.Struct({ ...SituationEventPayload.fields, type: SituationType })
@@ -111,8 +113,18 @@ export const makeEscalationEmailService = Effect.gen(function* () {
   })
 
   /** Where each recipient is reached, or why they are not. Identity owns the address. */
-  const addressesOf = (recipientIds: ReadonlyArray<string>) =>
+  const addressesOf = (
+    tenantId: string,
+    severity: EmailSeverity,
+    recipientIds: ReadonlyArray<string>,
+  ) =>
     Effect.gen(function* () {
+      const off = yield* usersWithoutEmail(
+        database,
+        { tenantId, severity, kind: "situation_escalation" },
+        recipientIds,
+      )
+
       // An identity id is a UUID; a holder with any other id has no account to read.
       const known = yield* accounts.getByIds(recipientIds.filter(Schema.is(Uuid)))
       const byId = new Map(known.map((account) => [account.id, account]))
@@ -128,6 +140,8 @@ export const makeEscalationEmailService = Effect.gen(function* () {
         if (account.status !== "active") return skip("account-disabled")
 
         if (!isSmtpAsciiMailbox(account.email)) return skip("address-invalid")
+
+        if (off.has(recipientId)) return skip("turned-off")
 
         return {
           recipientId,
@@ -150,7 +164,7 @@ export const makeEscalationEmailService = Effect.gen(function* () {
 
       if (holders.length === 0) return 0
 
-      const recipients = yield* addressesOf([...new Set(holders)])
+      const recipients = yield* addressesOf(event.tenantId, facts.severity, [...new Set(holders)])
       const content = escalationEmail(facts)
 
       const queued = yield* database.query(

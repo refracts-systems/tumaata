@@ -5,4 +5,6 @@ export const CommunicationCapabilities = {
   communicationRead: "communication.communication.read",
   /** Sends a communication to people outside the tenant, or retries a send. It cannot be undone. */
   communicationSend: "communication.communication.send",
+  /** Decides from which severity on users get an e-mail they turned off. */
+  emailRequirementConfigure: "communication.email_requirement.configure",
 } as const

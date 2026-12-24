@@ -121,6 +121,7 @@ import {
 } from "../modules/situations/mod.ts"
 import {
   CommunicationAttemptLogLive,
+  EmailPreferenceLive,
   EscalationEmailLive,
   PurchaseOrderEmailLive,
 } from "../modules/communication/mod.ts"
@@ -674,6 +675,7 @@ export const serviceLayers = (
     SettlementServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,
+    EmailPreferenceLive.pipe(Layer.provide(BusinessRequirements)),
     EscalationEmailServiceLive,
     PurchaseOrderEmailServiceLive,
     GovernanceServiceLive,

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm"
 import {
+  boolean,
   bigint,
   check,
   foreignKey,
@@ -15,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
-import { createdAt, id, json } from "./common.ts"
+import { createdAt, id, json, updatedAt } from "./common.ts"
 
 export const communicationSchema = pgSchema("communication")
 
@@ -423,6 +424,50 @@ export const escalationResolutions = communicationSchema.table(
     check(
       "escalation_resolutions_actor_check",
       sql`${table.resolvedBy} ~ '[^[:space:]]' and ${table.sessionId} ~ '[^[:space:]]'`,
+    ),
+  ],
+)
+
+/** Whether a user wants e-mail of a kind; a user without a row wants it (ADR-0201). */
+export const emailPreferences = communicationSchema.table(
+  "email_preferences",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    userAccountId: text("user_account_id").notNull(),
+    kind: text("kind").notNull(),
+    wanted: boolean("wanted").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({
+      name: "email_preferences_pkey",
+      columns: [table.tenantId, table.userAccountId, table.kind],
+    }),
+    check("email_preferences_kind_check", sql`${table.kind} in ('situation_escalation')`),
+  ],
+)
+
+/** From which severity on a kind of e-mail goes to everybody, whatever they chose. */
+export const emailRequirements = communicationSchema.table(
+  "email_requirements",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    kind: text("kind").notNull(),
+    /** Null when every user decides alone. */
+    requiredFrom: text("required_from", { enum: ["low", "medium", "high"] }),
+    setBy: text("set_by").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ name: "email_requirements_pkey", columns: [table.tenantId, table.kind] }),
+    check("email_requirements_kind_check", sql`${table.kind} in ('situation_escalation')`),
+    check(
+      "email_requirements_severity_check",
+      sql`${table.requiredFrom} in ('low', 'medium', 'high')`,
     ),
   ],
 )

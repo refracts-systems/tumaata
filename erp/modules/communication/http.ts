@@ -21,6 +21,11 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  EmailKind,
+  EmailPreference,
+  EmailPreferenceService,
+  EmailRequirement,
+  EmailSeverity,
   EscalationEmail,
   EscalationEmailService,
   EscalationEmailStatus,
@@ -148,6 +153,23 @@ const PurchaseOrderEmailView = Schema.Struct({
  * supplier mail (ADR-0148, ADR-0189).
  */
 export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
+  HttpApiEndpoint.get("listMyEmailPreferences", "/communication/my-email-preferences", {
+    headers: TenantHeaders,
+    success: Schema.Array(EmailPreference),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setMyEmailPreference", "/communication/my-email-preferences", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({ kind: EmailKind, wanted: Schema.Boolean }),
+    success: Schema.Array(EmailPreference),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setEmailRequirement", "/communication/email-requirements", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({ kind: EmailKind, requiredFrom: Schema.NullOr(EmailSeverity) }),
+    success: EmailRequirement,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get(
     "previewPurchaseOrderEmail",
     "/communication/purchase-orders/:id/email-preview",
@@ -292,6 +314,12 @@ const escalationErrors = apiErrorMapping({
   EscalationNotWaiting: "conflict",
 })
 
+const preferenceErrors = apiErrorMapping({
+  ...BaseApiErrorPolicy,
+  TenantMembershipNotActive: "not_found",
+  TenantMembershipNotFound: "not_found",
+})
+
 const purchaseOrderErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   DocumentHashFailure: "service_unavailable",
@@ -376,8 +404,58 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
     Effect.gen(function* () {
       const escalations = yield* EscalationEmailService
       const orderEmails = yield* PurchaseOrderEmailService
+      const preferences = yield* EmailPreferenceService
 
       return handlers
+        .handle(
+          "listMyEmailPreferences",
+          Effect.fn("Http.Communication.listMyEmailPreferences")(function* ({
+            headers: requestHeaders,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* preferenceErrors.apiEffect(
+              preferences.listMine({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+              }),
+            )
+          }),
+        )
+        .handle(
+          "setMyEmailPreference",
+          Effect.fn("Http.Communication.setMyEmailPreference")(function* ({
+            headers: requestHeaders,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* preferenceErrors.apiEffect(
+              preferences.setMine({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "setEmailRequirement",
+          Effect.fn("Http.Communication.setEmailRequirement")(function* ({
+            headers: requestHeaders,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* preferenceErrors.apiEffect(
+              preferences.setRequirement({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
         .handle(
           "previewPurchaseOrderEmail",
           Effect.fn("Http.Communication.previewPurchaseOrder")(function* ({

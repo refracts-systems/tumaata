@@ -80,7 +80,8 @@ Partial as of 2026-12-24. The rules are `INS-TARGET-1` and `INS-TARGET-2` in
 
 - [x] KPI targets as dated versions, for a legal entity and for a unit (decision 1)
 - [ ] Reminder runs that are proposed, reviewed, and rechecked before each message (decisions 2 to 5)
-- [ ] E-mail preferences per kind of message (decision 6)
+- [x] E-mail preferences per kind of message, and a severity from which the tenant requires it
+      (decision 6), as [communication.md](../architecture/communication.md) §6.6 describes
 - [x] Search by the start of each word, filtered by permission (decisions 7 and 8), as
       [search-architecture.md](../architecture/search-architecture.md) describes
 
