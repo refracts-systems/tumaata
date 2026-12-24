@@ -22,6 +22,7 @@ import {
   SalesPriceCurrencyRequired,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
+  SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "./errors.ts"
 
@@ -210,6 +211,8 @@ export const CreateOrderInput = Schema.Struct({
 export const ConfirmOrderInput = Schema.Struct({
   ...ScopedInput,
   orderId: Uuid,
+  /** The entity the caller reserves and posts in; refused when the order has another one. */
+  legalEntityId: Schema.optionalKey(Uuid),
   commandId: NonEmptyString,
   correlationId: NonEmptyString,
   causationId: Schema.NullOr(NonEmptyString).pipe(
@@ -295,6 +298,7 @@ export interface SalesService {
     | EventIdempotencyConflict
     | SalesOrderConfirmationIdempotencyConflict
     | SalesOrderInvalidState
+    | SalesOrderLegalEntityMismatch
     | SalesOrderNotFound
     | CommonFailure
   >
@@ -315,6 +319,7 @@ export {
   QuotationNotFound,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
+  SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "./errors.ts"
 

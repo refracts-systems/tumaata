@@ -51,6 +51,7 @@ export {
   SalesPriceCurrencyRequired,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
+  SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "./src/errors.ts"
 

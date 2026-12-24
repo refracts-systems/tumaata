@@ -36,6 +36,7 @@ import {
   SalesPriceCurrencyRequired,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
+  SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "./errors.ts"
 
@@ -144,7 +145,10 @@ export type MayUseEntity = (
  */
 export type CreditCheck = (
   context: CreditContext,
-) => Effect.Effect<void, AuthorizationDenied | CreditLimitExceeded | DatabaseFailure>
+) => Effect.Effect<
+  void,
+  AuthorizationDenied | CreditLimitExceeded | DatabaseFailure | SalesOrderLegalEntityMismatch
+>
 
 /**
  * Allocates the ADR-0095 number of an order being confirmed, in the confirmation transaction. The
@@ -224,6 +228,7 @@ export interface SalesStore {
     | DatabaseFailure
     | Schema.SchemaError
     | SalesOrderConfirmationIdempotencyConflict
+    | SalesOrderLegalEntityMismatch
   >
   readonly cancelConfirmedOrder: (
     input: CancelConfirmedOrderCommand,

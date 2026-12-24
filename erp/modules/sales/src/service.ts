@@ -12,7 +12,11 @@ import { MessagingService } from "../../../../framework/modules/messaging/mod.ts
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { committedAmount, CreditExposure, exceedsCreditLimit } from "./credit.ts"
-import { CreditLimitExceeded, CustomerLegalEntityRequired } from "./errors.ts"
+import {
+  CreditLimitExceeded,
+  CustomerLegalEntityRequired,
+  SalesOrderLegalEntityMismatch,
+} from "./errors.ts"
 import {
   CancelConfirmedOrderInput,
   ConfirmOrderInput,
@@ -222,6 +226,20 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
       const checkCredit: CreditCheck = (credit) =>
         Effect.gen(function* () {
           yield* require(credit.orderLegalEntityId)
+
+          if (
+            decoded.legalEntityId !== undefined &&
+            credit.orderLegalEntityId !== null &&
+            decoded.legalEntityId !== credit.orderLegalEntityId
+          ) {
+            return yield* Effect.fail(
+              new SalesOrderLegalEntityMismatch({
+                tenantId: decoded.tenantId,
+                orderId: decoded.orderId,
+                legalEntityId: decoded.legalEntityId,
+              }),
+            )
+          }
 
           if (
             credit.status !== "draft" ||

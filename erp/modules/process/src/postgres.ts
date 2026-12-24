@@ -1196,6 +1196,7 @@ export const makeProcessService = Effect.gen(function* () {
               principal: decoded.principal,
               tenantId: decoded.tenantId,
               orderId: decoded.orderId,
+              legalEntityId: decoded.legalEntityId,
               commandId: decoded.commandId,
               correlationId: decoded.correlationId,
               causationId: decoded.causationId,

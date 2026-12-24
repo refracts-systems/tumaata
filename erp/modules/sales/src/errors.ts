@@ -89,6 +89,12 @@ export class CustomerLegalEntityRequired extends Schema.TaggedError<CustomerLega
   { tenantId: Uuid, customerId: Uuid },
 ) {}
 
+/** The caller confirms an order for a legal entity that is not the order's own. */
+export class SalesOrderLegalEntityMismatch extends Schema.TaggedError<SalesOrderLegalEntityMismatch>()(
+  "SalesOrderLegalEntityMismatch",
+  { tenantId: Uuid, orderId: Uuid, legalEntityId: Uuid },
+) {}
+
 export class CustomerGroupNotFound extends Schema.TaggedError<CustomerGroupNotFound>()(
   "CustomerGroupNotFound",
   { tenantId: Uuid, customerGroupId: Uuid },

@@ -1323,20 +1323,51 @@ it.effect.skipIf(databaseUrl === undefined)(
           const counts = (yield* Effect.promise(() => readCounts(client, tenant!.id)))[0]!
           assert.deepStrictEqual(counts, { workflow_runs: "0", events: "0", jobs: "0" })
 
-          const legalEntityMismatch = yield* Effect.flip(
-            process.confirmOrder({
-              principal,
-              tenantId: tenant!.id,
-              orderId: order.id,
-              warehouseId: warehouse.id,
-              legalEntityId: uuidv7(),
-              commandId: "command-legal-entity-mismatch-1",
-              correlationId: "correlation-legal-entity-mismatch-1",
-              idempotencyKey: "legal-entity-mismatch-1",
-            }),
+          const otherOrganization = yield* party.create({
+            principal,
+            tenantId: tenant!.id,
+            kind: "organization",
+            name: "Other Organization",
+          })
+
+          const otherEntity = yield* party.createLegalEntity({
+            principal,
+            tenantId: tenant!.id,
+            organizationId: otherOrganization.id,
+          })
+
+          const otherWarehouse = yield* inventory.createWarehouse({
+            principal,
+            tenantId: tenant!.id,
+            legalEntityId: otherEntity.id,
+            name: "Other Warehouse",
+          })
+
+          const confirmIn = (legalEntityId: string, warehouseId: string) =>
+            Effect.flip(
+              process.confirmOrder({
+                principal,
+                tenantId: tenant!.id,
+                orderId: order.id,
+                warehouseId,
+                legalEntityId,
+                commandId: "command-legal-entity-mismatch-1",
+                correlationId: "correlation-legal-entity-mismatch-1",
+                idempotencyKey: "legal-entity-mismatch-1",
+              }),
+            )
+
+          // The entity named is not the order's, although the warehouse is of that entity.
+          assert.strictEqual(
+            (yield* confirmIn(otherEntity.id, otherWarehouse.id))._tag,
+            "SalesOrderLegalEntityMismatch",
           )
 
-          assert.strictEqual(legalEntityMismatch._tag, "StockReservationLegalEntityMismatch")
+          // The entity named is the order's, but the warehouse is of another one.
+          assert.strictEqual(
+            (yield* confirmIn(legalEntity.id, otherWarehouse.id))._tag,
+            "StockReservationLegalEntityMismatch",
+          )
 
           const [mismatchedOrder] = yield* Effect.promise(
             () =>

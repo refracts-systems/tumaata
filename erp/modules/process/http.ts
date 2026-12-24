@@ -190,6 +190,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   SalesOrderConfirmationIdempotencyConflict: "conflict",
   CreditLimitExceeded: "conflict",
   SalesOrderInvalidState: "conflict",
+  SalesOrderLegalEntityMismatch: "conflict",
   SalesOrderNotFound: "not_found",
   StockReservationIdempotencyConflict: "conflict",
   StockReservationInvalidState: "conflict",

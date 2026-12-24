@@ -23,6 +23,7 @@ import { ProductCapabilities, ProductService } from "../../erp/modules/product/m
 import {
   SalesCapabilities,
   SalesDocumentService,
+  SalesOrderLegalEntityMismatch,
   SalesService,
 } from "../../erp/modules/sales/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
@@ -539,6 +540,16 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* refusals(repeated),
             repeated.map(() => "AuthorizationDenied"),
           )
+
+          // Someone who may act in both still cannot confirm an order for the other entity.
+          const misplaced = yield* Effect.flip(
+            workflows.confirmOrder({
+              ...runOf(admin, here, elsewhere.toProcess),
+              idempotencyKey: uuidv7(),
+            }),
+          )
+
+          assert.instanceOf(misplaced, SalesOrderLegalEntityMismatch)
 
           assert.deepStrictEqual(yield* refusals(commandsOf(clerk, here, "clerk")), done)
           // The refused commands changed nothing: each still works there for the admin.
