@@ -153,6 +153,20 @@ Why: [ADR-0209](../../../docs/decisions/0209-undo-a-payment-as-a-whole.md).
 Enforced by: `src/payment-reversals.ts`; `settlement.assert_payment_balance`; `settlement.assert_bank_match`;
 `tests/chains/payment-reversals.postgres.test.ts`.
 
+### `SET-REL-1` A document is taken off a payment that stays
+
+`releaseAllocation` undoes one allocation with a day and a reason, by whoever may allocate the payment. The
+document is open again and the amount is left of the payment. Money that was held as an advance goes back
+to the advances; for any other payment nothing is posted, because its amount never left the account. The
+allocation stays as recorded and the payment shows it under `released`.
+
+The day is not before the allocation (`before_allocation`). A payment with withheld tax (`withheld`) and one
+that was reversed (`reversed`) keep their documents. A payment settles a document once at a time
+(`PaymentAlreadyAllocated`), so another amount is a release and a new allocation. The same request again
+returns the payment. Why: [ADR-0216](../../../docs/decisions/0216-take-one-document-off-a-payment.md).
+Enforced by: `src/allocation-releases.ts`; `settlement.assert_payment_balance`;
+`tests/chains/payment-reversals.postgres.test.ts`.
+
 ### `SET-PAY-1` A repeated payment id returns the recorded payment
 
 An id of a payment with another direction, legal entity, party, date, or amount is refused

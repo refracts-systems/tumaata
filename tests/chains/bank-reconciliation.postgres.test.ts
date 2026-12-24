@@ -22,6 +22,7 @@ import {
   SalesService,
 } from "../../erp/modules/sales/mod.ts"
 import {
+  AllocationReleaseRefused,
   BankMatchExceedsAvailable,
   BankMatchMismatch,
   BankMatchNotFound,
@@ -380,6 +381,20 @@ it.effect.skipIf(databaseUrl === undefined)(
             reference: "BP-0001",
             allocated: "40.00",
           })
+
+          // The withheld part is not money, so the invoice stays on the payment (ADR-0216).
+          const kept = yield* Effect.flip(
+            settlement.releaseAllocation({
+              ...scope,
+              paymentId: first.id,
+              invoiceId: invoice.id,
+              releasedOn: "2026-10-10",
+              reason: "Salah faktur",
+            }),
+          )
+
+          assert.instanceOf(kept, AllocationReleaseRefused)
+          assert.strictEqual(kept.reason, "withheld")
 
           assert.deepStrictEqual(first.withholding, {
             amount: "0.80",

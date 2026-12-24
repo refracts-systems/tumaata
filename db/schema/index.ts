@@ -228,6 +228,7 @@ export {
   bankStatementLines,
   bankStatements,
   partyPaymentTerms,
+  allocationReleases,
   paymentAllocations,
   paymentDirection,
   paymentPurpose,

@@ -139,6 +139,29 @@ export class SettlementIdInUse extends Schema.TaggedError<SettlementIdInUse>()(
   },
 ) {}
 
+/** The payment settles the document already; release it first to settle another amount. */
+export class PaymentAlreadyAllocated extends Schema.TaggedError<PaymentAlreadyAllocated>()(
+  "PaymentAlreadyAllocated",
+  { tenantId: Uuid, paymentId: Uuid, invoiceId: Uuid },
+) {}
+
+/** The document cannot be taken off the payment; for the last two causes the whole payment is undone. */
+export class AllocationReleaseRefused extends Schema.TaggedError<AllocationReleaseRefused>()(
+  "AllocationReleaseRefused",
+  {
+    tenantId: Uuid,
+    paymentId: Uuid,
+    invoiceId: Uuid,
+    reason: Schema.Literals([
+      "not_allocated",
+      "before_allocation",
+      "reversed",
+      "withheld",
+      "posted_together",
+    ]),
+  },
+) {}
+
 /** The payment cannot be reversed this way: it was used later, given back, or reversed differently. */
 export class PaymentReversalRefused extends Schema.TaggedError<PaymentReversalRefused>()(
   "PaymentReversalRefused",

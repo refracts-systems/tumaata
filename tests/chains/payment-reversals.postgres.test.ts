@@ -38,7 +38,7 @@ const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
     onFailure: (error) => ("reason" in error ? error.reason : error._tag),
   })
 
-// [SET-REV-1] [BIL-SET-1] ADR-0209
+// [SET-REV-1] [SET-REL-1] [BIL-SET-1] ADR-0209 ADR-0216
 it.effect.skipIf(databaseUrl === undefined)(
   "undoes a payment that bounced or was wrong, with everything it settled, used, or gave back",
   () =>
@@ -385,6 +385,105 @@ it.effect.skipIf(databaseUrl === undefined)(
           ])
           assert.deepStrictEqual(yield* statement(day), [["payment", "-50.00"], "-50.00"])
 
+          // ---- One bill is taken off a payment that stays, and settled again with the right amount.
+          const third = yield* ordered("J-3")
+          const cashBefore = (yield* books())[0]
+
+          const release = (paymentId: string, invoiceId: string, releasedOn = later) =>
+            settlement.releaseAllocation({
+              ...scope,
+              paymentId,
+              invoiceId,
+              releasedOn,
+              reason: "Salah tagihan",
+            })
+
+          const settling = (paymentId: string, invoiceId: string, amount: string) =>
+            settlement.allocatePayment({
+              ...scope,
+              paymentId,
+              allocatedOn: later,
+              allocations: [{ invoiceId, amount }],
+            })
+
+          const joint = yield* settlement.makePayment({
+            ...entity,
+            paymentDate: later,
+            amount: "111.00",
+            allocations: [
+              { invoiceId: bill.id, amount: "100.00" },
+              { invoiceId: third.bill.id, amount: "11.00" },
+            ],
+          })
+
+          const paidBooks = yield* books()
+
+          assert.deepStrictEqual(
+            [
+              yield* refusal(settling(joint.id, bill.id, "1.00")),
+              yield* refusal(release(joint.id, next.bill.id)),
+              yield* refusal(release(joint.id, bill.id, day)),
+            ],
+            ["AllocationExceedsPayment", "not_allocated", "before_allocation"],
+          )
+
+          // Twice at once releases it once, and only what the documents owe changes.
+          const [taken, takenAgain] = yield* Effect.all(
+            [release(joint.id, bill.id), release(joint.id, bill.id)],
+            { concurrency: 2 },
+          )
+
+          assert.deepStrictEqual(takenAgain, taken)
+          assert.strictEqual(taken.unallocatedAmount, "100.00")
+          assert.deepStrictEqual(taken.allocations, [{ invoiceId: third.bill.id, amount: "11.00" }])
+          assert.deepStrictEqual(taken.released, [
+            {
+              invoiceId: bill.id,
+              amount: "100.00",
+              releasedOn: later,
+              reason: "Salah tagihan",
+              releasedBy: clerk.userAccountId,
+            },
+          ])
+          assert.strictEqual(yield* openOf(bill.id), "111.00")
+          assert.deepStrictEqual(yield* books(), paidBooks)
+          assert.deepStrictEqual(
+            yield* settlement
+              .listPayments({ ...scope, legalEntityId, invoiceId: bill.id })
+              .pipe(Effect.map((found) => found.filter(({ id }) => id === joint.id))),
+            [],
+          )
+
+          assert.strictEqual(
+            yield* refusal(settling(joint.id, third.bill.id, "1.00")),
+            "PaymentAlreadyAllocated",
+          )
+          yield* settling(joint.id, bill.id, "60.00")
+          assert.strictEqual(yield* openOf(bill.id), "51.00")
+          assert.deepStrictEqual(yield* books(), paidBooks)
+
+          // An advance goes back to the advances of the supplier.
+          const early = yield* advances.payForPurchaseOrder({
+            ...scope,
+            orderId: third.purchaseOrderId,
+            paymentDate: later,
+            amount: "50.00",
+          })
+
+          const held = yield* books()
+          yield* settling(early.id, third.bill.id, "50.00")
+          assert.notDeepEqual(yield* books(), held)
+          yield* release(early.id, third.bill.id)
+          assert.deepStrictEqual(yield* books(), held)
+
+          // The whole payment is undone once, whatever was released of it before.
+          yield* reverse(early.id)
+          yield* reverse(joint.id)
+          assert.strictEqual(yield* openOf(bill.id), "111.00")
+          assert.strictEqual(yield* openOf(third.bill.id), "111.00")
+          assert.strictEqual((yield* books())[0], cashBefore)
+          assert.strictEqual(yield* refusal(release(joint.id, bill.id)), "reversed")
+
           // ---- PostgreSQL holds the same line.
           const refused = (statement: string) =>
             Effect.promise(() => client.unsafe(statement).then(() => null, postgresConstraint))
@@ -401,6 +500,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               yield* refused(`update settlement.payment_reversals set reason = 'x'`),
               yield* refused(`delete from settlement.payment_reversals`),
               yield* refused(`truncate settlement.payment_reversals`),
+              yield* refused(`delete from settlement.allocation_releases`),
               yield* refused(
                 `insert into settlement.payment_reversals
                    (tenant_id, payment_id, reversed_on, reason, journal_entry_id, reversed_by)
@@ -409,6 +509,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ),
             ],
             [
+              "settlement_posted_payments_immutable",
               "settlement_posted_payments_immutable",
               "settlement_posted_payments_immutable",
               "settlement_posted_payments_immutable",
