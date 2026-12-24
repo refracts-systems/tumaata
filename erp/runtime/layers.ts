@@ -137,6 +137,8 @@ import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
   LocalizationIdLive,
+  TaxInvoicesLive,
+  UnitCodesLive,
 } from "../../extensions/localization_id/mod.ts"
 
 export const serviceLayers = (
@@ -670,6 +672,22 @@ export const serviceLayers = (
     ),
   )
 
+  const TaxInvoiceServiceLive = TaxInvoicesLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        BillingServiceLive,
+        ExchangeRateServiceLive,
+        OrderAdvancesServiceLive,
+        PartyContactServiceLive,
+        PartyLive,
+        ProductServiceLive,
+        RegisteredPlaceServiceLive,
+        TaxServiceLive,
+      ),
+    ),
+  )
+
   const OnboardingServiceLive = OnboardingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -736,6 +754,8 @@ export const serviceLayers = (
     MigrationSignOffServiceLive,
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
+    TaxInvoiceServiceLive,
+    UnitCodesLive.pipe(Layer.provide(BusinessRequirements)),
     ApprovalServiceLive,
     DutyRulesLive,
     EmergencyAccessLive,

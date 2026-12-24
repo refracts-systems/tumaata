@@ -174,6 +174,8 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
       "communication.reminder.read",
       "communication.reminder_run.start",
       "communication.reminder_hold.set",
+      "localization_id.tax_invoice.export",
+      "localization_id.tax_invoice.read",
     ],
   ),
   extended(

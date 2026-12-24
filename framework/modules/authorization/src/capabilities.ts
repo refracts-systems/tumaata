@@ -175,6 +175,8 @@ export const CapabilityIds = [
   "governance.note.read",
   "governance.audit.read",
   "localization_id.setup.apply",
+  "localization_id.tax_invoice.read",
+  "localization_id.tax_invoice.export",
   "onboarding.import.stage",
   "onboarding.import.read",
   "onboarding.import.rehearse",
@@ -766,6 +768,14 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("governance.note.read", "governance", "note", "read"),
   definition("governance.audit.read", "governance", "audit", "read"),
   definition("localization_id.setup.apply", "localization_id", "setup", "apply"),
+  definition("localization_id.tax_invoice.read", "localization_id", "tax_invoice", "read", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("localization_id.tax_invoice.export", "localization_id", "tax_invoice", "export", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition("onboarding.import.stage", "onboarding", "import", "stage"),
   definition("onboarding.import.read", "onboarding", "import", "read"),
   definition("onboarding.import.rehearse", "onboarding", "import", "rehearse"),

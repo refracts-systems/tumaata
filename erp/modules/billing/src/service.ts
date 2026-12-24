@@ -1570,6 +1570,7 @@ export const makeBillingService = Effect.gen(function* () {
               decoded.side === undefined
                 ? undefined
                 : inArray(invoices.kind, kindsOf(decoded.side)),
+              decoded.from === undefined ? undefined : gte(ledgerDate, decoded.from),
               decoded.to === undefined ? undefined : lte(ledgerDate, decoded.to),
               decoded.sourceId === undefined
                 ? undefined

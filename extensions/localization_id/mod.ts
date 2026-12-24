@@ -15,4 +15,30 @@ export {
   makeLocalizationIdService,
 } from "./src/layers.ts"
 
+export {
+  ExportTaxInvoicesInput,
+  ListUnitCodesInput,
+  ProposeTaxInvoicesInput,
+  RecordTaxInvoiceOutcomesInput,
+  RupiahRequired,
+  SetUnitCodeInput,
+  TaxInvoice,
+  TaxInvoiceAlreadyExported,
+  TaxInvoiceBatch,
+  TaxInvoiceBatchIdInUse,
+  TaxInvoiceNotFound,
+  TaxInvoiceOutcome,
+  TaxInvoiceOutcomeRefused,
+  TaxInvoiceProblem,
+  TaxInvoiceProposal,
+  TaxInvoicesNotReady,
+  TaxInvoiceStatus,
+  UnitCode,
+  UnitCodeService,
+} from "./src/tax-invoice-contract.ts"
+
+export { TaxInvoicesLive, TaxInvoiceService } from "./src/tax-invoices.ts"
+
+export { UnitCodesLive } from "./src/unit-codes.ts"
+
 export { LocalizationIdModule } from "./manifest.ts"
