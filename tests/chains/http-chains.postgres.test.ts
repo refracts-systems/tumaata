@@ -13,7 +13,10 @@ import * as Path from "effect/Path"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities } from "../../framework/modules/approvals/mod.ts"
 import { AuthService } from "../../framework/modules/auth/mod.ts"
-import { AuthorizationService } from "../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationCapabilities,
+  AuthorizationService,
+} from "../../framework/modules/authorization/mod.ts"
 import {
   ApiConflict,
   ApiForbidden,
@@ -95,10 +98,26 @@ it.live.skipIf(databaseUrl === undefined)(
           }
 
           const { token } = yield* auth.issueSession({ userAccountId: user.id, ttlSeconds: 600 })
+          const colleague = yield* users.create({ email: `colleague-${uuidv7()}@example.test` })
+          yield* authorization.addMember({ userAccountId: colleague.id, tenantId })
+
+          for (const capability of [
+            AuthorizationCapabilities.roleRead,
+            AuthorizationCapabilities.roleConfigure,
+            AuthorizationCapabilities.roleAssign,
+          ]) {
+            yield* authorization.grant({ userAccountId: user.id, tenantId, capability })
+          }
+
+          const colleagueSession = yield* auth.issueSession({
+            userAccountId: colleague.id,
+            ttlSeconds: 600,
+          })
 
           return {
             token,
             principal: { userAccountId: user.id, sessionId: "scheduled-work" },
+            colleague: { id: colleague.id, token: colleagueSession.token },
             allowSetup: Effect.forEach(setupCapabilities, (capability) =>
               authorization.grant({ userAccountId: user.id, tenantId, capability }),
             ),
@@ -253,6 +272,41 @@ it.live.skipIf(databaseUrl === undefined)(
         }
 
         yield* account.allowSetup
+
+        // ADR-0170: a colleague may do something once a role is given to them, and not after.
+        const role = yield* api.Roles.createRole({
+          headers,
+          payload: { name: "Buyer", capabilities: [ProcurementCapabilities.purchaseOrderRead] },
+        })
+
+        const giveRole = (userAccountId: string) =>
+          api.Roles.grantRole({
+            headers,
+            params: { id: role.id },
+            payload: { userAccountId, reason: "Position" },
+          })
+
+        const colleagueMay = Effect.promise(async () => {
+          const response = await handler(
+            new Request("http://tumaata.test/auth/session", {
+              headers: {
+                authorization: `Bearer ${account.colleague.token}`,
+                "x-tenant-id": tenantId,
+              },
+            }),
+          )
+
+          return await response.text()
+        })
+
+        assert.notInclude(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
+        const given = yield* giveRole(account.colleague.id)
+        assert.include(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
+        const toOneself = yield* Effect.flip(giveRole(account.principal.userAccountId))
+        assert.instanceOf(toOneself, ApiConflict)
+        assert.strictEqual(toOneself.code, "SelfGrantForbidden")
+        yield* api.Roles.revokeRoleGrant({ headers, params: { id: given.id } })
+        assert.notInclude(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
 
         const policy = yield* configurePolicy
         assert.strictEqual(policy.steps[0]?.above, "600.00")

@@ -60,6 +60,7 @@ const makeAuthorization = (allow: boolean): AuthorizationServiceContract => ({
   listActiveMemberIds: unused,
   listDirectGrants: unused,
   listCapabilityHolders: unused,
+  listEffectiveCapabilities: unused,
   suspendMember: unused,
   activateMember: unused,
   removeMember: unused,

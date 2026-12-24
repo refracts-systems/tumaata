@@ -8,6 +8,7 @@ import {
   type DatabaseService,
   isDatabaseConstraint,
 } from "../../../foundation/mod.ts"
+import { isKnownCapability } from "./capabilities.ts"
 import {
   AddTenantMembershipInput,
   CapabilityHoldersInput,
@@ -29,6 +30,7 @@ import {
   TenantMembershipNotFound,
   TenantMembershipUserAccountNotFound,
 } from "./errors.ts"
+import { effectiveGrants } from "./effective-grants.ts"
 import { toTenantMembership } from "./store.ts"
 
 const escapeLikePattern = (value: string): string => value.replace(/[\\%_]/g, "\\$&")
@@ -73,28 +75,23 @@ export const makePostgresAuthorizationService = (
       Effect.gen(function* () {
         const decoded = yield* Schema.decodeUnknownEffect(AuthorizationInput)(input)
 
-        const rows = yield* database.query(
-          (db) =>
-            db
-              .select({ userAccountId: memberships.userAccountId })
-              .from(memberships)
-              .innerJoin(
-                tenantMemberships,
-                and(
-                  eq(tenantMemberships.userAccountId, memberships.userAccountId),
-                  eq(tenantMemberships.tenantId, memberships.tenantId),
-                  eq(tenantMemberships.status, "active"),
-                ),
-              )
-              .where(
-                and(
-                  eq(memberships.userAccountId, decoded.principal.userAccountId),
-                  eq(memberships.tenantId, decoded.tenantId),
-                  eq(memberships.capability, decoded.capability),
-                ),
+        const rows = yield* database.query((db) => {
+          const { held, active } = effectiveGrants(db)
+
+          return db
+            .select({ source: held.source })
+            .from(held)
+            .innerJoin(tenantMemberships, active)
+            .where(
+              and(
+                eq(held.userAccountId, decoded.principal.userAccountId),
+                eq(held.tenantId, decoded.tenantId),
+                eq(held.capability, decoded.capability),
               ),
-          "authorization.check",
-        )
+            )
+            .orderBy(asc(held.source))
+            .limit(1)
+        }, "authorization.check")
 
         if (rows[0] === undefined) {
           return yield* Effect.fail(
@@ -106,7 +103,7 @@ export const makePostgresAuthorizationService = (
           allowed: true as const,
           tenantId: decoded.tenantId,
           capability: decoded.capability,
-          grant: "membership" as const,
+          grant: rows[0].source,
         } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
       }),
   ),
@@ -236,30 +233,44 @@ export const makePostgresAuthorizationService = (
       Effect.gen(function* () {
         const decoded = yield* Schema.decodeUnknownEffect(CapabilityHoldersInput)(input)
 
-        const rows = yield* database.query(
-          (db) =>
-            db
-              .select({ userAccountId: memberships.userAccountId })
-              .from(memberships)
-              .innerJoin(
-                tenantMemberships,
-                and(
-                  eq(tenantMemberships.userAccountId, memberships.userAccountId),
-                  eq(tenantMemberships.tenantId, memberships.tenantId),
-                  eq(tenantMemberships.status, "active"),
-                ),
-              )
-              .where(
-                and(
-                  eq(memberships.tenantId, decoded.tenantId),
-                  eq(memberships.capability, decoded.capability),
-                ),
-              )
-              .orderBy(asc(memberships.userAccountId)),
-          "authorization.holders.list",
-        )
+        const rows = yield* database.query((db) => {
+          const { held, active } = effectiveGrants(db)
+
+          return db
+            .selectDistinct({ userAccountId: held.userAccountId })
+            .from(held)
+            .innerJoin(tenantMemberships, active)
+            .where(
+              and(eq(held.tenantId, decoded.tenantId), eq(held.capability, decoded.capability)),
+            )
+            .orderBy(asc(held.userAccountId))
+        }, "authorization.holders.list")
 
         return rows.map((row) => row.userAccountId)
+      }),
+  ),
+  listEffectiveCapabilities: Effect.fn("AuthorizationService.listEffectiveCapabilities")(
+    (input: Schema.Codec.Encoded<typeof TenantMembershipInput>) =>
+      Effect.gen(function* () {
+        const decoded = yield* Schema.decodeUnknownEffect(TenantMembershipInput)(input)
+
+        const rows = yield* database.query((db) => {
+          const { held, active } = effectiveGrants(db)
+
+          return db
+            .selectDistinct({ capability: held.capability })
+            .from(held)
+            .innerJoin(tenantMemberships, active)
+            .where(
+              and(
+                eq(held.userAccountId, decoded.userAccountId),
+                eq(held.tenantId, decoded.tenantId),
+              ),
+            )
+            .orderBy(asc(held.capability))
+        }, "authorization.effective.list")
+
+        return rows.flatMap(({ capability }) => (isKnownCapability(capability) ? [capability] : []))
       }),
   ),
   listDirectGrants: Effect.fn("AuthorizationService.listDirectGrants")(

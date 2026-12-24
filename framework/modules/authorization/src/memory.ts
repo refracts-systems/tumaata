@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
+import { CapabilityIds } from "./capabilities.ts"
 import {
   AddTenantMembershipInput,
   CapabilityHoldersInput,
@@ -154,6 +155,17 @@ export const makeMemoryAuthorizationService = (
                 : [],
             )
             .toSorted()
+        }),
+    ),
+    listEffectiveCapabilities: Effect.fn("AuthorizationService.listEffectiveCapabilities")(
+      (input: Schema.Codec.Encoded<typeof TenantMembershipInput>) =>
+        Effect.gen(function* () {
+          const decoded = yield* Schema.decodeUnknownEffect(TenantMembershipInput)(input)
+          const key = membershipKey(decoded.userAccountId, decoded.tenantId)
+
+          return membershipsStore.get(key)?.status === "active"
+            ? CapabilityIds.filter((capability) => grants.has(`${key}:${capability}`)).toSorted()
+            : []
         }),
     ),
     listDirectGrants: Effect.fn("AuthorizationService.listDirectGrants")(

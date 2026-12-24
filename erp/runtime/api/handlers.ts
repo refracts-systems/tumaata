@@ -15,6 +15,7 @@ import {
   AuthorizationCapabilities,
   AuthorizationService,
   CapabilityDefinitions,
+  RoleService,
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   type ApiFailure,
@@ -52,6 +53,14 @@ const coreApiErrorPolicy = {
   DistinctApproverRequired: "conflict",
   ApprovalRequestNotFound: "not_found",
   CapabilityAlreadyGranted: "conflict",
+  RoleAlreadyGranted: "conflict",
+  RoleGrantAlreadyRevoked: "conflict",
+  RoleGrantExpired: "conflict",
+  RoleGrantNotFound: "not_found",
+  RoleInUse: "conflict",
+  RoleNameTaken: "conflict",
+  RoleNotFound: "not_found",
+  SelfGrantForbidden: "conflict",
   SelfApprovalForbidden: "conflict",
   IdentityAuthorizationDenied: "forbidden",
   TenantMembershipAlreadyExists: "conflict",
@@ -151,10 +160,10 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
             return yield* Effect.fail(new ApiForbidden({ code: "forbidden" }))
           }
 
-          const grants =
+          const capabilities =
             activeTenant === null
               ? []
-              : yield* authorization.listDirectGrants({
+              : yield* authorization.listEffectiveCapabilities({
                   userAccountId: principal.userAccountId,
                   tenantId: activeTenant.tenantId,
                 })
@@ -163,7 +172,7 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
             user: userAccount,
             memberships,
             activeTenant,
-            capabilities: grants.map((grant) => grant.capability),
+            capabilities,
           }
         }).pipe(
           Effect.mapError((error) =>
@@ -566,6 +575,127 @@ export const AuthorizationHandlers = HttpApiBuilder.group(TumaataApi, "Authoriza
   }),
 )
 
+export const RoleHandlers = HttpApiBuilder.group(TumaataApi, "Roles", (handlers) =>
+  Effect.gen(function* () {
+    const roles = yield* RoleService
+
+    return handlers
+      .handle(
+        "listRoles",
+        Effect.fn("Http.Roles.listRoles")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.list({
+              principal,
+              tenantId: headers["x-tenant-id"],
+            }),
+          )
+        }),
+      )
+      .handle(
+        "createRole",
+        Effect.fn("Http.Roles.createRole")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.create({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "updateRole",
+        Effect.fn("Http.Roles.updateRole")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.update({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              roleId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "removeRole",
+        Effect.fn("Http.Roles.removeRole")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.remove({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              roleId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "grantRole",
+        Effect.fn("Http.Roles.grantRole")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.grant({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              roleId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listRoleGrants",
+        Effect.fn("Http.Roles.listRoleGrants")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.listGrants({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...query,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "revokeRoleGrant",
+        Effect.fn("Http.Roles.revokeRoleGrant")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.revoke({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              grantId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getMemberAccess",
+        Effect.fn("Http.Roles.getMemberAccess")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            roles.memberAccess({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              userAccountId: params.userAccountId,
+            }),
+          )
+        }),
+      )
+  }),
+)
+
 export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (handlers) =>
   Effect.gen(function* () {
     const approvals = yield* ApprovalService
@@ -705,6 +835,7 @@ export const ApiHandlers = Layer.mergeAll(
   HealthHandlers,
   UserAccountHandlers,
   AuthorizationHandlers,
+  RoleHandlers,
   ApprovalHandlers,
   ...ErpHttpHandlers,
 )

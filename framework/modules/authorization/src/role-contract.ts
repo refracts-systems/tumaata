@@ -1,0 +1,181 @@
+import * as Context from "effect/Context"
+import type * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
+
+import { CalendarDate, type DatabaseFailure, InstantString } from "../../../foundation/mod.ts"
+import { Principal } from "../../auth/mod.ts"
+import { Capability, TenantMembershipStatus } from "./contract.ts"
+import type {
+  AuthorizationDenied,
+  RoleAlreadyGranted,
+  RoleGrantAlreadyRevoked,
+  RoleGrantExpired,
+  RoleGrantNotFound,
+  RoleInUse,
+  RoleNameTaken,
+  RoleNotFound,
+  SelfGrantForbidden,
+  TenantMembershipNotActive,
+  TenantMembershipNotFound,
+} from "./errors.ts"
+
+const Uuid = Schema.String.check(Schema.isUUID())
+const Scoped = { principal: Principal, tenantId: Uuid }
+const RoleName = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(80))
+const Capabilities = Schema.Array(Capability).check(Schema.isMaxLength(500))
+
+export const Role = Schema.Struct({
+  id: Uuid,
+  tenantId: Uuid,
+  name: Schema.String,
+  description: Schema.String,
+  capabilities: Schema.Array(Capability),
+  /** The active members who have the role now. */
+  holders: Schema.Int,
+})
+
+export type Role = Schema.Schema.Type<typeof Role>
+
+export const RoleGrant = Schema.Struct({
+  id: Uuid,
+  tenantId: Uuid,
+  roleId: Uuid,
+  roleName: Schema.String,
+  userAccountId: Uuid,
+  scope: Schema.Literal("tenant"),
+  /** The last day it holds (UTC); null until it is revoked. */
+  validTo: Schema.NullOr(CalendarDate),
+  reason: Schema.String,
+  grantedBy: Schema.String,
+  grantedAt: InstantString,
+  revokedAt: Schema.NullOr(InstantString),
+  revokedBy: Schema.NullOr(Schema.String),
+  /** Neither revoked nor past its last day. */
+  inForce: Schema.Boolean,
+})
+
+export type RoleGrant = Schema.Schema.Type<typeof RoleGrant>
+
+/** A capability of a member and every grant it comes from; `role` is null for a direct grant. */
+export const HeldCapability = Schema.Struct({
+  capability: Capability,
+  sources: Schema.Array(
+    Schema.Struct({
+      role: Schema.NullOr(Schema.Struct({ grantId: Uuid, roleId: Uuid, name: Schema.String })),
+    }),
+  ),
+})
+
+/** Why a member may do something. Nothing here holds while the membership is suspended. */
+export const MemberAccess = Schema.Struct({
+  userAccountId: Uuid,
+  status: TenantMembershipStatus,
+  capabilities: Schema.Array(HeldCapability),
+})
+
+export type MemberAccess = Schema.Schema.Type<typeof MemberAccess>
+
+const roleFields = {
+  name: RoleName,
+  description: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(500))),
+  capabilities: Capabilities,
+}
+
+export const CreateRolePayload = Schema.Struct(roleFields)
+
+/** Fields left out stay as they are; `capabilities` replaces the whole set. */
+export const UpdateRolePayload = Schema.Struct({
+  name: Schema.optionalKey(roleFields.name),
+  description: roleFields.description,
+  capabilities: Schema.optionalKey(Capabilities),
+})
+
+export const GrantRolePayload = Schema.Struct({
+  userAccountId: Uuid,
+  validTo: Schema.optionalKey(CalendarDate),
+  reason: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
+  /**
+   * Only the whole tenant. A narrower scope is refused rather than stored, because no command says
+   * yet in which legal entity, branch, or warehouse it acts.
+   */
+  scope: Schema.optionalKey(Schema.Literal("tenant")),
+})
+
+export const ListRolesInput = Schema.Struct(Scoped)
+
+export const CreateRoleInput = Schema.Struct({ ...Scoped, ...CreateRolePayload.fields })
+
+export const RoleInput = Schema.Struct({ ...Scoped, roleId: Uuid })
+
+export const UpdateRoleInput = Schema.Struct({
+  ...Scoped,
+  roleId: Uuid,
+  ...UpdateRolePayload.fields,
+})
+
+export const GrantRoleInput = Schema.Struct({
+  ...Scoped,
+  roleId: Uuid,
+  ...GrantRolePayload.fields,
+})
+
+export const RevokeRoleGrantInput = Schema.Struct({ ...Scoped, grantId: Uuid })
+
+const PageLimit = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))
+
+export const ListRoleGrantsInput = Schema.Struct({
+  ...Scoped,
+  roleId: Schema.optionalKey(Uuid),
+  userAccountId: Schema.optionalKey(Uuid),
+  /** The last grant already read; grants are listed oldest first. */
+  after: Schema.optionalKey(Uuid),
+  limit: Schema.optionalKey(PageLimit),
+})
+
+export const MemberAccessInput = Schema.Struct({ ...Scoped, userAccountId: Uuid })
+
+type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+
+/** Roles and who has them (ADR-0170). Every change is authorized here for its principal. */
+export interface RoleService {
+  /** By name. Needs the role-read capability, like every read here. */
+  readonly list: (
+    input: Schema.Codec.Encoded<typeof ListRolesInput>,
+  ) => Effect.Effect<ReadonlyArray<Role>, CommonFailure>
+  readonly create: (
+    input: Schema.Codec.Encoded<typeof CreateRoleInput>,
+  ) => Effect.Effect<Role, RoleNameTaken | CommonFailure>
+  /**
+   * A capability added to a role that people have widens what they may do, so it needs the
+   * role-assign capability too, and is refused when the caller is one of them.
+   */
+  readonly update: (
+    input: Schema.Codec.Encoded<typeof UpdateRoleInput>,
+  ) => Effect.Effect<Role, RoleNotFound | RoleNameTaken | SelfGrantForbidden | CommonFailure>
+  readonly remove: (
+    input: Schema.Codec.Encoded<typeof RoleInput>,
+  ) => Effect.Effect<void, RoleNotFound | RoleInUse | CommonFailure>
+  readonly grant: (
+    input: Schema.Codec.Encoded<typeof GrantRoleInput>,
+  ) => Effect.Effect<
+    RoleGrant,
+    | RoleNotFound
+    | RoleAlreadyGranted
+    | RoleGrantExpired
+    | SelfGrantForbidden
+    | TenantMembershipNotFound
+    | TenantMembershipNotActive
+    | CommonFailure
+  >
+  readonly revoke: (
+    input: Schema.Codec.Encoded<typeof RevokeRoleGrantInput>,
+  ) => Effect.Effect<RoleGrant, RoleGrantNotFound | RoleGrantAlreadyRevoked | CommonFailure>
+  readonly listGrants: (
+    input: Schema.Codec.Encoded<typeof ListRoleGrantsInput>,
+  ) => Effect.Effect<ReadonlyArray<RoleGrant>, CommonFailure>
+  readonly memberAccess: (
+    input: Schema.Codec.Encoded<typeof MemberAccessInput>,
+  ) => Effect.Effect<MemberAccess, TenantMembershipNotFound | CommonFailure>
+}
+
+export const RoleService = Context.Service<RoleService>("tumaata/RoleService")

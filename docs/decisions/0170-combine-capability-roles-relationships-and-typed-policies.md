@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Partial
 - Compatible with: ADR-0006, ADR-0031, ADR-0059, ADR-0091, ADR-0128, ADR-0169
 - Supersedes: None
 - Superseded by: None
@@ -101,3 +102,19 @@ of those requests either fits a layer that exists or weakens a control that an a
 - Implementation status is unchanged: the repository proves membership, direct capability grants,
   and deny-by-default; role compilation, scoped grants, the matrix, the relationship engine, and
   first-class SoD remain target layers.
+
+## Implementation status
+
+Partially implemented as of 2026-12-23. The current contract is in
+[`authorization.md`](../architecture/authorization.md#roles-today).
+
+- [x] Roles that bundle capabilities, given to a member for the whole tenant (decision 1, RBAC)
+- [ ] Grants scoped to a legal entity, branch, or warehouse: commands do not name their scope yet
+      (decision 1, organizational attributes)
+- [x] Nobody gives a role to themselves or widens a role they have (decision 4)
+- [ ] The direct capability grant refuses oneself too. A tenant starts with one administrator who has
+      only the setup capabilities, so this needs an owner decision first (decision 4)
+- [ ] Step-up for `authorization.role.assign`: waits for the sign-in provider of ADR-0169
+      (decision 4)
+- [ ] Separation of Duties rules: a typed evaluator exists, and no command calls it (decision 1)
+- [x] No access lists, tenant policy language, or classification labels (decisions 3, 5, and 6)
