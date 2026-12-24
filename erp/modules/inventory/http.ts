@@ -34,6 +34,9 @@ import {
   OpeningStockLoad,
   StockIdentity,
   StockKeepingService,
+  ReopenStockDayInput,
+  StockDays,
+  StockDayService,
   StockValuation,
   ValuedStockMovement,
   StockBalance,
@@ -304,6 +307,26 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
     success: OpeningStockLoad.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getStockDays", "/inventory/legal-entities/:id/stock-days", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: StockDays,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("closeStockDay", "/inventory/legal-entities/:id/stock-days/close", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ day: CalendarDate }),
+    success: StockDays,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("reopenStockDay", "/inventory/legal-entities/:id/stock-days/reopen", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ day: CalendarDate, reason: ReopenStockDayInput.fields.reason }),
+    success: StockDays,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("stockValuation", "/inventory/legal-entities/:id/valuation", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -330,6 +353,9 @@ export const InventoryHttpErrors = apiErrorMapping({
   FinancialEngineActivated: "conflict",
   InvalidJournalLine: "conflict",
   LotExpired: "conflict",
+  LegalEntityNotFound: "not_found",
+  StockDayClosed: "conflict",
+  StockDayInvalid: "conflict",
   JournalIdempotencyConflict: "conflict",
   OpeningStockAlreadyLoaded: "conflict",
   OpeningStockConflict: "conflict",
@@ -369,6 +395,7 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
     Effect.gen(function* () {
       const inventory = yield* InventoryService
       const stockKeeping = yield* StockKeepingService
+      const stockDays = yield* StockDayService
       const auth = yield* AuthService
 
       const businessDate = (tenantId: string) =>
@@ -431,6 +458,50 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 warehouseId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getStockDays",
+          Effect.fn("Http.Inventory.getStockDays")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              stockDays.get({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "closeStockDay",
+          Effect.fn("Http.Inventory.closeStockDay")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              stockDays.close({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "reopenStockDay",
+          Effect.fn("Http.Inventory.reopenStockDay")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              stockDays.reopen({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                legalEntityId: params.id,
                 ...payload,
               }),
             )

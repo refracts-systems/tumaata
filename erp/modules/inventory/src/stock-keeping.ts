@@ -72,6 +72,7 @@ import {
   type ValuedStockMovement,
   ValuationReportInput,
 } from "./stock-keeping-contract.ts"
+import { refuseClosedDay, stockDate } from "./stock-days.ts"
 import {
   availabilityProblem,
   expiredLot,
@@ -662,136 +663,142 @@ export const makeStockKeepingService = Effect.gen(function* () {
     })
 
   const move = (plan: Plan) =>
-    database.withTransaction(
-      Effect.gen(function* () {
-        const legalEntityId = yield* loadWarehouseLegalEntity(plan)
-        const replayed = yield* replay(plan.tenantId, plan.source)
+    database
+      .withTransaction(
+        Effect.gen(function* () {
+          const legalEntityId = yield* loadWarehouseLegalEntity(plan)
+          const replayed = yield* replay(plan.tenantId, plan.source)
 
-        if (replayed !== undefined) {
-          // The source can have moved stock of another legal entity than the warehouse named now.
-          yield* plan.require(replayed.legalEntityId)
+          if (replayed !== undefined) {
+            // The source can have moved stock of another legal entity than the warehouse named now.
+            yield* plan.require(replayed.legalEntityId)
 
-          return replayed
-        }
-
-        const locked = yield* lockStock(plan, legalEntityId)
-
-        if (locked.missingItemId !== undefined) {
-          return yield* Effect.fail(
-            new InventoryReferenceNotFound({
-              tenantId: plan.tenantId,
-              warehouseId: plan.warehouseId,
-              itemId: locked.missingItemId,
-            }),
-          )
-        }
-
-        const state = locked.state!
-
-        const { lines, identities } = yield* changesOf(plan, state)
-        const valued = yield* valueAll(plan, legalEntityId, state, lines)
-
-        // A tracked item moves only by identity, checked while its balance is locked.
-        const modes = yield* database.transaction(async (tx) => {
-          const tracking = await trackingOf(
-            tx,
-            plan.tenantId,
-            valued.map((line) => line.itemId),
-          )
-
-          for (const line of valued) {
-            const mode = tracking.get(line.itemId) ?? "none"
-
-            const candidate = {
-              itemId: line.itemId,
-              quantity: line.quantity,
-              identity: identityOf(plan, identities, line),
-            }
-
-            const problem =
-              identityMismatch(line.itemId, mode, line.quantity, candidate.identity) ??
-              (await availabilityProblem(tx, plan.tenantId, plan.warehouseId, mode, candidate))
-
-            if (problem !== undefined) return { problem }
+            return replayed
           }
 
-          return { tracking }
-        }, "inventory.tracking.verify")
+          const locked = yield* lockStock(plan, legalEntityId)
 
-        if (modes.problem !== undefined) {
-          return yield* Effect.fail(identityFailure(plan.tenantId, modes.problem))
-        }
-
-        const journalLines = journalFor(valued, plan.gainRole, plan.lossRole)
-
-        const journal =
-          journalLines.length === 0
-            ? null
-            : yield* ledger.postDocumentEntry({
-                principal: plan.principal,
+          if (locked.missingItemId !== undefined) {
+            return yield* Effect.fail(
+              new InventoryReferenceNotFound({
                 tenantId: plan.tenantId,
-                legalEntityId,
-                postingDate: plan.postingDate,
-                reference: `inventory/${plan.source.type}/${plan.source.id}`,
-                description: plan.reason,
-                source: plan.source,
-                lines: journalLines,
-              })
+                warehouseId: plan.warehouseId,
+                itemId: locked.missingItemId,
+              }),
+            )
+          }
 
-        const written = yield* database.transaction(async (tx) => {
-          const result: Array<ValuedStockMovement["lines"][number]> = []
+          const state = locked.state!
 
-          // Shapes and availability were checked above, so the guard may let tracked stock move.
-          await tx.execute(sql`select set_config('tumaata.tracked_identity', 'on', true)`)
+          const { lines, identities } = yield* changesOf(plan, state)
+          const valued = yield* valueAll(plan, legalEntityId, state, lines)
 
-          const moved = new Set<string>()
-
-          // A count lists a loss before the gain of the same item, and the sort keeps that order.
-          for (const line of valued.toSorted((left, right) =>
-            left.itemId.localeCompare(right.itemId),
-          )) {
-            const unit = state.units.get(line.itemId)!
-            const secondOfItem = moved.has(line.itemId)
-            moved.add(line.itemId)
-
-            const movement = await writeLine(
+          // A tracked item moves only by identity, checked while its balance is locked.
+          const modes = yield* database.transaction(async (tx) => {
+            const tracking = await trackingOf(
               tx,
-              plan,
-              legalEntityId,
-              line,
-              unit,
-              journal?.id ?? null,
-              secondOfItem,
+              plan.tenantId,
+              valued.map((line) => line.itemId),
             )
 
-            result.push(movement)
+            for (const line of valued) {
+              const mode = tracking.get(line.itemId) ?? "none"
 
-            await writeIdentity(tx, {
-              tenantId: plan.tenantId,
-              warehouseId: plan.warehouseId,
-              source: plan.source,
-              movementId: movement.movementId,
-              tracking: modes.tracking!.get(line.itemId) ?? "none",
-              line: {
+              const candidate = {
                 itemId: line.itemId,
                 quantity: line.quantity,
                 identity: identityOf(plan, identities, line),
-              },
-            })
+              }
+
+              const problem =
+                identityMismatch(line.itemId, mode, line.quantity, candidate.identity) ??
+                (await availabilityProblem(tx, plan.tenantId, plan.warehouseId, mode, candidate))
+
+              if (problem !== undefined) return { problem }
+            }
+
+            return { tracking }
+          }, "inventory.tracking.verify")
+
+          if (modes.problem !== undefined) {
+            return yield* Effect.fail(identityFailure(plan.tenantId, modes.problem))
           }
 
-          return result
-        }, "inventory.valuation.write")
+          const journalLines = journalFor(valued, plan.gainRole, plan.lossRole)
 
-        return {
-          legalEntityId,
-          source: plan.source,
-          lines: written,
-          journalEntryId: journal?.id ?? null,
-        } satisfies ValuedStockMovement
-      }),
-      "inventory.valuation.move",
-    )
+          const journal =
+            journalLines.length === 0
+              ? null
+              : yield* ledger.postDocumentEntry({
+                  principal: plan.principal,
+                  tenantId: plan.tenantId,
+                  legalEntityId,
+                  postingDate: plan.postingDate,
+                  reference: `inventory/${plan.source.type}/${plan.source.id}`,
+                  description: plan.reason,
+                  source: plan.source,
+                  lines: journalLines,
+                })
+
+          const written = yield* database.transaction(async (tx) => {
+            const result: Array<ValuedStockMovement["lines"][number]> = []
+
+            // Shapes and availability were checked above, so the guard may let tracked stock move.
+            await tx.execute(sql`select set_config('tumaata.tracked_identity', 'on', true)`)
+
+            await tx.execute(stockDate(plan.postingDate))
+
+            const moved = new Set<string>()
+
+            // A count lists a loss before the gain of the same item, and the sort keeps that order.
+            for (const line of valued.toSorted((left, right) =>
+              left.itemId.localeCompare(right.itemId),
+            )) {
+              const unit = state.units.get(line.itemId)!
+              const secondOfItem = moved.has(line.itemId)
+              moved.add(line.itemId)
+
+              const movement = await writeLine(
+                tx,
+                plan,
+                legalEntityId,
+                line,
+                unit,
+                journal?.id ?? null,
+                secondOfItem,
+              )
+
+              result.push(movement)
+
+              await writeIdentity(tx, {
+                tenantId: plan.tenantId,
+                warehouseId: plan.warehouseId,
+                source: plan.source,
+                movementId: movement.movementId,
+                tracking: modes.tracking!.get(line.itemId) ?? "none",
+                line: {
+                  itemId: line.itemId,
+                  quantity: line.quantity,
+                  identity: identityOf(plan, identities, line),
+                },
+              })
+            }
+
+            await tx.execute(stockDate(undefined))
+
+            return result
+          }, "inventory.valuation.write")
+
+          return {
+            legalEntityId,
+            source: plan.source,
+            lines: written,
+            journalEntryId: journal?.id ?? null,
+          } satisfies ValuedStockMovement
+        }),
+        "inventory.valuation.move",
+      )
+      .pipe(refuseClosedDay(plan.tenantId))
 
   const registerProductItem = Effect.fn("StockKeepingService.registerProductItem")(function* (
     input: Schema.Codec.Encoded<typeof RegisterProductItemInput>,
@@ -1268,186 +1275,202 @@ export const makeStockKeepingService = Effect.gen(function* () {
       itemIds: requested.map((row) => row.itemId),
     }
 
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        const legalEntityId = yield* loadWarehouseLegalEntity(movement)
+    return yield* database
+      .withTransaction(
+        Effect.gen(function* () {
+          const legalEntityId = yield* loadWarehouseLegalEntity(movement)
 
-        // Locking the valuation rows first serializes two loads of one item, so the reads below
-        // see whatever the other load committed.
-        const locked = yield* lockStock(movement, legalEntityId)
+          // Locking the valuation rows first serializes two loads of one item, so the reads below
+          // see whatever the other load committed.
+          const locked = yield* lockStock(movement, legalEntityId)
 
-        if (locked.missingItemId !== undefined) {
-          return yield* Effect.fail(
-            new InventoryReferenceNotFound({
-              tenantId: decoded.tenantId,
-              warehouseId: decoded.warehouseId,
-              itemId: locked.missingItemId,
-            }),
-          )
-        }
-
-        const recorded = yield* recordedOpening(decoded.tenantId, decoded.openingId)
-
-        if (recorded.length > 0) {
-          const rows = recorded.map((row) => ({
-            itemId: row.itemId,
-            movementId: row.movementId,
-            quantity: BigInt(row.quantity),
-            sourceValue: requireExactMajorToMinor(row.sourceValue, 2),
-            value: requireExactMajorToMinor(row.value ?? "0", 2),
-          }))
-
-          const recordedIdentities = yield* database.transaction(
-            (tx) =>
-              recordedIdentityKeys(
-                tx,
-                decoded.tenantId,
-                movement.source,
-                new Map(recorded.map((row) => [row.movementId, row.itemId])),
-              ),
-            "inventory.opening_stock.identity",
-          )
-
-          // Lots and serials are part of the bundle: a retry must name the same ones.
-          const sameIdentity = decoded.lines.every(
-            (line) => identityKey(line.identity) === (recordedIdentities.get(line.itemId) ?? ""),
-          )
-
-          // A document is one approved bundle: a retry repeats it, and a changed one is a conflict.
-          return sameIdentity &&
-            sameOpeningBundle(
-              { warehouseId: recorded[0]!.warehouseId, cutoffDate: recorded[0]!.cutoffDate, rows },
-              { warehouseId: decoded.warehouseId, cutoffDate: decoded.cutoffDate, rows: requested },
+          if (locked.missingItemId !== undefined) {
+            return yield* Effect.fail(
+              new InventoryReferenceNotFound({
+                tenantId: decoded.tenantId,
+                warehouseId: decoded.warehouseId,
+                itemId: locked.missingItemId,
+              }),
             )
-            ? toOpeningLoad(legalEntityId, decoded, rows, recorded[0]!.journalEntryId)
-            : yield* Effect.fail(
-                new OpeningStockConflict({
-                  tenantId: decoded.tenantId,
-                  openingId: decoded.openingId,
-                }),
-              )
-        }
-
-        const opened = (yield* database.query(
-          (db) =>
-            db
-              .select({ itemId: openingStockPositions.itemId })
-              .from(openingStockPositions)
-              .where(
-                and(
-                  eq(openingStockPositions.tenantId, decoded.tenantId),
-                  eq(openingStockPositions.warehouseId, decoded.warehouseId),
-                  inArray(openingStockPositions.itemId, movement.itemIds),
-                ),
-              )
-              .limit(1),
-          "inventory.opening_stock.opened",
-        ))[0]
-
-        if (opened !== undefined) {
-          return yield* Effect.fail(
-            new OpeningStockAlreadyLoaded({
-              tenantId: decoded.tenantId,
-              warehouseId: decoded.warehouseId,
-              itemId: opened.itemId,
-            }),
-          )
-        }
-
-        const state = locked.state!
-        const revaluation = decoded.revaluation
-
-        // A tracked item is carried only by its lots or serials, checked before anything is posted.
-        const modes = yield* database.transaction(async (tx) => {
-          const tracking = await trackingOf(tx, decoded.tenantId, movement.itemIds)
-
-          for (const request of requested) {
-            const mode = tracking.get(request.itemId) ?? "none"
-
-            const candidate = {
-              itemId: request.itemId,
-              quantity: request.quantity,
-              identity: decoded.lines.find((line) => line.itemId === request.itemId)?.identity,
-            }
-
-            const problem =
-              identityMismatch(request.itemId, mode, request.quantity, candidate.identity) ??
-              (await availabilityProblem(
-                tx,
-                decoded.tenantId,
-                decoded.warehouseId,
-                mode,
-                candidate,
-              ))
-
-            if (problem !== undefined) return { problem }
           }
 
-          return { tracking }
-        }, "inventory.opening_stock.tracking")
+          const recorded = yield* recordedOpening(decoded.tenantId, decoded.openingId)
 
-        if (modes.problem !== undefined) {
-          return yield* Effect.fail(identityFailure(decoded.tenantId, modes.problem))
-        }
+          if (recorded.length > 0) {
+            const rows = recorded.map((row) => ({
+              itemId: row.itemId,
+              movementId: row.movementId,
+              quantity: BigInt(row.quantity),
+              sourceValue: requireExactMajorToMinor(row.sourceValue, 2),
+              value: requireExactMajorToMinor(row.value ?? "0", 2),
+            }))
 
-        // The journal joins this transaction, so a later failure rolls back the posting too, and
-        // a retry that finds the recorded load never reaches this point to post again.
-        const journalEntryId = yield* postOpeningJournal(decoded, legalEntityId, requested)
-
-        const rows = yield* database.transaction(async (tx) => {
-          const written: OpeningRow[] = []
-
-          // Shapes and availability were checked above, so the guard may let tracked stock in.
-          await tx.execute(sql`select set_config('tumaata.tracked_identity', 'on', true)`)
-
-          // The receipt value is the value held, so the valuation entry stays one receipt per line.
-          for (const request of requested) {
-            const stated = decoded.lines.find((line) => line.itemId === request.itemId)!
-
-            const result = await writeLine(
-              tx,
-              movement,
-              legalEntityId,
-              { itemId: request.itemId, quantity: request.quantity, value: request.value },
-              state.units.get(request.itemId)!,
-              journalEntryId,
+            const recordedIdentities = yield* database.transaction(
+              (tx) =>
+                recordedIdentityKeys(
+                  tx,
+                  decoded.tenantId,
+                  movement.source,
+                  new Map(recorded.map((row) => [row.movementId, row.itemId])),
+                ),
+              "inventory.opening_stock.identity",
             )
 
-            await tx.insert(openingStockPositions).values({
-              tenantId: decoded.tenantId,
-              warehouseId: decoded.warehouseId,
-              itemId: request.itemId,
-              movementId: result.movementId,
-              cutoffDate: decoded.cutoffDate,
-              quantity: request.quantity.toString(),
-              sourceValue: major(request.sourceValue),
-              adjustment: major(request.value - request.sourceValue),
-              // Only a line the owner revalued carries the approval.
-              ...approvalColumns(stated.movingAverageValue === undefined ? undefined : revaluation),
-            })
+            // Lots and serials are part of the bundle: a retry must name the same ones.
+            const sameIdentity = decoded.lines.every(
+              (line) => identityKey(line.identity) === (recordedIdentities.get(line.itemId) ?? ""),
+            )
 
-            await writeIdentity(tx, {
-              tenantId: decoded.tenantId,
-              warehouseId: decoded.warehouseId,
-              source: movement.source,
-              movementId: result.movementId,
-              tracking: modes.tracking!.get(request.itemId) ?? "none",
-              line: {
+            // A document is one approved bundle: a retry repeats it, and a changed one is a conflict.
+            return sameIdentity &&
+              sameOpeningBundle(
+                {
+                  warehouseId: recorded[0]!.warehouseId,
+                  cutoffDate: recorded[0]!.cutoffDate,
+                  rows,
+                },
+                {
+                  warehouseId: decoded.warehouseId,
+                  cutoffDate: decoded.cutoffDate,
+                  rows: requested,
+                },
+              )
+              ? toOpeningLoad(legalEntityId, decoded, rows, recorded[0]!.journalEntryId)
+              : yield* Effect.fail(
+                  new OpeningStockConflict({
+                    tenantId: decoded.tenantId,
+                    openingId: decoded.openingId,
+                  }),
+                )
+          }
+
+          const opened = (yield* database.query(
+            (db) =>
+              db
+                .select({ itemId: openingStockPositions.itemId })
+                .from(openingStockPositions)
+                .where(
+                  and(
+                    eq(openingStockPositions.tenantId, decoded.tenantId),
+                    eq(openingStockPositions.warehouseId, decoded.warehouseId),
+                    inArray(openingStockPositions.itemId, movement.itemIds),
+                  ),
+                )
+                .limit(1),
+            "inventory.opening_stock.opened",
+          ))[0]
+
+          if (opened !== undefined) {
+            return yield* Effect.fail(
+              new OpeningStockAlreadyLoaded({
+                tenantId: decoded.tenantId,
+                warehouseId: decoded.warehouseId,
+                itemId: opened.itemId,
+              }),
+            )
+          }
+
+          const state = locked.state!
+          const revaluation = decoded.revaluation
+
+          // A tracked item is carried only by its lots or serials, checked before anything is posted.
+          const modes = yield* database.transaction(async (tx) => {
+            const tracking = await trackingOf(tx, decoded.tenantId, movement.itemIds)
+
+            for (const request of requested) {
+              const mode = tracking.get(request.itemId) ?? "none"
+
+              const candidate = {
                 itemId: request.itemId,
                 quantity: request.quantity,
-                identity: stated.identity,
-              },
-            })
-            written.push({ ...request, movementId: result.movementId })
+                identity: decoded.lines.find((line) => line.itemId === request.itemId)?.identity,
+              }
+
+              const problem =
+                identityMismatch(request.itemId, mode, request.quantity, candidate.identity) ??
+                (await availabilityProblem(
+                  tx,
+                  decoded.tenantId,
+                  decoded.warehouseId,
+                  mode,
+                  candidate,
+                ))
+
+              if (problem !== undefined) return { problem }
+            }
+
+            return { tracking }
+          }, "inventory.opening_stock.tracking")
+
+          if (modes.problem !== undefined) {
+            return yield* Effect.fail(identityFailure(decoded.tenantId, modes.problem))
           }
 
-          return written
-        }, "inventory.opening_stock.write")
+          // The journal joins this transaction, so a later failure rolls back the posting too, and
+          // a retry that finds the recorded load never reaches this point to post again.
+          const journalEntryId = yield* postOpeningJournal(decoded, legalEntityId, requested)
 
-        return toOpeningLoad(legalEntityId, decoded, rows, journalEntryId)
-      }),
-      "inventory.opening_stock.load",
-    )
+          const rows = yield* database.transaction(async (tx) => {
+            const written: OpeningRow[] = []
+
+            await tx.execute(stockDate(decoded.cutoffDate))
+
+            // Shapes and availability were checked above, so the guard may let tracked stock in.
+            await tx.execute(sql`select set_config('tumaata.tracked_identity', 'on', true)`)
+
+            // The receipt value is the value held, so the valuation entry stays one receipt per line.
+            for (const request of requested) {
+              const stated = decoded.lines.find((line) => line.itemId === request.itemId)!
+
+              const result = await writeLine(
+                tx,
+                movement,
+                legalEntityId,
+                { itemId: request.itemId, quantity: request.quantity, value: request.value },
+                state.units.get(request.itemId)!,
+                journalEntryId,
+              )
+
+              await tx.insert(openingStockPositions).values({
+                tenantId: decoded.tenantId,
+                warehouseId: decoded.warehouseId,
+                itemId: request.itemId,
+                movementId: result.movementId,
+                cutoffDate: decoded.cutoffDate,
+                quantity: request.quantity.toString(),
+                sourceValue: major(request.sourceValue),
+                adjustment: major(request.value - request.sourceValue),
+                // Only a line the owner revalued carries the approval.
+                ...approvalColumns(
+                  stated.movingAverageValue === undefined ? undefined : revaluation,
+                ),
+              })
+
+              await writeIdentity(tx, {
+                tenantId: decoded.tenantId,
+                warehouseId: decoded.warehouseId,
+                source: movement.source,
+                movementId: result.movementId,
+                tracking: modes.tracking!.get(request.itemId) ?? "none",
+                line: {
+                  itemId: request.itemId,
+                  quantity: request.quantity,
+                  identity: stated.identity,
+                },
+              })
+              written.push({ ...request, movementId: result.movementId })
+            }
+
+            await tx.execute(stockDate(undefined))
+
+            return written
+          }, "inventory.opening_stock.write")
+
+          return toOpeningLoad(legalEntityId, decoded, rows, journalEntryId)
+        }),
+        "inventory.opening_stock.load",
+      )
+      .pipe(refuseClosedDay(decoded.tenantId))
   })
 
   const valuation = Effect.fn("StockKeepingService.valuation")(function* (

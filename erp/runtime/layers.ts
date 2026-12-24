@@ -22,6 +22,7 @@ import {
 } from "../../framework/modules/identity/mod.ts"
 import {
   InventoryLive as InventoryServiceLayer,
+  StockDaysLive,
   StockKeepingLive,
 } from "../modules/inventory/mod.ts"
 import {
@@ -102,7 +103,7 @@ import {
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive } from "../modules/accounting/mod.ts"
-import { OrgUnitsLive } from "../modules/party/mod.ts"
+import { LegalEntityDaysLive, OrgUnitsLive } from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 import {
@@ -438,6 +439,14 @@ export const serviceLayers = (
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
 
+  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
+  )
+
+  const StockDayServiceLive = StockDaysLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, LegalEntityDayServiceLive)),
+  )
+
   const GovernanceServiceLive = GovernanceLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, NumberingServiceLive)),
   )
@@ -575,6 +584,8 @@ export const serviceLayers = (
     HelpdeskServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,
+    LegalEntityDayServiceLive,
+    StockDayServiceLive,
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
     ApprovalServiceLive,

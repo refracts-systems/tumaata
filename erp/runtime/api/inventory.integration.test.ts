@@ -18,6 +18,7 @@ import {
 import type { InventoryService as InventoryServiceContract } from "../../modules/inventory/mod.ts"
 import {
   InventoryService,
+  StockDayService,
   StockKeepingService,
   type StockKeepingServiceContract,
 } from "../../modules/inventory/mod.ts"
@@ -116,9 +117,36 @@ const inventoryService: InventoryServiceContract = {
   completeTransfer: unused,
 }
 
-const tenantToday = Layer.succeed(
-  AuthService,
-  partial<AuthServiceContract>()({ currentTenantDate: () => Effect.succeed("2027-01-11") }),
+const stockDayCalls: Array<{ readonly name: string; readonly input: unknown }> = []
+
+const stockDay = (name: string) => (input: { readonly legalEntityId: string }) =>
+  Effect.sync(() => {
+    stockDayCalls.push({ name, input })
+
+    return {
+      legalEntityId: input.legalEntityId,
+      timeZone: "Asia/Jakarta",
+      today: "2027-01-11",
+      closedThrough: "2027-01-10",
+      changes: [],
+    }
+  })
+
+const stockDays = Layer.succeed(
+  StockDayService,
+  StockDayService.of({
+    get: stockDay("get"),
+    close: stockDay("close"),
+    reopen: stockDay("reopen"),
+  }),
+)
+
+const tenantToday = Layer.merge(
+  stockDays,
+  Layer.succeed(
+    AuthService,
+    partial<AuthServiceContract>()({ currentTenantDate: () => Effect.succeed("2027-01-11") }),
+  ),
 )
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
@@ -197,7 +225,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
     }),
   )
 
-  it.effect("sets how an item is tracked through the Inventory route", () =>
+  it.effect("sets item tracking and closes stock days through the Inventory routes", () =>
     Effect.gen(function* () {
       const calls: Array<Parameters<StockKeepingServiceContract["setItemTracking"]>[0]> = []
 
@@ -239,6 +267,21 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       )
 
       assert.deepStrictEqual(calls, [{ principal, tenantId, itemId, tracking: "lot" }])
+
+      const entity = { params: { id: legalEntityId }, headers: { "x-tenant-id": tenantId } }
+      const scope = { principal, tenantId, legalEntityId }
+      stockDayCalls.length = 0
+      yield* client.Inventory.getStockDays(entity)
+      yield* client.Inventory.closeStockDay({ ...entity, payload: { day: "2027-01-10" } })
+      yield* client.Inventory.reopenStockDay({
+        ...entity,
+        payload: { day: "2027-01-10", reason: "Truk telat" },
+      })
+      assert.deepStrictEqual(stockDayCalls, [
+        { name: "get", input: scope },
+        { name: "close", input: { ...scope, day: "2027-01-10" } },
+        { name: "reopen", input: { ...scope, day: "2027-01-10", reason: "Truk telat" } },
+      ])
     }),
   )
 
@@ -407,7 +450,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
 
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
-        Layer.provide(unknownZone),
+        Layer.provide(Layer.merge(stockDays, unknownZone)),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(

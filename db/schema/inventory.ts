@@ -4,6 +4,7 @@ import {
   check,
   date,
   foreignKey,
+  integer,
   jsonb,
   pgSchema,
   primaryKey,
@@ -300,6 +301,40 @@ export const movements = inventorySchema.table(
       (${table.idempotencyKey} is not null and ${table.unitOfMeasure} is not null and
         ${table.unitOfMeasure} ~ '^[A-Z][A-Z0-9_-]*$' and ${table.reason} is not null and
         ${table.reason} <> '' and ${table.kind} in ('receipt', 'issue'))`,
+    ),
+  ],
+)
+
+/** Who closed or reopened the stock days of a legal entity; the last one stands (ADR-0192). */
+export const stockDayChanges = inventorySchema.table(
+  "stock_day_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    number: integer("number").notNull(),
+    action: text("action", { enum: ["closed", "reopened"] }).notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    /** Stock of this day and every earlier one is closed. */
+    closedThrough: date("closed_through", { mode: "string" }).notNull(),
+    /** The moment the last closed day ends by the entity's clock. */
+    closedUntil: timestamp("closed_until", { withTimezone: true }).notNull(),
+    timeZone: text("time_zone").notNull(),
+    reason: text("reason"),
+    actedBy: text("acted_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("stock_day_changes_number_key").on(table.tenantId, table.legalEntityId, table.number),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "stock_day_changes_legal_entity_fkey",
+    }),
+    check(
+      "stock_day_changes_action_check",
+      sql`(${table.action} = 'closed' and ${table.closedThrough} = ${table.day}) or
+      (${table.action} = 'reopened' and ${table.closedThrough} = ${table.day} - 1 and ${table.reason} is not null)`,
     ),
   ],
 )

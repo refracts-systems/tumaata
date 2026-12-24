@@ -80,6 +80,7 @@ export {
   reservations,
   reservationStatus,
   stockBalances,
+  stockDayChanges,
   stockTransferLines,
   stockTransfers,
   transferStatus,

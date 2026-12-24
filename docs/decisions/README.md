@@ -222,6 +222,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0189`](./0189-send-a-purchase-order-after-a-person-reviews-it.md)                                   | Send a Purchase Order After a Person Reviews It                                                  | Accepted   | Partial        |
 | [`0190`](./0190-keep-ticket-history-and-route-tickets-by-tier-and-shift.md)                           | Keep Ticket History and Route Tickets by Tier and Shift                                          | Proposed   | Implemented    |
 | [`0191`](./0191-report-conflicting-duties-before-blocking-them.md)                                    | Report Conflicting Duties Before Blocking Them                                                   | Proposed   | Implemented    |
+| [`0192`](./0192-close-stock-days-per-legal-entity.md)                                                 | Close Stock Days Per Legal Entity                                                                | Proposed   | Implemented    |
 
 <!-- adr-index:end -->
 

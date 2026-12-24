@@ -128,7 +128,20 @@ export {
 } from "./src/stock-keeping-contract.ts"
 
 export {
+  CloseStockDayInput,
+  GetStockDaysInput,
+  makeStockDayService,
+  ReopenStockDayInput,
+  StockDayChange,
+  StockDays,
+  StockDayService,
+  StockDaysLive,
+} from "./src/stock-days.ts"
+
+export {
   ItemTrackingLocked,
+  StockDayClosed,
+  StockDayInvalid,
   LotExpired,
   TrackedIdentityInvalid,
   TrackedIdentityRequired,

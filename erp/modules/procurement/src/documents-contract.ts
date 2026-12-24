@@ -27,6 +27,7 @@ import type {
 import type {
   InventoryReferenceNotFound,
   LotExpired,
+  StockDayClosed,
   StockUnavailable,
   StockValuationUnavailable,
   TrackedIdentityInvalid,
@@ -360,6 +361,7 @@ type CurrencyFailure = AccountingLegalEntityNotFound | DocumentCurrencyMismatch
 
 type StockFailure =
   | InventoryReferenceNotFound
+  | StockDayClosed
   | StockUnavailable
   | StockValuationUnavailable
   | TrackedIdentityInvalid

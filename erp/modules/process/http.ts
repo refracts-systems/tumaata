@@ -199,6 +199,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   StockReservationNotFound: "not_found",
   StockUnavailable: "conflict",
   LotExpired: "conflict",
+  StockDayClosed: "conflict",
   TrackedIdentityInvalid: "conflict",
   TrackedIdentityRequired: "conflict",
   TrackedIdentityUnavailable: "conflict",

@@ -247,6 +247,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   TrackedIdentityRequired: "conflict",
   TrackedIdentityUnavailable: "conflict",
   LotExpired: "conflict",
+  StockDayClosed: "conflict",
   ItemTrackingLocked: "conflict",
   StockValuationUnavailable: "conflict",
   SupplierPriceNotFound: "not_found",
