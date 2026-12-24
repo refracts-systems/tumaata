@@ -70,6 +70,7 @@ import {
 import { decideSettlement, SettlementDecision } from "./settlement-decision.ts"
 import {
   ApplyCreditInput,
+  ReleaseSettlementInput,
   ApplySettlementInput,
   BilledQuantitiesInput,
   BillMismatchInput,
@@ -1397,6 +1398,69 @@ export const makeBillingService = Effect.gen(function* () {
     )
   })
 
+  const releaseSettlement = Effect.fn("BillingService.releaseSettlement")(function* (
+    input: Schema.Codec.Encoded<typeof ReleaseSettlementInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      ReleaseSettlementInput,
+      BillingCapabilities.settlementApply,
+    )(input)
+
+    const { tenantId, invoiceId, source, releasedOn } = decoded
+    const releaseType = `${source.type}.release`
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const document = yield* loadDocument(tenantId, invoiceId, true)
+        yield* require(document.legalEntityId)
+
+        const rows = yield* database.query(
+          (db) =>
+            db
+              .select()
+              .from(invoiceSettlements)
+              .where(
+                and(
+                  eq(invoiceSettlements.tenantId, tenantId),
+                  eq(invoiceSettlements.invoiceId, invoiceId),
+                  inArray(invoiceSettlements.sourceType, [source.type, releaseType]),
+                  eq(invoiceSettlements.sourceId, source.id),
+                ),
+              ),
+          "billing.settlement.lookup",
+        )
+
+        if (rows.some(({ sourceType }) => sourceType === releaseType)) return document
+
+        const [settled] = rows
+
+        if (settled === undefined || settled.settledOn > releasedOn)
+          return yield* Effect.fail(
+            new SettlementConflict({ tenantId, invoiceId, sourceId: source.id }),
+          )
+
+        const openAmount = major(minor(document.openAmount) + minor(settled.amount))
+        yield* database.transaction(async (tx) => {
+          await tx.insert(invoiceSettlements).values({
+            tenantId,
+            invoiceId,
+            sourceType: releaseType,
+            sourceId: source.id,
+            amount: `-${settled.amount}`,
+            settledOn: releasedOn,
+          })
+          await tx
+            .update(invoices)
+            .set({ openAmount })
+            .where(and(eq(invoices.tenantId, tenantId), eq(invoices.id, invoiceId)))
+        }, "billing.settlement.release")
+
+        return { ...document, openAmount }
+      }),
+      "billing.settlement_release.atomic",
+    )
+  })
+
   const applyCredit = Effect.fn("BillingService.applyCredit")(function* (
     input: Schema.Codec.Encoded<typeof ApplyCreditInput>,
   ) {
@@ -2210,6 +2274,7 @@ export const makeBillingService = Effect.gen(function* () {
     creditReturn,
     applyCredit,
     applySettlement,
+    releaseSettlement,
     getDocument,
     getPrintedDocument,
     listDocuments,

@@ -267,6 +267,14 @@ export const ApplySettlementInput = Schema.Struct({
   settledOn: CalendarDate,
 })
 
+export const ReleaseSettlementInput = Schema.Struct({
+  ...ScopedInput,
+  invoiceId: Uuid,
+  source: Schema.Struct({ type: SourceType, id: Uuid }),
+  /** The business date the amount is open again, never before it was settled. */
+  releasedOn: CalendarDate,
+})
+
 /** Uses what is left of a credit note for another document of the same party. */
 export const ApplyCreditInput = Schema.Struct({
   ...ScopedInput,
@@ -686,6 +694,16 @@ export interface BillingService {
     | BillingErrors.SettlementExceedsOpenAmount
     | BillingErrors.SettlementConflict
     | CommonFailure
+  >
+  /**
+   * Opens again what a source settled, once. Only the module that owns the source may ask, in the
+   * transaction that cancels it.
+   */
+  readonly releaseSettlement: (
+    input: Schema.Codec.Encoded<typeof ReleaseSettlementInput>,
+  ) => Effect.Effect<
+    BillingDocument,
+    BillingErrors.BillingDocumentNotFound | BillingErrors.SettlementConflict | CommonFailure
   >
   readonly getDocument: (
     input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,

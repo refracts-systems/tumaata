@@ -139,6 +139,7 @@ import {
   LocalizationIdLive,
   TaxInvoicesLive,
   UnitCodesLive,
+  WithholdingsLive,
 } from "../../extensions/localization_id/mod.ts"
 
 export const serviceLayers = (
@@ -672,6 +673,20 @@ export const serviceLayers = (
     ),
   )
 
+  const WithholdingServiceLive = WithholdingsLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        BillingServiceLive,
+        ExchangeRateServiceLive,
+        LedgerLive,
+        NumberingServiceLive,
+        PartyLive,
+        ProductServiceLive,
+      ),
+    ),
+  )
+
   const TaxInvoiceServiceLive = TaxInvoicesLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -755,6 +770,7 @@ export const serviceLayers = (
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,
     TaxInvoiceServiceLive,
+    WithholdingServiceLive,
     UnitCodesLive.pipe(Layer.provide(BusinessRequirements)),
     ApprovalServiceLive,
     DutyRulesLive,

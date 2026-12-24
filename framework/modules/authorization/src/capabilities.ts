@@ -177,6 +177,8 @@ export const CapabilityIds = [
   "localization_id.setup.apply",
   "localization_id.tax_invoice.read",
   "localization_id.tax_invoice.export",
+  "localization_id.withholding.read",
+  "localization_id.withholding.record",
   "onboarding.import.stage",
   "onboarding.import.read",
   "onboarding.import.rehearse",
@@ -773,6 +775,14 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("localization_id.tax_invoice.export", "localization_id", "tax_invoice", "export", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("localization_id.withholding.read", "localization_id", "withholding", "read", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("localization_id.withholding.record", "localization_id", "withholding", "record", [
     "tenant",
     "legal_entity",
   ]),

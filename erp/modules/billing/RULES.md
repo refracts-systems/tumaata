@@ -98,6 +98,10 @@ and records the source (a Settlement payment or a credit note). More than the op
 `SettlementExceedsOpenAmount`; the same source again returns the document when the amount is the
 same and fails with `SettlementConflict` otherwise.
 
+`releaseSettlement` opens again what one source settled, when the module that owns the source cancels it:
+the settlement stays, and an opposite one is added under the same id, on or after its day. Releasing twice
+changes nothing (ADR-0207).
+
 ### `BIL-READ-1` A document is read in its own legal entity
 
 `billing.document.read` can be given for one legal entity

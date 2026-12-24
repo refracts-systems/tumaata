@@ -39,6 +39,25 @@ export {
 
 export { TaxInvoicesLive, TaxInvoiceService } from "./src/tax-invoices.ts"
 
+export {
+  CancelWithholdingInput,
+  LineAlreadyWithheld,
+  ListWithholdingsInput,
+  RecordCertificateInput,
+  SetWithholdingObjectInput,
+  UnwithheldLines,
+  WithholdFromBillInput,
+  Withholding,
+  WithholdingConflict,
+  WithholdingIdInUse,
+  WithholdingNotFound,
+  WithholdingObject,
+  WithholdingObjectUnknown,
+  WithholdingRefused,
+} from "./src/withholding-contract.ts"
+
+export { WithholdingService, WithholdingsLive } from "./src/withholdings.ts"
+
 export { UnitCodesLive } from "./src/unit-codes.ts"
 
 export { LocalizationIdModule } from "./manifest.ts"
