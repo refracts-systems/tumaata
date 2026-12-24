@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, sum } from "drizzle-orm"
+import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
@@ -67,7 +68,8 @@ import {
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
-import { checkBaseCurrency, requireOrderEntity } from "./store.ts"
+import { estimateOrderTax, loadOrderProducts } from "./order-facts.ts"
+import { checkBaseCurrency, lineOrder, lineTermsJoin, requireOrderEntity } from "./store.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -213,20 +215,14 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             taxCodeId: purchaseOrderLineTerms.taxCodeId,
           })
           .from(purchaseOrderLines)
-          .leftJoin(
-            purchaseOrderLineTerms,
-            and(
-              eq(purchaseOrderLineTerms.tenantId, purchaseOrderLines.tenantId),
-              eq(purchaseOrderLineTerms.purchaseOrderLineId, purchaseOrderLines.id),
-            ),
-          )
+          .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
           .where(
             and(
               eq(purchaseOrderLines.tenantId, tenantId),
               eq(purchaseOrderLines.purchaseOrderId, purchaseOrderId),
             ),
           )
-          .orderBy(asc(purchaseOrderLines.id))
+          .orderBy(...lineOrder)
 
         const received = await tx
           .select({
@@ -498,9 +494,9 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
     const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
 
-    for (const productId of productIds) {
-      const product = yield* products.getProduct({ ...scope, productId })
+    const ordered = yield* loadOrderProducts(products, scope, productIds)
 
+    for (const [productId, product] of ordered) {
       if (product.type !== "stockable") {
         return yield* Effect.fail(
           new PurchaseLineNotStockable({ tenantId: decoded.tenantId, productId }),
@@ -533,6 +529,9 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
     const lines = yield* priceDraftLines(decoded, quoted, defaults)
 
+    const today = new Date(yield* Clock.currentTimeMillis).toISOString().slice(0, 10)
+    const { taxTotal, grandTotal } = yield* estimateOrderTax(tax, scope, today, lines)
+
     const total = major(
       lines.reduce((amount, line) => amount + minor(line.unitPrice) * BigInt(line.quantity), 0n),
     )
@@ -551,10 +550,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             total,
           })
           await tx.insert(purchaseOrderLines).values(
-            lines.map((line) => ({
+            lines.map((line, index) => ({
               id: line.id,
               tenantId: decoded.tenantId,
               purchaseOrderId,
+              position: index + 1,
+              unitOfMeasure: ordered.get(line.productId)!.unitOfMeasure,
               itemId: line.productId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
@@ -570,7 +571,9 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           )
         }, "procurement.purchase_order.draft")
 
-        return yield* submitWhenRequired(scope, purchaseOrderId, legalEntityId, total)
+        const priced = yield* submitWhenRequired(scope, purchaseOrderId, legalEntityId, total)
+
+        return { ...priced, taxTotal, grandTotal }
       }),
       "procurement.purchase_order.draft.atomic",
     )

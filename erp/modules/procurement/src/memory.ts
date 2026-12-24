@@ -10,6 +10,9 @@ import { InventoryService } from "../../inventory/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { PartyService } from "../../party/mod.ts"
+import { ProductService } from "../../product/mod.ts"
+import { TaxService } from "../../tax/mod.ts"
+import { defaultTaxCodes, estimateOrderTax, loadOrderProducts } from "./order-facts.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { supplierAccountInstanceKey } from "./supplier-account.ts"
 import {
@@ -69,6 +72,8 @@ export const makeProcurementTestLayer = () =>
       const authorization = yield* AuthorizationService
       const messaging = yield* MessagingService
       const party = yield* PartyService
+      const products = yield* ProductService
+      const tax = yield* TaxService
       const numbering = yield* NumberingService
       const clock = yield* Clock.Clock
       const now = () => new Date(clock.currentTimeMillisUnsafe())
@@ -164,6 +169,24 @@ export const makeProcurementTestLayer = () =>
               currency: decoded.currency,
             })
 
+            const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+            const itemIds = decoded.lines.map((line) => line.itemId)
+            const ordered = yield* loadOrderProducts(products, scope, itemIds)
+            const taxCodes = yield* defaultTaxCodes(tax, scope, itemIds)
+
+            const lines = decoded.lines.map((line, index) => ({
+              ...line,
+              id: uuidv7(),
+              position: index + 1,
+              unitOfMeasure: ordered.get(line.itemId)!.unitOfMeasure,
+              taxCodeId: taxCodes.get(line.itemId) ?? null,
+              netAmount: null,
+              taxRate: null,
+              taxAmount: null,
+            }))
+
+            yield* estimateOrderTax(tax, scope, now().toISOString().slice(0, 10), lines)
+
             const order: PurchaseOrder = {
               id: uuidv7(),
               tenantId: decoded.tenantId,
@@ -173,7 +196,9 @@ export const makeProcurementTestLayer = () =>
               confirmedAt: null,
               currency: decoded.currency,
               total,
-              lines: decoded.lines.map((line) => ({ id: uuidv7(), ...line })),
+              taxTotal: null,
+              grandTotal: null,
+              lines,
             }
 
             storedPurchaseOrders.set(order.id, order)
@@ -305,6 +330,9 @@ export const makeProcurementTestLayer = () =>
             }
 
             const confirmedAt = now()
+            const documentDate = confirmedAt.toISOString().slice(0, 10)
+            const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+            const estimate = yield* estimateOrderTax(tax, scope, documentDate, order.lines)
 
             // Numbered in the legal entity of the supplier (ADR-0095), like PostgreSQL.
             const allocated = yield* numbering
@@ -313,7 +341,7 @@ export const makeProcurementTestLayer = () =>
                 scopeId: storedSupplierAccounts.get(order.supplierAccountId)!.legalEntityId,
                 documentType: "procurement.purchase_order",
                 documentId: order.id,
-                documentDate: confirmedAt.toISOString().slice(0, 10),
+                documentDate,
                 prefix: "PO/",
               })
               .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
@@ -323,6 +351,9 @@ export const makeProcurementTestLayer = () =>
               status: "confirmed",
               number: allocated.number,
               confirmedAt: confirmedAt.toISOString(),
+              taxTotal: estimate.taxTotal,
+              grandTotal: estimate.grandTotal,
+              lines: order.lines.map((line) => ({ ...line, ...estimate.byLine.get(line.id)! })),
             }
 
             const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderConfirmedEventPayload)({

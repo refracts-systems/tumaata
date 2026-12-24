@@ -16,6 +16,8 @@ import type {
   DocumentCurrencyMismatch,
 } from "../../accounting/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
+import type { ProductNotFound } from "../../product/mod.ts"
+import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
   InventoryService,
@@ -71,11 +73,24 @@ export const PurchaseOrderLine = Schema.Struct({
   unitPrice: FinancialMajorAmount,
 })
 
+/** A fact that is null until it is recorded; a record without the key decodes as null. */
+const recorded = <S extends Schema.Top>(schema: S) =>
+  Schema.NullOr(schema).pipe(Schema.withDecodingDefaultKey(Effect.succeed(null)))
+
 export const PurchaseOrderLineSnapshot = Schema.Struct({
   id: Uuid,
   itemId: Uuid,
   quantity: Quantity,
   unitPrice: FinancialMajorAmount,
+  /** The place in the order from 1; null on an order confirmed before it was recorded. */
+  position: recorded(Schema.Int),
+  /** The product's unit when the order was drafted; null as `position` is. */
+  unitOfMeasure: recorded(UnitOfMeasure),
+  taxCodeId: recorded(Uuid),
+  /** The estimate Tax gave at confirmation; null before it (ADR-0188). */
+  netAmount: recorded(FinancialMajorAmount),
+  taxRate: recorded(Schema.String),
+  taxAmount: recorded(FinancialMajorAmount),
 })
 
 export const PurchaseOrderStatus = Schema.Literals(["draft", "confirmed", "cancelled"])
@@ -95,7 +110,12 @@ export const PurchaseOrder = Schema.Struct({
   currency: Schema.NullOr(PurchaseCurrency).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(null)),
   ),
+  /** Before tax. */
   total: FinancialMajorAmount,
+  /** The tax estimated at confirmation; null on a draft and on an order from before (ADR-0188). */
+  taxTotal: recorded(FinancialMajorAmount),
+  grandTotal: recorded(FinancialMajorAmount),
+  /** In the order of their positions. */
   lines: Schema.Array(PurchaseOrderLineSnapshot).check(Schema.isMinLength(1)),
 })
   .check(
@@ -290,6 +310,8 @@ export interface ProcurementService {
     PurchaseOrder,
     | SupplierAccountNotFound
     | PartyRelationshipNotFound
+    | ProductNotFound
+    | TaxCodeNotFound
     | AccountingLegalEntityNotFound
     | DocumentCurrencyMismatch
     | CommonFailure
@@ -316,6 +338,8 @@ export interface ProcurementService {
     | PurchaseOrderCurrencyRequired
     | PurchaseOrderInvalidState
     | PurchaseOrderNotFound
+    | ProductNotFound
+    | TaxCodeNotFound
     | AccountingLegalEntityNotFound
     | DocumentCurrencyMismatch
     | CommonFailure

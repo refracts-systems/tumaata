@@ -44,12 +44,20 @@ const order = {
   confirmedAt: null,
   currency: "IDR",
   total: "12.50",
+  taxTotal: null,
+  grandTotal: null,
   lines: [
     {
       id: lineId,
       itemId: "018f0000-0000-7000-8000-000000000005",
       quantity: "1",
       unitPrice: "12.50",
+      position: 1,
+      unitOfMeasure: "PCS",
+      taxCodeId: null,
+      netAmount: null,
+      taxRate: null,
+      taxAmount: null,
     },
   ],
 }

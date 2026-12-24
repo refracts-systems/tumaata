@@ -7,6 +7,7 @@ import * as Data from "effect/Data"
 
 import {
   purchaseOrderLines,
+  purchaseOrderLineTerms,
   purchaseOrders,
   purchaseReceiptLines,
   purchaseReceipts,
@@ -34,6 +35,8 @@ import { InventoryService } from "../../inventory/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { PartyService } from "../../party/mod.ts"
+import { ProductService } from "../../product/mod.ts"
+import { TaxService } from "../../tax/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { PurchaseApprovalSubject } from "./documents-contract.ts"
 import {
@@ -48,6 +51,7 @@ import {
   ListPurchaseReceiptsInput,
   ListSupplierAccountsInput,
   ProcurementService,
+  type PurchaseOrder,
   PurchaseOrderLineSnapshot,
   ReceivePurchaseOrderInput,
 } from "./contract.ts"
@@ -74,6 +78,8 @@ import {
 } from "./events.ts"
 import {
   canonicalReceiptLines,
+  lineOrder,
+  lineTermsJoin,
   loadSupplierRelationship,
   purchaseOrderLineListSelection,
   purchaseOrderLineSelection,
@@ -91,6 +97,12 @@ import {
   requireOrderEntity,
 } from "./store.ts"
 import {
+  defaultTaxCodes,
+  estimateOrderTax,
+  type LineTax,
+  loadOrderProducts,
+} from "./order-facts.ts"
+import {
   ApprovalCover,
   CancellationDecision,
   ConfirmationDecision,
@@ -105,26 +117,11 @@ type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 export type CancelPurchaseOrderOutcome = Data.TaggedEnum<{
   NotFound: {}
   Existing: {
-    readonly order: {
-      readonly id: string
-      readonly tenantId: string
-      readonly supplierAccountId: string
-      readonly status: "draft" | "confirmed" | "cancelled"
-      readonly number: string | null
-      readonly confirmedAt: string | null
-      readonly currency: string | null
-      readonly total: string
-      readonly lines: readonly {
-        readonly id: string
-        readonly itemId: string
-        readonly quantity: string
-        readonly unitPrice: string
-      }[]
-    }
+    readonly order: PurchaseOrder
   }
   InvalidState: { readonly status: "draft" | "confirmed" | "cancelled" }
   HasReceipts: {}
-  Cancelled: { readonly order: ReturnType<typeof toPurchaseOrder> }
+  Cancelled: { readonly order: PurchaseOrder }
 }>
 
 export const CancelPurchaseOrderOutcome = Data.taggedEnum<CancelPurchaseOrderOutcome>()
@@ -132,43 +129,13 @@ export const CancelPurchaseOrderOutcome = Data.taggedEnum<CancelPurchaseOrderOut
 export type ConfirmPurchaseOrderOutcome = Data.TaggedEnum<{
   NotFound: {}
   Existing: {
-    readonly order: {
-      readonly id: string
-      readonly tenantId: string
-      readonly supplierAccountId: string
-      readonly status: "draft" | "confirmed" | "cancelled"
-      readonly number: string | null
-      readonly confirmedAt: string | null
-      readonly currency: string | null
-      readonly total: string
-      readonly lines: readonly {
-        readonly id: string
-        readonly itemId: string
-        readonly quantity: string
-        readonly unitPrice: string
-      }[]
-    }
+    readonly order: PurchaseOrder
   }
   IdempotencyConflict: {}
   InvalidState: { readonly status: "draft" | "confirmed" | "cancelled" }
   ApprovalRequired: { readonly status: "pending" | "approved" | "rejected" }
   Confirmed: {
-    readonly order: {
-      readonly id: string
-      readonly tenantId: string
-      readonly supplierAccountId: string
-      readonly status: "draft" | "confirmed" | "cancelled"
-      readonly number: string | null
-      readonly confirmedAt: string | null
-      readonly currency: string | null
-      readonly total: string
-      readonly lines: readonly {
-        readonly id: string
-        readonly itemId: string
-        readonly quantity: string
-        readonly unitPrice: string
-      }[]
-    }
+    readonly order: PurchaseOrder
   }
 }>
 
@@ -181,6 +148,8 @@ export const makeProcurementService = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const reaching = reachingCommand(authorization)
   const party = yield* PartyService
+  const products = yield* ProductService
+  const tax = yield* TaxService
   const messaging = yield* MessagingService
   const numbering = yield* NumberingService
   const approvalsOption = yield* Effect.serviceOption(ApprovalService)
@@ -232,6 +201,82 @@ export const makeProcurementService = Effect.gen(function* () {
 
       return request.status
     })
+
+  /**
+   * Gives the lines of a draft the position and unit they lack, as one written by a server from before
+   * they were recorded does. An item that is not a product has no unit, so it refuses the confirmation.
+   */
+  const completeDraftLines = Effect.fnUntraced(function* (
+    scope: { readonly principal: Principal; readonly tenantId: string },
+    lines: ReadonlyArray<PurchaseOrderLineSnapshot>,
+  ) {
+    if (lines.every((line) => line.position !== null && line.unitOfMeasure !== null)) return lines
+
+    const ordered = yield* loadOrderProducts(
+      products,
+      scope,
+      lines.flatMap((line) => (line.unitOfMeasure === null ? [line.itemId] : [])),
+    )
+
+    // The lines come in the order they are read, so a missing position continues it.
+    const last = Math.max(0, ...lines.map((line) => line.position ?? 0))
+    let added = 0
+
+    const completed = lines.map((line) => ({
+      ...line,
+      position: line.position ?? last + ++added,
+      unitOfMeasure: line.unitOfMeasure ?? ordered.get(line.itemId)!.unitOfMeasure,
+    }))
+
+    yield* Effect.forEach(
+      completed,
+      ({ id, position, unitOfMeasure }) =>
+        database.query(
+          (db) =>
+            db
+              .update(purchaseOrderLines)
+              .set({ position, unitOfMeasure })
+              .where(
+                and(eq(purchaseOrderLines.tenantId, scope.tenantId), eq(purchaseOrderLines.id, id)),
+              ),
+          "procurement.purchase_order.confirm.complete_line",
+        ),
+      { discard: true },
+    )
+
+    return completed
+  })
+
+  /** Records the estimated tax of every line while the order is still a draft. */
+  const recordLineTax = (
+    tenantId: string,
+    purchaseOrderId: string,
+    lines: ReadonlyArray<PurchaseOrderLineSnapshot>,
+    byLine: ReadonlyMap<string, LineTax>,
+  ) =>
+    database.query(
+      (db) =>
+        db
+          .insert(purchaseOrderLineTerms)
+          .values(
+            lines.map(({ id, taxCodeId }) => ({
+              tenantId,
+              purchaseOrderId,
+              purchaseOrderLineId: id,
+              taxCodeId,
+              ...byLine.get(id)!,
+            })),
+          )
+          .onConflictDoUpdate({
+            target: [purchaseOrderLineTerms.tenantId, purchaseOrderLineTerms.purchaseOrderLineId],
+            set: {
+              netAmount: sql`excluded.net_amount`,
+              taxRate: sql`excluded.tax_rate`,
+              taxAmount: sql`excluded.tax_amount`,
+            },
+          }),
+      "procurement.purchase_order.confirm.tax",
+    )
 
   const service: ProcurementService = {
     createSupplierAccount: (input) =>
@@ -382,6 +427,22 @@ export const makeProcurementService = Effect.gen(function* () {
           currency: decoded.currency,
         })
 
+        const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+        const itemIds = decoded.lines.map((line) => line.itemId)
+        const ordered = yield* loadOrderProducts(products, scope, itemIds)
+        const taxCodes = yield* defaultTaxCodes(tax, scope, itemIds)
+
+        const drafted = decoded.lines.map((line, index) => ({
+          ...line,
+          id: uuidv7(),
+          position: index + 1,
+          unitOfMeasure: ordered.get(line.itemId)!.unitOfMeasure,
+          taxCodeId: taxCodes.get(line.itemId) ?? null,
+        }))
+
+        // Refuses a tax code that cannot be used while the order can still be drafted differently.
+        yield* estimateOrderTax(tax, scope, now().toISOString().slice(0, 10), drafted)
+
         return yield* database
           .transaction(async (tx) => {
             const [order] = await tx
@@ -395,18 +456,30 @@ export const makeProcurementService = Effect.gen(function* () {
               })
               .returning(purchaseOrderSelection)
 
-            const lines = await tx
+            const keys = { tenantId: decoded.tenantId, purchaseOrderId: order!.id }
+
+            await tx
               .insert(purchaseOrderLines)
-              .values(
-                decoded.lines.map((line) => ({
-                  tenantId: decoded.tenantId,
-                  purchaseOrderId: order!.id,
-                  itemId: line.itemId,
-                  quantity: line.quantity,
-                  unitPrice: line.unitPrice,
-                })),
+              .values(drafted.map(({ taxCodeId: _taxCodeId, ...line }) => ({ ...keys, ...line })))
+            await tx.insert(purchaseOrderLineTerms).values(
+              drafted.map(({ id, taxCodeId }) => ({
+                ...keys,
+                purchaseOrderLineId: id,
+                taxCodeId,
+              })),
+            )
+
+            const lines = await tx
+              .select(purchaseOrderLineSelection)
+              .from(purchaseOrderLines)
+              .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
+              .where(
+                and(
+                  eq(purchaseOrderLines.tenantId, keys.tenantId),
+                  eq(purchaseOrderLines.purchaseOrderId, keys.purchaseOrderId),
+                ),
               )
-              .returning(purchaseOrderLineSelection)
+              .orderBy(...lineOrder)
 
             return toPurchaseOrder(order!, lines)
           }, "procurement.purchase_order.create")
@@ -453,12 +526,14 @@ export const makeProcurementService = Effect.gen(function* () {
           const lines = await tx
             .select(purchaseOrderLineSelection)
             .from(purchaseOrderLines)
+            .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
             .where(
               and(
                 eq(purchaseOrderLines.tenantId, decoded.tenantId),
                 eq(purchaseOrderLines.purchaseOrderId, row.id),
               ),
             )
+            .orderBy(...lineOrder)
 
           return { order: toPurchaseOrder(row, lines), legalEntityId: row.legalEntityId }
         }, "procurement.purchase_order.get")
@@ -512,24 +587,21 @@ export const makeProcurementService = Effect.gen(function* () {
           const lines = await tx
             .select(purchaseOrderLineListSelection)
             .from(purchaseOrderLines)
+            .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
             .where(
               inArray(
                 purchaseOrderLines.purchaseOrderId,
                 orders.map((order) => order.id),
               ),
             )
+            .orderBy(...lineOrder)
 
           const linesByOrder = new Map<string, PurchaseOrderLineSnapshot[]>()
 
-          for (const line of lines) {
-            const orderLines = linesByOrder.get(line.purchaseOrderId) ?? []
-            orderLines.push({
-              id: line.id,
-              itemId: line.itemId,
-              quantity: line.quantity,
-              unitPrice: line.unitPrice,
-            })
-            linesByOrder.set(line.purchaseOrderId, orderLines)
+          for (const { purchaseOrderId, ...line } of lines) {
+            const orderLines = linesByOrder.get(purchaseOrderId) ?? []
+            orderLines.push(line)
+            linesByOrder.set(purchaseOrderId, orderLines)
           }
 
           return orders.map((order) => toPurchaseOrder(order, linesByOrder.get(order.id) ?? []))
@@ -624,12 +696,14 @@ export const makeProcurementService = Effect.gen(function* () {
                   db
                     .select(purchaseOrderLineSelection)
                     .from(purchaseOrderLines)
+                    .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
                     .where(
                       and(
                         eq(purchaseOrderLines.tenantId, decoded.tenantId),
                         eq(purchaseOrderLines.purchaseOrderId, row.id),
                       ),
-                    ),
+                    )
+                    .orderBy(...lineOrder),
                 "procurement.purchase_order.confirm.lines",
               )
 
@@ -681,6 +755,11 @@ export const makeProcurementService = Effect.gen(function* () {
               }
 
               const confirmedAt = now()
+              const documentDate = confirmedAt.toISOString().slice(0, 10)
+              const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+              const completed = yield* completeDraftLines(scope, lines)
+              const estimate = yield* estimateOrderTax(tax, scope, documentDate, completed)
+              yield* recordLineTax(decoded.tenantId, row.id, completed, estimate.byLine)
 
               // The number belongs to the legal entity recorded on the draft (ADR-0095, ADR-0188), the
               // same one the receipt takes; it is allocated in this transaction and returned on a retry.
@@ -690,7 +769,7 @@ export const makeProcurementService = Effect.gen(function* () {
                   scopeId: legalEntityId,
                   documentType: "procurement.purchase_order",
                   documentId: row.id,
-                  documentDate: confirmedAt.toISOString().slice(0, 10),
+                  documentDate,
                   prefix: "PO/",
                 })
                 .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
@@ -703,6 +782,8 @@ export const makeProcurementService = Effect.gen(function* () {
                       status: "confirmed",
                       confirmationIdempotencyKey: normalizedIdempotencyKey,
                       number: allocated.number,
+                      taxTotal: estimate.taxTotal,
+                      grandTotal: estimate.grandTotal,
                       confirmedAt,
                       updatedAt: confirmedAt,
                     })
@@ -717,7 +798,10 @@ export const makeProcurementService = Effect.gen(function* () {
                 "procurement.purchase_order.confirm.update",
               )
 
-              const order = toPurchaseOrder(confirmed!, lines)
+              const order = toPurchaseOrder(
+                confirmed!,
+                completed.map((line) => ({ ...line, ...estimate.byLine.get(line.id)! })),
+              )
 
               const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderConfirmedEventPayload)(
                 {
@@ -814,12 +898,14 @@ export const makeProcurementService = Effect.gen(function* () {
           const lines = await tx
             .select(purchaseOrderLineSelection)
             .from(purchaseOrderLines)
+            .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
             .where(
               and(
                 eq(purchaseOrderLines.tenantId, decoded.tenantId),
                 eq(purchaseOrderLines.purchaseOrderId, row.id),
               ),
             )
+            .orderBy(...lineOrder)
 
           const current = toPurchaseOrder(row, lines)
 
@@ -1088,6 +1174,7 @@ export const makeProcurementService = Effect.gen(function* () {
                   db
                     .select(purchaseOrderLineSelection)
                     .from(purchaseOrderLines)
+                    .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
                     .where(
                       and(
                         eq(purchaseOrderLines.tenantId, decoded.tenantId),

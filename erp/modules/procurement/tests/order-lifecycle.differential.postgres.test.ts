@@ -14,9 +14,10 @@ import { AccountingCapabilities } from "../../accounting/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makePartyTestLayer, PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { InventoryCapabilities } from "../../inventory/mod.ts"
-import { ProductCapabilities } from "../../product/mod.ts"
+import { ProductCapabilities, ProductService } from "../../product/mod.ts"
 import { TaxCapabilities } from "../../tax/mod.ts"
 import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
+import { untaxedPieces } from "../../../../tests/support/purchase-facts.ts"
 import { makeProcurementTestLayer, ProcurementCapabilities, ProcurementService } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -29,9 +30,14 @@ type Procurement = typeof ProcurementService.Service
  * One scenario of confirmations and cancellations, as a trace of what each step returned: the status
  * it returned, or the tag of the failure (with the status for an invalid state).
  */
-const trace = (procurement: Procurement, tenantId: string, supplierAccountId: string) => {
+const trace = (
+  procurement: Procurement,
+  tenantId: string,
+  supplierAccountId: string,
+  itemId: string,
+) => {
   const scope = { principal, tenantId }
-  const line = { itemId: uuidv7(), quantity: "2", unitPrice: "12.50" }
+  const line = { itemId, quantity: "2", unitPrice: "12.50" }
 
   const describe = <A extends { readonly status: string }, E extends { readonly _tag: string }>(
     effect: Effect.Effect<A, E>,
@@ -117,6 +123,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             makeMessagingTestLayer(),
             makeNumberingTestLayer(),
             rupiahBaseCurrency,
+            untaxedPieces,
           ),
         ),
       )
@@ -148,7 +155,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           supplierRelationshipId: relationship.id,
         })
 
-        return yield* trace(procurement, memoryTenantId, account.id)
+        return yield* trace(procurement, memoryTenantId, account.id, uuidv7())
       }).pipe(Effect.provide(Layer.merge(party, procurementLayer)))
 
       // PostgreSQL store, through the same service contract.
@@ -191,7 +198,16 @@ it.effect.skipIf(databaseUrl === undefined)(
               supplierRelationshipId: relationship.id,
             })
 
-            return yield* trace(procurement, tenantId, account.id)
+            const products = yield* ProductService
+
+            const product = yield* products.createProduct({
+              ...scope,
+              code: "ITEM",
+              name: "Item",
+              type: "stockable",
+            })
+
+            return yield* trace(procurement, tenantId, account.id, product.id)
           }).pipe(Effect.provide(erpChainLayers(client, grants)))
         }),
       )

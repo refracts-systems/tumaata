@@ -45,6 +45,7 @@ import {
 } from "../mod.ts"
 import { postgresCode, postgresConstraint } from "../../../../tests/support/postgres-error.ts"
 import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
+import { untaxedPieces } from "../../../../tests/support/purchase-facts.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "procurement-postgres", sessionId: "session" }
@@ -125,6 +126,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(MessagingService, messaging),
               NumberingLive.pipe(Layer.provide(Layer.succeed(Database, database))),
               rupiahBaseCurrency,
+              untaxedPieces,
             ),
           )
 
@@ -261,10 +263,12 @@ it.effect.skipIf(databaseUrl === undefined)(
                   item_id: string
                   quantity: string
                   unit_price: string
+                  position: number
+                  unit_of_measure: string
                 }[]
               >`
               select po.id, po.status, po.total, pol.id as line_id,
-                pol.item_id, pol.quantity, pol.unit_price
+                pol.item_id, pol.quantity, pol.unit_price, pol.position, pol.unit_of_measure
               from procurement.purchase_orders po
               join procurement.purchase_order_lines pol
                 on pol.tenant_id = po.tenant_id and pol.purchase_order_id = po.id
@@ -276,12 +280,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(persisted.length, 2)
           assert.isTrue(persisted.every((row) => row.status === "draft" && row.total === "37.04"))
           assert.deepStrictEqual(
-            persisted.map(({ line_id, item_id, quantity, unit_price }) => ({
-              id: line_id,
-              itemId: item_id,
-              quantity,
-              unitPrice: unit_price,
-            })),
+            persisted.map(
+              ({ line_id, item_id, quantity, unit_price, position, unit_of_measure }) => ({
+                id: line_id,
+                itemId: item_id,
+                quantity,
+                unitPrice: unit_price,
+                position,
+                unitOfMeasure: unit_of_measure,
+                taxCodeId: null,
+                netAmount: null,
+                taxRate: null,
+                taxAmount: null,
+              }),
+            ),
             [...order.lines].sort((left, right) => left.itemId.localeCompare(right.itemId)),
           )
           assert.strictEqual(
@@ -508,6 +520,15 @@ it.effect.skipIf(databaseUrl === undefined)(
             lines: [{ itemId: uuidv7(), quantity: "1", unitPrice: "4.00" }],
           })
 
+          // The tax a confirmation needs, so only its key and time are missing below.
+          yield* Effect.promise(
+            () => client`
+              update procurement.purchase_order_line_terms
+              set net_amount = 4.00, tax_rate = 0, tax_amount = 0
+              where tenant_id = ${tenant.id} and purchase_order_id = ${metadataOrder.id}
+            `,
+          )
+
           for (const mutation of [
             () =>
               client`
@@ -518,7 +539,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             () =>
               client`
                   update procurement.purchase_orders
-                  set status = 'confirmed'
+                  set status = 'confirmed', tax_total = 0, grand_total = total
                   where tenant_id = ${tenant.id} and id = ${metadataOrder.id}
                 `,
           ]) {
@@ -803,13 +824,23 @@ it.effect.skipIf(databaseUrl === undefined)(
               `
 
               await transaction`
-                insert into procurement.purchase_order_lines
-                  (tenant_id, purchase_order_id, item_id, quantity, unit_price)
-                values (${tenant.id}, ${inconsistentOrder!.id}, ${uuidv7()}, 1, 10.00)
+                with line as (
+                  insert into procurement.purchase_order_lines
+                    (tenant_id, purchase_order_id, item_id, quantity, unit_price, position,
+                     unit_of_measure)
+                  values (${tenant.id}, ${inconsistentOrder!.id}, ${uuidv7()}, 1, 10.00, 1, 'PCS')
+                  returning id
+                )
+                insert into procurement.purchase_order_line_terms
+                  (tenant_id, purchase_order_id, purchase_order_line_id, net_amount, tax_rate,
+                   tax_amount)
+                select ${tenant.id}, ${inconsistentOrder!.id}, id, 10.00, 0, 0 from line
               `
               await transaction`
                 update procurement.purchase_orders
                 set status = 'confirmed',
+                  tax_total = 0,
+                  grand_total = total,
                   confirmation_idempotency_key = 'inconsistent-confirmation',
                   confirmed_at = now()
                 where tenant_id = ${tenant.id} and id = ${inconsistentOrder!.id}
@@ -957,6 +988,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(MessagingService, messaging),
               NumberingLive.pipe(Layer.provide(requirements)),
               rupiahBaseCurrency,
+              untaxedPieces,
             ),
           )
 

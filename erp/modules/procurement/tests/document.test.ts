@@ -32,7 +32,22 @@ const confirmedOrder: PurchaseOrder = {
   confirmedAt,
   currency: "IDR",
   total: "25.00",
-  lines: [{ id: lineId, itemId, quantity: "2", unitPrice: "12.50" }],
+  taxTotal: "0.00",
+  grandTotal: "25.00",
+  lines: [
+    {
+      id: lineId,
+      itemId,
+      quantity: "2",
+      unitPrice: "12.50",
+      position: 1,
+      unitOfMeasure: "PCS",
+      taxCodeId: null,
+      netAmount: "25.00",
+      taxRate: "0.0000",
+      taxAmount: "0.00",
+    },
+  ],
 }
 
 describe("purchase order document pilot", () => {

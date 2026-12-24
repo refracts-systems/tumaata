@@ -172,7 +172,17 @@ export const erpChainLayers = (
 
   const procurement = ProcurementLive.pipe(
     Layer.provide(
-      Layer.mergeAll(platform, party, inventory, messaging, approvals, numbering, exchangeRates),
+      Layer.mergeAll(
+        platform,
+        party,
+        inventory,
+        messaging,
+        approvals,
+        numbering,
+        exchangeRates,
+        product,
+        tax,
+      ),
     ),
   )
 

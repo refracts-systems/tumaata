@@ -3,6 +3,8 @@ import { AuthorizationDenied } from "../../../../framework/modules/authorization
 import { defineActionCatalogEntry } from "../../../../framework/modules/module/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import { AccountingLegalEntityNotFound, DocumentCurrencyMismatch } from "../../accounting/mod.ts"
+import { ProductNotFound } from "../../product/mod.ts"
+import { TaxCodeNotFound } from "../../tax/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { ConfirmPurchaseOrderInput, PurchaseOrder } from "./contract.ts"
 import {
@@ -30,10 +32,12 @@ export const ProcurementConfirmPurchaseOrderAction = defineActionCatalogEntry({
     DatabaseFailure,
     DocumentCurrencyMismatch,
     EventIdempotencyConflict,
+    ProductNotFound,
     PurchaseOrderConfirmationIdempotencyConflict,
     PurchaseOrderCurrencyRequired,
     PurchaseOrderInvalidState,
     PurchaseOrderNotFound,
+    TaxCodeNotFound,
   ],
   requiredCapability: ProcurementCapabilities.purchaseOrderConfirm,
   scope: ["tenant", "legal_entity"],

@@ -5,6 +5,8 @@ import {
   date,
   foreignKey,
   index,
+  integer,
+  numeric,
   pgSchema,
   primaryKey,
   text,
@@ -21,6 +23,9 @@ import { products } from "./product.ts"
 import { taxCodes } from "./tax.ts"
 
 export const procurementSchema = pgSchema("procurement")
+
+/** An amount recorded only at confirmation, so null before it (ADR-0188). */
+const confirmedMoney = (name: string) => numeric(name, { precision: 24, scale: 2 })
 
 export const purchaseOrderStatus = procurementSchema.enum("purchase_order_status", [
   "draft",
@@ -73,7 +78,12 @@ export const purchaseOrders = procurementSchema.table(
     status: purchaseOrderStatus("status").notNull().default("draft"),
     confirmationIdempotencyKey: text("confirmation_idempotency_key"),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // Before tax: approvals and their thresholds use it (ADR-0103).
     total: money("total"),
+    // The estimated tax and the total with it, recorded at confirmation (ADR-0188). Null on a draft and
+    // on an order confirmed before they were recorded.
+    taxTotal: confirmedMoney("tax_total"),
+    grandTotal: confirmedMoney("grand_total"),
     // What every amount on the order is stated in (ADR-0188). Null only on orders created before it
     // was recorded: a draft records it before it can be confirmed, a confirmed order never does.
     currency: text("currency"),
@@ -109,6 +119,12 @@ export const purchaseOrders = procurementSchema.table(
       table.confirmationIdempotencyKey,
     ),
     check("purchase_orders_total_check", sql`${table.total} >= 0`),
+    check(
+      "purchase_orders_tax_check",
+      sql`(${table.taxTotal} is null and ${table.grandTotal} is null) or
+      (${table.status} <> 'draft' and ${table.taxTotal} >= 0 and
+        ${table.grandTotal} is not null and ${table.grandTotal} = ${table.total} + ${table.taxTotal})`,
+    ),
     check("purchase_orders_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check(
       "purchase_orders_draft_number_check",
@@ -135,9 +151,23 @@ export const purchaseOrderLines = procurementSchema.table(
     itemId: uuid("item_id").notNull(),
     quantity: bigint("quantity", { mode: "string" }).notNull(),
     unitPrice: money("unit_price"),
+    // The place in the order from 1, and the product's unit when it was drafted (ADR-0188). Null only on
+    // the lines of an order confirmed before they were recorded.
+    position: integer("position"),
+    unitOfMeasure: text("unit_of_measure"),
     createdAt: createdAt(),
   },
   (table) => [
+    unique("purchase_order_lines_tenant_order_position_key").on(
+      table.tenantId,
+      table.purchaseOrderId,
+      table.position,
+    ),
+    check("purchase_order_lines_position_check", sql`${table.position} >= 1`),
+    check(
+      "purchase_order_lines_unit_of_measure_check",
+      sql`${table.unitOfMeasure} ~ '^[A-Z][A-Z0-9_-]*$'`,
+    ),
     index("purchase_order_lines_tenant_order_idx").on(table.tenantId, table.purchaseOrderId),
     unique("purchase_order_lines_tenant_order_id_key").on(
       table.tenantId,
@@ -300,10 +330,19 @@ export const purchaseOrderLineTerms = procurementSchema.table(
     purchaseOrderId: uuid("purchase_order_id").notNull(),
     purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
     taxCodeId: uuid("tax_code_id"),
+    // Computed by Tax at the date of the confirmation; an estimate, since the bill decides (ADR-0188).
+    netAmount: confirmedMoney("net_amount"),
+    taxRate: numeric("tax_rate", { precision: 7, scale: 4 }),
+    taxAmount: confirmedMoney("tax_amount"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.purchaseOrderLineId] }),
+    check(
+      "purchase_order_line_terms_tax_check",
+      sql`num_nonnulls(${table.netAmount}, ${table.taxRate}, ${table.taxAmount}) in (0, 3) and
+      ${table.netAmount} >= 0 and ${table.taxRate} between 0 and 100 and ${table.taxAmount} >= 0`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.purchaseOrderId, table.purchaseOrderLineId],
       foreignColumns: [
