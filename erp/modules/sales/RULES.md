@@ -268,6 +268,8 @@ on proof, needs the proof first (`DeliveryNotProven`).
 A line whose goods come back settles as they arrive (`SAL-RET-3`); any other settles when the return is
 accepted. `closeReturn` stops waiting for the rest, which the customer can then ask to return again.
 `listOpenReturnWork` lists the differences without a decision and the returns that wait for one or for goods.
+Situations reads the same list: a difference needs somebody at once, and a return once it waits too long
+(ADR-0211).
 
 ### `SAL-RET-2` A return is accepted with the approval its policy asks for
 

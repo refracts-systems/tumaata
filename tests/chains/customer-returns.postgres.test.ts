@@ -21,6 +21,7 @@ import {
   SalesService,
 } from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
+import { SituationsCapabilities, SituationsService } from "../../erp/modules/situations/mod.ts"
 import { TaxCapabilities, TaxService } from "../../erp/modules/tax/mod.ts"
 import { omitUndefined, uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
@@ -57,6 +58,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             ProductCapabilities,
             SalesCapabilities,
             SettlementCapabilities,
+            SituationsCapabilities,
             TaxCapabilities,
             ApprovalCapabilities,
           ]
@@ -83,6 +85,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const party = yield* PartyService
           const contacts = yield* PartyContactService
           const tax = yield* TaxService
+          const situations = yield* SituationsService
 
           yield* ledger.applyChartTemplate({ ...scope, legalEntityId, template: "neutral_trading" })
           const main = yield* inventory.createWarehouse({ ...scope, legalEntityId, name: "Utama" })
@@ -309,6 +312,37 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* work).differences.map(({ deliveryId, unresolved }) => [deliveryId, unresolved]),
             [[delivery, "2"]],
           )
+
+          // ---- Situations asks for somebody, by how long the work waits (ADR-0211).
+          /** The open situations of Sales after a detection at a day, by what they are about. */
+          const waitingOn = Effect.fnUntraced(function* (date: string) {
+            const at = `${date}T10:00:00.000Z`
+            const ran = yield* situations.detect({ ...scope, legalEntityId, at })
+            assert.isEmpty(
+              ran.outcomes.filter(
+                ({ type, status }) => type === "return_waiting" && status === "denied",
+              ),
+            )
+            const open = yield* situations.list({ ...scope, status: "open" })
+
+            return open.flatMap(({ type, subjectId, severity }) =>
+              type === "delivery_difference" || type === "return_waiting"
+                ? [[type, subjectId, severity]]
+                : [],
+            )
+          })
+
+          assert.deepStrictEqual(yield* waitingOn("2026-12-26"), [
+            ["delivery_difference", delivery, "medium"],
+          ])
+          assert.deepStrictEqual(yield* waitingOn("2026-12-27"), [
+            ["delivery_difference", delivery, "high"],
+          ])
+          assert.include(
+            (yield* situations.listInbox(scope)).map(({ situationType }) => situationType),
+            "delivery_difference",
+          )
+
           // The delivery and its invoice stand as they were.
           assert.deepStrictEqual(yield* line(first), ["10", "0", "10"])
 
@@ -336,9 +370,15 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* work).returns.map(({ returnId, waitsFor }) => [returnId, waitsFor]),
             [[stayed.id, "goods"]],
           )
+          // The decision ends one situation, and the goods have two weeks before the next.
+          assert.deepStrictEqual(yield* waitingOn("2027-01-04"), [])
+          assert.deepStrictEqual(yield* waitingOn("2027-01-05"), [
+            ["return_waiting", stayed.id, "medium"],
+          ])
           assert.strictEqual(yield* refusal(credit(stayed.id)), "NothingToCredit")
           const back = yield* receive(first, stayed.id, "1")
           assert.strictEqual(back.stock!.lines[0]!.value, "6.00")
+          assert.deepStrictEqual(yield* waitingOn("2027-01-06"), [])
           assert.strictEqual(
             yield* refusal(receive(first, stayed.id, "1")),
             "ReturnExceedsDelivery",
@@ -374,6 +414,9 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const large = yield* ask(first, delivery, "customer", "3", "credit", true)
           assert.deepStrictEqual([large.status, large.creditAmount], ["requested", "30.00"])
+          assert.deepStrictEqual(yield* waitingOn("2027-01-07"), [
+            ["return_waiting", large.id, "high"],
+          ])
           const accept = documents.acceptReturn({ ...scope, today: later, returnId: large.id })
           assert.deepStrictEqual(
             [yield* refusal(accept), yield* refusal(receive(first, large.id, "1"))],

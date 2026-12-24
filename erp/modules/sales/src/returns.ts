@@ -933,8 +933,8 @@ export const makeReturnOperations = Effect.gen(function* () {
             ))`,
           ),
         )
+        // Not cut: a detector resolves what is not in the list (ADR-0211).
         .orderBy(asc(customerReturns.requestedOn), asc(customerReturns.id))
-        .limit(200)
 
       const missed = await tx
         .selectDistinct({ orderId: deliveryProofs.orderId })
