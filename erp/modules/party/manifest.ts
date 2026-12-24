@@ -12,5 +12,6 @@ export const PartyModule = defineModule({
   events: PartyTypedEventCatalog,
   consumes: [],
   http: ["Parties"],
+  extensionPoints: [{ kind: "reference", documentType: "party.party" }],
   pages: ["/parties", "/parties/:id"],
 })

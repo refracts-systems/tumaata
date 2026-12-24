@@ -151,6 +151,8 @@ const ListLimit = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }
 export const ListCustomersInput = Schema.Struct({
   ...ScopedInput,
   search: Schema.optionalKey(TrimmedNonEmptyString),
+  /** Only these customers, for a list narrowed by its custom fields. */
+  ids: Schema.optionalKey(Schema.Array(Uuid).check(Schema.isMaxLength(1_000))),
   limit: Schema.optionalKey(ListLimit),
 })
 

@@ -24,10 +24,15 @@ import {
 } from "../../framework/modules/messaging/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalsLive, ApprovalSubjects } from "../../framework/modules/approvals/mod.ts"
-import { CustomFieldsLive, customFieldPointsOf } from "../../framework/modules/custom-fields/mod.ts"
+import {
+  customFieldPointsOf,
+  customFieldReferencesOf,
+  CustomFieldsLive,
+} from "../../framework/modules/custom-fields/mod.ts"
 import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { ErpModules } from "./modules.gen.ts"
 import {
+  partyReferenceTarget,
   PartyContactsLive,
   PartyEventPublisherLive,
   PartyLive as PartyServiceLayer,
@@ -62,7 +67,7 @@ import {
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
-import { ProductFieldsLive, ProductLive } from "../modules/product/mod.ts"
+import { productReferenceTarget, ProductFieldsLive, ProductLive } from "../modules/product/mod.ts"
 import { TaxLive } from "../modules/tax/mod.ts"
 import {
   BillingCreditExposureLive,
@@ -247,16 +252,32 @@ export const serviceLayers = (
     ),
   )
 
+  // The document types whose modules let custom fields name them (ADR-0176).
+  const CustomFieldReferencesLive = customFieldReferencesOf(
+    ErpModules.flatMap((manifest) =>
+      (manifest.extensionPoints ?? []).flatMap((point) =>
+        point.kind === "reference" ? [point.documentType] : [],
+      ),
+    ),
+    [partyReferenceTarget, productReferenceTarget],
+  ).pipe(Layer.provide(BusinessRequirements))
+
   const CustomFieldServiceLive = CustomFieldsLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, CustomFieldPointsLive)),
+    Layer.provide(
+      Layer.mergeAll(BusinessRequirements, CustomFieldPointsLive, CustomFieldReferencesLive),
+    ),
   )
 
   const ProductFieldsServiceLive = ProductFieldsLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, CustomFieldServiceLive)),
+    Layer.provide(
+      Layer.mergeAll(BusinessRequirements, CustomFieldServiceLive, CustomFieldReferencesLive),
+    ),
   )
 
   const SalesCustomerFieldsServiceLive = SalesCustomerFieldsLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, CustomFieldServiceLive)),
+    Layer.provide(
+      Layer.mergeAll(BusinessRequirements, CustomFieldServiceLive, CustomFieldReferencesLive),
+    ),
   )
 
   // The document types whose modules released a print layout in their manifests (ADR-0173).

@@ -43,6 +43,8 @@ export const ListProductsInput = Schema.Struct({
   /** The code of the last product already read; products are listed by code. */
   afterCode: Schema.optionalKey(Name),
   type: Schema.optionalKey(ProductType),
+  /** Only these products, for a list narrowed by its custom fields. */
+  ids: Schema.optionalKey(Schema.Array(Uuid).check(Schema.isMaxLength(1_000))),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 

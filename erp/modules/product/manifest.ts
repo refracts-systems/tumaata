@@ -11,6 +11,9 @@ export const ProductModule = defineModule({
   events: [],
   consumes: [],
   http: ["Product"],
-  extensionPoints: [{ kind: "custom-fields", documentType: "product.product" }],
+  extensionPoints: [
+    { kind: "custom-fields", documentType: "product.product" },
+    { kind: "reference", documentType: "product.product" },
+  ],
   pages: ["/product", "/product/:id"],
 })
