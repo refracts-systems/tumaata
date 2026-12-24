@@ -7,7 +7,7 @@ import { invoices } from "../../../../db/schema/billing.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { PartyService } from "../../party/mod.ts"
@@ -33,7 +33,7 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
   const readable = Effect.fnUntraced(function* (
     input: Schema.Codec.Encoded<typeof GetInvoiceRenderInput>,
   ) {
-    const { decoded, require } = yield* reachingRead(authorization)(
+    const { decoded, require } = yield* reachingCommand(authorization)(
       GetInvoiceRenderInput,
       BillingCapabilities.documentRead,
     )(input)

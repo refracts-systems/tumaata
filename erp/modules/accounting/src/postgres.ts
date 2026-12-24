@@ -27,7 +27,11 @@ import {
   omitNullish,
   omitUndefined,
 } from "../../../../framework/foundation/mod.ts"
-import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationService,
+  legalEntityCommand,
+  reachingCommand,
+} from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { SalesService } from "../../sales/mod.ts"
 import { AccountingCapabilities } from "./capabilities.ts"
@@ -496,18 +500,24 @@ export const makeAccountingService = Effect.gen(function* () {
       return lock ? query.for("update") : query
     }, "accounting.financial_cutover.get")
 
+  const reaching = reachingCommand(authorization)
+  const ofEntity = legalEntityCommand(authorization)
+
   const service: AccountingService = {
     listAccountingConfigurations: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListAccountingConfigurationsInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: AccountingCapabilities.legalEntityRead,
-        })
+        const { decoded, within, require } = yield* reaching(
+          ListAccountingConfigurationsInput,
+          AccountingCapabilities.legalEntityRead,
+        )(input)
+
+        if (decoded.legalEntityId !== undefined) yield* require(decoded.legalEntityId)
 
         const rows = yield* database.query((db) => {
-          const filters = [eq(legalEntityAccountingConfigurations.tenantId, decoded.tenantId)]
+          const filters = [
+            eq(legalEntityAccountingConfigurations.tenantId, decoded.tenantId),
+            within(legalEntityAccountingConfigurations.legalEntityId),
+          ]
 
           if (decoded.legalEntityId !== undefined) {
             filters.push(
@@ -555,15 +565,18 @@ export const makeAccountingService = Effect.gen(function* () {
     // fallow-ignore-next-line code-duplication
     listAccountingPeriods: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListAccountingPeriodsInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: AccountingCapabilities.periodRead,
-        })
+        const { decoded, within, require } = yield* reaching(
+          ListAccountingPeriodsInput,
+          AccountingCapabilities.periodRead,
+        )(input)
+
+        if (decoded.legalEntityId !== undefined) yield* require(decoded.legalEntityId)
 
         const rows = yield* database.query((db) => {
-          const filters = [eq(accountingPeriods.tenantId, decoded.tenantId)]
+          const filters = [
+            eq(accountingPeriods.tenantId, decoded.tenantId),
+            within(accountingPeriods.legalEntityId),
+          ]
 
           if (decoded.legalEntityId !== undefined) {
             filters.push(eq(accountingPeriods.legalEntityId, decoded.legalEntityId))
@@ -613,15 +626,16 @@ export const makeAccountingService = Effect.gen(function* () {
     // fallow-ignore-next-line code-duplication
     listJournalEntries: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListJournalEntriesInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: AccountingCapabilities.journalRead,
-        })
+        const { decoded, within } = yield* reaching(
+          ListJournalEntriesInput,
+          AccountingCapabilities.journalRead,
+        )(input)
 
         const rows = yield* database.query((db) => {
-          const filters = [eq(journalEntries.tenantId, decoded.tenantId)]
+          const filters = [
+            eq(journalEntries.tenantId, decoded.tenantId),
+            within(journalEntries.legalEntityId),
+          ]
 
           if (decoded.status !== undefined) {
             filters.push(eq(journalEntries.status, decoded.status))
@@ -1679,12 +1693,7 @@ export const makeAccountingService = Effect.gen(function* () {
       }),
     openPeriod: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(OpenPeriodInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: AccountingCapabilities.periodOpen,
-        })
+        const decoded = yield* ofEntity(OpenPeriodInput, AccountingCapabilities.periodOpen)(input)
 
         const rows = yield* database
           .query(
@@ -1722,12 +1731,7 @@ export const makeAccountingService = Effect.gen(function* () {
       }),
     closePeriod: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ClosePeriodInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: AccountingCapabilities.periodClose,
-        })
+        const decoded = yield* ofEntity(ClosePeriodInput, AccountingCapabilities.periodClose)(input)
 
         const period = yield* database.transaction(async (tx) => {
           const rows = await tx

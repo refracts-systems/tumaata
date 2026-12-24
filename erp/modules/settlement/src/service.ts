@@ -28,8 +28,8 @@ import {
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
-  legalEntityRead,
-  reachingRead,
+  legalEntityCommand,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -252,8 +252,8 @@ export const makeSettlementService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
-  const readsEntity = legalEntityRead(authorization)
-  const reaching = reachingRead(authorization)
+  const readsEntity = legalEntityCommand(authorization)
+  const reaching = reachingCommand(authorization)
   const ledger = yield* GeneralLedgerService
   const billing = yield* BillingService
   const numbering = yield* NumberingService

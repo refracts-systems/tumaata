@@ -19,7 +19,7 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import {
   type AuthorizationServiceContract,
-  legalEntityRead,
+  legalEntityCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
@@ -408,7 +408,7 @@ export const makeBankRepeats = (
   const listBankRepeats = Effect.fn("SettlementService.listBankRepeats")(function* (
     input: Schema.Codec.Encoded<typeof BankRepeatsInput>,
   ) {
-    const decoded = yield* legalEntityRead(authorization)(
+    const decoded = yield* legalEntityCommand(authorization)(
       BankRepeatsInput,
       SettlementCapabilities.reportRead,
     )(input)

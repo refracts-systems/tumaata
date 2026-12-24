@@ -18,6 +18,7 @@ import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/p
 import { makePostgresDatabase } from "../../framework/platform/mod.ts"
 import {
   AccountingFiscalCalendarLive,
+  AccountingLive,
   GeneralLedgerLive,
 } from "../../erp/modules/accounting/mod.ts"
 import { StockKeepingLive } from "../../erp/modules/inventory/mod.ts"
@@ -274,6 +275,10 @@ export const erpChainLayers = (
 
   const localization = LocalizationIdLive.pipe(Layer.provide(Layer.mergeAll(platform, ledger, tax)))
 
+  const accounting = AccountingLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, messaging, legacySales)),
+  )
+
   const orderToCash = OrderToCashLive.pipe(
     Layer.provide(Layer.mergeAll(platform, sales, stock, product)),
   )
@@ -305,6 +310,7 @@ export const erpChainLayers = (
     orgUnits,
     exchangeRates,
     localization,
+    accounting,
     orderToCash,
     customFields,
     salesCustomerFields,

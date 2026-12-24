@@ -143,4 +143,4 @@ export type {
   SeparationOfDutiesInput as SeparationOfDutiesInputType,
 } from "./src/sod.ts"
 
-export { legalEntityRead, reachingRead, scopedCommand } from "./src/scoped-command.ts"
+export { legalEntityCommand, reachingCommand, scopedCommand } from "./src/scoped-command.ts"

@@ -13,7 +13,7 @@ import {
 import { Database, type DrizzleTransaction } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import {
@@ -112,7 +112,7 @@ export const makePipeline = Effect.gen(function* () {
   /** Decodes a read of one legal entity in which the caller may read both orders and quotations. */
   const readsEntity = <T extends EntityRequest>(schema: Schema.Decoder<T>) =>
     Effect.fnUntraced(function* (input: Schema.Codec.Encoded<typeof schema>) {
-      const { decoded, wholeTenant, require } = yield* reachingRead(authorization)(
+      const { decoded, wholeTenant, require } = yield* reachingCommand(authorization)(
         schema,
         SalesCapabilities.orderRead,
       )(input)

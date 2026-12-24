@@ -71,7 +71,7 @@ A record without a legal entity needs a tenant-wide grant: a customer without a 
 documents, and an order confirmed before it stored one. Such an order counts in its customer's legal
 entity only for a person who may read the whole tenant. Customer groups, price lists, and custom fields
 are read with a tenant-wide grant.
-Enforced by: `reachingRead` in `src/service.ts`, `src/documents.ts`, `src/pipeline.ts`,
+Enforced by: `reachingCommand` in `src/service.ts`, `src/documents.ts`, `src/pipeline.ts`,
 `src/references.ts`, and `src/customer-groups.ts`; the `sales_terminal_order_mutation_trigger` trigger;
 `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.

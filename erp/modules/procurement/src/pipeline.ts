@@ -12,7 +12,7 @@ import {
 import { Database, type DrizzleTransaction } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  legalEntityRead,
+  legalEntityCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import {
@@ -52,7 +52,7 @@ const atOrdered = (tx: DrizzleTransaction, tenantId: string, legalEntityId: stri
 /** The stages of the flow board that Procurement knows (E3): totals, and the orders at one. */
 export const makePipeline = Effect.gen(function* () {
   const database = yield* Database
-  const readsEntity = legalEntityRead(yield* AuthorizationService)
+  const readsEntity = legalEntityCommand(yield* AuthorizationService)
 
   const getPipelineFacts = Effect.fn("PurchaseDocumentService.getPipelineFacts")(function* (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,

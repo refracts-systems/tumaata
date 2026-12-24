@@ -14,7 +14,7 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   type AuthorizationDenied,
   AuthorizationService,
-  reachingRead,
+  reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
@@ -209,7 +209,7 @@ const makeCustomerGroupService = Effect.gen(function* () {
     getGroupOfCustomer: Effect.fn("CustomerGroupService.getGroupOfCustomer")(function* (
       input: Schema.Codec.Encoded<typeof GetGroupOfCustomerInput>,
     ) {
-      const { decoded, require } = yield* reachingRead(authorization)(
+      const { decoded, require } = yield* reachingCommand(authorization)(
         GetGroupOfCustomerInput,
         SalesCapabilities.customerRead,
       )(input)

@@ -27,10 +27,10 @@ export const scopedCommand =
     )
 
 /**
- * The same for a read that asks for one legal entity: a grant for that entity is accepted too
- * (ADR-0187). A change to a stored record checks the record's own entity instead.
+ * The same for a read or a command that names one legal entity: a grant for that entity is accepted
+ * too (ADR-0187). A change to a stored record checks the record's own entity instead.
  */
-export const legalEntityRead =
+export const legalEntityCommand =
   (authorization: AuthorizationService) =>
   <T extends Scoped & { readonly legalEntityId: string }>(
     schema: Schema.Decoder<T>,
@@ -44,11 +44,11 @@ export const legalEntityRead =
     )
 
 /**
- * The same for a read that does not name a legal entity (ADR-0187). The owner filters a list with
- * `within` inside its query, and calls `require` with the stored legal entity of a single record; a
- * record without one needs a tenant-wide grant.
+ * The same when the input names no legal entity (ADR-0187). The owner filters a list with `within`
+ * inside its query, and calls `require` with the stored legal entity of the record it reads or
+ * changes; a record without one needs a tenant-wide grant.
  */
-export const reachingRead =
+export const reachingCommand =
   (authorization: AuthorizationService) =>
   <T extends Scoped>(schema: Schema.Decoder<T>, capability: Capability) =>
   (input: Schema.Codec.Encoded<typeof schema>) =>
