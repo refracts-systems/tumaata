@@ -32,6 +32,11 @@ export const GrantCapabilityInput = Schema.Struct({
   userAccountId: Schema.String,
   tenantId: Schema.String,
   capability: Capability,
+  /**
+   * The administrator who grants. Every request of a person names one, and it is then refused for
+   * oneself while another administrator can do it (ADR-0185). Only trusted setup leaves it out.
+   */
+  grantedBy: Schema.optionalKey(Schema.String),
 })
 
 export const AddTenantMembershipInput = Schema.Struct({
@@ -76,6 +81,8 @@ export const DirectCapabilityGrant = Schema.Struct({
   tenantId: Schema.String,
   capability: Capability,
   scope: Schema.Literal("tenant"),
+  /** Who granted it; the holder's own account when they were the only administrator (ADR-0185). */
+  grantedBy: Schema.optionalKey(Schema.String),
 })
 
 export type DirectCapabilityGrant = Schema.Schema.Type<typeof DirectCapabilityGrant>
@@ -159,6 +166,7 @@ export interface AuthorizationService {
   ) => Effect.Effect<
     void,
     | import("./errors.ts").CapabilityAlreadyGranted
+    | import("./errors.ts").SelfGrantForbidden
     | import("./errors.ts").TenantMembershipNotFound
     | import("./errors.ts").TenantMembershipNotActive
     | DatabaseFailure

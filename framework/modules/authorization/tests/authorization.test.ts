@@ -8,6 +8,7 @@ import {
   AuthorizationService,
   CapabilityAlreadyGranted,
   makeAuthorizationTestLayer,
+  SelfGrantForbidden,
   TenantMembershipAlreadyExists,
   TenantMembershipNotFound,
 } from "../mod.ts"
@@ -223,6 +224,57 @@ describe("authorization contract", () => {
       }),
       makeAuthorizationTestLayer([
         { ...initialGrant, capability: IdentityCapabilities.userAccountRead },
+        { ...initialGrant, capability: AuthorizationCapabilities.capabilityGrant },
+      ]),
+    ),
+  )
+
+  // ADR-0170 decision 4, as ADR-0185 amends it.
+  it.effect("lets only a sole administrator grant to themselves", () =>
+    Effect.provide(
+      Effect.gen(function* () {
+        const service = yield* AuthorizationService
+        const admin = { userAccountId: principal.userAccountId, tenantId: "tenant-a" }
+        const second = { userAccountId: "second-admin", tenantId: "tenant-a" }
+        const by = { grantedBy: principal.userAccountId }
+        yield* service.addMember(second)
+
+        yield* service.grant({
+          ...admin,
+          ...by,
+          capability: AuthorizationCapabilities.roleRead,
+        })
+        assert.strictEqual(
+          (yield* service.listDirectGrants(admin)).find(
+            (grant) => grant.capability === AuthorizationCapabilities.roleRead,
+          )?.grantedBy,
+          principal.userAccountId,
+        )
+
+        yield* service.grant({
+          ...second,
+          ...by,
+          capability: AuthorizationCapabilities.capabilityGrant,
+        })
+
+        const toOneself = service.grant({
+          ...admin,
+          ...by,
+          capability: AuthorizationCapabilities.roleAssign,
+        })
+
+        assert.instanceOf(yield* Effect.flip(toOneself), SelfGrantForbidden)
+        yield* service.grant({
+          ...admin,
+          grantedBy: second.userAccountId,
+          capability: AuthorizationCapabilities.roleConfigure,
+        })
+
+        // Someone who cannot act now is no second administrator.
+        yield* service.suspendMember(second)
+        yield* toOneself
+      }),
+      makeAuthorizationTestLayer([
         { ...initialGrant, capability: AuthorizationCapabilities.capabilityGrant },
       ]),
     ),

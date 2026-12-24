@@ -584,6 +584,7 @@ export const AuthorizationHandlers = HttpApiBuilder.group(TumaataApi, "Authoriza
                 userAccountId: payload.userAccountId,
                 tenantId: headers["x-tenant-id"],
                 capability: payload.capability,
+                grantedBy: principal.userAccountId,
               })
             }),
           )

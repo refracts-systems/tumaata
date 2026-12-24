@@ -52,6 +52,8 @@ export const memberships = authorizationSchema.table(
     userAccountId: uuid("user_account_id").notNull(),
     tenantId: uuid("tenant_id").notNull(),
     capability: text("capability").notNull(),
+    /** Who granted it (ADR-0185); null for the setup of a tenant and for grants made before that. */
+    grantedBy: uuid("granted_by"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

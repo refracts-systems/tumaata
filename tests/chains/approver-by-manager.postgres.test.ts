@@ -341,6 +341,21 @@ it.effect.skipIf(databaseUrl === undefined)(
           [people.boss, people.other],
         )
 
+        // A delegation lends only what its giver still holds (ADR-0128 decision 4, ADR-0174).
+        const lent = yield* submit(people.buyer)
+        yield* Effect.promise(
+          async () =>
+            await client`delete from "authorization".memberships
+              where user_account_id = ${people.other} and capability = ${approve}`,
+        )
+        assert.instanceOf(yield* Effect.flip(decide(people.boss, lent.id)), ApproverNotDesignated)
+        yield* authorization.grant({
+          userAccountId: people.other,
+          tenantId,
+          capability: approve,
+        })
+        assert.strictEqual((yield* decide(people.boss, lent.id)).status, "approved")
+
         // ---- Nobody qualifies: no manager, one without the capability, or a suspended one.
         const stuck = yield* submit(people.orphan)
         assert.deepStrictEqual([stuck.status, stuck.steps[0]?.noApprover], ["pending", true])

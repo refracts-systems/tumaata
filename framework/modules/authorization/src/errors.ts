@@ -87,10 +87,13 @@ export class GrantEndsInPast extends Schema.TaggedError<GrantEndsInPast>()("Gran
   validTo: Schema.String,
 }) {}
 
-/** Nobody creates or widens a grant for themselves; another administrator does it (ADR-0170). */
+/**
+ * Nobody creates or widens a grant for themselves; another administrator does it (ADR-0170). Only a
+ * sole administrator may give themselves a direct grant (ADR-0185), which names no role.
+ */
 export class SelfGrantForbidden extends Schema.TaggedError<SelfGrantForbidden>()(
   "SelfGrantForbidden",
-  { tenantId: Schema.String, roleId: Schema.String },
+  { tenantId: Schema.String, roleId: Schema.optionalKey(Schema.String) },
 ) {}
 
 export class TeamNotFound extends Schema.TaggedError<TeamNotFound>()("TeamNotFound", {
