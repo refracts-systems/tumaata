@@ -51,7 +51,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const first = yield* localization.setup({ ...scope, legalEntityId })
 
           assert.strictEqual(first.chart.template, "indonesia_trading")
-          assert.strictEqual(first.chart.accounts, 20)
+          assert.strictEqual(first.chart.accounts, 22)
           assert.deepStrictEqual(first.taxCodes, [
             { code: "PPN_KELUARAN_11", created: true },
             { code: "PPN_MASUKAN_11", created: true },
@@ -69,12 +69,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* ledger.listPostingRules({ ...scope, legalEntityId }))
               .map((rule) => [rule.role, byId.get(rule.accountId)])
               .toSorted(([left], [right]) => String(left).localeCompare(String(right)))
-              .slice(0, 4),
+              .slice(0, 5),
             [
               ["cash", "1-1100"],
               ["cash_over_short", "5-1400"],
-              ["customer_advance", "2-1400"],
               ["cost_of_goods_sold", "5-1100"],
+              ["customer_advance", "2-1400"],
               ["goods_received_not_invoiced", "2-1300"],
             ],
           )
@@ -90,12 +90,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           // Running it again changes nothing that exists.
           const again = yield* localization.setup({ ...scope, legalEntityId })
 
-          assert.strictEqual(again.chart.accounts, 20)
+          assert.strictEqual(again.chart.accounts, 22)
           assert.deepStrictEqual(
             again.taxCodes.map((code) => code.created),
             [false, false],
           )
-          assert.strictEqual((yield* ledger.listChart(scope)).length, 20)
+          assert.strictEqual((yield* ledger.listChart(scope)).length, 22)
 
           assert.instanceOf(
             yield* Effect.flip(ledger.applyChartTemplate({ ...scope, template: "no_such_chart" })),

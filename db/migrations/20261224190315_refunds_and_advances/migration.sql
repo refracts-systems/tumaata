@@ -108,3 +108,7 @@ FOR EACH ROW EXECUTE FUNCTION settlement.assert_unallocated_amount();--> stateme
 CREATE TRIGGER settlement_refund_claims_immutable_trigger
 BEFORE UPDATE OR DELETE ON settlement.refund_claims
 FOR EACH ROW EXECUTE FUNCTION settlement.protect_posted_payments();
+--> statement-breakpoint
+CREATE TRIGGER settlement_refund_claims_no_truncate_trigger
+BEFORE TRUNCATE ON settlement.refund_claims
+FOR EACH STATEMENT EXECUTE FUNCTION settlement.protect_posted_payments();
