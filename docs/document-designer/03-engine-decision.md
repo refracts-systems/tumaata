@@ -58,16 +58,16 @@ Harus dibangun sendiri: penulis PDF, subsetting dan embedding font, line breakin
 
 Penilaian di tabel ini ASUMSI, didasarkan pada fakta §2.
 
-| Kriteria                  | pdfnative (perluas AST)                                | Typst                                                                        | Odin sendiri                      |
-| ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- | --------------------------------- |
-| Pagination                | Ada; adapter sudah punya penjaga overflow              | Matang, typesetting penuh                                                    | Dibangun dari nol                 |
-| Tabel panjang             | Header berulang; baris lebih tinggi dari halaman gagal | Header berulang (perlu dikonfirmasi di spike)                                | Dibangun                          |
-| Font                      | Noto bawaan untuk 22 skrip (klaim)                     | Font disediakan sendiri, shaping dan RTL                                     | Shaping ada, sisanya dibangun     |
-| PDF/A                     | 2u dipakai hari ini, belum divalidasi                  | Semua level (klaim resmi)                                                    | Dibangun; paling berisiko         |
-| Kebutuhan designer visual | Alur blok cocok; posisi absolut belum terbukti         | Alur dan absolut                                                             | Apa saja, jika dibangun           |
-| Integrasi                 | Sudah di repo, TypeScript                              | Binary/library eksternal di image worker; Cloudflare Workers BELUM DIKETAHUI | Binary eksternal, toolchain baru  |
-| Effort                    | **M**                                                  | **M**                                                                        | **XL**                            |
-| Risiko utama              | Proyek muda, satu maintainer                           | Compiler template harus aman terhadap injeksi; breaking change antar versi   | Tidak selesai; bug font dan PDF/A |
+| Kriteria                  | pdfnative (perluas AST)                                | Typst                                                                          | Odin sendiri                      |
+| ------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ | --------------------------------- |
+| Pagination                | Ada; adapter sudah punya penjaga overflow              | Matang, typesetting penuh                                                      | Dibangun dari nol                 |
+| Tabel panjang             | Header berulang; baris lebih tinggi dari halaman gagal | Header berulang (perlu dikonfirmasi di spike)                                  | Dibangun                          |
+| Font                      | Noto bawaan untuk 22 skrip (klaim)                     | Font disediakan sendiri, shaping dan RTL                                       | Shaping ada, sisanya dibangun     |
+| PDF/A                     | 2u dipakai hari ini, belum divalidasi                  | Semua level (klaim resmi)                                                      | Dibangun; paling berisiko         |
+| Kebutuhan designer visual | Alur blok cocok; posisi absolut belum terbukti         | Alur dan absolut                                                               | Apa saja, jika dibangun           |
+| Integrasi                 | Sudah di repo, TypeScript                              | Binary/library eksternal di image worker; Workers hanya lewat WASM, lihat §4.1 | Binary eksternal, toolchain baru  |
+| Effort                    | **M**                                                  | **M**                                                                          | **XL**                            |
+| Risiko utama              | Proyek muda, satu maintainer                           | Compiler template harus aman terhadap injeksi; breaking change antar versi     | Tidak selesai; bug font dan PDF/A |
 
 Mitigasi untuk keduanya: pin versi, simpan hasil render resmi sebagai artifact immutable (tidak dirender ulang), dan uji golden per versi engine.
 
@@ -77,6 +77,28 @@ Mitigasi untuk keduanya: pin versi, simpan hasil render resmi sebagai artifact i
 - Kanvas desktop hanya perkiraan; pengguna harus melihat itu dengan jelas.
 - Target latensi preview: ≤ 3 detik untuk 3 baris, ≤ 10 detik untuk 200 baris (ASUMSI, diukur di spike).
 - Preview tunduk pada gate ADR-0122 (lihat `02` §6).
+
+### 4.1 Opsi WASM
+
+Engine yang dikompilasi ke WASM bisa dijalankan di server, browser, atau worker dengan build yang sama.
+
+| Klaim                                                                                                                                                       | Sumber                                                               | Label         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------- |
+| [typst.ts](https://github.com/Myriad-Dreamin/typst.ts) (Apache-2.0, pihak ketiga, bukan proyek Typst resmi) menyediakan compiler WASM dan addon Node native | repo; registry npm                                                   | TERVERIFIKASI |
+| Rilis stabil 0.7.0 memakai Typst 0.14.2; Typst 0.15.1 baru ada di pra-rilis 0.8.0                                                                           | [releases](https://github.com/Myriad-Dreamin/typst.ts/releases)      | TERVERIFIKASI |
+| [Compiler WASM](https://registry.npmjs.org/@myriaddreamin/typst-ts-web-compiler/latest) sekitar 28 MB (ukuran paket), belum termasuk font                   | registry npm                                                         | TERVERIFIKASI |
+| Cloudflare Workers: bundle maksimum 64 MiB tak terkompresi, memori 128 MB per isolate termasuk WebAssembly                                                  | [limits](https://developers.cloudflare.com/workers/platform/limits/) | TERVERIFIKASI |
+| Render invoice hari ini berjalan di proses anak Node, bukan Workers                                                                                         | `erp/runtime/worker/invoice-render-isolated.ts`                      | TERVERIFIKASI |
+
+Arti bagi rencana (ASUMSI):
+
+- **Preview lokal jadi mungkin** di `apps/web` atau desktop, instan dan tanpa beban server, memakai data sintetis. Ini memperkuat opsi web (§6).
+- **"Sama dengan PDF resmi"** hanya berlaku jika versi engine, font, dan compiler template identik di kedua sisi. Jika tidak bisa dijamin, preview lokal ditandai perkiraan dan preview server tetap ada.
+- **Sandbox:** WASM tidak punya akses file atau jaringan kecuali diberikan. Batas waktu tetap butuh worker terpisah yang bisa dimatikan.
+- **Workers belum terbukti cukup:** 200 baris harus muat di 128 MB, jauh di bawah batas 512 MiB di §5. Ukur di spike.
+- **pdfnative** adalah TypeScript, jadi tidak memerlukan WASM. **Odin** bisa menargetkan WASM (belum diperiksa), tetapi itu tidak mengurangi pekerjaan membangun engine.
+
+Usulan: spike Typst diuji dalam dua bentuk, native dan WASM, dengan fixture yang sama. Catat memori puncak, waktu, ukuran unduhan, dan apakah hash keduanya sama. Urutan tetap: preview server dulu, preview WASM sebagai peningkatan.
 
 ## 5. Spike dan kriteria lolos
 
