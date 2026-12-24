@@ -7,17 +7,13 @@ import {
 import { Database } from "../../../../framework/foundation/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
-import { subtractWorkingDays } from "./calendar.ts"
-import type { LoadedCalendar } from "./calendar-store.ts"
 import { approvalSeverity, mismatchSeverity, receivableSeverity, type Severity } from "./rules.ts"
+import { workingDaysBefore } from "./service-time.ts"
 import type { Found, SituationScope, SituationSource } from "./sources.ts"
 import { makeHoursStore } from "./working-calendar.ts"
 
-const SLA_WORKING_DAYS = 2
-
 /** A request is waiting past its SLA when it is older than two working days (ADR-0129). */
-const waitingCutoff = (at: Date, calendar: LoadedCalendar) =>
-  subtractWorkingDays(at, SLA_WORKING_DAYS, calendar.weekdays, calendar.nonWorkingDays)
+const SLA_WORKING_DAYS = 2
 
 /** The sources of the modules that Situations itself reads (ADR-0129). */
 export const makeOwnerSources = Effect.gen(function* () {
@@ -68,14 +64,14 @@ export const makeOwnerSources = Effect.gen(function* () {
     })
 
   const waitingApprovals = Effect.fnUntraced(function* (scope: SituationScope<string>, at: Date) {
-    const calendar = yield* hours.calendar(scope)
+    const olderThan = workingDaysBefore(yield* hours.load(scope), at, SLA_WORKING_DAYS)
 
     return yield* approvals
       .listWaiting({
         principal: scope.principal,
         tenantId: scope.tenantId,
         legalEntityId: scope.legalEntityId,
-        olderThan: waitingCutoff(at, calendar).toISOString(),
+        olderThan: olderThan.toISOString(),
       })
       .pipe(
         Effect.map(

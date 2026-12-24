@@ -79,7 +79,10 @@ Partially implemented as of 2026-12-24. The current rules are `HD-SLA-1`, `HD-AS
 - [x] First response and resolution clocks (decision 2)
 - [x] A pause only with a message, a reason, and a time to look again (decision 3)
 - [x] Published service hours with a time zone, breaks, and dates that differ, kept by each clock (decision 4)
-- [ ] Situations still count their own whole working days (decisions 4 and 8)
+- [x] Situations count the same service hours (decisions 4 and 8): the working days an approval may wait and
+      those before an escalation are days of the published hours, or whole calendar days until some are
+      published. A due time that is set already stays, and what belongs to the whole tenant counts Monday to
+      Friday
 - [x] Targets by category and priority, by priority, and by default (decision 5)
 - [ ] A target from the customer's contract; contracts do not promise service times yet (decision 5)
 - [x] Priority changes, and reopening as a new cycle (decision 6)
