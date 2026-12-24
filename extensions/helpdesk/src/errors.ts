@@ -35,6 +35,39 @@ export class TicketAskRefused extends Schema.TaggedError<TicketAskRefused>()("Ti
   reason: Schema.Literals(["own_ticket", "review_time"]),
 }) {}
 
+/** A ticket or an agreement is for a party with an active relationship in the legal entity. */
+export class TicketCustomerRefused extends Schema.TaggedError<TicketCustomerRefused>()(
+  "TicketCustomerRefused",
+  { tenantId: Uuid, customerId: Uuid },
+) {}
+
+export class ServiceAgreementNotFound extends Schema.TaggedError<ServiceAgreementNotFound>()(
+  "ServiceAgreementNotFound",
+  { tenantId: Uuid, agreementId: Uuid },
+) {}
+
+/** A customer has at most one agreement on a day. */
+export class ServiceAgreementOverlaps extends Schema.TaggedError<ServiceAgreementOverlaps>()(
+  "ServiceAgreementOverlaps",
+  {
+    tenantId: Uuid,
+    customerId: Uuid,
+    startsOn: Schema.String,
+    endsOn: Schema.NullOr(Schema.String),
+  },
+) {}
+
+/** The new last day is before the first or not earlier than before, or it was changed already. */
+export class ServiceAgreementPeriodInvalid extends Schema.TaggedError<ServiceAgreementPeriodInvalid>()(
+  "ServiceAgreementPeriodInvalid",
+  {
+    tenantId: Uuid,
+    agreementId: Uuid,
+    startsOn: Schema.String,
+    endsOn: Schema.NullOr(Schema.String),
+  },
+) {}
+
 /** There is no tier above 3 or below 1. */
 export class TicketTierInvalid extends Schema.TaggedError<TicketTierInvalid>()(
   "TicketTierInvalid",

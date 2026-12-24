@@ -543,6 +543,7 @@ export const serviceLayers = (
       Layer.mergeAll(
         BusinessRequirements,
         NumberingServiceLive,
+        CustomFieldReferencesLive,
         WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements)),
       ),
     ),

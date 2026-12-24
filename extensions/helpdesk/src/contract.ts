@@ -10,6 +10,7 @@ import {
 } from "../../../framework/foundation/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import type { ServiceAgreements } from "./agreement-contract.ts"
 import type {
   HandoverAlreadyDecided,
   HandoverNotFound,
@@ -20,6 +21,7 @@ import type {
   TicketAlreadyInIncident,
   TicketAskRefused,
   TicketAssigneeRefused,
+  TicketCustomerRefused,
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
@@ -90,6 +92,8 @@ export const Ticket = Schema.Struct({
   resolution: Schema.NullOr(Schema.String),
   resolvedAt: Schema.NullOr(InstantString),
   incidentId: Schema.NullOr(Uuid),
+  /** The customer the work is for. */
+  customerId: Schema.NullOr(Uuid),
   subjectType: Schema.NullOr(Schema.String),
   subjectId: Schema.NullOr(Uuid),
   createdAt: InstantString,
@@ -140,6 +144,8 @@ export const CreateTicketInput = Schema.Struct({
   /** Both or neither, and never beside a priority: the two give it. */
   impact: Schema.optionalKey(TicketLevel),
   urgency: Schema.optionalKey(TicketLevel),
+  /** The customer the work is for; an agreement with them gives the promise. */
+  customerId: Schema.optionalKey(Uuid),
   /** A document the work is about, for context. An approval is refused. */
   subjectType: Schema.optionalKey(Schema.String),
   subjectId: Schema.optionalKey(Uuid),
@@ -203,7 +209,7 @@ export const ClockMetric = Schema.Literals(["first_response", "resolution"])
 
 export type ClockMetric = Schema.Schema.Type<typeof ClockMetric>
 
-export const TargetSource = Schema.Literals(["category", "priority", "default"])
+export const TargetSource = Schema.Literals(["agreement", "category", "priority", "default"])
 
 export type TargetSource = Schema.Schema.Type<typeof TargetSource>
 
@@ -237,6 +243,8 @@ export const TicketClock = Schema.Struct({
   /** Working minutes promised; null when nothing was promised. */
   targetMinutes: Schema.NullOr(Schema.Int),
   targetSource: TargetSource,
+  /** The agreement the target comes from. */
+  agreementId: Schema.NullOr(Uuid),
   usedMinutes: Schema.Int,
   /** Whole percents of the target, which go past 100. */
   usedPercent: Schema.NullOr(Schema.Int),
@@ -267,19 +275,21 @@ export const ServiceTarget = Schema.Struct({
 
 export type ServiceTarget = Schema.Schema.Type<typeof ServiceTarget>
 
+export const ServiceTargets = Schema.Array(ServiceTarget).check(
+  Schema.isMaxLength(500),
+  Schema.makeFilter(
+    (targets) =>
+      new Set(targets.map(({ category, priority }) => JSON.stringify([category, priority])))
+        .size === targets.length,
+    { expected: "each category and priority at most once" },
+  ),
+)
+
 /** Replaces the targets of a legal entity. */
 export const SetTargetsInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
-  targets: Schema.Array(ServiceTarget).check(
-    Schema.isMaxLength(500),
-    Schema.makeFilter(
-      (targets) =>
-        new Set(targets.map(({ category, priority }) => JSON.stringify([category, priority])))
-          .size === targets.length,
-      { expected: "each category and priority at most once" },
-    ),
-  ),
+  targets: ServiceTargets,
 })
 
 export const GetTargetsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
@@ -402,10 +412,10 @@ export const GetIncidentInput = Schema.Struct({ ...ScopedInput, incidentId: Uuid
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
-export interface HelpdeskService {
+export interface HelpdeskService extends ServiceAgreements {
   readonly createTicket: (
     input: Schema.Codec.Encoded<typeof CreateTicketInput>,
-  ) => Effect.Effect<Ticket, TicketSubjectRefused | CommonFailure>
+  ) => Effect.Effect<Ticket, TicketCustomerRefused | TicketSubjectRefused | CommonFailure>
   readonly getTicket: (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | CommonFailure>

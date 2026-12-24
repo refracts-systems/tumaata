@@ -43,15 +43,28 @@ export {
 } from "./src/contract.ts"
 
 export {
+  EndAgreementInput,
+  ServiceAgreement,
+  ServiceReportInput,
+  ServiceReportLine,
+  SignAgreementInput,
+  SignAgreementPayload,
+} from "./src/agreement-contract.ts"
+
+export {
   HandoverAlreadyDecided,
   HandoverNotFound,
   HandoverRecipientRefused,
   HandoverTicketRefused,
   IncidentInvalidState,
   IncidentNotFound,
+  ServiceAgreementNotFound,
+  ServiceAgreementOverlaps,
+  ServiceAgreementPeriodInvalid,
   TicketAlreadyInIncident,
   TicketAskRefused,
   TicketAssigneeRefused,
+  TicketCustomerRefused,
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,

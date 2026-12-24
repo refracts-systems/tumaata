@@ -72,7 +72,25 @@ A legal entity sets working minutes to the first response, which may be none, an
 priority and, when it promises something else, for a category and priority
 (`helpdesk.target.configure`). A new clock takes the category's, else the priority's, else 1, 2, 5, or 10
 working days to resolve a critical, high, normal, or low ticket, without a first response. The clock keeps
-its target and which of the three it was. Customer contracts do not carry a target yet.
+its target and which of the three it was. An agreement with the customer comes first (`HD-AGR-1`).
+
+### `HD-AGR-1` A service agreement promises one customer more than everybody gets
+
+Whoever holds `helpdesk.service_agreement.configure` signs an agreement of a legal entity with a customer: the
+reference of the contract, its first and last day, targets by priority and by category, and, when they
+differ, service hours of its own. A customer has at most one agreement on a day
+(`ServiceAgreementOverlaps`). The terms are never edited: an agreement can get an earlier last day once, with
+a reason, and the next one is signed after it. The database holds all of this.
+
+A ticket may name its customer, a party with an active relationship in the legal entity
+(`TicketCustomerRefused`). A clock that starts asks the agreement in force that day in the time zone of the
+entity. When it has a target for the priority, the clock takes that target and the agreement's hours, as
+written: a day off of the company does not count against the customer. Otherwise `HD-TGT-1` applies. A new
+priority brings the agreement's target too, but a clock keeps the hours it started with. An agreement that
+ends changes no clock.
+
+`serviceReport` (`helpdesk.ticket.read`) counts the clocks that ended in a period, for a legal entity or one
+customer: promised, kept, and breached by metric and priority, and those without a promise.
 
 ### `HD-PRI-1` Impact and urgency give the priority
 
