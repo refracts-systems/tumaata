@@ -86,6 +86,8 @@ import { makeMessagingService, MessagingService } from "../../framework/modules/
 import { MembershipManagersLive } from "../../framework/modules/identity/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
+import { PaymentPromiseLive } from "../../erp/modules/communication/mod.ts"
+import { PaymentPromiseSituationSourceLive } from "../../erp/runtime/adapters/payment-promise-situation-source.ts"
 import { SalesSituationSourcesLive } from "../../erp/runtime/adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "../../erp/runtime/adapters/payee-account-situation-source.ts"
 import { AccessSituationSourcesLive } from "../../erp/runtime/adapters/access-situation-sources.ts"
@@ -320,12 +322,15 @@ export const erpChainLayers = (
 
   const payeeAccounts = PayeeAccountCheckLive.pipe(Layer.provide(Layer.merge(platform, contacts)))
 
+  const paymentPromises = PaymentPromiseLive.pipe(Layer.provide(Layer.merge(platform, settlement)))
+
   const situationSources = TicketSituationSourcesLive.pipe(
     Layer.provide(PayeeAccountSituationSourceLive),
     Layer.provide(SalesSituationSourcesLive),
+    Layer.provide(PaymentPromiseSituationSourceLive),
     Layer.provide(AccessSituationSourcesLive),
     Layer.provide(NoSituationSourcesLive),
-    Layer.provide(Layer.mergeAll(platform, duties, reviews, payeeAccounts, sales)),
+    Layer.provide(Layer.mergeAll(platform, duties, reviews, payeeAccounts, paymentPromises, sales)),
   )
 
   const situations = SituationsLive.pipe(
@@ -387,6 +392,7 @@ export const erpChainLayers = (
     party,
     contacts,
     payeeAccounts,
+    paymentPromises,
     tax,
     sales,
     legacySales,

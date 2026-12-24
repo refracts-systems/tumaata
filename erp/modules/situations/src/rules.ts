@@ -13,6 +13,7 @@ export const LegalEntitySituationTypes = [
   "payee_account_unconfirmed",
   "delivery_difference",
   "return_waiting",
+  "payment_promise_broken",
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -56,6 +57,7 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_payee_accounts",
   "situations.next_step.open_delivery_difference",
   "situations.next_step.open_customer_return",
+  "situations.next_step.open_broken_promise",
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
@@ -99,6 +101,11 @@ export const NextSteps = {
     targetType: "sales.customer_return",
     readCapability: "sales.order.read",
     messageCode: "situations.next_step.open_customer_return",
+  },
+  payment_promise_broken: {
+    targetType: "communication.reminder_hold",
+    readCapability: "communication.reminder.read",
+    messageCode: "situations.next_step.open_broken_promise",
   },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
@@ -162,6 +169,10 @@ export const returnSeverity = (
   return days >= returnPatience[waitsFor].medium ? "medium" : undefined
 }
 
+/** A broken promise to pay is medium in its first week, and then high (ADR-0212). */
+export const brokenPromiseSeverity = (daysPast: number): Severity =>
+  daysPast > 7 ? "high" : "medium"
+
 /** Working days before an untaken situation goes to the flow owner: one when high, else two. */
 export const firstEscalationDays = (severity: Severity) => (severity === "high" ? 1 : 2)
 
@@ -202,6 +213,7 @@ export const flowOf = {
   payee_account_unconfirmed: "procure_to_pay",
   delivery_difference: "order_to_cash",
   return_waiting: "order_to_cash",
+  payment_promise_broken: "order_to_cash",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",

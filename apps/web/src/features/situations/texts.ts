@@ -41,6 +41,7 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_payee_accounts": "Buka rekening penerima",
       "situations.next_step.open_delivery_difference": "Buka pengiriman dan putuskan selisihnya",
       "situations.next_step.open_customer_return": "Buka retur pelanggan",
+      "situations.next_step.open_broken_promise": "Buka janji bayar pelanggan",
     },
     types: names(SituationTypeWords, "id"),
     severities: names(SeverityWords, "id"),
@@ -59,6 +60,7 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_delivery_difference":
         "Open the delivery and decide the difference",
       "situations.next_step.open_customer_return": "Open the customer return",
+      "situations.next_step.open_broken_promise": "Open the customer's promise to pay",
     },
     types: names(SituationTypeWords, "en"),
     severities: names(SeverityWords, "en"),

@@ -242,6 +242,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0209`](./0209-undo-a-payment-as-a-whole.md)                                                         | Undo a Payment as a Whole                                                                        | Accepted   | Implemented    |
 | [`0210`](./0210-follow-a-lot-from-supplier-to-customer.md)                                            | Follow a Lot From Its Supplier to Its Customers                                                  | Accepted   | Implemented    |
 | [`0211`](./0211-ask-for-a-decision-on-missing-and-returned-goods.md)                                  | Ask for a Decision on Missing and Returned Goods                                                 | Accepted   | Implemented    |
+| [`0212`](./0212-tell-who-took-a-promise-that-it-was-not-kept.md)                                      | Tell Who Took a Promise That It Was Not Kept                                                     | Accepted   | Implemented    |
 | [`0213`](./0213-propose-the-lots-that-expire-first.md)                                                | Propose the Lots That Expire First                                                               | Accepted   | Implemented    |
 
 <!-- adr-index:end -->

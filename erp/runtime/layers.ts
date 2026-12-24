@@ -85,6 +85,7 @@ import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
 import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.ts"
+import { PaymentPromiseSituationSourceLive } from "./adapters/payment-promise-situation-source.ts"
 import { SalesSituationSourcesLive } from "./adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
@@ -127,6 +128,7 @@ import {
   EmailPreferenceLive,
   EscalationEmailLive,
   PurchaseOrderEmailLive,
+  PaymentPromiseLive,
   ReminderLive,
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
@@ -563,6 +565,10 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, PartyContactServiceLive)),
   )
 
+  const PaymentPromiseServiceLive = PaymentPromiseLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, SettlementServiceLive)),
+  )
+
   const SituationsServiceLive = SituationsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -576,6 +582,7 @@ export const serviceLayers = (
         TicketSituationSourcesLive.pipe(
           Layer.provide(PayeeAccountSituationSourceLive),
           Layer.provide(SalesSituationSourcesLive),
+          Layer.provide(PaymentPromiseSituationSourceLive),
           Layer.provide(AccessSituationSourcesLive),
           Layer.provide(NoSituationSourcesLive),
           Layer.provide(
@@ -584,6 +591,7 @@ export const serviceLayers = (
               DutyRulesLive,
               AccessReviewsLive,
               PayeeAccountCheckServiceLive,
+              PaymentPromiseServiceLive,
               SalesDocumentServiceLive,
             ),
           ),
@@ -759,6 +767,7 @@ export const serviceLayers = (
     EscalationEmailServiceLive,
     PurchaseOrderEmailServiceLive,
     ReminderServiceLive,
+    PaymentPromiseServiceLive,
     GovernanceServiceLive,
     HelpdeskServiceLive,
     QualityServiceLive,

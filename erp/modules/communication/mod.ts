@@ -130,4 +130,6 @@ export {
   StartReminderRunInput,
 } from "./src/reminder-contract.ts"
 
+export { BrokenPromise, PaymentPromiseLive, PaymentPromiseService } from "./src/payment-promises.ts"
+
 export { ReminderLive, ReminderService } from "./src/reminder-service.ts"
