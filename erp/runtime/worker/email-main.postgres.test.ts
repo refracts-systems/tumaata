@@ -79,9 +79,9 @@ it.live.skipIf(databaseUrl === undefined)(
           yield* Effect.promise(
             async () =>
               await client`insert into situations.situations
-              (id, tenant_id, legal_entity_id, type, subject_type, subject_id, severity,
+              (id, tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity,
                 escalation_due_at)
-              values (${situationId}, ${tenantId}, ${legalEntityId}, 'receivable_overdue',
+              values (${situationId}, ${tenantId}, ${legalEntityId}, 'receivable_overdue', 'order_to_cash',
                 'billing.document', ${uuidv7()}, 'high', now() - interval '10 days')`,
           )
 

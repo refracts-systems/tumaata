@@ -80,10 +80,13 @@ export {
   WorkingCalendarLive,
 } from "./src/working-calendar.ts"
 
+export { defaultWeekdays } from "./src/calendar-store.ts"
+
 export {
   defaultHours,
   PublishedHours,
   serviceMillis,
   serviceUntil,
   ServiceHours,
+  workingDaysAfter,
 } from "./src/service-time.ts"

@@ -249,12 +249,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             reason: "order",
           })
 
-          // created_at comes from the database clock, not the test clock. Set it to the test
-          // clock's day so the waiting threshold does not depend on the real date.
+          // The due time follows the database clock, not the test clock. Set it to the test
+          // clock's day so that being late does not depend on the real date.
           yield* Effect.promise(
             () => client`
-              update approvals.approval_requests set created_at = '2026-09-03T03:00:00Z'
-              where id = ${waiting.id}
+              update approvals.approval_request_steps set due_at = '2026-09-07T03:00:00Z'
+              where request_id = ${waiting.id}
             `,
           )
 
@@ -742,8 +742,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           const duplicate = yield* Effect.tryPromise({
             try: () => client`
               insert into situations.situations
-                (tenant_id, legal_entity_id, type, subject_type, subject_id, severity)
-              values (${tenantId}, ${legalEntityId}, 'bill_mismatch', 'billing.document',
+                (tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity)
+              values (${tenantId}, ${legalEntityId}, 'bill_mismatch', 'procure_to_pay', 'billing.document',
                       ${bill.id}, 'low')
             `,
             catch: (cause) => cause,

@@ -104,6 +104,8 @@ const toSituation = (row: Row): Situation => ({
   legalEntityId: row.legalEntityId,
   // SAFETY: the type column is constrained to the detected types.
   type: row.type as SituationType,
+  // SAFETY: the flow column is constrained to the flows.
+  flow: row.flow as Situation["flow"],
   subjectType: row.subjectType,
   subjectId: row.subjectId,
   severity: row.severity,
@@ -178,7 +180,7 @@ export const makeSituationsService = Effect.gen(function* () {
             and(
               eq(situationFollows.tenantId, row.tenantId),
               or(
-                inArray(situationFollows.flowType, [row.type, flowOf[toSituation(row).type]]),
+                inArray(situationFollows.flowType, [row.type, row.flow]),
                 and(
                   eq(situationFollows.subjectType, row.subjectType),
                   eq(situationFollows.subjectId, row.subjectId),
@@ -325,6 +327,7 @@ export const makeSituationsService = Effect.gen(function* () {
             tenantId: scope.tenantId,
             legalEntityId: scope.legalEntityId,
             type,
+            flow: flowOf(type, finding.flow),
             subjectType: finding.subjectType,
             subjectId,
             severity: finding.severity,

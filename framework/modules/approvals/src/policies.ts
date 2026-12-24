@@ -24,6 +24,7 @@ import {
   type ApprovalPolicy,
   type ApprovalPolicyDraft,
   ApprovalPolicyStep,
+  defaultStepDays,
   type ApprovalResolver,
   type ApprovalSubject,
   ConfigurePolicyInput,
@@ -70,6 +71,7 @@ const toPolicyStep = (row: typeof approvalPolicySteps.$inferSelect): ApprovalPol
   scopeLegalEntityId: row.scopeLegalEntityId,
   resolver: row.resolver,
   agreement: row.agreement,
+  withinDays: row.withinDays,
 })
 
 const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
@@ -81,6 +83,7 @@ const numbered = (step: StepInput, index: number): ApprovalPolicyStep => ({
   scopeLegalEntityId: null,
   resolver: step.resolver ?? null,
   agreement: step.agreement ?? "one",
+  withinDays: step.withinDays ?? defaultStepDays,
 })
 
 const toSimulation = (row: SimulationRow) =>

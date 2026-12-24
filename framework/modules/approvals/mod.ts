@@ -3,6 +3,7 @@ export {
   ApprovalPolicy,
   ApprovalPolicyDraft,
   ApprovalPolicyStep,
+  ApprovalDeadlines,
   ApprovalResolvers,
   ApprovalRequest,
   ApprovalRequestStep,

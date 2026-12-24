@@ -10,6 +10,7 @@ import type {
   CapabilityType,
 } from "../../../../framework/modules/authorization/mod.ts"
 import {
+  type BusinessFlow,
   type LegalEntitySituationType,
   type Severity,
   type TenantSituationType,
@@ -27,6 +28,8 @@ export type SituationScope<Entity extends string | null> = {
 export type Finding = {
   readonly subjectType: string
   readonly severity: Severity
+  /** The flow it belongs to, where the type alone does not say. */
+  readonly flow?: BusinessFlow
   /** Who else is told when it opens or gets worse: the holders of this capability. */
   readonly notify?: CapabilityType
   /** And these people. */

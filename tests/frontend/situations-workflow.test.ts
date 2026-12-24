@@ -26,6 +26,7 @@ const situation = (id: number, fields: Partial<Situation>): Situation => ({
   tenantId,
   legalEntityId: "01900000-0000-7000-8000-000000000030",
   type: "receivable_overdue",
+  flow: "order_to_cash",
   subjectType: "billing.document",
   subjectId: invoiceId,
   severity: "medium",

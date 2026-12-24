@@ -4,23 +4,22 @@ import {
   ApprovalCapabilities,
   ApprovalService,
 } from "../../../../framework/modules/approvals/mod.ts"
-import { Database } from "../../../../framework/foundation/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
-import { approvalSeverity, mismatchSeverity, receivableSeverity, type Severity } from "./rules.ts"
-import { workingDaysBefore } from "./service-time.ts"
+import {
+  approvalFlow,
+  approvalSeverity,
+  mismatchSeverity,
+  receivableSeverity,
+  type Severity,
+} from "./rules.ts"
 import type { Found, SituationScope, SituationSource } from "./sources.ts"
-import { makeHoursStore } from "./working-calendar.ts"
-
-/** A request is waiting past its SLA when it is older than two working days (ADR-0129). */
-const SLA_WORKING_DAYS = 2
 
 /** The sources of the modules that Situations itself reads (ADR-0129). */
 export const makeOwnerSources = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const billing = yield* BillingService
   const settlement = yield* SettlementService
-  const hours = makeHoursStore(yield* Database)
 
   /** What each detector reads from its owner, as the subjects that need a situation. */
   const receivables = (scope: SituationScope<string>, at: Date) =>
@@ -64,14 +63,12 @@ export const makeOwnerSources = Effect.gen(function* () {
     })
 
   const waitingApprovals = Effect.fnUntraced(function* (scope: SituationScope<string>, at: Date) {
-    const olderThan = workingDaysBefore(yield* hours.load(scope), at, SLA_WORKING_DAYS)
-
     return yield* approvals
       .listWaiting({
         principal: scope.principal,
         tenantId: scope.tenantId,
         legalEntityId: scope.legalEntityId,
-        olderThan: olderThan.toISOString(),
+        dueBefore: at.toISOString(),
       })
       .pipe(
         Effect.map(
@@ -84,12 +81,16 @@ export const makeOwnerSources = Effect.gen(function* () {
                       subjectType: "approvals.request",
                       // Waiting longer does not help, so its policy's owners are told (ADR-0174).
                       severity: "high",
+                      flow: approvalFlow(item.subjectType),
                       notify: ApprovalCapabilities.policyConfigure,
                       tell: item.exceptionTeam,
                     }
                   : {
                       subjectType: "approvals.request",
                       severity: approvalSeverity(item.reachesLastStep),
+                      flow: approvalFlow(item.subjectType),
+                      // Whoever can decide it hears first; escalation goes to others later.
+                      tell: item.candidates,
                     },
               ]),
             ),

@@ -200,14 +200,13 @@ export const BusinessFlows = ["order_to_cash", "procure_to_pay", "service", "acc
 export type BusinessFlow = (typeof BusinessFlows)[number]
 
 /**
- * The business flow each situation type belongs to, for people who follow a flow. An approval waits in
- * Procure-to-Pay because only purchase orders and bill variances ask for one today; a new approval
- * subject of another flow has to be told apart here.
+ * The business flow each situation type belongs to, for people who follow a flow. An approval belongs to
+ * the flow of its document, so its source names it (ADR-0218).
  */
-export const flowOf = {
+const flows = {
   receivable_overdue: "order_to_cash",
   bill_mismatch: "procure_to_pay",
-  approval_waiting: "procure_to_pay",
+  approval_waiting: null,
   ticket_response_deadline: "service",
   ticket_resolution_deadline: "service",
   payee_account_unconfirmed: "procure_to_pay",
@@ -217,4 +216,11 @@ export const flowOf = {
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",
-} as const satisfies Record<SituationType, BusinessFlow>
+} as const satisfies Record<SituationType, BusinessFlow | null>
+
+/** The flow of an approval: what Sales asks for is Order-to-Cash; the rest is about goods and bills bought. */
+export const approvalFlow = (subjectType: string): BusinessFlow =>
+  subjectType.startsWith("sales.") ? "order_to_cash" : "procure_to_pay"
+
+export const flowOf = (type: SituationType, named: BusinessFlow | undefined): BusinessFlow =>
+  named ?? flows[type] ?? "procure_to_pay"

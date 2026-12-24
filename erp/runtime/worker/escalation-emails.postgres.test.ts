@@ -145,8 +145,8 @@ const makeScenario = (client: Sql) =>
 
     const [situation] = yield* rows(client<{ id: string }[]>`
       insert into situations.situations
-        (tenant_id, legal_entity_id, type, subject_type, subject_id, severity, escalation_due_at)
-      values (${tenantId}, ${legalEntityId}, 'receivable_overdue', 'billing.document', ${uuidv7()},
+        (tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity, escalation_due_at)
+      values (${tenantId}, ${legalEntityId}, 'receivable_overdue', 'order_to_cash', 'billing.document', ${uuidv7()},
         'high', now() - interval '10 days')
       returning id
     `)
@@ -350,8 +350,8 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         const [situation] = yield* rows(client<{ id: string }[]>`
           insert into situations.situations
-            (tenant_id, legal_entity_id, type, subject_type, subject_id, severity, escalation_due_at)
-          values (${tenantId}, ${here}, 'receivable_overdue', 'billing.document', ${uuidv7()},
+            (tenant_id, legal_entity_id, type, flow, subject_type, subject_id, severity, escalation_due_at)
+          values (${tenantId}, ${here}, 'receivable_overdue', 'order_to_cash', 'billing.document', ${uuidv7()},
             'high', now() - interval '10 days')
           returning id
         `)

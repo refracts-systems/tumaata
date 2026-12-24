@@ -1,17 +1,4 @@
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getColumns,
-  gte,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  lte,
-  or,
-} from "drizzle-orm"
+import { and, asc, desc, eq, getColumns, gte, inArray, isNull, lte, or } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -43,6 +30,7 @@ import {
   type ApprovalRequest,
   type ApprovalRequestStep,
   ApprovalService,
+  ApprovalDeadlines,
   ApprovalResolvers,
   ApprovalSubjects,
   CreateDelegationInput,
@@ -58,8 +46,6 @@ import {
   RevokeDelegationInput,
   SubjectInput,
   SubmitApprovalInput,
-  type WaitingApproval,
-  WaitingInput,
 } from "./contract.ts"
 import {
   ApprovalAlreadyDecided,
@@ -78,6 +64,7 @@ import {
 import { covers, type MeasureValues, normalizeMeasures } from "./measures.ts"
 import { makePersonDay } from "./person-day.ts"
 import { makePolicies } from "./policies.ts"
+import { makeWaiting } from "./waiting.ts"
 import { makeWithdrawal } from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
@@ -96,6 +83,28 @@ const toDelegation = (row: DelegationRow): Delegation => ({
   revokedBy: row.revokedBy,
 })
 
+const instantOf = (at: Date | null) => at?.toISOString() ?? null
+
+/** The delegations that let somebody else decide a waiting step. */
+const delegatesOf = (
+  row: StepRow,
+  inForce: ReadonlyArray<DelegationRow>,
+  approvers: StepApprovers | undefined,
+): ApprovalRequestStep["delegates"] =>
+  inForce.flatMap((delegation) =>
+    delegation.capability === row.approverCapability &&
+    (approvers === undefined || approvers.members.includes(delegation.delegator))
+      ? [
+          {
+            delegationId: delegation.id,
+            delegator: delegation.delegator,
+            delegate: delegation.delegate,
+            validTo: delegation.validTo,
+          },
+        ]
+      : [],
+  )
+
 const toStep = (
   row: StepRow,
   inForce: ReadonlyArray<DelegationRow>,
@@ -107,24 +116,11 @@ const toStep = (
   status: row.status,
   decidedBy: row.decidedBy,
   onBehalfOf: row.onBehalfOf,
-  decidedAt: row.decidedAt?.toISOString() ?? null,
+  decidedAt: instantOf(row.decidedAt),
   decisionReason: row.decisionReason,
-  delegates:
-    row.status === "pending"
-      ? inForce.flatMap((delegation) =>
-          delegation.capability === row.approverCapability &&
-          (approvers === undefined || approvers.members.includes(delegation.delegator))
-            ? [
-                {
-                  delegationId: delegation.id,
-                  delegator: delegation.delegator,
-                  delegate: delegation.delegate,
-                  validTo: delegation.validTo,
-                },
-              ]
-            : [],
-        )
-      : [],
+  withinDays: row.withinDays,
+  dueAt: instantOf(row.dueAt),
+  delegates: row.status === "pending" ? delegatesOf(row, inForce, approvers) : [],
   resolver: row.resolver,
   approvers: approvers?.members ?? null,
   noApprover: approvers?.noApprover ?? false,
@@ -192,6 +188,7 @@ export const makeApprovalService = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const subjects = yield* ApprovalSubjects
   const resolvers = yield* ApprovalResolvers
+  const deadlines = yield* ApprovalDeadlines
   const approvers = makeApprovers(database, authorization, resolvers)
   const reaching = reachingCommand(authorization)
 
@@ -375,7 +372,7 @@ export const makeApprovalService = Effect.gen(function* () {
                 contributors: [...new Set(decoded.contributors)],
               })
               .onConflictDoNothing()
-              .returning({ id: approvalRequests.id }),
+              .returning({ id: approvalRequests.id, createdAt: approvalRequests.createdAt }),
           "approvals.request.submit",
         )
 
@@ -389,6 +386,14 @@ export const makeApprovalService = Effect.gen(function* () {
 
         if (matching.length === 0) return
 
+        // Only the first step waits from now on; each later one is due once its turn comes (ADR-0218).
+        const firstDue = yield* deadlines.dueAfter({
+          tenantId: decoded.tenantId,
+          legalEntityId: decoded.legalEntityId,
+          from: created[0].createdAt,
+          workingDays: matching[0]!.withinDays,
+        })
+
         const steps = matching.map((step, index) => ({
           tenantId: decoded.tenantId,
           requestId: created[0]!.id,
@@ -397,6 +402,8 @@ export const makeApprovalService = Effect.gen(function* () {
           scopeLegalEntityId: step.scopeLegalEntityId,
           resolver: step.resolver,
           agreement: step.agreement,
+          withinDays: step.withinDays,
+          dueAt: index === 0 ? firstDue : null,
           requestedBy: decoded.principal.userAccountId,
         }))
 
@@ -589,6 +596,40 @@ export const makeApprovalService = Effect.gen(function* () {
       "approvals.request.step.agree",
     )
 
+  /** The clock of a step starts when the one before it is approved (ADR-0218). */
+  const startNextStep = Effect.fnUntraced(function* (
+    row: typeof approvalRequests.$inferSelect,
+    steps: ReadonlyArray<StepRow>,
+    decidedStep: number,
+    from: Date,
+  ) {
+    const next = steps.find((step) => step.status === "pending" && step.stepNumber !== decidedStep)
+
+    if (next === undefined) return
+
+    const dueAt = yield* deadlines.dueAfter({
+      tenantId: row.tenantId,
+      legalEntityId: row.legalEntityId,
+      from,
+      workingDays: next.withinDays,
+    })
+
+    yield* database.query(
+      (db) =>
+        db
+          .update(approvalRequestSteps)
+          .set({ dueAt })
+          .where(
+            and(
+              eq(approvalRequestSteps.tenantId, row.tenantId),
+              eq(approvalRequestSteps.requestId, row.id),
+              eq(approvalRequestSteps.stepNumber, next.stepNumber),
+            ),
+          ),
+      "approvals.request.step.start",
+    )
+  })
+
   /** Decides a step of a locked request, and with it the request when nothing else waits. */
   const closeStep = Effect.fnUntraced(function* (
     row: typeof approvalRequests.$inferSelect,
@@ -613,7 +654,11 @@ export const makeApprovalService = Effect.gen(function* () {
       "approvals.request.step.decide",
     )
 
-    if (!endsRequest(status, steps, stepNumber)) return row
+    if (!endsRequest(status, steps, stepNumber)) {
+      yield* startNextStep(row, steps, stepNumber, decidedAt)
+
+      return row
+    }
 
     const [decided] = yield* database.query(
       (db) =>
@@ -781,105 +826,12 @@ export const makeApprovalService = Effect.gen(function* () {
     return yield* withSteps(rows)
   })
 
-  const listWaiting = Effect.fn("ApprovalService.listWaiting")(function* (
-    input: Schema.Codec.Encoded<typeof WaitingInput>,
-  ) {
-    const { decoded, within, require } = yield* reaching(
-      WaitingInput,
-      ApprovalCapabilities.requestRead,
-    )(input)
-
-    const { legalEntityId } = decoded
-
-    if (legalEntityId !== undefined) yield* require(legalEntityId)
-
-    const olderThan = new Date(decoded.olderThan)
-
-    const found = yield* database.query(
-      (db) =>
-        db
-          .select()
-          .from(approvalRequests)
-          .where(
-            and(
-              eq(approvalRequests.tenantId, decoded.tenantId),
-              eq(approvalRequests.status, "pending"),
-              within(approvalRequests.legalEntityId),
-              legalEntityId === undefined
-                ? undefined
-                : or(
-                    eq(approvalRequests.legalEntityId, legalEntityId),
-                    isNull(approvalRequests.legalEntityId),
-                  ),
-              or(
-                lt(approvalRequests.createdAt, olderThan),
-                inArray(
-                  approvalRequests.id,
-                  db
-                    .select({ id: approvalRequestSteps.requestId })
-                    .from(approvalRequestSteps)
-                    .where(
-                      and(
-                        eq(approvalRequestSteps.tenantId, decoded.tenantId),
-                        eq(approvalRequestSteps.status, "pending"),
-                        isNotNull(approvalRequestSteps.resolver),
-                      ),
-                    ),
-                ),
-              ),
-            ),
-          )
-          .orderBy(asc(approvalRequests.createdAt), asc(approvalRequests.id))
-          .limit(500),
-      "approvals.request.waiting",
-    )
-
-    const steps = yield* stepsOf(
-      decoded.tenantId,
-      found.map((row) => row.id),
-    )
-
-    const named = yield* approvers.approversOf(steps)
-
-    const stuck = new Set(
-      steps.flatMap((step) =>
-        named.get(stepKey(step))?.noApprover === true ? [step.requestId] : [],
-      ),
-    )
-
-    const rows = found.filter((row) => row.createdAt < olderThan || stuck.has(row.id))
-
-    const lastSteps = new Map<string, Parameters<typeof covers>[0] | undefined>()
-
-    for (const subjectType of new Set(rows.map((row) => row.subjectType))) {
-      lastSteps.set(subjectType, (yield* activeSteps(decoded.tenantId, subjectType)).at(-1))
-    }
-
-    const teams =
-      stuck.size === 0 ? new Map<string, string>() : yield* exceptionTeams(decoded.tenantId)
-
-    const told = new Map<string, ReadonlyArray<string>>()
-
-    for (const [subjectType, teamId] of teams) {
-      // A team removed since then tells nobody; the policy's owners still hear of it.
-      const members = yield* authorization.listTeamMemberIds({ tenantId: decoded.tenantId, teamId })
-      told.set(subjectType, members ?? [])
-    }
-
-    return rows.map((row): WaitingApproval => {
-      const last = lastSteps.get(row.subjectType)
-
-      return {
-        requestId: row.id,
-        subjectType: row.subjectType,
-        subjectId: row.subjectId,
-        amount: normalize(row.amount),
-        requestedAt: row.createdAt.toISOString(),
-        reachesLastStep: last !== undefined && covers(last, row),
-        noApprover: stuck.has(row.id),
-        exceptionTeam: stuck.has(row.id) ? (told.get(row.subjectType) ?? []) : [],
-      }
-    })
+  const listWaiting = makeWaiting(database, authorization, approvers, {
+    stepsOf,
+    activeSteps,
+    exceptionTeams,
+    inForce,
+    today,
   })
 
   const personDay = makePersonDay(database, authorization, approvers, {
