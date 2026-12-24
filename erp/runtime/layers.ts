@@ -66,6 +66,8 @@ import {
 import {
   SalesCustomerFieldsLive,
   CustomerGroupsLive,
+  OrderApprovalCheckLive,
+  OrderApprovalSubject,
   QuotationApprovalSubject,
   ReturnApprovalSubject,
   SalesDocumentsLive,
@@ -219,12 +221,33 @@ export const serviceLayers = (
     ),
   )
 
+  const MembershipManagersLive = MembershipManagersServiceLayer.pipe(
+    Layer.provide(IdentityMembershipAccessLive),
+    Layer.provide(BusinessRequirements),
+  )
+
+  const ApprovalServiceLive = ApprovalsLive.pipe(
+    Layer.provide(BusinessRequirements),
+    Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
+    Layer.provide(
+      Layer.succeed(ApprovalSubjects, [
+        { subjectType: PurchaseApprovalSubject, measures: [] },
+        { subjectType: BillVarianceSubject, measures: [] },
+        OrderApprovalSubject,
+        QuotationApprovalSubject,
+        ReturnApprovalSubject,
+        InspectionReleaseSubject,
+      ]),
+    ),
+  )
+
   const SalesLive = SalesServiceLayer.pipe(
     Layer.provide(
       Layer.mergeAll(
         BusinessRequirements,
         MessagingLive,
         CreditExposureLive,
+        OrderApprovalCheckLive.pipe(Layer.provide(Layer.merge(DatabaseLive, ApprovalServiceLive))),
         NumberingServiceLive,
         Layer.effect(OrderReceivableTerms, ReceivableTermsReader).pipe(
           Layer.provide(ReceivableTermsReaderLive),
@@ -300,28 +323,9 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(DatabaseLive, AuthorizationLive)),
   )
 
-  const MembershipManagersLive = MembershipManagersServiceLayer.pipe(
-    Layer.provide(IdentityMembershipAccessLive),
-    Layer.provide(BusinessRequirements),
-  )
-
   const AccessReviewsLive = AccessReviewsServiceLayer.pipe(
     Layer.provide(BusinessRequirements),
     Layer.provide(MemberManagersLive.pipe(Layer.provide(MembershipManagersLive))),
-  )
-
-  const ApprovalServiceLive = ApprovalsLive.pipe(
-    Layer.provide(BusinessRequirements),
-    Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
-    Layer.provide(
-      Layer.succeed(ApprovalSubjects, [
-        { subjectType: PurchaseApprovalSubject, measures: [] },
-        { subjectType: BillVarianceSubject, measures: [] },
-        QuotationApprovalSubject,
-        ReturnApprovalSubject,
-        InspectionReleaseSubject,
-      ]),
-    ),
   )
 
   const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))

@@ -44,6 +44,23 @@ confirmation back. The key returns the recorded result only while the order is s
 retry after cancellation fails with `SalesOrderInvalidState` (`cancelled`), and a client that lost
 the first response reads the order to learn it was confirmed and then cancelled.
 
+### `SAL-ORDER-4` An order without a quotation is confirmed only with the approval its policy asks for
+
+An order drafted without a converted quotation states three things to its approval policy (`sales.order`): its
+total, `discount_percent`, and `price_basis`. The discount is the highest one of its lines against the customer's
+price list on the day of the draft, as a quotation would have named it. `price_basis` is `unlisted` when a line
+has no list price in the currency of the order, since its discount is then unknown and not zero. Both are
+stored with the draft, whose lines never change, so a new price list does not change what was approved.
+
+When a step covers them, `confirmOrder` fails with `SalesOrderApprovalRequired` until an approved request stands
+for exactly these facts. Confirming only reads the request; `requestOrderApproval` (`sales.order.create`) makes it.
+Neither who drafted the order nor who asked approves it. An order from a converted quotation has
+`price_basis` `quotation` and asks for nothing more (`SAL-QUOT-4`). Naming a quotation in an order with its own
+lines is not a conversion. Without a policy nothing is asked. The credit limit is a separate check
+(`SAL-CREDIT-1`).
+Why: [ADR-0214](../../../docs/decisions/0214-review-the-discount-of-an-order-without-a-quotation.md).
+Enforced by: `src/order-approval.ts`; `tests/quotation-approval.postgres.test.ts`.
+
 ### `SAL-ORDER-3` Order references stay within one tenant and one customer
 
 Customer, quotation, order, and line references are tenant-local through composite constraints, and

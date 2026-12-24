@@ -20,6 +20,7 @@ import {
   QuotationNotFound,
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
+  SalesOrderApprovalRequired,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
   SalesOrderLegalEntityMismatch,
@@ -296,6 +297,7 @@ export interface SalesService {
     | CreditLimitExceeded
     | CustomerLegalEntityRequired
     | EventIdempotencyConflict
+    | SalesOrderApprovalRequired
     | SalesOrderConfirmationIdempotencyConflict
     | SalesOrderInvalidState
     | SalesOrderLegalEntityMismatch
@@ -317,6 +319,7 @@ export {
   CustomerNotFound,
   QuotationCustomerMismatch,
   QuotationNotFound,
+  SalesOrderApprovalRequired,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
   SalesOrderLegalEntityMismatch,

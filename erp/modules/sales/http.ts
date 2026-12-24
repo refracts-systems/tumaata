@@ -54,6 +54,7 @@ import {
   DiscountPercent,
   InvoicingTerms,
   OpenReturnWork,
+  OrderApproval,
   OrderObligations,
   RecordDeliveryProofInput,
   RequestReturnInput,
@@ -443,6 +444,12 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: DeliveryProof.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestOrderApproval", "/sales/orders/:id/approval", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: OrderApproval,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestAdvance", "/sales/orders/:id/advance-requests", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -546,6 +553,7 @@ export const SalesHttpErrors = apiErrorMapping({
   QuotationInvalidState: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   QuotationApprovalRequired: "conflict",
+  SalesOrderApprovalRequired: "conflict",
   QuotationLapsed: "conflict",
   QuotationNotFound: "not_found",
   SalesOrderConfirmationIdempotencyConflict: "conflict",
@@ -1103,6 +1111,20 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               tenantId: headers["x-tenant-id"],
               customerId: params.id,
               ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "requestOrderApproval",
+        Effect.fn("Http.Sales.requestOrderApproval")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.requestOrderApproval({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              orderId: params.id,
             }),
           )
         }),

@@ -43,6 +43,7 @@ export type {
 
 export {
   CreditLimitExceeded,
+  SalesOrderApprovalRequired,
   CustomerAlreadyExists,
   CustomerNotFound,
   QuotationCustomerMismatch,
@@ -54,6 +55,12 @@ export {
   SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "./src/errors.ts"
+
+export {
+  OrderApproval,
+  OrderApprovalCheckLive,
+  OrderApprovalSubject,
+} from "./src/order-approval.ts"
 
 export { makeSalesService, makeSalesTestLayer, SalesLive } from "./src/layers.ts"
 

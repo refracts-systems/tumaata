@@ -273,7 +273,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E2    | One invoice a month for all deliveries | built: `/billing/combined-invoices` ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); the tax document of it waits for a tax adviser |
 | E2    | A down payment deducted from later invoices | built: an order's advance request, and what is left of it on the invoice ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); the tax document waits for a tax adviser |
 | E3    | Proof of delivery, and refunds as open cases | built: Sales keeps the proof and the return, and Settlement the refund ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)) |
-| E3    | Review of a discount above a limit on a sales order | built for a quotation (`SAL-QUOT-4`, [ADR-0195](../decisions/0195-match-approval-steps-on-released-measures.md)); decided, not built: an order without one |
+| E3    | Review of a discount above a limit on a sales order | built: for a quotation (`SAL-QUOT-4`), and for an order without one (`SAL-ORDER-4`, [ADR-0214](../decisions/0214-review-the-discount-of-an-order-without-a-quotation.md)) |
 | E5    | Search by name, sentence, or misspelling | built: names by the start of each word; no sentences or misspelling ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)) |
 | E10   | A bulk job with a result per row | built: a reminder run, its only action, reports each customer and each invoice ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)) |
 | E4    | Short flow names and roles in Process Studio        | deferred with the process engine: both belong to a published flow, and no draft, flow name, or grant of a flow to a role is stored                                           |
@@ -307,7 +307,7 @@ The owner took these decisions; each replaces a question this page asked before.
     already requires an approval for a total above the threshold. The approver is the capability
     held by the Direktur Keuangan. No seed or demo configuration of approval policies exists in the
     repository; the policy is tenant data set through `configurePolicy`.
-  - A sales order has no approval; the credit-limit gate (ADR-0108, `SAL-CREDIT-1`) already stops
+  - A sales order had no approval then (since ADR-0214 a tenant can set one); the credit-limit gate (ADR-0108, `SAL-CREDIT-1`) already stops
     it.
   - **Escalation policy.** Work that nobody takes within 2 working days goes to the owner of the
     flow; after 2 more working days, to the supervisor. A situation of High severity escalates after
