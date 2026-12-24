@@ -49,6 +49,8 @@ import type {
   SalesOrderNotFound,
 } from "./errors.ts"
 
+import type { OrderApproval, RequestOrderApprovalInput } from "./order-approval.ts"
+
 /** What a quotation states to its approval policy: its total and its highest line discount. */
 export const QuotationApprovalSubject = {
   subjectType: "sales.quotation",
@@ -585,6 +587,16 @@ export interface SalesDocumentService
     | QuotationNotFound
     | QuotationInvalidState
     | CommonFailure
+  >
+  /**
+   * Asks for the approval that an order without a quotation needs before it is confirmed; the same
+   * request again answers how it stands. `status` is null when its policy asks for none.
+   */
+  readonly requestOrderApproval: (
+    input: Schema.Codec.Encoded<typeof RequestOrderApprovalInput>,
+  ) => Effect.Effect<
+    OrderApproval,
+    ApprovalLegalEntityMismatch | SalesOrderInvalidState | SalesOrderNotFound | CommonFailure
   >
   readonly acceptQuotation: (
     input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,

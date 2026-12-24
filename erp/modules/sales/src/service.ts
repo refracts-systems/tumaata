@@ -15,6 +15,7 @@ import { committedAmount, CreditExposure, exceedsCreditLimit } from "./credit.ts
 import {
   CreditLimitExceeded,
   CustomerLegalEntityRequired,
+  SalesOrderApprovalRequired,
   SalesOrderLegalEntityMismatch,
 } from "./errors.ts"
 import {
@@ -41,6 +42,7 @@ import {
   SalesOrderNotFound,
 } from "./errors.ts"
 import { SalesOrderConfirmedEvent, SalesOrderConfirmedEventPayload } from "./events.ts"
+import { OrderApprovalCheck } from "./order-approval.ts"
 import type { CreditCheck, NumberOrder, SalesStore } from "./store.ts"
 import { CancellationMutation, ConfirmationMutation, ConfirmedTotalLookup } from "./store.ts"
 
@@ -52,6 +54,7 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const messaging = yield* MessagingService
     const exposure = yield* CreditExposure
     const numbering = yield* NumberingService
+    const approval = yield* OrderApprovalCheck
 
     /** Refuses a new document for a customer of an entity out of reach; the document takes theirs. */
     const requireCustomer = Effect.fnUntraced(function* (
@@ -204,6 +207,19 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
       return order
     })
 
+    /** Refuses a draft whose policy asks for an approval that it does not have (`SAL-ORDER-4`). */
+    const requireApproval = Effect.fnUntraced(function* (
+      order: Parameters<typeof approval.missing>[0],
+    ) {
+      const status = yield* approval.missing(order)
+
+      if (status !== null) {
+        const { tenantId, orderId } = order
+
+        return yield* Effect.fail(new SalesOrderApprovalRequired({ tenantId, orderId, status }))
+      }
+    })
+
     const confirmOrder = Effect.fn("SalesService.confirmOrder")(function* (
       input: Schema.Codec.Encoded<typeof ConfirmOrderInput>,
     ) {
@@ -220,8 +236,8 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
         idempotencyKey: decoded.idempotencyKey.trim(),
       }
 
-      // A draft order is checked against the customer's credit limit while the customer is
-      // locked; a retried confirmation of a confirmed order is not. A refusal names the customer's
+      // A draft order is checked for its approval and against the customer's credit limit while the
+      // customer is locked; a retried confirmation of a confirmed order is not. A refusal names the customer's
       // balance, so the order's legal entity is checked first.
       const checkCredit: CreditCheck = (credit) =>
         Effect.gen(function* () {
@@ -241,8 +257,10 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
             )
           }
 
+          if (credit.status !== "draft") return
+          yield* requireApproval(decoded)
+
           if (
-            credit.status !== "draft" ||
             credit.creditLimit === null ||
             credit.partyId === null ||
             credit.legalEntityId === null

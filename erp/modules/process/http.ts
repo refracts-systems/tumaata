@@ -216,6 +216,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   RevenuePostingProfileNotFound: "not_found",
   SalesOrderConfirmationIdempotencyConflict: "conflict",
   CreditLimitExceeded: "conflict",
+  SalesOrderApprovalRequired: "conflict",
   SalesOrderInvalidState: "conflict",
   SalesOrderLegalEntityMismatch: "conflict",
   SalesOrderNotFound: "not_found",

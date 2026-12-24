@@ -79,6 +79,7 @@ import {
   OrderReceivableTerms,
   CustomerGroupsLive,
   SalesDocumentsLive,
+  OrderApprovalCheckLive,
   SalesLive,
 } from "../../erp/modules/sales/mod.ts"
 import { TaxLive } from "../../erp/modules/tax/mod.ts"
@@ -193,6 +194,7 @@ export const erpChainLayers = (
         platform,
         messaging,
         creditExposure,
+        OrderApprovalCheckLive.pipe(Layer.provide(Layer.merge(database, approvals))),
         numbering,
         Layer.effect(OrderReceivableTerms, ReceivableTermsReader).pipe(
           Layer.provide(ReceivableTermsReaderLive),

@@ -217,6 +217,13 @@ export const orders = salesSchema.table(
     // The customer's legal entity from the first draft on (ADR-0187); null when the customer has none,
     // and on orders confirmed before it was recorded.
     legalEntityId: uuid("legal_entity_id"),
+    // The highest discount of a line against the price list when the order was drafted, and what it was
+    // compared with (ADR-0214). Who confirms it reads the same facts that were approved.
+    discountPercent: numeric("discount_percent", { precision: 5, scale: 2 }).notNull().default("0"),
+    priceBasis: text("price_basis", { enum: ["quotation", "listed", "unlisted"] })
+      .notNull()
+      .default("unlisted"),
+    createdBy: text("created_by"),
     // ADR-0095 number, allocated when the order is confirmed; null while it is a draft, and for a
     // customer without a legal entity.
     number: text("number"),
@@ -226,6 +233,10 @@ export const orders = salesSchema.table(
   (table) => [
     unique("orders_tenant_id_id_key").on(table.tenantId, table.id),
     check("orders_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check(
+      "orders_price_basis_check",
+      sql`${table.priceBasis} in ('quotation', 'listed', 'unlisted') and ${table.discountPercent} between 0 and 100`,
+    ),
     check(
       "orders_receivable_terms_check",
       sql`(${table.receivableNetDays} is null and ${table.receivableTermId} is null and ${table.receivableTermName} is null) or

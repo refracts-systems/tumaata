@@ -36,6 +36,7 @@ import {
   SalesPriceCurrencyRequired,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
+  SalesOrderApprovalRequired,
   SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "./errors.ts"
@@ -147,7 +148,12 @@ export type CreditCheck = (
   context: CreditContext,
 ) => Effect.Effect<
   void,
-  AuthorizationDenied | CreditLimitExceeded | DatabaseFailure | SalesOrderLegalEntityMismatch
+  | AuthorizationDenied
+  | CreditLimitExceeded
+  | DatabaseFailure
+  | SalesOrderApprovalRequired
+  | SalesOrderLegalEntityMismatch
+  | Schema.SchemaError
 >
 
 /**
@@ -227,6 +233,7 @@ export interface SalesStore {
     | EventIdempotencyConflict
     | DatabaseFailure
     | Schema.SchemaError
+    | SalesOrderApprovalRequired
     | SalesOrderConfirmationIdempotencyConflict
     | SalesOrderLegalEntityMismatch
   >

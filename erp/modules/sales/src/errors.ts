@@ -147,6 +147,12 @@ export class ProductPriceNotFound extends Schema.TaggedError<ProductPriceNotFoun
   { tenantId: Uuid, productId: Uuid },
 ) {}
 
+/** The approval policy asks for an approval of this order; `missing` when nobody asked for one yet. */
+export class SalesOrderApprovalRequired extends Schema.TaggedError<SalesOrderApprovalRequired>()(
+  "SalesOrderApprovalRequired",
+  { tenantId: Uuid, orderId: Uuid, status: Schema.String },
+) {}
+
 /** The quotation is past its last valid day, so it can no longer be accepted; draft a new one. */
 /** The approval policy asks for an approval of this quotation; `status` is that of its request. */
 export class QuotationApprovalRequired extends Schema.TaggedError<QuotationApprovalRequired>()(

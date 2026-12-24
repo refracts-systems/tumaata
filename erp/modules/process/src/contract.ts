@@ -33,6 +33,7 @@ import {
 } from "../../../../framework/modules/messaging/mod.ts"
 import {
   CreditLimitExceeded,
+  SalesOrderApprovalRequired,
   CustomerLegalEntityRequired,
   SalesOrder,
   SalesOrderConfirmationIdempotencyConflict,
@@ -374,6 +375,7 @@ type OrderConfirmationFailure =
   | EventIdempotencyConflict
   | JournalIdempotencyConflict
   | RevenuePostingProfileNotFound
+  | SalesOrderApprovalRequired
   | SalesOrderConfirmationIdempotencyConflict
   | SalesOrderInvalidState
   | SalesOrderLegalEntityMismatch
