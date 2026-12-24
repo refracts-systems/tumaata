@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -34,6 +35,31 @@ export const quotationStatus = salesSchema.enum("quotation_status", [
 
 export const orderStatus = salesSchema.enum("order_status", ["draft", "confirmed", "cancelled"])
 
+/** The tenant's own grouping of customers, such as retail or government (ADR-0186). */
+export const customerGroups = salesSchema.table(
+  "customer_groups",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique("customer_groups_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("customer_groups_name_key").on(table.tenantId, sql`lower(${table.name})`),
+    check(
+      "customer_groups_name_check",
+      sql`${table.name} = btrim(${table.name}) and char_length(${table.name}) between 1 and 60`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "customer_groups_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 export const customers = salesSchema.table(
   "customers",
   {
@@ -46,6 +72,7 @@ export const customers = salesSchema.table(
     partyRelationshipId: uuid("party_relationship_id"),
     legalEntityId: uuid("legal_entity_id"),
     priceListId: uuid("price_list_id"),
+    customerGroupId: uuid("customer_group_id"),
     // The most this customer may owe on open invoices, confirmed orders included; null means no limit.
     creditLimit: numeric("credit_limit", { precision: 24, scale: 2 }),
     createdAt: createdAt(),
@@ -54,6 +81,11 @@ export const customers = salesSchema.table(
   (table) => [
     unique("customers_tenant_id_id_key").on(table.tenantId, table.id),
     unique("customers_tenant_party_relationship_key").on(table.tenantId, table.partyRelationshipId),
+    foreignKey({
+      columns: [table.tenantId, table.customerGroupId],
+      foreignColumns: [customerGroups.tenantId, customerGroups.id],
+      name: "customers_customer_group_fkey",
+    }),
     foreignKey({
       columns: [table.tenantId, table.partyRelationshipId],
       foreignColumns: [partyRelationships.tenantId, partyRelationships.id],

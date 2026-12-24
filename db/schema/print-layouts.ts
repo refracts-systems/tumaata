@@ -33,6 +33,10 @@ export const printLayouts = printLayoutsSchema.table(
     ruleKind: text("rule_kind").notNull(),
     /** The customer of a `customer` rule. */
     rulePartyId: uuid("rule_party_id"),
+    /** The group of a `customer_group` rule. */
+    ruleCustomerGroupId: uuid("rule_customer_group_id"),
+    /** The language of a `party_language` rule. */
+    ruleLanguage: text("rule_language", { enum: ["id", "en"] }),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -52,14 +56,22 @@ export const printLayouts = printLayoutsSchema.table(
     uniqueIndex("print_layouts_customer_rule_key")
       .on(table.tenantId, table.legalEntityId, table.documentType, table.rulePartyId)
       .where(sql`${table.ruleKind} = 'customer' and ${table.removedAt} is null`),
+    uniqueIndex("print_layouts_customer_group_rule_key")
+      .on(table.tenantId, table.legalEntityId, table.documentType, table.ruleCustomerGroupId)
+      .where(sql`${table.ruleKind} = 'customer_group' and ${table.removedAt} is null`),
+    uniqueIndex("print_layouts_party_language_rule_key")
+      .on(table.tenantId, table.legalEntityId, table.documentType, table.ruleLanguage)
+      .where(sql`${table.ruleKind} = 'party_language' and ${table.removedAt} is null`),
     uniqueIndex("print_layouts_name_key")
       .on(table.tenantId, table.legalEntityId, table.documentType, sql`lower(${table.name})`)
       .where(sql`${table.removedAt} is null`),
     check("print_layouts_name_check", sql`${table.name} ~ '[^[:space:]]'`),
     check(
       "print_layouts_rule_check",
-      sql`(${table.ruleKind} in ('default', 'when_printing') and ${table.rulePartyId} is null)
-        or (${table.ruleKind} = 'customer' and ${table.rulePartyId} is not null)`,
+      sql`${table.ruleKind} in ('default', 'customer', 'customer_group', 'party_language', 'when_printing')
+        and (${table.ruleKind} = 'customer') = (${table.rulePartyId} is not null)
+        and (${table.ruleKind} = 'customer_group') = (${table.ruleCustomerGroupId} is not null)
+        and (${table.ruleKind} = 'party_language') = (${table.ruleLanguage} is not null)`,
     ),
     check(
       "print_layouts_default_kept_check",

@@ -216,6 +216,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0183`](./0183-read-import-files-with-csv-parse-and-read-excel-file.md)                              | Read Import Files with csv-parse and read-excel-file                                             | Accepted   | Implemented    |
 | [`0184`](./0184-import-bank-statement-formats-and-find-repeated-lines.md)                             | Import Bank Statement Formats and Find Repeated Lines                                            | Accepted   | Partial        |
 | [`0185`](./0185-let-a-sole-administrator-grant-to-themselves.md)                                      | Let a Sole Administrator Grant to Themselves                                                     | Accepted   | Implemented    |
+| [`0186`](./0186-keep-customer-groups-in-sales-and-document-preferences-in-party.md)                   | Keep Customer Groups in Sales and Document Preferences in Party                                  | Accepted   | Partial        |
 
 <!-- adr-index:end -->
 

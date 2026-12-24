@@ -28,6 +28,7 @@ const capabilities = [
   PartyCapabilities.partyAddressAdd,
   PartyCapabilities.partyContactAdd,
   PartyCapabilities.partyBankAccountAdd,
+  PartyCapabilities.documentPreferenceConfigure,
 ]
 
 /** The same contract runs against the memory store and PostgreSQL. */
@@ -119,6 +120,27 @@ const exerciseContactBook = (scope: { tenantId: string; partyId: string }) =>
     assert.strictEqual(second.postalCode, "10230")
     assert.deepStrictEqual(book.contacts, [contact])
     assert.deepStrictEqual(book.bankAccounts, [account])
+
+    // ADR-0186: nothing chosen until someone chooses; null takes a choice back.
+    assert.deepStrictEqual(book.preferences, { documentLanguage: null, sendChannel: null })
+    const chosen = { documentLanguage: "en", sendChannel: "email" } as const
+    assert.deepStrictEqual(yield* contacts.setDocumentPreferences({ ...base, ...chosen }), chosen)
+    assert.deepStrictEqual((yield* contacts.getContactBook(base)).preferences, chosen)
+    yield* contacts.setDocumentPreferences({
+      ...base,
+      documentLanguage: null,
+      sendChannel: "print",
+    })
+    assert.deepStrictEqual((yield* contacts.getContactBook(base)).preferences, {
+      documentLanguage: null,
+      sendChannel: "print",
+    })
+    assert.instanceOf(
+      yield* Effect.flip(
+        contacts.setDocumentPreferences({ ...base, ...chosen, partyId: uuidv7() }),
+      ),
+      PartyNotFound,
+    )
   })
 
 describe("party contact book", () => {

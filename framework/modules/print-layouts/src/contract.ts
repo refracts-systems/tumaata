@@ -46,17 +46,23 @@ export const maxPrintLayouts = 8
 
 export const PrintLayoutName = Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(60))
 
-/**
- * The rule kinds an owner can release (ADR-0175). A customer group, a currency, and a party language
- * wait for an owner that records a fact they can tell apart.
- */
-export const PrintLayoutRuleKind = Schema.Literals(["customer", "when_printing"])
+/** The rule kinds an owner can release (ADR-0175). A currency waits for an owner that needs it. */
+export const PrintLayoutRuleKind = Schema.Literals([
+  "customer",
+  "customer_group",
+  "party_language",
+  "when_printing",
+])
 
 export type PrintLayoutRuleKind = Schema.Schema.Type<typeof PrintLayoutRuleKind>
 
-/** What selects a layout that is not the default: one customer, or the person who prints. */
+const PrintLayoutLanguage = Schema.Literals(["id", "en"])
+
+/** What selects a layout that is not the default: a fact of the customer, or the person who prints. */
 export const PrintLayoutRule = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("customer"), partyId: Uuid }),
+  Schema.Struct({ kind: Schema.Literal("customer_group"), customerGroupId: Uuid }),
+  Schema.Struct({ kind: Schema.Literal("party_language"), language: PrintLayoutLanguage }),
   Schema.Struct({ kind: Schema.Literal("when_printing") }),
 ])
 
@@ -105,7 +111,12 @@ const LayoutScope = {
 export const ListLayoutsInput = Schema.Struct(LayoutScope)
 
 /** The facts of a document that rules read. */
-export const ResolveLayoutInput = Schema.Struct({ ...LayoutScope, partyId: Uuid })
+export const ResolveLayoutInput = Schema.Struct({
+  ...LayoutScope,
+  partyId: Uuid,
+  customerGroupId: Schema.NullOr(Uuid),
+  language: Schema.NullOr(PrintLayoutLanguage),
+})
 
 export const CreateLayoutInput = Schema.Struct({
   ...LayoutScope,

@@ -62,6 +62,15 @@ export { SalesCustomerFields, SalesCustomerFieldsLive } from "./src/custom-field
 
 export { CreditExposure, CreditStanding, NoCreditExposureLive } from "./src/credit.ts"
 
+export {
+  CustomerGroup,
+  CustomerGroupMembership,
+  CustomerGroupName,
+  CustomerGroupService,
+  CustomerGroupsLive,
+  CustomerGroupSummary,
+} from "./src/customer-groups.ts"
+
 export type { CreditStanding as CreditStandingType } from "./src/credit.ts"
 
 export { SalesModule } from "./manifest.ts"
@@ -125,6 +134,8 @@ export type {
 } from "./src/documents-contract.ts"
 
 export {
+  CustomerGroupAlreadyExists,
+  CustomerGroupNotFound,
   CustomerLegalEntityRequired,
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,

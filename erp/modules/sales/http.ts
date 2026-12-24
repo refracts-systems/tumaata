@@ -41,6 +41,11 @@ import {
   CreditStanding,
   CreateOrderInput,
   Customer,
+  CustomerGroup,
+  CustomerGroupMembership,
+  CustomerGroupName,
+  CustomerGroupService,
+  CustomerGroupSummary,
   DiscountPercent,
   DraftQuotationInput,
   OrderFulfillment,
@@ -318,6 +323,37 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: Schema.Struct({ cancelled: Schema.Int }),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listCustomerGroups", "/sales/customer-groups", {
+    headers: tenantHeaders,
+    success: Schema.Array(CustomerGroupSummary),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("createCustomerGroup", "/sales/customer-groups", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({ name: CustomerGroupName }),
+    success: CustomerGroup.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("renameCustomerGroup", "/sales/customer-groups/:id", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ name: CustomerGroupName }),
+    success: CustomerGroup,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getGroupOfCustomer", "/sales/customers/:id/group", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: CustomerGroupMembership,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("assignCustomerGroup", "/sales/customers/:id/group", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ customerGroupId: Schema.NullOr(Uuid) }),
+    success: CustomerGroupMembership,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.put("assignCustomerPriceList", "/sales/customers/:id/price-list", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -377,6 +413,8 @@ export const SalesHttpErrors = apiErrorMapping({
   PartyRelationshipNotFound: "not_found",
   PriceChanged: "conflict",
   PriceDatePassed: "conflict",
+  CustomerGroupAlreadyExists: "conflict",
+  CustomerGroupNotFound: "not_found",
   PriceListAlreadyExists: "conflict",
   PriceListNotFound: "not_found",
   PricePeriodInvalid: "conflict",
@@ -409,6 +447,7 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
     const auth = yield* AuthService
     const sales = yield* SalesService
     const documents = yield* SalesDocumentService
+    const groups = yield* CustomerGroupService
     const customerFields = yield* SalesCustomerFields
 
     // An unknown tenant has no date. Every service denies it before it uses this one.
@@ -808,6 +847,70 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               tenantId,
               priceListId: params.id,
               today,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listCustomerGroups",
+        Effect.fn("Http.Sales.listCustomerGroups")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            groups.listGroups({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "createCustomerGroup",
+        Effect.fn("Http.Sales.createCustomerGroup")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            groups.createGroup({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "renameCustomerGroup",
+        Effect.fn("Http.Sales.renameCustomerGroup")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            groups.renameGroup({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              customerGroupId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getGroupOfCustomer",
+        Effect.fn("Http.Sales.getGroupOfCustomer")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            groups.getGroupOfCustomer({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              customerId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "assignCustomerGroup",
+        Effect.fn("Http.Sales.assignCustomerGroup")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            groups.assignGroup({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              customerId: params.id,
               ...payload,
             }),
           )

@@ -74,6 +74,7 @@ export {
   AddPartyAddressInput,
   AddPartyBankAccountInput,
   AddPartyContactInput,
+  DocumentLanguage,
   AddressPurpose,
   GetPartyContactBookInput,
   makePartyContactsTestLayer,
@@ -83,6 +84,9 @@ export {
   PartyContactBook,
   PartyContactService,
   PartyContactsLive,
+  PartyDocumentPreferences,
+  SendChannel,
+  SetDocumentPreferencesInput,
 } from "./src/contact-book.ts"
 
 export type {

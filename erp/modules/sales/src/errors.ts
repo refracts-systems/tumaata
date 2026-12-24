@@ -89,6 +89,17 @@ export class CustomerLegalEntityRequired extends Schema.TaggedError<CustomerLega
   { tenantId: Uuid, customerId: Uuid },
 ) {}
 
+export class CustomerGroupNotFound extends Schema.TaggedError<CustomerGroupNotFound>()(
+  "CustomerGroupNotFound",
+  { tenantId: Uuid, customerGroupId: Uuid },
+) {}
+
+/** Another group has the name; upper and lower case are the same name. */
+export class CustomerGroupAlreadyExists extends Schema.TaggedError<CustomerGroupAlreadyExists>()(
+  "CustomerGroupAlreadyExists",
+  { tenantId: Uuid, name: Schema.String },
+) {}
+
 export class PriceListNotFound extends Schema.TaggedError<PriceListNotFound>()(
   "PriceListNotFound",
   { tenantId: Uuid, priceListId: Uuid },

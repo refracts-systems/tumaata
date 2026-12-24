@@ -14,4 +14,5 @@ export const PartyCapabilities = {
   partyAddressAdd: "party.party_address.add",
   partyContactAdd: "party.party_contact.add",
   partyBankAccountAdd: "party.party_bank_account.add",
+  documentPreferenceConfigure: "party.document_preference.configure",
 } as const

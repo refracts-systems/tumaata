@@ -35,11 +35,16 @@ export const parties = partySchema.table(
     tenantId: uuid("tenant_id").notNull(),
     kind: partyKind("kind").notNull(),
     name: text("name").notNull(),
+    // How the party wants its documents (ADR-0186); null leaves it to the document's own settings.
+    documentLanguage: text("document_language", { enum: ["id", "en"] }),
+    sendChannel: text("send_channel", { enum: ["print", "email", "both"] }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     unique("parties_tenant_id_id_key").on(table.tenantId, table.id),
+    check("parties_document_language_check", sql`${table.documentLanguage} in ('id', 'en')`),
+    check("parties_send_channel_check", sql`${table.sendChannel} in ('print', 'email', 'both')`),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],

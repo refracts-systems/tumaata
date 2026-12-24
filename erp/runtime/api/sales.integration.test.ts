@@ -12,6 +12,7 @@ import { partial } from "../../../tests/support/partial.ts"
 import { AuthService, type AuthServiceContract } from "../../../framework/modules/auth/mod.ts"
 import {
   SalesCustomerFields,
+  CustomerGroupService,
   SalesDocumentService,
   type SalesDocumentServiceContract,
   SalesService,
@@ -143,6 +144,9 @@ it.layer(TestHttpServices)("sales API contracts", (it) => {
         ),
         Layer.provide(Layer.succeed(SalesService, salesService(observedInputs))),
         Layer.provide(Layer.succeed(SalesDocumentService, salesDocuments)),
+        Layer.provide(
+          Layer.succeed(CustomerGroupService, partial<typeof CustomerGroupService.Service>()({})),
+        ),
         Layer.provide(
           Layer.succeed(SalesCustomerFields, partial<SalesCustomerFieldsContract>()({})),
         ),

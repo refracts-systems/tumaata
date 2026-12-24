@@ -116,7 +116,7 @@ describe("party contract", () => {
           legalEntityId: legalEntity.id,
           counterpartyId: organization.id,
         }),
-        { issuer: organization, counterparty: organization },
+        { issuer: organization, counterparty: organization, documentLanguage: null },
       )
       assert.instanceOf(
         yield* Effect.flip(

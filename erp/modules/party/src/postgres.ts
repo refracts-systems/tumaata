@@ -222,7 +222,7 @@ export const makePartyPostgresStore = Effect.gen(function* () {
       if (entity === undefined) return undefined
 
       const rows = await tx
-        .select(partySelection)
+        .select({ party: partySelection, documentLanguage: parties.documentLanguage })
         .from(parties)
         .where(
           and(
@@ -261,8 +261,8 @@ export const makePartyPostgresStore = Effect.gen(function* () {
     if (loaded === undefined)
       return yield* Effect.fail(new LegalEntityNotFound({ tenantId, legalEntityId }))
 
-    const issuer = loaded.rows.find((party) => party.id === loaded.entity.organizationId)
-    const counterparty = loaded.rows.find((party) => party.id === counterpartyId)
+    const issuer = loaded.rows.find(({ party }) => party.id === loaded.entity.organizationId)
+    const counterparty = loaded.rows.find(({ party }) => party.id === counterpartyId)
 
     if (issuer === undefined)
       return yield* Effect.fail(
@@ -272,9 +272,15 @@ export const makePartyPostgresStore = Effect.gen(function* () {
     if (counterparty === undefined)
       return yield* Effect.fail(new PartyNotFound({ tenantId, partyId: counterpartyId }))
 
+    const names = {
+      issuer: issuer.party,
+      counterparty: counterparty.party,
+      documentLanguage: counterparty.documentLanguage,
+    }
+
     return includeBillingAddress
-      ? { issuer, counterparty, billingAddress: loaded.billingAddress ?? null }
-      : { issuer, counterparty }
+      ? { ...names, billingAddress: loaded.billingAddress ?? null }
+      : names
   })
 
   const getDetail = Effect.fn("PartyStore.getDetail")(function* (

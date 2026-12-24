@@ -323,16 +323,17 @@ A document type may have up to eight named layouts per legal entity, one of them
   customer, a customer group, a document currency, a party language, or "chosen when printing".
   Rules resolve in that order, then the default. Two layouts never share a rule, and a rule kind is
   released only when its owner records the fact it reads.
-  Customer invoices release a specific customer and "chosen when printing"; several layouts may be
-  chosen when printing. Not released yet: a currency, because an invoice is always in the currency
-  of its legal entity, and the customer group and language, which no owner records.
+  Customer invoices release every kind but the currency, because an invoice is always in the currency
+  of its legal entity; several layouts may be chosen when printing. Sales records the customer group
+  and Party the language
+  ([ADR-0186](../decisions/0186-keep-customer-groups-in-sales-and-document-preferences-in-party.md)).
 - An issued document records the resolved layout and its version. A layout chosen when printing an
   issued document uses that layout's version active at issue.
 - The closed settings also cover paper (including receipt rolls and continuous form), language and
   number formats, line grouping, footers, copies, brand style, and presets. Stamps, conditional
   notes, and QR content come from the owner's facts, never from typed text.
-- A layout names its channel: print, email to the party's billing contact, or both. The channel
-  never changes the content. Email waits for this renderer and ADR-0155 delivery.
+- A layout names its channel: print, email to the party's billing contact, or both. The channel that
+  Party records for the party wins over it. The channel never changes the content. Email waits for this renderer and ADR-0155 delivery.
 - A layout is refused on save when its columns or fixed blocks do not fit its paper, measured
   against the owner's declared widest values. The renderer keeps its own overflow rejection
   (§ 10).

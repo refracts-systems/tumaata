@@ -87,11 +87,26 @@ export const PartyBankAccount = Schema.Struct({
 
 export type PartyBankAccount = Schema.Schema.Type<typeof PartyBankAccount>
 
+/** The languages a document can be written in. */
+export const DocumentLanguage = Schema.Literals(["id", "en"])
+
+/** How a document reaches the party. */
+export const SendChannel = Schema.Literals(["print", "email", "both"])
+
+/** How a party wants its documents; null leaves it to the document's own settings (ADR-0186). */
+export const PartyDocumentPreferences = Schema.Struct({
+  documentLanguage: Schema.NullOr(DocumentLanguage),
+  sendChannel: Schema.NullOr(SendChannel),
+})
+
+export type PartyDocumentPreferences = Schema.Schema.Type<typeof PartyDocumentPreferences>
+
 export const PartyContactBook = Schema.Struct({
   partyId: Uuid,
   addresses: Schema.Array(PartyAddress),
   contacts: Schema.Array(PartyContact),
   bankAccounts: Schema.Array(PartyBankAccount),
+  preferences: PartyDocumentPreferences,
 })
 
 export type PartyContactBook = Schema.Schema.Type<typeof PartyContactBook>
@@ -137,11 +152,22 @@ export const AddPartyBankAccountInput = Schema.Struct({
 
 export const GetPartyContactBookInput = Schema.Struct(PartyScope)
 
+/** Replaces both preferences. */
+export const SetDocumentPreferencesInput = Schema.Struct({
+  ...PartyScope,
+  ...PartyDocumentPreferences.fields,
+})
+
 type AddAddressCommand = Omit<Schema.Schema.Type<typeof AddPartyAddressInput>, "principal">
 
 type AddContactCommand = Omit<Schema.Schema.Type<typeof AddPartyContactInput>, "principal">
 
 type AddBankAccountCommand = Omit<Schema.Schema.Type<typeof AddPartyBankAccountInput>, "principal">
+
+type SetPreferencesCommand = Omit<
+  Schema.Schema.Type<typeof SetDocumentPreferencesInput>,
+  "principal"
+>
 
 type PrimaryAddress = Pick<PartyAddress, "partyId" | "purpose">
 
@@ -165,6 +191,9 @@ export interface PartyContactService {
     PartyBankAccount,
     PartyNotFound | PartyBankAccountAlreadyExists | CommonFailure
   >
+  readonly setDocumentPreferences: (
+    input: Schema.Codec.Encoded<typeof SetDocumentPreferencesInput>,
+  ) => Effect.Effect<PartyDocumentPreferences, PartyNotFound | CommonFailure>
   readonly getContactBook: (
     input: Schema.Codec.Encoded<typeof GetPartyContactBookInput>,
   ) => Effect.Effect<PartyContactBook, CommonFailure>
@@ -191,6 +220,9 @@ interface ContactBookStore {
     PartyBankAccount,
     PartyNotFound | PartyBankAccountAlreadyExists | DatabaseFailure
   >
+  readonly setDocumentPreferences: (
+    command: SetPreferencesCommand,
+  ) => Effect.Effect<PartyDocumentPreferences, PartyNotFound | DatabaseFailure>
   readonly getContactBook: (
     tenantId: string,
     partyId: string,
@@ -227,6 +259,8 @@ const bankAccountValues = (command: AddBankAccountCommand) => ({
   accountHolder: command.accountHolder,
   currency: command.currency,
 })
+
+const noPreferences: PartyDocumentPreferences = { documentLanguage: null, sendChannel: null }
 
 const makePostgresContactBookStore = Effect.gen(function* () {
   const database = yield* Database
@@ -345,6 +379,24 @@ const makePostgresContactBookStore = Effect.gen(function* () {
                 )(error),
           ),
         ),
+    setDocumentPreferences: ({ tenantId, partyId, documentLanguage, sendChannel }) =>
+      database
+        .query(
+          (db) =>
+            db
+              .update(parties)
+              .set({ documentLanguage, sendChannel, updatedAt: new Date() })
+              .where(and(eq(parties.tenantId, tenantId), eq(parties.id, partyId)))
+              .returning({ id: parties.id }),
+          "party.document_preferences.set",
+        )
+        .pipe(
+          Effect.flatMap((rows) =>
+            rows.length === 0
+              ? Effect.fail(new PartyNotFound({ tenantId, partyId }))
+              : Effect.succeed({ documentLanguage, sendChannel }),
+          ),
+        ),
     getContactBook: (tenantId, partyId) =>
       database.transaction(async (tx) => {
         const scope = <
@@ -371,11 +423,20 @@ const makePostgresContactBookStore = Effect.gen(function* () {
           .where(scope(partyBankAccounts))
           .orderBy(asc(partyBankAccounts.id))
 
+        const [preferences = noPreferences] = await tx
+          .select({
+            documentLanguage: parties.documentLanguage,
+            sendChannel: parties.sendChannel,
+          })
+          .from(parties)
+          .where(and(eq(parties.tenantId, tenantId), eq(parties.id, partyId)))
+
         return {
           partyId,
           addresses: addresses.map(({ createdAt: _c, updatedAt: _u, ...row }) => row),
           contacts: contacts.map(({ createdAt: _c, updatedAt: _u, ...row }) => row),
           bankAccounts: bankAccounts.map(({ createdAt: _c, updatedAt: _u, ...row }) => row),
+          preferences,
         }
       }, "party.contact_book.read"),
   } satisfies ContactBookStore
@@ -386,6 +447,8 @@ const makeMemoryContactBookStore = (knownParty: (tenantId: string, partyId: stri
   const addresses: PartyAddress[] = []
   const contacts: PartyContact[] = []
   const bankAccounts: PartyBankAccount[] = []
+  const preferences = new Map<string, PartyDocumentPreferences>()
+  const partyKey = (tenantId: string, partyId: string) => `${tenantId}:${partyId}`
 
   const requireParty = (tenantId: string, partyId: string) =>
     knownParty(tenantId, partyId)
@@ -459,6 +522,13 @@ const makeMemoryContactBookStore = (knownParty: (tenantId: string, partyId: stri
 
         return Effect.succeed(account)
       }),
+    setDocumentPreferences: ({ tenantId, partyId, documentLanguage, sendChannel }) =>
+      Effect.map(requireParty(tenantId, partyId), () => {
+        const chosen = { documentLanguage, sendChannel }
+        preferences.set(partyKey(tenantId, partyId), chosen)
+
+        return chosen
+      }),
     getContactBook: (tenantId, partyId) =>
       Effect.sync(() => {
         const owned = <T extends { tenantId: string; partyId: string }>(rows: T[]) =>
@@ -471,6 +541,7 @@ const makeMemoryContactBookStore = (knownParty: (tenantId: string, partyId: stri
           ),
           contacts: owned(contacts),
           bankAccounts: owned(bankAccounts),
+          preferences: preferences.get(partyKey(tenantId, partyId)) ?? noPreferences,
         }
       }),
   } satisfies ContactBookStore
@@ -503,6 +574,12 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
     const listPrimary = command(ListPrimaryAddressesInput, PartyCapabilities.partyRead)
     const addContact = command(AddPartyContactInput, PartyCapabilities.partyContactAdd)
     const addBankAccount = command(AddPartyBankAccountInput, PartyCapabilities.partyBankAccountAdd)
+
+    const setPreferences = command(
+      SetDocumentPreferencesInput,
+      PartyCapabilities.documentPreferenceConfigure,
+    )
+
     const read = command(GetPartyContactBookInput, PartyCapabilities.partyRead)
 
     return {
@@ -527,6 +604,11 @@ const makeContactServiceFromStore = <R>(storeEffect: Effect.Effect<ContactBookSt
         input: Schema.Codec.Encoded<typeof AddPartyBankAccountInput>,
       ) {
         return yield* store.addBankAccount(yield* addBankAccount(input))
+      }),
+      setDocumentPreferences: Effect.fn("PartyContactService.setDocumentPreferences")(function* (
+        input: Schema.Codec.Encoded<typeof SetDocumentPreferencesInput>,
+      ) {
+        return yield* store.setDocumentPreferences(yield* setPreferences(input))
       }),
       getContactBook: Effect.fn("PartyContactService.getContactBook")(function* (
         input: Schema.Codec.Encoded<typeof GetPartyContactBookInput>,
