@@ -22,6 +22,12 @@ export class TicketSubjectRefused extends Schema.TaggedError<TicketSubjectRefuse
   { tenantId: Uuid, subjectType: Schema.String },
 ) {}
 
+/** A ticket goes only to a person who may work it: a holder of `helpdesk.ticket.resolve`. */
+export class TicketAssigneeRefused extends Schema.TaggedError<TicketAssigneeRefused>()(
+  "TicketAssigneeRefused",
+  { tenantId: Uuid, ticketId: Uuid, assignee: Schema.String },
+) {}
+
 export class IncidentNotFound extends Schema.TaggedError<IncidentNotFound>()("IncidentNotFound", {
   tenantId: Uuid,
   incidentId: Uuid,

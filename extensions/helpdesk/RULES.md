@@ -32,6 +32,12 @@ in the queue, which orders open tickets by due instant.
 A requester and an assignee read their own tickets without `helpdesk.ticket.read`; another person's
 ticket reads as `TicketNotFound`, never as denied, so its existence is not disclosed.
 
+### `HD-ASG-1` A ticket is assigned only to someone who may resolve it
+
+The assignee must hold `helpdesk.ticket.resolve`, the list the assign screen offers; anyone else is
+refused (`TicketAssigneeRefused`). An assignee reads the ticket without the read right, so assigning
+it to an unknown or unauthorized account would disclose it or leave it with nobody.
+
 ### `HD-STA-1` Status moves forward by commands
 
 A ticket is `open`, `in_progress`, `waiting`, `resolved`, or `closed`. A resolved ticket can reopen,

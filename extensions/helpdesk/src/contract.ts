@@ -14,6 +14,7 @@ import type {
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
+  TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
@@ -165,9 +166,13 @@ export interface HelpdeskService {
   readonly listCategories: (
     input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
+  /** Gives the ticket to someone `listAgents` names. */
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignTicketInput>,
-  ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  ) => Effect.Effect<
+    Ticket,
+    TicketAssigneeRefused | TicketNotFound | TicketInvalidState | CommonFailure
+  >
   readonly transition: (
     input: Schema.Codec.Encoded<typeof TransitionTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>

@@ -141,6 +141,16 @@ it.effect.skipIf(databaseUrl === undefined)(
             "AuthorizationDenied",
           )
 
+          // [HD-ASG-1] Someone who may not resolve a ticket cannot be given one.
+          for (const assignee of [other.userAccountId, "hd-nobody"]) {
+            assert.strictEqual(
+              (yield* Effect.flip(
+                helpdesk.assign({ ...scope, principal: lead, ticketId: ticket.id, assignee }),
+              ))._tag,
+              "TicketAssigneeRefused",
+            )
+          }
+
           const assigned = yield* helpdesk.assign({
             ...scope,
             principal: lead,

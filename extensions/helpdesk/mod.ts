@@ -23,6 +23,7 @@ export {
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
+  TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
