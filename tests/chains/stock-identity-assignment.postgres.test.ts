@@ -330,6 +330,10 @@ it.effect.skipIf(databaseUrl === undefined)(
           const page = yield* stock.listLots({ ...scope, itemId: milk, businessDate: "2026-12-24" })
           assert.deepStrictEqual(page.lots.map(({ onHand }) => onHand).toSorted(), ["10", "5"])
 
+          // [INV-TRK-8] Units that got their lot on hand have no movement, and the trace says how many.
+          const trace = yield* stock.traceLot({ ...scope, itemId: milk, code: "L1" })
+          assert.deepStrictEqual([trace?.moves, trace?.namedOnHand], [[], "15"])
+
           // ---- Stock that is all gone still has a history, so it needs an assignment of nothing.
           yield* receive(main.id, sold, "1")
           yield* stock.issueValued({

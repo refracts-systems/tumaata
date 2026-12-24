@@ -162,6 +162,52 @@ export const LotStockPage = Schema.Struct({ lots: Schema.Array(LotStock), more: 
 
 export type LotStockPage = Schema.Schema.Type<typeof LotStockPage>
 
+export const TraceLotInput = Schema.Struct({ ...ScopedInput, itemId: Uuid, code: TrackingCode })
+
+/** Where a lot came from, what is left, and which documents took the rest, oldest first (ADR-0210). */
+export const LotTrace = Schema.Struct({
+  lotId: Uuid,
+  code: Schema.String,
+  itemId: Uuid,
+  sku: Schema.String,
+  itemName: Schema.String,
+  unitOfMeasure: Schema.String,
+  expiryDate: Schema.NullOr(CalendarDate),
+  heldIn: Schema.NullOr(UnusableCondition),
+  stock: Schema.Array(
+    Schema.Struct({
+      warehouseId: Uuid,
+      warehouseName: Schema.String,
+      onHand: PositiveQuantity,
+      reserved: NonNegativeQuantity,
+      inspection: NonNegativeQuantity,
+      blocked: NonNegativeQuantity,
+    }),
+  ),
+  moves: Schema.Array(
+    Schema.Struct({
+      /** The document, transfer, or fulfilled reservation; null for a correction, which has a reason. */
+      source: Schema.NullOr(StockSource),
+      reason: Schema.NullOr(Schema.String),
+      warehouseId: Uuid,
+      warehouseName: Schema.String,
+      /** Positive when it came in. */
+      quantity: Schema.String,
+      movedAt: InstantString,
+    }),
+  ),
+  /**
+   * Stock on hand that no movement explains: units that got this lot while they were on hand, less units
+   * that lost it (ADR-0196). Where they came from is not known here. Null when moves are left out.
+   */
+  namedOnHand: Schema.NullOr(Schema.String),
+  /** False when the caller may read only some warehouses, so the lot can be elsewhere too. */
+  everywhere: Schema.Boolean,
+  more: Schema.Boolean,
+})
+
+export type LotTrace = Schema.Schema.Type<typeof LotTrace>
+
 export const ReceiveValuedStockInput = Schema.Struct({
   ...ScopedInput,
   warehouseId: Uuid,
@@ -437,6 +483,10 @@ export interface StockKeepingService {
   readonly listLots: (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,
   ) => Effect.Effect<LotStockPage, CommonFailure>
+  /** Follows one lot through the warehouses the caller may read; null when there is no such lot. */
+  readonly traceLot: (
+    input: Schema.Codec.Encoded<typeof TraceLotInput>,
+  ) => Effect.Effect<LotTrace | null, CommonFailure>
   readonly receiveValued: (
     input: Schema.Codec.Encoded<typeof ReceiveValuedStockInput>,
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>

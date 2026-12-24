@@ -365,6 +365,42 @@ it.effect.skipIf(databaseUrl === undefined)(
             [1, 0],
           )
 
+          // [INV-TRK-8] A lot in two warehouses: the clerk follows one, and is told that it is not all.
+          const milk = yield* itemCalled("SUSU")
+          yield* stock.setItemTracking({ ...admin, itemId: milk, tracking: "lot" })
+
+          for (const { warehouseId } of [here, there]) {
+            yield* stock.receiveValued({
+              ...admin,
+              ...receiptOf(warehouseId),
+              lines: [
+                {
+                  itemId: milk,
+                  quantity: "7",
+                  unitCost: "1.00",
+                  identity: { lots: [{ code: "L1", quantity: "7" }] },
+                },
+              ],
+            })
+          }
+
+          const followed = yield* Effect.forEach([admin, clerk], (scope) =>
+            stock.traceLot({ ...scope, itemId: milk, code: "L1" }),
+          )
+
+          assert.deepStrictEqual(
+            followed.map((trace) => [
+              trace?.everywhere,
+              trace?.stock.map(({ warehouseName }) => warehouseName),
+              trace?.moves.map(({ quantity }) => quantity),
+              trace?.namedOnHand,
+            ]),
+            [
+              [true, ["Gudang sana", "Gudang sini"], ["7", "7"], "0"],
+              [false, ["Gudang sini"], ["7"], "0"],
+            ],
+          )
+
           // ---- Two duties in two warehouses do not meet; in one warehouse they do.
           yield* duties.create({
             ...admin,

@@ -262,6 +262,19 @@ Enforced by: `src/identity-assignments.ts`; triggers of the migrations `stock_id
 
 Why: [ADR-0197](../../../docs/decisions/0197-separate-stock-condition-from-identity-and-place.md).
 
+### `INV-TRK-8` A lot can be followed from where it came to where it went
+
+`traceLot` (`inventory.stock.read`) returns what is left of a lot per warehouse and every document that moved it, the
+oldest first: receipts, deliveries, returns, transfers, counts, fulfilled reservations, opening stock, and corrections with
+their reason. Movements and stock agree; units that got the lot while they were on hand, or lost it, have no
+movement and are given as `namedOnHand`. A caller with a grant for some warehouses sees those, and the answer
+says that it is not everywhere. Above 2,000 documents it says that more exist.
+
+Documents adds the numbers and the parties (`lotTrace`): each supplier and customer with what it still has. A
+document that the caller may not read is marked and names nobody.
+Why: [ADR-0210](../../../docs/decisions/0210-follow-a-lot-from-supplier-to-customer.md).
+Enforced by: `src/lot-trace.ts`; `../documents/src/lot-trace.ts`; `tests/chains/lot-serial-tracking.postgres.test.ts`.
+
 ### `INV-RET-1` Goods of a customer come back at the cost they left with
 
 `receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the
