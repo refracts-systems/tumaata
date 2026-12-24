@@ -1,0 +1,59 @@
+# Roles, Duties, and Grants of an Example Company
+
+> **Status:** Hypothesis, not a rule and not seed data. The example is the trading company C3 of the
+> [org charts](./company-org-charts.md). The capabilities exist in the code (checked 24 December 2026);
+> who holds them, how often, and on which device is a guess that no user has confirmed.
+>
+> **Used by:** the role homes (S7) and the role templates of
+> [ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md), which are not built.
+>
+> **Related:** [`refusals-on-screen.md`](./refusals-on-screen.md) ·
+> [`../architecture/authorization.md`](../architecture/authorization.md)
+
+## Roles
+
+Depth is the word of the org charts: operate runs the steps, own answers for the flow, oversee watches
+across flows. Scope is the intended one: `[LE]` legal entity, `[WH]` warehouse, `[T]` tenant. A grant can
+be limited to a legal entity today, and to a warehouse after ADR-0199.
+
+| Role | Depth | Main work | Often, on | Capabilities |
+| --- | --- | --- | --- | --- |
+| Sales | Operate | Quotations, orders, where a delivery is | Daily, desktop; phone to look | `sales.quotation.create`, `.send`, `.decide`, `sales.order.create`, `.confirm` `[LE]` |
+| Sales manager | Own | Price lists, cancelling orders, customers | Weekly, desktop | `sales.price_list.configure`, `sales.order.cancel`, `sales.customer.create` `[LE]` |
+| Buyer | Operate | Purchase orders and what is still to arrive | Daily, desktop | `procurement.purchase_order.create`, `.confirm`, `procurement.purchase_return.create` `[LE]` |
+| Purchasing manager | Own | Suppliers and their prices, cancelling orders | Weekly, desktop | `procurement.supplier_account.create`, `procurement.supplier_price.configure`, `procurement.purchase_order.cancel` `[LE]` |
+| Warehouse staff | Operate | Receive, deliver, return, count, transfer | Daily, tablet and phone | `procurement.purchase_receipt.receive`, `sales.delivery.record`, `inventory.stock.count`, `inventory.stock_transfer.create` `[WH]` |
+| Warehouse manager | Own | Adjustments, transfers, reservations | Daily, desktop and tablet | `inventory.stock.adjust`, `inventory.stock_transfer.confirm` `[WH]` |
+| Receivables | Operate | Invoices, receipts, bank matching, credit notes | Daily, desktop | `billing.customer_invoice.create`, `billing.credit_note.create`, `settlement.payment.receive`, `settlement.bank_statement.reconcile` `[LE]` |
+| Payables | Operate | Supplier bills and payments | Daily, desktop | `billing.supplier_bill.create`, `settlement.payment.make` `[LE]` |
+| Finance manager | Own | Approvals, periods, credit limits, payment terms | Daily, desktop | `procurement.purchase_order.approve`, `accounting.journal.post`, `accounting.period.open`, `.close`, `sales.credit_limit.configure`, `settlement.payment_term.configure` `[LE]` |
+| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `accounting.opening_balance.post` `[LE]`, `approvals.policy.configure` `[T]` |
+| President director | Oversee | One summary and the rare large decision | Weekly, phone | read capabilities only `[LE]` |
+| IT | none | Accounts, access, imports | Weekly, desktop | `identity.user_account.create`, `onboarding.import.apply` `[T]`, and granting access |
+
+Until users say otherwise, three home screens cover these roles: a queue of actions (finance manager), a
+work queue on a tablet (warehouse), and one status page (president director).
+
+## Duties one person should not combine
+
+The code refuses the first two. The others are proposals for a company's own duty rules (ADR-0191), which
+report a conflict and do not block it yet.
+
+| Duties | Why | State |
+| --- | --- | --- |
+| Raise and approve a purchase order | Nobody approves their own request | refused |
+| Bill above the receipt and approve the variance | Same | refused |
+| Receive goods and enter the supplier's bill | One person could pay for goods that never came | proposal |
+| Pay and reconcile the bank | The payer would confirm their own payment | proposal |
+| Post manual journals and close the period | The last journal would have no second look | proposal |
+| Count stock and adjust it | The counter would approve their own difference | proposal |
+| Grant access and hold a finance capability | A person could give themselves the missing half | proposal |
+
+## Questions for the first pilot
+
+1. Do these roles exist there, or does one person hold several?
+2. Which five tasks does each person name first, and how often do they do them?
+3. Who really uses a phone, and for what? The guess: approving and looking, not entering.
+4. Who decides outside working hours, and who stands in during leave?
+5. Does the president director open the application, or only receive a report?
+6. Should a person see that an action exists when they may not take it, for example to ask someone else?

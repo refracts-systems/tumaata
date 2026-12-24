@@ -146,8 +146,9 @@ posting cut-off is separate; [day close](./day-close.md) holds the owner's decis
 ## Gap register (2026-12-23)
 
 What the mockup boards need from the backend that the code did not have when they were compared on
-2026-12-23. A gap is **built**, **open** (the rule is decided, the code is missing), or **owner**
-(someone must decide first; the question is stated). The "Status backend" markers on every board match
+2026-12-23. A gap is **built**, **decided** (the rule is set, the code is missing), or **owner**
+(someone must decide first; the question is stated). The owner answered most questions on 2026-12-24; the
+sources are in the [ERP comparison](../architecture/reference/owner-decisions-erp-comparison.md). The "Status backend" markers on every board match
 this list since 2026-12-24.
 
 Markers that were already built when compared: G-01 to G-03, G-06 to G-11, G-13, G-18, B-07
@@ -175,27 +176,27 @@ Accounting's; without them the field is null and `party` says `denied`.
 
 ### Insights (L1, L4)
 
-| Gap  | Board | What it needs                                            | State                                         |
-| ---- | ----- | -------------------------------------------------------- | --------------------------------------------- |
-| B-01 | L1    | Currency of the KPI figures of one legal entity          | built: `currency`                             |
-| B-02 | L1    | Undelivered orders a month ago, without cancelled orders | built: a cancelled order is in neither figure |
-| B-03 | L1    | Six-month trend and the five largest documents of a KPI  | built: `GET /insights/kpis/:kpi`              |
-| B-03 | L1    | A target per KPI                                         | owner: who sets targets, and per what scope   |
-| B-12 | L4    | Legal entity names in the group figures                  | built: `name`                                 |
-| B-13 | L4    | Why an entity is unavailable or left out                 | built: `reason`                               |
-| B-14 | L4    | Profit and loss lines per entity in the group statements | built: cost of goods sold and gross profit    |
+| Gap  | Board | What it needs                                            | State                                                                                                                                                              |
+| ---- | ----- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| B-01 | L1    | Currency of the KPI figures of one legal entity          | built: `currency`                                                                                                                                                  |
+| B-02 | L1    | Undelivered orders a month ago, without cancelled orders | built: a cancelled order is in neither figure                                                                                                                      |
+| B-03 | L1    | Six-month trend and the five largest documents of a KPI  | built: `GET /insights/kpis/:kpi`                                                                                                                                   |
+| B-03 | L1    | A target per KPI                                         | decided, not built: entered by hand per figure, legal entity, and month, in versions ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)) |
+| B-12 | L4    | Legal entity names in the group figures                  | built: `name`                                                                                                                                                      |
+| B-13 | L4    | Why an entity is unavailable or left out                 | built: `reason`                                                                                                                                                    |
+| B-14 | L4    | Profit and loss lines per entity in the group statements | built: cost of goods sold and gross profit                                                                                                                         |
 
 ### People (L2, L3, L7, L6)
 
-| Gap  | Board | What it needs                                       | State                                                   |
-| ---- | ----- | --------------------------------------------------- | ------------------------------------------------------- |
-| B-06 | L2    | People a delegation may name                        | built: `GET /approvals/delegates?capability=`           |
-| B-11 | L3    | People a situation may be assigned to               | built: `GET /situations/assignees`                      |
-| B-19 | L6    | Agents and categories of a ticket                   | built: `GET /helpdesk/agents`, `/helpdesk/categories`   |
-|      | L7    | Names of recipients and deciders, and waiting count | built: `POST /user-accounts/names`, `waitingCount`      |
-|      | L7    | A person's own e-mail preference                    | owner: ADR-0141 leaves it out                           |
-| B-11 | L3    | When detection last ran and runs next               | built: `GET /situations/detection-times?legalEntityId=` |
-|      | all   | A person's display name                             | built: `PUT /user-accounts/me/display-name`             |
+| Gap  | Board | What it needs                                       | State                                                                                                                                                 |
+| ---- | ----- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-06 | L2    | People a delegation may name                        | built: `GET /approvals/delegates?capability=`                                                                                                         |
+| B-11 | L3    | People a situation may be assigned to               | built: `GET /situations/assignees`                                                                                                                    |
+| B-19 | L6    | Agents and categories of a ticket                   | built: `GET /helpdesk/agents`, `/helpdesk/categories`                                                                                                 |
+|      | L7    | Names of recipients and deciders, and waiting count | built: `POST /user-accounts/names`, `waitingCount`                                                                                                    |
+|      | L7    | A person's own e-mail preference                    | decided, not built: per kind of message, unless the company requires it ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md)) |
+| B-11 | L3    | When detection last ran and runs next               | built: `GET /situations/detection-times?legalEntityId=`                                                                                               |
+|      | all   | A person's display name                             | built: `PUT /user-accounts/me/display-name`                                                                                                           |
 
 A person sets their own display name; without one, screens show the e-mail address. `POST /user-accounts/names` turns up to
 100 ids into names for a holder of `identity.directory.read`; an id outside the tenant is left out. The
@@ -206,16 +207,16 @@ pick lists return ids, except delegates, which come by name because the caller s
 | Gap  | Board | What it needs                                      | State                                                                                                                                                                                                                 |
 | ---- | ----- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | B-15 | L5    | Item and warehouse names in the serial trace       | built: `GET /documents/serial`                                                                                                                                                                                        |
-| B-16 | L8    | Changing how an item is tracked while it has stock | owner: ADR-0131 locks it; may stock be counted into lots first?                                                                                                                                                       |
+| B-16 | L8    | Changing how an item is tracked while it has stock | built: `POST /inventory/items/:id/identity-assignments` gives the counted stock its lots or serials ([ADR-0196](../decisions/0196-give-stock-on-hand-an-identity.md))                                                 |
 | B-17 | L8    | Receipt number in the reply of a receipt           | already built: `number` in `POST /procurement/purchase-orders/:id/valued-receipts`, the route that takes lots and serials. `POST /inventory/receipts` makes no document and refuses tracked items; L8 names the first |
 |      | L8    | Lots with their expiry, stock, and reservations    | built: `GET /inventory/lots?expiry=expired\|expiring`                                                                                                                                                                 |
 
 ### Helpdesk (L6)
 
-| Gap  | Board | What it needs                                  | State                                                               |
-| ---- | ----- | ---------------------------------------------- | ------------------------------------------------------------------- |
-| B-18 | L6    | List of incidents                              | built: `GET /helpdesk/incidents`                                    |
-| B-24 | L6    | A response and a resolution clock, and a pause | owner: what stops the clock, and does a pause move the due instant? |
+| Gap  | Board | What it needs                                  | State                                                                                                                                                                                                      |
+| ---- | ----- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B-18 | L6    | List of incidents                              | built: `GET /helpdesk/incidents`                                                                                                                                                                           |
+| B-24 | L6    | A response and a resolution clock, and a pause | built: `/helpdesk/tickets/:id/clocks`, `…/ask`, and `/helpdesk/legal-entities/:id/targets` ([ADR-0198](../decisions/0198-measure-service-time-with-segments.md)); open: telling people at 50, 75, and 100% |
 
 ### Watching a flow (E3, L3)
 
@@ -234,23 +235,23 @@ pick lists return ids, except delegates, which come by name because the caller s
 | E11c  | Named layouts and their selection rules                                           | built, also by group and language; a currency rule waits for invoices in another currency than the legal entity's                                                 |
 | E13   | Fields that reference a document; retiring an option; filtering a list by a field | built: `kind: reference`, `PUT …/custom-fields/:key/options`, `…/custom-fields/references`, `…/:key/candidates`, and `?fields=` on the customer and product lists |
 | E13   | How many documents use a field or an option                                       | built: `GET /sales/custom-fields/usage` and `/product/custom-fields/usage`                                                                                        |
-| E13   | A switch per field for "can be filtered"                                          | owner: should a tenant switch off filtering for one field? Every choice, reference, and yes/no field can be filtered now                                          |
+| E13   | A switch per field for "can be filtered"                                          | decided: no switch; every choice, reference, and yes/no field can be filtered ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md))       |
 
 ### Access (E11)
 
-| Board | What it needs                                          | State                                                                                                                   |
-| ----- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| E11   | Roles, who has them, and why a person may do something | built: `/roles`, `/role-grants`, `/tenant-memberships/:id/access`                                                       |
-| E11   | Grants for one legal entity, branch, or warehouse      | owner: which level first, and does a list without a scope refuse or filter?                                             |
-| E11   | Separation-of-duties rules, violations, and exceptions | built: `/duty-rules` and a report (ADR-0191); owner: does a conflict block the grant?                                   |
-| E11   | Access review campaigns                                | owner: who reviews (ADR-0174 gives managers), and is access that nobody confirmed revoked by itself?                    |
-| E11   | Emergency and service accounts                         | owner: who may open an emergency account, and for how long?                                                             |
-| E11   | Role templates from modules, with versions             | owner: do modules ship ready roles, and who accepts a new version?                                                      |
-| E11   | Teams, their members, and role grants to a team        | built: `/teams`, `/teams/:id/members`, and `teamId` on a role grant                                                     |
-| E11   | Approver by manager, simulated before use (B-21)       | built: `resolver` on a policy step, `/approvals/policy-drafts/:id/simulation` and `/activation`, `/membership-managers` |
-| E11   | Withdraw an approval request and submit it again       | built (ADR-0174): `POST /approvals/requests/{id}/withdraw`, then `POST /procurement/purchase-orders/{id}/approval`      |
-| E11   | Ask for the approval of a bill variance                | built: `POST /billing/supplier-bill-variances`                                                                          |
-| E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                                        |
+| Board | What it needs                                          | State                                                                                                                                                                                                         |
+| ----- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E11   | Roles, who has them, and why a person may do something | built: `/roles`, `/role-grants`, `/tenant-memberships/:id/access`                                                                                                                                             |
+| E11   | Grants for one legal entity, branch, or warehouse      | legal entity built (ADR-0187); decided, not built: warehouse next, and lists are filtered ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md))                                     |
+| E11   | Separation-of-duties rules, violations, and exceptions | built: `/duty-rules` and a report (ADR-0191); decided, not built: a conflict holds the grant until an exception with a reason ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)) |
+| E11   | Access review campaigns                                | decided, not built: each quarter by the manager; unanswered goes to the administrator ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md))                                         |
+| E11   | Emergency and service accounts                         | decided, not built: a temporary role with a reason, reviewed afterwards ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md))                                                       |
+| E11   | Role templates from modules, with versions             | decided, not built: copied by the tenant, and a new version changes no copy ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md))                                                   |
+| E11   | Teams, their members, and role grants to a team        | built: `/teams`, `/teams/:id/members`, and `teamId` on a role grant                                                                                                                                           |
+| E11   | Approver by manager, simulated before use (B-21)       | built: `resolver` on a policy step, `/approvals/policy-drafts/:id/simulation` and `/activation`, `/membership-managers`                                                                                       |
+| E11   | Withdraw an approval request and submit it again       | built (ADR-0174): `POST /approvals/requests/{id}/withdraw`, then `POST /procurement/purchase-orders/{id}/approval`                                                                                            |
+| E11   | Ask for the approval of a bill variance                | built: `POST /billing/supplier-bill-variances`                                                                                                                                                                |
+| E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                                                                                                                              |
 
 ### Finance and the day (E6, F-series)
 
@@ -264,19 +265,19 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Boards without markers (E2 to E10, A1 to A7)
 
-| Board | What it needs                                       | State                                                                                                                              |
-| ----- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| E2    | One invoice a month for all deliveries              | owner: is it a billing policy per customer, and who runs it?                                                                       |
-| E2    | A down payment deducted from later invoices         | owner: account, tax, and refund rules                                                                                              |
-| E3    | Proof of delivery, and refunds as open cases        | owner: which module keeps the proof and the case                                                                                   |
-| E3    | Review of a discount above a limit on a sales order | owner: only purchase orders and bill variances ask for approval today                                                              |
-| E5    | Search by name, sentence, or misspelling            | owner: K3 chose exact number first                                                                                                 |
-| E10   | A bulk job with a result per row                    | owner: comes with reminders, its only action                                                                                       |
-| E4    | Short flow names and roles in Process Studio        | deferred with the process engine: both belong to a published flow, and no draft, flow name, or grant of a flow to a role is stored |
-| A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                                                                                        |
-| A7    | Audit and governance                                | built: decision records, restricted notes, and their read log (ADR-0134, ADR-0194)                                                 |
-| A2    | Manufacturing and projects                          | deferred: accepted, new modules (ADR-0135)                                                                                         |
-| A3    | Other countries' tax, language, and time zones      | deferred: one localization exists                                                                                                  |
+| Board | What it needs                                       | State                                                                                                                                                                        |
+| ----- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E2    | One invoice a month for all deliveries              | decided, not built ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); waits for a tax adviser                                                    |
+| E2    | A down payment deducted from later invoices         | decided, not built ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md)); waits for a tax adviser                                                    |
+| E3    | Proof of delivery, and refunds as open cases        | decided, not built: Sales keeps the proof and the return ([ADR-0200](../decisions/0200-keep-each-sales-obligation-as-its-own-fact.md))                                       |
+| E3    | Review of a discount above a limit on a sales order | built for a quotation (`SAL-QUOT-4`, [ADR-0195](../decisions/0195-match-approval-steps-on-released-measures.md)); decided, not built: an order without one |
+| E5    | Search by name, sentence, or misspelling            | decided, not built: names by the start of each word; no sentences or misspelling ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md))               |
+| E10   | A bulk job with a result per row                    | decided, not built: comes with reminders, its only action ([ADR-0201](../decisions/0201-version-targets-and-recheck-before-sending.md))                                      |
+| E4    | Short flow names and roles in Process Studio        | deferred with the process engine: both belong to a published flow, and no draft, flow name, or grant of a flow to a role is stored                                           |
+| A6    | Partner portal                                      | deferred: accepted, a new module (ADR-0133)                                                                                                                                  |
+| A7    | Audit and governance                                | built: decision records, restricted notes, and their read log (ADR-0134, ADR-0194)                                                                                           |
+| A2    | Manufacturing and projects                          | deferred: accepted, new modules (ADR-0135)                                                                                                                                   |
+| A3    | Other countries' tax, language, and time zones      | deferred: one localization exists                                                                                                                                            |
 
 E4 was compared on 2026-12-24. Its short name is required to publish, has 2 to 4 characters, is unique
 in the tenant, differs from the fixed items of the rail, and stays the same in a new version. Today a

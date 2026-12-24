@@ -1,0 +1,61 @@
+# What a Screen Says When a Rule Refuses
+
+> **Status:** Design input for the screens of the web application, checked against the error names and
+> rules in the code on 24 December 2026. The module's `RULES.md` owns the behavior; this page only says
+> what a person needs to see.
+>
+> **Related:** [`company-org-charts.md`](./company-org-charts.md) ·
+> [`roles-and-duties.md`](./roles-and-duties.md) ·
+> [`../architecture/design-system.md`](../architecture/design-system.md)
+
+A refusal is a normal answer, not a failure. The screen names the business reason and the next step, and
+never shows SQL, a SQLSTATE, or a driver error. An action a person may not take is hidden or explained;
+it is not shown disabled without a reason.
+
+## Sales
+
+| Situation | Answer of the system | What the screen does | Rule |
+| --- | --- | --- | --- |
+| More delivered than ordered, also by two deliveries at once | `DeliveryExceedsOrder` | Show what is still open and offer to reload; "partly delivered" is computed, not a status | `SAL-DLV-1` |
+| Confirming again with the same key | the recorded result | Pressing the button twice is safe | `SAL-ORDER-2` |
+| Confirming again with another key | `SalesOrderConfirmationIdempotencyConflict` | Show a conflict, not a general error | `SAL-ORDER-2` |
+| Confirming or cancelling in the wrong status | `SalesOrderInvalidState` | Offer cancel only on a confirmed order; read the order again after a lost answer | `SAL-ORDER-1`, `SAL-ORDER-2` |
+| Credit limit exceeded, also by two orders at once | `CreditLimitExceeded` | Show open receivables, orders not yet invoiced, and the limit | `SAL-CREDIT-1`, `SAL-CREDIT-2` |
+| Quotation in the wrong status | `QuotationInvalidState` | Reload the quotation | `SAL-QUOT-2` |
+| No price for a line | `ProductPriceNotFound` | Ask for a price or a price list | `SAL-QUOT-1` |
+| Customer without a party role and legal entity | `CustomerLegalEntityRequired` | Lead to creating the customer from a party | `SAL-CUST-2` |
+
+## Procurement
+
+| Situation | Answer of the system | What the screen does | Rule |
+| --- | --- | --- | --- |
+| Released without an approval, or with one for another amount | `PurchaseOrderApprovalRequired` | Say which: missing, waiting, or another amount | `PRC-REL-1` |
+| The requester decides | `SelfApprovalForbidden` | Say why, and name who can decide | `PRC-REL-1` |
+| A product that is not kept in stock | `PurchaseLineNotStockable` | Mark the line | `PRC-DRAFT-1` |
+| No supplier price | `SupplierPriceNotFound` | Ask for a price on the line | `PRC-DRAFT-1` |
+| More received than ordered | `PurchaseReceiptQuantityExceeded` | Show what may still be received | `PRC-VRCPT-1` |
+| More returned than received | `PurchaseReturnExceedsReceipt` | Show what may still be returned | `PRC-RET-1` |
+
+## Billing and payments
+
+| Situation | Answer of the system | What the screen does | Rule |
+| --- | --- | --- | --- |
+| Nothing left to invoice, also for the slower of two invoices | `NothingToInvoice` | Say that every delivery is invoiced | `BIL-INV-1` |
+| A bill above what was received | `BillExceedsReceipt` | Show received, returned, and billed, and offer to ask for the variance | `BIL-BILL-1`, `BIL-BILL-2` |
+| A credit note above what is left | `CreditExceedsInvoice` | Show what may still be credited per line; offer no credit note on a credit note | `BIL-CREDIT-1` |
+| A settlement above the open amount | `SettlementExceedsOpenAmount` | Show the open amount | `BIL-SET-1` |
+| The same settlement with another amount | `SettlementConflict` | Show the recorded amount | `BIL-SET-1` |
+| A bank file imported twice, or with a wrong row | not imported again, or refused as a whole | There is no partial import | `SET-BANK-1`, `SET-BANK-2` |
+| A wrong match with the bank | the match is reversed, not deleted | Keep the history of matches visible | `SET-BANK-3` |
+
+## Ledger and stock
+
+| Situation | Answer of the system | What the screen does | Rule |
+| --- | --- | --- | --- |
+| A journal that does not balance | `UnbalancedJournal` | Show the difference between debit and credit | `ACC-JNL-1` |
+| A reference used twice | `JournalReferenceAlreadyExists` | Point at the reference | `accounting` contract |
+| Posting to a period that is not open | `AccountingPeriodNotOpen` | Name the period and who can open it | `accounting` contract |
+| Closing a period with pending work | `FinancialOperationsPending` | List what blocks it, with links | `accounting` contract |
+| Opening balances that do not clear | `MigrationClearingNotZero`, `OpeningJournalNotPosted` | Show it on the import screen | `ACC-OPEN-1`, `ACC-OPEN-3` |
+| A reservation above what is available | a stock error | Show the available quantity | `INV-STOCK-1` |
+| One line of a transfer is not available | the whole transfer is refused | All or nothing, and say which line | `INV-XFER-1` |

@@ -56,6 +56,7 @@
 - [`./architecture/reference/ltree-notes.md`](./architecture/reference/ltree-notes.md)
 - [`./architecture/reference/erp-runtime-comparison.md`](./architecture/reference/erp-runtime-comparison.md)
 - [Migration-first ERP and framework comparison](./architecture/reference/migration-first-erp-comparison.md) (tumaata, Odoo 20.0, and public SAP)
+- [How other ERPs answer the owner's open questions](./architecture/reference/owner-decisions-erp-comparison.md)
 - [`./architecture/reference/process-pack-positioning.md`](./architecture/reference/process-pack-positioning.md)
 - [`./architecture/reference/hard-isolation-patterns.md`](./architecture/reference/hard-isolation-patterns.md)
 - [`./architecture/reference/analytical-isolation-and-semantic-projection-patterns.md`](./architecture/reference/analytical-isolation-and-semantic-projection-patterns.md)
@@ -77,6 +78,7 @@
 - [`./proposals/task-test-work-placement.md`](./proposals/task-test-work-placement.md)
 - [`./proposals/anti-slop-deferred-rules.md`](./proposals/anti-slop-deferred-rules.md)
 - [`./proposals/extension-gaps.md`](./proposals/extension-gaps.md)
+- [`./proposals/open-findings.md`](./proposals/open-findings.md)
 - [`./proposals/operational-ontology.md`](./proposals/operational-ontology.md) (draft)
 
 ## Roadmaps
