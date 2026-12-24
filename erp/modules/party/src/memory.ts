@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
 import type {
   Branch,
+  DocumentParties,
   ExternalIdentifier,
   LegalEntity,
   Party,
@@ -115,7 +116,7 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
     tenantId: string,
     legalEntityId: string,
     counterpartyId: string,
-    includeBillingAddress: boolean,
+    include: { readonly billingAddress: boolean; readonly identity: boolean },
   ) {
     const entity = yield* getLegalEntity(tenantId, legalEntityId)
     const issuer = stored.get(entity.organizationId)
@@ -129,9 +130,31 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
       return yield* Effect.fail(new PartyNotFound({ tenantId, partyId: counterpartyId }))
     }
 
-    return includeBillingAddress
-      ? { issuer, counterparty, documentLanguage: null, billingAddress: null }
-      : { issuer, counterparty, documentLanguage: null }
+    // The memory store keeps no addresses.
+    const identityOf = (partyId: string) => ({
+      billingAddress: null,
+      identifiers: identifiers
+        .values()
+        .filter((identifier) => identifier.partyId === partyId)
+        .map(({ provider, scheme, scope, legalEntityId: entity, value }) => ({
+          provider,
+          scheme,
+          scope,
+          legalEntityId: entity,
+          value,
+        }))
+        .toArray(),
+    })
+
+    const names: DocumentParties = { issuer, counterparty, documentLanguage: null }
+    const addressed = include.billingAddress ? { ...names, billingAddress: null } : names
+
+    return include.identity
+      ? {
+          ...addressed,
+          identity: { issuer: identityOf(issuer.id), counterparty: identityOf(counterparty.id) },
+        }
+      : addressed
   })
 
   const getDetail = Effect.fn("PartyStore.memory.getDetail")(function* (

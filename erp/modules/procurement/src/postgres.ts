@@ -96,6 +96,7 @@ import {
   checkBaseCurrency,
   requireOrderEntity,
 } from "./store.ts"
+import { makePurchaseOrderDocumentSnapshot } from "./document.ts"
 import {
   defaultTaxCodes,
   estimateOrderTax,
@@ -204,19 +205,14 @@ export const makeProcurementService = Effect.gen(function* () {
 
   /**
    * Gives the lines of a draft the position and unit they lack, as one written by a server from before
-   * they were recorded does. An item that is not a product has no unit, so it refuses the confirmation.
+   * they were recorded does.
    */
   const completeDraftLines = Effect.fnUntraced(function* (
-    scope: { readonly principal: Principal; readonly tenantId: string },
+    tenantId: string,
     lines: ReadonlyArray<PurchaseOrderLineSnapshot>,
+    ordered: Effect.Success<ReturnType<typeof loadOrderProducts>>,
   ) {
     if (lines.every((line) => line.position !== null && line.unitOfMeasure !== null)) return lines
-
-    const ordered = yield* loadOrderProducts(
-      products,
-      scope,
-      lines.flatMap((line) => (line.unitOfMeasure === null ? [line.itemId] : [])),
-    )
 
     // The lines come in the order they are read, so a missing position continues it.
     const last = Math.max(0, ...lines.map((line) => line.position ?? 0))
@@ -236,9 +232,7 @@ export const makeProcurementService = Effect.gen(function* () {
             db
               .update(purchaseOrderLines)
               .set({ position, unitOfMeasure })
-              .where(
-                and(eq(purchaseOrderLines.tenantId, scope.tenantId), eq(purchaseOrderLines.id, id)),
-              ),
+              .where(and(eq(purchaseOrderLines.tenantId, tenantId), eq(purchaseOrderLines.id, id))),
           "procurement.purchase_order.confirm.complete_line",
         ),
       { discard: true },
@@ -246,6 +240,40 @@ export const makeProcurementService = Effect.gen(function* () {
 
     return completed
   })
+
+  /**
+   * Who issues the order and who it goes to. The parties stay locked until the order is confirmed. A
+   * missing address is recorded as missing (ADR-0188 decision 10); foreign keys keep the rest present.
+   */
+  const orderParties = Effect.fnUntraced(
+    function* (
+      scope: { readonly principal: Principal; readonly tenantId: string },
+      legalEntityId: string,
+      relationshipId: string,
+    ) {
+      const relationship = yield* party.getRelationship({ ...scope, relationshipId })
+
+      const { issuer, counterparty, documentLanguage, identity } = yield* party.lockDocumentParties(
+        {
+          ...scope,
+          legalEntityId,
+          counterpartyId: relationship.partyId,
+          includeIdentity: true,
+        },
+      )
+
+      return {
+        documentLanguage,
+        issuer: { name: issuer.name, ...identity!.issuer },
+        supplier: { name: counterparty.name, ...identity!.counterparty },
+      }
+    },
+    Effect.catchTags({
+      LegalEntityNotFound: Effect.die,
+      PartyNotFound: Effect.die,
+      PartyRelationshipNotFound: Effect.die,
+    }),
+  )
 
   /** Records the estimated tax of every line while the order is still a draft. */
   const recordLineTax = (
@@ -675,15 +703,23 @@ export const makeProcurementService = Effect.gen(function* () {
                       ...purchaseOrderSelection,
                       confirmationIdempotencyKey: purchaseOrders.confirmationIdempotencyKey,
                       legalEntityId: purchaseOrders.legalEntityId,
+                      supplierRelationshipId: supplierAccounts.supplierRelationshipId,
                     })
                     .from(purchaseOrders)
+                    .innerJoin(
+                      supplierAccounts,
+                      and(
+                        eq(supplierAccounts.tenantId, purchaseOrders.tenantId),
+                        eq(supplierAccounts.id, purchaseOrders.supplierAccountId),
+                      ),
+                    )
                     .where(
                       and(
                         eq(purchaseOrders.tenantId, decoded.tenantId),
                         eq(purchaseOrders.id, decoded.purchaseOrderId),
                       ),
                     )
-                    .for("update"),
+                    .for("update", { of: purchaseOrders }),
                 "procurement.purchase_order.confirm.lookup",
               )
 
@@ -757,9 +793,18 @@ export const makeProcurementService = Effect.gen(function* () {
               const confirmedAt = now()
               const documentDate = confirmedAt.toISOString().slice(0, 10)
               const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-              const completed = yield* completeDraftLines(scope, lines)
+
+              const ordered = yield* loadOrderProducts(
+                products,
+                scope,
+                lines.map((line) => line.itemId),
+              )
+
+              const completed = yield* completeDraftLines(decoded.tenantId, lines, ordered)
               const estimate = yield* estimateOrderTax(tax, scope, documentDate, completed)
               yield* recordLineTax(decoded.tenantId, row.id, completed, estimate.byLine)
+
+              const parties = yield* orderParties(scope, legalEntityId, row.supplierRelationshipId)
 
               // The number belongs to the legal entity recorded on the draft (ADR-0095, ADR-0188), the
               // same one the receipt takes; it is allocated in this transaction and returned on a retry.
@@ -774,16 +819,40 @@ export const makeProcurementService = Effect.gen(function* () {
                 })
                 .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
 
-              const [confirmed] = yield* database.query(
+              const order: PurchaseOrder = {
+                ...current,
+                status: "confirmed",
+                number: allocated.number,
+                confirmedAt: confirmedAt.toISOString(),
+                taxTotal: estimate.taxTotal,
+                grandTotal: estimate.grandTotal,
+                lines: completed.map((line) => ({ ...line, ...estimate.byLine.get(line.id)! })),
+              }
+
+              // The checks above leave nothing the snapshot could refuse or fail to hash.
+              const issuedSnapshot = yield* makePurchaseOrderDocumentSnapshot(order, {
+                ...parties,
+                legalEntityId,
+                products: [...ordered.values()].map(({ id, code, name }) => ({ id, code, name })),
+                capturedAt: confirmedAt.toISOString(),
+              }).pipe(
+                Effect.catchTags({
+                  DocumentHashFailure: Effect.die,
+                  PurchaseOrderInvalidState: Effect.die,
+                }),
+              )
+
+              yield* database.query(
                 (db) =>
                   db
                     .update(purchaseOrders)
                     .set({
                       status: "confirmed",
                       confirmationIdempotencyKey: normalizedIdempotencyKey,
-                      number: allocated.number,
-                      taxTotal: estimate.taxTotal,
-                      grandTotal: estimate.grandTotal,
+                      number: order.number,
+                      taxTotal: order.taxTotal,
+                      grandTotal: order.grandTotal,
+                      issuedSnapshot,
                       confirmedAt,
                       updatedAt: confirmedAt,
                     })
@@ -793,14 +862,8 @@ export const makeProcurementService = Effect.gen(function* () {
                         eq(purchaseOrders.id, decoded.purchaseOrderId),
                         eq(purchaseOrders.status, "draft"),
                       ),
-                    )
-                    .returning(purchaseOrderSelection),
+                    ),
                 "procurement.purchase_order.confirm.update",
-              )
-
-              const order = toPurchaseOrder(
-                confirmed!,
-                completed.map((line) => ({ ...line, ...estimate.byLine.get(line.id)! })),
               )
 
               const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderConfirmedEventPayload)(
@@ -808,6 +871,8 @@ export const makeProcurementService = Effect.gen(function* () {
                   purchaseOrderId: order.id,
                   supplierAccountId: order.supplierAccountId,
                   total: order.total,
+                  currency,
+                  taxTotal: estimate.taxTotal,
                 },
               )
 

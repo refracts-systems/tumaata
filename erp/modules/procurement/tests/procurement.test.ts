@@ -308,6 +308,8 @@ describe("procurement contract", () => {
           purchaseOrderId: confirmed.id,
           supplierAccountId: confirmed.supplierAccountId,
           total: confirmed.total,
+          currency: "IDR",
+          taxTotal: "0.00",
         })
         assert.deepStrictEqual(yield* procurement.confirmPurchaseOrder(input), confirmed)
         assert.strictEqual(published.length, 1)

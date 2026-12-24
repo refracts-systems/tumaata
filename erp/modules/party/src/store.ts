@@ -59,7 +59,7 @@ export interface PartyStore {
     tenantId: string,
     legalEntityId: string,
     counterpartyId: string,
-    includeBillingAddress: boolean,
+    include: { readonly billingAddress: boolean; readonly identity: boolean },
   ) => Effect.Effect<DocumentParties, LegalEntityNotFound | PartyNotFound | Failure>
   readonly create: (
     tenantId: string,

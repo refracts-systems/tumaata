@@ -12,19 +12,53 @@ import {
   DocumentTextNode,
   createDocumentAst,
   createDocumentSnapshot,
+  FinancialMajorAmount,
+  uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import { PurchaseOrder, PurchaseOrderLineSnapshot } from "./contract.ts"
+import { DocumentParties, DocumentPartyIdentity } from "../../party/mod.ts"
+import { Product } from "../../product/mod.ts"
+import { PurchaseOrder } from "./contract.ts"
 import { PurchaseOrderInvalidState } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
+const DocumentParty = Schema.Struct({
+  name: DocumentParties.fields.issuer.fields.name,
+  ...DocumentPartyIdentity.fields,
+})
+
+/** What a confirmed order says, whatever changes afterwards in the records it was made from. */
 export const PurchaseOrderDocumentPayload = Schema.Struct({
   documentType: Schema.Literal("purchase_order"),
-  status: Schema.Literal("confirmed"),
+  number: Schema.String,
+  legalEntityId: Uuid,
   supplierAccountId: Uuid,
   confirmedAt: Schema.String,
-  total: PurchaseOrder.fields.total,
-  lines: Schema.Array(PurchaseOrderLineSnapshot).check(Schema.isMinLength(1)),
+  currency: Schema.String,
+  /** The supplier's language, or null when Party records none (ADR-0186). */
+  documentLanguage: DocumentParties.fields.documentLanguage,
+  issuer: DocumentParty,
+  supplier: DocumentParty,
+  /** Before tax; the tax is an estimate and the bill decides it. */
+  total: FinancialMajorAmount,
+  taxTotal: FinancialMajorAmount,
+  grandTotal: FinancialMajorAmount,
+  lines: Schema.Array(
+    Schema.Struct({
+      id: Uuid,
+      position: Schema.Int,
+      productId: Uuid,
+      productCode: Product.fields.code,
+      productName: Product.fields.name,
+      unitOfMeasure: Product.fields.unitOfMeasure,
+      quantity: Schema.String,
+      unitPrice: FinancialMajorAmount,
+      taxCodeId: Schema.NullOr(Uuid),
+      netAmount: FinancialMajorAmount,
+      taxRate: Schema.String,
+      taxAmount: FinancialMajorAmount,
+    }),
+  ).check(Schema.isMinLength(1)),
 })
 
 export type PurchaseOrderDocumentPayload = Schema.Schema.Type<typeof PurchaseOrderDocumentPayload>
@@ -32,6 +66,18 @@ export type PurchaseOrderDocumentPayload = Schema.Schema.Type<typeof PurchaseOrd
 export const PurchaseOrderDocumentSnapshotInput = Schema.Struct({
   snapshotId: Schema.optionalKey(Uuid),
   capturedAt: DocumentSnapshotInput.fields.capturedAt,
+  legalEntityId: Uuid,
+  documentLanguage: PurchaseOrderDocumentPayload.fields.documentLanguage,
+  issuer: DocumentParty,
+  supplier: DocumentParty,
+  /** The code and name of every product on the order. */
+  products: Schema.Array(
+    Schema.Struct({
+      id: Product.fields.id,
+      code: Product.fields.code,
+      name: Product.fields.name,
+    }),
+  ),
 })
 
 export type PurchaseOrderDocumentSnapshotInput = Schema.Schema.Type<
@@ -50,6 +96,7 @@ export const PurchaseOrderDocumentSnapshot = Schema.Struct({
 
 export type PurchaseOrderDocumentSnapshot = Schema.Schema.Type<typeof PurchaseOrderDocumentSnapshot>
 
+/** The snapshot confirmation stores; `db/schema/procurement.ts` checks the version and the keys. */
 export const makePurchaseOrderDocumentSnapshot = (
   order: Schema.Codec.Encoded<typeof PurchaseOrder>,
   input: Schema.Codec.Encoded<typeof PurchaseOrderDocumentSnapshotInput>,
@@ -57,11 +104,11 @@ export const makePurchaseOrderDocumentSnapshot = (
   Effect.gen(function* () {
     const decodedOrder = yield* Schema.decodeUnknownEffect(PurchaseOrder)(order)
 
-    const decodedInput = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentSnapshotInput)(
-      input,
-    )
+    const { products, snapshotId, capturedAt, ...facts } = yield* Schema.decodeUnknownEffect(
+      PurchaseOrderDocumentSnapshotInput,
+    )(input)
 
-    if (decodedOrder.status !== "confirmed" || decodedOrder.confirmedAt === null) {
+    if (decodedOrder.status !== "confirmed") {
       return yield* Effect.fail(
         new PurchaseOrderInvalidState({
           tenantId: decodedOrder.tenantId,
@@ -71,25 +118,31 @@ export const makePurchaseOrderDocumentSnapshot = (
       )
     }
 
+    const byId = new Map(products.map((product) => [product.id, product]))
+
+    // An order from before its facts were recorded has nulls, which the payload refuses.
     const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentPayload)({
+      ...decodedOrder,
+      ...facts,
       documentType: "purchase_order",
-      status: "confirmed",
-      supplierAccountId: decodedOrder.supplierAccountId,
-      confirmedAt: decodedOrder.confirmedAt,
-      total: decodedOrder.total,
-      lines: decodedOrder.lines,
+      lines: decodedOrder.lines.map((line) => ({
+        ...line,
+        productId: line.itemId,
+        productCode: byId.get(line.itemId)?.code,
+        productName: byId.get(line.itemId)?.name,
+      })),
     })
 
     return yield* createDocumentSnapshot({
-      snapshotId: decodedInput.snapshotId,
+      snapshotId: snapshotId ?? uuidv7(),
       tenantId: decodedOrder.tenantId,
       source: {
         owner: "procurement",
         type: "purchase_order",
         id: decodedOrder.id,
       },
-      capturedAt: decodedInput.capturedAt,
-      schemaVersion: 1,
+      capturedAt,
+      schemaVersion: 2,
       payload,
     })
   })
@@ -107,30 +160,36 @@ export const makePurchaseOrderDocumentAst = (
   snapshot: Schema.Codec.Encoded<typeof DocumentSnapshot>,
 ) =>
   Effect.gen(function* () {
-    const decodedSnapshot = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentSnapshot)(
-      snapshot,
-    )
-
-    const payload = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentPayload)(
-      decodedSnapshot.payload,
-    )
+    const { snapshotId, payload } = yield* Schema.decodeUnknownEffect(
+      PurchaseOrderDocumentSnapshot,
+    )(snapshot)
 
     const nodes: DocumentNode[] = [
       DocumentTextNode.make({ value: "PURCHASE ORDER" }),
-      DocumentTextNode.make({ value: `Order ${decodedSnapshot.source.id}` }),
-      DocumentTextNode.make({ value: `Supplier account ${payload.supplierAccountId}` }),
+      DocumentTextNode.make({ value: `Order ${payload.number}` }),
+      DocumentTextNode.make({ value: `From ${payload.issuer.name}` }),
+      DocumentTextNode.make({ value: `Supplier ${payload.supplier.name}` }),
       DocumentTextNode.make({ value: `Confirmed ${payload.confirmedAt}` }),
       DocumentTableNode.make({
-        headers: ["Item", "Quantity", "Unit Price"],
-        rows: payload.lines.map((line) => [line.itemId, line.quantity, line.unitPrice]),
+        headers: ["No", "Item", "Quantity", "Unit", "Unit Price", "Net"],
+        rows: payload.lines.map((line) => [
+          line.position.toString(),
+          `${line.productCode} ${line.productName}`,
+          line.quantity,
+          line.unitOfMeasure,
+          line.unitPrice,
+          line.netAmount,
+        ]),
       }),
-      DocumentTextNode.make({ value: `Total ${payload.total}` }),
+      DocumentTextNode.make({ value: `Total ${payload.currency} ${payload.total}` }),
+      DocumentTextNode.make({ value: `Estimated tax ${payload.currency} ${payload.taxTotal}` }),
+      DocumentTextNode.make({ value: `Grand total ${payload.currency} ${payload.grandTotal}` }),
     ]
 
     return yield* createDocumentAst({
-      snapshotId: decodedSnapshot.snapshotId,
+      snapshotId,
       documentType: "purchase_order",
-      astVersion: 1,
+      astVersion: 2,
       nodes,
     })
   })

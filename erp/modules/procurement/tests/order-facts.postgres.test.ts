@@ -386,6 +386,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             join "authorization".roles role on role.id = held.role_id
             order by role.name, held.capability`),
           [
+            ["everywhere", "party.read"],
             ["everywhere", "procurement.purchase_order.confirm"],
             ["everywhere", "product.product.read"],
             ["everywhere", "tax.tax_code.read"],

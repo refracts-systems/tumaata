@@ -54,7 +54,7 @@ describe("catalog compatibility", () => {
 
       assert.strictEqual(action?.id, "inventory.stock.adjust")
       assert.strictEqual(event?.id, "process.order_confirmation.completed")
-      assert.strictEqual(registry.entries.length, 17)
+      assert.strictEqual(registry.entries.length, 18)
     }),
   )
 

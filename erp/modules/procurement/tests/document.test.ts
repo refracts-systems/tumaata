@@ -11,53 +11,16 @@ import {
   makePurchaseOrderDocumentAst,
   makePurchaseOrderDocumentContext,
   makePurchaseOrderDocumentSnapshot,
-  PurchaseOrder,
+  PurchaseOrderDocumentSnapshot,
   PurchaseOrderInvalidState,
 } from "../mod.ts"
+import { confirmedOrder, snapshotInput } from "../../../../tests/support/purchase-order-document.ts"
 
-const tenantId = "018f0000-0000-7000-8000-000000000001"
-const purchaseOrderId = "018f0000-0000-7000-8000-000000000010"
-const supplierAccountId = "018f0000-0000-7000-8000-000000000011"
-const lineId = "018f0000-0000-7000-8000-000000000012"
-const itemId = "018f0000-0000-7000-8000-000000000013"
-const snapshotId = "018f0000-0000-7000-8000-000000000014"
-const confirmedAt = "2026-09-06T00:00:00.000Z"
-
-const confirmedOrder: PurchaseOrder = {
-  id: purchaseOrderId,
-  tenantId,
-  supplierAccountId,
-  status: "confirmed",
-  number: "PO/2026/00001",
-  confirmedAt,
-  currency: "IDR",
-  total: "25.00",
-  taxTotal: "0.00",
-  grandTotal: "25.00",
-  lines: [
-    {
-      id: lineId,
-      itemId,
-      quantity: "2",
-      unitPrice: "12.50",
-      position: 1,
-      unitOfMeasure: "PCS",
-      taxCodeId: null,
-      netAmount: "25.00",
-      taxRate: "0.0000",
-      taxAmount: "0.00",
-    },
-  ],
-}
-
-describe("purchase order document pilot", () => {
+describe("purchase order document", () => {
   // [PRC-DOC-1]
   it.effect("creates an owner-local snapshot, context, and AST", () =>
     Effect.gen(function* () {
-      const snapshot = yield* makePurchaseOrderDocumentSnapshot(confirmedOrder, {
-        snapshotId,
-        capturedAt: confirmedAt,
-      })
+      const snapshot = yield* makePurchaseOrderDocumentSnapshot(confirmedOrder, snapshotInput)
 
       yield* Schema.decodeUnknownEffect(DocumentSnapshot)(snapshot)
       const context = yield* makePurchaseOrderDocumentContext(snapshot)
@@ -70,22 +33,29 @@ describe("purchase order document pilot", () => {
       assert.strictEqual(context.snapshotChecksum, snapshot.checksum)
       assert.strictEqual(ast.snapshotId, snapshot.snapshotId)
       assert.strictEqual(ast.documentType, "purchase_order")
-      assert.strictEqual(ast.nodes[0]?._tag, "text")
-      assert.strictEqual(ast.nodes[4]?._tag, "table")
-      assert.strictEqual(ast.nodes[5]?._tag, "text")
+
+      const { payload } = yield* Schema.decodeUnknownEffect(PurchaseOrderDocumentSnapshot)(snapshot)
+      assert.strictEqual(snapshot.schemaVersion, 2)
+      assert.deepStrictEqual(
+        [payload.supplier, payload.lines[0]!.productCode, payload.grandTotal],
+        [snapshotInput.supplier, "WIDGET", "27.75"],
+      )
+
+      const text = JSON.stringify(ast.nodes)
+
+      for (const shown of ["Order PO/2026/00001", "Supplier PT Vendor", "WIDGET Widget", "PCS"]) {
+        assert.include(text, shown)
+      }
     }),
   )
 
   // [PRC-DOC-1]
   it.effect("keeps snapshot checksums stable across capture timestamps", () =>
     Effect.gen(function* () {
-      const first = yield* makePurchaseOrderDocumentSnapshot(confirmedOrder, {
-        snapshotId,
-        capturedAt: confirmedAt,
-      })
+      const first = yield* makePurchaseOrderDocumentSnapshot(confirmedOrder, snapshotInput)
 
       const second = yield* makePurchaseOrderDocumentSnapshot(confirmedOrder, {
-        snapshotId,
+        ...snapshotInput,
         capturedAt: "2026-09-06T01:00:00.000Z",
       })
 
@@ -99,7 +69,7 @@ describe("purchase order document pilot", () => {
       const error = yield* Effect.flip(
         makePurchaseOrderDocumentSnapshot(
           { ...confirmedOrder, status: "draft", number: null, confirmedAt: null },
-          { snapshotId, capturedAt: confirmedAt },
+          snapshotInput,
         ),
       )
 
