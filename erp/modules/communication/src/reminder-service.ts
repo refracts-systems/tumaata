@@ -839,7 +839,7 @@ export const makeReminderService = Effect.gen(function* () {
       )
       .pipe(
         Effect.mapError((error) =>
-          isDatabaseConstraint(error, "reminder_policies_legal_entity_fkey")
+          isDatabaseConstraint(error, "reminder_policies_legal_entity_fkey", "23503")
             ? new ReminderSubjectNotFound({ tenantId, subjectId: legalEntityId })
             : error,
         ),
@@ -940,7 +940,9 @@ export const makeReminderService = Effect.gen(function* () {
           )
           .pipe(
             Effect.mapError((error) =>
-              isDatabaseConstraint(error, "reminder_holds_party_fkey") ? missing(partyId) : error,
+              isDatabaseConstraint(error, "reminder_holds_party_fkey", "23503")
+                ? missing(partyId)
+                : error,
             ),
           )
 
