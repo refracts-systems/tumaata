@@ -16,7 +16,9 @@
 
 Depth is the word of the org charts: operate runs the steps, own answers for the flow, oversee watches
 across flows. Scope is the intended one: `[LE]` legal entity, `[WH]` warehouse, `[T]` tenant. A grant can
-be limited to a legal entity today, and to a warehouse after ADR-0199.
+be limited to a legal entity or a warehouse. A role is limited only as far as its widest capability, so the
+templates split what a role shares with everybody (`shared_records`), sets for the whole company
+(`price_manager`, `finance_policies`), or posts in the books (`warehouse_documents`) from its daily work.
 
 | Role | Depth | Main work | Often, on | Capabilities |
 | --- | --- | --- | --- | --- |

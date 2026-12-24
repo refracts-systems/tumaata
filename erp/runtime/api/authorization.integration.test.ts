@@ -75,6 +75,7 @@ it.layer(TestHttpServices)("Authorization API", (it) => {
         listDirectGrants: () => Effect.succeed([directGrant]),
         listCapabilityHolders: () => Effect.succeed([]),
         legalEntityReach: unused,
+        warehouseReach: unused,
         listEffectiveCapabilities: unused,
         addMember: unused,
         listAccessibleTenants: () => Effect.succeed([membership]),

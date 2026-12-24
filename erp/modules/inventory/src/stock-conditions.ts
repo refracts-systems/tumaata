@@ -31,7 +31,7 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   type AuthorizationDenied,
   AuthorizationService,
-  reachingCommand,
+  reachingWarehouses,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
@@ -661,20 +661,20 @@ const holdEverywhere = async (
 export const makeStockConditionService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
-  const reaching = reachingCommand(authorization)
+  const reaching = reachingWarehouses(authorization)
   const authorized = scopedCommand(authorization)
 
-  const legalEntityOf = (tenantId: string, warehouseId: string) =>
+  const warehouseOf = (tenantId: string, warehouseId: string) =>
     database
       .query(
         (db) =>
           db
-            .select({ legalEntityId: warehouses.legalEntityId })
+            .select({ id: warehouses.id, legalEntityId: warehouses.legalEntityId })
             .from(warehouses)
             .where(and(eq(warehouses.tenantId, tenantId), eq(warehouses.id, warehouseId))),
         "inventory.stock_condition.warehouse",
       )
-      .pipe(Effect.map(([warehouse]) => warehouse?.legalEntityId ?? null))
+      .pipe(Effect.map(([warehouse]) => warehouse))
 
   const list = Effect.fn("StockConditionService.list")(function* (
     input: Schema.Codec.Encoded<typeof ListStockConditionChangesInput>,
@@ -686,8 +686,8 @@ export const makeStockConditionService = Effect.gen(function* () {
 
     const { tenantId, warehouseId, itemId, limit = 100 } = decoded
 
-    // One warehouse of another legal entity is refused, not shown as empty (ADR-0187 decision 9).
-    if (warehouseId !== undefined) yield* require(yield* legalEntityOf(tenantId, warehouseId))
+    // A warehouse the person may not see is refused, not shown as empty (ADR-0187 decision 9).
+    if (warehouseId !== undefined) yield* require(yield* warehouseOf(tenantId, warehouseId))
 
     const rows = yield* database.query(
       (db) =>
@@ -704,7 +704,7 @@ export const makeStockConditionService = Effect.gen(function* () {
           .where(
             and(
               eq(stockConditionChanges.tenantId, tenantId),
-              within(warehouses.legalEntityId),
+              within(warehouses),
               warehouseId === undefined
                 ? undefined
                 : eq(stockConditionChanges.warehouseId, warehouseId),
@@ -730,11 +730,11 @@ export const makeStockConditionService = Effect.gen(function* () {
     )(input)
 
     const { tenantId, warehouseId, itemId, quantity, changeId } = decoded
-    const legalEntityId = yield* legalEntityOf(tenantId, warehouseId)
+    const warehouse = yield* warehouseOf(tenantId, warehouseId)
 
-    yield* require(legalEntityId)
+    yield* require(warehouse)
 
-    if (legalEntityId === null) {
+    if (warehouse === undefined) {
       return yield* Effect.fail(new InventoryReferenceNotFound({ tenantId, warehouseId, itemId }))
     }
 

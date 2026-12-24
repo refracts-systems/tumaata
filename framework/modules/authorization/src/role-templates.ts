@@ -1,4 +1,5 @@
 import type { Capability } from "./contract.ts"
+import type { GrantScope } from "./role-contract.ts"
 
 /**
  * A role that tumaata proposes (ADR-0199 decision 8). A tenant copies it and owns the copy. Each
@@ -7,13 +8,20 @@ import type { Capability } from "./contract.ts"
 export type RoleTemplate = {
   readonly key: string
   readonly version: number
+  /** The narrowest place that a grant of it can be limited to. */
+  readonly scope: GrantScope
   readonly capabilities: Partial<Record<Capability, number>>
 }
 
 /** The first version of a template: every capability came with it. */
-const first = (key: string, capabilities: ReadonlyArray<Capability>): RoleTemplate => ({
+const first = (
+  key: string,
+  scope: RoleTemplate["scope"],
+  capabilities: ReadonlyArray<Capability>,
+): RoleTemplate => ({
   key,
   version: 1,
+  scope,
   // SAFETY: the entries are built from capabilities.
   capabilities: Object.fromEntries(capabilities.map((id) => [id, 1])) as Partial<
     Record<Capability, number>
@@ -21,64 +29,64 @@ const first = (key: string, capabilities: ReadonlyArray<Capability>): RoleTempla
 })
 
 /**
- * The roles of the example company in docs/design/roles-and-duties.md, each with everything its work
- * asks for: a receipt also reads the supplier and posts its journal, so its person needs that too. A
- * test does the daily work of a company with these roles alone. To change one, raise its version and give each new capability that version.
+ * The roles of the example company in docs/design/roles-and-duties.md. A role can be limited only as
+ * far as its widest capability, so what a whole company shares (`shared_records`), sets once
+ * (`price_manager`, `finance_policies`), or keeps per legal entity (`warehouse_documents`) stands
+ * apart from the daily work. A person holds several: warehouse staff hold `warehouse_staff` for their
+ * warehouse, `warehouse_documents` for its legal entity, and `shared_records`. A test does the daily
+ * work of a company with these roles alone. To change one, raise its version and give each new
+ * capability that version.
  */
 export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
-  first("sales", [
+  first("shared_records", "tenant", [
+    "accounting.account.read",
+    "inventory.item.read",
+    "party.party_relationship.read",
     "party.read",
     "product.product.read",
+    "sales.price_list.read",
+    "settlement.payment_term.read",
+    "tax.tax_code.read",
+  ]),
+  first("sales", "legal_entity", [
     "sales.customer.read",
     "sales.order.confirm",
     "sales.order.create",
     "sales.order.read",
-    "sales.price_list.read",
     "sales.quotation.create",
     "sales.quotation.decide",
     "sales.quotation.read",
     "sales.quotation.send",
   ]),
-  first("sales_manager", [
-    "party.party_relationship.read",
-    "party.read",
-    "product.product.read",
+  first("sales_manager", "legal_entity", [
     "sales.customer.create",
     "sales.customer.read",
-    "sales.customer_group.configure",
     "sales.order.cancel",
     "sales.order.read",
-    "sales.price_list.configure",
-    "sales.price_list.read",
     "sales.quotation.read",
   ]),
-  first("buyer", [
+  first("price_manager", "tenant", [
+    "sales.customer_group.configure",
+    "sales.price_list.configure",
+  ]),
+  first("buyer", "legal_entity", [
     "accounting.document_journal.post",
     "accounting.legal_entity.read",
     "inventory.stock.issue",
-    "party.party_relationship.read",
-    "party.read",
     "procurement.purchase_order.confirm",
     "procurement.purchase_order.create",
     "procurement.purchase_order.read",
     "procurement.purchase_return.create",
     "procurement.supplier_price.read",
-    "product.product.read",
-    "tax.tax_code.read",
   ]),
-  first("purchasing_manager", [
-    "party.party_relationship.read",
-    "party.read",
+  first("purchasing_manager", "legal_entity", [
     "procurement.purchase_order.cancel",
     "procurement.purchase_order.read",
     "procurement.supplier_account.create",
     "procurement.supplier_price.configure",
     "procurement.supplier_price.read",
-    "product.product.read",
   ]),
-  first("warehouse_staff", [
-    "accounting.document_journal.post",
-    "inventory.item.read",
+  first("warehouse_staff", "warehouse", [
     "inventory.stock.count",
     "inventory.stock.issue",
     "inventory.stock.read",
@@ -86,15 +94,15 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "inventory.stock_condition.hold",
     "inventory.stock_transfer.create",
     "inventory.warehouse.read",
-    "party.party_relationship.read",
-    "procurement.purchase_order.read",
     "procurement.purchase_receipt.receive",
-    "product.product.read",
     "sales.delivery.record",
+  ]),
+  first("warehouse_documents", "legal_entity", [
+    "accounting.document_journal.post",
+    "procurement.purchase_order.read",
     "sales.order.read",
   ]),
-  first("warehouse_manager", [
-    "inventory.item.read",
+  first("warehouse_manager", "warehouse", [
     "inventory.stock.adjust",
     "inventory.stock.read",
     "inventory.stock.release",
@@ -103,46 +111,37 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "inventory.stock_transfer.complete",
     "inventory.stock_transfer.confirm",
     "inventory.warehouse.read",
-    "product.product.read",
   ]),
-  first("receivables", [
+  first("receivables", "legal_entity", [
     "accounting.document_journal.post",
     "billing.credit_note.create",
     "billing.customer_invoice.create",
     "billing.document.read",
     "billing.settlement.apply",
-    "party.read",
-    "product.product.read",
     "sales.customer.read",
     "sales.order.read",
     "settlement.bank_statement.import",
     "settlement.bank_statement.reconcile",
     "settlement.payment.receive",
     "settlement.report.read",
-    "tax.tax_code.read",
   ]),
-  first("payables", [
+  first("payables", "legal_entity", [
     "accounting.document_journal.post",
     "billing.document.read",
     "billing.settlement.apply",
     "billing.supplier_bill.create",
-    "party.party_relationship.read",
-    "party.read",
     "procurement.purchase_order.read",
-    "product.product.read",
     "settlement.payment.make",
     "settlement.report.read",
-    "tax.tax_code.read",
   ]),
-  first("accountant", [
-    "accounting.account.read",
+  first("accountant", "legal_entity", [
     "accounting.journal.post",
     "accounting.journal.read",
     "accounting.ledger.read",
     "accounting.legal_entity.read",
     "accounting.period.read",
   ]),
-  first("finance_manager", [
+  first("finance_manager", "legal_entity", [
     "accounting.journal.read",
     "accounting.ledger.read",
     "accounting.legal_entity.read",
@@ -153,22 +152,23 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "procurement.purchase_order.approve",
     "procurement.purchase_order.read",
     "sales.credit_limit.configure",
-    "settlement.payment_term.configure",
-    "settlement.payment_term.read",
     "settlement.report.read",
   ]),
-  first("finance_director", [
+  first("finance_director", "legal_entity", [
     "accounting.ledger.read",
     "accounting.legal_entity.read",
     "accounting.opening_balance.post",
-    "approvals.policy.configure",
-    "approvals.policy.read",
     "approvals.request.read",
     "procurement.purchase_order.approve",
     "procurement.purchase_order.read",
     "settlement.report.read",
   ]),
-  first("director", [
+  first("finance_policies", "tenant", [
+    "approvals.policy.configure",
+    "approvals.policy.read",
+    "settlement.payment_term.configure",
+  ]),
+  first("director", "legal_entity", [
     "accounting.ledger.read",
     "accounting.legal_entity.read",
     "inventory.stock.read",
@@ -177,7 +177,7 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "settlement.report.read",
     "situations.situation.read",
   ]),
-  first("access_administrator", [
+  first("access_administrator", "tenant", [
     "authorization.access_review.decide",
     "authorization.access_review.open",
     "authorization.duty_rule.read",

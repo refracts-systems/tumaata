@@ -26,6 +26,7 @@ import {
   type DirectCapabilityGrant,
   GrantCapabilityInput,
   type LegalEntityReach,
+  type WarehouseReach,
   ListAccessibleTenantsInput,
   ListTenantMembershipsInput,
   TenantMembership,
@@ -63,20 +64,50 @@ const readHolders = (
           and(
             eq(held.tenantId, tenantId),
             eq(held.capability, capability),
-            covers(legalEntityId ?? undefined),
+            covers(omitUndefined({ legalEntityId: legalEntityId ?? undefined })),
           ),
         )
         .orderBy(asc(held.userAccountId))
     }, "authorization.holders.list")
     .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId)))
 
-/** Where a set of grants of one capability reaches. */
-const reachOf = (
-  grants: ReadonlyArray<{ readonly legalEntityId: string | null }>,
-): LegalEntityReach =>
-  grants.some(({ legalEntityId }) => legalEntityId === null)
-    ? "tenant"
-    : [...new Set(grants.flatMap(({ legalEntityId }) => legalEntityId ?? []))]
+type HeldPlace = {
+  readonly legalEntityId: string | null
+  readonly warehouseId: string | null
+  readonly emergency: boolean
+  readonly roleGrantId: string | null
+}
+
+/** Where a set of grants of one capability reaches, with the single warehouses it names. */
+const placesOf = (grants: ReadonlyArray<HeldPlace>): WarehouseReach => {
+  if (grants.some(({ legalEntityId }) => legalEntityId === null)) return "tenant"
+
+  const limited = grants.flatMap(({ legalEntityId, warehouseId }) =>
+    legalEntityId === null ? [] : [{ legalEntityId, warehouseId }],
+  )
+
+  const legalEntityIds = new Set(
+    limited.flatMap(({ legalEntityId, warehouseId }) =>
+      warehouseId === null ? [legalEntityId] : [],
+    ),
+  )
+
+  // A warehouse of a legal entity that is reached whole adds nothing.
+  const warehouses = new Map(
+    limited.flatMap(({ legalEntityId, warehouseId }) =>
+      warehouseId === null || legalEntityIds.has(legalEntityId)
+        ? []
+        : [[warehouseId, { warehouseId, legalEntityId }] as const],
+    ),
+  )
+
+  return { legalEntityIds: [...legalEntityIds], warehouses: [...warehouses.values()] }
+}
+
+const sizeOf = (reach: WarehouseReach) =>
+  reach === "tenant"
+    ? Number.POSITIVE_INFINITY
+    : reach.legalEntityIds.length + reach.warehouses.length
 
 /** Keeps that a capability was used that only emergency access gave, for its review (ADR-0199). */
 const recordEmergencyUse = (
@@ -95,6 +126,56 @@ const recordEmergencyUse = (
         }),
     "authorization.emergency_access.use",
   )
+
+/** Where a person holds a capability through the grants that count; nowhere is a refusal. */
+const readReach = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
+  counts: (grant: HeldPlace) => boolean,
+) {
+  const decoded = yield* Schema.decodeUnknownEffect(LegalEntityReachInput)(input)
+  const { principal, tenantId, capability } = decoded
+
+  const grants = (yield* database.query((db) => {
+    const { held, active } = effectiveGrants(db)
+
+    return db
+      .selectDistinct({
+        legalEntityId: held.legalEntityId,
+        warehouseId: held.warehouseId,
+        emergency: held.emergency,
+        roleGrantId: held.roleGrantId,
+      })
+      .from(held)
+      .innerJoin(tenantMemberships, active)
+      .where(
+        and(
+          eq(held.userAccountId, principal.userAccountId),
+          eq(held.tenantId, tenantId),
+          eq(held.capability, capability),
+        ),
+      )
+  }, "authorization.reach")).filter(counts)
+
+  if (grants.length === 0) {
+    return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
+  }
+
+  const reach = placesOf(grants)
+
+  // Emergency access counts as used when it is what lets the person see more.
+  if (sizeOf(reach) > sizeOf(placesOf(grants.filter(({ emergency }) => !emergency)))) {
+    yield* recordEmergencyUse(
+      database,
+      decoded,
+      grants.flatMap(({ emergency, roleGrantId }) =>
+        emergency && roleGrantId !== null ? [roleGrantId] : [],
+      ),
+    )
+  }
+
+  return reach
+})
 
 const readMember = (
   database: DatabaseService,
@@ -147,6 +228,7 @@ export const makePostgresAuthorizationService = (
                 roleGrantId: held.roleGrantId,
                 emergency: held.emergency,
                 legalEntityId: held.legalEntityId,
+                warehouseId: held.warehouseId,
               })
               .from(held)
               .innerJoin(tenantMemberships, active)
@@ -155,7 +237,7 @@ export const makePostgresAuthorizationService = (
                   eq(held.userAccountId, decoded.principal.userAccountId),
                   eq(held.tenantId, decoded.tenantId),
                   eq(held.capability, decoded.capability),
-                  covers(decoded.legalEntityId),
+                  covers(decoded),
                 ),
               )
               // The widest grant names the reach of the decision, and an emergency one only when no
@@ -163,6 +245,7 @@ export const makePostgresAuthorizationService = (
               .orderBy(
                 asc(held.emergency),
                 sql`${held.legalEntityId} nulls first`,
+                sql`${held.warehouseId} nulls first`,
                 asc(held.source),
               )
               .limit(1)
@@ -192,56 +275,23 @@ export const makePostgresAuthorizationService = (
             emergencyGrantId,
             teamId: found.teamId ?? undefined,
             legalEntityId: found.legalEntityId ?? undefined,
+            warehouseId: found.warehouseId ?? undefined,
           }),
         } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
       }),
   ),
   legalEntityReach: Effect.fn("AuthorizationService.legalEntityReach")(
     (input: Schema.Codec.Encoded<typeof LegalEntityReachInput>) =>
-      Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(LegalEntityReachInput)(input)
-        const { principal, tenantId, capability } = decoded
-
-        const rows = yield* database.query((db) => {
-          const { held, active } = effectiveGrants(db)
-
-          return db
-            .selectDistinct({
-              legalEntityId: held.legalEntityId,
-              emergency: held.emergency,
-              roleGrantId: held.roleGrantId,
-            })
-            .from(held)
-            .innerJoin(tenantMemberships, active)
-            .where(
-              and(
-                eq(held.userAccountId, principal.userAccountId),
-                eq(held.tenantId, tenantId),
-                eq(held.capability, capability),
-              ),
-            )
-        }, "authorization.reach")
-
-        if (rows.length === 0) {
-          return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
-        }
-
-        const ordinary = reachOf(rows.filter(({ emergency }) => !emergency))
-        const reach = reachOf(rows)
-
-        // Emergency access counts as used when it is what lets the person see more.
-        if (reach.length !== ordinary.length || (reach === "tenant") !== (ordinary === "tenant")) {
-          yield* recordEmergencyUse(
-            database,
-            decoded,
-            rows.flatMap(({ emergency, roleGrantId }) =>
-              emergency && roleGrantId !== null ? [roleGrantId] : [],
-            ),
-          )
-        }
-
-        return reach
-      }),
+      // A grant for one warehouse says nothing about the legal entity around it.
+      readReach(database, input, ({ warehouseId }) => warehouseId === null).pipe(
+        Effect.map((reach): LegalEntityReach =>
+          reach === "tenant" ? reach : reach.legalEntityIds,
+        ),
+      ),
+  ),
+  warehouseReach: Effect.fn("AuthorizationService.warehouseReach")(
+    (input: Schema.Codec.Encoded<typeof LegalEntityReachInput>) =>
+      readReach(database, input, () => true),
   ),
   addMember: Effect.fn("AuthorizationService.addMember")(
     (input: Schema.Codec.Encoded<typeof AddTenantMembershipInput>) =>
@@ -418,7 +468,11 @@ export const makePostgresAuthorizationService = (
           const { held, active } = effectiveGrants(db)
 
           return db
-            .selectDistinct({ capability: held.capability, legalEntityId: held.legalEntityId })
+            .selectDistinct({
+              capability: held.capability,
+              legalEntityId: held.legalEntityId,
+              warehouseId: held.warehouseId,
+            })
             .from(held)
             .innerJoin(tenantMemberships, active)
             .where(
@@ -433,12 +487,20 @@ export const makePostgresAuthorizationService = (
         const known = (found: typeof rows) =>
           found.flatMap(({ capability }) => (isKnownCapability(capability) ? [capability] : []))
 
-        const byEntity = Map.groupBy(rows, (row) => row.legalEntityId)
+        const byPlace = Map.groupBy(rows, (row) => row.warehouseId ?? row.legalEntityId)
+        const places = [...byPlace.values()].map((found) => ({ ...found[0]!, held: known(found) }))
 
         return {
-          tenant: known(byEntity.get(null) ?? []),
-          legalEntities: [...byEntity].flatMap(([legalEntityId, found]) =>
-            legalEntityId === null ? [] : [{ legalEntityId, capabilities: known(found) }],
+          tenant: known(byPlace.get(null) ?? []),
+          legalEntities: places.flatMap(({ legalEntityId, warehouseId, held }) =>
+            legalEntityId === null || warehouseId !== null
+              ? []
+              : [{ legalEntityId, capabilities: held }],
+          ),
+          warehouses: places.flatMap(({ legalEntityId, warehouseId, held }) =>
+            legalEntityId === null || warehouseId === null
+              ? []
+              : [{ warehouseId, legalEntityId, capabilities: held }],
           ),
         }
       }),

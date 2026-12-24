@@ -9,7 +9,7 @@ import {
   emergencyUses,
   roleGrants,
 } from "../../../../db/schema/authorization.ts"
-import { Database, omitUndefined } from "../../../foundation/mod.ts"
+import { Database } from "../../../foundation/mod.ts"
 import { readAccessPolicy } from "./access-policy.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
@@ -103,22 +103,15 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
       AuthorizationCapabilities.emergencyGrant,
     )(input)
 
-    const { principal, tenantId, roleId, userAccountId, legalEntityId, hours, reason } = decoded
+    const { hours, ...asked } = decoded
+    const { tenantId } = asked
     const { emergencyHours: allowedHours } = yield* readAccessPolicy(database, tenantId)
 
     if (hours > allowedHours) {
       return yield* Effect.fail(new EmergencyTooLong({ tenantId, allowedHours }))
     }
 
-    const grant = yield* grants.give({
-      principal,
-      tenantId,
-      roleId,
-      userAccountId,
-      ...omitUndefined({ legalEntityId }),
-      reason,
-      emergencyHours: hours,
-    })
+    const grant = yield* grants.give({ ...asked, emergencyHours: hours })
 
     return { grant, uses: [], review: null } satisfies EmergencyAccess
   })

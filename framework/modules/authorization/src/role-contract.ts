@@ -9,6 +9,7 @@ import type {
   AuthorizationDenied,
   DutyConflictOpen,
   GrantLegalEntityNotFound,
+  GrantWarehouseNotFound,
   RoleAlreadyGranted,
   RoleCannotBeLimited,
   RoleGrantAlreadyRevoked,
@@ -42,7 +43,10 @@ export const Role = Schema.Struct({
 
 export type Role = Schema.Schema.Type<typeof Role>
 
-const GrantScope = Schema.Literals(["tenant", "legal_entity"])
+export const GrantScope = Schema.Literals(["tenant", "legal_entity", "warehouse"])
+
+export type GrantScope = Schema.Schema.Type<typeof GrantScope>
+
 const NamedTeam = Schema.Struct({ id: Uuid, name: Schema.String })
 
 export const RoleGrant = Schema.Struct({
@@ -56,6 +60,8 @@ export const RoleGrant = Schema.Struct({
   scope: GrantScope,
   /** The one legal entity it covers; null for the whole tenant. */
   legalEntityId: Schema.NullOr(Uuid),
+  /** The one warehouse of that entity it covers; null for all of it. */
+  warehouseId: Schema.NullOr(Uuid),
   /** The last day it holds (UTC); null until it is revoked. */
   validTo: Schema.NullOr(CalendarDate),
   /** Emergency access ends by itself at this moment (ADR-0199); null for an ordinary grant. */
@@ -81,6 +87,8 @@ export const HeldCapability = Schema.Struct({
       team: Schema.NullOr(NamedTeam),
       /** The one legal entity this grant covers; null for the whole tenant. */
       legalEntityId: Schema.NullOr(Uuid),
+      /** The one warehouse of that entity this grant covers; null for all of it. */
+      warehouseId: Schema.NullOr(Uuid),
     }),
   ),
 })
@@ -114,9 +122,11 @@ const grantFields = {
   teamId: Schema.optionalKey(Uuid),
   validTo: Schema.optionalKey(CalendarDate),
   reason: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
-  /** Covers only this legal entity. Another narrower scope, such as a warehouse, is refused. */
+  /** Covers only this legal entity. */
   legalEntityId: Schema.optionalKey(Uuid),
-  /** May be left out; when given, it has to agree with `legalEntityId`. */
+  /** Covers only this warehouse (ADR-0199); it says itself which legal entity it belongs to. */
+  warehouseId: Schema.optionalKey(Uuid),
+  /** May be left out; when given, it has to agree with the place named. */
   scope: Schema.optionalKey(GrantScope),
 }
 
@@ -126,14 +136,20 @@ const oneRecipient = Schema.makeFilter(
   { expected: "either a member or a team" },
 )
 
-const scopeAgrees = Schema.makeFilter(
-  (input: { readonly scope?: "tenant" | "legal_entity"; readonly legalEntityId?: string }) =>
-    input.scope === undefined ||
-    (input.scope === "legal_entity") === (input.legalEntityId !== undefined),
-  { expected: "a legal entity exactly when the scope is a legal entity" },
+type NamedPlace = { readonly legalEntityId?: string; readonly warehouseId?: string }
+
+/** The scope of a grant for this place. */
+const scopeOfPlace = ({ legalEntityId, warehouseId }: NamedPlace) =>
+  warehouseId !== undefined ? "warehouse" : legalEntityId !== undefined ? "legal_entity" : "tenant"
+
+const onePlace = Schema.makeFilter(
+  (input: NamedPlace & { readonly scope?: GrantScope }) =>
+    (input.legalEntityId === undefined || input.warehouseId === undefined) &&
+    (input.scope === undefined || input.scope === scopeOfPlace(input)),
+  { expected: "at most one of a legal entity and a warehouse, and a scope that agrees with it" },
 )
 
-export const GrantRolePayload = Schema.Struct(grantFields).check(oneRecipient, scopeAgrees)
+export const GrantRolePayload = Schema.Struct(grantFields).check(oneRecipient, onePlace)
 
 export const ListRolesInput = Schema.Struct(Scoped)
 
@@ -151,7 +167,7 @@ export const GrantRoleInput = Schema.Struct({
   ...Scoped,
   roleId: Uuid,
   ...grantFields,
-}).check(oneRecipient, scopeAgrees)
+}).check(oneRecipient, onePlace)
 
 export const RevokeRoleGrantInput = Schema.Struct({ ...Scoped, grantId: Uuid })
 
@@ -179,6 +195,16 @@ export interface GrantLegalEntities {
 }
 
 export const GrantLegalEntities = Context.Service<GrantLegalEntities>("tumaata/GrantLegalEntities")
+
+/** The legal entity a warehouse belongs to. The module that owns warehouses answers it (ADR-0199). */
+export interface GrantWarehouses {
+  readonly legalEntityOf: (
+    tenantId: string,
+    warehouseId: string,
+  ) => Effect.Effect<string | null, DatabaseFailure>
+}
+
+export const GrantWarehouses = Context.Service<GrantWarehouses>("tumaata/GrantWarehouses")
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
@@ -220,6 +246,7 @@ export interface RoleService {
     | RoleCannotBeLimited
     | DutyConflictOpen
     | GrantLegalEntityNotFound
+    | GrantWarehouseNotFound
     | GrantEndsInPast
     | SelfGrantForbidden
     | TeamNotFound

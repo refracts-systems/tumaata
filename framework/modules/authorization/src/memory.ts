@@ -82,6 +82,7 @@ export const makeMemoryAuthorizationService = (
   return {
     authorize,
     legalEntityReach: (input) => authorize(input).pipe(Effect.as("tenant" as const)),
+    warehouseReach: (input) => authorize(input).pipe(Effect.as("tenant" as const)),
     addMember: Effect.fn("AuthorizationService.addMember")(
       (input: Schema.Codec.Encoded<typeof AddTenantMembershipInput>) =>
         Effect.gen(function* () {
@@ -166,7 +167,7 @@ export const makeMemoryAuthorizationService = (
               ? CapabilityIds.filter((capability) => grants.has(`${key}:${capability}`)).toSorted()
               : []
 
-          return { tenant, legalEntities: [] }
+          return { tenant, legalEntities: [], warehouses: [] }
         }),
     ),
     listDirectGrants: Effect.fn("AuthorizationService.listDirectGrants")(

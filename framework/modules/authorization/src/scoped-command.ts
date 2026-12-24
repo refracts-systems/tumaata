@@ -1,4 +1,4 @@
-import { type AnyColumn, inArray } from "drizzle-orm"
+import { type AnyColumn, inArray, or } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -64,6 +64,51 @@ export const reachingCommand =
           reach === "tenant" ? undefined : inArray(legalEntityId, [...reach]),
         require: (legalEntityId: string | null) =>
           reach === "tenant" || (legalEntityId !== null && reach.includes(legalEntityId))
+            ? Effect.void
+            : Effect.fail(new AuthorizationDenied({ tenantId, capability })),
+      }
+    })
+
+/** A warehouse and the legal entity it belongs to, as columns or as a stored record. */
+type Warehouse<T> = { readonly id: T; readonly legalEntityId: T }
+
+/**
+ * The same for a capability that a warehouse can limit (ADR-0199). `require` takes the stored
+ * warehouse of the record; one that does not exist is refused to a limited caller. A document of
+ * another module names its own legal entity with the warehouse, so that both have to agree.
+ */
+export const reachingWarehouses =
+  (authorization: AuthorizationService) =>
+  <T extends Scoped>(schema: Schema.Decoder<T>, capability: Capability) =>
+  (input: Schema.Codec.Encoded<typeof schema>) =>
+    Effect.gen(function* () {
+      const decoded = yield* Schema.decodeUnknownEffect(schema)(input)
+      const { principal, tenantId } = decoded
+      const reach = yield* authorization.warehouseReach({ principal, tenantId, capability })
+
+      const covers = (warehouse: Warehouse<string>) =>
+        reach === "tenant" ||
+        reach.legalEntityIds.includes(warehouse.legalEntityId) ||
+        reach.warehouses.some(
+          ({ warehouseId, legalEntityId }) =>
+            warehouseId === warehouse.id && legalEntityId === warehouse.legalEntityId,
+        )
+
+      return {
+        decoded,
+        wholeTenant: reach === "tenant",
+        within: (warehouse: Warehouse<AnyColumn>) =>
+          reach === "tenant"
+            ? undefined
+            : or(
+                inArray(warehouse.legalEntityId, [...reach.legalEntityIds]),
+                inArray(
+                  warehouse.id,
+                  reach.warehouses.map(({ warehouseId }) => warehouseId),
+                ),
+              ),
+        require: (warehouse: Warehouse<string> | undefined) =>
+          reach === "tenant" || (warehouse !== undefined && covers(warehouse))
             ? Effect.void
             : Effect.fail(new AuthorizationDenied({ tenantId, capability })),
       }

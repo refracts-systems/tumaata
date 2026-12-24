@@ -29,6 +29,7 @@ import type { Principal as PrincipalSchema } from "../../../../framework/modules
 import {
   AuthorizationService,
   reachingCommand,
+  reachingWarehouses,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ExchangeRateService } from "../../accounting/mod.ts"
 import { InventoryService } from "../../inventory/mod.ts"
@@ -94,6 +95,7 @@ import {
   toPurchaseOrder,
   withProcurementOperationNames,
   checkBaseCurrency,
+  receivingInto,
   requireOrderEntity,
 } from "./store.ts"
 import { makePurchaseOrderDocumentSnapshot } from "./document.ts"
@@ -1076,7 +1078,7 @@ export const makeProcurementService = Effect.gen(function* () {
       }),
     receivePurchaseOrder: (input) =>
       Effect.gen(function* () {
-        const { decoded, ...reach } = yield* reaching(
+        const { decoded, ...reach } = yield* reachingWarehouses(authorization)(
           ReceivePurchaseOrderInput,
           ProcurementCapabilities.purchaseReceiptReceive,
         )(input)
@@ -1155,7 +1157,11 @@ export const makeProcurementService = Effect.gen(function* () {
         return yield* database
           .withTransaction(
             Effect.gen(function* () {
-              yield* requireOrderEntity(database, reach, decoded)
+              yield* requireOrderEntity(
+                database,
+                receivingInto(reach, decoded.warehouseId),
+                decoded,
+              )
 
               const existing = yield* loadExistingReceipt()
 

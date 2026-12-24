@@ -91,7 +91,8 @@ Partial as of 2026-12-24. The current rules are in
 - [ ] The owner of an exception told when it ends (decision 6); today the report shows the conflict as open.
       It waits for situations about a tenant instead of a legal entity
 - [ ] The check that compares documents (decision 7)
-- [ ] Grants for a warehouse, then for a branch (decision 2)
+- [x] Grants for a warehouse (decision 2)
+- [ ] Grants for a branch (decision 2). No record has a branch yet, so nothing could be checked against it
 - [x] Review campaigns (decisions 4 and 5)
 - [ ] Someone told that a review is due or that items are unanswered; it waits for the same situations
 - [x] Role templates and suggested duty pairs (decision 8)
@@ -107,5 +108,11 @@ Decided while building:
 - A manager answers without a capability, because the manager link already says whose access it is. The
   answer ends access and never gives any.
 - A person's direct grants are one question, because they carry no reason or end date to judge one by one.
+- A transfer needs the capability in both warehouses, because it changes both. Either side is enough to see
+  it, so goods on their way to a warehouse are no surprise there.
+- A grant for a warehouse does not post journals. The books belong to the legal entity, so warehouse staff
+  hold a second small role there, and templates that mixed the two are split.
+- An exception for a legal entity covers its warehouses; there is none for one warehouse, because a conflict
+  accepted for a company is not worth a list per warehouse.
 - An addition that is not accepted counts as declined and moves to what the copy leaves out, so the same
   question does not come back with every version.

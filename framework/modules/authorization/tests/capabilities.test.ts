@@ -7,6 +7,7 @@ import {
   CapabilityDefinition,
   CapabilityDefinitions,
   CapabilityId,
+  beyondWarehouseCapabilities,
   CapabilityIds,
   isCapabilityIdFormat,
   LegacyCapabilityIds,
@@ -34,6 +35,32 @@ describe("capability naming contract", () => {
       assert.strictEqual(definition.stability, "PUBLIC")
       assert.include(definition.scope, "tenant")
     }
+  })
+
+  // ADR-0199: the same for one warehouse; the tests of each module refuse another warehouse.
+  it("limits to a warehouse only what its checks name the warehouse for", () => {
+    const beyond = new Set<string>(beyondWarehouseCapabilities(CapabilityIds))
+    assert.deepStrictEqual(
+      new Set(CapabilityIds.filter((id) => !beyond.has(id))),
+      new Set<string>([
+        "inventory.warehouse.read",
+        "inventory.stock.read",
+        "inventory.stock.receive",
+        "inventory.stock.adjust",
+        "inventory.stock.reserve",
+        "inventory.stock.release",
+        "inventory.stock.fulfill",
+        "inventory.stock_transfer.create",
+        "inventory.stock_transfer.confirm",
+        "inventory.stock_transfer.complete",
+        "inventory.stock.issue",
+        "inventory.stock.count",
+        "inventory.stock_condition.hold",
+        "inventory.stock_condition.release",
+        "procurement.purchase_receipt.receive",
+        "sales.delivery.record",
+      ]),
+    )
   })
 
   // ADR-0187: a capability joins this list with the test that a limited holder is refused elsewhere.
