@@ -42,10 +42,10 @@ export const CustomFieldsJsonSchema = Schema.Struct({
 
 export type CustomFieldsJsonSchema = Schema.Schema.Type<typeof CustomFieldsJsonSchema>
 
-type Shape = Omit<ValueSchema, "title" | "description"> & { readonly says?: string }
+type ValueRule = Omit<ValueSchema, "title" | "description"> & { readonly says?: string }
 
-const shapes: Readonly<
-  Record<CustomFieldDefinition["kind"], (definition: CustomFieldDefinition) => Shape>
+const ruleOf: Readonly<
+  Record<CustomFieldDefinition["kind"], (definition: CustomFieldDefinition) => ValueRule>
 > = {
   text: () => ({ type: "string", pattern: "\\S", maxLength: 500 }),
   number: () => ({
@@ -78,13 +78,13 @@ const shapes: Readonly<
 }
 
 const describe = (definition: CustomFieldDefinition) => {
-  const { says, ...shape } = shapes[definition.kind](definition)
-  const rule = definition.required ? "Required." : "Null clears it."
+  const { says, ...keywords } = ruleOf[definition.kind](definition)
+  const clearing = definition.required ? "Required." : "Null clears it."
 
   const value: ValueSchema = {
     title: definition.label,
-    description: says === undefined ? rule : `${says} ${rule}`,
-    ...shape,
+    description: says === undefined ? clearing : `${says} ${clearing}`,
+    ...keywords,
   }
 
   return definition.required ? value : { anyOf: [value, { type: "null" }] as const }
