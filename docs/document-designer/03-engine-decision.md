@@ -1,0 +1,116 @@
+# Document Designer — Langkah 3: Keputusan Engine
+
+- Tanggal: 2026-12-24. Basis: `main` `f95e14e6`.
+- Label: **TERVERIFIKASI** = dibaca di sumber resmi atau kode; **ASUMSI** = penilaian saya; **BELUM DIKETAHUI** = perlu diuji.
+
+## 1. Rekomendasi
+
+**Jangan putuskan di atas kertas. Jalankan spike kecil dengan urutan pdfnative → Typst, dengan fixture dan kriteria yang sama. Jangan membangun engine Odin.** (ASUMSI)
+
+- pdfnative dipakai jika lolos semua kriteria §5.
+- Perkiraan saya: ia gagal di posisi absolut / multi-kolom, sehingga **Typst menjadi renderer template Designer**, sementara jalur invoice `pdfnative` yang ada dibiarkan.
+- Alasan menolak Odin: tidak ada penulis PDF di koleksi vendor, dan hampir semua yang sulit harus dibangun sendiri.
+
+## 2. Fakta yang diuji
+
+### 2.1 pdfnative
+
+| Klaim                                                                                                                                       | Sumber                                                                                                      | Label                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Lisensi MIT; font Noto bawaan berlisensi SIL OFL 1.1                                                                                        | `node_modules/pdfnative/{package.json,THIRD-PARTY-NOTICES.md}`; [repo](https://github.com/Nizoka/pdfnative) | TERVERIFIKASI                                                |
+| Repo memakai 1.7.0; npm `latest` 1.9.0                                                                                                      | `package.json`; [registry](https://registry.npmjs.org/pdfnative)                                            | TERVERIFIKASI                                                |
+| Satu maintainer di npm; 19 bintang, 2 fork                                                                                                  | registry; repo                                                                                              | TERVERIFIKASI                                                |
+| Rilis pertama sekitar April 2026                                                                                                            | ringkasan otomatis registry, teks aslinya terpotong                                                         | BELUM DIKETAHUI (belum dikonfirmasi langsung)                |
+| 1.7.0 mendukung lebar dan alignment kolom, wrap, border, header tabel berulang, template header/footer dengan `{page}`/`{pages}`, watermark | `dist/index.d.ts` (`ColumnDef`, `TableBlock`, `PageTemplate`)                                               | TERVERIFIKASI                                                |
+| Posisi absolut teks atau layout multi-kolom                                                                                                 | tidak ditemukan di dokumen yang dibaca                                                                      | BELUM DIKETAHUI                                              |
+| PDF/A-1b, 2b, 2u, 3b diklaim                                                                                                                | repo                                                                                                        | TERVERIFIKASI (klaim), kepatuhan **tidak** diuji di repo ini |
+
+**Batas adapter bukan batas library.** Kolom sama lebar, rata kiri, tanpa header/footer, dan sel tidak boleh kosong berasal dari adapter dan AST kita (`framework/platform/document-rendering/pdfnative.ts` `toStaticPdfBlock`; `DocumentTableNode`) — TERVERIFIKASI.
+
+### 2.2 Typst
+
+| Klaim                                                                                 | Sumber                                                                                                       | Label                                               |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| Apache-2.0                                                                            | [repo](https://github.com/typst/typst)                                                                       | TERVERIFIKASI                                       |
+| Rilis terbaru 0.15.1 (2026-07-17)                                                     | [releases](https://github.com/typst/typst/releases)                                                          | TERVERIFIKASI                                       |
+| Semua level PDF/A-1 s.d. 4 dan PDF/UA-1; PDF bertag secara default                    | [blog 0.14](https://typst.app/blog/2025/typst-0.14/), [referensi PDF](https://typst.app/docs/reference/pdf/) | TERVERIFIKASI                                       |
+| Posisi absolut lewat `place` (`dx`, `dy`), termasuk di `page.foreground`/`background` | [place](https://typst.app/docs/reference/layout/place/)                                                      | TERVERIFIKASI                                       |
+| `table.header` berulang secara default                                                | [table](https://typst.app/docs/reference/model/table/), hanya dari ringkasan otomatis                        | BELUM DIKETAHUI (belum dikonfirmasi langsung)       |
+| Subtotal berjalan per halaman secara bawaan                                           | tidak disebut di halaman tabel                                                                               | BELUM DIKETAHUI (kemungkinan harus ditulis sendiri) |
+| Teks kanan-ke-kiri didukung (`dir`)                                                   | [text](https://typst.app/docs/reference/text/text/)                                                          | TERVERIFIKASI                                       |
+| Tidak ada jaminan stabilitas API saat ditanam sebagai library                         | [docs.rs](https://docs.rs/typst/latest/typst/) tidak menyatakannya                                           | ASUMSI                                              |
+
+**Sumber Typst adalah kode.** Tenant tidak boleh pernah menulis atau mengunggah `.typ`. Template native tetap deklaratif; server membangkitkan Typst darinya, data tenant masuk hanya sebagai data (tidak pernah diinterpolasi ke sumber), tanpa akses file, package, atau jaringan, di proses terisolasi dengan batas waktu dan memori. Ini syarat, bukan opsi (ASUMSI; selaras `AGENTS.md` "never accept tenant … scripts").
+
+### 2.3 Engine Odin sendiri
+
+| Klaim                                                                                                | Sumber                                                                          | Label         |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------- |
+| Lisensi zlib                                                                                         | [repo](https://github.com/odin-lang/Odin)                                       | TERVERIFIKASI |
+| Tidak ada penulis PDF di `vendor/`                                                                   | [vendor README](https://github.com/odin-lang/Odin/blob/master/vendor/README.md) | TERVERIFIKASI |
+| `kb_text_shape` (zlib): segmentasi dan shaping; **tidak** menangani layout paragraf atau rasterisasi | [repo kb](https://github.com/JimmyLefevre/kb)                                   | TERVERIFIKASI |
+| Tidak ada jaminan stabilitas bahasa 1.0                                                              | [FAQ](https://odin-lang.org/docs/faq/)                                          | TERVERIFIKASI |
+| Tidak ada kode Odin di repo                                                                          | `git ls-files '*.odin'` kosong                                                  | TERVERIFIKASI |
+
+Harus dibangun sendiri: penulis PDF, subsetting dan embedding font, line breaking, pagination, tabel lintas halaman, gambar, barcode, tagging, PDF/A, dan seluruh pengujiannya, plus toolchain bahasa baru.
+
+## 3. Perbandingan
+
+Penilaian di tabel ini ASUMSI, didasarkan pada fakta §2.
+
+| Kriteria                  | pdfnative (perluas AST)                                | Typst                                                                        | Odin sendiri                      |
+| ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------- | --------------------------------- |
+| Pagination                | Ada; adapter sudah punya penjaga overflow              | Matang, typesetting penuh                                                    | Dibangun dari nol                 |
+| Tabel panjang             | Header berulang; baris lebih tinggi dari halaman gagal | Header berulang (perlu dikonfirmasi di spike)                                | Dibangun                          |
+| Font                      | Noto bawaan untuk 22 skrip (klaim)                     | Font disediakan sendiri, shaping dan RTL                                     | Shaping ada, sisanya dibangun     |
+| PDF/A                     | 2u dipakai hari ini, belum divalidasi                  | Semua level (klaim resmi)                                                    | Dibangun; paling berisiko         |
+| Kebutuhan designer visual | Alur blok cocok; posisi absolut belum terbukti         | Alur dan absolut                                                             | Apa saja, jika dibangun           |
+| Integrasi                 | Sudah di repo, TypeScript                              | Binary/library eksternal di image worker; Cloudflare Workers BELUM DIKETAHUI | Binary eksternal, toolchain baru  |
+| Effort                    | **M**                                                  | **M**                                                                        | **XL**                            |
+| Risiko utama              | Proyek muda, satu maintainer                           | Compiler template harus aman terhadap injeksi; breaking change antar versi   | Tidak selesai; bug font dan PDF/A |
+
+Mitigasi untuk keduanya: pin versi, simpan hasil render resmi sebagai artifact immutable (tidak dirender ulang), dan uji golden per versi engine.
+
+## 4. Preview lewat server
+
+- Desktop tidak perlu renderer: `POST /designer/v1/previews` dengan data sintetis, hasilnya identik karena engine, versi, dan font sama (ASUMSI).
+- Kanvas desktop hanya perkiraan; pengguna harus melihat itu dengan jelas.
+- Target latensi preview: ≤ 3 detik untuk 3 baris, ≤ 10 detik untuk 200 baris (ASUMSI, diukur di spike).
+- Preview tunduk pada gate ADR-0122 (lihat `02` §6).
+
+## 5. Spike dan kriteria lolos
+
+Fixture: kontrak PO v1 sintetis dengan 200 baris, termasuk nama barang panjang (dua baris atau lebih), teks non-Latin, logo, blok penerima berposisi tetap, footer "Halaman x dari y".
+
+| #   | Kriteria                                                    | Cara uji                                                                               |
+| --- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 1   | 200 baris, tidak ada yang hilang atau ganda, urutan benar   | Ekstraksi teks                                                                         |
+| 2   | Header tabel di setiap halaman; tidak ada baris terbelah    | Inspeksi layout                                                                        |
+| 3   | Lebar kolom dan rata kanan sesuai template                  | Golden image                                                                           |
+| 4   | Blok posisi absolut di halaman pertama tanpa merusak aliran | Golden image                                                                           |
+| 5   | Lolos veraPDF PDF/A-2u                                      | veraPDF (GPLv3+/MPLv2+, TERVERIFIKASI; dipakai sebagai alat uji, tidak dibundel)       |
+| 6   | Deterministik: dua render, hash sama                        | Tes                                                                                    |
+| 7   | ≤ 10 detik dan ≤ 512 MiB per render (ASUMSI)                | Benchmark; batas child saat ini 30 detik (TERVERIFIKASI: `invoice-render-isolated.ts`) |
+| 8   | Input jahat (teks mirip markup/kode) tercetak sebagai teks  | Tes injeksi                                                                            |
+
+## 6. Apa yang hilang jika designer dibuat di `apps/web`
+
+Terus terang: **karena preview dan render ada di server, sebagian besar alasan untuk desktop hilang** (ASUMSI).
+
+| Desktop memberi                                                                 | Seberapa berarti                              |
+| ------------------------------------------------------------------------------- | --------------------------------------------- |
+| Impor XDP tanpa mengunggah file (yang mungkin berisi data pelanggan)            | Berarti; di web bisa juga diproses di browser |
+| Template sebagai file lokal (bisa masuk version control, dipindah antar server) | Sedang; web bisa ekspor/impor                 |
+| Satu app untuk banyak server (dev, uji, produksi)                               | Berarti bagi konsultan migrasi                |
+| Menyimpan draft saat offline                                                    | Kecil: preview final tetap butuh server       |
+| Integrasi OS: `tumaata://`, multi-window, drag file                             | Kecil                                         |
+| Siklus rilis terpisah dari ERP                                                  | Dua sisi: juga sumber ketidakcocokan versi    |
+
+| Yang dihindari jika di web                                        |     |
+| ----------------------------------------------------------------- | --- |
+| Client OIDC kedua, loopback, keychain                             |     |
+| Installer, code signing (berbayar), auto-update, dukungan tiga OS |     |
+| Versi API terpisah untuk klien tertinggal                         |     |
+| Repo, design system, dan pipeline kedua                           |     |
+
+`document-rendering.md` menempatkan designer di `apps/web` (TERVERIFIKASI). Saya tetap merencanakan desktop sesuai permintaan. Jika alasannya bukan konsultan migrasi atau file lokal, web lebih murah. Inti (format template, API, engine) sama untuk keduanya, jadi keputusan ini bisa ditunda sampai tahap 5 roadmap.
