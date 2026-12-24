@@ -6,6 +6,7 @@ import { Database, uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../../../framework/modules/numbering/mod.ts"
 import { accessFixture } from "../../../../tests/support/access-fixture.ts"
+import { OpenAccountDays } from "../../../../tests/support/open-account-days.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import {
   AccountingCapabilities,
@@ -110,7 +111,9 @@ it.effect.skipIf(databaseUrl === undefined)(
         }).pipe(
           Effect.provide(
             Layer.merge(GeneralLedgerLive, ExchangeRatesLive).pipe(
-              Layer.provide(NumberingLive.pipe(Layer.provideMerge(base))),
+              Layer.provide(
+                Layer.merge(OpenAccountDays, NumberingLive.pipe(Layer.provideMerge(base))),
+              ),
             ),
           ),
         )

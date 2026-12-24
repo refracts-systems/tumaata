@@ -1,6 +1,6 @@
 # ADR-0191: Report Conflicting Duties Before Blocking Them
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Implemented
 - Date: 2026-12-24
 - Amends: None
@@ -27,7 +27,8 @@ questions first: which pairs conflict, and does a conflict block the grant or on
 
 1. **The tenant names the pairs.** A duty rule is two different capabilities and the risk of holding
    both. tumaata ships no pairs, because which duties conflict depends on the size of the company.
-2. **A report first, no blocking.** A read lists the active members who hold both capabilities of a rule
+2. **A report first, no blocking.** ([ADR-0199](./0199-compose-access-from-scope-time-and-exception.md)
+   decision 6 now stops the grant, with exceptions.) A read lists the active members who hold both capabilities of a rule
    now. It reads the same effective grants every authorization check reads, so a revoked, expired, or
    suspended grant is not in it, and a grant through a team is.
 3. **A pair conflicts only where both apply.** Two limited grants conflict in the legal entity they

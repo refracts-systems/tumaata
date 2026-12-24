@@ -14,6 +14,7 @@ import {
   seedErpFixture,
   seedLegalEntity,
 } from "../../../../tests/support/erp-fixture.ts"
+import { OpenAccountDays } from "../../../../tests/support/open-account-days.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import {
   AccountingCapabilities,
@@ -59,6 +60,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.mergeAll(
                 makeAuthorizationTestLayer(granted),
                 NumberingLive.pipe(Layer.provide(database)),
+                OpenAccountDays,
                 database,
               ),
             ),

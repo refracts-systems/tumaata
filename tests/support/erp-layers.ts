@@ -48,6 +48,7 @@ import {
   ProcessJobTimesLive,
 } from "../../erp/modules/process/mod.ts"
 import {
+  CashAccountDaysLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   SettlementLive,
@@ -105,7 +106,14 @@ export const erpChainLayers = (
   )
 
   const ledger = GeneralLedgerLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, numbering, IndonesianChartTemplatesLive)),
+    Layer.provide(
+      Layer.mergeAll(
+        platform,
+        numbering,
+        IndonesianChartTemplatesLive,
+        CashAccountDaysLive.pipe(Layer.provide(database)),
+      ),
+    ),
   )
 
   const product = ProductLive.pipe(Layer.provide(platform))

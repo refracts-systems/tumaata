@@ -95,6 +95,7 @@ import {
   BillVarianceSubject,
 } from "../modules/billing/mod.ts"
 import {
+  CashAccountDaysLive,
   CashClosesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
@@ -234,7 +235,12 @@ export const serviceLayers = (
 
   const LedgerLive = GeneralLedgerLive.pipe(
     Layer.provide(
-      Layer.mergeAll(BusinessRequirements, NumberingServiceLive, IndonesianChartTemplatesLive),
+      Layer.mergeAll(
+        BusinessRequirements,
+        NumberingServiceLive,
+        IndonesianChartTemplatesLive,
+        CashAccountDaysLive.pipe(Layer.provide(DatabaseLive)),
+      ),
     ),
   )
 

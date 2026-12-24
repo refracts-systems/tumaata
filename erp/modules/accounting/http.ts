@@ -503,6 +503,7 @@ export const AccountingHttpErrors = apiErrorMapping({
   RevenuePostingProfileNotFound: "not_found",
   TigerBeetleConfigurationFailure: "conflict",
   UnbalancedJournal: "conflict",
+  AccountDayClosed: "conflict",
 })
 
 const coreApiEffect = AccountingHttpErrors.apiEffect

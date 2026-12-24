@@ -1,7 +1,9 @@
-import type {
-  NextStep,
-  Severity,
-  SituationType,
+import {
+  type NextStep,
+  type Severity,
+  SeverityWords,
+  type SituationType,
+  SituationTypeWords,
 } from "../../shared/contracts/generated/situations.ts"
 
 interface Texts {
@@ -12,6 +14,19 @@ interface Texts {
   readonly basis: (type: string, severity: string, since: string) => string
 }
 
+/** The names that the situations module gives its codes, in one language (ADR-0180). */
+const names = <Code extends string>(
+  words: Readonly<Record<Code, Readonly<Record<"id" | "en", string>>>>,
+  language: "id" | "en",
+) =>
+  // SAFETY: the entries are built from the codes of words.
+  Object.fromEntries(
+    Object.entries<Readonly<Record<"id" | "en", string>>>(words).map(([code, word]) => [
+      code,
+      word[language],
+    ]),
+  ) as Readonly<Record<Code, string>>
+
 /** A key missing in either language is a type error, and neither falls back to the other. */
 export const texts: Readonly<Record<"id" | "en", Texts>> = {
   id: {
@@ -21,12 +36,8 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_waiting_request":
         "Buka daftar permintaan yang menunggu persetujuan",
     },
-    types: {
-      receivable_overdue: "Faktur lewat jatuh tempo",
-      bill_mismatch: "Tagihan pemasok berbeda dari penerimaan",
-      approval_waiting: "Persetujuan terlalu lama menunggu",
-    },
-    severities: { low: "Rendah", medium: "Sedang", high: "Tinggi" },
+    types: names(SituationTypeWords, "id"),
+    severities: names(SeverityWords, "id"),
     basis: (type, severity, since) =>
       `Aturan tetap untuk "${type}". Tingkat ${severity}, terdeteksi ${since}.`,
   },
@@ -36,12 +47,8 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_bill_variance": "Open the bill and check the difference",
       "situations.next_step.open_waiting_request": "Open the requests waiting for approval",
     },
-    types: {
-      receivable_overdue: "Invoice past its due date",
-      bill_mismatch: "Supplier bill differs from the receipt",
-      approval_waiting: "Approval waiting too long",
-    },
-    severities: { low: "Low", medium: "Medium", high: "High" },
+    types: names(SituationTypeWords, "en"),
+    severities: names(SeverityWords, "en"),
     basis: (type, severity, since) =>
       `Fixed rule for "${type}". Severity ${severity}, detected ${since}.`,
   },

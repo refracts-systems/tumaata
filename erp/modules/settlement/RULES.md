@@ -134,7 +134,8 @@ puts the difference on the `cash_over_short` posting role. As for a payment, who
 also needs `accounting.document_journal.post`.
 
 A counted or closed day holds: a payment through the drawer account dated on it or before it is refused
-(`CashDayClosed`). A returned count releases the day. Only the last closed day can be reopened, with a
+(`CashDayClosed`), and so is a manual journal on that account (`AccountDayClosed`), which Accounting asks
+through its port `AccountDays`. A returned count releases the day. Only the last closed day can be reopened, with a
 reason; its posting stays, and the next count takes the cash received since.
-Enforced by: `src/cash-closes.ts` and `src/cash-days.ts`; `tests/chains/cash-close.postgres.test.ts`.
+Enforced by: `src/cash-closes.ts`, `src/cash-days.ts`, and `src/account-days.ts`; `tests/chains/cash-close.postgres.test.ts`.
 See [ADR-0193](../../../docs/decisions/0193-close-cash-days-per-legal-entity.md).
