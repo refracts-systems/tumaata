@@ -11,7 +11,8 @@ import {
   InvoiceRenderEvaluationLive,
   InvoiceRenderEvaluationService,
 } from "../../erp/modules/billing/mod.ts"
-import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
+import { InsightsService } from "../../erp/modules/insights/mod.ts"
+import { OrgUnitService, PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
 import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { AuthorizationCapabilities } from "../../framework/modules/authorization/mod.ts"
@@ -59,7 +60,10 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...Object.values(SettlementCapabilities),
         ])
         // Parties are shared records, so they need a tenant-wide grant of their own.
-        yield* allow(people.clerk, [PartyCapabilities.partyRead])
+        yield* allow(people.clerk, [
+          PartyCapabilities.partyRead,
+          AccountingCapabilities.legalEntityRead,
+        ])
 
         const entityNamed = (name: string) =>
           Effect.promise(async () => {
@@ -78,11 +82,13 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* Effect.gen(function* () {
           const ledger = yield* GeneralLedgerService
           const billing = yield* BillingService
+          const insights = yield* InsightsService
           const layouts = yield* BillingInvoiceLayout
           const opening = yield* BillingOpeningService
           const party = yield* PartyService
           const renders = yield* InvoiceRenderEvaluationService
           const settlement = yield* SettlementService
+          const units = yield* OrgUnitService
 
           const buyer = yield* party.create({ ...admin, kind: "organization", name: "PT Pembeli" })
 
@@ -249,6 +255,43 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.deepStrictEqual(yield* listed(admin), kept(here, elsewhere))
           assert.deepStrictEqual(yield* listed(clerk), kept(here))
+
+          // ---- A group read marks the entity left out, and no total claims to be complete.
+          const group = yield* units.create({ ...admin, kind: "group", name: "G", currency: "IDR" })
+
+          for (const { legalEntityId } of [here, elsewhere]) {
+            yield* units.assignLegalEntity({ ...admin, legalEntityId, unitId: group.id })
+          }
+
+          const overdueOf = (scope: typeof admin) =>
+            Effect.map(
+              insights.groupKpis({ ...scope, unitId: group.id, period: "2026-03" }),
+              (kpis) => ({
+                status: new Map(kpis.entities.map((row) => [row.legalEntityId, row.status])),
+                total: kpis.totals["receivableOverdue"],
+                complete: kpis.complete["receivableOverdue"],
+                eliminated: kpis.intercompanyEliminated["receivableOverdue"],
+              }),
+            )
+
+          const statusOf = (there: "ok" | "denied") =>
+            new Map([
+              [here.legalEntityId, "ok"],
+              [elsewhere.legalEntityId, there],
+            ])
+
+          assert.deepStrictEqual(yield* overdueOf(admin), {
+            status: statusOf("ok"),
+            total: "400.00",
+            complete: true,
+            eliminated: true,
+          })
+          assert.deepStrictEqual(yield* overdueOf(clerk), {
+            status: statusOf("denied"),
+            total: "200.00",
+            complete: false,
+            eliminated: false,
+          })
 
           // ---- One line of another entity refuses the whole answer: left out, it reads as unbilled.
           const lines = [here.orderLineId, elsewhere.orderLineId]

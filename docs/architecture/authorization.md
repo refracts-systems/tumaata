@@ -247,7 +247,8 @@ other modules follow one at a time. The rules:
 - `reachingRead` is for a read that names no entity: the owner filters a list inside its query with
   `within`, and checks the stored entity of a single record with `require`;
 - a capability gets the scope `legal_entity` only when the owner's checks of it name the entity, with a test
-  that a limited person is refused in another;
+  that a limited person is refused in another. A check in another module that does not name the entity
+  yet refuses a limited grant;
 - a check that names no legal entity accepts only a tenant-wide grant;
 - the legal entity comes from the stored record, and a record without one needs a tenant-wide grant;
 - a list is filtered to the entities the person may see, and a total names the entities it counted.
