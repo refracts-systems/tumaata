@@ -256,3 +256,16 @@ export class ItemTrackingLocked extends Schema.TaggedError<ItemTrackingLocked>()
   "ItemTrackingLocked",
   { tenantId: Uuid, itemId: Uuid },
 ) {}
+
+/** The stock day is closed for the legal entity; it accepts movements again once reopened (ADR-0192). */
+export class StockDayClosed extends Schema.TaggedError<StockDayClosed>()("StockDayClosed", {
+  tenantId: Uuid,
+}) {}
+
+/** The day cannot be closed or reopened as things stand. */
+export class StockDayInvalid extends Schema.TaggedError<StockDayInvalid>()("StockDayInvalid", {
+  tenantId: Uuid,
+  legalEntityId: Uuid,
+  day: Schema.String,
+  reason: Schema.String,
+}) {}

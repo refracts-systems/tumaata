@@ -105,6 +105,7 @@ import {
   writeAdjustmentIdentity,
   writeIdentity,
 } from "./tracking.ts"
+import { refuseClosedDay } from "./stock-days.ts"
 import { InventoryStockCorrectedEvent, StockCorrectedEventPayload } from "./events.ts"
 import {
   correctionKeepsReservations,
@@ -2530,10 +2531,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       (input: Parameters<typeof store.createItem>[0]) => store.createItem(input),
     ),
     receiveStock: Effect.fn("InventoryStore.receiveStock")(
-      (input: Parameters<typeof store.receiveStock>[0]) => store.receiveStock(input),
+      (input: Parameters<typeof store.receiveStock>[0]) =>
+        store.receiveStock(input).pipe(refuseClosedDay(input.tenantId)),
     ),
     adjustStock: Effect.fn("InventoryStore.adjustStock")(
-      (input: Parameters<typeof store.adjustStock>[0]) => store.adjustStock(input),
+      (input: Parameters<typeof store.adjustStock>[0]) =>
+        store.adjustStock(input).pipe(refuseClosedDay(input.tenantId)),
     ),
     reserveStock: Effect.fn("InventoryStore.reserveStock")(
       (input: Parameters<typeof store.reserveStock>[0]) => store.reserveStock(input),
@@ -2542,16 +2545,19 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
       (input: Parameters<typeof store.releaseReservation>[0]) => store.releaseReservation(input),
     ),
     fulfillReservation: Effect.fn("InventoryStore.fulfillReservation")(
-      (input: Parameters<typeof store.fulfillReservation>[0]) => store.fulfillReservation(input),
+      (input: Parameters<typeof store.fulfillReservation>[0]) =>
+        store.fulfillReservation(input).pipe(refuseClosedDay(input.tenantId)),
     ),
     createTransfer: Effect.fn("InventoryStore.createTransfer")(
       (input: Parameters<typeof store.createTransfer>[0]) => store.createTransfer(input),
     ),
     confirmTransfer: Effect.fn("InventoryStore.confirmTransfer")(
-      (input: Parameters<typeof store.confirmTransfer>[0]) => store.confirmTransfer(input),
+      (input: Parameters<typeof store.confirmTransfer>[0]) =>
+        store.confirmTransfer(input).pipe(refuseClosedDay(input.tenantId)),
     ),
     completeTransfer: Effect.fn("InventoryStore.completeTransfer")(
-      (input: Parameters<typeof store.completeTransfer>[0]) => store.completeTransfer(input),
+      (input: Parameters<typeof store.completeTransfer>[0]) =>
+        store.completeTransfer(input).pipe(refuseClosedDay(input.tenantId)),
     ),
   } satisfies InventoryService
 })

@@ -21,6 +21,7 @@ import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
   InventoryService,
+  type StockDayClosed,
   type TrackedIdentityRequired,
   UnitOfMeasure,
 } from "../../inventory/mod.ts"
@@ -364,6 +365,7 @@ export interface ProcurementService {
     | PurchaseReceiptWarehouseLegalEntityMismatch
     | SupplierAccountNotFound
     | SupplierRelationshipNotEligible
+    | StockDayClosed
     | TrackedIdentityRequired
     | CommonFailure,
     InventoryService

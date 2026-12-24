@@ -65,6 +65,20 @@ tenant-wide reader finds it. Items are shared and need a tenant-wide grant.
 Enforced by: `requireWarehouse`, `requireReservation`, and `requireTransfer` in `src/postgres.ts`;
 `src/stock-keeping.ts`; `tests/chains/limited-ledger-stock-commands.postgres.test.ts`.
 
+### `INV-DAY-1` A closed stock day accepts no movement
+
+A legal entity closes its stock days in order
+([ADR-0192](../../../docs/decisions/0192-close-stock-days-per-legal-entity.md)). Closing a day closes
+every day before it. A receipt or issue of a closed day is refused with `StockDayClosed`, whichever
+module asked for it. A valued movement belongs to its posting date;
+every other movement belongs to the moment it is written, by the clock of the legal entity. Reservations
+are not movements of a day and stay possible. A day that has not begun cannot be closed. Reopening needs
+its own capability and a reason, and opens that day and every later one. Each change is kept with who made
+it. A close waits for movements that are being written.
+Enforced by: the triggers `inventory_refuse_closed_stock_day_trigger` and
+`inventory_stock_day_changes_immutable_trigger`; `src/stock-days.ts`;
+`tests/chains/stock-day.postgres.test.ts`.
+
 ## Valuation
 
 Why: [ADR-0100](../../../docs/decisions/0100-adopt-moving-average-inventory-valuation.md).

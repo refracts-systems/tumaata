@@ -10,6 +10,7 @@ import * as Path from "effect/Path"
 
 import { makeAuthorizationTestLayer } from "../../../framework/modules/authorization/mod.ts"
 import {
+  LegalEntityDayService,
   makePartyContactsTestLayer,
   makePartyTestLayer,
   type OrgUnit,
@@ -70,6 +71,22 @@ const makeOrgUnitStub = () => {
   return { calls, layer: Layer.succeed(OrgUnitService, service) }
 }
 
+const dayInZone = (timeZone: string, own: boolean) => ({
+  legalEntityId,
+  timeZone,
+  own,
+  today: "2027-01-11",
+})
+
+const legalEntityDays = Layer.succeed(
+  LegalEntityDayService,
+  LegalEntityDayService.of({
+    current: () => Effect.die("not used by the routes"),
+    get: () => Effect.succeed(dayInZone("UTC", false)),
+    setTimeZone: ({ timeZone }) => Effect.succeed(dayInZone(timeZone ?? "UTC", timeZone !== null)),
+  }),
+)
+
 const capabilities = [
   PartyCapabilities.partyRead,
   PartyCapabilities.partyCreate,
@@ -114,6 +131,7 @@ it.layer(TestHttpServices)("Party API", (it) => {
         Layer.provide(party),
         Layer.provide(contacts),
         Layer.provide(orgUnitStub.layer),
+        Layer.provide(legalEntityDays),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Parties"]).pipe(
@@ -154,6 +172,23 @@ it.layer(TestHttpServices)("Party API", (it) => {
         name: "move",
         input: { principal, tenantId, unitId, parentId: unitId },
       })
+
+      const entityScope = {
+        params: { id: legalEntityId },
+        headers: { "x-tenant-id": tenantId },
+      }
+
+      assert.deepStrictEqual(
+        yield* client.Parties.getLegalEntityDay(entityScope),
+        dayInZone("UTC", false),
+      )
+      assert.deepStrictEqual(
+        yield* client.Parties.setLegalEntityTimeZone({
+          ...entityScope,
+          payload: { timeZone: "Asia/Jayapura" },
+        }),
+        dayInZone("Asia/Jayapura", true),
+      )
 
       const organization = yield* client.Parties.create({
         headers: { "x-tenant-id": tenantId },

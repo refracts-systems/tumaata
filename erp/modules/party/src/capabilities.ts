@@ -2,6 +2,7 @@ export const PartyCapabilities = {
   partyRead: "party.read",
   partyCreate: "party.create",
   legalEntityCreate: "party.legal_entity.create",
+  legalEntityConfigure: "party.legal_entity.configure",
   branchCreate: "party.branch.create",
   orgUnitConfigure: "party.org_unit.configure",
   partyRoleAssign: "party.party_role.assign",

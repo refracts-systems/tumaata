@@ -14,6 +14,7 @@ import type {
   InventoryWarehouseLegalEntityMismatch,
   ItemAlreadyExists,
   LotExpired,
+  StockDayClosed,
   StockCorrectionIdempotencyConflict,
   StockReservationIdempotencyConflict,
   StockReservationInvalidState,
@@ -406,6 +407,7 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof ReceiveStockInput>,
   ) => Effect.Effect<
     StockBalance,
+    | StockDayClosed
     | InventoryReferenceNotFound
     | InventoryWarehouseLegalEntityMismatch
     | TrackedIdentityRequired
@@ -415,6 +417,7 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof AdjustStockInput>,
   ) => Effect.Effect<
     StockCorrection,
+    | StockDayClosed
     | InventoryReferenceNotFound
     | InventoryUnitOfMeasureMismatch
     | StockCorrectionIdempotencyConflict
@@ -448,6 +451,7 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof FulfillReservationInput>,
   ) => Effect.Effect<
     StockReservation,
+    | StockDayClosed
     | LotExpired
     | StockReservationInvalidState
     | StockReservationNotFound
@@ -475,6 +479,7 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof ConfirmStockTransferInput>,
   ) => Effect.Effect<
     StockTransfer,
+    | StockDayClosed
     | StockUnavailable
     | StockTransferNotFound
     | TrackedIdentityInvalid
@@ -486,7 +491,7 @@ export interface InventoryService {
     input: Schema.Codec.Encoded<typeof CompleteStockTransferInput>,
   ) => Effect.Effect<
     StockTransfer,
-    StockTransferInvalidState | StockTransferNotFound | CommonFailure
+    StockDayClosed | StockTransferInvalidState | StockTransferNotFound | CommonFailure
   >
 }
 

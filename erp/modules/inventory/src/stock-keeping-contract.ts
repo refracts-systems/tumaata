@@ -23,6 +23,7 @@ import { revaluationApproved } from "./opening-stock-rules.ts"
 import type {
   InventoryReferenceNotFound,
   LotExpired,
+  StockDayClosed,
   OpeningStockAlreadyLoaded,
   OpeningStockConflict,
   OpeningStockInTransitNotCarried,
@@ -310,6 +311,7 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 type MovementFailure =
   | InventoryReferenceNotFound
+  | StockDayClosed
   | StockUnavailable
   | TrackedIdentityInvalid
   | TrackedIdentityRequired
@@ -363,6 +365,7 @@ export interface StockKeepingService {
     | PostEntryFailure
     | InventoryReferenceNotFound
     | OpeningStockAlreadyLoaded
+    | StockDayClosed
     | OpeningStockConflict
     | OpeningStockInTransitNotCarried
     | OpeningStockLotTrackingUnsupported

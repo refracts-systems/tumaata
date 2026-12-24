@@ -5,7 +5,7 @@ import { InventoryTypedActionCatalog, InventoryTypedEventCatalog } from "./src/c
 export const InventoryModule = defineModule({
   name: "inventory",
   layer: "erp",
-  dependsOn: ["accounting", "product"],
+  dependsOn: ["accounting", "party", "product"],
   schemas: ["inventory"],
   capabilities: InventoryCapabilities,
   actions: InventoryTypedActionCatalog,

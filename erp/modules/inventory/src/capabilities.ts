@@ -14,6 +14,8 @@ export const InventoryCapabilities = {
   stockTransferComplete: "inventory.stock_transfer.complete",
   stockIssue: "inventory.stock.issue",
   stockCount: "inventory.stock.count",
+  stockDayClose: "inventory.stock_day.close",
+  stockDayReopen: "inventory.stock_day.reopen",
   openingStockLoad: "inventory.opening_stock.load",
   valuationRead: "inventory.valuation.read",
 } as const

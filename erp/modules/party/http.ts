@@ -43,6 +43,8 @@ import {
   OrgUnit,
   OrgUnitKind,
   OrgUnitService,
+  LegalEntityDay,
+  LegalEntityDayService,
 } from "./mod.ts"
 
 const CreatedParty = Party.pipe(HttpApiSchema.status(201))
@@ -211,6 +213,19 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     success: PartyBankAccount.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getLegalEntityDay", "/legal-entities/:id/day", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: LegalEntityDay,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setLegalEntityTimeZone", "/legal-entities/:id/time-zone", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ timeZone: Schema.NullOr(ShortString) }),
+    success: LegalEntityDay,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listOrgUnits", "/org-units", {
     headers: tenantHeaders,
     success: Schema.Array(OrgUnit),
@@ -253,6 +268,7 @@ export const PartyHttpErrors = apiErrorMapping({
   LegalEntityAlreadyExists: "conflict",
   LegalEntityNotFound: "not_found",
   OrganizationRequired: "conflict",
+  TenantTimeZoneUnknown: "service_unavailable",
   OrgUnitInvalid: "conflict",
   OrgUnitNotFound: "not_found",
   PartyBankAccountAlreadyExists: "conflict",
@@ -273,6 +289,7 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
     const party = yield* PartyService
     const contacts = yield* PartyContactService
     const orgUnits = yield* OrgUnitService
+    const legalEntityDays = yield* LegalEntityDayService
 
     const partyScope = (headers: { "x-tenant-id": string }, params: { id: string }) =>
       Effect.gen(function* () {
@@ -282,6 +299,35 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
       })
 
     return handlers
+      .handle(
+        "getLegalEntityDay",
+        Effect.fn("Http.Parties.getLegalEntityDay")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            legalEntityDays.get({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "setLegalEntityTimeZone",
+        Effect.fn("Http.Parties.setLegalEntityTimeZone")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            legalEntityDays.setTimeZone({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
       .handle(
         "listOrgUnits",
         Effect.fn("Http.Parties.listOrgUnits")(function* ({ headers }) {

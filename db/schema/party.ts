@@ -98,6 +98,8 @@ export const legalEntities = partySchema.table(
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
     organizationPartyId: uuid("organization_party_id").notNull(),
+    /** The clock its days are read by (ADR-0192); null follows the tenant's time zone. */
+    timeZone: text("time_zone"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

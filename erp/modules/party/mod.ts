@@ -121,4 +121,13 @@ export {
   ResolveUnitInput,
 } from "./src/org-units.ts"
 
+export {
+  GetLegalEntityDayInput,
+  LegalEntityDay,
+  LegalEntityDaysLive,
+  LegalEntityDayService,
+  makeLegalEntityDayService,
+  SetLegalEntityTimeZoneInput,
+} from "./src/legal-entity-day.ts"
+
 export { partyReferenceTarget } from "./src/reference-target.ts"

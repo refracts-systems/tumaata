@@ -1,6 +1,6 @@
 # Proposal: Day Close ("Tutup Hari")
 
-> **Status:** Proposal, 2026-11-25, with the owner's decisions recorded below. Nothing is built. It defines what "close the day" means and what data it needs (gap G-16).
+> **Status:** Proposal, 2026-11-25, with the owner's decisions recorded below. The stock cut-off is built ([ADR-0192](../decisions/0192-close-stock-days-per-legal-entity.md)); the cash close is not. It defines what "close the day" means and what data it needs (gap G-16).
 >
 > **Owns:** The definition of a day close and the data it needs.
 >

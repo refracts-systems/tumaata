@@ -23,6 +23,7 @@ import {
   StockUnavailable,
   TrackedIdentityRequired,
   type LotExpired,
+  type StockDayClosed,
   type TrackedIdentityInvalid,
   type TrackedIdentityUnavailable,
 } from "../../inventory/mod.ts"
@@ -380,6 +381,7 @@ type OrderConfirmationFailure =
   | StockReservationLegalEntityMismatch
   | StockUnavailable
   | LotExpired
+  | StockDayClosed
   | TrackedIdentityInvalid
   | TrackedIdentityRequired
   | TrackedIdentityUnavailable
@@ -409,6 +411,7 @@ type OrderLifecycleFailure =
   | StockReservationNotFound
   | StockUnavailable
   | LotExpired
+  | StockDayClosed
   | TrackedIdentityInvalid
   | TrackedIdentityRequired
   | TrackedIdentityUnavailable
