@@ -1,6 +1,6 @@
 # ADR-0192: Close Stock Days Per Legal Entity
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Implemented
 - Date: 2026-12-24
 - Amends: None

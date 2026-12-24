@@ -1,0 +1,35 @@
+import type { Severity, SituationType } from "./rules.ts"
+
+type Language = "id" | "en"
+
+/** A code's name in every interface language, and what it means here (ADR-0180). */
+export type Word = Readonly<Record<Language, string>> & { readonly definition: string }
+
+/** One name for each situation in every screen, e-mail, and report. */
+export const SituationTypeWords = {
+  receivable_overdue: {
+    id: "Faktur lewat jatuh tempo",
+    en: "Invoice past its due date",
+    definition:
+      "A customer invoice has an open balance after its due date. It names one invoice, not everything that the customer owes.",
+  },
+  bill_mismatch: {
+    id: "Tagihan pemasok berbeda dari penerimaan",
+    en: "Supplier bill differs from the receipt",
+    definition:
+      "A supplier bill asks for more than was received or agreed, and the difference waits for a decision.",
+  },
+  approval_waiting: {
+    id: "Persetujuan terlalu lama menunggu",
+    en: "Approval waiting too long",
+    definition:
+      "Nobody has decided a request within the working days it may wait. The request itself has no deadline.",
+  },
+} as const satisfies Readonly<Record<SituationType, Word>>
+
+/** How soon a situation needs somebody. A ticket has a priority, which is another scale. */
+export const SeverityWords = {
+  low: { id: "Rendah", en: "Low", definition: "Can wait for the next look at the list." },
+  medium: { id: "Sedang", en: "Medium", definition: "Needs somebody within its normal time." },
+  high: { id: "Tinggi", en: "High", definition: "Comes first in every list." },
+} as const satisfies Readonly<Record<Severity, Word>>

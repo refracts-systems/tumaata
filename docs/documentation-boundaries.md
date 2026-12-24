@@ -48,6 +48,7 @@ create a second independent definition.
 | Skeleton loading UI, Skullet runtime measurement, and the adapter boundary | [`./architecture/skeleton.md`](./architecture/skeleton.md) |
 | UI design authority, Product Patterns, shell, where UI values live, and tested UI floors | [`./architecture/design-system.md`](./architecture/design-system.md) |
 | Interface languages, locale formatting, and the text catalog | [`./architecture/frontend.md`](./architecture/frontend.md) |
+| The names of statuses, types, and other codes in each language | `src/words.ts` of the module that defines the code (ADR-0180) |
 | PostgreSQL ownership, integrity, logical database, and physical data placement | [`./architecture/postgresql-19-architecture.md`](./architecture/postgresql-19-architecture.md) |
 | Workload planes, non-interference, WorkloadCells, shuffle sharding, and resource admission | [`./architecture/target/workload-isolation.md`](./architecture/target/workload-isolation.md) (target design, ADR-0093) |
 | Analytic-plane authority, fact and metric contracts, freshness, projection providers, and activation gates | [`./architecture/target/analytics-architecture.md`](./architecture/target/analytics-architecture.md) (target design, ADR-0093) |

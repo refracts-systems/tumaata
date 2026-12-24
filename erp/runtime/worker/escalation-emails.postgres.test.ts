@@ -210,7 +210,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         )
         assert.strictEqual(
           sent[0]!.message.subject,
-          "Situasi belum ditangani: Piutang lewat jatuh tempo",
+          "Situasi belum ditangani: Faktur lewat jatuh tempo",
         )
 
         const first = yield* scenario.list

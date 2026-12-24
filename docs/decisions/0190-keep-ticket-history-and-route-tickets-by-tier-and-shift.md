@@ -1,6 +1,6 @@
 # ADR-0190: Keep Ticket History and Route Tickets by Tier and Shift
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Implemented
 - Date: 2026-12-24
 - Amends: ADR-0132 (decision 2: what a ticket records; decision 3: where the priority comes from)

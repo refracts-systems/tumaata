@@ -1,7 +1,7 @@
 # ADR-0180: Let Each Module Own the Words of Its Codes
 
-- Status: Proposed
-- Implementation: Not built
+- Status: Accepted
+- Implementation: Partial
 - Date: 2026-12-20
 - Amends: ADR-0144 (decision 7 and its approach: who owns interface text and how it is identified)
 - Compatible with: ADR-0016, ADR-0109, ADR-0173, ADR-0176, ADR-0178
@@ -44,8 +44,6 @@ prefixed by module, such as `situations.next_step.open_bill_variance`.
 generated contracts, so a missing text or a wrong parameter is a type error, not a run-time failure.
 
 ## Decision
-
-Proposed:
 
 1. **The module that defines a code owns its words.** Statuses, types, reasons, and severities are
    named once, in Indonesian and English, beside the code in the owning module and exported through
@@ -138,9 +136,16 @@ language.
 
 ## Implementation status
 
-Not built. Compared with the code on 2026-12-20. The first use is the situation type and severity
-names. The owner must choose one wording for each type first. On acceptance, the same change updates
-the two documents in `Changes`.
+Accepted on 2026-12-24 under the owner's delegation of that day. The current rule is in
+[`frontend.md`](../architecture/frontend.md#language-and-locale).
+
+- [x] The names of the situation types and severities, in `erp/modules/situations/src/words.ts`. The list on
+      the screen and the escalation e-mail use them. The web wording was kept, because it says what is
+      wrong: "faktur" is the document to open, while "piutang" is a balance, and the bill is compared with
+      the receipt.
+- [ ] The words of other modules, each when a second screen, e-mail, or report shows the same code. Until
+      then one copy cannot drift.
+- [ ] Export to a translator format (decision 7), when a translator or a third language comes.
 
 ADR-0144 is itself mostly unbuilt: the application is English only outside the situations feature, and
 no user language is stored.
