@@ -696,6 +696,11 @@ owns the transaction and facts. The snapshot includes the issued names, billing 
 terms and due date alongside the invoice number, lines and totals. The evaluation stage verifies
 the submitted snapshot against the stored issuance checksum and identity.
 
+Procurement keeps a snapshot of a purchase order the same way, taken at confirmation, and returns what an
+order prints for a draft, an official document, and an unofficial copy
+([its rule](../../erp/modules/procurement/RULES.md#prc-doc-2-a-purchase-order-prints-as-what-it-is)). No
+renderer uses it yet.
+
 Version 1 remains available for legacy evaluation. Its builder accepts names as input and omits
 currency, billing address and payment terms. When first staging a version 1 invoice, Billing checks
 the names under Party's authorized document-party lock. Subsequent staging uses the stored snapshot.

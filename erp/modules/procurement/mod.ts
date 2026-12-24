@@ -100,6 +100,7 @@ export {
   NumberLookupInput,
   PipelineFactsInput,
   DraftedPurchaseOrder,
+  PrintedPurchaseOrder,
   PricedPurchaseOrder,
   PurchaseApprovalSubject,
   PurchasePipelineFacts,

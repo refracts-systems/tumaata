@@ -144,7 +144,7 @@ A read waits for the replica to reach the caller's position and fails closed whe
 A confirmed order is received in one transaction with the Inventory movement; a retry returns the
 recorded receipt, and an over-receipt cancellation is blocked.
 
-### `PRC-DOC-1` Only a confirmed purchase order is rendered
+### `PRC-DOC-1` Confirming a purchase order freezes its official document
 
 Confirmation stores one versioned snapshot with a checksum, in its own transaction: number, currency,
 the names, primary billing addresses, and identifiers of the issuer and the supplier, the supplier's
@@ -157,10 +157,33 @@ uses it.
 Confirming therefore needs `party.read`, which is tenant-wide, besides the reads of `PRC-PO-5`.
 PostgreSQL refuses a confirmation without a snapshot. An order confirmed before snapshots were kept has
 none, and none is made for it. The memory store keeps no snapshot. The checksum does not depend on the
-capture time, and an unconfirmed order is not rendered.
+capture time, and an unconfirmed order has no official document.
 Why: [ADR-0188](../../../docs/decisions/0188-record-purchase-order-facts-at-issuance.md).
 Enforced by: `src/document.ts`, used by `src/postgres.ts`; the `purchase_order_mutation_trigger` trigger
 and the `purchase_orders_issued_snapshot_check` constraint; `tests/document.test.ts`;
+`tests/order-snapshot.postgres.test.ts`.
+
+### `PRC-DOC-2` A purchase order prints as what it is
+
+`POST /procurement/purchase-orders/:id/print` returns what an order prints; it makes no PDF. Its
+`source` says what to mark on the page:
+
+| Order                                             | `source`     | Facts                                                      |
+| ------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| Draft                                             | `draft`      | The current data, the tax estimated at the rates of today  |
+| Confirmed                                         | `snapshot`   | The snapshot                                               |
+| Cancelled                                         | `snapshot`   | The same snapshot; its `status` says that it is cancelled  |
+| Confirmed or cancelled before snapshots were kept | `unofficial` | The current data; `notRecorded` names what the order lacks |
+
+Only `snapshot` is official. Nothing is stored for a draft. Each unofficial copy is recorded with who
+made it and what it lacked, in an append-only table, which is why the route is a POST. Such a copy states
+its tax only if the order recorded it, and an order without a legal entity prints no issuer. An identifier that belongs to another legal
+entity than the issuer is not printed.
+
+Printing needs `procurement.purchase_order.read` for the order. A draft and an unofficial copy also need
+`party.read` and `product.product.read`, and a draft `tax.tax_code.read`.
+Why: [ADR-0188](../../../docs/decisions/0188-record-purchase-order-facts-at-issuance.md).
+Enforced by: `src/print.ts`; the `purchase_order_unofficial_prints_mutation_trigger` trigger;
 `tests/order-snapshot.postgres.test.ts`.
 
 ### `PRC-READ-2` Purchase documents are read in their own legal entity

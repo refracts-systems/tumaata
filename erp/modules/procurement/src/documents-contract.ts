@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import {
   CalendarDate,
   type DatabaseFailure,
+  type ReplicaConsistencyFailure,
   FinancialMajorAmount,
   Uuid,
   PositiveQuantity,
@@ -37,7 +38,8 @@ import { StockIdentity } from "../../inventory/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
-import { PurchaseCurrency } from "./contract.ts"
+import { PurchaseCurrency, PurchaseOrderStatus } from "./contract.ts"
+import { DocumentParty, PurchaseOrderDocumentPayload } from "./document.ts"
 import type * as ProcurementErrors from "./errors.ts"
 
 const Quantity = PositiveQuantity
@@ -197,6 +199,63 @@ export type DraftedPurchaseOrder = PricedPurchaseOrder & {
   readonly taxTotal: string
   readonly grandTotal: string
 }
+
+/** A fact an order from before ADR-0188 may lack; its print names it instead of guessing it. */
+export const UnrecordedOrderFact = Schema.Literals([
+  "number",
+  "currency",
+  "issuer",
+  "position",
+  "unit",
+  "tax",
+  "product",
+])
+
+export type UnrecordedOrderFact = Schema.Schema.Type<typeof UnrecordedOrderFact>
+
+/**
+ * What a purchase order prints. `source` says what to mark on its face: a `draft`, or an
+ * `unofficial` copy made from current data because the order kept no snapshot. Only `snapshot` is
+ * official. A cancelled order prints what it said, marked by its `status`.
+ */
+export const PrintedPurchaseOrder = Schema.Struct({
+  source: Schema.Literals(["snapshot", "draft", "unofficial"]),
+  purchaseOrderId: Uuid,
+  status: PurchaseOrderStatus,
+  /** When the facts were taken: at confirmation, or now. */
+  asOf: Schema.String,
+  /** The facts that are null below because the order never recorded them. */
+  notRecorded: Schema.Array(UnrecordedOrderFact),
+  number: Schema.NullOr(Schema.String),
+  supplierAccountId: Uuid,
+  confirmedAt: Schema.NullOr(Schema.String),
+  currency: Schema.NullOr(Schema.String),
+  documentLanguage: PurchaseOrderDocumentPayload.fields.documentLanguage,
+  issuer: Schema.NullOr(DocumentParty),
+  supplier: DocumentParty,
+  total: FinancialMajorAmount,
+  /** An estimate; on a draft at the rates of today. */
+  taxTotal: Schema.NullOr(FinancialMajorAmount),
+  grandTotal: Schema.NullOr(FinancialMajorAmount),
+  lines: Schema.Array(
+    Schema.Struct({
+      id: Uuid,
+      position: Schema.NullOr(Schema.Int),
+      productId: Uuid,
+      productCode: Schema.NullOr(Schema.String),
+      productName: Schema.NullOr(Schema.String),
+      unitOfMeasure: Schema.NullOr(Schema.String),
+      quantity: Schema.String,
+      unitPrice: FinancialMajorAmount,
+      taxCodeId: Schema.NullOr(Uuid),
+      netAmount: Schema.NullOr(FinancialMajorAmount),
+      taxRate: Schema.NullOr(Schema.String),
+      taxAmount: Schema.NullOr(FinancialMajorAmount),
+    }),
+  ),
+})
+
+export type PrintedPurchaseOrder = Schema.Schema.Type<typeof PrintedPurchaseOrder>
 
 export const MatchingLine = Schema.Struct({
   purchaseOrderLineId: Uuid,
@@ -410,6 +469,20 @@ export interface PurchaseDocumentService {
   ) => Effect.Effect<
     PurchaseMatching,
     ProcurementErrors.PurchaseOrderNotFound | PartyRelationshipNotFound | CommonFailure
+  >
+  /**
+   * What the order prints: a confirmed or cancelled one from its snapshot, a draft from current data.
+   * An order confirmed before snapshots were kept gives an unofficial copy, and each is recorded with
+   * who made it.
+   */
+  readonly printPurchaseOrder: (
+    input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
+  ) => Effect.Effect<
+    PrintedPurchaseOrder,
+    | ProcurementErrors.PurchaseOrderNotFound
+    | TaxCodeNotFound
+    | ReplicaConsistencyFailure
+    | CommonFailure
   >
   readonly receiveValued: (
     input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
