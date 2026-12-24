@@ -507,6 +507,19 @@ it.effect.skipIf(databaseUrl === undefined)(
               ...creditOf(scope, here),
               creditNoteId: elsewhere.creditNoteId,
             }),
+            opening.loadItem({
+              ...scope,
+              legalEntityId: here.legalEntityId,
+              invoiceId: elsewhere.openInvoiceId,
+              kind: "customer_invoice",
+              partyId: here.partyId,
+              number: "INV-LAMA-2",
+              currency: "IDR",
+              invoiceDate: day,
+              dueDate: day,
+              openAmount: "50",
+              openedOn: day,
+            }),
             settlement.receivePayment({
               ...paymentOf(scope, here),
               paymentId: elsewhere.paymentId,
@@ -531,6 +544,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
+            "OpeningItemConflict",
             "SettlementIdInUse",
             "SettlementIdInUse",
           ])

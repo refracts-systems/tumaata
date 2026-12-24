@@ -201,6 +201,12 @@ export const makeBillingOpeningService = Effect.gen(function* () {
       const held = yield* claim(tenantId, invoiceId)
 
       if (held !== undefined) {
+        // First, so a conflict does not tell that another legal entity has this id.
+        const scope = { principal, tenantId, capability: BillingCapabilities.openingItemLoad }
+        yield* authorization.authorize(
+          held.legalEntityId === null ? scope : { ...scope, legalEntityId: held.legalEntityId },
+        )
+
         const same =
           itemKey(held) === itemKey(item) &&
           held.openedOn === item.openedOn &&
