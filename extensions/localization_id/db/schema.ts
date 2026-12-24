@@ -38,7 +38,7 @@ export const unitCodes = localizationIdSchema.table(
   ],
 )
 
-/** What income tax is withheld from, and the rate from a day on (ADR-0207). */
+/** What income tax is withheld from, and the rate from a day on (ADR-0208). */
 export const withholdingObjects = localizationIdSchema.table(
   "withholding_objects",
   {

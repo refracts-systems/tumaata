@@ -1,7 +1,7 @@
 -- owners: localization_id
 -- reviewed: 2026-12-24
 -- generated-by: drizzle-kit 1.0.0-rc.4
--- rationale: ADR-0207: tax objects with their rates by date, the income tax withheld from supplier bills, and the bill lines it covers; a withholding only gets its certificate number and a cancellation
+-- rationale: ADR-0208: tax objects with their rates by date, the income tax withheld from supplier bills, and the bill lines it covers; a withholding only gets its certificate number and a cancellation
 
 CREATE TABLE "localization_id"."withholding_lines" (
 	"tenant_id" uuid,

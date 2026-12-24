@@ -100,7 +100,7 @@ same and fails with `SettlementConflict` otherwise.
 
 `releaseSettlement` opens again what one source settled, when the module that owns the source cancels it:
 the settlement stays, and an opposite one is added under the same id, on or after its day. Releasing twice
-changes nothing (ADR-0207).
+changes nothing (ADR-0208).
 
 ### `BIL-READ-1` A document is read in its own legal entity
 

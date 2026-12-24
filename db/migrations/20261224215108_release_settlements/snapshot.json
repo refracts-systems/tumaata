@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "9a9278a8-6eae-470b-b765-8298e64b2e11",
+  "id": "c68948ed-921e-4a61-8d4a-8bdb42f40870",
   "prevIds": [
-    "545b38c3-0a6a-4796-bd2f-49c35a332119"
+    "27207d8a-f8da-4903-aea7-c8febf342c4a"
   ],
   "ddl": [
     {
@@ -497,7 +497,8 @@
         "migration_clearing",
         "cash_over_short",
         "customer_advance",
-        "supplier_advance"
+        "supplier_advance",
+        "operating_expense"
       ],
       "name": "posting_role",
       "entityType": "enums",
@@ -16843,6 +16844,19 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "accounting",
+      "table": "posting_rules"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
       "default": null,
       "generated": null,
       "identity": null,
@@ -16873,6 +16887,19 @@
       "generated": null,
       "identity": null,
       "name": "role",
+      "entityType": "columns",
+      "schema": "accounting",
+      "table": "posting_rules"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "product_id",
       "entityType": "columns",
       "schema": "accounting",
       "table": "posting_rules"
@@ -31394,6 +31421,25 @@
       "nameExplicit": true,
       "columns": [
         "tenant_id",
+        "product_id"
+      ],
+      "schemaTo": "product",
+      "tableTo": "products",
+      "columnsTo": [
+        "tenant_id",
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "posting_rules_product_fkey",
+      "entityType": "fks",
+      "schema": "accounting",
+      "table": "posting_rules"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
         "legal_entity_id"
       ],
       "schemaTo": "party",
@@ -33741,18 +33787,6 @@
     {
       "columns": [
         "tenant_id",
-        "legal_entity_id",
-        "role"
-      ],
-      "nameExplicit": false,
-      "name": "posting_rules_pkey",
-      "entityType": "pks",
-      "schema": "accounting",
-      "table": "posting_rules"
-    },
-    {
-      "columns": [
-        "tenant_id",
         "price_list_id",
         "product_id",
         "effective_from",
@@ -34713,6 +34747,16 @@
       "name": "payments_pkey",
       "schema": "settlement",
       "table": "payments",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "posting_rules_pkey",
+      "schema": "accounting",
+      "table": "posting_rules",
       "entityType": "pks"
     },
     {
@@ -36648,6 +36692,20 @@
       "entityType": "uniques",
       "schema": "settlement",
       "table": "payments"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "legal_entity_id",
+        "role",
+        "product_id"
+      ],
+      "nullsNotDistinct": true,
+      "name": "posting_rules_key",
+      "entityType": "uniques",
+      "schema": "accounting",
+      "table": "posting_rules"
     },
     {
       "nameExplicit": true,
@@ -39439,6 +39497,13 @@
       "entityType": "checks",
       "schema": "settlement",
       "table": "payments"
+    },
+    {
+      "value": "\"product_id\" is null or \"role\"::text = 'operating_expense'",
+      "name": "posting_rules_product_check",
+      "entityType": "checks",
+      "schema": "accounting",
+      "table": "posting_rules"
     },
     {
       "value": "\"unit_price\" >= 0",

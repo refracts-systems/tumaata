@@ -596,7 +596,7 @@ const makeWithholdingService = Effect.gen(function* () {
 
 export type WithholdingService = Effect.Success<typeof makeWithholdingService>
 
-/** Income tax that is withheld from suppliers and owed to the Indonesian authority (ADR-0207). */
+/** Income tax that is withheld from suppliers and owed to the Indonesian authority (ADR-0208). */
 export const WithholdingService = Context.Service<WithholdingService>(
   "tumaata/IndonesianWithholdingService",
 )
