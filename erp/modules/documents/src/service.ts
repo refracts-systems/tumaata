@@ -15,13 +15,11 @@ import {
   type Lookup,
   type LookupCandidate,
   LookupInput,
-  type Pipeline,
-  PipelineInput,
   SerialLookupInput,
   type SerialTrace,
 } from "./contract.ts"
 import { DocumentNotFound } from "./errors.ts"
-import { unbilledStage } from "./pipeline.ts"
+import { makePipeline } from "./pipeline.ts"
 import { makeReferences } from "./references.ts"
 
 /**
@@ -306,79 +304,6 @@ export const makeDocumentsService = Effect.gen(function* () {
     }
   })
 
-  const pipelineOf = Effect.fn("DocumentsService.pipeline")(function* (
-    input: Schema.Codec.Encoded<typeof PipelineInput>,
-  ) {
-    const decoded = yield* Schema.decodeUnknownEffect(PipelineInput)(input)
-    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-    const owned = { ...scope, legalEntityId: decoded.legalEntityId }
-
-    // One read per owner, then one for what Billing has billed of the lines they report.
-    const sold = yield* salesDocuments.getPipelineFacts(owned)
-    const bought = yield* purchasing.getPipelineFacts(owned)
-    const billed = yield* billing.getPipelineFacts(owned)
-
-    const billedBy = (side: "receivable" | "payable", lineIds: ReadonlyArray<string>) =>
-      billing
-        .billedQuantities({ ...scope, side, sourceLineIds: lineIds })
-        .pipe(
-          Effect.map(
-            (rows) => new Map(rows.map((row) => [row.sourceLineId, BigInt(row.quantity)])),
-          ),
-        )
-
-    const invoiced = yield* billedBy(
-      "receivable",
-      sold.delivered.flatMap((order) => order.lines.map((line) => line.orderLineId)),
-    )
-
-    const billedPurchases = yield* billedBy(
-      "payable",
-      bought.received.flatMap((order) => order.lines.map((line) => line.purchaseOrderLineId)),
-    )
-
-    return {
-      legalEntityId: decoded.legalEntityId,
-      receivable: [
-        { stage: "quotation", ...sold.quotations },
-        { stage: "order", ...sold.orders },
-        {
-          stage: "delivered",
-          ...unbilledStage(
-            sold.delivered.map((order) => ({
-              firstDate: order.firstDeliveryDate,
-              lines: order.lines.map((line) => ({
-                lineId: line.orderLineId,
-                quantity: line.delivered,
-              })),
-            })),
-            invoiced,
-          ),
-        },
-        { stage: "invoiced", ...billed.customerInvoiced },
-        { stage: "paid", ...billed.customerPaid },
-      ],
-      payable: [
-        { stage: "ordered", ...bought.ordered },
-        {
-          stage: "received",
-          ...unbilledStage(
-            bought.received.map((order) => ({
-              firstDate: order.firstReceiptDate,
-              lines: order.lines.map((line) => ({
-                lineId: line.purchaseOrderLineId,
-                quantity: line.receivedNetOfReturns,
-              })),
-            })),
-            billedPurchases,
-          ),
-        },
-        { stage: "billed", ...billed.supplierBilled },
-        { stage: "paid", ...billed.supplierPaid },
-      ],
-    } satisfies Pipeline
-  })
-
   const lookupOf = Effect.fn("DocumentsService.lookup")(function* (
     input: Schema.Codec.Encoded<typeof LookupInput>,
   ) {
@@ -481,12 +406,14 @@ export const makeDocumentsService = Effect.gen(function* () {
     )
   })
 
+  const references = yield* makeReferences
+
   return {
     chain: chainOf,
-    pipeline: pipelineOf,
     lookup: lookupOf,
     serialLookup: serialLookupOf,
-    references: yield* makeReferences,
+    references,
+    ...(yield* makePipeline(references)),
   } satisfies DocumentsService
 })
 

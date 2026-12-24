@@ -263,3 +263,5 @@ export type {
 } from "./src/order-to-cash.ts"
 
 export { ProcessModule } from "./manifest.ts"
+
+export { JobTimes, JobTimesInput, ProcessJobTimes, ProcessJobTimesLive } from "./src/job-times.ts"

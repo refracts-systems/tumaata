@@ -31,7 +31,11 @@ import {
   LocalizationIdLive,
 } from "../../extensions/localization_id/mod.ts"
 import { PartyContactsLive, PartyLive } from "../../erp/modules/party/mod.ts"
-import { OrderToCashLive, ProcessJobEnqueuerLive } from "../../erp/modules/process/mod.ts"
+import {
+  OrderToCashLive,
+  ProcessJobEnqueuerLive,
+  ProcessJobTimesLive,
+} from "../../erp/modules/process/mod.ts"
 import {
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
@@ -196,8 +200,12 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
 
   const jobEnqueuer = ProcessJobEnqueuerLive.pipe(Layer.provide(database))
 
+  const jobTimes = ProcessJobTimesLive.pipe(Layer.provide(database))
+
   const situations = SituationsLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, messaging, approvals, billing, settlement, jobEnqueuer)),
+    Layer.provide(
+      Layer.mergeAll(platform, messaging, approvals, billing, settlement, jobEnqueuer, jobTimes),
+    ),
   )
 
   const helpdesk = HelpdeskLive.pipe(

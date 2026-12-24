@@ -291,10 +291,31 @@ export const CounterpartyTrade = Schema.Struct({
 
 export type CounterpartyTrade = Schema.Schema.Type<typeof CounterpartyTrade>
 
-/** How many documents are at a stage, and the invoice date of the oldest. */
+/**
+ * How many documents are at a stage, the invoice date of the oldest, and their value with tax: what
+ * is still open of open documents, the total of settled ones.
+ */
 export const StageFacts = Schema.Struct({
   count: Schema.Int,
   oldestDate: Schema.NullOr(CalendarDate),
+  value: Schema.String,
+})
+
+/** One document at a stage; `value` is on the same basis as the stage's. */
+export const StagedDocument = Schema.Struct({
+  id: Uuid,
+  date: CalendarDate,
+  value: Schema.String,
+})
+
+export type StagedDocument = Schema.Schema.Type<typeof StagedDocument>
+
+export const BillingStageInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  kind: Schema.Literals(["customer_invoice", "supplier_bill"]),
+  open: Schema.Boolean,
+  limit: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 101 }))),
 })
 
 /** Invoices and bills of one legal entity by whether anything is still open (Yard, E3). */
@@ -487,6 +508,10 @@ export interface BillingService {
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,
   ) => Effect.Effect<BillingPipelineFacts, CommonFailure>
+  /** The documents behind a stage's count: open ones the oldest first, settled ones the newest. */
+  readonly listStage: (
+    input: Schema.Codec.Encoded<typeof BillingStageInput>,
+  ) => Effect.Effect<ReadonlyArray<StagedDocument>, CommonFailure>
   /** Open supplier bills that differ from what was received, largest difference first. */
   readonly listBillMismatches: (
     input: Schema.Codec.Encoded<typeof BillMismatchInput>,

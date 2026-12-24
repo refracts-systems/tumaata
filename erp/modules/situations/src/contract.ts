@@ -31,6 +31,17 @@ export const SituationType = Schema.Literals([
   "approval_waiting",
 ])
 
+/**
+ * A business flow a person can follow: it covers every situation type that stops it. Bookkeeping is
+ * not one, because no detector looks at it yet.
+ */
+export const BusinessFlow = Schema.Literals(["order_to_cash", "procure_to_pay"])
+
+export type BusinessFlow = Schema.Schema.Type<typeof BusinessFlow>
+
+/** What a person follows as a flow: a business flow, or one situation type of it. */
+export const FollowedFlow = Schema.Union([BusinessFlow, SituationType])
+
 export const Severity = Schema.Literals(["low", "medium", "high"])
 
 /** Something that needs a person, with its owner and how far it has escalated (ADR-0129). */
@@ -159,10 +170,10 @@ export const Calendar = Schema.Struct({
 
 export const GetCalendarInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-/** A flow (a situation type) or one subject, never both. */
+/** A flow or one subject, never both. */
 export const FollowInput = Schema.Struct({
   ...ScopedInput,
-  flowType: Schema.optionalKey(SituationType),
+  flowType: Schema.optionalKey(FollowedFlow),
   subjectType: Schema.optionalKey(Schema.String),
   subjectId: Schema.optionalKey(Uuid),
 }).check(
@@ -181,7 +192,7 @@ export const FollowInput = Schema.Struct({
 export const Follow = Schema.Struct({
   id: Uuid,
   userId: Schema.String,
-  flowType: Schema.NullOr(SituationType),
+  flowType: Schema.NullOr(FollowedFlow),
   subjectType: Schema.NullOr(Schema.String),
   subjectId: Schema.NullOr(Uuid),
 })
@@ -189,6 +200,26 @@ export const Follow = Schema.Struct({
 export type Follow = Schema.Schema.Type<typeof Follow>
 
 export const UnfollowInput = Schema.Struct({ ...ScopedInput, followId: Uuid })
+
+export const DetectionTimesInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+
+/**
+ * When each detector last finished and runs next. Null when it never ran, or when no run waits: no
+ * worker looks at this legal entity, so an empty list of situations then proves nothing.
+ */
+export const DetectionTime = Schema.Struct({
+  type: SituationType,
+  lastRunAt: Schema.NullOr(InstantString),
+  nextRunAt: Schema.NullOr(InstantString),
+})
+
+export type DetectionTime = Schema.Schema.Type<typeof DetectionTime>
+
+/** The start of the job keys of one detector; the worker adds the window. */
+export const detectorKey = (
+  type: Schema.Schema.Type<typeof SituationType>,
+  legalEntityId: string,
+) => `${type}:${legalEntityId}:`
 
 export const ListFollowsInput = Schema.Struct({ ...ScopedInput })
 
@@ -273,6 +304,9 @@ export interface SituationsService {
   readonly unfollow: (
     input: Schema.Codec.Encoded<typeof UnfollowInput>,
   ) => Effect.Effect<void, FollowNotFound | CommonFailure>
+  readonly detectionTimes: (
+    input: Schema.Codec.Encoded<typeof DetectionTimesInput>,
+  ) => Effect.Effect<ReadonlyArray<DetectionTime>, CommonFailure>
   readonly listFollows: (
     input: Schema.Codec.Encoded<typeof ListFollowsInput>,
   ) => Effect.Effect<ReadonlyArray<Follow>, CommonFailure>

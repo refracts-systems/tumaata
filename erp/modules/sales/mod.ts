@@ -106,6 +106,8 @@ export {
   SalesPipelineFacts,
   SalesQuotation,
   SetPriceInput,
+  SalesStageInput,
+  StagedDocument,
   StageFacts,
   UndeliveredInput,
   UndeliveredOrders,

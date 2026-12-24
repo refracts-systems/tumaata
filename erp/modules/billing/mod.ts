@@ -50,6 +50,8 @@ export {
   OpenItem,
   PipelineFactsInput,
   PrintedDocument,
+  BillingStageInput,
+  StagedDocument,
   StageFacts,
 } from "./src/contract.ts"
 

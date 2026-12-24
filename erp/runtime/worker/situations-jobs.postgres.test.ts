@@ -13,7 +13,7 @@ import { AccountingService, type AccountingServiceContract } from "../../modules
 import { BillingCapabilities } from "../../modules/billing/mod.ts"
 import { ProcessLive } from "../../modules/process/mod.ts"
 import { SettlementCapabilities } from "../../modules/settlement/mod.ts"
-import { SituationsCapabilities } from "../../modules/situations/mod.ts"
+import { SituationsCapabilities, SituationsService } from "../../modules/situations/mod.ts"
 import { runSituationsJobsOnce } from "./situations-jobs.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -97,6 +97,27 @@ it.effect.skipIf(databaseUrl === undefined)(
             "completed:3",
             "pending:3",
           ])
+
+          // The screen can say when each detector ran and runs again.
+          const situations = yield* SituationsService
+          const times = yield* situations.detectionTimes({ principal, tenantId, legalEntityId })
+          assert.lengthOf(times, 3)
+
+          for (const { lastRunAt, nextRunAt } of times) {
+            assert.isNotNull(lastRunAt)
+            assert.isAbove(Date.parse(nextRunAt!), Date.parse(lastRunAt!))
+          }
+
+          const elsewhere = yield* situations.detectionTimes({
+            principal,
+            tenantId,
+            legalEntityId: uuidv7(),
+          })
+
+          assert.deepStrictEqual(
+            elsewhere.flatMap(({ lastRunAt, nextRunAt }) => [lastRunAt, nextRunAt]),
+            [null, null, null, null, null, null],
+          )
 
           const [opened] = yield* rows(
             client<{ id: string; escalation_level: number }[]>`

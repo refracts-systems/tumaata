@@ -414,11 +414,25 @@ export const UndeliveredOrders = Schema.Struct({
 
 export type UndeliveredOrders = Schema.Schema.Type<typeof UndeliveredOrders>
 
-/** How many documents are at a stage, and the date of the oldest. */
+/** How many documents are at a stage, the date of the oldest, and what they are worth per currency. */
 export const StageFacts = Schema.Struct({
   count: Schema.Int,
   oldestDate: Schema.NullOr(CalendarDate),
+  /** Before tax. A null currency is the legal entity's own. */
+  values: Schema.Array(
+    Schema.Struct({ currency: Schema.NullOr(Schema.String), amount: Schema.String }),
+  ),
 })
+
+/** One document at a stage; `value` is on the same basis as the stage's. */
+export const StagedDocument = Schema.Struct({
+  id: Uuid,
+  date: Schema.NullOr(CalendarDate),
+  value: Schema.String,
+  currency: Schema.NullOr(Schema.String),
+})
+
+export type StagedDocument = Schema.Schema.Type<typeof StagedDocument>
 
 /**
  * What Sales knows of its documents' stages in one legal entity (Yard, E3). Whether a delivered
@@ -435,9 +449,23 @@ export const SalesPipelineFacts = Schema.Struct({
     Schema.Struct({
       orderId: Uuid,
       firstDeliveryDate: CalendarDate,
-      lines: Schema.Array(Schema.Struct({ orderLineId: Uuid, delivered: NonNegativeQuantity })),
+      currency: Schema.NullOr(Schema.String),
+      lines: Schema.Array(
+        Schema.Struct({
+          orderLineId: Uuid,
+          delivered: NonNegativeQuantity,
+          unitPrice: Schema.String,
+        }),
+      ),
     }),
   ),
+})
+
+export const SalesStageInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  stage: Schema.Literals(["quotation", "order"]),
+  limit: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 101 }))),
 })
 
 export type SalesPipelineFacts = Schema.Schema.Type<typeof SalesPipelineFacts>
@@ -556,6 +584,10 @@ export interface SalesDocumentService {
   readonly getPipelineFacts: (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,
   ) => Effect.Effect<SalesPipelineFacts, CommonFailure>
+  /** The quotations or orders behind a stage's count, the oldest first. */
+  readonly listStage: (
+    input: Schema.Codec.Encoded<typeof SalesStageInput>,
+  ) => Effect.Effect<ReadonlyArray<StagedDocument>, CommonFailure>
   /** Confirmed orders not yet fully delivered on a date, for one legal entity. */
   readonly getUndeliveredOrders: (
     input: Schema.Codec.Encoded<typeof UndeliveredInput>,

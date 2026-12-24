@@ -101,6 +101,36 @@ it.effect.skipIf(databaseUrl === undefined)(
           const pipeline = (legalEntity = legalEntityId) =>
             documents.pipeline({ ...scope, legalEntityId: legalEntity }).pipe(Effect.map(rows))
 
+          type At = Parameters<typeof documents.stageDocuments>[0]["at"]
+
+          /** What a stage is worth, and the documents behind it as number, date, value, and party. */
+          const behind = (at: At, legalEntity = legalEntityId) =>
+            Effect.gen(function* () {
+              const board = yield* documents.pipeline({ ...scope, legalEntityId: legalEntity })
+
+              const page = yield* documents.stageDocuments({
+                ...scope,
+                legalEntityId: legalEntity,
+                at,
+              })
+
+              const stage = board[at.side].find((candidate) => candidate.stage === at.stage)!
+              assert.lengthOf(page.documents, stage.count)
+              assert.isFalse(page.more)
+
+              return {
+                values: stage.values,
+                documents: page.documents.map(({ date, value, reference }) => {
+                  assert.strictEqual(value.currency, "IDR")
+                  assert.strictEqual(reference.access, "shown")
+
+                  return [reference.type, reference.id, date, value.amount]
+                }),
+              }
+            })
+
+          const idr = (amount: string) => [{ currency: "IDR", amount }]
+
           const none = (stages: ReadonlyArray<string>) => stages.map((stage) => [stage, 0, null])
 
           yield* at("2026-10-01")
@@ -214,7 +244,33 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
           assert.deepStrictEqual((yield* pipeline()).receivable[0], ["quotation", 2, "2026-10-01"])
 
+          assert.deepStrictEqual(yield* behind({ side: "receivable", stage: "quotation" }), {
+            values: idr("20.00"),
+            documents: [
+              ["sales.quotation", draft.id, "2026-10-01", "10.00"],
+              ["sales.quotation", accepted.id, "2026-10-02", "10.00"],
+            ],
+          })
+
+          // A shorter page says that there is more, and starts with the oldest.
+          const first = yield* documents.stageDocuments({
+            ...scope,
+            legalEntityId,
+            at: { side: "receivable", stage: "quotation" },
+            limit: 1,
+          })
+
+          assert.isTrue(first.more)
+          assert.deepStrictEqual(
+            first.documents.map(({ reference }) => reference.document?.partyName),
+            ["PT Pembeli"],
+          )
+
           // Another legal entity and another tenant see none of it.
+          assert.deepStrictEqual(
+            yield* behind({ side: "receivable", stage: "quotation" }, second.legalEntityId),
+            { values: [], documents: [] },
+          )
           assert.deepStrictEqual(yield* pipeline(second.legalEntityId), {
             receivable: none(["quotation", "order", "delivered", "invoiced", "paid"]),
             payable: none(["ordered", "received", "billed", "paid"]),
@@ -271,6 +327,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["delivered", 0, null],
           ])
 
+          assert.deepStrictEqual(yield* behind({ side: "receivable", stage: "order" }), {
+            values: idr("100.00"),
+            documents: [["sales.order", orderId, "2026-10-04", "100.00"]],
+          })
+
           // ---- Delivered: part of the order delivered, not invoiced.
           const fulfillment = yield* salesDocuments.getFulfillment({ ...scope, orderId })
           const orderLineId = fulfillment.lines[0]!.orderLineId
@@ -292,6 +353,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["delivered", 1, "2026-10-05"],
           ])
 
+          assert.deepStrictEqual(yield* behind({ side: "receivable", stage: "delivered" }), {
+            values: idr("60.00"),
+            documents: [["sales.order", orderId, "2026-10-05", "60.00"]],
+          })
+
           // ---- Invoiced: invoicing everything delivered takes the order out of Delivered.
           const invoice = yield* billing.invoiceSalesOrder({
             ...scope,
@@ -309,6 +375,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* deliver("4", "2026-10-07")
           assert.deepStrictEqual((yield* pipeline()).receivable[2], ["delivered", 1, "2026-10-05"])
 
+          assert.deepStrictEqual(
+            (yield* behind({ side: "receivable", stage: "delivered" })).values,
+            idr("40.00"),
+          )
+
           // ---- Paid: a part payment leaves the invoice open; the rest settles it.
           const part = "10.00"
 
@@ -325,6 +396,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["paid", 0, null],
           ])
 
+          assert.deepStrictEqual(yield* behind({ side: "receivable", stage: "invoiced" }), {
+            values: idr("56.60"),
+            documents: [["billing.customer_invoice", invoice.id, "2026-10-06", "56.60"]],
+          })
+
           yield* billing.applySettlement({
             ...scope,
             invoiceId: invoice.id,
@@ -337,6 +413,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["invoiced", 0, null],
             ["paid", 1, "2026-10-06"],
           ])
+
+          assert.deepStrictEqual(yield* behind({ side: "receivable", stage: "paid" }), {
+            values: idr("66.60"),
+            documents: [["billing.customer_invoice", invoice.id, "2026-10-06", "66.60"]],
+          })
 
           // ---- Procure-to-Pay masters.
           const vendor = yield* party.create({ ...scope, kind: "organization", name: "PT Pemasok" })
@@ -390,6 +471,13 @@ it.effect.skipIf(databaseUrl === undefined)(
             none(["ordered", "received", "billed", "paid"]),
           )
 
+          assert.deepStrictEqual(yield* behind({ side: "payable", stage: "ordered" }), {
+            values: idr("60.00"),
+            documents: [
+              ["procurement.purchase_order", drafted.purchaseOrderId, "2026-10-10", "60.00"],
+            ],
+          })
+
           // ---- Received: part received, not billed.
           const receive = (quantity: string, receiptDate: string) =>
             purchasing.receiveValued({
@@ -416,6 +504,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["received", 1, received!.day],
             ["billed", 0, null],
           ])
+
+          assert.deepStrictEqual(
+            (yield* behind({ side: "payable", stage: "received" })).values,
+            idr("36.00"),
+          )
 
           // ---- Billed: billing all that was received takes the order out of Received.
           const bill = yield* billing.billPurchaseOrder({
@@ -472,6 +565,24 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["billed", 0, null],
             ["paid", 1, "2026-10-12"],
           ])
+
+          assert.deepStrictEqual(yield* behind({ side: "payable", stage: "paid" }), {
+            values: idr("39.96"),
+            documents: [["billing.supplier_bill", bill.id, "2026-10-12", "39.96"]],
+          })
+
+          // ---- Authorization: each stage needs its owner's right.
+          const readable = (at: At) =>
+            documents.stageDocuments({ principal: reader, tenantId, legalEntityId, at })
+
+          assert.lengthOf(
+            (yield* readable({ side: "receivable", stage: "quotation" })).documents,
+            2,
+          )
+          assert.instanceOf(
+            yield* Effect.flip(readable({ side: "payable", stage: "paid" })),
+            AuthorizationDenied,
+          )
 
           // ---- Authorization: reading needs the billing capability too, and the tenant's.
           const denied = yield* Effect.flip(

@@ -24,7 +24,7 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
-import { ProcessSituationJobTypes } from "../../process/mod.ts"
+import { ProcessJobTimes, ProcessSituationJobTypes } from "../../process/mod.ts"
 import { SettlementService } from "../../settlement/mod.ts"
 import { subtractWorkingDays } from "./calendar.ts"
 import { calendarOf, type CalendarRow, type LoadedCalendar } from "./calendar-store.ts"
@@ -37,6 +37,8 @@ import {
   type Calendar,
   ConfigureCalendarInput,
   DetectInput,
+  DetectionTimesInput,
+  detectorKey,
   type Detection,
   type Follow,
   FollowInput,
@@ -49,6 +51,7 @@ import {
   type NextStep,
   type Situation,
   SituationsService,
+  SituationType as SituationTypes,
   SuggestNextStepsInput,
   UnfollowInput,
 } from "./contract.ts"
@@ -64,6 +67,7 @@ import { SituationEscalatedEvent, SituationOpenedEvent, SituationResolvedEvent }
 import {
   approvalSeverity,
   firstEscalationDue,
+  flowOf,
   mismatchSeverity,
   nextEscalation,
   nextStepOf,
@@ -118,6 +122,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const authorized = scopedCommand(authorization)
   const messaging = yield* MessagingService
   const jobs = yield* DurableJobEnqueuer
+  const jobTimes = yield* ProcessJobTimes
   const approvals = yield* ApprovalService
   const billing = yield* BillingService
   const settlement = yield* SettlementService
@@ -180,7 +185,7 @@ export const makeSituationsService = Effect.gen(function* () {
             and(
               eq(situationFollows.tenantId, row.tenantId),
               or(
-                eq(situationFollows.flowType, row.type),
+                inArray(situationFollows.flowType, [row.type, flowOf[toSituation(row).type]]),
                 and(
                   eq(situationFollows.subjectType, row.subjectType),
                   eq(situationFollows.subjectId, row.subjectId),
@@ -948,6 +953,31 @@ export const makeSituationsService = Effect.gen(function* () {
     return yield* getCalendarOf(decoded.tenantId, decoded.legalEntityId)
   })
 
+  const detectionTimes = Effect.fn("SituationsService.detectionTimes")(function* (
+    input: Schema.Codec.Encoded<typeof DetectionTimesInput>,
+  ) {
+    const decoded = yield* authorized(
+      DetectionTimesInput,
+      SituationsCapabilities.situationRead,
+    )(input)
+
+    return yield* Effect.forEach(SituationTypes.literals, (type) =>
+      jobTimes
+        .read({
+          tenantId: decoded.tenantId,
+          jobType: ProcessSituationJobTypes.detect,
+          keyPrefix: detectorKey(type, decoded.legalEntityId),
+        })
+        .pipe(
+          Effect.map((times) => ({
+            type,
+            lastRunAt: times.lastCompletedAt,
+            nextRunAt: times.nextScheduledAt,
+          })),
+        ),
+    )
+  })
+
   const follow = Effect.fn("SituationsService.follow")(function* (
     input: Schema.Codec.Encoded<typeof FollowInput>,
   ) {
@@ -1011,7 +1041,7 @@ export const makeSituationsService = Effect.gen(function* () {
   const toFollow = (row: typeof situationFollows.$inferSelect): Follow => ({
     id: row.id,
     userId: row.userId,
-    // SAFETY: the flow type column is written only from a decoded situation type.
+    // SAFETY: the flow type column is written only from a decoded flow.
     flowType: row.flowType as Follow["flowType"],
     subjectType: row.subjectType,
     subjectId: row.subjectId,
@@ -1162,6 +1192,7 @@ export const makeSituationsService = Effect.gen(function* () {
     assign,
     configureCalendar,
     getCalendar,
+    detectionTimes,
     follow,
     unfollow,
     listFollows,

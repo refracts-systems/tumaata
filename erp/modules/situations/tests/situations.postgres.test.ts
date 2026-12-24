@@ -32,6 +32,7 @@ const databaseUrl = process.env["DATABASE_URL"]
 const person = (name: string) => ({ userAccountId: name, sessionId: `${name}-session` })
 const ops = person("sit-ops")
 const watcher = person("sit-watcher")
+const buyerWatcher = person("sit-buyer-watcher")
 const owner = person("sit-owner")
 const supervisor = person("sit-supervisor")
 const outsider = person("sit-outsider")
@@ -78,6 +79,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         const grants = [
           ...grant(ops, everything),
           ...grant(watcher, [SituationsCapabilities.situationRead]),
+          ...grant(buyerWatcher, [SituationsCapabilities.situationRead]),
           ...grant(owner, [SituationsCapabilities.flowOwn, SituationsCapabilities.situationRead]),
           ...grant(supervisor, [SituationsCapabilities.flowSupervise]),
           ...grant(clerk, [SituationsCapabilities.situationRead, BillingCapabilities.documentRead]),
@@ -301,6 +303,31 @@ it.effect.skipIf(databaseUrl === undefined)(
             followed.id,
           )
 
+          // A business flow covers its situation types; one of them followed as well is told once.
+          const flow = yield* situations.follow({
+            principal: watcher,
+            tenantId,
+            flowType: "order_to_cash",
+          })
+
+          assert.strictEqual(flow.flowType, "order_to_cash")
+
+          yield* situations.follow({
+            principal: buyerWatcher,
+            tenantId,
+            flowType: "procure_to_pay",
+          })
+
+          // No worker has scheduled a detector: the empty list proves nothing yet.
+          assert.deepStrictEqual(
+            yield* situations.detectionTimes({ ...scope, legalEntityId }),
+            (["receivable_overdue", "bill_mismatch", "approval_waiting"] as const).map((type) => ({
+              type,
+              lastRunAt: null,
+              nextRunAt: null,
+            })),
+          )
+
           // ---- Detect (Thursday 2026-12-10): three situations open, and again opens nothing.
           const first = yield* detect("2026-12-10T09:00:00.000")
 
@@ -361,6 +388,10 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           assert.deepStrictEqual(yield* told(owner), [])
+          assert.deepStrictEqual(
+            (yield* told(buyerWatcher)).map((item) => item.situationType).toSorted(),
+            ["approval_waiting", "bill_mismatch"],
+          )
 
           // ---- Each open situation has one fixed next step on its own subject (ADR-0178).
           const allThree = [receivable.id, mismatch.id, approval.id]
@@ -679,6 +710,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           yield* situations.unfollow({ principal: watcher, tenantId, followId: followed.id })
+          yield* situations.unfollow({ principal: watcher, tenantId, followId: flow.id })
           assert.deepStrictEqual(
             yield* situations.listFollows({ principal: watcher, tenantId }),
             [],

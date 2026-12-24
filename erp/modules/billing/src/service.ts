@@ -63,6 +63,7 @@ import {
   type DocumentFacts,
   FindReferencesInput,
   NumberLookupInput,
+  BillingStageInput,
   PipelineFactsInput,
   type PrintedDocument,
   sideOf,
@@ -1361,6 +1362,8 @@ export const makeBillingService = Effect.gen(function* () {
             open: sql<boolean>`${invoices.openAmount} > 0`.mapWith(Boolean),
             count: count(),
             oldest: min(invoices.invoiceDate),
+            openAmount: sum(invoices.openAmount),
+            total: sum(invoices.total),
           })
           .from(invoices)
           .where(
@@ -1377,7 +1380,11 @@ export const makeBillingService = Effect.gen(function* () {
     const stage = (kind: InvoiceKind, open: boolean) => {
       const row = rows.find((candidate) => candidate.kind === kind && candidate.open === open)
 
-      return { count: row?.count ?? 0, oldestDate: row?.oldest ?? null }
+      return {
+        count: row?.count ?? 0,
+        oldestDate: row?.oldest ?? null,
+        value: normalize((open ? row?.openAmount : row?.total) ?? "0"),
+      }
     }
 
     return {
@@ -1386,6 +1393,37 @@ export const makeBillingService = Effect.gen(function* () {
       supplierBilled: stage("supplier_bill", true),
       supplierPaid: stage("supplier_bill", false),
     }
+  })
+
+  const listStage = Effect.fn("BillingService.listStage")(function* (
+    input: Schema.Codec.Encoded<typeof BillingStageInput>,
+  ) {
+    const decoded = yield* authorized(BillingStageInput, BillingCapabilities.documentRead)(input)
+    const { open } = decoded
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            id: invoices.id,
+            date: invoices.invoiceDate,
+            value: open ? invoices.openAmount : invoices.total,
+          })
+          .from(invoices)
+          .where(
+            and(
+              eq(invoices.tenantId, decoded.tenantId),
+              eq(invoices.legalEntityId, decoded.legalEntityId),
+              eq(invoices.kind, decoded.kind),
+              open ? sql`${invoices.openAmount} > 0` : sql`${invoices.openAmount} <= 0`,
+            ),
+          )
+          .orderBy(open ? asc(invoices.invoiceDate) : desc(invoices.invoiceDate), asc(invoices.id))
+          .limit(decoded.limit),
+      "billing.pipeline.stage",
+    )
+
+    return rows.map((row) => ({ ...row, value: normalize(row.value) }))
   })
 
   const billedQuantitiesOf = Effect.fn("BillingService.billedQuantities")(function* (
@@ -1602,6 +1640,7 @@ export const makeBillingService = Effect.gen(function* () {
     listDocuments,
     listOpenItems,
     getPipelineFacts,
+    listStage,
     listBillMismatches,
     netSales,
     largestInvoices,
