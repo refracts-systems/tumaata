@@ -13,7 +13,7 @@
 > - Canonical architecture: [`../architecture/architecture-spec-v4.md`](../architecture/architecture-spec-v4.md)
 > - Durable execution: [`../architecture/durable-execution.md`](../architecture/durable-execution.md)
 > - State and consistency: [`../architecture/state-and-consistency.md`](../architecture/state-and-consistency.md)
-> - Process package: [`../../packages/process/`](../../packages/process/)
+> - Process package: `packages/process/` (since moved)
 
 ## Context
 
