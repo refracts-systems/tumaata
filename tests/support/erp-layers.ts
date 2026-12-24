@@ -342,7 +342,7 @@ export const erpChainLayers = (
 
   const insights = InsightsLive.pipe(
     Layer.provide(
-      Layer.mergeAll(ledger, orgUnits, exchangeRates, party, sales, billing, settlement),
+      Layer.mergeAll(platform, ledger, orgUnits, exchangeRates, party, sales, billing, settlement),
     ),
   )
 

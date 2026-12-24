@@ -9,6 +9,8 @@ import { SettlementService } from "../../settlement/mod.ts"
 import { type KpiDetail, KpiDetailInput, type KpiDocument, type KpiName } from "./contract.ts"
 import type { EntityScope, FigureReads } from "./figures.ts"
 import { periodDates, periodsUpTo } from "./period.ts"
+import type { Targets } from "./target-store.ts"
+import { targetFor } from "./targets.ts"
 
 const trendMonths = 6
 const documentLimit = 5
@@ -18,6 +20,7 @@ type Days = { readonly from: string; readonly to: string }
 /** The trend and the largest documents of one KPI (L1 "Lihat rincian"). */
 export const makeKpiDetail = Effect.fn("InsightsService.makeKpiDetail")(function* (
   figures: FigureReads,
+  versions: Targets["versions"],
 ) {
   const billing = yield* BillingService
   const settlement = yield* SettlementService
@@ -155,6 +158,8 @@ export const makeKpiDetail = Effect.fn("InsightsService.makeKpiDetail")(function
   ) {
     const { kpi, period, ...scope } = yield* Schema.decodeUnknownEffect(KpiDetailInput)(input)
 
+    const targets = yield* versions(scope, [kpi])
+
     const trend = yield* Effect.forEach(periodsUpTo(period, trendMonths), (month) => {
       const { from, to } = periodDates(month)
 
@@ -162,7 +167,11 @@ export const makeKpiDetail = Effect.fn("InsightsService.makeKpiDetail")(function
         Effect.map((value): string | null => value),
         // No posting rule for the balance: unavailable, not zero.
         Effect.catchTag("PostingRuleNotFound", () => Effect.succeed(null)),
-        Effect.map((value) => ({ period: month, value })),
+        Effect.map((value) => ({
+          period: month,
+          value,
+          target: targetFor(targets, month)?.amount ?? null,
+        })),
       )
     })
 
@@ -176,6 +185,7 @@ export const makeKpiDetail = Effect.fn("InsightsService.makeKpiDetail")(function
       currency: yield* figures.currency(scope),
       status: trend.at(-1)?.value === null ? "unavailable" : "ok",
       trend,
+      targets,
       documents: documents === null ? null : yield* named(scope, yield* documents),
     } satisfies KpiDetail
   })

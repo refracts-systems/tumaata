@@ -153,6 +153,7 @@ describe("capability naming contract", () => {
         "situations.flow.own",
         "situations.flow.supervise",
         "situations.calendar.configure",
+        "insights.kpi_target.set",
         "helpdesk.ticket.create",
         "helpdesk.ticket.read",
         "helpdesk.ticket.assign",

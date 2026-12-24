@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as HttpApiEndpoint from "effect/http-api/HttpApiEndpoint"
 import * as HttpApiGroup from "effect/http-api/HttpApiGroup"
+import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
 import { CalendarDate } from "../../../framework/foundation/mod.ts"
@@ -22,8 +23,10 @@ import {
   InsightsService,
   KpiDetail,
   KpiName,
+  KpiTarget,
   Kpis,
   Period,
+  SetKpiTargetInput,
 } from "./mod.ts"
 
 const KpiScope = Schema.Struct({
@@ -36,6 +39,8 @@ const KpiScope = Schema.Struct({
     { expected: "exactly one of legalEntityId and unitId" },
   ),
 )
+
+const { principal: _principal, tenantId: _tenantId, ...TargetFields } = SetKpiTargetInput.fields
 
 export const InsightsHttpGroup = HttpApiGroup.make("Insights")
   .add(
@@ -61,6 +66,23 @@ export const InsightsHttpGroup = HttpApiGroup.make("Insights")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listKpiTargets", "/insights/kpi-targets", {
+      headers: TenantHeaders,
+      // Exactly one of legalEntityId and unitId.
+      query: { legalEntityId: Schema.optionalKey(Uuid), unitId: Schema.optionalKey(Uuid) },
+      success: Schema.Array(KpiTarget),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("setKpiTarget", "/insights/kpi-targets", {
+      headers: TenantHeaders,
+      payload: Schema.Struct(TargetFields),
+      success: KpiTarget.pipe(HttpApiSchema.status(201)),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("insightsGroupKpis", "/insights/group/kpis", {
       headers: TenantHeaders,
       query: { unitId: Uuid, period: Period },
@@ -82,6 +104,7 @@ const InsightsHttpApi = moduleApi(InsightsHttpGroup)
 export const InsightsHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   OrgUnitNotFound: "not_found",
+  KpiTargetVersionConflict: "conflict",
 })
 
 export const InsightsHttpHandlers = HttpApiBuilder.group(InsightsHttpApi, "Insights", (handlers) =>
@@ -121,6 +144,26 @@ export const InsightsHttpHandlers = HttpApiBuilder.group(InsightsHttpApi, "Insig
               ...params,
               ...query,
             }),
+          )
+        }),
+      )
+      .handle(
+        "listKpiTargets",
+        Effect.fn("Http.Insights.listKpiTargets")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* InsightsHttpErrors.apiEffect(
+            insights.listKpiTargets({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "setKpiTarget",
+        Effect.fn("Http.Insights.setKpiTarget")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* InsightsHttpErrors.apiEffect(
+            insights.setKpiTarget({ principal, tenantId: headers["x-tenant-id"], ...payload }),
           )
         }),
       )

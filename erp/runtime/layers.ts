@@ -592,6 +592,7 @@ export const serviceLayers = (
   const InsightsServiceLive = InsightsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        BusinessRequirements,
         LedgerLive,
         OrgUnitServiceLive,
         PartyLive,

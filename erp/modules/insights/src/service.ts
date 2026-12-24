@@ -3,11 +3,12 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
-import { InsightsService, type Kpis, KpisInput } from "./contract.ts"
+import { InsightsService, KpisInput } from "./contract.ts"
 import { makeKpiDetail } from "./detail.ts"
 import { makeFigureReads, type Overdue } from "./figures.ts"
 import { type Answer, type EntityRead, makeGroupReads, type Pair } from "./group.ts"
 import { periodDates } from "./period.ts"
+import { makeTargets, valueOfFigure } from "./target-store.ts"
 
 type Owner = "AuthorizationDenied" | "PostingRuleNotFound"
 
@@ -69,6 +70,7 @@ const undeliveredOf = (figures: Pair<{ readonly value: string; readonly orders: 
 
 export const makeInsightsService = Effect.gen(function* () {
   const figures = yield* makeFigureReads
+  const { versions, statuses, setKpiTarget, listKpiTargets } = yield* makeTargets
 
   const readEntity = Effect.fn("InsightsService.readEntity")(function* (
     input: Schema.Codec.Encoded<typeof KpisInput>,
@@ -131,7 +133,7 @@ export const makeInsightsService = Effect.gen(function* () {
       cash: amount(cash),
       confirmedUndelivered: undeliveredOf(toDeliver),
       inventoryValue: amount(stock),
-    } satisfies Kpis
+    } satisfies EntityRead["kpis"]
 
     return { kpis, receivable, payable } satisfies EntityRead
   })
@@ -139,14 +141,23 @@ export const makeInsightsService = Effect.gen(function* () {
   const kpisOf = Effect.fn("InsightsService.kpis")(function* (
     input: Schema.Codec.Encoded<typeof KpisInput>,
   ) {
-    return (yield* readEntity(input)).kpis
+    const { kpis } = yield* readEntity(input)
+    const subject = { tenantId: input.tenantId, legalEntityId: kpis.legalEntityId }
+
+    return { ...kpis, targets: yield* statuses(subject, kpis, valueOfFigure(kpis)) }
   })
 
-  const group = yield* makeGroupReads(readEntity)
+  const group = yield* makeGroupReads(readEntity, statuses)
 
-  const kpiDetail = yield* makeKpiDetail(figures)
+  const kpiDetail = yield* makeKpiDetail(figures, versions)
 
-  return { kpis: kpisOf, kpiDetail, ...group } satisfies InsightsService
+  return {
+    kpis: kpisOf,
+    kpiDetail,
+    setKpiTarget,
+    listKpiTargets,
+    ...group,
+  } satisfies InsightsService
 })
 
 export const InsightsLive = Layer.effect(InsightsService, makeInsightsService)
