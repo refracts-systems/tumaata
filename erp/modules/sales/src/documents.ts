@@ -807,7 +807,11 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
         const customer = (
           await tx
-            .select({ partyId: customers.partyId, legalEntityId: customers.legalEntityId })
+            .select({
+              partyId: customers.partyId,
+              legalEntityId: customers.legalEntityId,
+              customerGroupId: customers.customerGroupId,
+            })
             .from(customers)
             .where(and(eq(customers.tenantId, tenantId), eq(customers.id, order.customerId)))
         )[0]
@@ -844,10 +848,10 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         return yield* Effect.fail(new SalesOrderNotFound({ tenantId, orderId }))
       }
 
-      const legalEntityId = loaded.order.legalEntityId ?? loaded.customer?.legalEntityId
-      const partyId = loaded.customer?.partyId
+      const { customer } = loaded
+      const legalEntityId = loaded.order.legalEntityId ?? customer?.legalEntityId
 
-      if (legalEntityId == null || partyId == null) {
+      if (legalEntityId == null || customer?.partyId == null) {
         return yield* Effect.fail(
           new CustomerLegalEntityRequired({ tenantId, customerId: loaded.order.customerId }),
         )
@@ -864,7 +868,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         tenantId,
         legalEntityId,
         customerId: loaded.order.customerId,
-        partyId,
+        partyId: customer.partyId,
+        customerGroupId: customer.customerGroupId,
         status: loaded.order.status,
         lines: loaded.lines.map((line) => ({
           orderLineId: line.orderLineId,

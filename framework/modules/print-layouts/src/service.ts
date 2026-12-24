@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { printLayouts, printLayoutVersions } from "../../../../db/schema/print-layouts.ts"
-import { Database, isDatabaseConstraint } from "../../../foundation/mod.ts"
+import { Database, isDatabaseConstraint, omitUndefined } from "../../../foundation/mod.ts"
 import {
   ChosenLayoutInput,
   CreateLayoutInput,
@@ -85,23 +85,41 @@ const refused = (scope: Scope, reason: PrintLayoutRefused["reason"]) =>
 const ruleColumns = (rule: PrintLayoutRule) => ({
   ruleKind: rule.kind,
   rulePartyId: rule.kind === "customer" ? rule.partyId : null,
+  ruleCustomerGroupId: rule.kind === "customer_group" ? rule.customerGroupId : null,
+  ruleLanguage: rule.kind === "party_language" ? rule.language : null,
 })
+
+/** The order in which rules win; a layout chosen when printing never matches by itself. */
+const rulePrecedence = ["customer", "customer_group", "party_language", "default"]
 
 const toLayout = (row: LayoutRow, version: VersionRow) =>
   Effect.gen(function* () {
     return yield* Schema.decodeUnknownEffect(PrintLayout)({
       id: row.id,
       name: row.name,
-      rule: { kind: row.ruleKind, ...(row.rulePartyId !== null && { partyId: row.rulePartyId }) },
+      rule: {
+        kind: row.ruleKind,
+        ...omitUndefined({
+          partyId: row.rulePartyId ?? undefined,
+          customerGroupId: row.ruleCustomerGroupId ?? undefined,
+          language: row.ruleLanguage ?? undefined,
+        }),
+      },
       active: yield* toVersion(version),
     })
   })
+
+const ruleKeys = [
+  "print_layouts_customer_rule_key",
+  "print_layouts_customer_group_rule_key",
+  "print_layouts_party_language_rule_key",
+]
 
 /** The refusal behind a unique index: another layout has the name or the rule. */
 const takenBy = <E>(scope: Scope, error: E) => {
   if (isDatabaseConstraint(error, "print_layouts_name_key")) return refused(scope, "name_taken")
 
-  return isDatabaseConstraint(error, "print_layouts_customer_rule_key")
+  return ruleKeys.some((key) => isDatabaseConstraint(error, key))
     ? refused(scope, "rule_taken")
     : error
 }
@@ -200,17 +218,26 @@ export const makePrintLayoutService = Effect.gen(function* () {
     input: Schema.Codec.Encoded<typeof ResolveLayoutInput>,
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(ResolveLayoutInput)(input)
+    const { partyId, customerGroupId, language } = decoded
 
     const rows = yield* activeRows(
       decoded,
       or(
         eq(printLayouts.ruleKind, "default"),
-        and(eq(printLayouts.ruleKind, "customer"), eq(printLayouts.rulePartyId, decoded.partyId)),
+        eq(printLayouts.rulePartyId, partyId),
+        customerGroupId === null
+          ? undefined
+          : eq(printLayouts.ruleCustomerGroupId, customerGroupId),
+        language === null ? undefined : eq(printLayouts.ruleLanguage, language),
       ),
     )
 
     // The unique indexes leave at most one of each.
-    const row = rows.find(({ layout }) => layout.ruleKind === "customer") ?? rows[0]
+    const [row] = rows.toSorted(
+      (left, right) =>
+        rulePrecedence.indexOf(left.layout.ruleKind) -
+        rulePrecedence.indexOf(right.layout.ruleKind),
+    )
 
     return row === undefined ? null : yield* toVersion(row.version)
   })

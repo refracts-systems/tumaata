@@ -1,7 +1,7 @@
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
-import { PartyAddress } from "./contact-book.ts"
+import { DocumentLanguage, PartyAddress } from "./contact-book.ts"
 import type { DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
@@ -215,6 +215,8 @@ export const DocumentBillingAddress = Schema.Struct({
 export const DocumentParties = Schema.Struct({
   issuer: Party,
   counterparty: Party,
+  /** The language the counterparty wants its documents in, when Party records one. */
+  documentLanguage: Schema.NullOr(DocumentLanguage),
   billingAddress: Schema.optionalKey(Schema.NullOr(DocumentBillingAddress)),
 })
 

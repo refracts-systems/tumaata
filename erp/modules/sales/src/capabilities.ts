@@ -13,5 +13,6 @@ export const SalesCapabilities = {
   quotationDecide: "sales.quotation.decide",
   deliveryRecord: "sales.delivery.record",
   creditLimitConfigure: "sales.credit_limit.configure",
+  customerGroupConfigure: "sales.customer_group.configure",
   customFieldConfigure: "sales.custom_field.configure",
 } as const

@@ -169,6 +169,8 @@ export const OrderFulfillment = Schema.Struct({
   legalEntityId: Uuid,
   customerId: Uuid,
   partyId: Uuid,
+  /** The customer's group now; an invoice reads it when it is issued. */
+  customerGroupId: Schema.NullOr(Uuid),
   currency: Schema.optionalKey(OrderCurrency),
   receivableTerms: Schema.optionalKey(
     Schema.Struct({

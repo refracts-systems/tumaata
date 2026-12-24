@@ -77,8 +77,10 @@ from an older version, or naming anything Billing did not release, is refused. P
 invoice records the active version, and every later print of it uses that version; an invoice
 issued before any layout, and every other billing document, prints with the built-in sheet.
 A legal entity keeps up to eight named layouts (ADR-0175). The first save makes the default. Every other
-layout is for one customer, or is chosen when printing; two layouts never share a customer or a
-name. Posting records the customer's layout if there is one, else the default. A layout chosen when
+layout is for one customer, one customer group, or one party language, or is chosen when printing; two
+layouts never share a rule or a name. Posting records the first match in that order, else the default.
+The group is the customer's group in Sales and the language is the one Party records (ADR-0186), both at
+posting; an order without a recorded currency matches no language. A layout chosen when
 printing applies to that print only, in the version active when the invoice was issued, and is refused
 when the invoice is older than the layout. The default cannot be removed or get another rule; a removed
 layout selects nothing, and the invoices issued with it still print with it.

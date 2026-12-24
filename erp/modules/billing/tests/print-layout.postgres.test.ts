@@ -12,10 +12,15 @@ import {
 import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../accounting/mod.ts"
 import { InventoryCapabilities, StockKeepingService } from "../../inventory/mod.ts"
-import { PartyCapabilities, PartyService } from "../../party/mod.ts"
+import { PartyCapabilities, PartyContactService, PartyService } from "../../party/mod.ts"
 import { OrderToCashService } from "../../process/mod.ts"
 import { ProductCapabilities, ProductService } from "../../product/mod.ts"
-import { SalesCapabilities, SalesDocumentService, SalesService } from "../../sales/mod.ts"
+import {
+  CustomerGroupService,
+  SalesCapabilities,
+  SalesDocumentService,
+  SalesService,
+} from "../../sales/mod.ts"
 import { TaxCapabilities } from "../../tax/mod.ts"
 import { BillingCapabilities, BillingInvoiceLayout, BillingService } from "../mod.ts"
 import { addFixtureBillingAddress, seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
@@ -448,6 +453,80 @@ it.effect.skipIf(databaseUrl === undefined)(
           const afterwards = yield* invoiceAnOrder("2026-10-09")
 
           assert.strictEqual(yield* headerOf(afterwards.id), settings.headerText)
+
+          // ---- The customer's language and group (ADR-0186): the more specific rule wins.
+          const spare = (yield* layouts.getLayout(named)).layouts.filter(({ name }) =>
+            ["A", "B", "C"].includes(name),
+          )
+
+          for (const { id } of spare) yield* layouts.removeLayout({ ...named, layoutId: id })
+
+          const contacts = yield* PartyContactService
+          const groups = yield* CustomerGroupService
+          const retail = yield* groups.createGroup({ ...scope, name: "Ritel" })
+          const byLanguage = { kind: "party_language", language: "en" } as const
+          const byGroup = { kind: "customer_group", customerGroupId: retail.id } as const
+
+          for (const [name, rule] of [
+            ["English", byLanguage],
+            ["Retail", byGroup],
+          ] as const) {
+            yield* layouts.createLayout({
+              ...named,
+              name,
+              rule,
+              settings: { ...settings, headerText: name },
+            })
+            assert.strictEqual(
+              yield* refusal(layouts.createLayout({ ...another, name: `${name} 2`, rule })),
+              "rule_taken",
+            )
+          }
+
+          assert.strictEqual(
+            yield* refusal(
+              layouts.createLayout({
+                ...another,
+                name: "Nobody",
+                rule: { kind: "customer_group", customerGroupId: uuidv7() },
+              }),
+            ),
+            "CustomerGroupNotFound",
+          )
+
+          const headerOn = (invoiceDate: string) =>
+            Effect.flatMap(invoiceAnOrder(invoiceDate), (invoice) => headerOf(invoice.id))
+
+          yield* contacts.setDocumentPreferences({
+            ...scope,
+            partyId: buyer.id,
+            documentLanguage: "id",
+            sendChannel: null,
+          })
+          assert.strictEqual(yield* headerOn("2026-10-10"), settings.headerText)
+
+          yield* contacts.setDocumentPreferences({
+            ...scope,
+            partyId: buyer.id,
+            documentLanguage: "en",
+            sendChannel: null,
+          })
+          assert.strictEqual(yield* headerOn("2026-10-11"), "English")
+
+          yield* groups.assignGroup({
+            ...scope,
+            customerId: customer.id,
+            customerGroupId: retail.id,
+          })
+          assert.strictEqual(yield* headerOn("2026-10-12"), "Retail")
+
+          yield* layouts.createLayout({
+            ...named,
+            name: "Buyer again",
+            rule: { kind: "customer", partyId: buyer.id },
+            settings: { ...settings, headerText: "Buyer again" },
+          })
+          assert.strictEqual(yield* headerOn("2026-10-13"), "Buyer again")
 
           assert.instanceOf(
             yield* Effect.flip(

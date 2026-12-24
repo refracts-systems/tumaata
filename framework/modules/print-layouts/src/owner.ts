@@ -15,6 +15,7 @@ import {
   PrintLayoutRule,
   PrintLayoutService,
   PrintLayoutSettings,
+  type ResolveLayoutInput,
 } from "./contract.ts"
 import { PrintLayoutDocumentTypeNotReleased } from "./errors.ts"
 
@@ -71,6 +72,12 @@ export interface OwnerPrintLayoutOptions<E> {
     tenantId: string,
     partyId: string,
   ) => Effect.Effect<unknown, E>
+  /** Fails with the owner's error when the group of a rule does not exist for the principal. */
+  readonly customerGroupExists: (
+    principal: Principal,
+    tenantId: string,
+    customerGroupId: string,
+  ) => Effect.Effect<unknown, E>
 }
 
 export type OwnerPrintLayout<E> = Effect.Success<ReturnType<typeof makeOwnerPrintLayout<E>>>
@@ -100,10 +107,13 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
       principal: Principal,
       tenantId: string,
       rule: PrintLayoutRule | undefined,
-    ) =>
-      rule?.kind === "customer"
-        ? options.partyExists(principal, tenantId, rule.partyId)
+    ) => {
+      if (rule?.kind === "customer") return options.partyExists(principal, tenantId, rule.partyId)
+
+      return rule?.kind === "customer_group"
+        ? options.customerGroupExists(principal, tenantId, rule.customerGroupId)
         : Effect.void
+    }
 
     return {
       /** What the document type releases, its layouts, and the active version of the default. */
@@ -184,19 +194,10 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
         })
       }),
       /** The version a document records when it is issued to this party. */
-      resolvedVersionId: Effect.fn("OwnerPrintLayout.resolvedVersionId")(function* (document: {
-        readonly tenantId: string
-        readonly legalEntityId: string
-        readonly partyId: string
-      }) {
-        const { tenantId, legalEntityId, partyId } = document
-
-        const resolved = yield* layouts.resolveLayout({
-          tenantId,
-          legalEntityId,
-          documentType,
-          partyId,
-        })
+      resolvedVersionId: Effect.fn("OwnerPrintLayout.resolvedVersionId")(function* (
+        document: Omit<Schema.Schema.Type<typeof ResolveLayoutInput>, "documentType">,
+      ) {
+        const resolved = yield* layouts.resolveLayout({ ...document, documentType })
 
         return resolved?.id ?? null
       }),

@@ -56,6 +56,7 @@ import {
 } from "../modules/procurement/mod.ts"
 import {
   SalesCustomerFieldsLive,
+  CustomerGroupsLive,
   SalesDocumentsLive,
   SalesLive as SalesServiceLayer,
   OrderReceivableTerms,
@@ -309,6 +310,8 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, PrintLayoutPointsLive)),
   )
 
+  const CustomerGroupServiceLive = CustomerGroupsLive.pipe(Layer.provide(BusinessRequirements))
+
   const BillingInvoiceLayoutServiceLive = BillingInvoiceLayoutLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -316,6 +319,7 @@ export const serviceLayers = (
         PrintLayoutServiceLive,
         PrintLayoutPointsLive,
         PartyLive,
+        CustomerGroupServiceLive,
       ),
     ),
   )
@@ -513,6 +517,7 @@ export const serviceLayers = (
     ProductServiceLive,
     StockKeepingServiceLive,
     TaxServiceLive,
+    CustomerGroupServiceLive,
     SalesDocumentServiceLive,
     SalesCustomerFieldsServiceLive,
     ProductFieldsServiceLive,

@@ -150,6 +150,7 @@ export {
 export { products, productSchema, productType } from "./product.ts"
 
 export {
+  customerGroups,
   customers,
   orderLines,
   orders,

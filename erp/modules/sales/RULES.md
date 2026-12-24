@@ -91,6 +91,15 @@ quoted, priced, delivered to, or have an order confirmed (`CustomerLegalEntityRe
 `SAL-NUM-1`).
 Why: [ADR-0099](../../../docs/decisions/0099-make-sales-customers-party-roles.md).
 
+### `SAL-GROUP-1` A customer is in at most one group
+
+A customer group is the tenant's own name for a set of customers, such as retail or government. Names
+are unique in the tenant, whatever their case. `sales.customer_group.configure` creates and renames
+groups and puts a customer in one or in none; `sales.customer.read` reads them. A group carries no
+price, limit, or permission. Print layouts read it when an invoice is issued (`BIL-PRINT-1`). A group
+is not removed: take its customers out, or rename it.
+Why: [ADR-0186](../../../docs/decisions/0186-keep-customer-groups-in-sales-and-document-preferences-in-party.md).
+
 ### `SAL-PRICE-1` Prices come from tenant price lists
 
 Price lists are unique by name in a tenant (`PriceListAlreadyExists`). A price starts on a date. A
@@ -244,7 +253,8 @@ must not import `db/schema/sales.ts`, private stores, or Drizzle query types.
 
 A Customer contains a UUIDv7 identity, tenant, trimmed nonblank name, trimmed lowercase nonblank
 email unique in the tenant, and, for a document customer, the Party, relationship, and legal entity
-(`SAL-CUST-2`), an optional price list, and an optional credit limit (`SAL-CREDIT-1`). There is no
+(`SAL-CUST-2`), an optional price list, an optional group (`SAL-GROUP-1`), and an optional credit limit
+(`SAL-CREDIT-1`). There is no
 update, deletion, merge, contact history, or Party synchronization command. A retry with an unknown
 response must reconcile by reading the record; it must not assume that no row was created.
 

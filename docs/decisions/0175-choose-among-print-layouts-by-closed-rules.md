@@ -262,14 +262,16 @@ document is printed is too late, because the tenant saved the layout days earlie
 
 ## Implementation status
 
-Partially implemented as of 2026-12-23. The current rule is
+Partially implemented as of 2026-12-24. The current rule is
 [`BIL-PRINT-1`](../../erp/modules/billing/RULES.md#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with).
 
 - [x] Up to eight named layouts per legal entity and document type, one default (decision 1)
 - [x] Selection by a specific customer and "chosen when printing". Several layouts may be chosen when
       printing, as in the E11c mockup, because the person picks one by name (decision 2)
 - [ ] Selection by currency: an invoice is always in its legal entity's currency (decision 2)
-- [ ] Selection by customer group and party language: no owner records them (decision 2)
+- [x] Selection by customer group and party language, which Sales and Party record
+      ([ADR-0186](./0186-keep-customer-groups-in-sales-and-document-preferences-in-party.md),
+      decision 2)
 - [x] The issued invoice records the resolved version; a layout chosen when printing uses the
       version active at issue, and one made after the issue is refused (decision 3)
 - [ ] The further settings, conditions, stamps, QR codes, channels, and the fit check: each waits

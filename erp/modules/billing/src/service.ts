@@ -90,7 +90,10 @@ import {
 import { makeBillingDocumentLoader } from "./document-store.ts"
 import { InvoiceDocumentPayload, InvoiceDocumentSnapshot } from "./document.ts"
 import { BillingInvoiceLayout } from "./print-layout.ts"
-import { PrintLayoutNotFound } from "../../../../framework/modules/print-layouts/mod.ts"
+import {
+  PrintLayoutNotFound,
+  type ResolveLayoutInput,
+} from "../../../../framework/modules/print-layouts/mod.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -152,6 +155,11 @@ export type DraftDocument = {
           >
         >)
     | undefined
+  /** What the rules of print layouts read about the customer of an invoice (BIL-PRINT-1). */
+  readonly layoutFacts?: Pick<
+    Schema.Schema.Type<typeof ResolveLayoutInput>,
+    "customerGroupId" | "language"
+  >
   /** Ledger lines for the computed subtotal, tax, and total. */
   readonly journal: (amounts: {
     readonly subtotal: string
@@ -415,6 +423,8 @@ export const makeBillingService = Effect.gen(function* () {
               tenantId: draft.tenantId,
               legalEntityId: draft.legalEntityId,
               partyId: draft.partyId,
+              customerGroupId: draft.layoutFacts?.customerGroupId ?? null,
+              language: draft.layoutFacts?.language ?? null,
             })
           : null
 
@@ -554,7 +564,7 @@ export const makeBillingService = Effect.gen(function* () {
       return yield* Effect.fail(new InvoiceIssuanceFactsMissing({ reason: "payment_terms" }))
     }
 
-    const { issuer, counterparty, billingAddress } = yield* parties.lockDocumentParties({
+    const documentParties = yield* parties.lockDocumentParties({
       principal: input.principal,
       tenantId: input.tenantId,
       legalEntityId: order.legalEntityId,
@@ -562,19 +572,24 @@ export const makeBillingService = Effect.gen(function* () {
       includeBillingAddress: true,
     })
 
+    const { issuer, counterparty, billingAddress, documentLanguage } = documentParties
+
     if (billingAddress == null) {
       return yield* Effect.fail(new InvoiceIssuanceFactsMissing({ reason: "billing_address" }))
     }
 
     return {
-      currency,
-      billingAddress,
-      issuerName: issuer.name,
-      customerName: counterparty.name,
-      originalTerms: {
-        ...receivableTerms,
-        source: "order" as const,
-        dueDate: addDays(input.invoiceDate, receivableTerms.netDays),
+      documentLanguage,
+      facts: {
+        currency,
+        billingAddress,
+        issuerName: issuer.name,
+        customerName: counterparty.name,
+        originalTerms: {
+          ...receivableTerms,
+          source: "order" as const,
+          dueDate: addDays(input.invoiceDate, receivableTerms.netDays),
+        },
       },
     }
   })
@@ -686,7 +701,11 @@ export const makeBillingService = Effect.gen(function* () {
           creditedInvoiceId: null,
           supplierReference: null,
           lines,
-          issuance,
+          issuance: issuance?.facts,
+          layoutFacts: {
+            customerGroupId: order.customerGroupId,
+            language: issuance?.documentLanguage ?? null,
+          },
           journal: ({ subtotal, taxTotal, total }) => [
             { role: "receivable", debit: total, credit: "0" },
             { role: "revenue", debit: "0", credit: subtotal },

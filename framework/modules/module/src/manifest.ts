@@ -54,7 +54,7 @@ export interface PrintLayoutPoint {
   /** At least one; a layout chooses which appear and in what order. */
   readonly columns: ReadonlyArray<string>
   /** What may select a layout other than the default, from facts the owner records (ADR-0175). */
-  readonly rules: ReadonlyArray<"customer" | "when_printing">
+  readonly rules: ReadonlyArray<"customer" | "customer_group" | "party_language" | "when_printing">
 }
 
 export const defineModule = <const Manifest extends ModuleManifest>(manifest: Manifest): Manifest =>

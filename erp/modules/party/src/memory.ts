@@ -130,8 +130,8 @@ export const makePartyMemoryStore = (validUserAccountIds?: ReadonlySet<string>):
     }
 
     return includeBillingAddress
-      ? { issuer, counterparty, billingAddress: null }
-      : { issuer, counterparty }
+      ? { issuer, counterparty, documentLanguage: null, billingAddress: null }
+      : { issuer, counterparty, documentLanguage: null }
   })
 
   const getDetail = Effect.fn("PartyStore.memory.getDetail")(function* (

@@ -9,11 +9,16 @@ import {
   ownerPrintLayoutLayer,
 } from "../../../../framework/modules/print-layouts/mod.ts"
 import { type LegalEntityNotFound, type PartyNotFound, PartyService } from "../../party/mod.ts"
+import { type CustomerGroupNotFound, CustomerGroupService } from "../../sales/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 
 /** The print layout of customer invoices, released through the billing manifest (ADR-0173). */
 export type BillingInvoiceLayout = OwnerPrintLayout<
-  LegalEntityNotFound | PartyNotFound | AuthorizationDenied | DatabaseFailure
+  | LegalEntityNotFound
+  | PartyNotFound
+  | CustomerGroupNotFound
+  | AuthorizationDenied
+  | DatabaseFailure
 >
 
 export const BillingInvoiceLayout = Context.Service<BillingInvoiceLayout>(
@@ -24,6 +29,7 @@ export const BillingInvoiceLayoutLive = ownerPrintLayoutLayer(
   BillingInvoiceLayout,
   Effect.gen(function* () {
     const parties = yield* PartyService
+    const groups = yield* CustomerGroupService
 
     return {
       documentType: "billing.customer_invoice",
@@ -36,6 +42,10 @@ export const BillingInvoiceLayoutLive = ownerPrintLayoutLayer(
       partyExists: (principal: Principal, tenantId: string, partyId: string) =>
         parties
           .getDetail({ principal, tenantId, partyId })
+          .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error))),
+      customerGroupExists: (principal: Principal, tenantId: string, customerGroupId: string) =>
+        groups
+          .getGroup({ principal, tenantId, customerGroupId })
           .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error))),
     }
   }),

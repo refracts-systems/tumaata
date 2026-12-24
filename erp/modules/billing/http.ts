@@ -218,6 +218,7 @@ export const BillingHttpErrors = apiErrorMapping({
   InvoiceIssuanceFactsMissing: "conflict",
   InvoiceIssuanceConflict: "conflict",
   PartyNotFound: "not_found",
+  CustomerGroupNotFound: "not_found",
   LegalEntityNotFound: "not_found",
   ...BaseApiErrorPolicy,
   AccountNotFound: "not_found",

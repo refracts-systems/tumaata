@@ -56,6 +56,7 @@ import { InventoryLive } from "../../erp/modules/inventory/mod.ts"
 import {
   SalesCustomerFieldsLive,
   OrderReceivableTerms,
+  CustomerGroupsLive,
   SalesDocumentsLive,
   SalesLive,
 } from "../../erp/modules/sales/mod.ts"
@@ -172,8 +173,10 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     Layer.provide(Layer.merge(platform, printLayoutPoints)),
   )
 
+  const customerGroups = CustomerGroupsLive.pipe(Layer.provide(platform))
+
   const invoiceLayout = BillingInvoiceLayoutLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party)),
+    Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party, customerGroups)),
   )
 
   const billing = BillingLive.pipe(
@@ -283,6 +286,7 @@ export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
     salesCustomerFields,
     productFields,
     printLayouts,
+    customerGroups,
     invoiceLayout,
   )
 }

@@ -39,6 +39,7 @@ import {
   PartyContact,
   PartyContactBook,
   PartyContactService,
+  PartyDocumentPreferences,
   OrgUnit,
   OrgUnitKind,
   OrgUnitService,
@@ -177,6 +178,13 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
       primary: Schema.optionalKey(Schema.Boolean),
     }),
     success: PartyAddress.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setDocumentPreferences", "/parties/:id/document-preferences", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: PartyDocumentPreferences,
+    success: PartyDocumentPreferences,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("addContact", "/parties/:id/contacts", {
@@ -340,6 +348,14 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
           const scope = yield* partyScope(headers, params)
 
           return yield* coreApiEffect(contacts.addAddress({ ...scope, ...payload }))
+        }),
+      )
+      .handle(
+        "setDocumentPreferences",
+        Effect.fn("Http.Parties.setDocumentPreferences")(function* ({ headers, params, payload }) {
+          const scope = yield* partyScope(headers, params)
+
+          return yield* coreApiEffect(contacts.setDocumentPreferences({ ...scope, ...payload }))
         }),
       )
       .handle(
