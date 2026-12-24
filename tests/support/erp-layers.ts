@@ -2,7 +2,11 @@ import * as Layer from "effect/Layer"
 import type { Sql } from "postgres"
 
 import { Database } from "../../framework/foundation/mod.ts"
-import { makeAuthorizationTestLayer } from "../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationService,
+  type AuthorizationServiceContract,
+  makeAuthorizationTestLayer,
+} from "../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import {
@@ -74,13 +78,21 @@ type Grant = {
  * The PostgreSQL-backed services an ERP chain test composes: platform, authorization with the given
  * grants, numbering, the general ledger, products, and stock keeping.
  */
-export const erpChainLayers = (client: Sql, grants: ReadonlyArray<Grant>) => {
+export const erpChainLayers = (
+  client: Sql,
+  grants: ReadonlyArray<Grant>,
+  /** Replaces the given grants, for a test that needs grants stored in PostgreSQL. */
+  stored?: AuthorizationServiceContract,
+) => {
   const database = Layer.succeed(Database, makePostgresDatabase(client))
 
-  const authorization = makeAuthorizationTestLayer(
+  const given = makeAuthorizationTestLayer(
     // SAFETY: the grants have the shape the test layer takes.
     grants as Parameters<typeof makeAuthorizationTestLayer>[0],
   )
+
+  const authorization =
+    stored === undefined ? given : Layer.merge(given, Layer.succeed(AuthorizationService, stored))
 
   const platform = Layer.mergeAll(database, authorization)
 

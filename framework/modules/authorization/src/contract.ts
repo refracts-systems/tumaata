@@ -30,6 +30,15 @@ export const AuthorizationInput = Schema.Struct({
   legalEntityId: Schema.optionalKey(Schema.String),
 })
 
+export const LegalEntityReachInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Schema.String,
+  capability: Capability,
+})
+
+/** Where a person holds a capability: the whole tenant, or only these legal entities. */
+export type LegalEntityReach = "tenant" | ReadonlyArray<string>
+
 export const GrantCapabilityInput = Schema.Struct({
   userAccountId: Schema.String,
   tenantId: Schema.String,
@@ -145,6 +154,16 @@ export interface AuthorizationService {
   readonly listActiveMemberIds: (
     tenantId: string,
   ) => Effect.Effect<readonly string[], DatabaseFailure>
+  /**
+   * Where a person holds a capability, for a list that is filtered by legal entity or a record whose
+   * legal entity is not known yet (ADR-0187). Someone who holds it nowhere is denied.
+   */
+  readonly legalEntityReach: (
+    input: Schema.Codec.Encoded<typeof LegalEntityReachInput>,
+  ) => Effect.Effect<
+    LegalEntityReach,
+    import("./errors.ts").AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+  >
   /** The active members who hold a capability in the whole tenant, directly or through a role. */
   readonly listCapabilityHolders: (
     input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>,

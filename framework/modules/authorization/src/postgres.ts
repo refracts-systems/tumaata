@@ -15,6 +15,7 @@ import {
   CapabilityHoldersInput,
   AuthorizationDecision,
   AuthorizationInput,
+  LegalEntityReachInput,
   AuthorizationService,
   type DirectCapabilityGrant,
   GrantCapabilityInput,
@@ -139,6 +140,37 @@ export const makePostgresAuthorizationService = (
             legalEntityId: found.legalEntityId ?? undefined,
           }),
         } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
+      }),
+  ),
+  legalEntityReach: Effect.fn("AuthorizationService.legalEntityReach")(
+    (input: Schema.Codec.Encoded<typeof LegalEntityReachInput>) =>
+      Effect.gen(function* () {
+        const decoded = yield* Schema.decodeUnknownEffect(LegalEntityReachInput)(input)
+        const { principal, tenantId, capability } = decoded
+
+        const rows = yield* database.query((db) => {
+          const { held, active } = effectiveGrants(db)
+
+          return db
+            .selectDistinct({ legalEntityId: held.legalEntityId })
+            .from(held)
+            .innerJoin(tenantMemberships, active)
+            .where(
+              and(
+                eq(held.userAccountId, principal.userAccountId),
+                eq(held.tenantId, tenantId),
+                eq(held.capability, capability),
+              ),
+            )
+        }, "authorization.reach")
+
+        if (rows.length === 0) {
+          return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
+        }
+
+        const limited = rows.flatMap(({ legalEntityId }) => legalEntityId ?? [])
+
+        return limited.length === rows.length ? limited : "tenant"
       }),
   ),
   addMember: Effect.fn("AuthorizationService.addMember")(

@@ -140,8 +140,9 @@ export const ReferencedDocument = Schema.Struct({
 export type ReferencedDocument = Schema.Schema.Type<typeof ReferencedDocument>
 
 /**
- * One answer per reference asked, in the same order. "missing" is an id the caller's tenant does
- * not have, whoever owns it; "denied" is a type whose owner refuses the caller, existing or not.
+ * One answer per reference asked, in the same order. "missing" is an id the caller cannot find: the
+ * tenant does not have it, or it belongs to a legal entity the caller may not read. "denied" is a type
+ * whose owner refuses the caller, existing or not.
  */
 export const DocumentReference = Schema.Struct({
   type: Schema.String,

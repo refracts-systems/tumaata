@@ -7,6 +7,8 @@ import { Principal } from "../../auth/mod.ts"
 import {
   AuthorizationService,
   type CapabilityType,
+  legalEntityRead,
+  reachingRead,
   scopedCommand,
 } from "../../authorization/mod.ts"
 import {
@@ -120,7 +122,10 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
       getLayout: Effect.fn("OwnerPrintLayout.getLayout")(function* (
         input: Schema.Codec.Encoded<typeof OwnerGetLayoutInput>,
       ) {
-        const decoded = yield* authorized(OwnerGetLayoutInput, options.read)(input)
+        const decoded = yield* legalEntityRead(authorization)(OwnerGetLayoutInput, options.read)(
+          input,
+        )
+
         yield* options.legalEntityExists(decoded.principal, decoded.tenantId, decoded.legalEntityId)
         const released = points.released(documentType)
 
@@ -212,12 +217,19 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
       layoutVersion: Effect.fn("OwnerPrintLayout.layoutVersion")(function* (
         input: Schema.Codec.Encoded<typeof OwnerLayoutVersionInput>,
       ) {
-        const decoded = yield* authorized(OwnerLayoutVersionInput, options.read)(input)
+        const { decoded, require } = yield* reachingRead(authorization)(
+          OwnerLayoutVersionInput,
+          options.read,
+        )(input)
 
-        return yield* layouts.layoutVersion({
+        const version = yield* layouts.layoutVersion({
           tenantId: decoded.tenantId,
           versionId: decoded.versionId,
         })
+
+        if (version !== null) yield* require(version.legalEntityId)
+
+        return version
       }),
     }
   })

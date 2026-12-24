@@ -28,6 +28,8 @@ import {
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
+  legalEntityRead,
+  reachingRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -250,11 +252,13 @@ export const makeSettlementService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
+  const readsEntity = legalEntityRead(authorization)
+  const reaching = reachingRead(authorization)
   const ledger = yield* GeneralLedgerService
   const billing = yield* BillingService
   const numbering = yield* NumberingService
   const spreadsheets = yield* SpreadsheetReader
-  const bankRepeats = makeBankRepeats(database, authorized)
+  const bankRepeats = makeBankRepeats(database, authorization)
 
   const authorize = (
     input: { principal: Principal; tenantId: string },
@@ -785,7 +789,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const listPayments = Effect.fn("SettlementService.listPayments")(function* (
     input: Schema.Codec.Encoded<typeof ListPaymentsInput>,
   ) {
-    const decoded = yield* authorized(ListPaymentsInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* readsEntity(ListPaymentsInput, SettlementCapabilities.reportRead)(input)
 
     return yield* database.transaction(async (tx) => {
       const headers = await tx
@@ -862,7 +866,10 @@ export const makeSettlementService = Effect.gen(function* () {
   const findByNumber = Effect.fn("SettlementService.findByNumber")(function* (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) {
-    const decoded = yield* authorized(NumberLookupInput, SettlementCapabilities.reportRead)(input)
+    const { decoded, within } = yield* reaching(
+      NumberLookupInput,
+      SettlementCapabilities.reportRead,
+    )(input)
 
     const rows = yield* database.query(
       (db) =>
@@ -873,7 +880,13 @@ export const makeSettlementService = Effect.gen(function* () {
             legalEntityId: payments.legalEntityId,
           })
           .from(payments)
-          .where(and(eq(payments.tenantId, decoded.tenantId), eq(payments.number, decoded.number)))
+          .where(
+            and(
+              eq(payments.tenantId, decoded.tenantId),
+              eq(payments.number, decoded.number),
+              within(payments.legalEntityId),
+            ),
+          )
           .limit(20),
       "settlement.number.lookup",
     )
@@ -884,7 +897,10 @@ export const makeSettlementService = Effect.gen(function* () {
   const findReferences = Effect.fn("SettlementService.findReferences")(function* (
     input: Schema.Codec.Encoded<typeof FindReferencesInput>,
   ) {
-    const decoded = yield* authorized(FindReferencesInput, SettlementCapabilities.reportRead)(input)
+    const { decoded, within } = yield* reaching(
+      FindReferencesInput,
+      SettlementCapabilities.reportRead,
+    )(input)
 
     if (decoded.ids.length === 0) return []
 
@@ -902,7 +918,11 @@ export const makeSettlementService = Effect.gen(function* () {
           })
           .from(payments)
           .where(
-            and(eq(payments.tenantId, decoded.tenantId), inArray(payments.id, [...decoded.ids])),
+            and(
+              eq(payments.tenantId, decoded.tenantId),
+              inArray(payments.id, [...decoded.ids]),
+              within(payments.legalEntityId),
+            ),
           ),
       "settlement.payment.references",
     )
@@ -911,7 +931,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const aging = Effect.fn("SettlementService.aging")(function* (
     input: Schema.Codec.Encoded<typeof AgingInput>,
   ) {
-    const decoded = yield* authorized(AgingInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* readsEntity(AgingInput, SettlementCapabilities.reportRead)(input)
     const items = yield* billing.listOpenItems(decoded)
 
     const netDays = yield* netDaysFor(decoded.tenantId, decoded.side, [
@@ -960,7 +980,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const listOverdue = Effect.fn("SettlementService.listOverdue")(function* (
     input: Schema.Codec.Encoded<typeof OverdueInput>,
   ) {
-    const decoded = yield* authorized(OverdueInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* readsEntity(OverdueInput, SettlementCapabilities.reportRead)(input)
 
     const items = yield* billing.listOpenItems({
       principal: decoded.principal,
@@ -999,7 +1019,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const customerStatement = Effect.fn("SettlementService.customerStatement")(function* (
     input: Schema.Codec.Encoded<typeof StatementInput>,
   ) {
-    const decoded = yield* authorized(StatementInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* readsEntity(StatementInput, SettlementCapabilities.reportRead)(input)
 
     const documents = yield* billing.listDocuments({
       principal: decoded.principal,
@@ -1435,7 +1455,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const bankReconciliation = Effect.fn("SettlementService.bankReconciliation")(function* (
     input: Schema.Codec.Encoded<typeof BankReconciliationInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* readsEntity(
       BankReconciliationInput,
       SettlementCapabilities.reportRead,
     )(input)

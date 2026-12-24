@@ -92,6 +92,14 @@ The allocations of one command sum to at most the payment's unallocated amount. 
 with `AllocationExceedsPayment` and changes nothing; allocating exactly the unallocated amount
 succeeds.
 
+### `SET-READ-1` Payments and reports are read in their own legal entity
+
+`settlement.report.read` can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). A report of another
+entity is refused, and a search by number or id leaves its payments out. Aging, overdue documents, and
+the customer statement also read billing documents, so they need `billing.document.read` in the same
+entity. Payment terms are shared by the tenant and need a tenant-wide grant.
+
 ### `SET-AGING-1` Aging uses the frozen due date where available
 
 Aging and the overdue receivables report use the Billing due date when present. Items without

@@ -17,7 +17,11 @@ import {
   formatSignedMinor,
   requireSignedMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
-import type { scopedCommand } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationServiceContract,
+  legalEntityRead,
+  scopedCommand,
+} from "../../../../framework/modules/authorization/mod.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
 import { type BankLineRepeatStatus, BankRepeatsInput, DecideBankRepeatsInput } from "./contract.ts"
 import { BankLineNotFound, BankLineRepeatConflict, BankStatementNotFound } from "./errors.ts"
@@ -170,8 +174,10 @@ export const storedLines = (
 
 export const makeBankRepeats = (
   database: DatabaseService,
-  authorized: ReturnType<typeof scopedCommand>,
+  authorization: AuthorizationServiceContract,
 ) => {
+  const authorized = scopedCommand(authorization)
+
   /** The suspected lines of an account or a statement that nobody decided about. */
   const countSuspected = (
     scope: BankAccountScope | { readonly tenantId: string; readonly statementId: string },
@@ -402,7 +408,11 @@ export const makeBankRepeats = (
   const listBankRepeats = Effect.fn("SettlementService.listBankRepeats")(function* (
     input: Schema.Codec.Encoded<typeof BankRepeatsInput>,
   ) {
-    const decoded = yield* authorized(BankRepeatsInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* legalEntityRead(authorization)(
+      BankRepeatsInput,
+      SettlementCapabilities.reportRead,
+    )(input)
+
     const earlierLines = alias(bankStatementLines, "earlier_lines")
     const earlierStatements = alias(bankStatements, "earlier_statements")
 

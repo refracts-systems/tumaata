@@ -1,8 +1,10 @@
+import { type AnyColumn, inArray } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import type { Principal } from "../../auth/mod.ts"
 import type { AuthorizationService, Capability } from "./contract.ts"
+import { AuthorizationDenied } from "./errors.ts"
 
 type Scoped = {
   readonly principal: Schema.Schema.Type<typeof Principal>
@@ -40,3 +42,29 @@ export const legalEntityRead =
         authorization.authorize({ principal, tenantId, capability, legalEntityId }),
       ),
     )
+
+/**
+ * The same for a read that does not name a legal entity (ADR-0187). The owner filters a list with
+ * `within` inside its query, and calls `require` with the stored legal entity of a single record; a
+ * record without one needs a tenant-wide grant.
+ */
+export const reachingRead =
+  (authorization: AuthorizationService) =>
+  <T extends Scoped>(schema: Schema.Decoder<T>, capability: Capability) =>
+  (input: Schema.Codec.Encoded<typeof schema>) =>
+    Effect.gen(function* () {
+      const decoded = yield* Schema.decodeUnknownEffect(schema)(input)
+      const { principal, tenantId } = decoded
+      const reach = yield* authorization.legalEntityReach({ principal, tenantId, capability })
+
+      return {
+        decoded,
+        wholeTenant: reach === "tenant",
+        within: (legalEntityId: AnyColumn) =>
+          reach === "tenant" ? undefined : inArray(legalEntityId, [...reach]),
+        require: (legalEntityId: string | null) =>
+          reach === "tenant" || (legalEntityId !== null && reach.includes(legalEntityId))
+            ? Effect.void
+            : Effect.fail(new AuthorizationDenied({ tenantId, capability })),
+      }
+    })

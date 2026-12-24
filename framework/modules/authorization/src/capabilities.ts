@@ -259,8 +259,8 @@ export type CapabilityDefinition = Schema.Schema.Type<typeof CapabilityDefinitio
 export const CapabilityCatalog = Schema.Array(CapabilityDefinition)
 
 /**
- * Every capability is granted for the tenant. `legal_entity` is added only when each check of the
- * capability names the legal entity it acts in (ADR-0187).
+ * Every capability is granted for the tenant. `legal_entity` is added only when the owner's checks of
+ * the capability name the legal entity they act in (ADR-0187).
  */
 const definition = (
   id: Capability,
@@ -424,7 +424,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("billing.customer_invoice.create", "billing", "customer_invoice", "create"),
   definition("billing.credit_note.create", "billing", "credit_note", "create"),
   definition("billing.supplier_bill.create", "billing", "supplier_bill", "create"),
-  definition("billing.document.read", "billing", "document", "read"),
+  definition("billing.document.read", "billing", "document", "read", ["tenant", "legal_entity"]),
   definition("billing.settlement.apply", "billing", "settlement", "apply"),
   definition("billing.imported_artifact.import", "billing", "imported_artifact", "import"),
   definition("billing.opening_item.load", "billing", "opening_item", "load"),
@@ -433,7 +433,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("settlement.payment_term.read", "settlement", "payment_term", "read"),
   definition("settlement.payment.receive", "settlement", "payment", "receive"),
   definition("settlement.payment.make", "settlement", "payment", "make"),
-  definition("settlement.report.read", "settlement", "report", "read"),
+  definition("settlement.report.read", "settlement", "report", "read", ["tenant", "legal_entity"]),
   definition("settlement.bank_statement.import", "settlement", "bank_statement", "import"),
   definition("settlement.bank_statement.reconcile", "settlement", "bank_statement", "reconcile"),
   definition("approvals.policy.read", "approvals", "policy", "read"),
