@@ -19,6 +19,7 @@ import {
   PurchaseOrderInvalidState as PurchaseOrderInvalidStateError,
 } from "../mod.ts"
 import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
+import { untaxedPieces } from "../../../../tests/support/purchase-facts.ts"
 import {
   CancelPurchaseOrder,
   ConfirmPurchaseOrder,
@@ -472,6 +473,7 @@ describe("procurement authorization on the production service", () => {
           makeMessagingTestLayer(),
           makeNumberingTestLayer(),
           rupiahBaseCurrency,
+          untaxedPieces,
         ),
       ),
     )

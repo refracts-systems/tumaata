@@ -30,6 +30,7 @@ import {
 } from "../../../framework/modules/http/mod.ts"
 import {
   GoodsReceipt,
+  DraftedPurchaseOrder,
   PricedPurchaseOrder,
   ProcurementService,
   PurchaseCurrency,
@@ -50,7 +51,7 @@ const CreatedPurchaseOrder = HttpApiSchema.WithHeaders(
   { "x-tumaata-consistency-token": Schema.optionalKey(ConsistencyToken) },
 )
 
-const CreatedPricedPurchaseOrder = PricedPurchaseOrder.pipe(HttpApiSchema.status(201))
+const CreatedPricedPurchaseOrder = DraftedPurchaseOrder.pipe(HttpApiSchema.status(201))
 const CreatedPurchaseStockDocument = PurchaseStockDocument.pipe(HttpApiSchema.status(201))
 
 const DocumentLines = BoundedArray(
@@ -263,6 +264,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   SupplierAccountAlreadyExists: "conflict",
   SupplierAccountNotFound: "not_found",
   SupplierPriceCurrencyMismatch: "conflict",
+  TaxCodeNotFound: "not_found",
   SupplierRelationshipNotEligible: "conflict",
 })
 

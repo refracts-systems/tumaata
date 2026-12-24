@@ -50,6 +50,7 @@ import {
   SupplierRelationshipNotEligible,
 } from "../mod.ts"
 import { rupiahBaseCurrency } from "../../../../tests/support/base-currency.ts"
+import { untaxedPieces } from "../../../../tests/support/purchase-facts.ts"
 
 const principal = { userAccountId: "procurement-admin", sessionId: "session" }
 const tenantId = "00000000-0000-4000-8000-000000000001"
@@ -106,7 +107,14 @@ const withProcurement = <A, E>(
 
   const procurement = makeProcurementTestLayer().pipe(
     Layer.provide(
-      Layer.mergeAll(authorization, party, messaging, makeNumberingTestLayer(), rupiahBaseCurrency),
+      Layer.mergeAll(
+        authorization,
+        party,
+        messaging,
+        makeNumberingTestLayer(),
+        rupiahBaseCurrency,
+        untaxedPieces,
+      ),
     ),
   )
 
@@ -216,6 +224,7 @@ const makeProcurementPostgresTestLayer = (
       Layer.mergeAll(
         authorization,
         rupiahBaseCurrency,
+        untaxedPieces,
         messaging,
         party,
         inventory,
@@ -236,12 +245,20 @@ const readFixtureOrder: PurchaseOrder = {
   confirmedAt: null,
   currency: "IDR",
   total: "12.50",
+  taxTotal: null,
+  grandTotal: null,
   lines: [
     {
       id: "018f0000-0000-7000-8000-000000000012",
       itemId: "018f0000-0000-7000-8000-000000000013",
       quantity: "1",
       unitPrice: "12.50",
+      position: 1,
+      unitOfMeasure: "PCS",
+      taxCodeId: null,
+      netAmount: null,
+      taxRate: null,
+      taxAmount: null,
     },
   ],
 }
@@ -406,7 +423,15 @@ describe("procurement contract", () => {
 
         assert.deepStrictEqual(
           order.lines.map(({ id: _id, ...line }) => line),
-          lines,
+          lines.map((line, index) => ({
+            ...line,
+            position: index + 1,
+            unitOfMeasure: "PCS",
+            taxCodeId: null,
+            netAmount: null,
+            taxRate: null,
+            taxAmount: null,
+          })),
         )
       }),
     ),

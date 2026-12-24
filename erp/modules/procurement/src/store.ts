@@ -1,9 +1,10 @@
-import { and, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
   purchaseOrderLines,
+  purchaseOrderLineTerms,
   purchaseOrders,
   purchaseReceiptLines,
   purchaseReceipts,
@@ -106,6 +107,8 @@ export const purchaseOrderSelection = {
   confirmedAt: purchaseOrders.confirmedAt,
   currency: purchaseOrders.currency,
   total: purchaseOrders.total,
+  taxTotal: purchaseOrders.taxTotal,
+  grandTotal: purchaseOrders.grandTotal,
 }
 
 export const purchaseOrderLineSelection = {
@@ -113,7 +116,22 @@ export const purchaseOrderLineSelection = {
   itemId: purchaseOrderLines.itemId,
   quantity: purchaseOrderLines.quantity,
   unitPrice: purchaseOrderLines.unitPrice,
+  position: purchaseOrderLines.position,
+  unitOfMeasure: purchaseOrderLines.unitOfMeasure,
+  taxCodeId: purchaseOrderLineTerms.taxCodeId,
+  netAmount: purchaseOrderLineTerms.netAmount,
+  taxRate: purchaseOrderLineTerms.taxRate,
+  taxAmount: purchaseOrderLineTerms.taxAmount,
 }
+
+/** Joins the terms of an order line, which an order from before they were recorded lacks. */
+export const lineTermsJoin = and(
+  eq(purchaseOrderLineTerms.tenantId, purchaseOrderLines.tenantId),
+  eq(purchaseOrderLineTerms.purchaseOrderLineId, purchaseOrderLines.id),
+)
+
+/** The order of the lines on the document; lines without a position keep the order of their ids. */
+export const lineOrder = [asc(purchaseOrderLines.position), asc(purchaseOrderLines.id)]
 
 export const purchaseOrderLineListSelection = {
   purchaseOrderId: purchaseOrderLines.purchaseOrderId,
@@ -214,6 +232,8 @@ export const toPurchaseOrder = (
     readonly confirmedAt: Date | null
     readonly currency: string | null
     readonly total: string
+    readonly taxTotal: string | null
+    readonly grandTotal: string | null
   },
   lines: ReadonlyArray<PurchaseOrderLineSnapshot>,
 ): PurchaseOrder => ({
@@ -225,6 +245,8 @@ export const toPurchaseOrder = (
   confirmedAt: row.confirmedAt?.toISOString() ?? null,
   currency: row.currency,
   total: row.total,
+  taxTotal: row.taxTotal,
+  grandTotal: row.grandTotal,
   lines,
 })
 

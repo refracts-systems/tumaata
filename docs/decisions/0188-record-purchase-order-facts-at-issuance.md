@@ -154,8 +154,10 @@ the designer.
 
 ## Implementation status
 
-Partially implemented as of 2026-12-24. The current rule is
-[`PRC-CUR-1`](../../erp/modules/procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency).
+Partially implemented as of 2026-12-24. The current rules are
+[`PRC-CUR-1`](../../erp/modules/procurement/RULES.md#prc-cur-1-a-purchase-order-is-stated-in-its-legal-entitys-base-currency)
+and
+[`PRC-PO-5`](../../erp/modules/procurement/RULES.md#prc-po-5-an-order-records-the-position-unit-and-estimated-tax-of-its-lines).
 
 - [x] Orders and supplier prices state their currency, the order's currency is its legal entity's
       base currency, and both ways of creating an order apply the rules (decisions 1, 2, and 7)
@@ -165,7 +167,7 @@ Partially implemented as of 2026-12-24. The current rule is
       (decisions 11, 15, and 16), for the facts above
 - [x] PostgreSQL protects the number, legal entity, and currency after confirmation, also while
       cancelling (decision 17)
-- [ ] Line position and unit, and the draft completion of them (decisions 4 and 15)
-- [ ] Tax amounts and the protection of tax terms (decisions 5, 6, and 17)
+- [x] Line position and unit, and the draft completion of them (decisions 4 and 15)
+- [x] Tax amounts and the protection of tax terms (decisions 5, 6, and 17)
 - [ ] The snapshot at confirmation, the new event version, and printing (decisions 8 to 10 and 12
       to 14)

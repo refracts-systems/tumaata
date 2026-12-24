@@ -97,6 +97,7 @@ export {
   NumberCandidate,
   NumberLookupInput,
   PipelineFactsInput,
+  DraftedPurchaseOrder,
   PricedPurchaseOrder,
   PurchaseApprovalSubject,
   PurchasePipelineFacts,

@@ -257,6 +257,10 @@ export const serviceLayers = (
 
   const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
 
+  const ProductServiceLive = ProductLive.pipe(Layer.provide(BusinessRequirements))
+
+  const TaxServiceLive = TaxLive.pipe(Layer.provide(BusinessRequirements))
+
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -267,11 +271,11 @@ export const serviceLayers = (
         ApprovalServiceLive,
         NumberingServiceLive,
         ExchangeRateServiceLive,
+        ProductServiceLive,
+        TaxServiceLive,
       ),
     ),
   )
-
-  const ProductServiceLive = ProductLive.pipe(Layer.provide(BusinessRequirements))
 
   // The document types whose modules released custom fields in their manifests (ADR-0109).
   const CustomFieldPointsLive = customFieldPointsOf(
@@ -340,8 +344,6 @@ export const serviceLayers = (
   const StockKeepingServiceLive = StockKeepingLive.pipe(
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, ProductServiceLive)),
   )
-
-  const TaxServiceLive = TaxLive.pipe(Layer.provide(BusinessRequirements))
 
   const SalesDocumentServiceLive = SalesDocumentsLive.pipe(
     Layer.provide(

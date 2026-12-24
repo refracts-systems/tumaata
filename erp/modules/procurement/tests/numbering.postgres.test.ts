@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as TestClock from "effect/testing/TestClock"
 
-import { Database, DatabaseFailure, uuidv7 } from "../../../../framework/foundation/mod.ts"
+import { Database, DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationDenied,
   AuthorizationService,
@@ -17,6 +17,8 @@ import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
 import { AccountingCapabilities, ExchangeRatesLive } from "../../accounting/mod.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { PartyCapabilities, PartyService } from "../../party/mod.ts"
+import { ProductCapabilities, ProductService } from "../../product/mod.ts"
+import { TaxCapabilities, TaxService } from "../../tax/mod.ts"
 import { makeProcurementService, ProcurementCapabilities, ProcurementService } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -43,6 +45,8 @@ it.effect.skipIf(databaseUrl === undefined)(
         const grants = [
           ...Object.values(PartyCapabilities),
           ...Object.values(ProcurementCapabilities),
+          ...Object.values(ProductCapabilities),
+          TaxCapabilities.taxCodeRead,
           AccountingCapabilities.legalEntityRead,
         ]
           .map((capability) => ({ userAccountId: principal.userAccountId, tenantId, capability }))
@@ -94,12 +98,22 @@ it.effect.skipIf(databaseUrl === undefined)(
             supplierRelationshipId: relationship.id,
           })
 
+          const products = yield* ProductService
+          const tax = yield* TaxService
+
+          const product = yield* products.createProduct({
+            ...scope,
+            code: "ITEM",
+            name: "Item",
+            type: "stockable",
+          })
+
           const draftOrder = () =>
             procurement.createPurchaseOrder({
               ...scope,
               supplierAccountId: supplier.id,
               currency: "IDR",
-              lines: [{ itemId: uuidv7(), quantity: "2", unitPrice: "12.50" }],
+              lines: [{ itemId: product.id, quantity: "2", unitPrice: "12.50" }],
             })
 
           // A draft has no number, and PostgreSQL refuses to give one to a draft.
@@ -164,6 +178,8 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(Database, database),
               Layer.succeed(AuthorizationService, authorization),
               Layer.succeed(PartyService, party),
+              Layer.succeed(ProductService, products),
+              Layer.succeed(TaxService, tax),
               ExchangeRatesLive.pipe(
                 Layer.provide(
                   Layer.merge(

@@ -35,7 +35,7 @@ names an unknown rule. The sections after the rules describe the module around t
 
 A draft has no confirmation key or time; a confirmed order has both; a cancelled order keeps them.
 After confirmation the order, its Supplier Account, number, legal entity, currency, confirmation
-identity, lines, total, and creation time cannot change, and cancellation (`confirmed -> cancelled`,
+identity, lines with their tax terms, total, tax total, grand total, and creation time cannot change, and cancellation (`confirmed -> cancelled`,
 idempotent) preserves them.
 PostgreSQL enforces these invariants. A cancelled order never reconfirms, and cancelling an order
 that has a receipt fails with `PurchaseOrderHasReceipts`.
@@ -43,12 +43,14 @@ Enforced by: `src/order-lifecycle.ts`, the one place that decides confirmation a
 both stores; `tests/order-lifecycle.test.ts` (state-machine properties);
 `tests/order-lifecycle.differential.postgres.test.ts` (memory and PostgreSQL answer one scenario
 alike); the PostgreSQL triggers `purchase_order_mutation_trigger`,
-`purchase_order_line_mutation_trigger`, and `purchase_order_total_trigger`.
+`purchase_order_line_mutation_trigger`, `purchase_order_line_terms_mutation_trigger`, and
+`purchase_order_total_trigger`.
 
 ### `PRC-PO-2` The total is derived exactly from the lines
 
 Quantities are positive integers within `BIGINT`, prices use the exact major-amount boundary, and the
-total is `sum(quantity * unit price)` in integer minor units; callers never supply it.
+total is `sum(quantity * unit price)` in integer minor units; callers never supply it. It is the amount
+before tax, which approvals and their thresholds use; `PRC-PO-5` adds the tax.
 
 ### `PRC-PO-3` Confirmation is idempotent and publishes one event
 
@@ -97,6 +99,29 @@ Enforced by: `checkBaseCurrency` in `src/store.ts`, used by `src/postgres.ts`, `
 ### `PRC-PO-4` A purchase order outside the tenant is not found
 
 Reads and writes are tenant scoped, and a missing or foreign-tenant order is `PurchaseOrderNotFound`.
+
+### `PRC-PO-5` An order records the position, unit, and estimated tax of its lines
+
+A line takes its position in the order, from 1, and the unit of its product when the order is drafted,
+by either path. Its item must be a product (`ProductNotFound`). A line takes its product's default
+purchase tax code unless `draftPurchaseOrder` states another; a code that purchases cannot use fails
+with `TaxCodeNotFound`. Every read returns the lines by position.
+
+Tax computes the net amount, rate, and tax of each line at confirmation, with the rates in force on the
+UTC date of the confirmation, and the order records them with `taxTotal` and `grandTotal`. They are an
+estimate for the supplier: the bill decides the tax that is due and posts it. A draft records no tax, so
+reading one returns null; `draftPurchaseOrder` returns the estimate at the rates of that day.
+
+Drafting, confirming, and releasing therefore need `product.product.read` and `tax.tax_code.read`,
+which are tenant-wide (ADR-0187): someone whose purchasing role is limited to one legal entity also
+needs a grant with these two reads for the whole tenant.
+
+PostgreSQL refuses to confirm an order with a line that lacks any of these, or whose tax total differs
+from its lines. A draft that lacks a position or unit gets them when it is confirmed. An order confirmed
+before they were recorded has none, and none is guessed.
+Why: [ADR-0188](../../../docs/decisions/0188-record-purchase-order-facts-at-issuance.md).
+Enforced by: `src/order-facts.ts`, used by `src/postgres.ts`, `src/documents.ts`, and `src/memory.ts`; the
+`purchase_order_mutation_trigger` trigger; `tests/order-facts.postgres.test.ts`.
 
 ### `PRC-SUP-1` A Supplier Account needs an active supplier relationship
 
@@ -293,7 +318,7 @@ The public snapshot exposes stable line identity because future receipt evidence
 immutable order line. Create input never accepts or controls that identity. Confirmation idempotency
 metadata, private update timestamps, database constraint names, and driver failures remain private.
 
-The current model has no line position, unit-of-measure registry, tax amount, discount, requested
+The current model has no unit-of-measure registry or conversion, discount, requested
 delivery date, warehouse, receipt quantity, supplier document number, amendment version, or
 replacement link. Those fields must not be inferred from generic ERP expectations.
 

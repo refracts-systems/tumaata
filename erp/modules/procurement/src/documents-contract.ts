@@ -36,6 +36,7 @@ import type {
 import { StockIdentity } from "../../inventory/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
+import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import { PurchaseCurrency } from "./contract.ts"
 import type * as ProcurementErrors from "./errors.ts"
 
@@ -185,6 +186,18 @@ export type PricedPurchaseOrder = {
   readonly approval: ApprovalRequest | null
 }
 
+/** A new draft, with the tax estimated at today's rates; the confirmation computes it again. */
+export const DraftedPurchaseOrder = Schema.Struct({
+  ...PricedPurchaseOrder.fields,
+  taxTotal: FinancialMajorAmount,
+  grandTotal: FinancialMajorAmount,
+})
+
+export type DraftedPurchaseOrder = PricedPurchaseOrder & {
+  readonly taxTotal: string
+  readonly grandTotal: string
+}
+
 export const MatchingLine = Schema.Struct({
   purchaseOrderLineId: Uuid,
   productId: Uuid,
@@ -318,8 +331,9 @@ export interface PurchaseDocumentService {
   readonly draftPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof DraftPurchaseOrderInput>,
   ) => Effect.Effect<
-    PricedPurchaseOrder,
+    DraftedPurchaseOrder,
     | ApprovalLegalEntityMismatch
+    | TaxCodeNotFound
     | ProcurementErrors.SupplierAccountNotFound
     | ProcurementErrors.SupplierPriceNotFound
     | ProcurementErrors.SupplierPriceCurrencyMismatch
@@ -370,6 +384,8 @@ export interface PurchaseDocumentService {
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
     | PartyRelationshipNotFound
+    | ProductNotFound
+    | TaxCodeNotFound
     | EventIdempotencyConflict
     | CommonFailure
   >
