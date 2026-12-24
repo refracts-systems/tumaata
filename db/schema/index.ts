@@ -125,6 +125,7 @@ export {
   partyBankAccounts,
   partyContacts,
   partySchema,
+  registeredPlaces,
   relatedPartyPaths,
 } from "./party.ts"
 

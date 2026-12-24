@@ -235,6 +235,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0202`](./0202-let-owners-contribute-situation-types.md)                                             | Let Owners Contribute Situation Types                                                            | Accepted   | Implemented    |
 | [`0203`](./0203-choose-inspection-effort-from-supplier-history.md)                                    | Choose Inspection Effort from the Supplier's History                                             | Accepted   | Implemented    |
 | [`0204`](./0204-send-stored-email-through-the-relay-of-a-deployment.md)                               | Send Stored E-mail Through the Relay of a Deployment                                             | Accepted   | Implemented    |
+| [`0205`](./0205-give-a-place-of-business-its-own-tax-number.md)                                       | Give a Place of Business Its Own Tax Number                                                      | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

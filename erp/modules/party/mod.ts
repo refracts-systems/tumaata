@@ -135,3 +135,21 @@ export {
 } from "./src/legal-entity-day.ts"
 
 export { partyReferenceTarget } from "./src/reference-target.ts"
+
+export {
+  AddRegisteredPlaceInput,
+  EndRegisteredPlaceInput,
+  ListRegisteredPlacesInput,
+  makeRegisteredPlaceService,
+  RegisteredPlace,
+  RegisteredPlaceService,
+  RegisteredPlacesLive,
+  SetBranchPlaceInput,
+} from "./src/registered-places.ts"
+
+export {
+  BranchNotFound,
+  RegisteredPlaceInvalid,
+  RegisteredPlaceNotFound,
+  RegisteredPlaceNumberTaken,
+} from "./src/errors.ts"

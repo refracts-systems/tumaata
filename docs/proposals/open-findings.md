@@ -12,4 +12,3 @@
 | --- | --- | --- |
 | The signer and the key registry of the financial verification are placeholders | `erp/runtime/adapters/financial-verification-signer.ts`, `TODO(financial-prod)` | A production signer before go-live |
 | "Today" is the UTC day. Before 07.00 in Jakarta an approval delegation and the fiscal date of a ticket number still count as yesterday | `framework/modules/approvals/src/service.ts`; the owner chose UTC for all but the day close ([`day-close.md`](./day-close.md)) | A new owner decision, then the time zone of the legal entity as in ADR-0192 |
-| A branch has no structured NITKU, the Indonesian number of a place of business; it has free text only | `localTaxRegistration` of a branch | A field with validation, together with the Coretax export (ADR-0111) |

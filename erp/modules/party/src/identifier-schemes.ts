@@ -12,6 +12,12 @@ export interface IdentifierSchemes {
     readonly scheme: string
     readonly value: string
   }) => string | undefined
+  /** The same for the number of a place, given the identifiers of the party that owns it (ADR-0205). */
+  readonly placeRejection: (input: {
+    readonly scheme: string
+    readonly value: string
+    readonly ownerIdentifiers: ReadonlyArray<{ readonly scheme: string; readonly value: string }>
+  }) => string | undefined
 }
 
 export const IdentifierSchemes = Context.Service<IdentifierSchemes>("tumaata/IdentifierSchemes")

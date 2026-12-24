@@ -45,6 +45,8 @@ import {
   OrgUnitService,
   LegalEntityDay,
   LegalEntityDayService,
+  RegisteredPlace,
+  RegisteredPlaceService,
 } from "./mod.ts"
 
 const CreatedParty = Party.pipe(HttpApiSchema.status(201))
@@ -236,6 +238,38 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     success: LegalEntityDay,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listRegisteredPlaces", "/parties/:id/registered-places", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Array(RegisteredPlace),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("addRegisteredPlace", "/parties/:id/registered-places", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      scheme: ShortString,
+      value: ShortString,
+      name: ShortString,
+      validFrom: RegisteredPlace.fields.validFrom,
+    }),
+    success: RegisteredPlace.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("endRegisteredPlace", "/registered-places/:id/end", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ validUntil: RegisteredPlace.fields.validFrom }),
+    success: RegisteredPlace,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setBranchPlace", "/branches/:id/registered-place", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ placeId: Schema.NullOr(Uuid) }),
+    success: HttpApiSchema.NoContent,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listOrgUnits", "/org-units", {
     headers: tenantHeaders,
     success: Schema.Array(OrgUnit),
@@ -273,6 +307,7 @@ const PartyHttpApi = moduleApi(PartyHttpGroup)
 export const PartyHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   BranchAlreadyExists: "conflict",
+  BranchNotFound: "not_found",
   ExternalIdentifierAlreadyAssigned: "conflict",
   ExternalIdentifierInvalid: "conflict",
   LegalEntityAlreadyExists: "conflict",
@@ -292,6 +327,9 @@ export const PartyHttpErrors = apiErrorMapping({
   PartyRepresentationNotFound: "not_found",
   PartyRepresentationUserAccountNotFound: "not_found",
   PartyRoleAlreadyAssigned: "conflict",
+  RegisteredPlaceInvalid: "conflict",
+  RegisteredPlaceNotFound: "not_found",
+  RegisteredPlaceNumberTaken: "conflict",
 })
 
 const coreApiEffect = PartyHttpErrors.apiEffect
@@ -302,6 +340,7 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
     const contacts = yield* PartyContactService
     const orgUnits = yield* OrgUnitService
     const legalEntityDays = yield* LegalEntityDayService
+    const places = yield* RegisteredPlaceService
 
     const partyScope = (headers: { "x-tenant-id": string }, params: { id: string }) =>
       Effect.gen(function* () {
@@ -335,6 +374,61 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
               principal,
               tenantId: headers["x-tenant-id"],
               legalEntityId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listRegisteredPlaces",
+        Effect.fn("Http.Parties.listRegisteredPlaces")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            places.list({ principal, tenantId: headers["x-tenant-id"], partyId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "addRegisteredPlace",
+        Effect.fn("Http.Parties.addRegisteredPlace")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            places.add({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              partyId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "endRegisteredPlace",
+        Effect.fn("Http.Parties.endRegisteredPlace")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            places.end({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              placeId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "setBranchPlace",
+        Effect.fn("Http.Parties.setBranchPlace")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          yield* coreApiEffect(
+            places.setBranchPlace({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              branchId: params.id,
               ...payload,
             }),
           )

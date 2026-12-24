@@ -143,3 +143,24 @@ export class PartyBankAccountEnteredBySelf extends Schema.TaggedError<PartyBankA
   "PartyBankAccountEnteredBySelf",
   { tenantId: Uuid, partyId: Uuid, bankAccountId: Uuid },
 ) {}
+
+export class BranchNotFound extends Schema.TaggedError<BranchNotFound>()("BranchNotFound", {
+  tenantId: Uuid,
+  branchId: Uuid,
+}) {}
+
+export class RegisteredPlaceNotFound extends Schema.TaggedError<RegisteredPlaceNotFound>()(
+  "RegisteredPlaceNotFound",
+  { tenantId: Uuid, placeId: Uuid },
+) {}
+
+/** The number does not follow the rule of its scheme, or the place already ended otherwise. */
+export class RegisteredPlaceInvalid extends Schema.TaggedError<RegisteredPlaceInvalid>()(
+  "RegisteredPlaceInvalid",
+  { tenantId: Uuid, reason: Schema.String },
+) {}
+
+export class RegisteredPlaceNumberTaken extends Schema.TaggedError<RegisteredPlaceNumberTaken>()(
+  "RegisteredPlaceNumberTaken",
+  { tenantId: Uuid, scheme: Schema.String, value: Schema.String },
+) {}

@@ -130,7 +130,7 @@ import {
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive, MigrationSignOffLive } from "../modules/accounting/mod.ts"
-import { LegalEntityDaysLive, OrgUnitsLive } from "../modules/party/mod.ts"
+import { LegalEntityDaysLive, OrgUnitsLive, RegisteredPlacesLive } from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 import {
@@ -502,6 +502,10 @@ export const serviceLayers = (
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
 
+  const RegisteredPlaceServiceLive = RegisteredPlacesLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, IndonesianIdentifierSchemesLive)),
+  )
+
   const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
   )
@@ -723,6 +727,7 @@ export const serviceLayers = (
     QualityServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,
+    RegisteredPlaceServiceLive,
     LegalEntityDayServiceLive,
     StockDayServiceLive,
     IdentityAssignmentServiceLive,
