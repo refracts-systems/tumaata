@@ -491,6 +491,7 @@ export interface PurchaseDocumentService {
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseOrderInvalidState
     | ProcurementErrors.PurchaseReceiptQuantityExceeded
+    | ProcurementErrors.PurchaseDocumentIdInUse
     | PartyRelationshipNotFound
     | StockFailure
     | CommonFailure
@@ -501,6 +502,7 @@ export interface PurchaseDocumentService {
     PurchaseStockDocument,
     | ProcurementErrors.PurchaseOrderNotFound
     | ProcurementErrors.PurchaseReturnExceedsReceipt
+    | ProcurementErrors.PurchaseDocumentIdInUse
     | PartyRelationshipNotFound
     | StockFailure
     // Inventory's issue can refuse an expired lot, but only for a delivery: a return names no date.

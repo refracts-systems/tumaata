@@ -474,12 +474,14 @@ export type BankMatchFailure =
   | SettlementErrors.BankLineNotFound
   | SettlementErrors.BankLineRepeatConflict
   | SettlementErrors.BankMatchExceedsAvailable
+  | SettlementErrors.SettlementIdInUse
   | SettlementErrors.BankMatchMismatch
   | SettlementErrors.PaymentNotFound
   | CommonFailure
 
 export type PaymentFailure =
   | SettlementErrors.InvalidWithholding
+  | SettlementErrors.SettlementIdInUse
   | SettlementErrors.AllocationBeforePayment
   | SettlementErrors.AllocationExceedsPayment
   | SettlementErrors.AllocationMismatch

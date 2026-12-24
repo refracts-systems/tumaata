@@ -65,6 +65,7 @@ import {
   CustomerNotFound,
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
+  DeliveryIdInUse,
   OrderLineNotFound,
   PriceListAlreadyExists,
   PriceListNotFound,
@@ -128,6 +129,17 @@ const toPartyCustomer = (row: {
         partyRelationshipId: row.partyRelationshipId,
         legalEntityId: row.legalEntityId,
       }
+
+/** A retry repeats the order, warehouse, and date; anything else under its id is another delivery. */
+const requireSameDelivery = (
+  requested: Pick<Delivery, "orderId" | "warehouseId" | "deliveryDate">,
+  recorded: Delivery,
+) =>
+  recorded.orderId === requested.orderId &&
+  recorded.warehouseId === requested.warehouseId &&
+  recorded.deliveryDate === requested.deliveryDate
+    ? Effect.void
+    : Effect.fail(new DeliveryIdInUse({ tenantId: recorded.tenantId, deliveryId: recorded.id }))
 
 export const makeSalesDocumentService = Effect.gen(function* () {
   const database = yield* Database
@@ -1248,6 +1260,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           if (recorded !== undefined) {
             // The caller chose the id, so it may name a delivery of another order.
             yield* require(recorded.legalEntityId)
+
+            yield* requireSameDelivery(decoded, recorded)
 
             return recorded
           }

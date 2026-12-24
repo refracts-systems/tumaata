@@ -30,6 +30,7 @@ import {
   type CustomerLegalEntityRequired,
   Delivery,
   type DeliveryExceedsOrder,
+  type DeliveryIdInUse,
   type OrderLineNotFound,
   SalesDocumentService,
   type SalesOrderInvalidState,
@@ -70,6 +71,7 @@ export type DeliverOrderFailure =
   | CustomerLegalEntityRequired
   | OrderLineNotFound
   | DeliveryExceedsOrder
+  | DeliveryIdInUse
   | ProductNotFound
   | InventoryReferenceNotFound
   | LotExpired

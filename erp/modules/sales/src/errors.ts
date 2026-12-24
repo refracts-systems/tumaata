@@ -186,3 +186,9 @@ export class CreditLimitExceeded extends Schema.TaggedError<CreditLimitExceeded>
     orderTotal: Schema.String,
   },
 ) {}
+
+/** The chosen id already names a delivery of another order, warehouse, or date. */
+export class DeliveryIdInUse extends Schema.TaggedError<DeliveryIdInUse>()("DeliveryIdInUse", {
+  tenantId: Uuid,
+  deliveryId: Uuid,
+}) {}

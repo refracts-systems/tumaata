@@ -241,6 +241,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   ApprovalLegalEntityMismatch: "conflict",
   PurchaseOrderApprovalRequired: "conflict",
   PurchaseReturnExceedsReceipt: "conflict",
+  PurchaseDocumentIdInUse: "conflict",
   StockUnavailable: "conflict",
   TrackedIdentityInvalid: "conflict",
   TrackedIdentityRequired: "conflict",

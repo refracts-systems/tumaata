@@ -130,6 +130,7 @@ export {
   PurchaseLineNotStockable,
   PurchaseOrderApprovalRequired,
   PurchaseReturnExceedsReceipt,
+  PurchaseDocumentIdInUse,
   SupplierPriceNotFound,
 } from "./src/errors.ts"
 

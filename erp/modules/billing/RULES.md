@@ -36,7 +36,9 @@ Why: [ADR-0095](../../../docs/decisions/0095-adopt-gapless-document-numbering.md
 A document gets a gapless number per legal entity and kind (`INV/`, `CN/`, `BILL/`, `DN/`), tax from
 Tax at its tax date (the document date, or the credited document's date for a credit note), and one
 journal posted at the document date; its open amount starts at its total. A repeated document id
-returns the posted document.
+returns the posted document. A bill, a request for its variance, or a credit note that names an id of
+another kind, source, date, or supplier number is refused (`BillingDocumentIdInUse`). Lines are not
+compared: the reply shows what was posted.
 
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged
 Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.

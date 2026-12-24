@@ -518,6 +518,15 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* refusals(repeated(clerk)),
             repeated(clerk).map(() => "AuthorizationDenied"),
           )
+          // [BIL-DOC-1] [SET-BANK-3] [SET-PAY-1] Nor does it answer with another document to whoever
+          // may read both.
+          assert.deepStrictEqual(yield* refusals(repeated(admin)), [
+            "BillingDocumentIdInUse",
+            "BillingDocumentIdInUse",
+            "BillingDocumentIdInUse",
+            "SettlementIdInUse",
+            "SettlementIdInUse",
+          ])
 
           assert.deepStrictEqual(yield* refusals(commandsOf(clerk, here, "clerk")), done)
           // The refused commands changed nothing: each still works there for the admin.

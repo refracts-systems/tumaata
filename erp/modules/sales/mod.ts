@@ -140,6 +140,7 @@ export {
   CustomerLegalEntityRequired,
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
+  DeliveryIdInUse,
   OrderLineNotFound,
   PriceChanged,
   PriceDatePassed,

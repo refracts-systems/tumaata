@@ -175,3 +175,12 @@ export class PurchaseReturnExceedsReceipt extends Schema.TaggedError<PurchaseRet
   "PurchaseReturnExceedsReceipt",
   { tenantId: Uuid, purchaseOrderLineId: Uuid, available: Schema.String },
 ) {}
+
+/** The chosen id already names a receipt or return of another order, warehouse, or date. */
+export class PurchaseDocumentIdInUse extends Schema.TaggedError<PurchaseDocumentIdInUse>()(
+  "PurchaseDocumentIdInUse",
+  {
+    tenantId: Uuid,
+    documentId: Uuid,
+  },
+) {}

@@ -65,6 +65,7 @@ export {
   AllocationMismatch,
   BankLineNotFound,
   BankMatchExceedsAvailable,
+  SettlementIdInUse,
   BankMatchMismatch,
   BankLineRepeatConflict,
   BankMatchNotFound,

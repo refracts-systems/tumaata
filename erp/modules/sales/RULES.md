@@ -205,7 +205,8 @@ fails with `QuotationInvalidState`.
 `recordDelivery` (`sales.delivery.record`) locks the order, requires it to be confirmed
 (`SalesOrderInvalidState`), rejects unknown lines (`OrderLineNotFound`) and quantities beyond what is
 still undelivered (`DeliveryExceedsOrder`), numbers the delivery `DO/` per legal entity, and returns
-the recorded delivery for a repeated delivery id. Two simultaneous deliveries of the same remainder
+the recorded delivery for a repeated delivery id. An id of a delivery of another order, warehouse, or
+date is refused (`DeliveryIdInUse`). Two simultaneous deliveries of the same remainder
 cannot both succeed. Sales records the delivery only; it writes no stock or ledger entry.
 Why: [ADR-0101](../../../docs/decisions/0101-coordinate-sales-delivery-with-inventory.md).
 

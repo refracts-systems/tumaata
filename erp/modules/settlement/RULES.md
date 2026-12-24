@@ -52,7 +52,8 @@ the stored statement. A database trigger forbids updating or deleting statements
 
 A match links an amount of a line to a payment of the same legal entity, bank account, and direction,
 never above what is unmatched on the line or on the payment's cash (amount less withholding). A
-client-chosen match id makes a retry return the recorded match. A match never changes a payment, an
+client-chosen match id makes a retry return the recorded match; an id of a match of another line,
+payment, or amount is refused (`SettlementIdInUse`). A match never changes a payment, an
 allocation, or the ledger; `reverseBankMatch` marks it reversed, and reversing twice is safe. The
 service locks the line, then the payment, and is the only supported writer.
 The reconciliation report lists active matches for the selected legal entity and bank account, with
@@ -91,6 +92,11 @@ receipts carry withholding, and Settlement computes no rate.
 The allocations of one command sum to at most the payment's unallocated amount. One cent more fails
 with `AllocationExceedsPayment` and changes nothing; allocating exactly the unallocated amount
 succeeds.
+
+### `SET-PAY-1` A repeated payment id returns the recorded payment
+
+An id of a payment with another direction, legal entity, party, date, or amount is refused
+(`SettlementIdInUse`). Allocations are not compared: the reply shows them.
 
 ### `SET-READ-1` Payments and reports are read in their own legal entity
 

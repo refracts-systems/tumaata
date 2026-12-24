@@ -86,6 +86,7 @@ import {
   InvoiceIssuanceConflict,
   NothingToInvoice,
   SettlementConflict,
+  BillingDocumentIdInUse,
   SettlementExceedsOpenAmount,
 } from "./errors.ts"
 import { makeBillingDocumentLoader } from "./document-store.ts"
@@ -274,6 +275,28 @@ export const makeBillingService = Effect.gen(function* () {
     loadDocument(tenantId, invoiceId).pipe(
       Effect.map((document): BillingDocument | undefined => document),
       Effect.catchTag("BillingDocumentNotFound", () => Effect.succeed(undefined)),
+    )
+
+  /** A retry repeats what names the document; anything else under its id is another document. */
+  const requireSameDocument = (posted: BillingDocument, same: boolean) =>
+    same
+      ? Effect.void
+      : Effect.fail(new BillingDocumentIdInUse({ tenantId: posted.tenantId, invoiceId: posted.id }))
+
+  const requireSameBillDocument = (
+    posted: BillingDocument,
+    bill: Pick<
+      Schema.Schema.Type<typeof BillPurchaseOrderInput>,
+      "purchaseOrderId" | "billDate" | "supplierReference"
+    >,
+  ) =>
+    requireSameDocument(
+      posted,
+      posted.kind === "supplier_bill" &&
+        posted.sourceType === "procurement.purchase_order" &&
+        posted.sourceId === bill.purchaseOrderId &&
+        posted.invoiceDate === bill.billDate &&
+        posted.supplierReference === bill.supplierReference,
     )
 
   /** Locks a billed source so concurrent documents for it serialize. */
@@ -910,6 +933,7 @@ export const makeBillingService = Effect.gen(function* () {
         // A posted bill claims nothing more.
         if (posted !== undefined) {
           yield* require(posted.legalEntityId)
+          yield* requireSameBillDocument(posted, decoded)
 
           return { billId, excess: "0.00", approval: null }
         }
@@ -977,6 +1001,7 @@ export const makeBillingService = Effect.gen(function* () {
 
         if (posted !== undefined) {
           yield* require(posted.legalEntityId)
+          yield* requireSameBillDocument(posted, decoded)
 
           return posted
         }
@@ -1075,6 +1100,11 @@ export const makeBillingService = Effect.gen(function* () {
 
         if (posted !== undefined) {
           yield* require(posted.legalEntityId)
+          yield* requireSameDocument(
+            posted,
+            posted.creditedInvoiceId === decoded.invoiceId &&
+              posted.invoiceDate === decoded.creditDate,
+          )
 
           return posted
         }

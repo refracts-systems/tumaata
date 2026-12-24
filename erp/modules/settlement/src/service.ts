@@ -84,6 +84,7 @@ import {
   AllocationMismatch,
   BankLineNotFound,
   BankMatchExceedsAvailable,
+  SettlementIdInUse,
   BankMatchMismatch,
   BankMatchNotFound,
   InvalidBankStatement,
@@ -426,6 +427,18 @@ export const makeSettlementService = Effect.gen(function* () {
 
           if (recorded !== undefined) {
             yield* authorizePayment(input.principal, recorded)
+
+            if (
+              recorded.direction !== direction ||
+              recorded.legalEntityId !== input.legalEntityId ||
+              recorded.partyId !== input.partyId ||
+              recorded.paymentDate !== input.paymentDate ||
+              minor(recorded.amount) !== minor(input.amount)
+            ) {
+              return yield* Effect.fail(
+                new SettlementIdInUse({ tenantId: input.tenantId, id: recorded.id }),
+              )
+            }
 
             return recorded
           }
@@ -1370,6 +1383,14 @@ export const makeSettlementService = Effect.gen(function* () {
         if (recorded !== undefined) {
           // The id can be of a match in another legal entity than the line named now.
           yield* require((yield* loadPayment(tenantId, recorded.paymentId)).legalEntityId)
+
+          if (
+            recorded.lineId !== lineId ||
+            recorded.paymentId !== paymentId ||
+            minor(recorded.amount) !== minor(decoded.amount)
+          ) {
+            return yield* Effect.fail(new SettlementIdInUse({ tenantId, id: recorded.id }))
+          }
 
           return recorded
         }
