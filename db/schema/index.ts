@@ -180,6 +180,7 @@ export { productTaxDefaults, taxCodeRates, taxCodes, taxDirection, taxSchema } f
 export {
   billingSchema,
   billingSources,
+  billVarianceRequests,
   importedArtifacts,
   invoiceKind,
   invoiceArtifacts,

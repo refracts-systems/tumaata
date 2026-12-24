@@ -489,6 +489,7 @@ export interface BillingService {
   ) => Effect.Effect<
     BillingDocument,
     | BillingErrors.BillExceedsReceipt
+    | BillingErrors.BillVarianceContentChanged
     | BillingErrors.NothingToInvoice
     | PurchaseOrderNotFound
     | PurchaseOrderInvalidState
@@ -500,13 +501,16 @@ export interface BillingService {
   >
   /**
    * Asks for the approval that a bill beyond receipt needs, for the value in excess at the bill's
-   * prices. Posts nothing: once approved, the same bill is posted with `billPurchaseOrder`.
+   * prices. Posts nothing: once approved, the same bill, unchanged, is posted with
+   * `billPurchaseOrder`.
    */
   readonly requestBillVariance: (
     input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
   ) => Effect.Effect<
     BillVarianceRequest,
     | BillingErrors.BillExceedsReceipt
+    | BillingErrors.BillExcessWithoutValue
+    | BillingErrors.BillVarianceContentChanged
     | BillingErrors.BillVariancePolicyMissing
     | PurchaseOrderNotFound
     | PurchaseOrderInvalidState

@@ -412,3 +412,28 @@ export const importedArtifacts = billingSchema.table(
     ),
   ],
 )
+
+/**
+ * The supplier bill an approval of its variance was asked for (BIL-BILL-2). The approval covers this
+ * content only. Rows are never changed; an approval request is Approvals' own, so it has no key here.
+ */
+export const billVarianceRequests = billingSchema.table(
+  "bill_variance_requests",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    approvalRequestId: uuid("approval_request_id").notNull(),
+    billId: uuid("bill_id").notNull(),
+    /** The order, date, supplier's reference, and lines, written the same way every time. */
+    content: text("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.approvalRequestId] }),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "bill_variance_requests_tenant_id_fkey",
+    }).onDelete("cascade"),
+    check("bill_variance_requests_content_check", sql`${table.content} <> ''`),
+  ],
+)

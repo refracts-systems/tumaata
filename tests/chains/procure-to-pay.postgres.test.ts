@@ -11,6 +11,8 @@ import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
   BillExceedsReceipt,
+  BillExcessWithoutValue,
+  BillVarianceContentChanged,
   BillVariancePolicyMissing,
   BillingCapabilities,
   BillingService,
@@ -33,6 +35,7 @@ import { TaxCapabilities, TaxService } from "../../erp/modules/tax/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { postgresConstraint } from "../support/postgres-error.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -41,6 +44,9 @@ const documentNumberParts = (number: string | null | undefined) => [
   number?.split("/")[0],
   number?.split("/")[2],
 ]
+
+const postgresFailure = <A>(effect: () => Promise<A>) =>
+  Effect.flip(Effect.tryPromise({ try: effect, catch: (error) => error }))
 
 const buyer = { userAccountId: "p2p-buyer", sessionId: "p2p-buyer-session" }
 const approver = { userAccountId: "p2p-approver", sessionId: "p2p-approver-session" }
@@ -372,9 +378,38 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.deepStrictEqual([fitting.excess, fitting.approval], ["0.00", null])
 
+          // Free goods beyond receipt have no value to approve, whatever the policy says.
+          assert.instanceOf(
+            yield* Effect.flip(
+              billing.requestBillVariance({
+                ...request,
+                lines: [{ ...varianceBill.lines[0]!, unitPrice: "0.00" }],
+              }),
+            ),
+            BillExcessWithoutValue,
+          )
+
           const asked = yield* billing.requestBillVariance(request)
           assert.deepStrictEqual(yield* billing.requestBillVariance(request), asked)
           const variance = asked.approval!
+
+          // A pending request follows a changed bill only when it is withdrawn and asked for again.
+          const corrected = { ...request, billId: uuidv7(), supplierReference: "SUP-INV-009" }
+
+          const typo = yield* billing.requestBillVariance({
+            ...corrected,
+            supplierReference: "SUP-INV-900",
+          })
+
+          assert.instanceOf(
+            yield* Effect.flip(billing.requestBillVariance(corrected)),
+            BillVarianceContentChanged,
+          )
+          yield* approvals.withdraw({ ...scope, requestId: typo.approval!.id })
+          assert.strictEqual(
+            (yield* billing.requestBillVariance(corrected)).approval?.status,
+            "pending",
+          )
           assert.deepStrictEqual(
             [asked.excess, variance.amount, variance.subjectId, variance.reason],
             ["30.00", "30.00", billId, "SUP-INV-002: Five units shipped separately"],
@@ -386,6 +421,38 @@ it.effect.skipIf(databaseUrl === undefined)(
             requestId: variance.id,
             decision: "approve",
           })
+
+          // The approval is for the bill that was shown: nothing else passes under its id.
+          const changedBills = [
+            { ...varianceBill, supplierReference: "SUP-INV-003" },
+            { ...varianceBill, billDate: "2026-10-13" },
+            { ...varianceBill, lines: [{ ...varianceBill.lines[0]!, quantity: "44" }] },
+            { ...varianceBill, lines: [{ ...varianceBill.lines[0]!, unitPrice: "5.99" }] },
+          ]
+
+          for (const changed of changedBills) {
+            assert.instanceOf(
+              yield* Effect.flip(billing.billPurchaseOrder(changed)),
+              BillVarianceContentChanged,
+            )
+          }
+
+          assert.instanceOf(
+            yield* Effect.flip(
+              billing.requestBillVariance({ ...request, supplierReference: "SUP-INV-003" }),
+            ),
+            BillVarianceContentChanged,
+          )
+
+          const rewritten = yield* postgresFailure(
+            () => client`update billing.bill_variance_requests set content = 'other'`,
+          )
+
+          assert.strictEqual(
+            postgresConstraint(rewritten),
+            "billing_bill_variance_request_immutable",
+          )
+
           const secondBill = yield* billing.billPurchaseOrder(varianceBill)
           assert.deepStrictEqual(
             [secondBill.subtotal, secondBill.taxTotal, secondBill.total],

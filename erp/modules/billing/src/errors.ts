@@ -76,6 +76,21 @@ export class BillVariancePolicyMissing extends Schema.TaggedError<BillVariancePo
   { tenantId: Uuid, billId: Uuid, excess: Schema.String },
 ) {}
 
+/**
+ * The approval of this bill id was asked for a bill with other content. A pending request can be
+ * withdrawn and asked for again; after a decision the changed bill needs a new id.
+ */
+export class BillVarianceContentChanged extends Schema.TaggedError<BillVarianceContentChanged>()(
+  "BillVarianceContentChanged",
+  { tenantId: Uuid, billId: Uuid, requestId: Uuid },
+) {}
+
+/** The excess is priced at zero, which no approval can cover: receive the goods or drop the line. */
+export class BillExcessWithoutValue extends Schema.TaggedError<BillExcessWithoutValue>()(
+  "BillExcessWithoutValue",
+  { tenantId: Uuid, billId: Uuid, purchaseOrderLineId: Uuid },
+) {}
+
 /** Billing more than was received (net of returns and earlier bills) without an approved variance. */
 export class BillExceedsReceipt extends Schema.TaggedError<BillExceedsReceipt>()(
   "BillExceedsReceipt",
