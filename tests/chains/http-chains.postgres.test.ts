@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Schema from "effect/Schema"
 import * as FileSystem from "effect/FileSystem"
 import { Etag, HttpPlatform } from "effect/http"
 import * as HttpApiClient from "effect/http-api/HttpApiClient"
@@ -38,7 +39,7 @@ import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
 import { SalesCapabilities } from "../../erp/modules/sales/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
-import { TumaataApi } from "../../erp/runtime/api/api.ts"
+import { AuthSession, TumaataApi } from "../../erp/runtime/api/api.ts"
 import { makeApiRoutes, serviceLayers } from "../../erp/runtime/api/mod.ts"
 import type { TumaataRuntimeConfiguration } from "../../erp/runtime/config.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
@@ -335,6 +336,45 @@ it.live.skipIf(databaseUrl === undefined)(
           params: { id: team.id, userAccountId: account.colleague.id },
         })
         assert.notInclude(yield* colleagueMay, ProcurementCapabilities.purchaseOrderRead)
+
+        // ADR-0187: limited to one legal entity, a right is never listed as tenant-wide.
+        const ledgerRead = "accounting.ledger.read"
+
+        const reader = yield* api.Roles.createRole({
+          headers,
+          payload: { name: "Ledger reader", capabilities: [ledgerRead] },
+        })
+
+        const limited = yield* api.Roles.grantRole({
+          headers,
+          params: { id: reader.id },
+          payload: { userAccountId: account.colleague.id, legalEntityId, reason: "Position" },
+        })
+
+        assert.deepStrictEqual(
+          [limited.scope, limited.legalEntityId],
+          ["legal_entity", legalEntityId],
+        )
+
+        const session = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(AuthSession))(
+          yield* colleagueMay,
+        )
+
+        assert.notInclude(session.capabilities, ledgerRead)
+        assert.deepStrictEqual(session.legalEntityCapabilities, [
+          { legalEntityId, capabilities: [ledgerRead] },
+        ])
+
+        const cannot = yield* Effect.flip(
+          api.Roles.grantRole({
+            headers,
+            params: { id: role.id },
+            payload: { userAccountId: account.colleague.id, legalEntityId, reason: "Position" },
+          }),
+        )
+
+        assert.instanceOf(cannot, ApiConflict)
+        assert.strictEqual(cannot.code, "RoleCannotBeLimited")
 
         const policy = yield* configurePolicy
         assert.strictEqual(policy.steps[0]?.above, "600.00")

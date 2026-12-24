@@ -173,6 +173,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* Effect.flip(authorization.authorize({ ...as(people.clerk), capability })),
           AuthorizationDenied,
         )
+
+        // The decision names the widest reach, whichever way it was given.
+        yield* roles.grant(toClerk)
+        yield* roles.grant({ ...admin, roleId: role.id, teamId: team.id, reason: "Tim" })
+        assert.deepStrictEqual(yield* reaches, ["tenant", "tenant", "tenant"])
       }),
     ),
   { timeout: 120_000 },

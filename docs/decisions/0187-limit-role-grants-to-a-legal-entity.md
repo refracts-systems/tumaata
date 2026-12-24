@@ -148,7 +148,9 @@ Partially implemented as of 2026-12-24. The current rules are in
 
 - [x] Limited role grants, the two checks, and the capability catalog (decisions 1 to 5)
 - [x] The ledger reports, with a separate capability for exchange rates (decision 13). Whoever could read
-      rates through the ledger keeps that right.
+      rates through the ledger keeps that right. The migration therefore adds the rate capability, which
+      cannot be limited, to every role that reads the ledger: to give such a role for one legal entity,
+      take that capability out of it first, or make a separate role.
 - [x] The decision, the session, and the explanation of access name the legal entity (decision 12)
 - [ ] The set of entities that filters a list: built with the first list, in Billing (decision 9)
 - [ ] The HTTP refusal of a role that cannot be limited names the reason, not the capabilities. A client

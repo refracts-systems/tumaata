@@ -101,15 +101,27 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
   const ledger = yield* GeneralLedgerService
   const billing = yield* BillingService
 
-  /** The rate from an entity's currency to the group's on a day: "1" within one currency. */
-  const rateOf = (scope: Scope, from: string | null, to: string, asOf: string) =>
-    from === null
-      ? Effect.succeed<string | null>(null)
-      : from === to
-        ? Effect.succeed<string | null>("1")
-        : exchange
-            .find({ ...scope, fromCurrency: from, toCurrency: to, asOf })
-            .pipe(Effect.map((found) => found?.rate ?? null))
+  /**
+   * The rate from an entity's currency to the group's on a day: "1" within one currency. An entity
+   * whose rate this caller may not read joins `denied`; it does not fail the whole read.
+   */
+  const ratesTo =
+    (scope: Scope, groupCurrency: string, denied: Set<string>) =>
+    (legalEntityId: string, currency: string | null, asOf: string) =>
+      currency === null
+        ? Effect.succeed<string | null>(null)
+        : currency === groupCurrency
+          ? Effect.succeed<string | null>("1")
+          : exchange
+              .find({ ...scope, fromCurrency: currency, toCurrency: groupCurrency, asOf })
+              .pipe(
+                Effect.map((found) => found?.rate ?? null),
+                Effect.catchTag("AuthorizationDenied", () => {
+                  denied.add(legalEntityId)
+
+                  return Effect.succeed<string | null>(null)
+                }),
+              )
 
   const resolve = (scope: Scope, unitId: string) =>
     Effect.gen(function* () {
@@ -173,8 +185,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
 
   /** An entity's KPI figures now and a period earlier, each with its own rate to the group currency. */
   const entityPair = Effect.fn("InsightsService.entityPair")(function* (
-    scope: Scope,
-    groupCurrency: string,
+    rateOf: ReturnType<typeof ratesTo>,
     legalEntityId: string,
     currency: string | null,
     kpis: Kpis | null,
@@ -184,13 +195,13 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       current: {
         legalEntityId,
         currency,
-        rate: yield* rateOf(scope, currency, groupCurrency, dates.to),
+        rate: yield* rateOf(legalEntityId, currency, dates.to),
         figures: kpis === null ? {} : figuresOf(kpis, false),
       } satisfies EntityFigures,
       previous: {
         legalEntityId,
         currency,
-        rate: yield* rateOf(scope, currency, groupCurrency, dates.previousTo),
+        rate: yield* rateOf(legalEntityId, currency, dates.previousTo),
         figures: kpis === null ? {} : figuresOf(kpis, true),
       } satisfies EntityFigures,
     }
@@ -301,10 +312,12 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       ),
     )
 
+    const denied = new Set(unit.legalEntityIds.filter((_id, index) => read[index] === null))
+    const rateOf = ratesTo(scope, unit.currency, denied)
+
     const pairs = yield* Effect.forEach(unit.legalEntityIds, (legalEntityId, index) =>
       entityPair(
-        scope,
-        unit.currency,
+        rateOf,
         legalEntityId,
         currencies.get(legalEntityId) ?? null,
         read[index]?.kpis ?? null,
@@ -336,7 +349,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
         toEntity(
           entity,
           nameOf.get(entity.legalEntityId) ?? null,
-          read[index] === null,
+          denied.has(entity.legalEntityId),
           before.entities[index]!.rate,
           before.entities[index],
         ),
@@ -361,6 +374,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
 
     const entities: Array<EntityFigures> = []
     const denied = new Set<string>()
+    const rateOf = ratesTo(scope, unit.currency, denied)
 
     for (const legalEntityId of unit.legalEntityIds) {
       const currency = currencies.get(legalEntityId) ?? null
@@ -382,7 +396,7 @@ export const makeGroupReads = Effect.fn("InsightsService.makeGroupReads")(functi
       entities.push({
         legalEntityId,
         currency,
-        rate: yield* rateOf(scope, currency, unit.currency, decoded.to),
+        rate: yield* rateOf(legalEntityId, currency, decoded.to),
         figures:
           statements === null
             ? {}

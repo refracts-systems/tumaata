@@ -98,24 +98,27 @@ export const makePostgresAuthorizationService = (
         const rows = yield* database.query((db) => {
           const { held, active, covers } = effectiveGrants(db)
 
-          return db
-            .select({
-              source: held.source,
-              teamId: held.teamId,
-              legalEntityId: held.legalEntityId,
-            })
-            .from(held)
-            .innerJoin(tenantMemberships, active)
-            .where(
-              and(
-                eq(held.userAccountId, decoded.principal.userAccountId),
-                eq(held.tenantId, decoded.tenantId),
-                eq(held.capability, decoded.capability),
-                covers(decoded.legalEntityId),
-              ),
-            )
-            .orderBy(asc(held.source), sql`${held.legalEntityId} nulls first`)
-            .limit(1)
+          return (
+            db
+              .select({
+                source: held.source,
+                teamId: held.teamId,
+                legalEntityId: held.legalEntityId,
+              })
+              .from(held)
+              .innerJoin(tenantMemberships, active)
+              .where(
+                and(
+                  eq(held.userAccountId, decoded.principal.userAccountId),
+                  eq(held.tenantId, decoded.tenantId),
+                  eq(held.capability, decoded.capability),
+                  covers(decoded.legalEntityId),
+                ),
+              )
+              // The widest grant names the reach of the decision.
+              .orderBy(sql`${held.legalEntityId} nulls first`, asc(held.source))
+              .limit(1)
+          )
         }, "authorization.check")
 
         const [found] = rows

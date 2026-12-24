@@ -49,6 +49,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           `
         })
 
+        const withoutRates = { userAccountId: uuidv7(), sessionId: "without-rates" }
+
         const grants = [
           ...Object.values(AccountingCapabilities),
           ...Object.values(BillingCapabilities),
@@ -56,7 +58,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...Object.values(PartyCapabilities),
           ...Object.values(SalesCapabilities),
           ...Object.values(SettlementCapabilities),
-        ].map((capability) => ({ userAccountId: admin.userAccountId, tenantId, capability }))
+        ].flatMap((capability) => [
+          { userAccountId: admin.userAccountId, tenantId, capability },
+          ...(capability === AccountingCapabilities.exchangeRateRead
+            ? []
+            : [{ userAccountId: withoutRates.userAccountId, tenantId, capability }]),
+        ])
 
         yield* Effect.gen(function* () {
           const units = yield* OrgUnitService
@@ -322,6 +329,26 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(unconverted.reason, "rate_missing")
           assert.isNull(unconverted.translated["revenue"])
           assert.isFalse(early.complete["revenue"])
+
+          // ---- ADR-0187: without the right to read rates only the dollar entity is refused.
+          const rateless = { ...scope, principal: withoutRates, unitId: root.id }
+
+          for (const read of [
+            yield* insights.groupStatements({ ...rateless, from: "2026-10-01", to: "2026-10-31" }),
+            yield* insights.groupKpis({ ...rateless, period: "2026-10" }),
+          ]) {
+            assert.deepStrictEqual(
+              read.entities.map(({ legalEntityId, status, reason }) => [
+                legalEntityId,
+                status,
+                reason,
+              ]),
+              [
+                [idrEntity, "ok", null],
+                [usdEntity, "denied", "denied"],
+              ],
+            )
+          }
 
           // ---- KPIs: cash in the group currency, with the previous month beside it.
           const kpis = yield* insights.groupKpis({ ...scope, unitId: root.id, period: "2026-10" })
