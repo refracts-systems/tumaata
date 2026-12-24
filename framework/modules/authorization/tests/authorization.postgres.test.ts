@@ -8,10 +8,12 @@ import { makeAuthService } from "../../auth/mod.ts"
 import { IdentityCapabilities } from "../../identity/mod.ts"
 import { makeUserAccountService, UserAccountService } from "../../identity/mod.ts"
 import {
+  type CapabilityType,
   AuthorizationCapabilities,
   AuthorizationDenied,
   makeAuthorizationService,
   TenantMembershipAlreadyExists,
+  SelfGrantForbidden,
   TenantMembershipNotFound,
   TenantMembershipUserAccountNotFound,
 } from "../mod.ts"
@@ -144,6 +146,40 @@ it.effect.skipIf(databaseUrl === undefined)(
             capability,
           })).allowed,
           true,
+        )
+
+        // ADR-0185: a sole administrator may grant to themselves, and the grant says so.
+        const toOneself = (granted: CapabilityType) =>
+          authorization.grant({
+            userAccountId: user.id,
+            tenantId: tenant.id,
+            capability: granted,
+            grantedBy: user.id,
+          })
+
+        const extra = IdentityCapabilities.directoryRead
+        yield* toOneself(extra)
+        assert.strictEqual(
+          (yield* authorization.listDirectGrants({
+            userAccountId: user.id,
+            tenantId: tenant.id,
+          })).find((grant) => grant.capability === extra)?.grantedBy,
+          user.id,
+        )
+        yield* authorization.grant({
+          userAccountId: activeUser.id,
+          tenantId: tenant.id,
+          capability: AuthorizationCapabilities.capabilityGrant,
+          grantedBy: user.id,
+        })
+        assert.instanceOf(
+          yield* Effect.flip(toOneself(IdentityCapabilities.userAccountCreate)),
+          SelfGrantForbidden,
+        )
+        yield* Effect.promise(
+          async () =>
+            await client`delete from "authorization".memberships
+              where capability = ${extra} or user_account_id = ${activeUser.id}`,
         )
 
         yield* authorization.suspendMember({ userAccountId: user.id, tenantId: tenant.id })

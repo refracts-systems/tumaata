@@ -15,6 +15,7 @@ import {
   type AuthorizationServiceContract,
   CapabilityDefinitions,
   type CapabilityType,
+  SelfGrantForbidden,
 } from "../../../framework/modules/authorization/mod.ts"
 import { IdentityCapabilities } from "../../../framework/modules/identity/mod.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
@@ -40,6 +41,7 @@ it.layer(TestHttpServices)("Authorization API", (it) => {
 
       const observed: Array<{ tenantId: string; capability: CapabilityType }> = []
       const listInputs: unknown[] = []
+      const granted: unknown[] = []
       const membership = { userAccountId, tenantId, status: "suspended" as const }
 
       const directGrant = {
@@ -83,7 +85,11 @@ it.layer(TestHttpServices)("Authorization API", (it) => {
         suspendMember: unused,
         activateMember: unused,
         removeMember: unused,
-        grant: unused,
+        grant: (input) => {
+          granted.push(input)
+
+          return Effect.fail(new SelfGrantForbidden({ tenantId }))
+        },
       }
 
       const bearer = Layer.succeed(BearerAuth, {
@@ -152,6 +158,18 @@ it.layer(TestHttpServices)("Authorization API", (it) => {
           AuthorizationCapabilities.capabilityGrant,
         ],
       )
+
+      // The service learns who asks, so that it can refuse a grant to oneself (ADR-0185).
+      const requested = { userAccountId, capability: IdentityCapabilities.userAccountRead }
+
+      const refusedGrant = yield* Effect.flip(
+        client.Authorization.grant({ headers: { "x-tenant-id": tenantId }, payload: requested }),
+      )
+
+      assert.strictEqual(refusedGrant._tag, "ApiConflict")
+      assert.deepStrictEqual(granted, [
+        { ...requested, tenantId, grantedBy: principal.userAccountId },
+      ])
 
       allowed.delete(AuthorizationCapabilities.capabilityGrant)
 

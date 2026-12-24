@@ -109,7 +109,8 @@ Business attributes such as amount, period, stock, and credit limit are checked 
 domain, never by a tenant-defined attribute rule. tumaata keeps no per-object access lists: sharing
 one object is a relationship the owning domain records. Holding a capability never lets a person
 pass it on; creating a grant needs `authorization.role.assign`, and a principal cannot create or
-widen a grant for themselves. Approval delegation is the only transfer a holder makes. Tenants do
+widen a grant for themselves, except a sole administrator with a direct grant
+([ADR-0185](../decisions/0185-let-a-sole-administrator-grant-to-themselves.md)). Approval delegation is the only transfer a holder makes. Tenants do
 not supply policy code such as Rego, Cedar, SQL, or scripts, and tumaata attaches no clearance or
 classification labels.
 
@@ -168,7 +169,10 @@ contract, failure mapping, invariant tests, and activation gate before productio
   yet in which legal entity, branch, or warehouse it acts.
 - A removed capability, a revoked grant, and a removed role stay as history. Removing a membership
   deletes its grants, so a member who returns starts without them.
-- The older direct grant (`authorization.capability.grant`) does not refuse a grant to oneself yet.
+- A direct grant (`authorization.capability.grant`) to oneself is refused while another active member
+  holds that capability. A sole administrator may make it, because nobody else could
+  ([ADR-0185](../decisions/0185-let-a-sole-administrator-grant-to-themselves.md)). Every direct grant
+  keeps who made it.
 
 ## Permission Shape
 

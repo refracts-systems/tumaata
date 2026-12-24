@@ -124,6 +124,9 @@ Partially implemented as of 2026-12-24. The current contract is in
 - [x] Resolvers narrow a step, the answer is frozen, and an empty one fails closed (decisions 1 to 4)
 - [x] The exception reaches the holders of `approvals.policy.configure`, who may re-run the resolver
       with every run kept (decision 5)
+- [x] Correction to the second point of Validation: a delegate in force can decide only while the
+      delegator still holds the capability, because a delegation moves one they hold (ADR-0128
+      decision 4). The delegate of a manager without it cannot (decision 2)
 - [ ] A policy names a team that also receives the exception (decision 5): the situation inbox
       reaches the holders of a capability, not a team
 - [x] The requester withdraws, and the subject's owner submits again (decision 5)

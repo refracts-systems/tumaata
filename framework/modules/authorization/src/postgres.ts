@@ -7,8 +7,9 @@ import {
   DatabaseFailure,
   type DatabaseService,
   isDatabaseConstraint,
+  omitUndefined,
 } from "../../../foundation/mod.ts"
-import { isKnownCapability } from "./capabilities.ts"
+import { AuthorizationCapabilities, isKnownCapability } from "./capabilities.ts"
 import {
   AddTenantMembershipInput,
   CapabilityHoldersInput,
@@ -31,9 +32,28 @@ import {
   TenantMembershipUserAccountNotFound,
 } from "./errors.ts"
 import { effectiveGrants } from "./effective-grants.ts"
+import { requireSoleAdministrator } from "./self-grant.ts"
 import { toTenantMembership } from "./store.ts"
 
 const escapeLikePattern = (value: string): string => value.replace(/[\\%_]/g, "\\$&")
+
+/** The active members who hold a capability now, in any way. */
+const readHolders = (
+  database: DatabaseService,
+  { tenantId, capability }: Schema.Schema.Type<typeof CapabilityHoldersInput>,
+) =>
+  database
+    .query((db) => {
+      const { held, active } = effectiveGrants(db)
+
+      return db
+        .selectDistinct({ userAccountId: held.userAccountId })
+        .from(held)
+        .innerJoin(tenantMemberships, active)
+        .where(and(eq(held.tenantId, tenantId), eq(held.capability, capability)))
+        .orderBy(asc(held.userAccountId))
+    }, "authorization.holders.list")
+    .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId)))
 
 const readMember = (
   database: DatabaseService,
@@ -236,20 +256,7 @@ export const makePostgresAuthorizationService = (
       Effect.gen(function* () {
         const decoded = yield* Schema.decodeUnknownEffect(CapabilityHoldersInput)(input)
 
-        const rows = yield* database.query((db) => {
-          const { held, active } = effectiveGrants(db)
-
-          return db
-            .selectDistinct({ userAccountId: held.userAccountId })
-            .from(held)
-            .innerJoin(tenantMemberships, active)
-            .where(
-              and(eq(held.tenantId, decoded.tenantId), eq(held.capability, decoded.capability)),
-            )
-            .orderBy(asc(held.userAccountId))
-        }, "authorization.holders.list")
-
-        return rows.map((row) => row.userAccountId)
+        return yield* readHolders(database, decoded)
       }),
   ),
   listEffectiveCapabilities: Effect.fn("AuthorizationService.listEffectiveCapabilities")(
@@ -285,7 +292,7 @@ export const makePostgresAuthorizationService = (
         const rows = yield* database.query(
           (db) =>
             db
-              .select({ capability: memberships.capability })
+              .select({ capability: memberships.capability, grantedBy: memberships.grantedBy })
               .from(memberships)
               .where(
                 and(
@@ -297,11 +304,12 @@ export const makePostgresAuthorizationService = (
           "authorization.grant.list",
         )
 
-        return rows.map(({ capability }): DirectCapabilityGrant => ({
+        return rows.map(({ capability, grantedBy }): DirectCapabilityGrant => ({
           ...decoded,
           // SAFETY: grants are written only from a decoded DirectCapabilityGrant capability.
           capability: capability as DirectCapabilityGrant["capability"],
           scope: "tenant",
+          ...omitUndefined({ grantedBy: grantedBy ?? undefined }),
         }))
       }),
   ),
@@ -346,6 +354,16 @@ export const makePostgresAuthorizationService = (
             new TenantMembershipNotActive({
               userAccountId: decoded.userAccountId,
               tenantId: decoded.tenantId,
+            }),
+          )
+        }
+
+        if (decoded.grantedBy === decoded.userAccountId) {
+          yield* requireSoleAdministrator(
+            decoded,
+            yield* readHolders(database, {
+              tenantId: decoded.tenantId,
+              capability: AuthorizationCapabilities.capabilityGrant,
             }),
           )
         }

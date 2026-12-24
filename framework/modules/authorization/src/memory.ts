@@ -1,7 +1,8 @@
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { CapabilityIds } from "./capabilities.ts"
+import { omitUndefined } from "../../../foundation/mod.ts"
+import { AuthorizationCapabilities, CapabilityIds } from "./capabilities.ts"
 import {
   AddTenantMembershipInput,
   CapabilityHoldersInput,
@@ -22,18 +23,20 @@ import {
   TenantMembershipNotActive,
   TenantMembershipNotFound,
 } from "./errors.ts"
+import { requireSoleAdministrator } from "./self-grant.ts"
 import { membershipKey } from "./store.ts"
 
 export const makeMemoryAuthorizationService = (
   initialGrants: ReadonlyArray<Schema.Schema.Type<typeof GrantCapabilityInput>> = [],
 ): AuthorizationService => {
   const membershipsStore = new Map<string, TenantMembership>()
-  const grants = new Set<string>()
+  /** Who gave each grant, when it is known. */
+  const grants = new Map<string, string | undefined>()
 
   for (const grant of initialGrants) {
     const key = membershipKey(grant.userAccountId, grant.tenantId)
     membershipsStore.set(key, { ...grant, status: "active" })
-    grants.add(`${key}:${grant.capability}`)
+    grants.set(`${key}:${grant.capability}`, undefined)
   }
 
   const member = (input: Schema.Schema.Type<typeof TenantMembershipInput>) => {
@@ -144,17 +147,7 @@ export const makeMemoryAuthorizationService = (
         Effect.gen(function* () {
           const decoded = yield* Schema.decodeUnknownEffect(CapabilityHoldersInput)(input)
 
-          return [...membershipsStore.values()]
-            .flatMap((found) =>
-              found.tenantId === decoded.tenantId &&
-              found.status === "active" &&
-              grants.has(
-                `${membershipKey(found.userAccountId, found.tenantId)}:${decoded.capability}`,
-              )
-                ? [found.userAccountId]
-                : [],
-            )
-            .toSorted()
+          return holdersOf(decoded)
         }),
     ),
     listEffectiveCapabilities: Effect.fn("AuthorizationService.listEffectiveCapabilities")(
@@ -176,13 +169,14 @@ export const makeMemoryAuthorizationService = (
           const prefix = `${membershipKey(decoded.userAccountId, decoded.tenantId)}:`
 
           return grants
-            .values()
-            .filter((grant) => grant.startsWith(prefix))
-            .map((grant): DirectCapabilityGrant => ({
+            .entries()
+            .filter(([grant]) => grant.startsWith(prefix))
+            .map(([grant, grantedBy]): DirectCapabilityGrant => ({
               ...decoded,
               // SAFETY: grants are stored only as the prefix followed by a decoded capability.
               capability: grant.slice(prefix.length) as DirectCapabilityGrant["capability"],
               scope: "tenant",
+              ...omitUndefined({ grantedBy }),
             }))
             .toArray()
             .sort((left, right) => left.capability.localeCompare(right.capability))
@@ -205,7 +199,7 @@ export const makeMemoryAuthorizationService = (
             return yield* Effect.fail(new TenantMembershipNotFound(decoded))
           }
 
-          for (const grant of grants) if (grant.startsWith(`${key}:`)) grants.delete(grant)
+          for (const grant of grants.keys()) if (grant.startsWith(`${key}:`)) grants.delete(grant)
         }),
     ),
     grant: Effect.fn("AuthorizationService.grant")(
@@ -223,15 +217,40 @@ export const makeMemoryAuthorizationService = (
             )
           }
 
+          if (decoded.grantedBy === decoded.userAccountId) {
+            yield* requireSoleAdministrator(
+              decoded,
+              holdersOf({
+                tenantId: decoded.tenantId,
+                capability: AuthorizationCapabilities.capabilityGrant,
+              }),
+            )
+          }
+
           const key = `${membershipKey(
             decoded.userAccountId,
             decoded.tenantId,
           )}:${decoded.capability}`
 
           if (grants.has(key)) return yield* Effect.fail(new CapabilityAlreadyGranted(decoded))
-          grants.add(key)
+          grants.set(key, decoded.grantedBy)
         }),
     ),
+  }
+
+  function holdersOf({
+    tenantId,
+    capability,
+  }: Schema.Schema.Type<typeof CapabilityHoldersInput>): ReadonlyArray<string> {
+    return [...membershipsStore.values()]
+      .flatMap((found) =>
+        found.tenantId === tenantId &&
+        found.status === "active" &&
+        grants.has(`${membershipKey(found.userAccountId, found.tenantId)}:${capability}`)
+          ? [found.userAccountId]
+          : [],
+      )
+      .toSorted()
   }
 
   function updateMember(
