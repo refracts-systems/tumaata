@@ -53,6 +53,7 @@ owns the fact, and leave the list, the owner, and the escalation in one place.
    | `ticket_response_deadline`, `ticket_resolution_deadline`  | 50% | 75%                                | 100%, breached    |
    | `duty_exception_ending`                                   |     | ends within 7 days                 | ended, still held |
    | `access_review_due`                                       |     | due, and no review is open         | 30 days late      |
+   | `payee_account_unconfirmed` (ADR-0199)                    |     |                                    | paid by who entered it |
    | `access_review_unanswered`                                |     | last day within 3 days; managers   | after it; deciders |
 
 7. **One source that fails or is denied stops no other.** The service account of the worker needs the read

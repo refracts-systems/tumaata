@@ -132,3 +132,14 @@ export class PartyBankAccountAlreadyExists extends Schema.TaggedError<PartyBankA
   "PartyBankAccountAlreadyExists",
   { tenantId: Uuid, partyId: Uuid, bankName: Schema.String, accountNumber: Schema.String },
 ) {}
+
+export class PartyBankAccountNotFound extends Schema.TaggedError<PartyBankAccountNotFound>()(
+  "PartyBankAccountNotFound",
+  { tenantId: Uuid, partyId: Uuid, bankAccountId: Uuid },
+) {}
+
+/** Whoever entered an account cannot be the second person who compares it. */
+export class PartyBankAccountEnteredBySelf extends Schema.TaggedError<PartyBankAccountEnteredBySelf>()(
+  "PartyBankAccountEnteredBySelf",
+  { tenantId: Uuid, partyId: Uuid, bankAccountId: Uuid },
+) {}

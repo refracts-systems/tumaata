@@ -13,6 +13,16 @@ export {
 
 export type { OrderAdvancesService as OrderAdvancesServiceContract } from "./src/order-advances-service.ts"
 
+export {
+  PayeeAccountCheckLive,
+  PayeeAccountCheckService,
+  PaymentsToOwnEntryInput,
+  PaymentToOwnEntry,
+  UnconfirmedPayeesInput,
+} from "./src/payee-account-check.ts"
+
+export type { PayeeAccountCheckService as PayeeAccountCheckServiceContract } from "./src/payee-account-check.ts"
+
 export { SettlementCapabilities } from "./src/capabilities.ts"
 
 export {

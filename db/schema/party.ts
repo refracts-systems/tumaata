@@ -9,6 +9,7 @@ import {
   pgSchema,
   primaryKey,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -359,10 +360,19 @@ export const partyBankAccounts = partySchema.table(
     accountNumber: text("account_number").notNull(),
     accountHolder: text("account_holder").notNull(),
     currency: text("currency").notNull(),
+    /** Null when it was entered before tumaata kept who did (ADR-0199). */
+    createdBy: text("created_by"),
+    /** A second person who compared the account with what the party sent; the paying module asks for it. */
+    confirmedBy: text("confirmed_by"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
+    check(
+      "party_bank_accounts_confirmation_check",
+      sql`(${table.confirmedBy} is null) = (${table.confirmedAt} is null) and ${table.confirmedBy} <> ${table.createdBy}`,
+    ),
     unique("party_bank_accounts_tenant_id_id_key").on(table.tenantId, table.id),
     unique("party_bank_accounts_party_bank_number_key").on(
       table.tenantId,

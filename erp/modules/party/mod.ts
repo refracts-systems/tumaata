@@ -99,7 +99,11 @@ export type {
   PartyContactService as PartyContactServiceContract,
 } from "./src/contact-book.ts"
 
-export { PartyBankAccountAlreadyExists } from "./src/errors.ts"
+export {
+  PartyBankAccountAlreadyExists,
+  PartyBankAccountEnteredBySelf,
+  PartyBankAccountNotFound,
+} from "./src/errors.ts"
 
 export { PartyModule } from "./manifest.ts"
 
