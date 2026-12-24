@@ -97,6 +97,7 @@ const movement = {
   referenceId: null,
   unitOfMeasure: "EA",
   reason: null,
+  beforeTracking: false,
   idempotencyKey: null,
 }
 
@@ -151,6 +152,7 @@ const assignment = {
   id: "01920000-0000-7000-8000-000000000099",
   number: 1,
   itemId: "01920000-0000-7000-8000-000000000098",
+  fromTracking: "none" as const,
   tracking: "serial" as const,
   reason: "Mulai lacak",
   countedBy: "Sari",

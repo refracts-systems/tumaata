@@ -30,6 +30,7 @@ export {
   StockBalance,
   StockCorrection,
   StockMovement,
+  ListedStockMovement,
   StockMovementKind,
   StockReservation,
   StockReservationStatus,

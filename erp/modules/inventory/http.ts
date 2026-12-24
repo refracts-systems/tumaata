@@ -51,8 +51,8 @@ import {
   ValuedStockMovement,
   StockBalance,
   StockCorrection,
-  StockMovement,
   StockMovementKind,
+  ListedStockMovement,
   StockReservation,
   StockReservationStatus,
   StockTransfer,
@@ -170,7 +170,7 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
         ),
       ),
     },
-    success: Schema.Array(StockMovement),
+    success: Schema.Array(ListedStockMovement),
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("createWarehouse", "/inventory/warehouses", {

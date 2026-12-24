@@ -24,6 +24,7 @@ import {
   stockTransferLines,
   stockTransfers,
   warehouses,
+  identityAssignments,
 } from "../../../../db/schema/inventory.ts"
 import {
   Database,
@@ -150,6 +151,13 @@ const balanceSelection = {
   blocked: stockBalances.blocked,
   unitOfMeasure: items.unitOfMeasure,
 }
+
+/** Whether the next change of the item's tracking after a movement was the one that started it. */
+const beforeTracking = sql<boolean>`coalesce((
+  select assignment.from_tracking = 'none' from ${identityAssignments} assignment
+  where assignment.tenant_id = movements.tenant_id and assignment.item_id = movements.item_id
+    and assignment.created_at > movements.created_at
+  order by assignment.number limit 1), false)`
 
 const movementSelection = {
   id: movements.id,
@@ -1101,7 +1109,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
         return yield* database.query(
           (db) =>
             db
-              .select(movementSelection)
+              .select({ ...movementSelection, beforeTracking })
               .from(movements)
               .where(
                 and(

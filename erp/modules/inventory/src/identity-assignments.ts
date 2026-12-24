@@ -18,6 +18,7 @@ import {
   type DatabaseFailure,
   type DrizzleTransaction,
   InstantString,
+  omitUndefined,
   PositiveQuantity,
   TrimmedText,
   Uuid,
@@ -43,50 +44,69 @@ import { refuseClosedDay } from "./stock-days.ts"
 import { StockIdentity } from "./stock-identity.ts"
 import {
   ASSIGNMENT_SOURCE_TYPE,
+  forgetOnHand,
+  type HeldIdentity,
   identifyOnHand,
   identityFailure,
   identityMismatch,
   type IdentityProblem,
+  namedOnHand,
   quantitiesOf,
+  type Tracking,
 } from "./tracking.ts"
 
 const ItemInput = { principal: Principal, tenantId: Uuid, itemId: Uuid }
-const AssignedTracking = Schema.Literals(["lot", "serial"])
+const ItemTracking = Schema.Literals(["none", "lot", "serial"])
 
 export const ListIdentityAssignmentsInput = Schema.Struct(ItemInput)
 
 export const AssignIdentityInput = Schema.Struct({
   ...ItemInput,
-  tracking: AssignedTracking,
+  /** How the item is tracked from now on; `none` turns tracking off. */
+  tracking: ItemTracking,
   reason: TrimmedText(500),
   /** Who counted the units; not always someone with an account. */
   countedBy: TrimmedText(200),
   /**
    * The lots or serials of every unit on hand, in every warehouse. A warehouse with more than one
-   * line can hold takes several. Empty when the item moved before and nothing is on hand now.
+   * line can hold takes several. Empty when the item moved before and nothing is on hand now, and
+   * when tracking is turned off: the units then keep no name.
    */
-  lines: Schema.Array(Schema.Struct({ warehouseId: Uuid, identity: StockIdentity })).check(
-    Schema.isMaxLength(200),
-  ),
+  lines: Schema.Array(
+    Schema.Struct({
+      warehouseId: Uuid,
+      identity: StockIdentity,
+      /** What the same units are called now, for an item that is tracked already. */
+      replaces: Schema.optionalKey(StockIdentity),
+    }),
+  ).check(Schema.isMaxLength(200)),
 })
 
 type AssignIdentity = Schema.Schema.Type<typeof AssignIdentityInput>
 
 type AssignedLine = AssignIdentity["lines"][number]
 
-/** The document that gave the stock on hand of an item its lots or serials (ADR-0196). */
+/** The document that gave the stock on hand of an item its lots or serials, or took them away (ADR-0196). */
 export const IdentityAssignment = Schema.Struct({
   id: Uuid,
   number: Schema.Int,
   itemId: Uuid,
-  tracking: AssignedTracking,
+  fromTracking: ItemTracking,
+  tracking: ItemTracking,
   reason: Schema.String,
   countedBy: Schema.String,
   postedBy: Schema.String,
-  /** Movements of the item before this moment name no lot or serial. */
+  /** From this moment the units are known by the new names. */
   assignedAt: InstantString,
   lines: Schema.Array(
-    Schema.Struct({ warehouseId: Uuid, quantity: PositiveQuantity, identity: StockIdentity }),
+    Schema.Struct({
+      warehouseId: Uuid,
+      quantity: PositiveQuantity,
+      /** Null when tracking was turned off. */
+      identity: Schema.NullOr(StockIdentity),
+      /** What the units were called before, or null when they had no name. */
+      replaces: Schema.NullOr(StockIdentity),
+    }),
   ),
 })
 
@@ -100,8 +120,9 @@ export interface IdentityAssignmentService {
     input: Schema.Codec.Encoded<typeof ListIdentityAssignmentsInput>,
   ) => Effect.Effect<ReadonlyArray<IdentityAssignment>, Failure>
   /**
-   * Starts tracking an item that has stock or moved before: names every unit on hand and changes
-   * the mode, in one transaction. It writes no movement and no journal.
+   * Starts, changes, or ends the tracking of an item that has stock or moved before: names every unit
+   * on hand and changes the mode, in one transaction. It writes no movement and no journal. Ending it
+   * needs the clear capability, because the traces end there.
    */
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignIdentityInput>,
@@ -123,7 +144,7 @@ export const IdentityAssignmentService = Context.Service<IdentityAssignmentServi
   "tumaata/IdentityAssignmentService",
 )
 
-const unitsOf = ({ identity }: AssignedLine) =>
+const unitsOf = ({ identity }: { readonly identity: StockIdentity }) =>
   (identity.lots ?? []).reduce(
     (sum, lot) => sum + BigInt(lot.quantity),
     BigInt(identity.serials?.length ?? 0),
@@ -141,6 +162,12 @@ const namingProblem = ({
   tracking,
   lines,
 }: AssignIdentity): IdentityProblem | undefined => {
+  if (tracking === "none") {
+    return lines.length === 0
+      ? undefined
+      : repeated(itemId, "turning tracking off names no lots or serials")
+  }
+
   for (const line of lines) {
     const problem = identityMismatch(itemId, tracking, unitsOf(line), line.identity)
 
@@ -164,6 +191,46 @@ const namingProblem = ({
   }
 
   return undefined
+}
+
+/** How many units each name stands for; a serial stands for one. */
+const namesOf = (warehouseId: string, { lots = [], serials = [] }: StockIdentity) => [
+  ...lots.map((lot) => [`${warehouseId}:lot:${lot.code}`, BigInt(lot.quantity)] as const),
+  ...serials.map((serial) => [`${warehouseId}:serial:${serial}`, 1n] as const),
+]
+
+const total = (named: ReadonlyArray<readonly [string, bigint]>) =>
+  Map.groupBy(named, ([name]) => name)
+    .entries()
+    .map(([name, units]) => `${name}=${units.reduce((sum, [, count]) => sum + count, 0n)}`)
+    .toArray()
+    .toSorted()
+    .join("\n")
+
+/** Whether each line says which units on hand it renames, and together they are all of them. */
+const replacingProblem = (
+  { itemId, lines }: AssignIdentity,
+  from: Tracking,
+  held: ReadonlyArray<HeldIdentity>,
+): IdentityProblem | undefined => {
+  if (from === "none") {
+    return lines.some(({ replaces }) => replaces !== undefined)
+      ? repeated(itemId, "the units on hand have no lots or serials to replace")
+      : undefined
+  }
+
+  for (const line of lines) {
+    const problem = identityMismatch(itemId, from, unitsOf(line), line.replaces)
+
+    if (problem !== undefined) return problem
+  }
+
+  const replaced = lines.flatMap((line) => namesOf(line.warehouseId, line.replaces ?? {}))
+  const onHand = held.flatMap((line) => namesOf(line.warehouseId, line.identity))
+
+  return total(replaced) === total(onHand)
+    ? undefined
+    : repeated(itemId, "the lots or serials replaced are not the ones on hand")
 }
 
 /** The first warehouse whose named units are not the units it holds. */
@@ -267,8 +334,25 @@ const lockItem = async (tx: DrizzleTransaction, key: ItemKey) => {
   }
 }
 
-const write = async (tx: DrizzleTransaction, input: AssignIdentity) => {
-  const { tenantId, itemId, tracking, lines } = input
+type WrittenLine = {
+  readonly warehouseId: string
+  readonly identity?: StockIdentity | undefined
+  readonly replaces?: StockIdentity | undefined
+}
+
+const write = async (
+  tx: DrizzleTransaction,
+  input: AssignIdentity,
+  from: Tracking,
+  held: ReadonlyArray<HeldIdentity>,
+) => {
+  const { tenantId, itemId, tracking } = input
+
+  // Turning tracking off keeps what each unit was called; there is nothing new to name.
+  const lines: ReadonlyArray<WrittenLine> =
+    tracking === "none"
+      ? held.map(({ warehouseId, identity }) => ({ warehouseId, replaces: identity }))
+      : input.lines
 
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`inventory.identity_assignment:${tenantId}`}, 0))`,
@@ -287,6 +371,7 @@ const write = async (tx: DrizzleTransaction, input: AssignIdentity) => {
       tenantId,
       itemId,
       number: (last?.number ?? 0) + 1,
+      fromTracking: from,
       tracking,
       reason: input.reason,
       countedBy: input.countedBy,
@@ -296,8 +381,12 @@ const write = async (tx: DrizzleTransaction, input: AssignIdentity) => {
     })
     .returning({ id: identityAssignments.id })
 
+  const source = { type: ASSIGNMENT_SOURCE_TYPE, id: assignment!.id }
+
+  await forgetOnHand(tx, { tenantId, itemId, source })
+
   for (const [position, line] of lines.entries()) {
-    const quantity = unitsOf(line)
+    const quantity = unitsOf({ identity: line.identity ?? line.replaces ?? {} })
 
     await tx.insert(identityAssignmentLines).values({
       tenantId,
@@ -305,13 +394,13 @@ const write = async (tx: DrizzleTransaction, input: AssignIdentity) => {
       position,
       warehouseId: line.warehouseId,
       quantity: String(quantity),
-      identity: line.identity,
+      ...omitUndefined({ identity: line.identity, replaces: line.replaces }),
     })
 
     await identifyOnHand(tx, {
       tenantId,
       warehouseId: line.warehouseId,
-      source: { type: ASSIGNMENT_SOURCE_TYPE, id: assignment!.id },
+      source,
       line: { itemId, quantity, identity: line.identity },
     })
   }
@@ -351,6 +440,7 @@ const readAssignments = async (tx: DrizzleTransaction, { tenantId, itemId }: Ite
     id: document.id,
     number: document.number,
     itemId: document.itemId,
+    fromTracking: document.fromTracking,
     tracking: document.tracking,
     reason: document.reason,
     countedBy: document.countedBy,
@@ -358,7 +448,12 @@ const readAssignments = async (tx: DrizzleTransaction, { tenantId, itemId }: Ite
     assignedAt: document.createdAt.toISOString(),
     lines: lines
       .filter((line) => line.assignmentId === document.id)
-      .map(({ warehouseId, quantity, identity }) => ({ warehouseId, quantity, identity })),
+      .map(({ warehouseId, quantity, identity, replaces }) => ({
+        warehouseId,
+        quantity,
+        identity,
+        replaces,
+      })),
   }))
 }
 
@@ -387,10 +482,12 @@ export const makeIdentityAssignmentService = Effect.gen(function* () {
     // Items are shared by the legal entities of a tenant, so the grant is for the tenant.
     const decoded = yield* authorized(
       AssignIdentityInput,
-      InventoryCapabilities.identityAssign,
+      input.tracking === "none"
+        ? InventoryCapabilities.identityClear
+        : InventoryCapabilities.identityAssign,
     )(input)
 
-    const { tenantId, itemId, lines } = decoded
+    const { tenantId, itemId, tracking, lines } = decoded
     const problem = namingProblem(decoded)
 
     if (problem !== undefined) return yield* Effect.fail(identityFailure(tenantId, problem))
@@ -409,7 +506,7 @@ export const makeIdentityAssignmentService = Effect.gen(function* () {
             )
           }
 
-          if (state.tracking !== "none") {
+          if (state.tracking === tracking) {
             return yield* Effect.fail(new ItemTrackingLocked({ tenantId, itemId }))
           }
 
@@ -431,7 +528,8 @@ export const makeIdentityAssignmentService = Effect.gen(function* () {
             )
           }
 
-          const difference = firstDifference(lines, state.balances)
+          const difference =
+            tracking === "none" ? undefined : firstDifference(lines, state.balances)
 
           if (difference !== undefined) {
             return yield* Effect.fail(
@@ -439,10 +537,20 @@ export const makeIdentityAssignmentService = Effect.gen(function* () {
             )
           }
 
-          yield* database.transaction(
-            (tx) => write(tx, decoded),
-            "inventory.identity_assignment.write",
-          )
+          const outcome = yield* database.transaction(async (tx) => {
+            const held = await namedOnHand(tx, tenantId, itemId, state.tracking)
+
+            const mismatch =
+              tracking === "none" ? undefined : replacingProblem(decoded, state.tracking, held)
+
+            if (mismatch === undefined) await write(tx, decoded, state.tracking, held)
+
+            return mismatch
+          }, "inventory.identity_assignment.write")
+
+          if (outcome !== undefined) {
+            return yield* Effect.fail(identityFailure(tenantId, outcome))
+          }
 
           return (yield* assignmentsOf(decoded))[0]!
         }),

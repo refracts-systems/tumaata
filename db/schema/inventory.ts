@@ -29,6 +29,8 @@ export const serialStatus = inventorySchema.enum("serial_status", [
   "issued",
   "returned_to_supplier",
   "missing",
+  /** Named otherwise, or not at all, by a later assignment while it was on hand (ADR-0196). */
+  "renamed",
 ])
 
 /** Whether stock may be used (ADR-0197). The list is closed: each condition has fixed behavior. */
@@ -415,6 +417,8 @@ export const identityAssignments = inventorySchema.table(
     tenantId: uuid("tenant_id").notNull(),
     itemId: uuid("item_id").notNull(),
     number: integer("number").notNull(),
+    /** How the item was tracked until this document, and from it on. */
+    fromTracking: itemTracking("from_tracking").notNull().default("none"),
     tracking: itemTracking("tracking").notNull(),
     reason: text("reason").notNull(),
     countedBy: text("counted_by").notNull(),
@@ -429,7 +433,7 @@ export const identityAssignments = inventorySchema.table(
       foreignColumns: [items.tenantId, items.id],
       name: "identity_assignments_item_fkey",
     }),
-    check("identity_assignments_tracking_check", sql`${table.tracking} <> 'none'`),
+    check("identity_assignments_tracking_check", sql`${table.tracking} <> ${table.fromTracking}`),
   ],
 )
 
@@ -442,7 +446,10 @@ export const identityAssignmentLines = inventorySchema.table(
     position: integer("position").notNull(),
     warehouseId: uuid("warehouse_id").notNull(),
     quantity: bigint("quantity", { mode: "string" }).notNull(),
-    identity: jsonb("identity").notNull(),
+    /** Null when the document turned tracking off. */
+    identity: jsonb("identity"),
+    /** What the units were called until then; null when they had no name. */
+    replaces: jsonb("replaces"),
   },
   (table) => [
     primaryKey({ columns: [table.tenantId, table.assignmentId, table.position] }),
@@ -459,7 +466,8 @@ export const identityAssignmentLines = inventorySchema.table(
     check("identity_assignment_lines_quantity_check", sql`${table.quantity} > 0`),
     check(
       "identity_assignment_lines_identity_check",
-      sql`jsonb_typeof(${table.identity}) = 'object'`,
+      sql`(${table.identity} is not null or ${table.replaces} is not null) and
+      jsonb_typeof(${table.identity}) = 'object' and jsonb_typeof(${table.replaces}) = 'object'`,
     ),
   ],
 )

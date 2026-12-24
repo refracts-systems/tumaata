@@ -234,16 +234,20 @@ export const makeInventoryMemoryLayer = () =>
             const decoded = yield* Schema.decodeUnknownEffect(ListStockMovementsInput)(input)
             yield* authorize(decoded.principal, decoded.tenantId, InventoryCapabilities.stockRead)
 
-            return storedMovements
-              .filter(
-                (movement) =>
-                  movement.tenantId === decoded.tenantId &&
-                  (decoded.warehouseId === undefined ||
-                    movement.warehouseId === decoded.warehouseId) &&
-                  (decoded.itemId === undefined || movement.itemId === decoded.itemId) &&
-                  (decoded.kind === undefined || movement.kind === decoded.kind),
-              )
-              .slice(0, decoded.limit ?? 200)
+            return (
+              storedMovements
+                .filter(
+                  (movement) =>
+                    movement.tenantId === decoded.tenantId &&
+                    (decoded.warehouseId === undefined ||
+                      movement.warehouseId === decoded.warehouseId) &&
+                    (decoded.itemId === undefined || movement.itemId === decoded.itemId) &&
+                    (decoded.kind === undefined || movement.kind === decoded.kind),
+                )
+                .slice(0, decoded.limit ?? 200)
+                // The memory store has no assignments, so no movement is from before one.
+                .map((movement) => ({ ...movement, beforeTracking: false }))
+            )
           }),
         createWarehouse: (input) =>
           Effect.gen(function* () {

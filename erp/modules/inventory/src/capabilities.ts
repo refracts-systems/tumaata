@@ -17,6 +17,8 @@ export const InventoryCapabilities = {
   conditionHold: "inventory.stock_condition.hold",
   conditionRelease: "inventory.stock_condition.release",
   identityAssign: "inventory.stock_identity.assign",
+  /** Ends the traces of an item, so assigning does not include it. */
+  identityClear: "inventory.stock_identity.clear",
   stockDayClose: "inventory.stock_day.close",
   stockDayReopen: "inventory.stock_day.reopen",
   openingStockLoad: "inventory.opening_stock.load",

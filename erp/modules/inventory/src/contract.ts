@@ -167,6 +167,14 @@ export const StockMovement = Schema.Struct({
   idempotencyKey: Schema.NullOr(TrimmedNonEmptyString),
 })
 
+export const ListedStockMovement = Schema.Struct({
+  ...StockMovement.fields,
+  /** The item was not tracked yet, so nobody can say which lot or serial moved (ADR-0196). */
+  beforeTracking: Schema.Boolean,
+})
+
+export type ListedStockMovement = Schema.Schema.Type<typeof ListedStockMovement>
+
 export const StockTransfer = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -396,7 +404,7 @@ export interface InventoryService {
   ) => Effect.Effect<ReadonlyArray<StockTransfer>, CommonFailure>
   readonly listStockMovements: (
     input: Schema.Codec.Encoded<typeof ListStockMovementsInput>,
-  ) => Effect.Effect<ReadonlyArray<StockMovement>, CommonFailure>
+  ) => Effect.Effect<ReadonlyArray<ListedStockMovement>, CommonFailure>
   readonly createWarehouse: (
     input: Schema.Codec.Encoded<typeof CreateWarehouseInput>,
   ) => Effect.Effect<

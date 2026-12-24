@@ -129,7 +129,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           type Lines = Parameters<typeof identities.assign>[0]["lines"]
 
-          const assign = (itemId: string, tracking: "lot" | "serial", lines: Lines) =>
+          const assign = (itemId: string, tracking: "none" | "lot" | "serial", lines: Lines) =>
             identities.assign({
               ...scope,
               itemId,
@@ -251,7 +251,12 @@ it.effect.skipIf(databaseUrl === undefined)(
               .pipe(Effect.map((found) => found.map((unit) => unit.knownFrom)))
 
           assert.deepStrictEqual(yield* knownFrom("SN-1"), [
-            { assignmentId: assigned.id, number: 1, assignedAt: assigned.assignedAt },
+            {
+              assignmentId: assigned.id,
+              number: 1,
+              assignedAt: assigned.assignedAt,
+              replaces: null,
+            },
           ])
           assert.deepStrictEqual(yield* knownFrom("SN-9"), [null])
 
@@ -336,6 +341,125 @@ it.effect.skipIf(databaseUrl === undefined)(
             lines: [{ itemId: sold, quantity: "1" }],
           })
           assert.deepStrictEqual((yield* assign(sold, "serial", [])).lines, [])
+
+          // ---- Movements from before are marked; the ones since name what moved.
+          const marks = (itemId: string) =>
+            inventory
+              .listStockMovements({ ...scope, itemId })
+              .pipe(
+                Effect.map((found) =>
+                  found.map(({ kind, beforeTracking }) => `${kind}:${String(beforeTracking)}`),
+                ),
+              )
+
+          assert.deepStrictEqual((yield* marks(laptop)).at(0), "receipt:true")
+          assert.deepStrictEqual((yield* marks(laptop)).at(-1), "receipt:false")
+
+          // ---- From lots to serials: each lot on hand is mapped, all of it and nothing else.
+          const carton = (
+            warehouseId: string,
+            quantity: string,
+            serials: ReadonlyArray<string>,
+          ): Lines[number] => ({
+            warehouseId,
+            identity: { serials },
+            replaces: { lots: [{ code: "L1", quantity }] },
+          })
+
+          const numbered = (prefix: string, count: number) =>
+            Array.from({ length: count }, (_, index) => `${prefix}${index}`)
+
+          const inMain = carton(main.id, "10", numbered("M", 10))
+          const inLate = carton(late.id, "5", numbered("B", 5))
+          const beforeRename = yield* books()
+
+          assert.deepStrictEqual(
+            [
+              yield* refusal(assign(milk, "serial", [inMain])),
+              yield* refusal(
+                assign(milk, "serial", [
+                  { ...inMain, replaces: { lots: [{ code: "L9", quantity: "10" }] } },
+                  inLate,
+                ]),
+              ),
+              yield* refusal(
+                assign(milk, "serial", [{ ...inMain, replaces: inLate.replaces! }, inLate]),
+              ),
+              yield* refusal(
+                assign(milk, "serial", [
+                  { warehouseId: main.id, identity: inMain.identity },
+                  inLate,
+                ]),
+              ),
+              yield* refusal(assign(milk, "none", [inMain, inLate])),
+            ],
+            [
+              "StockIdentityCountDiffers",
+              "TrackedIdentityInvalid",
+              "TrackedIdentityInvalid",
+              "TrackedIdentityRequired",
+              "TrackedIdentityInvalid",
+            ],
+          )
+
+          const renamed = yield* assign(milk, "serial", [inMain, inLate])
+          assert.deepStrictEqual([renamed.fromTracking, renamed.tracking], ["lot", "serial"])
+          assert.deepStrictEqual(yield* books(), beforeRename)
+          assert.deepStrictEqual(
+            (yield* knownFrom("B3")).map((known) => known?.replaces),
+            [inLate.replaces],
+          )
+          // The old lot stays, with nothing in it.
+          assert.deepStrictEqual(
+            (yield* stock.listLots({
+              ...scope,
+              itemId: milk,
+              businessDate: "2026-12-24",
+            })).lots.map(({ code, onHand }) => [code, onHand]),
+            [],
+          )
+          assert.strictEqual(
+            yield* constraintOf(
+              async () =>
+                await client`update inventory.items set tracking = 'lot' where id = ${milk}`,
+            ),
+            "item_tracking_locked",
+          )
+
+          // ---- Off, by its own capability, and on again under the same serials.
+          const off = yield* assign(milk, "none", [])
+          assert.deepStrictEqual(
+            off.lines
+              .map(({ quantity, identity, replaces }) => [
+                quantity,
+                identity,
+                replaces?.serials?.length,
+              ])
+              .toSorted(),
+            [
+              ["10", null, 10],
+              ["5", null, 5],
+            ],
+          )
+          assert.deepStrictEqual(yield* books(), beforeRename)
+          yield* receive(main.id, milk, "1")
+
+          const [unit] = yield* stock.lookupSerial({ ...scope, serial: "M0" })
+          assert.deepStrictEqual(
+            [unit!.status, unit!.warehouseId, unit!.issuedBy?.id],
+            ["renamed", null, off.id],
+          )
+
+          yield* assign(milk, "serial", [
+            { warehouseId: main.id, identity: { serials: [...numbered("M", 10), "M10"] } },
+            { warehouseId: late.id, identity: { serials: numbered("B", 5) } },
+          ])
+          // Only what moved while there was no tracking is marked; the lots before it were known.
+          assert.deepStrictEqual(yield* marks(milk), [
+            "receipt:true",
+            "receipt:true",
+            "receipt:true",
+          ])
 
           assert.strictEqual(
             yield* constraintOf(

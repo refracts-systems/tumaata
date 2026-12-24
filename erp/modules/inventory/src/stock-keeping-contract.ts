@@ -91,7 +91,7 @@ export const SerialRecord = Schema.Struct({
   sku: Schema.String,
   itemName: Schema.String,
   serial: Schema.String,
-  status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing"]),
+  status: Schema.Literals(["in_stock", "issued", "returned_to_supplier", "missing", "renamed"]),
   /** Whether a unit in stock may be used (ADR-0197). */
   condition: StockCondition,
   warehouseId: Schema.NullOr(Uuid),
@@ -107,6 +107,8 @@ export const SerialRecord = Schema.Struct({
       assignmentId: Uuid,
       number: Schema.Int,
       assignedAt: InstantString,
+      /** What the unit was called until then, such as its lot, or null when it had no name. */
+      replaces: Schema.NullOr(StockIdentity),
     }),
   ),
 })

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm"
 
 import {
   items,
@@ -8,7 +8,7 @@ import {
   serialUnits,
   type stockBalances,
 } from "../../../../db/schema/inventory.ts"
-import type { DrizzleTransaction } from "../../../../framework/foundation/mod.ts"
+import { type DrizzleTransaction, omitUndefined } from "../../../../framework/foundation/mod.ts"
 import {
   TrackedIdentityInvalid,
   TrackedIdentityRequired,
@@ -435,6 +435,107 @@ export const identifyOnHand = async (
   }
 
   await writeSerials(tx, units)
+}
+
+/** The lots or serials a warehouse holds of an item. */
+export type HeldIdentity = { readonly warehouseId: string; readonly identity: StockIdentity }
+
+/** What every unit on hand is called now, one entry per warehouse; nothing for an untracked item. */
+export const namedOnHand = async (
+  tx: DrizzleTransaction,
+  tenantId: string,
+  itemId: string,
+  tracking: Tracking,
+): Promise<ReadonlyArray<HeldIdentity>> => {
+  if (tracking === "none") return []
+
+  if (tracking === "serial") {
+    const units = await tx
+      .select({ warehouseId: serialUnits.warehouseId, serial: serialUnits.serial })
+      .from(serialUnits)
+      .where(
+        and(
+          eq(serialUnits.tenantId, tenantId),
+          eq(serialUnits.itemId, itemId),
+          eq(serialUnits.status, "in_stock"),
+        ),
+      )
+      .orderBy(asc(serialUnits.serial))
+
+    return [...Map.groupBy(units, (unit) => unit.warehouseId!)].map(([warehouseId, held]) => ({
+      warehouseId,
+      identity: { serials: held.map(({ serial }) => serial) },
+    }))
+  }
+
+  const held = await tx
+    .select({
+      warehouseId: lotBalances.warehouseId,
+      code: lots.code,
+      expiry: lots.expiryDate,
+      quantity: lotBalances.onHand,
+    })
+    .from(lotBalances)
+    .innerJoin(lots, and(eq(lots.tenantId, lotBalances.tenantId), eq(lots.id, lotBalances.lotId)))
+    .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), gt(lotBalances.onHand, "0")))
+    .orderBy(asc(lots.code))
+
+  return [...Map.groupBy(held, (lot) => lot.warehouseId)].map(([warehouseId, found]) => ({
+    warehouseId,
+    identity: {
+      lots: found.map(({ code, quantity, expiry }) => ({
+        code,
+        quantity,
+        ...omitUndefined({ expiry: expiry ?? undefined }),
+      })),
+    },
+  }))
+}
+
+/**
+ * Takes the names off every unit on hand of an item. The lots and serials stay readable: a serial says
+ * which document renamed it, and a lot holds nothing any more.
+ */
+export const forgetOnHand = async (
+  tx: DrizzleTransaction,
+  { tenantId, itemId, source }: Pick<Written, "tenantId" | "source"> & { readonly itemId: string },
+) => {
+  const now = new Date()
+
+  await tx
+    .update(serialUnits)
+    .set({
+      status: "renamed",
+      warehouseId: null,
+      issuedSourceType: source.type,
+      issuedSourceId: source.id,
+      issuedAt: now,
+      updatedAt: now,
+    })
+    .where(
+      and(
+        eq(serialUnits.tenantId, tenantId),
+        eq(serialUnits.itemId, itemId),
+        eq(serialUnits.status, "in_stock"),
+      ),
+    )
+
+  await tx
+    .update(lotBalances)
+    .set({ onHand: "0", updatedAt: now })
+    .where(
+      and(
+        eq(lotBalances.tenantId, tenantId),
+        gt(lotBalances.onHand, "0"),
+        inArray(
+          lotBalances.lotId,
+          tx
+            .select({ id: lots.id })
+            .from(lots)
+            .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId))),
+        ),
+      ),
+    )
 }
 
 /** Records what a written movement moved by identity: lot balances, or the state of each serial. */
