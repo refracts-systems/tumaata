@@ -239,6 +239,7 @@ export { ChartTemplateRegistry } from "./src/chart-templates.ts"
 export {
   BalanceSheet,
   ChartTemplateId,
+  AccountDays,
   GeneralLedger,
   GeneralLedgerService,
   LedgerAccount,
@@ -267,6 +268,7 @@ export type {
 } from "./src/general-ledger-contract.ts"
 
 export {
+  AccountDayClosed,
   DocumentCurrencyMismatch,
   InvalidParentAccount,
   PostingRuleNotFound,

@@ -207,6 +207,29 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
           assert.deepStrictEqual(yield* balances, ["0.00", "100.00", "0.00"])
 
+          // ---- A manual journal cannot move the drawer behind the count either.
+          const journal = (postingDate: string, accountId: string) =>
+            refusal(
+              ledger.postManualEntry({
+                ...entity,
+                postingDate,
+                reference: `${postingDate}/${accountId}`,
+                lines: [
+                  { accountId, debit: "1.00", credit: "0" },
+                  { accountId: overShort, debit: "0", credit: "1.00" },
+                ],
+              }),
+            )
+
+          assert.deepStrictEqual(
+            [
+              yield* journal("2026-12-08", drawerAccountId),
+              yield* journal("2026-12-08", bankAccountId),
+            ],
+            ["AccountDayClosed", null],
+          )
+          assert.deepStrictEqual(yield* balances, ["0.00", "101.00", "-1.00"])
+
           // ---- The closed day refuses the drawer, not the bank; the next day goes on.
           assert.deepStrictEqual(
             [
@@ -258,7 +281,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             [approved.status, approved.decidedBy, yield* approve],
             ["closed", people.admin, approved],
           )
-          assert.deepStrictEqual(yield* balances, ["0.00", "156.00", "2.00"])
+          assert.deepStrictEqual(yield* balances, ["0.00", "157.00", "1.00"])
 
           // ---- Only the last closed day opens again; its deposit stays.
           const reopen = (closeId: string) =>

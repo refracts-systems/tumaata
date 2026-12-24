@@ -98,6 +98,8 @@ export {
   ReturnCashCloseInput,
 } from "./src/cash-closes.ts"
 
+export { CashAccountDaysLive } from "./src/account-days.ts"
+
 export { SettlementLive } from "./src/service.ts"
 
 export { SettlementModule } from "./manifest.ts"

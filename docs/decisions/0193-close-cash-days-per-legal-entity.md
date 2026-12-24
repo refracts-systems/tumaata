@@ -1,6 +1,6 @@
 # ADR-0193: Close Cash Days Per Legal Entity
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Implemented
 - Date: 2026-12-24
 - Amends: None
@@ -58,19 +58,19 @@ it does not depend on whether the stock day is closed.
 ### Negative
 
 - An entity whose chart was applied before this decision has no account for `cash_over_short`. Its first
-  difference is refused with `PostingRuleNotFound` until somebody adds the posting rule.
+  difference is refused with `PostingRuleNotFound` until somebody applies the chart template again, which
+  adds the missing account and rule and changes nothing that is set.
 - Payments of one entity take a shared lock, so they wait while a count is being recorded.
 
-### Risks
-
-- A manual journal to the drawer account on a closed day is not refused, because Accounting does not
-  depend on Settlement. Mitigation: the balance carries it into the next count as a difference.
+- A manual journal of an entity takes the same lock as a payment. Accounting does not depend on Settlement,
+  so it runs the posting through its port `AccountDays`, which Settlement answers.
 
 ## Validation
 
 - Cash that agrees closes the day and leaves the drawer account at zero.
 - A difference without a reason is refused; with one it waits, and the counter cannot approve it.
 - A payment through the drawer on a held day is refused, and one through the bank is not.
+- A manual journal on the drawer account of a held day is refused and leaves nothing.
 - A day before the last closed one, a future day, and a second count of a held day are refused.
 - A person limited to one entity cannot count another's cash.
 

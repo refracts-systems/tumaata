@@ -20,6 +20,7 @@ import { ChartTemplateRegistry, templateById } from "./chart-templates.ts"
 import { buildBalanceSheet, buildProfitAndLoss } from "./financial-statements.ts"
 import { OPENING_CONTROL_ROLES, openingJournalReference } from "./opening-journal.ts"
 import {
+  AccountDays,
   ApplyChartTemplateInput,
   BalanceSheetInput,
   CheckDocumentCurrencyInput,
@@ -88,6 +89,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
   Effect.gen(function* () {
     const store = yield* storeEffect
     const authorization = yield* AuthorizationService
+    const accountDays = yield* AccountDays
 
     // Localizations contribute charts through the registry; none are contributed by default.
     const contributed = Option.getOrElse(
@@ -245,7 +247,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
         AccountingCapabilities.journalPost,
       )(input)
 
-      return yield* post({
+      const entry = post({
         tenantId: decoded.tenantId,
         legalEntityId: decoded.legalEntityId,
         postingDate: decoded.postingDate,
@@ -254,6 +256,8 @@ export const makeGeneralLedgerServiceFromStore = <R>(
         source: null,
         lines: decoded.lines,
       })
+
+      return yield* accountDays.whileOpen(decoded, entry)
     })
 
     const postDocumentEntry = Effect.fn("GeneralLedgerService.postDocumentEntry")(function* (
