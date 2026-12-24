@@ -1006,6 +1006,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           warehouseId: decoded.warehouseId,
           postingDate: decoded.receiptDate,
           source,
+          supplierPartyId: matching.partyId,
           counterRole: "goods_received_not_invoiced",
           lines: decoded.lines.map((requested) => ({
             itemId: byLine.get(requested.purchaseOrderLineId)!.productId,

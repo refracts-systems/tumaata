@@ -233,6 +233,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0200`](./0200-keep-each-sales-obligation-as-its-own-fact.md)                                        | Keep Each Sales Obligation as Its Own Fact                                                       | Accepted   | Partial        |
 | [`0201`](./0201-version-targets-and-recheck-before-sending.md)                                        | Version Targets and Recheck Before Sending                                                       | Accepted   | Partial        |
 | [`0202`](./0202-let-owners-contribute-situation-types.md)                                             | Let Owners Contribute Situation Types                                                            | Accepted   | Implemented    |
+| [`0203`](./0203-choose-inspection-effort-from-supplier-history.md)                                    | Choose Inspection Effort from the Supplier's History                                             | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

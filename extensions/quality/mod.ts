@@ -17,10 +17,12 @@ export {
   InspectionStatus,
   ListInspectionRulesInput,
   ListInspectionsInput,
+  ListSupplierLevelsInput,
   OpenInspectionInput,
   PartOutcome,
   QualityService,
   SetInspectionRuleInput,
+  SupplierQuality,
 } from "./src/contract.ts"
 
 export {
@@ -28,9 +30,12 @@ export {
   InspectionInvalidState,
   InspectionNotFound,
   InspectionReleaseRequired,
+  InspectionSupplierRefused,
   SecondReleaseNotConfigured,
 } from "./src/errors.ts"
 
 export { makeQualityService, QualityLive, QualityStockPortsLive } from "./src/layers.ts"
+
+export { InspectionLevel, SamplingPlan, SupplierLevels } from "./src/sampling.ts"
 
 export { QualityModule } from "./manifest.ts"

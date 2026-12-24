@@ -19,6 +19,12 @@ export class InspectionDecisionInvalid extends Schema.TaggedError<InspectionDeci
   { tenantId: Uuid, inspectionId: Uuid, problem: Schema.String },
 ) {}
 
+/** The named supplier is not an active party of the legal entity. */
+export class InspectionSupplierRefused extends Schema.TaggedError<InspectionSupplierRefused>()(
+  "InspectionSupplierRefused",
+  { tenantId: Uuid, supplierPartyId: Uuid },
+) {}
+
 /** The item asks for a second function, and no approval policy says who that is. */
 export class SecondReleaseNotConfigured extends Schema.TaggedError<SecondReleaseNotConfigured>()(
   "SecondReleaseNotConfigured",

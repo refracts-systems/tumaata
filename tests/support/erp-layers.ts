@@ -407,6 +407,7 @@ export const erpChainLayers = (
     accounting,
     orderToCash,
     customFields,
+    customFieldReferences,
     salesCustomerFields,
     productFields,
     printLayouts,

@@ -128,6 +128,7 @@ export {
   SerialRecord,
   SetItemTrackingInput,
   StockIdentity,
+  type ArrivedStock,
   StockArrivalCheck,
   StockCondition,
   UnusableCondition,

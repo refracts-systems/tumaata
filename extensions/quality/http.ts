@@ -23,6 +23,7 @@ import {
   OpenInspectionInput,
   QualityService,
   SetInspectionRuleInput,
+  SupplierQuality,
 } from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
@@ -46,6 +47,8 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
         onReceipt: SetInspectionRuleInput.fields.onReceipt,
         secondRelease: SetInspectionRuleInput.fields.secondRelease,
         characteristics: SetInspectionRuleInput.fields.characteristics,
+        sampling: SetInspectionRuleInput.fields.sampling,
+        supplierLevels: SetInspectionRuleInput.fields.supplierLevels,
       }),
       success: InspectionRule,
       error: ApiErrors,
@@ -61,6 +64,14 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
         limit: Schema.optionalKey(limit),
       },
       success: Schema.Array(Inspection),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listSupplierLevels", "/quality/supplier-levels", {
+      headers: TenantHeaders,
+      query: { itemId: Schema.optionalKey(Uuid), supplierPartyId: Schema.optionalKey(Uuid) },
+      success: Schema.Array(SupplierQuality),
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -82,6 +93,7 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
         quantity: OpenInspectionInput.fields.quantity,
         from: OpenInspectionInput.fields.from,
         identity: OpenInspectionInput.fields.identity,
+        supplierPartyId: OpenInspectionInput.fields.supplierPartyId,
         reason: OpenInspectionInput.fields.reason,
       }),
       success: Inspection,
@@ -94,6 +106,7 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
       headers: TenantHeaders,
       payload: Schema.Struct({
         checkedQuantity: DecideInspectionInput.fields.checkedQuantity,
+        defectiveQuantity: DecideInspectionInput.fields.defectiveQuantity,
         findings: DecideInspectionInput.fields.findings,
         parts: DecideInspectionInput.fields.parts,
         note: DecideInspectionInput.fields.note,
@@ -120,6 +133,7 @@ export const QualityHttpErrors = apiErrorMapping({
   InspectionInvalidState: "conflict",
   InspectionNotFound: "not_found",
   InspectionReleaseRequired: "conflict",
+  InspectionSupplierRefused: "conflict",
   InventoryReferenceNotFound: "not_found",
   LotOnHold: "conflict",
   SecondReleaseNotConfigured: "conflict",
@@ -162,6 +176,14 @@ export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality
         Effect.fn("Http.Quality.listInspections")(function* ({ headers, query }) {
           return yield* QualityHttpErrors.apiEffect(
             quality.list({ ...(yield* scoped(headers)), ...query }),
+          )
+        }),
+      )
+      .handle(
+        "listSupplierLevels",
+        Effect.fn("Http.Quality.listSupplierLevels")(function* ({ headers, query }) {
+          return yield* QualityHttpErrors.apiEffect(
+            quality.listSupplierLevels({ ...(yield* scoped(headers)), ...query }),
           )
         }),
       )

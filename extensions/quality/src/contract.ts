@@ -17,6 +17,7 @@ import {
 import {
   type DatabaseFailure,
   InstantString,
+  NonNegativeQuantity,
   PositiveQuantity,
   TrimmedText,
   Uuid,
@@ -28,11 +29,13 @@ import type {
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
 import { Characteristics, Finding, InspectionResult } from "./characteristics.ts"
+import { InspectionLevel, SamplingPlan, SupplierLevels } from "./sampling.ts"
 import type {
   InspectionDecisionInvalid,
   InspectionInvalidState,
   InspectionNotFound,
   InspectionReleaseRequired,
+  InspectionSupplierRefused,
   SecondReleaseNotConfigured,
 } from "./errors.ts"
 
@@ -42,7 +45,7 @@ export const InspectionReleaseSubject = {
   measures: [
     /** Whether the item asks for a second function. */
     { name: "second_release", kind: "choice", choices: ["yes", "no"] },
-    /** Whether goods are accepted although a characteristic failed. */
+    /** Whether goods are accepted although a characteristic or the sample failed. */
     { name: "failed_results", kind: "choice", choices: ["yes", "no"] },
     { name: "accepted_quantity", kind: "quantity", choices: [] },
   ],
@@ -66,13 +69,23 @@ const RuleFields = {
 
 export const InspectionRule = Schema.Struct({
   ...RuleFields,
+  /** How many units to check; null leaves it to the inspector. */
+  sampling: Schema.NullOr(SamplingPlan),
+  /** How a supplier's record changes that; null treats every supplier alike. */
+  supplierLevels: Schema.NullOr(SupplierLevels),
   updatedBy: Schema.String,
   updatedAt: InstantString,
 })
 
 export type InspectionRule = Schema.Schema.Type<typeof InspectionRule>
 
-export const SetInspectionRuleInput = Schema.Struct({ ...ScopedInput, ...RuleFields })
+export const SetInspectionRuleInput = Schema.Struct({
+  ...ScopedInput,
+  ...RuleFields,
+  /** The whole rule is set at once, so what is left out no longer applies. */
+  sampling: Schema.optionalKey(InspectionRule.fields.sampling),
+  supplierLevels: Schema.optionalKey(InspectionRule.fields.supplierLevels),
+})
 
 export const ListInspectionRulesInput = Schema.Struct(ScopedInput)
 
@@ -86,6 +99,8 @@ export const OpenInspectionInput = Schema.Struct({
   /** Where the units come from: usable stock, or blocked stock that is looked at again. */
   from: Schema.Literals(["available", "blocked"]),
   identity: Schema.optionalKey(StockIdentity),
+  /** Whose goods these are, so that the outcome counts in the supplier's record. */
+  supplierPartyId: Schema.optionalKey(Uuid),
   reason: Reason,
 })
 
@@ -107,10 +122,12 @@ export const DecideInspectionInput = Schema.Struct({
   inspectionId: Uuid,
   /** How many units were looked at. */
   checkedQuantity: PositiveQuantity,
+  /** How many of them were defective; required when the inspection asks for a sample. */
+  defectiveQuantity: Schema.optionalKey(NonNegativeQuantity),
   findings: Schema.Array(Finding).check(Schema.isMaxLength(50)),
   /** Every unit of the inspection, in one part each. */
   parts: Schema.Array(Part).check(Schema.isMinLength(1), Schema.isMaxLength(50)),
-  /** Required when goods are accepted although a characteristic failed. */
+  /** Required when goods are accepted although a characteristic or the sample failed. */
   note: Schema.optionalKey(Reason),
 })
 
@@ -128,6 +145,9 @@ export const InspectionDecision = Schema.Struct({
   /** Also the subject of the approval of the second function. */
   id: Uuid,
   checkedQuantity: PositiveQuantity,
+  defectiveQuantity: Schema.NullOr(NonNegativeQuantity),
+  /** Whether the goods were as they should be; a supplier's record is made of these. */
+  passed: Schema.Boolean,
   results: Schema.Array(InspectionResult),
   note: Schema.NullOr(Schema.String),
   parts: Schema.Array(
@@ -160,6 +180,11 @@ export const Inspection = Schema.Struct({
   /** The document that brought the goods; null when a person asked. */
   source: Schema.NullOr(StockSource),
   reason: Schema.String,
+  supplierPartyId: Schema.NullOr(Uuid),
+  level: InspectionLevel,
+  /** The least number of units to check, and the defects among them that still pass. */
+  sampleSize: Schema.NullOr(PositiveQuantity),
+  acceptUpTo: Schema.NullOr(NonNegativeQuantity),
   /** The rule as it was when the goods came. */
   secondRelease: Schema.Boolean,
   characteristics: Characteristics,
@@ -170,6 +195,31 @@ export const Inspection = Schema.Struct({
 })
 
 export type Inspection = Schema.Schema.Type<typeof Inspection>
+
+export const ListSupplierLevelsInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Schema.optionalKey(Uuid),
+  supplierPartyId: Schema.optionalKey(Uuid),
+}).check(
+  Schema.makeFilter(
+    ({ itemId, supplierPartyId }) => itemId !== undefined || supplierPartyId !== undefined,
+    { expected: "an item or a supplier" },
+  ),
+)
+
+/** The record of one supplier for one item, and the level the next arrival starts from. */
+export const SupplierQuality = Schema.Struct({
+  itemId: Uuid,
+  supplierPartyId: Uuid,
+  level: InspectionLevel,
+  inspected: Schema.Int,
+  passed: Schema.Int,
+  /** Arrivals that were not inspected, because the level was relaxed. */
+  skipped: Schema.Int,
+  lastDecidedAt: InstantString,
+})
+
+export type SupplierQuality = Schema.Schema.Type<typeof SupplierQuality>
 
 type Failure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
@@ -196,13 +246,20 @@ export interface QualityService {
   readonly list: (
     input: Schema.Codec.Encoded<typeof ListInspectionsInput>,
   ) => Effect.Effect<ReadonlyArray<Inspection>, Failure>
+  /** How each supplier of an item did, from the decisions themselves (ADR-0203). */
+  readonly listSupplierLevels: (
+    input: Schema.Codec.Encoded<typeof ListSupplierLevelsInput>,
+  ) => Effect.Effect<ReadonlyArray<SupplierQuality>, Failure>
   readonly get: (
     input: Schema.Codec.Encoded<typeof InspectionInput>,
   ) => Effect.Effect<Inspection, InspectionNotFound | Failure>
   /** Puts stock on hand in inspection because a person asks for it. */
   readonly open: (
     input: Schema.Codec.Encoded<typeof OpenInspectionInput>,
-  ) => Effect.Effect<Inspection, InspectionInvalidState | StockFailure | Failure>
+  ) => Effect.Effect<
+    Inspection,
+    InspectionInvalidState | InspectionSupplierRefused | StockFailure | Failure
+  >
   /**
    * Records what was found and decides about every unit. The stock follows at once, unless the
    * second function has to release it; then the decision waits as a proposal.

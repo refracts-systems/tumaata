@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import {
@@ -19,7 +20,11 @@ import {
   BillVarianceSubject,
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsService } from "../../erp/modules/documents/mod.ts"
-import { InventoryCapabilities, StockKeepingService } from "../../erp/modules/inventory/mod.ts"
+import {
+  InventoryCapabilities,
+  StockArrivalCheck,
+  StockKeepingService,
+} from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
 import {
   ProcurementCapabilities,
@@ -87,6 +92,17 @@ it.effect.skipIf(databaseUrl === undefined)(
             tenantId,
             capability,
           })),
+        )
+
+        /** What a quality module is told about each receipt (ADR-0203). */
+        const suppliers: Array<string | undefined> = []
+
+        const arrivals = Layer.succeed(StockArrivalCheck, ({ supplierPartyId }) =>
+          Effect.sync(() => {
+            suppliers.push(supplierPartyId)
+
+            return []
+          }),
         )
 
         yield* Effect.gen(function* () {
@@ -270,6 +286,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           assert.strictEqual(receipt.number, "GR/2026/00001")
+          assert.deepStrictEqual(suppliers, [vendor.id])
           assert.strictEqual(receipt.stock.lines[0]!.value, "360.00")
 
           const returned = yield* purchasing.returnToSupplier({
@@ -624,7 +641,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           assert.strictEqual(trialBalance.totalDebit, trialBalance.totalCredit)
-        }).pipe(Effect.provide(erpChainLayers(client, grants)))
+        }).pipe(Effect.provide(erpChainLayers(client, grants).pipe(Layer.provide(arrivals))))
       }),
     ),
   { timeout: 180_000 },

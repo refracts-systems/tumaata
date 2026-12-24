@@ -91,9 +91,10 @@ Implemented as of 2026-12-24. Inventory's rules are `INV-COND-1` to `INV-COND-4`
 - [x] A second function through Approvals, with the subject `quality.inspection_release` (decision 6)
 - [x] Unusable stock can move between warehouses and go back to the supplier
 
-Two things are left out on purpose until a tenant asks. Sampling plans, supplier quality levels, and
-skipped inspections change the quality module alone; today a decision says how many units were checked. A
-rule per category waits for a category that products share; today each item has its own.
+Sampling plans, supplier quality levels, and skipped inspections followed in
+[ADR-0203](./0203-choose-inspection-effort-from-supplier-history.md) and changed the quality module alone. A
+rule per category is left out on purpose: it waits for a category that products share; today each item has
+its own.
 
 The quality module is an extension. Inventory asks it through two ports, `StockArrivalCheck` and
 `InspectionClaims`, so a company without inspections installs nothing and pays nothing for it.
