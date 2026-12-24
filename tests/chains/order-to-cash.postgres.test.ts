@@ -2,17 +2,15 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Fiber from "effect/Fiber"
 import * as Redacted from "effect/Redacted"
-import * as Schema from "effect/Schema"
 
 import {
   CommunicationTransportFailure,
   Database,
-  createDocumentRenderRequest,
   documentContextFromSnapshot,
   sha256Hex,
   uuidv7,
 } from "../../framework/foundation/mod.ts"
-import { pdfNativeRendererVersion, runMigrations } from "../../framework/platform/mod.ts"
+import { runMigrations } from "../../framework/platform/mod.ts"
 import {
   makeSmtpInvoiceEvaluationTransport,
   SmtpInvoiceEvaluationConfiguration,
@@ -29,10 +27,8 @@ import {
 import {
   BillingCapabilities,
   BillingService,
-  InvoiceDocumentSnapshot,
   InvoiceIssuanceConflict,
   InvoiceIssuanceFactsMissing,
-  makeInvoiceDocumentAst,
   makeInvoiceRenderEvaluationService,
   NothingToInvoice,
 } from "../../erp/modules/billing/mod.ts"
@@ -61,6 +57,7 @@ import {
 import { TaxCapabilities, TaxService } from "../../erp/modules/tax/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
+import { buildInvoiceRenderInput } from "../support/invoice-render-input.ts"
 import { makeInvoiceBubblewrapEvaluationRenderer } from "../support/invoice-bubblewrap-evaluation.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
 import { makeSmtpTestServer } from "../support/smtp-test-server.ts"
@@ -71,33 +68,6 @@ const billingRenderRehearsal = process.env["TUMAATA_TEST_INVOICE_POSTING_UNDER_R
 if (billingRenderRehearsal && databaseUrl === undefined) {
   throw new TypeError("Invoice posting rehearsal requires a disposable database URL")
 }
-
-const buildInvoiceRenderInput = (snapshot: Schema.Schema.Type<typeof InvoiceDocumentSnapshot>) =>
-  Effect.gen(function* () {
-    const ast = yield* makeInvoiceDocumentAst(snapshot, { astId: uuidv7() })
-
-    const request = yield* createDocumentRenderRequest({
-      fingerprintVersion: 2,
-      tenantId: snapshot.tenantId,
-      snapshotId: snapshot.snapshotId,
-      snapshotChecksum: snapshot.checksum,
-      astId: ast.astId,
-      astChecksum: ast.checksum,
-      templateId: "invoice-default",
-      templateVersion: 1,
-      documentSchemaVersion: snapshot.schemaVersion,
-      rendererFamily: "native-transactional",
-      rendererVersion: pdfNativeRendererVersion,
-      assetVersions: [],
-      capabilities: [],
-      astNodeCount: ast.nodes.length,
-      pageCount: 1,
-      assetBytes: 0,
-      correlationId: "invoice-posting-under-render",
-    })
-
-    return { snapshot, ast, request }
-  })
 
 const postWhileRendering = <A, E, R>(
   input: Effect.Success<ReturnType<typeof buildInvoiceRenderInput>>,

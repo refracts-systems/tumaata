@@ -8,7 +8,6 @@ import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
   reachingCommand,
-  scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
@@ -26,7 +25,6 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
   const database = yield* Database
   const parties = yield* PartyService
   const loadDocument = yield* makeBillingDocumentLoader
-  const authorized = scopedCommand(authorization)
   const store = yield* makePostgresInvoiceRenderStore
 
   /** The request, once its invoice is in a legal entity the caller may read. */
@@ -56,7 +54,7 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
     stage: Effect.fn("BillingRenderEvaluation.stage")(function* (
       input: Schema.Codec.Encoded<typeof StageInvoiceRenderInput>,
     ) {
-      const decoded = yield* authorized(
+      const { decoded, require } = yield* reachingCommand(authorization)(
         StageInvoiceRenderInput,
         BillingCapabilities.customerInvoiceCreate,
       )(input)
@@ -75,7 +73,9 @@ export const makeInvoiceRenderEvaluationService = Effect.gen(function* () {
 
       return yield* database.withTransaction(
         Effect.gen(function* () {
-          yield* loadDocument(decoded.tenantId, checked.snapshot.source.id, true)
+          const invoice = yield* loadDocument(decoded.tenantId, checked.snapshot.source.id, true)
+
+          yield* require(invoice.legalEntityId)
 
           const prior = yield* store.find(decoded.tenantId, checked.snapshot.source.id)
 

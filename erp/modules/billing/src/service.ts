@@ -28,7 +28,6 @@ import {
   AuthorizationService,
   legalEntityCommand,
   reachingCommand,
-  scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
@@ -252,10 +251,11 @@ const issuedHere = ({ tenantId, id, openedOn }: BillingDocument) =>
     ? Effect.void
     : Effect.fail(new DocumentNotIssuedHere({ tenantId, invoiceId: id }))
 
+type Reach = Effect.Success<ReturnType<ReturnType<ReturnType<typeof reachingCommand>>>>
+
 export const makeBillingService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
-  const authorized = scopedCommand(authorization)
   const readsEntity = legalEntityCommand(authorization)
   const reaching = reachingCommand(authorization)
   const ledger = yield* GeneralLedgerService
@@ -623,7 +623,7 @@ export const makeBillingService = Effect.gen(function* () {
   const invoiceSalesOrder = Effect.fn("BillingService.invoiceSalesOrder")(function* (
     input: Schema.Codec.Encoded<typeof InvoiceSalesOrderInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       InvoiceSalesOrderInput,
       BillingCapabilities.customerInvoiceCreate,
     )(input)
@@ -632,7 +632,11 @@ export const makeBillingService = Effect.gen(function* () {
       Effect.gen(function* () {
         const replay = yield* replayInvoice(decoded)
 
-        if (replay !== undefined) return replay
+        if (replay !== undefined) {
+          yield* require(replay.legalEntityId)
+
+          return replay
+        }
 
         yield* lockSource(decoded.tenantId, "sales.order", decoded.orderId)
 
@@ -641,6 +645,8 @@ export const makeBillingService = Effect.gen(function* () {
           tenantId: decoded.tenantId,
           orderId: decoded.orderId,
         })
+
+        yield* require(order.legalEntityId)
 
         if (order.status !== "confirmed") {
           return yield* Effect.fail(
@@ -842,6 +848,7 @@ export const makeBillingService = Effect.gen(function* () {
       Schema.Schema.Type<typeof BillPurchaseOrderInput>,
       "principal" | "tenantId" | "purchaseOrderId" | "lines"
     >,
+    require: Reach["require"],
   ) {
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
     yield* lockSource(decoded.tenantId, "procurement.purchase_order", decoded.purchaseOrderId)
@@ -850,6 +857,8 @@ export const makeBillingService = Effect.gen(function* () {
       ...scope,
       purchaseOrderId: decoded.purchaseOrderId,
     })
+
+    yield* require(matching.legalEntityId)
 
     if (matching.status !== "confirmed") {
       return yield* Effect.fail(
@@ -887,7 +896,7 @@ export const makeBillingService = Effect.gen(function* () {
   const requestBillVariance = Effect.fn("BillingService.requestBillVariance")(function* (
     input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       RequestBillVarianceInput,
       BillingCapabilities.supplierBillCreate,
     )(input)
@@ -899,9 +908,13 @@ export const makeBillingService = Effect.gen(function* () {
         const posted = yield* existing(tenantId, billId)
 
         // A posted bill claims nothing more.
-        if (posted !== undefined) return { billId, excess: "0.00", approval: null }
+        if (posted !== undefined) {
+          yield* require(posted.legalEntityId)
 
-        const { match } = yield* matchToReceipts(decoded)
+          return { billId, excess: "0.00", approval: null }
+        }
+
+        const { match } = yield* matchToReceipts(decoded, require)
         const excess = major(match.excessValue)
 
         const first = match.excess[0]
@@ -947,7 +960,7 @@ export const makeBillingService = Effect.gen(function* () {
   const billPurchaseOrder = Effect.fn("BillingService.billPurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       BillPurchaseOrderInput,
       BillingCapabilities.supplierBillCreate,
     )(input)
@@ -961,9 +974,14 @@ export const makeBillingService = Effect.gen(function* () {
             ? undefined
             : yield* existing(decoded.tenantId, decoded.billId)
 
-        if (posted !== undefined) return posted
+        if (posted !== undefined) {
+          yield* require(posted.legalEntityId)
+
+          return posted
+        }
+
         const billId = decoded.billId ?? uuidv7()
-        const { matching, match } = yield* matchToReceipts(decoded)
+        const { matching, match } = yield* matchToReceipts(decoded, require)
         yield* requireVariance(scope, billId, match, billContent(decoded))
         const lines: DraftLine[] = []
 
@@ -1042,7 +1060,7 @@ export const makeBillingService = Effect.gen(function* () {
   const creditInvoice = Effect.fn("BillingService.creditInvoice")(function* (
     input: Schema.Codec.Encoded<typeof CreditInvoiceInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       CreditInvoiceInput,
       BillingCapabilities.creditNoteCreate,
     )(input)
@@ -1054,8 +1072,14 @@ export const makeBillingService = Effect.gen(function* () {
             ? undefined
             : yield* existing(decoded.tenantId, decoded.creditNoteId)
 
-        if (posted !== undefined) return posted
+        if (posted !== undefined) {
+          yield* require(posted.legalEntityId)
+
+          return posted
+        }
+
         const invoice = yield* loadDocument(decoded.tenantId, decoded.invoiceId, true)
+        yield* require(invoice.legalEntityId)
 
         if (isCreditNote(invoice.kind)) {
           return yield* Effect.fail(
@@ -1121,19 +1145,24 @@ export const makeBillingService = Effect.gen(function* () {
   const applySettlement = Effect.fn("BillingService.applySettlement")(function* (
     input: Schema.Codec.Encoded<typeof ApplySettlementInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       ApplySettlementInput,
       BillingCapabilities.settlementApply,
     )(input)
 
     return yield* database.withTransaction(
-      settle(
-        decoded.tenantId,
-        decoded.invoiceId,
-        minor(decoded.amount),
-        decoded.source,
-        decoded.settledOn,
-      ),
+      Effect.gen(function* () {
+        const document = yield* loadDocument(decoded.tenantId, decoded.invoiceId, true)
+        yield* require(document.legalEntityId)
+
+        return yield* settle(
+          decoded.tenantId,
+          decoded.invoiceId,
+          minor(decoded.amount),
+          decoded.source,
+          decoded.settledOn,
+        )
+      }),
       "billing.settlement.atomic",
     )
   })
@@ -1737,10 +1766,20 @@ export const makeBillingService = Effect.gen(function* () {
   const importArtifact = Effect.fn("BillingService.importArtifact")(function* (
     input: Schema.Codec.Encoded<typeof ImportArtifactInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, wholeTenant, require } = yield* reaching(
       ImportArtifactInput,
       BillingCapabilities.importedArtifactImport,
     )(input)
+
+    // A file without an invoice has no legal entity, so it needs a tenant-wide grant.
+    if (!wholeTenant) {
+      const invoice =
+        decoded.invoiceId === undefined
+          ? undefined
+          : yield* existing(decoded.tenantId, decoded.invoiceId)
+
+      yield* require(invoice?.legalEntityId ?? null)
+    }
 
     // The hash is the server's own: the caller supplies bytes, never a digest to trust.
     const contentHash = yield* sha256Hex(decoded.content).pipe(

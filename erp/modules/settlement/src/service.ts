@@ -1,4 +1,3 @@
-import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
 import { and, asc, count, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -252,7 +251,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
-  const readsEntity = legalEntityCommand(authorization)
+  const ofEntity = legalEntityCommand(authorization)
   const reaching = reachingCommand(authorization)
   const ledger = yield* GeneralLedgerService
   const billing = yield* BillingService
@@ -260,10 +259,24 @@ export const makeSettlementService = Effect.gen(function* () {
   const spreadsheets = yield* SpreadsheetReader
   const bankRepeats = makeBankRepeats(database, authorization)
 
-  const authorize = (
-    input: { principal: Principal; tenantId: string },
-    capability: CapabilityType,
-  ) => authorization.authorize({ principal: input.principal, tenantId: input.tenantId, capability })
+  /** The capability for the payment's direction, in the legal entity it was recorded in. */
+  const authorizePayment = (
+    principal: Principal,
+    {
+      tenantId,
+      legalEntityId,
+      direction,
+    }: Pick<Payment, "tenantId" | "legalEntityId" | "direction">,
+  ) =>
+    authorization.authorize({
+      principal,
+      tenantId,
+      legalEntityId,
+      capability:
+        direction === "incoming"
+          ? SettlementCapabilities.paymentReceive
+          : SettlementCapabilities.paymentMake,
+    })
 
   const loadPayment = (tenantId: string, paymentId: string, lock = false) =>
     Effect.gen(function* () {
@@ -411,7 +424,11 @@ export const makeSettlementService = Effect.gen(function* () {
             Effect.catchTag("PaymentNotFound", () => Effect.succeed(undefined)),
           )
 
-          if (recorded !== undefined) return recorded
+          if (recorded !== undefined) {
+            yield* authorizePayment(input.principal, recorded)
+
+            return recorded
+          }
         }
 
         yield* checkWithholding(input)
@@ -471,7 +488,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const receivePayment = Effect.fn("SettlementService.receivePayment")(function* (
     input: Schema.Codec.Encoded<typeof ReceivePaymentInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* ofEntity(
       ReceivePaymentInput,
       SettlementCapabilities.paymentReceive,
     )(input)
@@ -482,7 +499,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const makePayment = Effect.fn("SettlementService.makePayment")(function* (
     input: Schema.Codec.Encoded<typeof MakePaymentInput>,
   ) {
-    const decoded = yield* authorized(MakePaymentInput, SettlementCapabilities.paymentMake)(input)
+    const decoded = yield* ofEntity(MakePaymentInput, SettlementCapabilities.paymentMake)(input)
 
     return yield* record("outgoing", decoded)
   })
@@ -492,12 +509,7 @@ export const makeSettlementService = Effect.gen(function* () {
   ) {
     const decoded = yield* Schema.decodeUnknownEffect(AllocatePaymentInput)(input)
     const payment = yield* loadPayment(decoded.tenantId, decoded.paymentId)
-    yield* authorize(
-      decoded,
-      payment.direction === "incoming"
-        ? SettlementCapabilities.paymentReceive
-        : SettlementCapabilities.paymentMake,
-    )
+    yield* authorizePayment(decoded.principal, payment)
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
@@ -789,7 +801,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const listPayments = Effect.fn("SettlementService.listPayments")(function* (
     input: Schema.Codec.Encoded<typeof ListPaymentsInput>,
   ) {
-    const decoded = yield* readsEntity(ListPaymentsInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* ofEntity(ListPaymentsInput, SettlementCapabilities.reportRead)(input)
 
     return yield* database.transaction(async (tx) => {
       const headers = await tx
@@ -931,7 +943,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const aging = Effect.fn("SettlementService.aging")(function* (
     input: Schema.Codec.Encoded<typeof AgingInput>,
   ) {
-    const decoded = yield* readsEntity(AgingInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* ofEntity(AgingInput, SettlementCapabilities.reportRead)(input)
     const items = yield* billing.listOpenItems(decoded)
 
     const netDays = yield* netDaysFor(decoded.tenantId, decoded.side, [
@@ -980,7 +992,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const listOverdue = Effect.fn("SettlementService.listOverdue")(function* (
     input: Schema.Codec.Encoded<typeof OverdueInput>,
   ) {
-    const decoded = yield* readsEntity(OverdueInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* ofEntity(OverdueInput, SettlementCapabilities.reportRead)(input)
 
     const items = yield* billing.listOpenItems({
       principal: decoded.principal,
@@ -1019,7 +1031,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const customerStatement = Effect.fn("SettlementService.customerStatement")(function* (
     input: Schema.Codec.Encoded<typeof StatementInput>,
   ) {
-    const decoded = yield* readsEntity(StatementInput, SettlementCapabilities.reportRead)(input)
+    const decoded = yield* ofEntity(StatementInput, SettlementCapabilities.reportRead)(input)
 
     const documents = yield* billing.listDocuments({
       principal: decoded.principal,
@@ -1126,7 +1138,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const importBankStatement = Effect.fn("SettlementService.importBankStatement")(function* (
     input: Schema.Codec.Encoded<typeof ImportBankStatementInput>,
   ) {
-    const decoded = yield* authorized(
+    const decoded = yield* ofEntity(
       ImportBankStatementInput,
       SettlementCapabilities.bankStatementImport,
     )(input)
@@ -1341,7 +1353,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const matchBankLine = Effect.fn("SettlementService.matchBankLine")(function* (
     input: Schema.Codec.Encoded<typeof MatchBankLineInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       MatchBankLineInput,
       SettlementCapabilities.bankStatementReconcile,
     )(input)
@@ -1352,13 +1364,20 @@ export const makeSettlementService = Effect.gen(function* () {
       Effect.gen(function* () {
         // Lock the line, then the payment, so concurrent matches of either serialize.
         const line = yield* lockBankLine(tenantId, lineId)
+        yield* require(line.legalEntityId)
         const recorded = yield* recordedMatch(tenantId, decoded.matchId)
 
-        if (recorded !== undefined) return recorded
+        if (recorded !== undefined) {
+          // The id can be of a match in another legal entity than the line named now.
+          yield* require((yield* loadPayment(tenantId, recorded.paymentId)).legalEntityId)
+
+          return recorded
+        }
 
         yield* bankRepeats.requireNewLine(tenantId, lineId)
 
         const payment = yield* loadPayment(tenantId, paymentId, true)
+        yield* require(payment.legalEntityId)
         const mismatch = matchMismatch(line, payment)
 
         if (mismatch !== undefined)
@@ -1407,7 +1426,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const reverseBankMatch = Effect.fn("SettlementService.reverseBankMatch")(function* (
     input: Schema.Codec.Encoded<typeof ReverseBankMatchInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       ReverseBankMatchInput,
       SettlementCapabilities.bankStatementReconcile,
     )(input)
@@ -1416,6 +1435,29 @@ export const makeSettlementService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
+        // A match joins a line and a payment of one legal entity.
+        const [owner] = yield* database.query(
+          (db) =>
+            db
+              .select({ legalEntityId: payments.legalEntityId })
+              .from(bankLineMatches)
+              .innerJoin(
+                payments,
+                and(
+                  eq(payments.tenantId, bankLineMatches.tenantId),
+                  eq(payments.id, bankLineMatches.paymentId),
+                ),
+              )
+              .where(and(eq(bankLineMatches.tenantId, tenantId), eq(bankLineMatches.id, matchId))),
+          "settlement.bank_match.owner",
+        )
+
+        if (owner === undefined) {
+          return yield* Effect.fail(new BankMatchNotFound({ tenantId, matchId }))
+        }
+
+        yield* require(owner.legalEntityId)
+
         const [reversed] = yield* database.query(
           (db) =>
             db
@@ -1434,7 +1476,7 @@ export const makeSettlementService = Effect.gen(function* () {
 
         if (reversed !== undefined) return matchOf(reversed)
 
-        // Already reversed, or never existed.
+        // Already reversed.
         const [existing] = yield* database.query(
           (db) =>
             db
@@ -1444,9 +1486,7 @@ export const makeSettlementService = Effect.gen(function* () {
           "settlement.bank_match.load",
         )
 
-        return existing === undefined
-          ? yield* Effect.fail(new BankMatchNotFound({ tenantId, matchId }))
-          : matchOf(existing)
+        return matchOf(existing!)
       }),
       "settlement.bank_match.reverse.atomic",
     )
@@ -1455,7 +1495,7 @@ export const makeSettlementService = Effect.gen(function* () {
   const bankReconciliation = Effect.fn("SettlementService.bankReconciliation")(function* (
     input: Schema.Codec.Encoded<typeof BankReconciliationInput>,
   ) {
-    const decoded = yield* readsEntity(
+    const decoded = yield* ofEntity(
       BankReconciliationInput,
       SettlementCapabilities.reportRead,
     )(input)

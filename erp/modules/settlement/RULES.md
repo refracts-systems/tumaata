@@ -100,6 +100,17 @@ entity is refused, and a search by number or id leaves its payments out. Aging, 
 the customer statement also read billing documents, so they need `billing.document.read` in the same
 entity. Payment terms are shared by the tenant and need a tenant-wide grant.
 
+### `SET-ENT-1` Payments and bank statements belong to one legal entity
+
+The capabilities to receive, make, and allocate payments and to import and reconcile bank statements can
+be given for one legal entity ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)).
+A match belongs to the entity of its payment, which is also that of its bank line. Repeating a payment or
+a match by its id needs the capability in the entity it was recorded in, and for a payment also in its
+direction. Allocating reads and settles the documents, so it needs `billing.document.read` and
+`billing.settlement.apply` in the same entity.
+Enforced by: `src/service.ts` and `src/bank-repeats.ts`;
+`tests/chains/limited-billing-commands.postgres.test.ts`.
+
 ### `SET-AGING-1` Aging uses the frozen due date where available
 
 Aging and the overdue receivables report use the Billing due date when present. Items without
