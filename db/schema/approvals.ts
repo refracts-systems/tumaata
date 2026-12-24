@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
+import { teams } from "./authorization.ts"
 import { createdAt, id, money, updatedAt } from "./common.ts"
 
 export const approvalsSchema = pgSchema("approvals")
@@ -34,6 +35,9 @@ export const approvalPolicies = approvalsSchema.table(
   {
     tenantId: uuid("tenant_id").notNull(),
     subjectType: text("subject_type").notNull(),
+    // Also told when a resolver names nobody, beside who may configure the policy (ADR-0174).
+    exceptionTeamId: uuid("exception_team_id"),
+    exceptionTeamSetBy: text("exception_team_set_by"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -45,6 +49,11 @@ export const approvalPolicies = approvalsSchema.table(
       foreignColumns: [tenants.id],
       name: "approval_policies_tenant_id_fkey",
     }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.tenantId, table.exceptionTeamId],
+      foreignColumns: [teams.tenantId, teams.id],
+      name: "approval_policies_exception_team_fkey",
+    }),
   ],
 )
 

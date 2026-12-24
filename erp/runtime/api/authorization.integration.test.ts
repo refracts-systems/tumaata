@@ -78,6 +78,7 @@ it.layer(TestHttpServices)("Authorization API", (it) => {
         listEffectiveCapabilities: unused,
         addMember: unused,
         listAccessibleTenants: () => Effect.succeed([membership]),
+        listTeamMemberIds: () => Effect.succeed(null),
         listMembers: (input) => {
           listInputs.push(input)
 

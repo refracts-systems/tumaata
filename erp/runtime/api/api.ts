@@ -412,6 +412,17 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     success: Schema.Array(Schema.String),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.put(
+    "setApprovalExceptionTeam",
+    "/approvals/policies/:subjectType/exception-team",
+    {
+      params: { subjectType: SubjectType },
+      headers: tenantHeaders,
+      payload: Schema.Struct({ teamId: Schema.NullOr(Uuid) }),
+      success: ApprovalPolicy,
+      error: errors,
+    },
+  ).middleware(BearerAuth),
   HttpApiEndpoint.post("simulateApprovalPolicy", "/approvals/policy-drafts/:id/simulation", {
     params: { id: Uuid },
     headers: tenantHeaders,
