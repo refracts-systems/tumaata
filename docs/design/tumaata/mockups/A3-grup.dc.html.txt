@@ -921,14 +921,42 @@ class Component extends DCLogic {
       appr: [['Maju Vietnam', 'Nguyen T.', 'done'], [T('CFO BU Manufaktur', 'Manufacturing BU CFO'), 'Hendra T.', 'now'], ['Group CFO', 'Rina K.', '']] };
     DOCS['Draf jurnal · akrual listrik'] = { tag: 'FIN', chain: 'gl', step: 'journal', ent: 3, title: ['Jurnal akrual biaya listrik November', 'November electricity accrual journal'], owner: 'Agus P. (SSC)', status: ['Siap diposting', 'Ready to post'], amount: 'Rp 312.400.000', party: T('Internal', 'Internal'), links: [['Draf jurnal · akrual listrik', ['Siap diposting', 'Ready to post'], 'now']],
       hist: [['24 Nov 17:20', ['Disiapkan untuk 46 toko', 'Prepared for 46 stores']]] };
+    DOCS['PO/2026/00405'] = { tag: 'PRC', chain: 'p2p', step: 'po', ent: 2, title: ['Pesanan pembelian ketel uap ke PT Cipta Ketel', 'Steam boiler purchase order to PT Cipta Ketel'], owner: 'Dewi S. (PT Maju Kimia)', status: ['Menunggu Group CFO', 'Waiting for the Group CFO'], amount: 'Rp 1.350.000.000', party: 'PT Cipta Ketel', links: [['PR/2026/01164', OK, 'done'], ['PO/2026/00405', WAIT, 'now'], ['GR', NY, ''], [T('TGH', 'BILL'), NY, '']],
+      hist: [['24 Nov 16:10', ['Disetujui Hendra T. (CFO BU Manufaktur)', 'Approved by Hendra T. (Manufacturing BU CFO)']], ['24 Nov 09:30', ['Diajukan Dewi S. untuk PT Maju Kimia', 'Submitted by Dewi S. for PT Maju Kimia']]],
+      appr: [['PT Maju Kimia', 'Dewi S.', 'done'], [T('CFO BU Manufaktur', 'Manufacturing BU CFO'), 'Hendra T.', 'done'], ['Group CFO', 'Rina K.', 'now']] };
+    // The approval chain follows the decisions made on this screen: [row, role, step in the chain].
+    const CHAIN = {
+      'Draf PO · Baja Prima': [['b1', 'bucfo', 1], ['c1', 'gcfo', 2]],
+      'PO/VN/2026/00088': [['b2', 'bucfo', 1], ['c2', 'gcfo', 2]],
+      'PO/2026/00405': [['c3', 'gcfo', 2]]
+    };
+    Object.keys(CHAIN).forEach((c) => {
+      const x = DOCS[c];
+      for (const [row, role, i] of CHAIN[c]) {
+        const who = x.appr[i];
+        const dec = s.done[row];
+        if (!dec) break;
+        const ok = dec === 'ok';
+        if (role !== s.role || !ok) x.hist = [[T('Sekarang', 'Now'), [(ok ? 'Disetujui ' : 'Ditolak ') + who[1] + ' (' + who[0] + ')', (ok ? 'Approved by ' : 'Rejected by ') + who[1] + ' (' + who[0] + ')']]].concat(x.hist);
+        if (!ok) { who[2] = 'no'; x.status = ['Ditolak ' + who[0], 'Rejected by ' + who[0]]; break; }
+        who[2] = 'done';
+        const nx = x.appr[i + 1];
+        if (nx) { nx[2] = 'now'; x.status = ['Menunggu ' + nx[0], 'Waiting for ' + nx[0]]; }
+        else { x.status = OK; x.links = x.links.map((l) => (l[0] === c ? [c, OK, 'done'] : l)); }
+      }
+    });
     const ROLES = {
       ssc: { name: ['Staf SSC Keuangan', 'SSC finance staff'], depth: 'ops', depthName: ['Operasi', 'Operations'], person: 'Agus P.', initials: 'AP', approval: false, ent: 1, chains: [['p2p', ['bill', 'payout']], ['gl', ['journal', 'period']]], news: ['journal', 'payout'],
         rows: [['s1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima siap diajukan', 'Rp 2 bn PO to PT Baja Prima ready to submit'], ['Anda pembuatnya; approval berikutnya CFO BU Manufaktur.', 'You raised it; the next approval is the Manufacturing BU CFO.'], ['Ajukan', 'Submit'], 1],
           ['s2', 'BILL/2026/00042', ['Faktur pemasok Malaysia belum dicocokkan', 'Malaysian supplier invoice not matched'], ['Antrean SSC: AP untuk 18 entitas. Kurs BI 24 Nov, MYR 1 = Rp 3.580.', 'SSC queue: AP for 18 entities. BI rate 24 Nov, MYR 1 = Rp 3,580.'], ['Cocokkan', 'Match'], 5],
           ['s3', 'Draf jurnal · akrual listrik', ['Jurnal akrual Ritel menunggu posting', 'Retail accrual journal waiting to post'], ['Antrean SSC: posting jurnal entitas ritel.', 'SSC queue: journal posting for retail entities.'], ['Posting', 'Post'], 3]] },
       bucfo: { name: ['CFO BU Manufaktur', 'Manufacturing BU CFO'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Hendra T.', initials: 'HT', approval: true, ent: 1, chains: [['o2c', ['invoice', 'payin']], ['p2p', ['po', 'bill', 'payout']], ['gl', ['journal', 'report']]], news: ['journal', 'payout'],
-        rows: [['b1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima', 'Rp 2 bn PO to PT Baja Prima'], ['PO di atas Rp1 M butuh CFO BU, lalu Group CFO dan Board.', 'POs above Rp1 bn need the BU CFO, then the Group CFO and the Board.'], ['Setujui', 'Approve'], 1],
+        rows: [['b1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima', 'Rp 2 bn PO to PT Baja Prima'], ['PO di atas Rp1 M butuh CFO BU lalu Group CFO; mulai Rp2 M juga Board.', 'POs above Rp1 bn need the BU CFO, then the Group CFO; from Rp2 bn, also the Board.'], ['Setujui', 'Approve'], 1],
           ['b2', 'PO/VN/2026/00088', ['PO VND 2,45 miliar dari Maju Vietnam', 'VND 2.45 bn PO from Maju Vietnam'], ['Ambang grup Rp1 M. Dinilai dengan kurs BI 24 Nov, VND 1 = Rp 0,64.', 'Group threshold Rp1 bn. Valued at the BI rate of 24 Nov, VND 1 = Rp 0.64.'], ['Setujui', 'Approve'], 8]] },
+      gcfo: { name: ['Group CFO', 'Group CFO'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Rina K.', initials: 'RK', approval: true, ent: 0, chains: [['o2c', ['invoice', 'payin']], ['p2p', ['po', 'bill', 'payout']], ['gl', ['journal', 'period', 'report']]], news: ['journal'],
+        rows: [['c3', 'PO/2026/00405', ['PO Rp 1,35 miliar dari PT Maju Kimia', 'Rp 1.35 bn PO from PT Maju Kimia'], ['CFO BU Manufaktur sudah menyetujui; di atas ambang grup Rp1 M.', 'The Manufacturing BU CFO has approved it; above the Rp1 bn group threshold.'], ['Setujui', 'Approve'], 2]]
+          .concat(s.done.b1 === 'ok' ? [['c1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima', 'Rp 2 bn PO to PT Baja Prima'], ['CFO BU Manufaktur sudah menyetujui; mulai Rp2 M, Board memutuskan setelah Anda (4 Des).', 'The Manufacturing BU CFO has approved it; from Rp2 bn, the Board decides after you (4 Dec).'], ['Setujui', 'Approve'], 1]] : [])
+          .concat(s.done.b2 === 'ok' ? [['c2', 'PO/VN/2026/00088', ['PO VND 2,45 miliar dari Maju Vietnam', 'VND 2.45 bn PO from Maju Vietnam'], ['CFO BU Manufaktur sudah menyetujui; setara Rp 1,57 M, di atas ambang grup Rp1 M.', 'The Manufacturing BU CFO has approved it; worth Rp 1.57 bn, above the Rp1 bn group threshold.'], ['Setujui', 'Approve'], 8]] : []) },
       gceo: { name: ['Group CEO', 'Group CEO'], depth: 'watch', depthName: ['Pengawas', 'Oversight'], person: 'Budi H.', initials: 'BH', approval: true, ent: 0, chains: [['o2c', ['order', 'invoice', 'payin']], ['p2p', ['po', 'bill']], ['inv', ['stock']], ['gl', ['report']]], news: ['so', 'po'],
         rows: [] }
     };
@@ -1018,7 +1046,7 @@ class Component extends DCLogic {
       };
       if (x.appr) {
         d.hasAppr = true;
-        d.appr = x.appr.map((a, i) => ({ n: String(i + 1), who: a[0], person: a[1], cls: a[2], st: a[2] === 'done' ? T('selesai', 'done') : (a[2] === 'now' ? T('sekarang di sini', 'here now') : T('menunggu', 'waiting')) }));
+        d.appr = x.appr.map((a, i) => ({ n: String(i + 1), who: a[0], person: a[1], cls: a[2], st: a[2] === 'done' ? T('selesai', 'done') : (a[2] === 'no' ? T('ditolak', 'rejected') : a[2] === 'now' ? T('sekarang di sini', 'here now') : T('menunggu', 'waiting')) }));
         const ni = x.appr.findIndex((a) => a[2] === 'now');
         d.next = ni >= 0 && ni < x.appr.length - 1 ? T('Setelah ini: ', 'Next: ') + x.appr[ni + 1][0] + ' (' + x.appr[ni + 1][1] + ')' : '';
       }
@@ -1068,7 +1096,8 @@ class Component extends DCLogic {
       { name: T('Buat pesanan pembelian', 'Create purchase order'), sub: T('Perintah', 'Command'), pick: () => makeNew('po') },
       { name: T('Bertindak sebagai Maju Industri Sdn Bhd', 'Act as Maju Industri Sdn Bhd'), sub: T('Konteks', 'Context'), pick: () => set(Object.assign({}, shut, { ent: 5 })) },
       { name: T('Buka laba rugi Oktober 2026', 'Open profit and loss, October 2026'), sub: T('Laporan', 'Reports'), pick: () => set(Object.assign({}, shut, { per: 1, rep: 'pl', view: 'place', place: 'report' })) },
-      { name: T('Lihat sebagai Group CEO', 'View as Group CEO'), sub: T('Peran', 'Role'), pick: () => set(Object.assign({}, shut, { role: 'gceo', ent: 0, view: 'home' })) }
+      { name: T('Lihat sebagai Group CEO', 'View as Group CEO'), sub: T('Peran', 'Role'), pick: () => set(Object.assign({}, shut, { role: 'gceo', ent: 0, view: 'home' })) },
+      { name: T('Lihat sebagai Group CFO', 'View as Group CFO'), sub: T('Peran', 'Role'), pick: () => set(Object.assign({}, shut, { role: 'gcfo', ent: 0, view: 'home' })) }
     ];
     const sections = [
       { name: T('Objek', 'Objects'), items: objs.filter((o) => tri(o.name, o.sub)).slice(0, needle === '' ? 3 : 5) },
@@ -1085,6 +1114,7 @@ class Component extends DCLogic {
     // ----- Beranda: same object, different depth per role -----
     const pf = locked ? 0.92 : 1;
     const M = (jt) => { const v = jt * f * pf; if (v >= 1000) { const x = (v / 1000).toFixed(1); return en ? 'Rp ' + x + ' bn' : 'Rp ' + x.replace('.', ',') + ' M'; } return 'Rp ' + Math.round(v) + (en ? ' m' : ' jt'); };
+    const G = (jt) => M(jt * ENTS[0][1] / f); // whole group, whichever entity is acting
     const N = (n) => String(Math.round(n * f));
     const S = (id, sev, title, data, sug, basis, act, kind, done, place, extra) => Object.assign({ id, sev, title, data, sug, basis, act, kind, done, place }, extra || {});
     const remind = S('s1', 'hi', T(M(1200) + ' tertahan di tahap Faktur', M(1200) + ' held at Invoice'), T(N(41) + ' faktur lewat 30 hari, naik dari ' + N(29) + ' bulan lalu.', N(41) + ' invoices over 30 days, up from ' + N(29) + ' last month.'),
@@ -1094,6 +1124,7 @@ class Component extends DCLogic {
       ssc: [S('g1', 'hi', T('Kurs MYR naik 2,1% sejak faktur dicatat', 'MYR up 2.1% since the invoices were booked'), T('4 faktur Maju Industri Sdn Bhd perlu revaluasi sebelum tutup buku.', '4 Maju Industri Sdn Bhd invoices need revaluation before close.'), T('Jalankan revaluasi untuk entitas Malaysia saja.', 'Run revaluation for the Malaysian entity only.'), T('Selisih kurs di atas 2% memicu revaluasi.', 'Exchange differences above 2% trigger revaluation.'), T('Jalankan revaluasi', 'Run revaluation'), 'int', T('Revaluasi dijalankan untuk 4 faktur', 'Revaluation run for 4 invoices'), 'bill'),
         S('g2', 'mid', T('Jurnal antar-perusahaan belum seimbang', 'Intercompany journals do not balance'), T('PT Maju Industri mencatat ' + M(210) + ', PT Maju Ritel Nusantara mencatat ' + M(195) + '.', 'PT Maju Industri booked ' + M(210) + ', PT Maju Ritel Nusantara booked ' + M(195) + '.'), T('Tandai untuk dicek kedua entitas.', 'Flag for both entities to check.'), T('Intercompany harus sama di kedua sisi.', 'Intercompany must match on both sides.'), T('Tandai', 'Flag'), 'int', T('Ditandai ke 2 entitas', 'Flagged to 2 entities'), 'journal')],
       bucfo: [S('g3', 'hi', T('3 PO di BU Manufaktur menunggu lebih dari 5 hari', '3 Manufacturing BU POs waiting over 5 days'), T('Total ' + M(3400) + ' di 2 entitas.', 'Total ' + M(3400) + ' across 2 entities.'), T('Delegasikan PO di bawah Rp1 M ke Finance Manager entitas.', 'Delegate POs under Rp1 bn to the entity Finance Managers.'), T('Delegasi tercatat dengan batas, masa berlaku, dan alasan.', 'Delegation is recorded with a limit, an expiry, and a reason.'), T('Delegasikan', 'Delegate'), 'int', T('Didelegasikan sampai 30 Nov', 'Delegated until 30 Nov'), 'po', { esc: T('Naik dari SSC: belum diambil 2 hari', 'Escalated from the SSC: not picked up for 2 days') })],
+      gcfo: [S('g6', 'hi', T(G(1200) + ' tertahan di tahap Faktur, BU Ritel', G(1200) + ' held at Invoice, Retail BU'), T('DSO BU Ritel naik 9 hari; BU lain stabil.', 'Retail BU DSO up 9 days; other BUs stable.'), T('Minta CFO BU Ritel menyiapkan rencana penagihan.', 'Ask the Retail BU CFO for a collection plan.'), T('Kenaikan hanya di satu BU.', 'The rise is in one BU only.'), T('Tugaskan ke CFO BU Ritel', 'Assign to the Retail BU CFO'), 'int', T('Ditugaskan ke CFO BU Ritel', 'Assigned to the Retail BU CFO'), 'yard:o2c', { esc: T('Naik dari BU Ritel: belum diambil 2 hari', 'Escalated from the Retail BU: not picked up for 2 days') })],
       gceo: [S('g5', 'hi', T(M(1200) + ' tertahan di tahap Faktur, BU Ritel', M(1200) + ' held at Invoice, Retail BU'), T('DSO BU Ritel naik 9 hari; BU lain stabil.', 'Retail BU DSO up 9 days; other BUs stable.'), T('Minta CFO BU Ritel menyiapkan rencana penagihan.', 'Ask the Retail BU CFO for a collection plan.'), T('Kenaikan hanya di satu BU.', 'The rise is in one BU only.'), T('Tugaskan ke CFO BU Ritel', 'Assign to the Retail BU CFO'), 'int', T('Ditugaskan ke CFO BU Ritel', 'Assigned to the Retail BU CFO'), 'yard:o2c', { esc: T('Naik dari Group CFO: belum turun dalam 5 hari', 'Escalated from the Group CFO: not down in 5 days') })]
     };
     const sitSt = s.sit || {};
@@ -1120,7 +1151,8 @@ class Component extends DCLogic {
     const KP = {
       ssc: [K(['Antrean SSC', 'SSC queue'], N(64), T('di 18 entitas · 9 lewat SLA', 'across 18 entities · 9 past SLA'), 'bill'), K(['Faktur valas belum dicocokkan', 'Foreign-currency invoices not matched'], N(11), T('MYR, SGD, THB, VND, PHP', 'MYR, SGD, THB, VND, PHP'), 'bill')],
       bucfo: [K(['Belanja BU bulan ini', 'BU spend this month'], M(18400), T('5 entitas · 96% dari anggaran', '5 entities · 96% of budget'), 'po'), K(['PO menunggu Anda', 'POs waiting for you'], N(3), T('tertua 6 hari', 'oldest 6 days'), 'po'), K(['Kas tersedia BU', 'BU cash available'], M(7200), T('cukup untuk 41 hari', 'covers 41 days'), 'report')],
-      gceo: [K(['Penjualan grup bulan ini', 'Group sales this month'], M(9400), T('4 BU · 94% dari target', '4 BUs · 94% of target'), 'yard:o2c'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], M(48000), T('18 entitas, 3 mata uang', '18 entities, 3 currencies'), 'report'), K(['Keputusan Board berikutnya', 'Next Board decision'], T('4 Des', '4 Dec'), T('Draf PO · Baja Prima dan 1 capex', 'Draf PO · Baja Prima and 1 capex'), 'report')]
+      gcfo: [K(['PO menunggu Anda', 'POs waiting for you'], String(R.rows.filter((r) => !s.done[r[0]]).length), T('di atas ambang grup Rp1 M', 'above the Rp1 bn group threshold'), 'po'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], G(48000), T('18 entitas, 6 mata uang', '18 entities, 6 currencies'), 'report')],
+      gceo: [K(['Penjualan grup bulan ini', 'Group sales this month'], M(9400), T('4 BU · 94% dari target', '4 BUs · 94% of target'), 'yard:o2c'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], M(48000), T('18 entitas, 6 mata uang', '18 entities, 6 currencies'), 'report'), K(['Keputusan Board berikutnya', 'Next Board decision'], T('4 Des', '4 Dec'), T('Draf PO · Baja Prima dan 1 capex', 'Draf PO · Baja Prima and 1 capex'), 'report')]
     };
     const kpis = KP[s.role];
     const hid = s.hide || {};
