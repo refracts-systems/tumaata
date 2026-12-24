@@ -111,6 +111,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           const legal = { ...admin, legalEntityId }
+
           const accounts = yield* ledger.applyChartTemplate({
             ...legal,
             template: "neutral_trading",
