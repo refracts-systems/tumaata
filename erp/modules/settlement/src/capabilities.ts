@@ -6,5 +6,9 @@ export const SettlementCapabilities = {
   paymentMake: "settlement.payment.make",
   reportRead: "settlement.report.read",
   bankStatementImport: "settlement.bank_statement.import",
+  cashDrawerConfigure: "settlement.cash_drawer.configure",
+  cashCount: "settlement.cash_day.count",
+  cashCloseApprove: "settlement.cash_day.approve",
+  cashDayReopen: "settlement.cash_day.reopen",
   bankStatementReconcile: "settlement.bank_statement.reconcile",
 } as const

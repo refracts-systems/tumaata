@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core"
 
@@ -145,6 +146,88 @@ export const payments = settlementSchema.table(
         and (${table.withheldAmount} = 0) = (${table.withholdingReference} is null)
         and (${table.withheldAmount} = 0) = (${table.withholdingAccountId} is null)
         and (${table.withheldAmount} = 0 or ${table.direction} = 'incoming')`,
+    ),
+  ],
+)
+
+/** The one cash drawer of a legal entity, and the bank account its cash goes to (ADR-0193). */
+export const cashDrawers = settlementSchema.table(
+  "cash_drawers",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    drawerAccountId: uuid("drawer_account_id").notNull(),
+    bankAccountId: uuid("bank_account_id").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.legalEntityId] }),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "cash_drawers_legal_entity_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.drawerAccountId],
+      foreignColumns: [accounts.tenantId, accounts.id],
+      name: "cash_drawers_drawer_account_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.bankAccountId],
+      foreignColumns: [accounts.tenantId, accounts.id],
+      name: "cash_drawers_bank_account_fkey",
+    }),
+    check("cash_drawers_accounts_check", sql`${table.drawerAccountId} <> ${table.bankAccountId}`),
+  ],
+)
+
+/** A count of the drawer for a day, and what became of it (ADR-0193). */
+export const cashCloses = settlementSchema.table(
+  "cash_closes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    /** The accounts at the time of the count; the drawer can be configured anew later. */
+    drawerAccountId: uuid("drawer_account_id").notNull(),
+    bankAccountId: uuid("bank_account_id").notNull(),
+    expected: money("expected"),
+    counted: money("counted"),
+    reason: text("reason"),
+    status: text("status", { enum: ["counted", "closed", "returned", "reopened"] })
+      .notNull()
+      .default("counted"),
+    countedBy: text("counted_by").notNull(),
+    decidedBy: text("decided_by"),
+    reopenedBy: text("reopened_by"),
+    decisionReason: text("decision_reason"),
+    journalEntryId: uuid("journal_entry_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    unique("cash_closes_tenant_id_id_key").on(table.tenantId, table.id),
+    // One count at a time holds a day; a returned or reopened one lets it be counted again.
+    uniqueIndex("cash_closes_held_day_key")
+      .on(table.tenantId, table.legalEntityId, table.day)
+      .where(sql`${table.status} in ('counted', 'closed')`),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "cash_closes_legal_entity_fkey",
+    }),
+    check(
+      "cash_closes_difference_check",
+      sql`${table.counted} >= 0 and (${table.counted} = ${table.expected} or ${table.reason} is not null)`,
+    ),
+    // A difference is closed only by a second person.
+    check(
+      "cash_closes_decision_check",
+      sql`(${table.decidedBy} is null or ${table.decidedBy} <> ${table.countedBy} or ${table.status} = 'returned')
+      and (${table.status} <> 'closed' or ${table.counted} = ${table.expected} or ${table.decidedBy} is not null)
+      and (${table.status} not in ('returned', 'reopened') or ${table.decisionReason} is not null)`,
     ),
   ],
 )

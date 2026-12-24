@@ -221,6 +221,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0188`](./0188-record-purchase-order-facts-at-issuance.md)                                           | Record Purchase Order Facts at Issuance                                                          | Accepted   | Implemented    |
 | [`0189`](./0189-send-a-purchase-order-after-a-person-reviews-it.md)                                   | Send a Purchase Order After a Person Reviews It                                                  | Accepted   | Partial        |
 | [`0192`](./0192-close-stock-days-per-legal-entity.md)                                                 | Close Stock Days Per Legal Entity                                                                | Proposed   | Implemented    |
+| [`0193`](./0193-close-cash-days-per-legal-entity.md)                                                  | Close Cash Days Per Legal Entity                                                                 | Proposed   | Implemented    |
 
 <!-- adr-index:end -->
 

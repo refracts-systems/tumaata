@@ -79,6 +79,25 @@ export {
   PaymentTermPartyNotFound,
 } from "./src/errors.ts"
 
+export {
+  CashCloseInvalid,
+  CashCloseNotFound,
+  CashDayClosed,
+  CashDrawerNotConfigured,
+} from "./src/errors.ts"
+
+export {
+  CashClose,
+  CashCloseService,
+  CashClosesLive,
+  CashDays,
+  CashDrawer,
+  cashCloseLines,
+  CountCashInput,
+  makeCashCloseService,
+  ReturnCashCloseInput,
+} from "./src/cash-closes.ts"
+
 export { SettlementLive } from "./src/service.ts"
 
 export { SettlementModule } from "./manifest.ts"

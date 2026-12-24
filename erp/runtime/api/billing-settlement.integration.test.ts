@@ -29,6 +29,8 @@ import {
   BankMatchExceedsAvailable,
   BankLineRepeatConflict,
   BankMatchNotFound,
+  CashCloseService,
+  type CashCloseService as CashCloseServiceContract,
   BankStatementNotFound,
   InvalidBankStatement,
   SettlementService,
@@ -36,6 +38,8 @@ import {
   type SettlementServiceContract,
 } from "../../modules/settlement/mod.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
+
+const noCashCloses = Layer.succeed(CashCloseService, partial<CashCloseServiceContract>()({}))
 
 const tenantId = "018f3000-0000-7000-8000-000000000001"
 const legalEntityId = "018f3000-0000-7000-8000-000000000002"
@@ -167,6 +171,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         Layer.provide(Layer.succeed(BillingService, billing)),
         Layer.provide(noInvoiceLayout),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
+        Layer.provide(noCashCloses),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Billing", "Settlement"]).pipe(
@@ -438,6 +443,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
       const handlers = SettlementHttpHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
+        Layer.provide(noCashCloses),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Settlement"]).pipe(

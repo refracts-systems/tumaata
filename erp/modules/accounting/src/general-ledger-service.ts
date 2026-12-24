@@ -429,6 +429,15 @@ export const makeGeneralLedgerServiceFromStore = <R>(
       }
     })
 
+    const accountBalance = Effect.fn("GeneralLedgerService.accountBalance")(function* ({
+      asOf,
+      ...account
+    }: Parameters<GeneralLedgerService["accountBalance"]>[0]) {
+      const activity = yield* store.accountActivity({ ...account, from: null, to: asOf })
+
+      return signed(activity.reduce((sum, row) => sum + minor(row.debit) - minor(row.credit), 0n))
+    })
+
     const postOpeningJournal = Effect.fn("GeneralLedgerService.postOpeningJournal")(function* (
       input: Schema.Codec.Encoded<typeof PostOpeningJournalInput>,
     ) {
@@ -548,5 +557,6 @@ export const makeGeneralLedgerServiceFromStore = <R>(
       trialBalance,
       generalLedger,
       roleBalance,
+      accountBalance,
     } satisfies GeneralLedgerService
   })
