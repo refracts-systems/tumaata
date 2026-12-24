@@ -60,6 +60,8 @@ import {
 } from "../../erp/modules/process/mod.ts"
 import {
   CashAccountDaysLive,
+  OrderAdvancesLive,
+  SettlementOrderAdvancesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   SettlementLive,
@@ -172,8 +174,12 @@ export const erpChainLayers = (
 
   const approvals = ApprovalsLive.pipe(Layer.provide(platform))
 
+  const orderAdvances = SettlementOrderAdvancesLive.pipe(Layer.provide(database))
+
   const sales = SalesDocumentsLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, party, tax, numbering, creditExposure, approvals)),
+    Layer.provide(
+      Layer.mergeAll(platform, party, tax, numbering, creditExposure, orderAdvances, approvals),
+    ),
   )
 
   const legacySales = SalesLive.pipe(
@@ -350,7 +356,12 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, sales, stock, product)),
   )
 
+  const advances = OrderAdvancesLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, sales, purchasing, settlement)),
+  )
+
   return Layer.mergeAll(
+    advances,
     platform,
     numbering,
     ledger,

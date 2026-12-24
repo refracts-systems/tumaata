@@ -7,6 +7,7 @@ export const SalesCapabilities = {
   orderConfirm: "sales.order.confirm",
   orderRead: "sales.order.read",
   orderCancel: "sales.order.cancel",
+  orderAdvanceRequest: "sales.order_advance.request",
   priceListConfigure: "sales.price_list.configure",
   priceListRead: "sales.price_list.read",
   quotationSend: "sales.quotation.send",

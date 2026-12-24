@@ -73,6 +73,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             [
               ["cash", "1-1100"],
               ["cash_over_short", "5-1400"],
+              ["customer_advance", "2-1400"],
               ["cost_of_goods_sold", "5-1100"],
               ["goods_received_not_invoiced", "2-1300"],
             ],

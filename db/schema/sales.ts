@@ -696,3 +696,32 @@ export const customerReturnReceiptLines = salesSchema.table(
     check("customer_return_receipt_lines_quantity_check", sql`${table.quantity} > 0`),
   ],
 )
+
+/**
+ * Asks a customer to pay part of an order before its invoice (ADR-0200). It posts nothing; what was
+ * received against the order comes from Settlement.
+ */
+export const orderAdvanceRequests = salesSchema.table(
+  "order_advance_requests",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    orderId: uuid("order_id").notNull(),
+    amount: money("amount"),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    /** No delivery of the order is recorded until the money has come in. */
+    holdsDelivery: boolean("holds_delivery").notNull(),
+    requestedBy: text("requested_by").notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("order_advance_requests_order_idx").on(table.tenantId, table.orderId),
+    foreignKey({
+      columns: [table.tenantId, table.orderId],
+      foreignColumns: [orders.tenantId, orders.id],
+      name: "order_advance_requests_order_fkey",
+    }),
+    check("order_advance_requests_amount_check", sql`${table.amount} > 0`),
+  ],
+)

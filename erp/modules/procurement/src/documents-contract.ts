@@ -290,6 +290,8 @@ export const PurchaseMatching = Schema.Struct({
   legalEntityId: Uuid,
   status: Schema.Literals(["draft", "confirmed", "cancelled"]),
   currency: Schema.NullOr(PurchaseCurrency),
+  /** With the tax estimated at confirmation; without tax on an order that has no estimate. */
+  total: FinancialMajorAmount,
   lines: Schema.Array(MatchingLine),
 })
 

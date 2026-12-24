@@ -30,6 +30,7 @@ import {
 } from "../../inventory/mod.ts"
 import { ProductService, type ProductNotFound } from "../../product/mod.ts"
 import {
+  type AdvanceOutstanding,
   type CustomerLegalEntityRequired,
   Delivery,
   type DeliveryExceedsOrder,
@@ -109,6 +110,7 @@ type StockFailure =
   | Schema.SchemaError
 
 export type DeliverOrderFailure =
+  | AdvanceOutstanding
   | SalesOrderNotFound
   | SalesOrderInvalidState
   | CustomerLegalEntityRequired

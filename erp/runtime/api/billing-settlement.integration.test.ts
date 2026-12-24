@@ -33,11 +33,18 @@ import {
   type CashCloseService as CashCloseServiceContract,
   BankStatementNotFound,
   InvalidBankStatement,
+  OrderAdvancesService,
+  type OrderAdvancesServiceContract,
   SettlementService,
   type PaymentType,
   type SettlementServiceContract,
 } from "../../modules/settlement/mod.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
+
+const noOrderAdvances = Layer.succeed(
+  OrderAdvancesService,
+  partial<OrderAdvancesServiceContract>()({}),
+)
 
 const noCashCloses = Layer.succeed(CashCloseService, partial<CashCloseServiceContract>()({}))
 
@@ -83,6 +90,8 @@ const payment: PaymentType = {
   cashAccountId: null,
   journalEntryId,
   allocations: [{ invoiceId, amount: "11.10" }],
+  purpose: "settlement",
+  refundedAmount: "0.00",
 }
 
 const layoutVersion = {
@@ -172,6 +181,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         Layer.provide(noInvoiceLayout),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
         Layer.provide(noCashCloses),
+        Layer.provide(noOrderAdvances),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Billing", "Settlement"]).pipe(
@@ -444,6 +454,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(SettlementService, settlement)),
         Layer.provide(noCashCloses),
+        Layer.provide(noOrderAdvances),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Settlement"]).pipe(

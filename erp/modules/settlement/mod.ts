@@ -2,9 +2,21 @@ export { bankStatementHeader, parseBankStatement } from "./src/bank-statement.ts
 
 export type { ParsedBankLine } from "./src/bank-statement.ts"
 
+export { SettlementOrderAdvancesLive } from "./src/order-advances.ts"
+
+export {
+  OrderAdvanceInput,
+  OrderAdvances,
+  OrderAdvancesLive,
+  OrderAdvancesService,
+} from "./src/order-advances-service.ts"
+
+export type { OrderAdvancesService as OrderAdvancesServiceContract } from "./src/order-advances-service.ts"
+
 export { SettlementCapabilities } from "./src/capabilities.ts"
 
 export {
+  AdvanceSource,
   AgingInput,
   AgingReport,
   AllocatePaymentInput,
@@ -37,9 +49,13 @@ export {
   OverdueDocument,
   Payment,
   PaymentDirection,
+  PaymentPurpose,
   PaymentTerm,
   PaymentTermUsage,
   ReceivePaymentInput,
+  RecordAdvanceInput,
+  RefundClaim,
+  RefundInput,
   ReverseBankMatchInput,
   SettlementService,
   SettlementSide,
@@ -60,6 +76,7 @@ export type {
 } from "./src/contract.ts"
 
 export {
+  AdvanceExceedsOrder,
   AllocationBeforePayment,
   AllocationExceedsPayment,
   AllocationMismatch,
@@ -77,6 +94,8 @@ export {
   PaymentTermAlreadyExists,
   PaymentTermNotFound,
   PaymentTermPartyNotFound,
+  RefundExceedsClaim,
+  RefundMismatch,
 } from "./src/errors.ts"
 
 export {

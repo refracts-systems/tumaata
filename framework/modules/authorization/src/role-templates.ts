@@ -66,16 +66,19 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "settlement.payment_term.read",
     "tax.tax_code.read",
   ]),
-  first("sales", "legal_entity", [
-    "sales.customer.read",
-    "sales.order.confirm",
-    "sales.order.create",
-    "sales.order.read",
-    "sales.quotation.create",
-    "sales.quotation.decide",
-    "sales.quotation.read",
-    "sales.quotation.send",
-  ]),
+  extended(
+    first("sales", "legal_entity", [
+      "sales.customer.read",
+      "sales.order.confirm",
+      "sales.order.create",
+      "sales.order.read",
+      "sales.quotation.create",
+      "sales.quotation.decide",
+      "sales.quotation.read",
+      "sales.quotation.send",
+    ]),
+    ["sales.order_advance.request"],
+  ),
   extended(
     first("sales_manager", "legal_entity", [
       "sales.customer.create",
@@ -164,15 +167,19 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "settlement.payment.receive",
     "settlement.report.read",
   ]),
-  first("payables", "legal_entity", [
-    "accounting.document_journal.post",
-    "billing.document.read",
-    "billing.settlement.apply",
-    "billing.supplier_bill.create",
-    "procurement.purchase_order.read",
-    "settlement.payment.make",
-    "settlement.report.read",
-  ]),
+  extended(
+    first("payables", "legal_entity", [
+      "accounting.document_journal.post",
+      "billing.document.read",
+      "billing.settlement.apply",
+      "billing.supplier_bill.create",
+      "procurement.purchase_order.read",
+      "settlement.payment.make",
+      "settlement.report.read",
+    ]),
+    // Whoever credits a customer does not also send the money (ADR-0200).
+    ["settlement.refund.pay"],
+  ),
   first("accountant", "legal_entity", [
     "accounting.journal.post",
     "accounting.journal.read",
@@ -278,6 +285,11 @@ export const SuggestedDutyPairs: ReadonlyArray<SuggestedDutyPair> = [
     key: "return_and_credit",
     first: "sales.customer_return.request",
     second: "billing.credit_note.create",
+  },
+  {
+    key: "credit_and_refund",
+    first: "billing.credit_note.create",
+    second: "settlement.refund.pay",
   },
   { key: "grant_and_pay", first: "authorization.role.assign", second: "settlement.payment.make" },
 ]

@@ -4,7 +4,7 @@ import { SettlementCapabilities } from "./src/capabilities.ts"
 export const SettlementModule = defineModule({
   name: "settlement",
   layer: "erp",
-  dependsOn: ["accounting", "billing", "party"],
+  dependsOn: ["accounting", "billing", "party", "procurement", "sales"],
   schemas: ["settlement"],
   capabilities: SettlementCapabilities,
   actions: [],

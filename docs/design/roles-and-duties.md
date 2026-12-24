@@ -22,7 +22,7 @@ templates split what a role shares with everybody (`shared_records`), sets for t
 
 | Role | Depth | Main work | Often, on | Capabilities |
 | --- | --- | --- | --- | --- |
-| Sales | Operate | Quotations, orders, where a delivery is | Daily, desktop; phone to look | `sales.quotation.create`, `.send`, `.decide`, `sales.order.create`, `.confirm` `[LE]` |
+| Sales | Operate | Quotations, orders, where a delivery is | Daily, desktop; phone to look | `sales.quotation.create`, `.send`, `.decide`, `sales.order.create`, `.confirm`, `sales.order_advance.request` `[LE]` |
 | Sales manager | Own | Price lists, cancelling orders, customers | Weekly, desktop | `sales.price_list.configure`, `sales.order.cancel`, `sales.customer.create`, `sales.customer_return.request` `[LE]` |
 | Buyer | Operate | Purchase orders and what is still to arrive | Daily, desktop | `procurement.purchase_order.create`, `.confirm`, `procurement.purchase_return.create` `[LE]` |
 | Purchasing manager | Own | Suppliers and their prices, cancelling orders | Weekly, desktop | `procurement.supplier_account.create`, `procurement.supplier_price.configure`, `procurement.purchase_order.cancel` `[LE]` |
@@ -51,6 +51,8 @@ stop a grant that would open a conflict (ADR-0199).
 | Pay and reconcile the bank | The payer would confirm their own payment | proposal |
 | Post manual journals and close the period | The last journal would have no second look | proposal |
 | Count stock and adjust it | The counter would approve their own difference | proposal |
+| Ask for a customer's return and credit it | One person could credit goods that were kept | proposal |
+| Credit a customer and send the money back | One person could pay out a credit nobody checked | proposal |
 | Grant access and hold a finance capability | A person could give themselves the missing half | proposal |
 
 ## Questions for the first pilot

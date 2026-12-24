@@ -37,6 +37,8 @@ import {
   CustomFieldUsage,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
+  AdvanceRequest,
+  RequestAdvanceInput,
   CreatePriceListInput,
   CreditStanding,
   CreateOrderInput,
@@ -435,6 +437,24 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: DeliveryProof.pipe(HttpApiSchema.status(201)),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestAdvance", "/sales/orders/:id/advance-requests", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      requestId: RequestAdvanceInput.fields.requestId,
+      amount: RequestAdvanceInput.fields.amount,
+      dueOn: RequestAdvanceInput.fields.dueOn,
+      holdsDelivery: RequestAdvanceInput.fields.holdsDelivery,
+    }),
+    success: AdvanceRequest.pipe(HttpApiSchema.status(201)),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("cancelAdvanceRequest", "/sales/advance-requests/:id/cancel", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: AdvanceRequest,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestReturn", "/sales/deliveries/:id/returns", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -499,6 +519,9 @@ export const SalesHttpErrors = apiErrorMapping({
   ReturnIdInUse: "conflict",
   ReturnInvalidState: "conflict",
   ReturnNotFound: "not_found",
+  AdvanceOutstanding: "conflict",
+  AdvanceRequestIdInUse: "conflict",
+  AdvanceRequestNotFound: "not_found",
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
@@ -1067,6 +1090,35 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
                 ...payload,
               })
               .pipe(Effect.map((basis) => ({ basis }))),
+          )
+        }),
+      )
+      .handle(
+        "requestAdvance",
+        Effect.fn("Http.Sales.requestAdvance")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.requestAdvance({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              orderId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "cancelAdvanceRequest",
+        Effect.fn("Http.Sales.cancelAdvanceRequest")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.cancelAdvanceRequest({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              requestId: params.id,
+            }),
           )
         }),
       )

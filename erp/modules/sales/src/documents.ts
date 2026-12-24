@@ -102,6 +102,7 @@ import {
 } from "./quotation.ts"
 import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
+import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
 import { makeReturnOperations } from "./returns.ts"
 import type { MayUseEntity } from "./store.ts"
 
@@ -158,6 +159,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const party = yield* PartyService
   const tax = yield* TaxService
   const exposure = yield* CreditExposure
+  const requireAdvance = yield* makeAdvanceHold
   const numbering = yield* NumberingService
   const approvals = yield* ApprovalService
   const clock = yield* Clock.Clock
@@ -1359,6 +1361,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           )
         }
 
+        yield* requireAdvance(decoded.tenantId, decoded.orderId)
+
         const byLine = new Map(fulfillment.lines.map((line) => [line.orderLineId, line]))
 
         for (const line of decoded.lines) {
@@ -1449,6 +1453,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     createPriceList,
     ...priceListOperations,
     ...(yield* makeReturnOperations),
+    ...(yield* makeAdvanceRequests),
     assignCustomerPriceList,
     draftQuotation,
     getQuotation,

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm"
+import { and, asc, count, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
@@ -12,13 +12,16 @@ import {
   paymentAllocations,
   payments,
   paymentTerms,
+  refundClaims,
 } from "../../../../db/schema/settlement.ts"
 import {
   addDays,
   Database,
   daysBetween,
+  type DrizzleTransaction,
   formatSignedMinor,
   isDatabaseConstraint,
+  omitUndefined,
   requireExactMajorToMinor,
   SpreadsheetReader,
   uuidv7,
@@ -74,7 +77,11 @@ import {
   type BankLineMatch,
   type Payment,
   type PaymentDirection,
+  type PaymentPurpose,
   ReceivePaymentInput,
+  RecordAdvanceInput,
+  type RefundClaim,
+  RefundInput,
   ReverseBankMatchInput,
   SettlementService,
   StatementInput,
@@ -95,6 +102,8 @@ import {
   PaymentTermAlreadyExists,
   PaymentTermNotFound,
   PaymentTermPartyNotFound,
+  RefundExceedsClaim,
+  RefundMismatch,
 } from "./errors.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
@@ -108,9 +117,44 @@ const major = (value: bigint) => formatSignedMinor(value, 2)
 const normalize = (value: string) => major(minor(value))
 
 const rules = {
-  incoming: { side: "receivable", kind: "customer_invoice", prefix: "RCV/" },
-  outgoing: { side: "payable", kind: "supplier_bill", prefix: "PAY/" },
+  incoming: { side: "receivable", kind: "customer_invoice" },
+  outgoing: { side: "payable", kind: "supplier_bill" },
 } as const
+
+/** A refund flows against the side it belongs to: money out gives back what a customer paid. */
+const refunded = {
+  incoming: { side: "payable", kind: "supplier_credit_note" },
+  outgoing: { side: "receivable", kind: "customer_credit_note" },
+} as const
+
+const numbered = {
+  incoming: { settlement: "RCV/", advance: "ADV/", refund: "RFR/" },
+  outgoing: { settlement: "PAY/", advance: "ADP/", refund: "RFD/" },
+} as const
+
+/** Where money waits that settles nothing yet: on its own account when it is an advance. */
+const holdingRole = ({ direction, purpose }: Pick<Payment, "direction" | "purpose">) => {
+  if (purpose !== "advance") return rules[direction].side
+
+  return direction === "incoming" ? ("customer_advance" as const) : ("supplier_advance" as const)
+}
+
+type HeldAs = ReturnType<typeof holdingRole>
+
+/** Money out to a customer has its own capability: paying suppliers does not include it. */
+const capabilityFor = (direction: PaymentDirection, purpose: PaymentPurpose) => {
+  if (direction === "incoming") return SettlementCapabilities.paymentReceive
+
+  return purpose === "refund"
+    ? SettlementCapabilities.refundPay
+    : SettlementCapabilities.paymentMake
+}
+
+/** One amount on the two sides of an entry: money in is a debit of the first account. */
+const transfer = <Debit, Credit>(amount: string, debit: Debit, credit: Credit) => [
+  { ...debit, debit: amount, credit: "0" },
+  { ...credit, debit: "0", credit: amount },
+]
 
 /** The withholding of a receipt; absent unless the payer withheld tax. */
 const withholdingOf = (row: typeof payments.$inferSelect) =>
@@ -175,24 +219,74 @@ export const checkWithholding = (
     : Effect.fail(new InvalidWithholding({ tenantId: input.tenantId, reason }))
 }
 
+const cashLine = ({ cashAccountId }: Pick<ReceiptInput, "cashAccountId">) =>
+  cashAccountId === undefined ? { role: "cash" as const } : { accountId: cashAccountId }
+
+const withheldColumns = ({ withholding }: Pick<ReceiptInput, "withholding">) =>
+  withholding === undefined
+    ? {}
+    : {
+        withheldAmount: withholding.amount,
+        withholdingReference: withholding.certificateReference,
+        withholdingAccountId: withholding.accountId,
+      }
+
+type Money = Pick<
+  ReceiptInput,
+  | "principal"
+  | "tenantId"
+  | "legalEntityId"
+  | "partyId"
+  | "paymentId"
+  | "paymentDate"
+  | "amount"
+  | "cashAccountId"
+  | "withholding"
+> &
+  Pick<Payment, "direction" | "purpose" | "source">
+
+const REPEATED = ["direction", "purpose", "legalEntityId", "partyId", "paymentDate"] as const
+
+/** Whether a repeated command asks for the payment that was recorded under its id. */
+const isSamePayment = (recorded: Payment, asked: Money) =>
+  REPEATED.every((field) => recorded[field] === asked[field]) &&
+  recorded.source?.id === asked.source?.id &&
+  minor(recorded.amount) === minor(asked.amount)
+
+const claimKey = (claim: RefundClaim) =>
+  "paymentId" in claim ? claim.paymentId : claim.creditNoteId
+
+/** The journal lines of a refund: what each claim was held as, against cash. */
+const refundLines = (
+  input: Pick<Payment, "direction" | "amount"> & Pick<ReceiptInput, "cashAccountId">,
+  claims: ReadonlyArray<RefundClaim & { readonly role: HeldAs }>,
+) => {
+  const outgoing = input.direction === "outgoing"
+
+  const amounts = (amount: string, debit: boolean) =>
+    debit ? { debit: amount, credit: "0" } : { debit: "0", credit: amount }
+
+  return [
+    ...Map.groupBy(claims, (claim) => claim.role)
+      .entries()
+      .map(([role, held]) => ({
+        role,
+        ...amounts(major(held.reduce((sum, claim) => sum + minor(claim.amount), 0n)), outgoing),
+      })),
+    { ...cashLine(input), ...amounts(input.amount, !outgoing) },
+  ]
+}
+
 /** The journal lines of a payment: cash against the control account, withholding as a claim. */
 export const paymentLines = (
   direction: PaymentDirection,
   input: Pick<ReceiptInput, "cashAccountId" | "amount" | "withholding">,
+  role: HeldAs = rules[direction].side,
 ) => {
-  const cash =
-    input.cashAccountId === undefined
-      ? { role: "cash" as const }
-      : { accountId: input.cashAccountId }
+  const cash = cashLine(input)
+  const counter = { role }
 
-  const counter = { role: rules[direction].side } as const
-
-  if (direction === "outgoing") {
-    return [
-      { ...counter, debit: input.amount, credit: "0" },
-      { ...cash, debit: "0", credit: input.amount },
-    ]
-  }
+  if (direction === "outgoing") return transfer(input.amount, counter, cash)
 
   const withholding = input.withholding
 
@@ -203,6 +297,86 @@ export const paymentLines = (
       : [{ accountId: withholding.accountId, debit: withholding.amount, credit: "0" }]),
     { ...counter, debit: "0", credit: input.amount },
   ]
+}
+
+type PaymentRow = typeof payments.$inferSelect
+
+/** Payments with what each settled, gave back, and got back, in the order of the rows. */
+const describePayments = async (
+  tx: DrizzleTransaction,
+  tenantId: string,
+  headers: ReadonlyArray<PaymentRow>,
+): Promise<ReadonlyArray<Payment>> => {
+  if (headers.length === 0) return []
+
+  const ids = headers.map((header) => header.id)
+
+  const allocations = await tx
+    .select({
+      paymentId: paymentAllocations.paymentId,
+      invoiceId: paymentAllocations.invoiceId,
+      amount: paymentAllocations.amount,
+    })
+    .from(paymentAllocations)
+    .where(
+      and(eq(paymentAllocations.tenantId, tenantId), inArray(paymentAllocations.paymentId, ids)),
+    )
+    .orderBy(asc(paymentAllocations.invoiceId))
+
+  const claims = await tx
+    .select()
+    .from(refundClaims)
+    .where(
+      and(
+        eq(refundClaims.tenantId, tenantId),
+        or(inArray(refundClaims.refundId, ids), inArray(refundClaims.paymentId, ids)),
+      ),
+    )
+    .orderBy(asc(refundClaims.id))
+
+  return headers.map((header) => {
+    const { purpose, sourceType, sourceId } = header
+
+    const givenBack = claims
+      .filter((claim) => claim.paymentId === header.id)
+      .reduce((sum, claim) => sum + minor(claim.amount), 0n)
+
+    return {
+      id: header.id,
+      tenantId: header.tenantId,
+      legalEntityId: header.legalEntityId,
+      direction: header.direction,
+      partyId: header.partyId,
+      number: header.number,
+      paymentDate: header.paymentDate,
+      amount: normalize(header.amount),
+      unallocatedAmount: normalize(header.unallocatedAmount),
+      cashAccountId: header.cashAccountId,
+      journalEntryId: header.journalEntryId,
+      allocations: allocations
+        .filter((row) => row.paymentId === header.id)
+        .map((row) => ({ invoiceId: row.invoiceId, amount: normalize(row.amount) })),
+      purpose,
+      refundedAmount: major(givenBack),
+      ...omitUndefined({
+        source:
+          sourceType === null || sourceId === null ? undefined : { type: sourceType, id: sourceId },
+        claims:
+          purpose === "refund"
+            ? claims.flatMap((claim) => (claim.refundId === header.id ? claimOf(claim) : []))
+            : undefined,
+      }),
+      ...withholdingOf(header),
+    }
+  })
+}
+
+const claimOf = (row: typeof refundClaims.$inferSelect): ReadonlyArray<RefundClaim> => {
+  const amount = normalize(row.amount)
+
+  if (row.paymentId !== null) return [{ paymentId: row.paymentId, amount }]
+
+  return row.creditNoteId === null ? [] : [{ creditNoteId: row.creditNoteId, amount }]
 }
 
 type BucketName = "current" | "days1To30" | "days31To60" | "days61To90" | "over90" | "unapplied"
@@ -269,16 +443,14 @@ export const makeSettlementService = Effect.gen(function* () {
       tenantId,
       legalEntityId,
       direction,
-    }: Pick<Payment, "tenantId" | "legalEntityId" | "direction">,
+      purpose,
+    }: Pick<Payment, "tenantId" | "legalEntityId" | "direction" | "purpose">,
   ) =>
     authorization.authorize({
       principal,
       tenantId,
       legalEntityId,
-      capability:
-        direction === "incoming"
-          ? SettlementCapabilities.paymentReceive
-          : SettlementCapabilities.paymentMake,
+      capability: capabilityFor(direction, purpose),
     })
 
   const loadPayment = (tenantId: string, paymentId: string, lock = false) =>
@@ -291,45 +463,44 @@ export const makeSettlementService = Effect.gen(function* () {
 
         const header = (await (lock ? query.for("update") : query))[0]
 
-        if (header === undefined) return undefined
-
-        const allocations = await tx
-          .select({ invoiceId: paymentAllocations.invoiceId, amount: paymentAllocations.amount })
-          .from(paymentAllocations)
-          .where(
-            and(
-              eq(paymentAllocations.tenantId, tenantId),
-              eq(paymentAllocations.paymentId, paymentId),
-            ),
-          )
-          .orderBy(asc(paymentAllocations.invoiceId))
-
-        return { header, allocations }
+        return header === undefined
+          ? undefined
+          : (await describePayments(tx, tenantId, [header]))[0]
       }, "settlement.payment.load")
 
-      if (loaded === undefined)
-        return yield* Effect.fail(new PaymentNotFound({ tenantId, paymentId }))
-      const { header, allocations } = loaded
-
-      return {
-        id: header.id,
-        tenantId: header.tenantId,
-        legalEntityId: header.legalEntityId,
-        direction: header.direction,
-        partyId: header.partyId,
-        number: header.number,
-        paymentDate: header.paymentDate,
-        amount: normalize(header.amount),
-        unallocatedAmount: normalize(header.unallocatedAmount),
-        cashAccountId: header.cashAccountId,
-        journalEntryId: header.journalEntryId,
-        allocations: allocations.map((row) => ({
-          invoiceId: row.invoiceId,
-          amount: normalize(row.amount),
-        })),
-        ...withholdingOf(header),
-      } satisfies Payment
+      return loaded ?? (yield* Effect.fail(new PaymentNotFound({ tenantId, paymentId })))
     })
+
+  /** Moves an advance to the documents it now settles; other payments are already on that account. */
+  const useAdvance = (
+    principal: Principal,
+    payment: Payment,
+    amount: string,
+    postingDate: string,
+  ) => {
+    if (payment.purpose !== "advance") return Effect.succeed(null)
+
+    const { tenantId, legalEntityId, direction, number } = payment
+    const id = uuidv7()
+    const held = { role: holdingRole(payment) }
+    const settled = { role: rules[direction].side }
+
+    return ledger
+      .postDocumentEntry({
+        principal,
+        tenantId,
+        legalEntityId,
+        postingDate,
+        reference: `settlement/advance-use/${id}`,
+        description: number,
+        source: { type: "settlement.advance_use", id },
+        lines:
+          direction === "incoming"
+            ? transfer(amount, held, settled)
+            : transfer(amount, settled, held),
+      })
+      .pipe(Effect.map((journal) => journal.id))
+  }
 
   /** Applies allocations of a locked payment to billing documents of its party and side. */
   const allocate = (
@@ -394,9 +565,11 @@ export const makeSettlementService = Effect.gen(function* () {
         })
       }
 
+      if (allocations.length === 0) return payment
+
       const unallocatedAmount = major(minor(payment.unallocatedAmount) - requested)
+      const journalEntryId = yield* useAdvance(principal, payment, major(requested), allocatedOn)
       yield* database.transaction(async (tx) => {
-        if (allocations.length === 0) return
         await tx.insert(paymentAllocations).values(
           allocations.map((allocation) => ({
             tenantId: payment.tenantId,
@@ -404,6 +577,7 @@ export const makeSettlementService = Effect.gen(function* () {
             invoiceId: allocation.invoiceId,
             amount: allocation.amount,
             allocatedOn,
+            journalEntryId,
           })),
         )
         await tx
@@ -415,97 +589,108 @@ export const makeSettlementService = Effect.gen(function* () {
       return yield* loadPayment(payment.tenantId, payment.id)
     })
 
-  const record = (
-    direction: PaymentDirection,
-    input: Schema.Schema.Type<typeof ReceivePaymentInput>,
-  ) =>
+  /** The payment a repeated command recorded before; another one under its id is refused. */
+  const recordedBefore = Effect.fnUntraced(function* (input: Money) {
+    const { tenantId, paymentId } = input
+
+    if (paymentId === undefined) return undefined
+
+    const recorded = yield* loadPayment(tenantId, paymentId).pipe(
+      Effect.map((payment): Payment | undefined => payment),
+      Effect.catchTag("PaymentNotFound", () => Effect.succeed(undefined)),
+    )
+
+    if (recorded === undefined) return undefined
+
+    yield* authorizePayment(input.principal, recorded)
+
+    return isSamePayment(recorded, input)
+      ? recorded
+      : yield* Effect.fail(new SettlementIdInUse({ tenantId, id: paymentId }))
+  })
+
+  type PostedLines = Parameters<typeof ledger.postDocumentEntry>[0]["lines"]
+
+  /** Numbers, posts, and stores a payment; `unallocated` is what settles nothing yet. */
+  const enter = Effect.fnUntraced(function* (
+    input: Money,
+    lines: PostedLines,
+    unallocated: string,
+  ) {
+    // A count of the day waits for this payment, or this payment for the count (ADR-0193).
+    yield* cashDays.lock(input, "pay")
+
+    const { principal, tenantId, legalEntityId, direction, purpose, source } = input
+    const paymentId = input.paymentId ?? uuidv7()
+    const kind = purpose === "settlement" ? "payment" : purpose
+
+    const allocated = yield* numbering
+      .allocate({
+        tenantId,
+        scopeId: legalEntityId,
+        documentType: `settlement.${kind}_${direction}`,
+        documentId: paymentId,
+        documentDate: input.paymentDate,
+        prefix: numbered[direction][purpose],
+      })
+      .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
+
+    const journal = yield* ledger.postDocumentEntry({
+      principal,
+      tenantId,
+      legalEntityId,
+      postingDate: input.paymentDate,
+      reference: `settlement/payment/${paymentId}`,
+      description: allocated.number,
+      source: { type: "settlement.payment", id: paymentId },
+      lines,
+    })
+
+    // The posting names the cash account, also when a posting rule chose it.
+    yield* cashDays.requireOpen(input, {
+      day: input.paymentDate,
+      accountIds: journal.lines.map((line) => line.accountId),
+    })
+
+    yield* database.query(
+      (db) =>
+        db.insert(payments).values({
+          id: paymentId,
+          tenantId,
+          legalEntityId,
+          direction,
+          purpose,
+          partyId: input.partyId,
+          number: allocated.number,
+          paymentDate: input.paymentDate,
+          amount: input.amount,
+          unallocatedAmount: unallocated,
+          cashAccountId: input.cashAccountId ?? null,
+          journalEntryId: journal.id,
+          ...withheldColumns(input),
+          sourceType: source?.type ?? null,
+          sourceId: source?.id ?? null,
+        }),
+      "settlement.payment.insert",
+    )
+
+    return paymentId
+  })
+
+  const record = (input: Money, allocations: ReadonlyArray<Payment["allocations"][number]>) =>
     database.withTransaction(
       Effect.gen(function* () {
-        if (input.paymentId !== undefined) {
-          const recorded = yield* loadPayment(input.tenantId, input.paymentId).pipe(
-            Effect.map((payment): Payment | undefined => payment),
-            Effect.catchTag("PaymentNotFound", () => Effect.succeed(undefined)),
-          )
+        const recorded = yield* recordedBefore(input)
 
-          if (recorded !== undefined) {
-            yield* authorizePayment(input.principal, recorded)
+        if (recorded !== undefined) return recorded
 
-            if (
-              recorded.direction !== direction ||
-              recorded.legalEntityId !== input.legalEntityId ||
-              recorded.partyId !== input.partyId ||
-              recorded.paymentDate !== input.paymentDate ||
-              minor(recorded.amount) !== minor(input.amount)
-            ) {
-              return yield* Effect.fail(
-                new SettlementIdInUse({ tenantId: input.tenantId, id: recorded.id }),
-              )
-            }
-
-            return recorded
-          }
-        }
-
-        yield* checkWithholding(input)
-        // A count of the day waits for this payment, or this payment for the count (ADR-0193).
-        yield* cashDays.lock(input, "pay")
-
-        const paymentId = input.paymentId ?? uuidv7()
-        const rule = rules[direction]
-
-        const allocated = yield* numbering
-          .allocate({
-            tenantId: input.tenantId,
-            scopeId: input.legalEntityId,
-            documentType: `settlement.payment_${direction}`,
-            documentId: paymentId,
-            documentDate: input.paymentDate,
-            prefix: rule.prefix,
-          })
-          .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
-
-        const journal = yield* ledger.postDocumentEntry({
-          principal: input.principal,
-          tenantId: input.tenantId,
-          legalEntityId: input.legalEntityId,
-          postingDate: input.paymentDate,
-          reference: `settlement/payment/${paymentId}`,
-          description: allocated.number,
-          source: { type: "settlement.payment", id: paymentId },
-          lines: paymentLines(direction, input),
-        })
-
-        // The posting names the cash account, also when a posting rule chose it.
-        yield* cashDays.requireOpen(input, {
-          day: input.paymentDate,
-          accountIds: journal.lines.map((line) => line.accountId),
-        })
-
-        yield* database.query(
-          (db) =>
-            db.insert(payments).values({
-              id: paymentId,
-              tenantId: input.tenantId,
-              legalEntityId: input.legalEntityId,
-              direction,
-              partyId: input.partyId,
-              number: allocated.number,
-              paymentDate: input.paymentDate,
-              amount: input.amount,
-              unallocatedAmount: input.amount,
-              cashAccountId: input.cashAccountId ?? null,
-              journalEntryId: journal.id,
-              withheldAmount: major(withheldOf(input)),
-              withholdingReference: input.withholding?.certificateReference ?? null,
-              withholdingAccountId: input.withholding?.accountId ?? null,
-            }),
-          "settlement.payment.insert",
-        )
+        const lines = paymentLines(input.direction, input, holdingRole(input))
+        const paymentId = yield* enter(input, lines, input.amount)
         const payment = yield* loadPayment(input.tenantId, paymentId, true)
 
-        return yield* allocate(input.principal, payment, input.allocations, input.paymentDate)
+        return yield* allocate(input.principal, payment, allocations, input.paymentDate)
       }),
-      `settlement.payment_${direction}.atomic`,
+      `settlement.payment_${input.direction}.atomic`,
     )
 
   const receivePayment = Effect.fn("SettlementService.receivePayment")(function* (
@@ -516,7 +701,12 @@ export const makeSettlementService = Effect.gen(function* () {
       SettlementCapabilities.paymentReceive,
     )(input)
 
-    return yield* record("incoming", decoded)
+    yield* checkWithholding(decoded)
+
+    return yield* record(
+      { ...decoded, direction: "incoming", purpose: "settlement" },
+      decoded.allocations,
+    )
   })
 
   const makePayment = Effect.fn("SettlementService.makePayment")(function* (
@@ -524,7 +714,150 @@ export const makeSettlementService = Effect.gen(function* () {
   ) {
     const decoded = yield* ofEntity(MakePaymentInput, SettlementCapabilities.paymentMake)(input)
 
-    return yield* record("outgoing", decoded)
+    return yield* record(
+      { ...decoded, direction: "outgoing", purpose: "settlement" },
+      decoded.allocations,
+    )
+  })
+
+  const recordAdvance = Effect.fn("SettlementService.recordAdvance")(function* (
+    input: Schema.Codec.Encoded<typeof RecordAdvanceInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(RecordAdvanceInput)(input)
+    const money = { ...decoded, purpose: "advance" as const }
+    yield* authorizePayment(decoded.principal, money)
+
+    return yield* record(money, [])
+  })
+
+  /** Locks what a claim names and checks that so much of it is left for this party. */
+  const claimed = Effect.fnUntraced(function* (
+    input: Schema.Schema.Type<typeof RefundInput>,
+    claim: RefundClaim,
+  ) {
+    const { principal, tenantId, legalEntityId, partyId, direction, paymentDate } = input
+    const { side, kind } = refunded[direction]
+
+    const found: {
+      readonly id: string
+      readonly partyId: string
+      readonly legalEntityId: string
+      readonly date: string
+      readonly available: string
+      readonly theirs: boolean
+      readonly role: HeldAs
+    } =
+      "paymentId" in claim
+        ? yield* loadPayment(tenantId, claim.paymentId, true).pipe(
+            Effect.map((payment) => ({
+              id: payment.id,
+              partyId: payment.partyId,
+              legalEntityId: payment.legalEntityId,
+              date: payment.paymentDate,
+              available: payment.unallocatedAmount,
+              theirs: payment.purpose !== "refund" && payment.direction !== direction,
+              role: holdingRole(payment),
+            })),
+          )
+        : yield* billing.getDocument({ principal, tenantId, invoiceId: claim.creditNoteId }).pipe(
+            Effect.map((document) => ({
+              id: document.id,
+              partyId: document.partyId,
+              legalEntityId: document.legalEntityId,
+              date: document.invoiceDate,
+              available: document.openAmount,
+              theirs: document.kind === kind,
+              role: side,
+            })),
+          )
+
+    const refuse = (reason: RefundMismatch["reason"]) =>
+      Effect.fail(new RefundMismatch({ tenantId, claimId: found.id, reason }))
+
+    if (!found.theirs || found.partyId !== partyId || found.legalEntityId !== legalEntityId) {
+      return yield* refuse("not_theirs")
+    }
+
+    if (found.date > paymentDate) return yield* refuse("later_than_refund")
+
+    if (minor(claim.amount) > minor(found.available)) {
+      return yield* Effect.fail(
+        new RefundExceedsClaim({
+          tenantId,
+          claimId: found.id,
+          available: found.available,
+          requested: claim.amount,
+        }),
+      )
+    }
+
+    return { ...claim, role: found.role }
+  })
+
+  /** Takes a claim off what is left of the credit note or the payment. */
+  const settleClaim = (
+    { principal, tenantId, paymentDate }: Schema.Schema.Type<typeof RefundInput>,
+    refundId: string,
+    claim: RefundClaim,
+  ) =>
+    "paymentId" in claim
+      ? database.query(
+          (db) =>
+            db
+              .update(payments)
+              .set({ unallocatedAmount: sql`${payments.unallocatedAmount} - ${claim.amount}` })
+              .where(and(eq(payments.tenantId, tenantId), eq(payments.id, claim.paymentId))),
+          "settlement.refund.take",
+        )
+      : billing.applySettlement({
+          principal,
+          tenantId,
+          invoiceId: claim.creditNoteId,
+          amount: claim.amount,
+          source: { type: "settlement.payment", id: refundId },
+          settledOn: paymentDate,
+        })
+
+  const refund = Effect.fn("SettlementService.refund")(function* (
+    input: Schema.Codec.Encoded<typeof RefundInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(RefundInput)(input)
+    const total = decoded.claims.reduce((sum, claim) => sum + minor(claim.amount), 0n)
+    const money = { ...decoded, purpose: "refund" as const, amount: major(total) }
+    yield* authorizePayment(decoded.principal, money)
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const recorded = yield* recordedBefore(money)
+
+        if (recorded !== undefined) return recorded
+
+        // Two refunds that name the same payments lock them in the same order.
+        const inOrder = decoded.claims.toSorted((left, right) =>
+          claimKey(left).localeCompare(claimKey(right)),
+        )
+
+        const claims = yield* Effect.forEach(inOrder, (claim) => claimed(decoded, claim))
+        const refundId = yield* enter(money, refundLines(money, claims), "0")
+
+        yield* database.query(
+          (db) =>
+            db.insert(refundClaims).values(
+              claims.map(({ role: _role, ...claim }) => ({
+                ...claim,
+                tenantId: decoded.tenantId,
+                refundId,
+              })),
+            ),
+          "settlement.refund.claims",
+        )
+
+        for (const claim of claims) yield* settleClaim(decoded, refundId, claim)
+
+        return yield* loadPayment(decoded.tenantId, refundId)
+      }),
+      "settlement.refund.atomic",
+    )
   })
 
   const allocatePayment = Effect.fn("SettlementService.allocatePayment")(function* (
@@ -767,12 +1100,19 @@ export const makeSettlementService = Effect.gen(function* () {
     direction: PaymentDirection,
     asOf: string,
   ) => {
-    // What was still unallocated on the as-of date: the amount less allocations made by then.
+    // What was still unallocated on the as-of date: the amount less allocations and refunds by then.
     const unallocatedAsOf = sql<string>`${payments.amount} - coalesce((
       select sum(${paymentAllocations.amount}) from ${paymentAllocations}
       where ${paymentAllocations.tenantId} = ${payments.tenantId}
         and ${paymentAllocations.paymentId} = ${payments.id}
         and ${paymentAllocations.allocatedOn} <= ${asOf}
+    ), 0) - coalesce((
+      select sum(${refundClaims.amount}) from ${refundClaims}
+      join ${payments} refund on refund.tenant_id = ${refundClaims.tenantId}
+        and refund.id = ${refundClaims.refundId}
+      where ${refundClaims.tenantId} = ${payments.tenantId}
+        and ${refundClaims.paymentId} = ${payments.id}
+        and refund.payment_date <= ${asOf}
     ), 0)`
 
     return database.query(
@@ -785,6 +1125,8 @@ export const makeSettlementService = Effect.gen(function* () {
               eq(payments.tenantId, tenantId),
               eq(payments.legalEntityId, legalEntityId),
               eq(payments.direction, direction),
+              // An advance is not on the account that these reports explain (ADR-0200).
+              eq(payments.purpose, "settlement"),
               sql`${unallocatedAsOf} > 0`,
               lte(payments.paymentDate, asOf),
             ),
@@ -836,6 +1178,8 @@ export const makeSettlementService = Effect.gen(function* () {
             eq(payments.legalEntityId, decoded.legalEntityId),
             ...(decoded.direction === undefined ? [] : [eq(payments.direction, decoded.direction)]),
             ...(decoded.partyId === undefined ? [] : [eq(payments.partyId, decoded.partyId)]),
+            ...(decoded.purpose === undefined ? [] : [eq(payments.purpose, decoded.purpose)]),
+            ...(decoded.sourceId === undefined ? [] : [eq(payments.sourceId, decoded.sourceId)]),
             ...(decoded.invoiceId === undefined
               ? []
               : [
@@ -857,44 +1201,7 @@ export const makeSettlementService = Effect.gen(function* () {
         .orderBy(desc(payments.paymentDate), desc(payments.number))
         .limit(decoded.limit ?? 100)
 
-      const allocations =
-        headers.length === 0
-          ? []
-          : await tx
-              .select({
-                paymentId: paymentAllocations.paymentId,
-                invoiceId: paymentAllocations.invoiceId,
-                amount: paymentAllocations.amount,
-              })
-              .from(paymentAllocations)
-              .where(
-                and(
-                  eq(paymentAllocations.tenantId, decoded.tenantId),
-                  inArray(
-                    paymentAllocations.paymentId,
-                    headers.map((header) => header.id),
-                  ),
-                ),
-              )
-              .orderBy(asc(paymentAllocations.invoiceId))
-
-      return headers.map((header): Payment => ({
-        id: header.id,
-        tenantId: header.tenantId,
-        legalEntityId: header.legalEntityId,
-        direction: header.direction,
-        partyId: header.partyId,
-        number: header.number,
-        paymentDate: header.paymentDate,
-        amount: normalize(header.amount),
-        unallocatedAmount: normalize(header.unallocatedAmount),
-        cashAccountId: header.cashAccountId,
-        journalEntryId: header.journalEntryId,
-        allocations: allocations
-          .filter((row) => row.paymentId === header.id)
-          .map((row) => ({ invoiceId: row.invoiceId, amount: normalize(row.amount) })),
-        ...withholdingOf(header),
-      }))
+      return describePayments(tx, decoded.tenantId, headers)
     }, "settlement.payment.list")
   })
 
@@ -1073,6 +1380,7 @@ export const makeSettlementService = Effect.gen(function* () {
             number: payments.number,
             paymentDate: payments.paymentDate,
             amount: payments.amount,
+            purpose: payments.purpose,
           })
           .from(payments)
           .where(
@@ -1080,7 +1388,8 @@ export const makeSettlementService = Effect.gen(function* () {
               eq(payments.tenantId, decoded.tenantId),
               eq(payments.legalEntityId, decoded.legalEntityId),
               eq(payments.partyId, decoded.partyId),
-              eq(payments.direction, "incoming"),
+              // What the customer paid, and what was given back to them.
+              sql`(${payments.direction} = 'incoming') = (${payments.purpose} <> 'refund')`,
               lte(payments.paymentDate, decoded.to),
             ),
           ),
@@ -1100,10 +1409,10 @@ export const makeSettlementService = Effect.gen(function* () {
       })),
       ...received.map((payment) => ({
         date: payment.paymentDate,
-        kind: "payment" as const,
+        kind: payment.purpose === "settlement" ? ("payment" as const) : payment.purpose,
         documentId: payment.id,
         number: payment.number,
-        amount: -minor(payment.amount),
+        amount: payment.purpose === "refund" ? minor(payment.amount) : -minor(payment.amount),
       })),
     ].toSorted(
       (left, right) =>
@@ -1717,6 +2026,8 @@ export const makeSettlementService = Effect.gen(function* () {
     listPartyTerms,
     receivePayment,
     makePayment,
+    recordAdvance,
+    refund,
     allocatePayment,
     listPayments,
     findByNumber,

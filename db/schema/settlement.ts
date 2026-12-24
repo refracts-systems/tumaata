@@ -26,6 +26,16 @@ export const settlementSchema = pgSchema("settlement")
 export const settlementSide = settlementSchema.enum("settlement_side", ["receivable", "payable"])
 export const paymentDirection = settlementSchema.enum("payment_direction", ["incoming", "outgoing"])
 
+/**
+ * What the money is for (ADR-0200): it settles documents of the party, it is an advance for an order,
+ * or it gives back what the other side paid too much.
+ */
+export const paymentPurpose = settlementSchema.enum("payment_purpose", [
+  "settlement",
+  "advance",
+  "refund",
+])
+
 /** Payment terms decide due dates for aging (ADR-0102). */
 export const paymentTerms = settlementSchema.table(
   "payment_terms",
@@ -105,6 +115,10 @@ export const payments = settlementSchema.table(
     withholdingReference: text("withholding_reference"),
     /** The account that holds the withheld tax as a claim against the tax authority. */
     withholdingAccountId: uuid("withholding_account_id"),
+    purpose: paymentPurpose("purpose").notNull().default("settlement"),
+    /** The order an advance is for, as `<module>.<document>` and its id. */
+    sourceType: text("source_type"),
+    sourceId: uuid("source_id"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -147,6 +161,14 @@ export const payments = settlementSchema.table(
         and (${table.withheldAmount} = 0) = (${table.withholdingAccountId} is null)
         and (${table.withheldAmount} = 0 or ${table.direction} = 'incoming')`,
     ),
+    check(
+      "payments_purpose_check",
+      sql`(${table.purpose} = 'advance') = (${table.sourceType} is not null)
+        and (${table.sourceType} is null) = (${table.sourceId} is null)
+        and (${table.purpose} <> 'refund' or ${table.unallocatedAmount} = 0)
+        and (${table.purpose} = 'settlement' or ${table.withheldAmount} = 0)`,
+    ),
+    index("payments_source_idx").on(table.tenantId, table.sourceType, table.sourceId),
   ],
 )
 
@@ -241,6 +263,8 @@ export const paymentAllocations = settlementSchema.table(
     amount: money("amount"),
     /** The business date the payment was allocated, so unallocated payments can be aged as of any date. */
     allocatedOn: date("allocated_on", { mode: "string" }).notNull(),
+    /** What moved an advance to the document; other payments posted there when they were recorded. */
+    journalEntryId: uuid("journal_entry_id"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -256,6 +280,45 @@ export const paymentAllocations = settlementSchema.table(
       name: "payment_allocations_invoice_fkey",
     }),
     check("payment_allocations_amount_check", sql`${table.amount} > 0`),
+  ],
+)
+
+/** What a refund gives back: the open rest of a credit note, or money that was not used (ADR-0200). */
+export const refundClaims = settlementSchema.table(
+  "refund_claims",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    refundId: uuid("refund_id").notNull(),
+    creditNoteId: uuid("credit_note_id"),
+    paymentId: uuid("payment_id"),
+    amount: money("amount"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("refund_claims_credit_note_key").on(table.tenantId, table.refundId, table.creditNoteId),
+    unique("refund_claims_payment_key").on(table.tenantId, table.refundId, table.paymentId),
+    index("refund_claims_payment_idx").on(table.tenantId, table.paymentId),
+    foreignKey({
+      columns: [table.tenantId, table.refundId],
+      foreignColumns: [payments.tenantId, payments.id],
+      name: "refund_claims_refund_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.creditNoteId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "refund_claims_credit_note_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+      name: "refund_claims_paid_fkey",
+    }),
+    check(
+      "refund_claims_check",
+      sql`${table.amount} > 0 and num_nonnulls(${table.creditNoteId}, ${table.paymentId}) = 1
+        and ${table.paymentId} is distinct from ${table.refundId}`,
+    ),
   ],
 )
 

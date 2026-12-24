@@ -228,6 +228,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   ReturnIdInUse: "conflict",
   ReturnInvalidState: "conflict",
   ReturnNotFound: "not_found",
+  AdvanceOutstanding: "conflict",
   LotExpired: "conflict",
   StockDayClosed: "conflict",
   TrackedIdentityInvalid: "conflict",

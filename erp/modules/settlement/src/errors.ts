@@ -46,6 +46,19 @@ export class AllocationMismatch extends Schema.TaggedError<AllocationMismatch>()
   { tenantId: Uuid, paymentId: Uuid, invoiceId: Uuid },
 ) {}
 
+/** The credit note or payment belongs to another party, entity, or side, or is itself a refund. */
+export class RefundMismatch extends Schema.TaggedError<RefundMismatch>()("RefundMismatch", {
+  tenantId: Uuid,
+  claimId: Uuid,
+  reason: Schema.Literals(["not_theirs", "later_than_refund"]),
+}) {}
+
+/** More is asked back than is left of the credit note or the payment. */
+export class RefundExceedsClaim extends Schema.TaggedError<RefundExceedsClaim>()(
+  "RefundExceedsClaim",
+  { tenantId: Uuid, claimId: Uuid, available: Schema.String, requested: Schema.String },
+) {}
+
 /** The withheld amount leaves no cash in the payment, or is not allocated to documents. */
 export class InvalidWithholding extends Schema.TaggedError<InvalidWithholding>()(
   "InvalidWithholding",
@@ -140,4 +153,10 @@ export class CashCloseNotFound extends Schema.TaggedError<CashCloseNotFound>()(
 export class CashDrawerNotConfigured extends Schema.TaggedError<CashDrawerNotConfigured>()(
   "CashDrawerNotConfigured",
   { tenantId: Uuid, legalEntityId: Uuid },
+) {}
+
+/** More would be paid in advance than the purchase order is worth. */
+export class AdvanceExceedsOrder extends Schema.TaggedError<AdvanceExceedsOrder>()(
+  "AdvanceExceedsOrder",
+  { tenantId: Uuid, orderId: Uuid, available: Schema.String, requested: Schema.String },
 ) {}

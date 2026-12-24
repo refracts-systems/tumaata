@@ -33,6 +33,7 @@ import {
   ReleasedPrintOptions,
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
+  ApplyCreditInput,
   BillingOpeningService,
   OpeningItem,
   BillingDocument,
@@ -205,6 +206,17 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: Schema.Array(BillingDocument).pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("applyCredit", "/billing/credit-notes/:id/applications", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      invoiceId: ApplyCreditInput.fields.invoiceId,
+      amount: ApplyCreditInput.fields.amount,
+      appliedOn: ApplyCreditInput.fields.appliedOn,
+    }),
+    success: BillingDocument,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("creditBillingDocument", "/billing/documents/:id/credit-notes", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -238,6 +250,7 @@ export const BillingHttpErrors = apiErrorMapping({
   BillVariancePolicyMissing: "conflict",
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",
+  CreditNotApplicable: "conflict",
   NothingToCredit: "conflict",
   ReturnNotFound: "not_found",
   DocumentNotIssuedHere: "conflict",
@@ -535,6 +548,21 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
               principal,
               tenantId: headers["x-tenant-id"],
               returnId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "applyCredit",
+        Effect.fn("Http.Billing.applyCredit")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.applyCredit({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              creditNoteId: params.id,
               ...payload,
             }),
           )

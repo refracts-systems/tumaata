@@ -50,6 +50,7 @@ import {
 } from "./return-credits.ts"
 import { decideSettlement, SettlementDecision } from "./settlement-decision.ts"
 import {
+  ApplyCreditInput,
   ApplySettlementInput,
   BilledQuantitiesInput,
   BillMismatchInput,
@@ -92,6 +93,7 @@ import {
   ImportedArtifactNotFound,
   InvoiceIssuanceFactsMissing,
   InvoiceIssuanceConflict,
+  CreditNotApplicable,
   NothingToCredit,
   NothingToInvoice,
   SettlementConflict,
@@ -1065,7 +1067,7 @@ export const makeBillingService = Effect.gen(function* () {
   })
 
   /** The credit settles the invoice first; any remainder stays open as a credit balance. */
-  const applyCredit = (invoice: BillingDocument, creditNote: BillingDocument) =>
+  const applyNewCredit = (invoice: BillingDocument, creditNote: BillingDocument) =>
     Effect.gen(function* () {
       const applied =
         minor(invoice.openAmount) < minor(creditNote.total)
@@ -1153,7 +1155,7 @@ export const makeBillingService = Effect.gen(function* () {
       journal: creditJournal(receivable),
     })
 
-    return yield* applyCredit(invoice, creditNote)
+    return yield* applyNewCredit(invoice, creditNote)
   })
 
   const creditInvoice = Effect.fn("BillingService.creditInvoice")(function* (
@@ -1276,6 +1278,64 @@ export const makeBillingService = Effect.gen(function* () {
         )
       }),
       "billing.settlement.atomic",
+    )
+  })
+
+  const applyCredit = Effect.fn("BillingService.applyCredit")(function* (
+    input: Schema.Codec.Encoded<typeof ApplyCreditInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      ApplyCreditInput,
+      BillingCapabilities.settlementApply,
+    )(input)
+
+    const { tenantId, creditNoteId, invoiceId, appliedOn } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        // Both are locked in one order, so two applications of the same documents cannot deadlock.
+        const held = yield* Effect.forEach([creditNoteId, invoiceId].toSorted(), (id) =>
+          loadDocument(tenantId, id, true),
+        )
+
+        const creditNote = held.find((document) => document.id === creditNoteId)!
+        const invoice = held.find((document) => document.id === invoiceId)!
+        yield* require(creditNote.legalEntityId)
+
+        const applicable =
+          creditNote.kind ===
+            (invoice.kind === "customer_invoice"
+              ? "customer_credit_note"
+              : "supplier_credit_note") &&
+          !isCreditNote(invoice.kind) &&
+          creditNote.partyId === invoice.partyId &&
+          creditNote.legalEntityId === invoice.legalEntityId &&
+          appliedOn >= creditNote.invoiceDate &&
+          appliedOn >= invoice.invoiceDate
+
+        if (!applicable) {
+          return yield* Effect.fail(new CreditNotApplicable({ tenantId, creditNoteId, invoiceId }))
+        }
+
+        const amount = minor(decoded.amount)
+
+        yield* settle(
+          tenantId,
+          invoiceId,
+          amount,
+          { type: `billing.${creditNote.kind}`, id: creditNoteId },
+          appliedOn,
+        )
+
+        return yield* settle(
+          tenantId,
+          creditNoteId,
+          amount,
+          { type: `billing.${invoice.kind}`, id: invoiceId },
+          appliedOn,
+        )
+      }),
+      "billing.credit_application.atomic",
     )
   })
 
@@ -2013,6 +2073,7 @@ export const makeBillingService = Effect.gen(function* () {
     billPurchaseOrder,
     creditInvoice,
     creditReturn,
+    applyCredit,
     applySettlement,
     getDocument,
     getPrintedDocument,
