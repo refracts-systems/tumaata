@@ -7,9 +7,11 @@ import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/
 import {
   IdentityAssignmentService,
   IdentityAssignmentsLive,
+  InspectionClaims,
   InventoryCapabilities,
   InventoryService,
   StockConditionService,
+  StockArrivalCheck,
   StockConditionsLive,
   StockKeepingService,
 } from "../../erp/modules/inventory/mod.ts"
@@ -22,6 +24,7 @@ import { withTemporaryDatabase } from "../support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "condition-user", sessionId: "condition-session" }
+const inspector = { userAccountId: "inspecting-user", sessionId: "inspecting-session" }
 const receiver = { userAccountId: "receiving-user", sessionId: "receiving-session" }
 
 type Identity = {
@@ -122,6 +125,7 @@ const scenario = Effect.fn("scenario")(function* (tenantId: string, legalEntityI
       readonly identity?: Identity
       readonly changeId?: string
       readonly reason?: string
+      readonly reasonCode?: string
     } = {},
   ) =>
     conditions.change({
@@ -193,6 +197,7 @@ const withErp = <A, E, R>(
       readonly tenantId: string
     },
   ) => Effect.Effect<A, E, R>,
+  quality: Layer.Layer<never> = Layer.empty,
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
@@ -213,11 +218,17 @@ const withErp = <A, E, R>(
           tenantId,
           capability: InventoryCapabilities.conditionHold,
         },
+        {
+          userAccountId: inspector.userAccountId,
+          tenantId,
+          capability: InventoryCapabilities.conditionInspect,
+        },
       ]
 
-      const chain = erpChainLayers(client, grants)
+      const chain = erpChainLayers(client, grants).pipe(Layer.provide(quality))
 
       const services = Layer.mergeAll(StockConditionsLive, IdentityAssignmentsLive).pipe(
+        Layer.provide(quality),
         Layer.provideMerge(chain),
       )
 
@@ -464,7 +475,6 @@ it.effect.skipIf(databaseUrl === undefined)(
             .toSorted((a, b) => a.join().localeCompare(b.join())),
           [
             [main.id, "available", "5"],
-            [main.id, "inspection", "1"],
             [shop.id, "available", "5"],
           ].toSorted((a, b) => a.join().localeCompare(b.join())),
         )
@@ -488,7 +498,8 @@ it.effect.skipIf(databaseUrl === undefined)(
         const again = yield* hold("L1")
         assert.deepStrictEqual([again.changes, again.reservationIds], [[], [promised.id]])
         assert.strictEqual(yield* refusal(hold("L9")), "TrackedIdentityUnavailable")
-        assert.deepStrictEqual(yield* balance(milk), [11, 3, 0, 6])
+        // The unit in inspection was not usable before, and keeps its condition.
+        assert.deepStrictEqual(yield* balance(milk), [11, 3, 1, 5])
 
         // ---- The held lot goes nowhere, also when it was promised before; the other lot does.
         const fulfil = ({ id: reservationId }: { readonly id: string }) =>
@@ -515,17 +526,17 @@ it.effect.skipIf(databaseUrl === undefined)(
               [code, warehouseId === main.id ? "main" : "shop", onHand, blocked].join(" "),
             )
             .toSorted(),
-          ["L1 main 6 6", "L1 shop 5 5", "L2 main 4 0"],
+          ["L1 main 6 5", "L1 shop 5 5", "L2 main 4 0"],
         )
 
         // ---- Writing off part of the held lot leaves what is still promised.
         assert.strictEqual(
-          yield* refusal(count(milk, "1", "blocked", lot("L1", "1"))),
+          yield* refusal(count(milk, "0", "blocked")),
           "TrackedIdentityUnavailable",
         )
         yield* inventory.releaseReservation({ ...scope, reservationId: promised.id })
         yield* count(milk, "1", "blocked", lot("L1", "1"))
-        assert.deepStrictEqual(yield* balance(milk), [5, 0, 0, 1])
+        assert.deepStrictEqual(yield* balance(milk), [6, 0, 1, 1])
 
         // ---- A serial is one unit in one condition.
         yield* receive(main.id, laptop, "3", { serials: ["S1", "S2", "S3"] })
@@ -721,5 +732,392 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual({ ...sums }, { moved: onHand, changed: blocked })
       }),
     ),
+  { timeout: 300_000 },
+)
+
+// [INV-COND-1] [INV-COND-3] ADR-0197: a held lot stays held, and unusable goods can move and go back.
+it.effect.skipIf(databaseUrl === undefined)(
+  "holds what arrives of a held lot and moves unusable stock without freeing it",
+  () => {
+    const inspection = { type: "quality.inspection", id: uuidv7() }
+    const inspected = new Set<string>()
+
+    // What a quality module does: these items wait for an inspection when they arrive.
+    const arrivals = Layer.succeed(StockArrivalCheck, ({ lines }) =>
+      Effect.succeed(
+        lines
+          .filter(({ itemId }) => inspected.has(itemId))
+          .map(({ itemId }) => ({
+            itemId,
+            to: "inspection" as const,
+            reason: "Inspection on receipt",
+            source: inspection,
+          })),
+      ),
+    )
+
+    return withErp(
+      ({ client, scope, main, shop, stock, conditions, inventory, item, ...erp }) =>
+        Effect.gen(function* () {
+          const { receive, deliver, change, count, balance } = erp
+          const milk = yield* item("MILK", "lot")
+          const chair = yield* item("CHAIR")
+          const laptop = yield* item("LAPTOP", "serial")
+          const recall = { ...scope, itemId: milk, lot: "L1", reason: "Recall pemasok" }
+
+          // ---- The tenant's own reasons; one it does not have, or no longer uses, is refused.
+          const reason = { code: "recall", label: "Recall", active: true }
+          assert.deepStrictEqual(yield* conditions.setReason({ ...scope, ...reason }), reason)
+
+          const hold = (reasonCode: string) =>
+            conditions.holdLot({ ...recall, to: "blocked", reasonCode })
+
+          yield* receive(main.id, milk, "5", lot("L1", "5"))
+          assert.strictEqual(yield* refusal(hold("unknown")), "StockConditionReasonUnknown")
+          const held = yield* hold("recall")
+          assert.deepStrictEqual(
+            held.changes.map(({ quantity, reasonCode }) => [quantity, reasonCode]),
+            [["5", "recall"]],
+          )
+
+          yield* conditions.setReason({ ...scope, ...reason, active: false })
+          assert.strictEqual(
+            yield* refusal(change(milk, "1", ["blocked", "inspection"], { reasonCode: "recall" })),
+            "StockConditionReasonUnknown",
+          )
+          assert.deepStrictEqual(yield* conditions.listReasons(scope), [
+            { ...reason, active: false },
+          ])
+
+          // ---- A new receipt, also in another warehouse, is held; the other lot in it is not.
+          const both = { lots: [...lot("L1", "2").lots, ...lot("L2", "3").lots] }
+          yield* receive(main.id, milk, "5", both)
+          yield* receive(shop.id, milk, "4", lot("L1", "4"))
+          // A surplus found by a count is held as well.
+          yield* count(milk, "11", undefined, {
+            lots: [...lot("L1", "8").lots, ...lot("L2", "3").lots],
+          })
+          assert.deepStrictEqual(yield* balance(milk), [11, 0, 0, 8])
+
+          const lots = () =>
+            stock
+              .listLots({ ...scope, itemId: milk })
+              .pipe(
+                Effect.map((page) =>
+                  page.lots
+                    .map(({ code, warehouseId, onHand, blocked, heldIn }) =>
+                      [
+                        code,
+                        warehouseId === main.id ? "main" : "shop",
+                        onHand,
+                        blocked,
+                        heldIn,
+                      ].join(" "),
+                    )
+                    .toSorted(),
+                ),
+              )
+
+          assert.deepStrictEqual(yield* lots(), [
+            "L1 main 8 8 blocked",
+            "L1 shop 4 4 blocked",
+            "L2 main 3 0 ",
+          ])
+
+          // ---- Its units are not freed one by one, nor by a direct write.
+          assert.strictEqual(
+            yield* refusal(
+              change(milk, "1", ["blocked", "available"], { identity: lot("L1", "1") }),
+            ),
+            "LotOnHold",
+          )
+          assert.deepStrictEqual(
+            [
+              yield* constraintOf(async () => {
+                await client.begin(async (tx) => {
+                  await tx`
+                    update inventory.stock_balances set blocked = 7
+                    where item_id = ${milk} and warehouse_id = ${main.id}
+                  `
+                  await tx`
+                    update inventory.lot_balances set blocked = 7
+                    where warehouse_id = ${main.id} and blocked = 8
+                  `
+                  await tx`
+                    insert into inventory.stock_condition_changes
+                      (tenant_id, warehouse_id, item_id, quantity, from_condition, to_condition,
+                        reason, changed_by)
+                    values (${scope.tenantId}, ${main.id}, ${milk}, 1, 'blocked', 'available', 'x', 'x')
+                  `
+                })
+              }),
+              yield* constraintOf(async () => await client`delete from inventory.lot_holds`),
+              yield* constraintOf(
+                async () => await client`update inventory.lot_holds set condition = 'inspection'`,
+              ),
+            ],
+            ["lot_holds_none_available", "lot_holds_immutable", "lot_holds_immutable"],
+          )
+
+          // ---- Held goods move to another warehouse and stay what they are.
+          const move = (itemId: string, quantity: string, identity?: Identity) =>
+            Effect.gen(function* () {
+              const { id: transferId } = yield* inventory.createTransfer({
+                ...scope,
+                sourceWarehouseId: main.id,
+                destinationWarehouseId: shop.id,
+                lines: [{ itemId, quantity, condition: "blocked", ...named(identity) }],
+              })
+
+              yield* inventory.confirmTransfer({ ...scope, transferId })
+
+              return yield* inventory.completeTransfer({ ...scope, transferId })
+            })
+
+          const moved = yield* move(milk, "2", lot("L1", "2"))
+          assert.deepStrictEqual(moved.lines, [
+            { itemId: milk, quantity: "2", identity: lot("L1", "2"), condition: "blocked" },
+          ])
+          assert.strictEqual(yield* refusal(move(milk, "7", lot("L1", "7"))), "StockUnavailable")
+          assert.strictEqual(
+            yield* refusal(move(milk, "1", lot("L2", "1"))),
+            "TrackedIdentityUnavailable",
+          )
+
+          yield* receive(main.id, chair, "10")
+          yield* change(chair, "4", ["available", "blocked"])
+          assert.strictEqual(yield* refusal(move(chair, "5")), "StockUnavailable")
+          yield* move(chair, "3")
+          assert.deepStrictEqual(yield* balance(chair), [7, 0, 0, 1])
+
+          yield* receive(main.id, laptop, "2", { serials: ["S1", "S2"] })
+          yield* change(laptop, "1", ["available", "blocked"], { identity: { serials: ["S1"] } })
+          assert.strictEqual(
+            yield* refusal(move(laptop, "1", { serials: ["S2"] })),
+            "TrackedIdentityUnavailable",
+          )
+          yield* move(laptop, "1", { serials: ["S1"] })
+          const [unit] = yield* stock.lookupSerial({ ...scope, serial: "S1" })
+          assert.deepStrictEqual([unit!.warehouseId, unit!.condition], [shop.id, "blocked"])
+
+          // ---- Rejected goods go back to the supplier; a customer never gets them.
+          const issue = (counterRole: "goods_received_not_invoiced" | "cost_of_goods_sold") =>
+            stock.issueValued({
+              ...scope,
+              warehouseId: main.id,
+              source: { type: "procurement.return", id: uuidv7() },
+              counterRole,
+              postingDate: "2026-12-24",
+              lines: [{ itemId: chair, quantity: "1", unitCost: "10.00", condition: "blocked" }],
+            })
+
+          assert.strictEqual(yield* refusal(issue("cost_of_goods_sold")), "SchemaError")
+          yield* issue("goods_received_not_invoiced")
+          assert.deepStrictEqual(yield* balance(chair), [6, 0, 0, 0])
+          assert.strictEqual(
+            yield* refusal(issue("goods_received_not_invoiced")),
+            "StockUnavailable",
+          )
+
+          // ---- The hold ends for every warehouse, and what arrives next is available again.
+          const release = (to?: "available") =>
+            conditions.releaseLot({ ...recall, reason: "Aman", ...omitUndefined({ to }) })
+
+          const released = yield* release("available")
+          assert.deepStrictEqual(released.changes.map(({ quantity }) => quantity).toSorted(), [
+            "6",
+            "6",
+          ])
+          assert.strictEqual(yield* refusal(release()), "LotNotOnHold")
+          yield* receive(main.id, milk, "1", lot("L1", "1"))
+          assert.deepStrictEqual(yield* balance(milk), [10, 0, 0, 0])
+
+          // ---- Without a condition only the hold ends; damaged units stay blocked.
+          yield* conditions.holdLot({ ...recall, to: "inspection" })
+          yield* conditions.holdLot({ ...recall, to: "blocked" })
+          assert.deepStrictEqual(yield* release(), { changes: [] })
+          assert.deepStrictEqual(yield* balance(milk), [10, 0, 0, 7])
+          yield* change(milk, "1", ["blocked", "available"], { identity: lot("L1", "1") })
+
+          // ---- Goods to inspect are never available, and name the document that decides.
+          inspected.add(chair).add(milk)
+          yield* receive(main.id, chair, "4")
+          assert.deepStrictEqual(yield* balance(chair), [10, 0, 4, 0])
+          assert.strictEqual(yield* refusal(deliver(main.id, chair, "7")), "StockUnavailable")
+          const [arrived] = yield* conditions.list({ ...scope, itemId: chair, limit: 1 })
+          assert.deepStrictEqual(
+            [arrived!.source, arrived!.changedBy],
+            [inspection, principal.userAccountId],
+          )
+          yield* receive(main.id, milk, "2", lot("L3", "2"))
+          assert.include(yield* lots(), "L3 main 2 0 ")
+          assert.deepStrictEqual(yield* balance(milk), [12, 0, 2, 6])
+        }),
+      arrivals,
+    )
+  },
+  { timeout: 300_000 },
+)
+
+// [INV-COND-2] [INV-COND-4] ADR-0197: units under inspection wait for the document that decides.
+it.effect.skipIf(databaseUrl === undefined)(
+  "keeps units under inspection where they are until their document decides",
+  () => {
+    const claims = new Map<
+      string,
+      { readonly warehouseId: string; readonly quantity: string; readonly identity?: Identity }
+    >()
+
+    return withErp(
+      ({
+        scope,
+        main,
+        shop,
+        stock,
+        conditions,
+        inventory,
+        item,
+        receive,
+        change,
+        count,
+        balance,
+      }) =>
+        Effect.gen(function* () {
+          const chair = yield* item("CHAIR")
+          const milk = yield* item("MILK", "lot")
+          const laptop = yield* item("LAPTOP", "serial")
+          const source = { type: "quality.inspection", id: uuidv7() }
+
+          const claim = (itemId: string, quantity: string, identity?: Identity) =>
+            Effect.sync(() => {
+              claims.set(itemId, { warehouseId: main.id, quantity, ...named(identity) })
+            })
+
+          const inspect = (itemId: string, quantity: string, identity?: Identity) =>
+            change(itemId, quantity, ["available", "inspection"], named(identity))
+
+          const free = (itemId: string, quantity: string, identity?: Identity) =>
+            change(itemId, quantity, ["inspection", "available"], named(identity))
+
+          // ---- Three of four units have a document; one was put there by hand.
+          yield* receive(main.id, chair, "6")
+          yield* inspect(chair, "4")
+          yield* claim(chair, "3")
+
+          const leave = (quantity: string) =>
+            Effect.all([
+              refusal(free(chair, quantity)),
+              refusal(change(chair, quantity, ["inspection", "blocked"])),
+              refusal(count(chair, String(4 - Number(quantity)), "inspection")),
+              refusal(
+                stock.issueValued({
+                  ...scope,
+                  warehouseId: main.id,
+                  source: { type: "procurement.return", id: uuidv7() },
+                  counterRole: "goods_received_not_invoiced",
+                  postingDate: "2026-12-24",
+                  lines: [{ itemId: chair, quantity, condition: "inspection" }],
+                }),
+              ),
+              inventory
+                .createTransfer({
+                  ...scope,
+                  sourceWarehouseId: main.id,
+                  destinationWarehouseId: shop.id,
+                  lines: [{ itemId: chair, quantity, condition: "inspection" }],
+                })
+                .pipe(
+                  Effect.flatMap(({ id: transferId }) =>
+                    refusal(inventory.confirmTransfer({ ...scope, transferId })),
+                  ),
+                ),
+            ])
+
+          assert.deepStrictEqual(yield* leave("2"), [
+            "StockUnavailable",
+            "StockUnavailable",
+            "StockUnavailable",
+            "StockUnavailable",
+            "StockUnavailable",
+          ])
+          yield* free(chair, "1")
+
+          // ---- The document itself decides, with the grant to inspect alone.
+          const decide = (by: typeof principal, to: "available" | "blocked") =>
+            conditions.change({
+              principal: by,
+              tenantId: scope.tenantId,
+              changeId: uuidv7(),
+              warehouseId: main.id,
+              itemId: chair,
+              quantity: "1",
+              from: "inspection",
+              to,
+              reason: "Lulus periksa",
+              source,
+            })
+
+          assert.strictEqual(yield* refusal(decide(receiver, "blocked")), "AuthorizationDenied")
+          yield* decide(inspector, "available")
+          yield* decide(inspector, "blocked")
+          assert.strictEqual(
+            yield* refusal(
+              conditions.change({
+                principal: inspector,
+                tenantId: scope.tenantId,
+                changeId: uuidv7(),
+                warehouseId: main.id,
+                itemId: chair,
+                quantity: "1",
+                from: "blocked",
+                to: "available",
+                reason: "tanpa dokumen",
+                source,
+              }),
+            ),
+            "AuthorizationDenied",
+          )
+          assert.deepStrictEqual(yield* balance(chair), [6, 0, 1, 1])
+
+          // ---- By lot and by serial, only what the document names waits.
+          yield* receive(main.id, milk, "9", {
+            lots: [...lot("L1", "4").lots, ...lot("L2", "5").lots],
+          })
+          yield* inspect(milk, "3", lot("L1", "3"))
+          yield* inspect(milk, "2", lot("L2", "2"))
+          yield* claim(milk, "2", lot("L1", "2"))
+          assert.strictEqual(yield* refusal(free(milk, "2", lot("L1", "2"))), "StockUnavailable")
+          yield* free(milk, "2", lot("L2", "2"))
+          yield* free(milk, "1", lot("L1", "1"))
+
+          yield* receive(main.id, laptop, "3", { serials: ["S1", "S2", "S3"] })
+          yield* inspect(laptop, "2", { serials: ["S1", "S2"] })
+          yield* claim(laptop, "1", { serials: ["S1"] })
+          assert.strictEqual(
+            yield* refusal(free(laptop, "1", { serials: ["S1"] })),
+            "StockUnavailable",
+          )
+          yield* free(laptop, "1", { serials: ["S2"] })
+
+          // ---- Holding and releasing the lot leaves what waits for its document in inspection.
+          const recall = { ...scope, itemId: milk, lot: "L1", reason: "Recall" }
+          const hold = (to: "inspection" | "blocked") => conditions.holdLot({ ...recall, to })
+
+          yield* hold("inspection")
+          assert.deepStrictEqual(yield* balance(milk), [9, 0, 4, 0])
+          const released = yield* conditions.releaseLot({ ...recall, to: "available" })
+          assert.deepStrictEqual(
+            released.changes.map(({ quantity }) => quantity),
+            ["2"],
+          )
+          yield* hold("inspection")
+          yield* hold("blocked")
+          assert.deepStrictEqual(yield* balance(milk), [9, 0, 2, 2])
+        }),
+      Layer.succeed(InspectionClaims, (_tx, { itemId }) =>
+        Promise.resolve(claims.has(itemId) ? [claims.get(itemId)!] : []),
+      ),
+    )
+  },
   { timeout: 300_000 },
 )

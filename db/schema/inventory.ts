@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -214,6 +215,8 @@ export const stockTransferLines = inventorySchema.table(
     quantity: bigint("quantity", { mode: "string" }).notNull(),
     /** The lots or serials a tracked item's line moves (ADR-0137); null for an untracked item. */
     identity: jsonb("identity"),
+    /** The condition the units leave in and arrive in (ADR-0197). */
+    condition: stockCondition("condition").notNull().default("available"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -363,6 +366,29 @@ export const stockDayChanges = inventorySchema.table(
   ],
 )
 
+/** Why a tenant holds or releases stock, such as "recall" (ADR-0197). A reason carries no behavior. */
+export const stockConditionReasons = inventorySchema.table(
+  "stock_condition_reasons",
+  {
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    code: text("code").notNull(),
+    label: text("label").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.code] }),
+    check("stock_condition_reasons_code_check", sql`${table.code} ~ '^[a-z][a-z0-9_]{0,39}$'`),
+    check(
+      "stock_condition_reasons_label_check",
+      sql`${table.label} = btrim(${table.label}) and length(${table.label}) between 1 and 120`,
+    ),
+  ],
+)
+
 /**
  * Stock on hand that went from one condition to another (ADR-0197). It is no movement: nothing
  * enters, leaves, or changes value. Never edited or deleted.
@@ -380,6 +406,8 @@ export const stockConditionChanges = inventorySchema.table(
     /** The lots or serials of a tracked item; null for an untracked item. */
     identity: jsonb("identity"),
     reason: text("reason").notNull(),
+    /** One of the tenant's own reasons, for reports; the text says what happened. */
+    reasonCode: text("reason_code"),
     /** The document that asked for it, when one did. */
     sourceType: text("source_type"),
     sourceId: uuid("source_id"),
@@ -392,6 +420,11 @@ export const stockConditionChanges = inventorySchema.table(
       columns: [table.tenantId, table.warehouseId, table.itemId],
       foreignColumns: [stockBalances.tenantId, stockBalances.warehouseId, stockBalances.itemId],
       name: "stock_condition_changes_balance_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.reasonCode],
+      foreignColumns: [stockConditionReasons.tenantId, stockConditionReasons.code],
+      name: "stock_condition_changes_reason_fkey",
     }),
     check("stock_condition_changes_quantity_check", sql`${table.quantity} > 0`),
     check(
@@ -637,6 +670,57 @@ export const lots = inventorySchema.table(
       foreignColumns: [items.tenantId, items.id],
       name: "lots_item_fkey",
     }),
+  ],
+)
+
+/**
+ * A lot that is held in every warehouse (ADR-0197). While a hold is open none of the lot is available,
+ * also what arrives later. Only its end is ever written to it.
+ */
+export const lotHolds = inventorySchema.table(
+  "lot_holds",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    lotId: uuid("lot_id").notNull(),
+    /** The condition the units are held in. */
+    condition: stockCondition("condition").notNull(),
+    reason: text("reason").notNull(),
+    reasonCode: text("reason_code"),
+    heldBy: text("held_by").notNull(),
+    createdAt: createdAt(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    endedBy: text("ended_by"),
+    endReason: text("end_reason"),
+    endReasonCode: text("end_reason_code"),
+  },
+  (table) => [
+    uniqueIndex("lot_holds_open_key")
+      .on(table.tenantId, table.lotId)
+      .where(sql`${table.endedAt} is null`),
+    index("lot_holds_lot_idx").on(table.tenantId, table.lotId),
+    foreignKey({
+      columns: [table.tenantId, table.lotId],
+      foreignColumns: [lots.tenantId, lots.id],
+      name: "lot_holds_lot_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.reasonCode],
+      foreignColumns: [stockConditionReasons.tenantId, stockConditionReasons.code],
+      name: "lot_holds_reason_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.endReasonCode],
+      foreignColumns: [stockConditionReasons.tenantId, stockConditionReasons.code],
+      name: "lot_holds_end_reason_fkey",
+    }),
+    check("lot_holds_condition_check", sql`${table.condition} <> 'available'`),
+    check(
+      "lot_holds_end_check",
+      sql`(${table.endedAt} is null) = (${table.endedBy} is null) and
+      (${table.endedAt} is null) = (${table.endReason} is null) and
+      (${table.endReasonCode} is null or ${table.endedAt} is not null)`,
+    ),
   ],
 )
 

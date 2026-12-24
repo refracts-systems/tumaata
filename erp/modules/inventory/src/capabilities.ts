@@ -16,6 +16,10 @@ export const InventoryCapabilities = {
   stockCount: "inventory.stock.count",
   conditionHold: "inventory.stock_condition.hold",
   conditionRelease: "inventory.stock_condition.release",
+  /** Puts stock in inspection for a document and carries out what that document decided. */
+  conditionInspect: "inventory.stock_condition.inspect",
+  /** Keeps the tenant's own reasons for holding and releasing stock. */
+  conditionConfigure: "inventory.stock_condition.configure",
   identityAssign: "inventory.stock_identity.assign",
   /** Ends the traces of an item, so assigning does not include it. */
   identityClear: "inventory.stock_identity.clear",

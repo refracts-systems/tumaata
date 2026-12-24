@@ -32,6 +32,7 @@ import {
   type DrizzleDatabase,
   type DrizzleTransaction,
   isDatabaseConstraint,
+  omitUndefined,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import {
@@ -97,6 +98,8 @@ import {
   balanceOf,
   type ExpiredLot,
   expiredLot,
+  balanceChange,
+  firstBalance,
   freeIdentity,
   heldUnusable,
   holdIdentity,
@@ -112,10 +115,13 @@ import {
 } from "./tracking.ts"
 import { refuseClosedDay } from "./stock-days.ts"
 import { InventoryStockCorrectedEvent, StockCorrectedEventPayload } from "./events.ts"
+import { keepLotsHeld } from "./condition-changes.ts"
+import { InspectionClaims, type ReadClaims, takesClaimed } from "./inspection-claims.ts"
 import {
   correctionKeepsReservations,
   decideReservationClose,
   hasAvailableStock,
+  type StockCondition,
   ReservationCloseDecision,
   transferWithinLegalEntity,
   unitOfMeasureMatches,
@@ -286,22 +292,27 @@ const transferLineSelection = {
   itemId: stockTransferLines.itemId,
   quantity: stockTransferLines.quantity,
   identity: stockTransferLines.identity,
+  condition: stockTransferLines.condition,
 }
 
-/** A stored line as the contract returns it: the identity key is present only for a tracked line. */
+/**
+ * A stored line as the contract returns it: the identity key is present only for a tracked line, and
+ * the condition only for units that are not available.
+ */
 const toTransferLine = (row: {
   readonly itemId: string
   readonly quantity: string
   readonly identity: unknown
-}): StockTransferLine =>
-  row.identity === null || row.identity === undefined
-    ? { itemId: row.itemId, quantity: row.quantity }
-    : {
-        itemId: row.itemId,
-        quantity: row.quantity,
-        // SAFETY: the column is written only from a validated StockIdentity.
-        identity: row.identity as StockIdentity,
-      }
+  readonly condition: StockCondition
+}): StockTransferLine => ({
+  itemId: row.itemId,
+  quantity: row.quantity,
+  ...omitUndefined({
+    // SAFETY: the column is written only from a validated StockIdentity.
+    identity: (row.identity ?? undefined) as StockIdentity | undefined,
+    condition: row.condition === "available" ? undefined : row.condition,
+  }),
+})
 
 const toStockTransfer = (
   row: {
@@ -338,6 +349,7 @@ const receiveTrackedLine = async (
     readonly itemId: string
     readonly quantity: string
     readonly identity: StockIdentity
+    readonly condition: StockCondition
     readonly issueMovementId: string
     readonly timestamp: Date
   },
@@ -348,11 +360,14 @@ const receiveTrackedLine = async (
       tenantId: args.tenantId,
       warehouseId: args.destinationWarehouseId,
       itemId: args.itemId,
-      onHand: args.quantity,
+      ...firstBalance(args.quantity, args.condition),
     })
     .onConflictDoUpdate({
       target: [stockBalances.tenantId, stockBalances.warehouseId, stockBalances.itemId],
-      set: { onHand: sql`${stockBalances.onHand} + ${args.quantity}`, updatedAt: args.timestamp },
+      set: {
+        ...balanceChange(stockBalances, args.quantity, args.condition),
+        updatedAt: args.timestamp,
+      },
     })
 
   const receipt = (
@@ -364,6 +379,7 @@ const receiveTrackedLine = async (
         itemId: args.itemId,
         quantity: args.quantity,
         kind: "receipt" as const,
+        condition: args.condition,
         referenceId: args.transferId,
       })
       .returning({ id: movements.id })
@@ -401,9 +417,13 @@ type StoredLine = Parameters<typeof toTransferLine>[0]
 /** Whether the source balance can cover a line. */
 const hasLine = (
   balance: Parameters<typeof balanceOf>[0] | undefined,
-  line: { readonly quantity: string },
+  line: Pick<StoredLine, "quantity" | "condition">,
 ) =>
-  hasAvailableStock(balance === undefined ? undefined : balanceOf(balance), BigInt(line.quantity))
+  hasAvailableStock(
+    balance === undefined ? undefined : balanceOf(balance),
+    BigInt(line.quantity),
+    line.condition,
+  )
 
 /** The first line whose identity does not fit its item's tracking mode and quantity. */
 const firstIdentityMismatch = async (
@@ -446,10 +466,37 @@ const firstTrackedProblem = async (
       row.tenantId,
       row.sourceWarehouseId,
       identity.serials === undefined ? "lot" : "serial",
-      { itemId: line.itemId, quantity: -BigInt(line.quantity), identity },
+      {
+        itemId: line.itemId,
+        quantity: -BigInt(line.quantity),
+        identity,
+        condition: line.condition,
+      },
     )
 
     if (problem !== undefined) return problem
+  }
+
+  return undefined
+}
+
+/** The first line with units under inspection, which wait where they are (INV-COND-4). */
+const firstClaimed = async (
+  tx: DrizzleTransaction,
+  readClaims: ReadClaims,
+  row: TransferRow,
+  lines: readonly StoredLine[],
+) => {
+  for (const line of lines) {
+    const leaving = {
+      ...toTransferLine(line),
+      tenantId: row.tenantId,
+      warehouseId: row.sourceWarehouseId,
+      condition: line.condition,
+      quantity: -BigInt(line.quantity),
+    }
+
+    if (await takesClaimed(tx, readClaims, leaving)) return line
   }
 
   return undefined
@@ -476,6 +523,7 @@ const receiveTrackedLines = async (
       itemId: line.itemId,
       quantity: line.quantity,
       identity,
+      condition: line.condition,
       issueMovementId: issueByItem.get(line.itemId)!,
       timestamp,
     })
@@ -781,6 +829,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const messaging = yield* MessagingService
+  const readClaims = yield* InspectionClaims
   const clock = yield* Clock.Clock
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 
@@ -1069,6 +1118,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
               transferId: stockTransferLines.transferId,
               itemId: stockTransferLines.itemId,
               quantity: stockTransferLines.quantity,
+              condition: stockTransferLines.condition,
             })
             .from(stockTransferLines)
             .where(
@@ -1086,7 +1136,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
 
           for (const line of lines) {
             const transferLines = linesByTransfer.get(line.transferId) ?? []
-            transferLines.push({ itemId: line.itemId, quantity: line.quantity })
+            transferLines.push(toTransferLine({ ...line, identity: null }))
             linesByTransfer.set(line.transferId, transferLines)
           }
 
@@ -1521,6 +1571,13 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                   .returning(correctionSelection)
 
                 await writeAdjustmentIdentity(tx, { ...adjusted, movementId: correction!.id })
+
+                if (adjustment > 0n) {
+                  await keepLotsHeld(tx, {
+                    ...adjusted,
+                    changedBy: decoded.principal.userAccountId,
+                  })
+                }
 
                 return AdjustStockOutcome.Created({
                   correction: toStockCorrection(correction!),
@@ -2243,6 +2300,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 itemId: line.itemId,
                 quantity: line.quantity,
                 identity: line.identity ?? null,
+                condition: line.condition ?? ("available" as const),
               })),
             )
 
@@ -2353,6 +2411,16 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             })
           }
 
+          const claimed = await firstClaimed(tx, readClaims, row, lines)
+
+          if (claimed !== undefined) {
+            return ConfirmTransferOutcome.Unavailable({
+              warehouseId: row.sourceWarehouseId,
+              itemId: claimed.itemId,
+              requested: claimed.quantity,
+            })
+          }
+
           const problem = await firstTrackedProblem(tx, row, lines)
 
           if (problem !== undefined) return ConfirmTransferOutcome.IdentityProblem({ problem })
@@ -2366,7 +2434,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
             await tx
               .update(stockBalances)
               .set({
-                onHand: sql`${stockBalances.onHand} - ${line.quantity}`,
+                ...balanceChange(stockBalances, `-${line.quantity}`, line.condition),
                 updatedAt: timestamp,
               })
               .where(
@@ -2390,6 +2458,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                       itemId: line.itemId,
                       quantity: String(-BigInt(line.quantity)),
                       kind: "issue" as const,
+                      condition: line.condition,
                       referenceId: row.id,
                     })),
                   )
@@ -2497,12 +2566,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 tenantId: decoded.tenantId,
                 warehouseId: row.destinationWarehouseId,
                 itemId: line.itemId,
-                onHand: line.quantity,
+                ...firstBalance(line.quantity, line.condition),
               })
               .onConflictDoUpdate({
                 target: [stockBalances.tenantId, stockBalances.warehouseId, stockBalances.itemId],
                 set: {
-                  onHand: sql`${stockBalances.onHand} + ${line.quantity}`,
+                  ...balanceChange(stockBalances, line.quantity, line.condition),
                   updatedAt: timestamp,
                 },
               })
@@ -2516,6 +2585,7 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
                 itemId: line.itemId,
                 quantity: line.quantity,
                 kind: "receipt" as const,
+                condition: line.condition,
                 referenceId: row.id,
               })),
             )

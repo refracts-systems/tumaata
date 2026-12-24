@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import { CalendarDate, type DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import { UnusableCondition } from "./stock-condition.ts"
 import { StockIdentity } from "./stock-identity.ts"
 import { EventEnvelope } from "../../../../framework/modules/messaging/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
@@ -152,6 +153,8 @@ export const StockTransferLine = Schema.Struct({
   quantity: Quantity,
   /** The lots or serials a tracked item's line moves; an untracked item takes none (ADR-0137). */
   identity: Schema.optionalKey(StockIdentity),
+  /** Moves units that may not be used, which stay in this condition (ADR-0197). */
+  condition: Schema.optionalKey(UnusableCondition),
 })
 
 export const StockMovement = Schema.Struct({

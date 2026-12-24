@@ -778,6 +778,7 @@ export const moveIdentityBetween = async (
     readonly destinationWarehouseId: string
     readonly itemId: string
     readonly identity: StockIdentity
+    readonly condition: StockCondition
     readonly issueMovementId: string
     readonly receiptMovementId: string
   },
@@ -796,7 +797,7 @@ export const moveIdentityBetween = async (
 
     await tx
       .update(lotBalances)
-      .set({ onHand: sql`${lotBalances.onHand} - ${quantity}`, updatedAt: new Date() })
+      .set(balanceChange(lotBalances, `-${quantity}`, args.condition))
       .where(
         and(
           eq(lotBalances.tenantId, tenantId),
@@ -805,18 +806,12 @@ export const moveIdentityBetween = async (
         ),
       )
 
-    await tx
-      .insert(lotBalances)
-      .values({
-        tenantId,
-        warehouseId: args.destinationWarehouseId,
-        lotId: row.id,
-        onHand: quantity,
-      })
-      .onConflictDoUpdate({
-        target: [lotBalances.tenantId, lotBalances.warehouseId, lotBalances.lotId],
-        set: { onHand: sql`${lotBalances.onHand} + ${quantity}`, updatedAt: new Date() },
-      })
+    await addToLot(
+      tx,
+      { tenantId, warehouseId: args.destinationWarehouseId, lotId: row.id },
+      quantity,
+      args.condition,
+    )
 
     await tx.insert(lotMovements).values({
       tenantId,

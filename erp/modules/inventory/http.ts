@@ -39,7 +39,10 @@ import {
   LotStockPage,
   OpeningStockInput,
   OpeningStockLoad,
+  ReleasedLot,
+  ReleaseLotInput,
   StockConditionChange,
+  StockConditionReason,
   StockConditionService,
   StockIdentity,
   StockKeepingService,
@@ -331,7 +334,7 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       to: ChangeStockConditionInput.fields.to,
       identity: ChangeStockConditionInput.fields.identity,
       reason: ChangeStockConditionInput.fields.reason,
-      source: ChangeStockConditionInput.fields.source,
+      reasonCode: ChangeStockConditionInput.fields.reasonCode,
     }),
     success: ChangedStockCondition,
     error: errors,
@@ -343,8 +346,32 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       lot: HoldLotInput.fields.lot,
       to: HoldLotInput.fields.to,
       reason: HoldLotInput.fields.reason,
+      reasonCode: HoldLotInput.fields.reasonCode,
     }),
     success: HeldLot,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("releaseLot", "/inventory/items/:id/lot-holds/release", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      lot: ReleaseLotInput.fields.lot,
+      to: ReleaseLotInput.fields.to,
+      reason: ReleaseLotInput.fields.reason,
+      reasonCode: ReleaseLotInput.fields.reasonCode,
+    }),
+    success: ReleasedLot,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listStockConditionReasons", "/inventory/stock-condition-reasons", {
+    headers: tenantHeaders,
+    success: Schema.Array(StockConditionReason),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("setStockConditionReason", "/inventory/stock-condition-reasons", {
+    headers: tenantHeaders,
+    payload: StockConditionReason,
+    success: StockConditionReason,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("countStock", "/inventory/warehouses/:id/counts", {
@@ -425,7 +452,10 @@ export const InventoryHttpErrors = apiErrorMapping({
   InvalidJournalLine: "conflict",
   LotExpired: "conflict",
   LegalEntityNotFound: "not_found",
+  LotNotOnHold: "conflict",
+  LotOnHold: "conflict",
   StockConditionChangeConflict: "conflict",
+  StockConditionReasonUnknown: "conflict",
   StockDayClosed: "conflict",
   StockDayInvalid: "conflict",
   StockIdentityCountDiffers: "conflict",
@@ -575,6 +605,41 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
                 itemId: params.id,
                 ...payload,
               }),
+            )
+          }),
+        )
+        .handle(
+          "releaseLot",
+          Effect.fn("Http.Inventory.releaseLot")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.releaseLot({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                itemId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listStockConditionReasons",
+          Effect.fn("Http.Inventory.listStockConditionReasons")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.listReasons({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "setStockConditionReason",
+          Effect.fn("Http.Inventory.setStockConditionReason")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.setReason({ principal, tenantId: headers["x-tenant-id"], ...payload }),
             )
           }),
         )

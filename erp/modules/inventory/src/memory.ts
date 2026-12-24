@@ -834,7 +834,7 @@ export const makeInventoryMemoryLayer = () =>
                 `${decoded.tenantId}:${transfer.sourceWarehouseId}:${line.itemId}`,
               )
 
-              if (!hasAvailableStock(balance, BigInt(line.quantity))) {
+              if (!hasAvailableStock(balance, BigInt(line.quantity), line.condition)) {
                 return yield* Effect.fail(
                   new StockUnavailable({
                     tenantId: decoded.tenantId,

@@ -190,10 +190,13 @@ const conditionChange = {
   to: "blocked" as const,
   identity: null,
   reason: "Penyok",
+  reasonCode: null,
   source: null,
   changedBy: "user",
   changedAt: "2027-01-11T00:00:00.000Z",
 }
+
+const conditionReason = { code: "recall", label: "Recall", active: true }
 
 const stockConditions = Layer.succeed(
   StockConditionService,
@@ -220,6 +223,24 @@ const stockConditions = Layer.succeed(
           issued: [],
           moreIssued: false,
         }
+      }),
+    releaseLot: (input) =>
+      Effect.sync(() => {
+        conditionCalls.push(input)
+
+        return { changes: [conditionChange] }
+      }),
+    listReasons: (input) =>
+      Effect.sync(() => {
+        conditionCalls.push(input)
+
+        return [conditionReason]
+      }),
+    setReason: (input) =>
+      Effect.sync(() => {
+        conditionCalls.push(input)
+
+        return conditionReason
       }),
   }),
 )
@@ -438,10 +459,17 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
       )
       yield* client.Inventory.holdLot({ headers, params: { id: itemId }, payload: hold })
       yield* client.Inventory.listStockConditionChanges({ headers, query: { itemId, limit: 5 } })
+      const release = { lot: "L1", to: "available" as const, reason: "Aman" }
+      yield* client.Inventory.releaseLot({ headers, params: { id: itemId }, payload: release })
+      yield* client.Inventory.setStockConditionReason({ headers, payload: conditionReason })
+      yield* client.Inventory.listStockConditionReasons({ headers })
       assert.deepStrictEqual(conditionCalls, [
         { principal, tenantId, warehouseId, ...change },
         { principal, tenantId, itemId, ...hold },
         { principal, tenantId, itemId, limit: 5 },
+        { principal, tenantId, itemId, ...release },
+        { principal, tenantId, ...conditionReason },
+        { principal, tenantId },
       ])
     }),
   )

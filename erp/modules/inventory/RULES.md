@@ -269,23 +269,35 @@ or of a lot, keeps the two unusable quantities, and `available` is the rest, so 
 hand. A serial has one condition while it is in stock. Condition says nothing about what the stock is,
 where it is, or who it is promised to.
 
-A reservation, a delivery, a fulfilment, a transfer, and a correction that removes stock take available
-stock only; otherwise they fail with `StockUnavailable` or `TrackedIdentityUnavailable` before anything is
+A reservation, a delivery, a fulfilment, and a correction that removes stock take available stock only, and
+so do a transfer line and an issue without a `condition`; otherwise they fail with `StockUnavailable` or `TrackedIdentityUnavailable` before anything is
 written. The database refuses a direct write that reserves unusable stock (`stock_reservation_condition`),
 issues it as available (`stock_balances_condition_check`), changes a condition without a recorded change or
 movement (`stock_condition_consistency`), or gives lots or serials another condition than their balance
-(`stock_condition_identity`). A receipt arrives `available`, also of a lot that is held.
+(`stock_condition_identity`).
+
+A transfer line with a `condition` moves units that may not be used, and they arrive in the same condition.
+An issue line with a `condition` takes such units out, as a return of rejected goods to the supplier does;
+an issue for a delivery refuses it.
+
+A receipt arrives `available`, unless `StockArrivalCheck` names the item: the units then go to `inspection`
+or `blocked` in the transaction of the receipt, with the document that will decide as the source. Nobody
+sees them available in between. Without a quality module nothing is named.
 Enforced by: `src/stock-rules.ts`; `src/tracking.ts`; triggers of the migration `stock_condition`;
 `tests/chains/stock-condition.postgres.test.ts`.
 
 ### `INV-COND-2` A change of condition is a recorded fact, not a movement
 
 A change has a quantity, the condition before and after, the lots or serials of a tracked item, a reason,
-who made it, and the document that asked for it when there is one. It is never edited, and it writes no
+who made it, and the document that asked for it when there is one. It can also carry a code from the
+tenant's own list of reasons (`inventory.stock_condition.configure`), which groups reports and has no
+behavior; a code that is unknown or inactive fails with `StockConditionReasonUnknown`. A change is never edited, and it writes no
 movement, value, or journal, so a closed stock day does not refuse it. The caller gives its id: the same
 request again returns the recorded change, and other content fails with `StockConditionChangeConflict`.
 
-To hold stock (`inventory.stock_condition.hold`) and to release it to `available`
+A document that inspects stock names itself as the source. Putting stock in `inspection` and taking it out
+then needs `inventory.stock_condition.inspect` alone, whatever the answer. The HTTP route takes no source, so
+only a module can act for a document. Without one, to hold stock (`inventory.stock_condition.hold`) and to release it to `available`
 (`inventory.stock_condition.release`) are two capabilities. Stock can be held although it is reserved. The
 answer lists the open reservations that the available stock may not cover; they stay until they are
 released, or fulfilled once the stock is available again.
@@ -300,10 +312,31 @@ Enforced by: `src/stock-conditions.ts`; `src/stock-keeping.ts`; `src/identity-as
 
 ### `INV-COND-3` A lot is held in every warehouse at once
 
-One command holds all of a lot, in every legal entity, so it needs a tenant-wide grant. A transfer that is
-being confirmed is waited for, and the units are held where it put them. The answer has one change per
+One command holds what is available of a lot, in every legal entity, so it needs a tenant-wide grant. A
+transfer that is being confirmed is waited for, and the units are held where it put them. The answer has one change per
 warehouse and earlier condition, the open reservations that name the lot and cannot be fulfilled, and the
 newest 200 issues of the lot by a document or a fulfilled reservation, which is who has the rest. Transfers,
 counts, and corrections are not among them. Holding a held lot again changes nothing and gives the same
 report.
+
+Units that were not available keep their condition: damaged units, and those that wait for an inspection.
+When a hold is replaced by one in the other condition, its units go along.
+
+The hold is a record of its own and stays open until the lot is released. What arrives of the lot while it
+is open, by a receipt, a count, a correction, or an assignment, goes to the condition of the hold in the same
+transaction, as a recorded change. None of the lot becomes available by a change of condition
+(`LotOnHold`), and the database refuses available stock of a held lot (`lot_holds_none_available`).
+
+Releasing a lot also needs a tenant-wide grant. With `to`, every unit in the condition of the hold goes to
+that condition in every warehouse. Without it only the hold ends, for a lot with units that are held for
+another reason too, and the units are released apart.
 Enforced by: `src/stock-conditions.ts`; `tests/chains/stock-condition.postgres.test.ts`.
+
+### `INV-COND-4` Units under inspection leave by the decision about them
+
+An open inspection claims its units (`InspectionClaims`, which the quality module answers). Claimed units
+leave `inspection` only by a change that names a document as its source. A change without one, a count of
+the units in inspection, an issue, a transfer, and the release of the lot take only what nobody claims;
+otherwise they fail with `StockUnavailable`. The claims are read while the balance is locked, so an
+inspection that opens at the same time is seen or waits.
+Enforced by: `src/inspection-claims.ts`; `tests/chains/stock-condition.postgres.test.ts`.

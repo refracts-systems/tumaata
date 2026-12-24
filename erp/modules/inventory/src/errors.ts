@@ -292,6 +292,25 @@ export class StockConditionChangeConflict extends Schema.TaggedError<StockCondit
   { tenantId: Uuid, changeId: Uuid },
 ) {}
 
+/** The tenant has no active reason with this code. */
+export class StockConditionReasonUnknown extends Schema.TaggedError<StockConditionReasonUnknown>()(
+  "StockConditionReasonUnknown",
+  { tenantId: Uuid, code: Schema.String },
+) {}
+
+/** The lot is held in every warehouse, so its units become available when the lot is released. */
+export class LotOnHold extends Schema.TaggedError<LotOnHold>()("LotOnHold", {
+  tenantId: Uuid,
+  itemId: Uuid,
+  lot: Schema.String,
+}) {}
+
+export class LotNotOnHold extends Schema.TaggedError<LotNotOnHold>()("LotNotOnHold", {
+  tenantId: Uuid,
+  itemId: Uuid,
+  lot: Schema.String,
+}) {}
+
 /** The stock day is closed for the legal entity; it accepts movements again once reopened (ADR-0192). */
 export class StockDayClosed extends Schema.TaggedError<StockDayClosed>()("StockDayClosed", {
   tenantId: Uuid,

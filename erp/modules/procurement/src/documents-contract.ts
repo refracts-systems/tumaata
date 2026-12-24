@@ -35,7 +35,7 @@ import type {
   TrackedIdentityUnavailable,
   ValuedStockMovement,
 } from "../../inventory/mod.ts"
-import { StockIdentity } from "../../inventory/mod.ts"
+import { StockIdentity, UnusableCondition } from "../../inventory/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
@@ -49,16 +49,31 @@ const ScopedInput = { principal: Principal, tenantId: Uuid }
 const uniqueLines = <T extends { readonly purchaseOrderLineId: string }>(lines: ReadonlyArray<T>) =>
   new Set(lines.map((line) => line.purchaseOrderLineId)).size === lines.length
 
-const DocumentLines = Schema.Array(
-  Schema.Struct({
-    purchaseOrderLineId: Uuid,
-    quantity: Quantity,
-    /** The lot or serials of a tracked item (ADR-0131). */
-    identity: Schema.optionalKey(StockIdentity),
-  }),
-)
-  .check(Schema.isMinLength(1))
-  .check(Schema.makeFilter(uniqueLines, { expected: "each order line appears once" }))
+const DocumentLine = {
+  purchaseOrderLineId: Uuid,
+  quantity: Quantity,
+  /** The lot or serials of a tracked item (ADR-0131). */
+  identity: Schema.optionalKey(StockIdentity),
+}
+
+const documentLines = <const F extends typeof DocumentLine>(fields: F) =>
+  Schema.Array(Schema.Struct(fields))
+    .check(Schema.isMinLength(1))
+    .check(
+      Schema.makeFilter(
+        // SAFETY: every caller passes the fields of a document line, which name the order line.
+        (lines) => uniqueLines(lines as ReadonlyArray<{ readonly purchaseOrderLineId: string }>),
+        { expected: "each order line appears once per document" },
+      ),
+    )
+
+const DocumentLines = documentLines(DocumentLine)
+
+const ReturnLines = documentLines({
+  ...DocumentLine,
+  /** The condition the goods are in, when they may not be used: rejected goods go back (ADR-0197). */
+  condition: Schema.optionalKey(UnusableCondition),
+})
 
 export const PurchaseApprovalSubject = "procurement.purchase_order"
 
@@ -351,7 +366,7 @@ export const ReturnToSupplierInput = Schema.Struct({
   purchaseOrderId: Uuid,
   warehouseId: Uuid,
   returnDate: CalendarDate,
-  lines: DocumentLines,
+  lines: ReturnLines,
 })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
