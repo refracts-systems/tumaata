@@ -348,7 +348,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           for (const rows of [
-            Effect.map(inventory.listWarehouses(clerk), (found) =>
+            Effect.map(inventory.listWarehouses({ ...clerk, legalEntityId }), (found) =>
               found.map(({ id }) => ({ warehouseId: id })),
             ),
             inventory.listStockBalances(clerk),

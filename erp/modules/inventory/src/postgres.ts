@@ -892,10 +892,12 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
   const store = {
     listWarehouses: (input) =>
       Effect.gen(function* () {
-        const { decoded, within } = yield* reaching(
+        const { decoded, within, requireSome } = yield* reaching(
           ListWarehousesInput,
           InventoryCapabilities.warehouseRead,
         )(input)
+
+        if (decoded.legalEntityId !== undefined) yield* requireSome(decoded.legalEntityId)
 
         return yield* database.query(
           (db) =>

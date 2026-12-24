@@ -333,6 +333,20 @@ export type PostOpeningJournalFailure =
   | PostEntryFailure
 
 /**
+ * Days that another module closed for an account, such as the cash drawer (ADR-0193). Documents ask
+ * their own module; a manual entry has no owner to ask, so Accounting runs its posting through this.
+ */
+export interface AccountDays {
+  /** Keeps the days as they are while `post` runs, and undoes it when it touched a closed one. */
+  readonly whileOpen: <E, R>(
+    legalEntity: { readonly tenantId: string; readonly legalEntityId: string },
+    post: Effect.Effect<LedgerEntry, E, R>,
+  ) => Effect.Effect<LedgerEntry, E | AccountingErrors.AccountDayClosed | DatabaseFailure, R>
+}
+
+export const AccountDays = Context.Service<AccountDays>("tumaata/AccountDays")
+
+/**
  * The general ledger: chart of accounts, posting rules, numbered legal-entity journals, and the
  * trial balance and general-ledger reports (ADR-0096). Document owners post through
  * `postDocumentEntry` inside their own transaction.
@@ -368,7 +382,7 @@ export interface GeneralLedgerService {
   ) => Effect.Effect<ReadonlyArray<PostingRule>, CommonFailure>
   readonly postManualEntry: (
     input: Schema.Codec.Encoded<typeof PostManualEntryInput>,
-  ) => Effect.Effect<LedgerEntry, PostEntryFailure>
+  ) => Effect.Effect<LedgerEntry, AccountingErrors.AccountDayClosed | PostEntryFailure>
   readonly postDocumentEntry: (
     input: Schema.Codec.Encoded<typeof PostDocumentEntryInput>,
   ) => Effect.Effect<LedgerEntry, PostEntryFailure>

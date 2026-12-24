@@ -107,6 +107,13 @@ export const reachingWarehouses =
                   reach.warehouses.map(({ warehouseId }) => warehouseId),
                 ),
               ),
+        /** For a list of one legal entity: refused only when the caller sees nothing of it at all. */
+        requireSome: (legalEntityId: string) =>
+          reach === "tenant" ||
+          reach.legalEntityIds.includes(legalEntityId) ||
+          reach.warehouses.some((warehouse) => warehouse.legalEntityId === legalEntityId)
+            ? Effect.void
+            : Effect.fail(new AuthorizationDenied({ tenantId, capability })),
         require: (warehouse: Warehouse<string> | undefined) =>
           reach === "tenant" || (warehouse !== undefined && covers(warehouse))
             ? Effect.void

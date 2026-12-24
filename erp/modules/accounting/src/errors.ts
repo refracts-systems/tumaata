@@ -258,3 +258,10 @@ export class MigrationClearingNotZero extends Schema.TaggedError<MigrationCleari
     balance: Schema.String,
   },
 ) {}
+
+/** Another module closed that day for an account of the entry, such as the cash drawer (ADR-0193). */
+export class AccountDayClosed extends Schema.TaggedError<AccountDayClosed>()("AccountDayClosed", {
+  tenantId: Uuid,
+  legalEntityId: Uuid,
+  closedThrough: Schema.String,
+}) {}

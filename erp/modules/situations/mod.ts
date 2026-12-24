@@ -52,6 +52,8 @@ export {
 
 export { SituationsLive, makeSituationsService } from "./src/layers.ts"
 
+export { SeverityWords, SituationTypeWords } from "./src/words.ts"
+
 export { SituationsModule } from "./manifest.ts"
 
 export {

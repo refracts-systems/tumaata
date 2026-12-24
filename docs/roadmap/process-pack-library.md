@@ -41,6 +41,9 @@ profile → curated pack → exact public capabilities → readiness diagnostics
         → editable DRAFT → static validation → ordinary review/release/deployment
 ```
 
+Packs need the catalog, Process IR, and stored definitions. They do not need the visual designer, so they may
+come before it ([ADR-0179](../decisions/0179-keep-the-process-layout-outside-the-process-definition.md)).
+
 Do not add arbitrary pack JavaScript, SQL, prompts, private service calls, automatic grants,
 approvals, deployments, migrations, autonomous actions, or a marketplace before trust and curation
 are proven.

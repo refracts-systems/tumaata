@@ -786,9 +786,12 @@ The IR must support:
 - task assignment policy;
 - retry, timeout, timer, and cancellation policy;
 - compensation plan;
-- source diagram layout as non-semantic presentation data;
 - deterministic serialization and checksums;
 - forward-compatible format versioning.
+
+The layout of the diagram is not part of it. It is a separate record per tenant, definition, and definition
+version, with a position per node, and it changes neither the checksum nor a released definition
+([ADR-0179](../decisions/0179-keep-the-process-layout-outside-the-process-definition.md), not built).
 
 ## Pure Decisions
 

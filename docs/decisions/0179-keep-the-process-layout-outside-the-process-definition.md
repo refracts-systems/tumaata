@@ -1,6 +1,6 @@
 # ADR-0179: Keep the Process Layout Outside the Process Definition
 
-- Status: Proposed
+- Status: Accepted
 - Implementation: Not built
 - Date: 2026-12-20
 - Amends: None
@@ -48,8 +48,6 @@ Order-to-Cash and Procure-to-Pay run end to end, and the roadmap puts the design
 catalog, runtime, fencing, and operations.
 
 ## Decision
-
-Proposed:
 
 1. **Layout is a separate record, never part of Process IR.** It is keyed by tenant, definition, and
    definition version, and holds one position per node identifier. It holds no edge routes, sizes, or
@@ -117,11 +115,9 @@ Proposed:
 
 ## Implementation status
 
-Not built. Compared with the code on 2026-12-20. On acceptance, the same change updates the two
-documents in `Changes`:
-
-- `process-studio.md`: replace the IR's "source diagram layout" item with the separate layout record.
-- `process-pack-library.md`: state that packs do not depend on the visual designer.
+Not built. Accepted on 2026-12-24 under the owner's delegation of that day. The
+designer is deferred with the process track, so the layout record waits for it. `process-studio.md` and
+`process-pack-library.md` say what was decided.
 
 One gap is older than this record: the architecture requires stable edge identifiers, but
 `ProcessDefinitionEdge` and the designer model have only `from` and `to`. A layout engine needs them
