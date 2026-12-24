@@ -101,6 +101,8 @@ kinds: text, number, date, boolean, choice, and reference.
 - A choice option has a code, a label, and a retired flag. The stored value is the code, and options
   are retired, never deleted. `GET …/custom-fields/usage` counts, for whoever configures the fields, how
   many documents have a value in each field and in each option.
+- `GET …/custom-fields/schema` describes what a write may send as a JSON Schema document, for agents and
+  generated forms. It checks the shape; whether a document exists is known only at the write.
 - A reference names one document type whose owner declares the `reference` extension point and
   provides resolve, search, and a read capability. The framework calls targets through a registry
   built at the composition root, so a referencing module never imports a target. A write must name

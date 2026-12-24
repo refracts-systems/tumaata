@@ -15,6 +15,7 @@ import {
   DefineFieldPayload,
   ReferencedDocument,
   ReferenceLabels,
+  CustomFieldsJsonSchema,
   CustomFieldUsage,
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
@@ -72,6 +73,11 @@ export const ProductHttpGroup = HttpApiGroup.make("Product").add(
   HttpApiEndpoint.get("listProductCustomFields", "/product/custom-fields", {
     headers: TenantHeaders,
     success: Schema.Array(CustomFieldDefinition),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("describeProductFields", "/product/custom-fields/schema", {
+    headers: TenantHeaders,
+    success: CustomFieldsJsonSchema,
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("countProductFieldUsage", "/product/custom-fields/usage", {
@@ -214,6 +220,16 @@ export const ProductHttpHandlers = HttpApiBuilder.group(ProductHttpApi, "Product
 
           return yield* ProductHttpErrors.apiEffect(
             fields.listFields({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "describeProductFields",
+        Effect.fn("Http.Product.describeProductFields")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* ProductHttpErrors.apiEffect(
+            fields.describeFields({ principal, tenantId: headers["x-tenant-id"] }),
           )
         }),
       )

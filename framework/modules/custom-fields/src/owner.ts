@@ -23,6 +23,7 @@ import {
   type ReferenceLabels,
 } from "./contract.ts"
 import { CustomFieldNotDefined } from "./errors.ts"
+import { customFieldsJsonSchema } from "./json-schema.ts"
 import { referencedIds } from "./values.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
@@ -207,6 +208,17 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
         const decoded = yield* authorized(OwnerListFieldsInput, options.read)(input)
 
         return yield* fields.listFields({ tenantId: decoded.tenantId, documentType })
+      }),
+      /** The same fields as a JSON Schema document, for agents and generated forms. */
+      describeFields: Effect.fn("OwnerCustomFields.describeFields")(function* (
+        input: Schema.Codec.Encoded<typeof OwnerListFieldsInput>,
+      ) {
+        const { tenantId } = yield* authorized(OwnerListFieldsInput, options.read)(input)
+
+        return customFieldsJsonSchema(
+          documentType,
+          yield* fields.listFields({ tenantId, documentType }),
+        )
       }),
       /** For the person who changes the fields: it counts over the whole tenant. */
       countUsage: Effect.fn("OwnerCustomFields.countUsage")(function* (
