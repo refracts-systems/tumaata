@@ -70,7 +70,7 @@ import {
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
-import { estimateOrderTax, loadOrderProducts } from "./order-facts.ts"
+import { estimateOrderTax, loadOrderableProducts, loadOrderProducts } from "./order-facts.ts"
 import {
   checkBaseCurrency,
   lineOrder,
@@ -540,7 +540,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
     const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
 
-    const ordered = yield* loadOrderProducts(products, scope, productIds)
+    const ordered = yield* loadOrderableProducts(products, scope, productIds)
 
     const quoted = yield* database.query(
       (db) =>

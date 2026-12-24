@@ -20,6 +20,7 @@ import {
   omitUndefined,
   wordsMatch,
 } from "../../../../framework/foundation/mod.ts"
+import { requireActiveProducts } from "../../product/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import { orderPricing } from "./order-approval.ts"
 import { pricesInEffect } from "./price-plan.ts"
@@ -441,6 +442,15 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
   }
 
   const createOrder = Effect.fn("SalesStore.createOrder")(function* (decoded: CreateOrderCommand) {
+    // An order from a quotation keeps a promise that was made while the product was used.
+    if (decoded.quotationId === undefined) {
+      yield* requireActiveProducts(
+        database,
+        decoded.tenantId,
+        decoded.lines.map(({ itemId }) => itemId),
+      )
+    }
+
     const result = yield* database
       .transaction(async (tx) => {
         const pricing = await resolveOrderCurrency(tx, decoded)

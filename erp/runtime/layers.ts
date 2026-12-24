@@ -26,6 +26,7 @@ import {
 import {
   InventoryGrantWarehousesLive,
   InventoryLive as InventoryServiceLayer,
+  ItemNamesFollowProductsLive,
   IdentityAssignmentsLive,
   StockConditionsLive,
   StockDaysLive,
@@ -351,7 +352,10 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, LedgerLive)),
   )
 
-  const ProductServiceLive = ProductLive.pipe(Layer.provide(BusinessRequirements))
+  const ProductServiceLive = ProductLive.pipe(
+    Layer.provide(BusinessRequirements),
+    Layer.provide(ItemNamesFollowProductsLive.pipe(Layer.provide(DatabaseLive))),
+  )
 
   const TaxServiceLive = TaxLive.pipe(Layer.provide(BusinessRequirements))
 

@@ -31,6 +31,7 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { PartyService } from "../../party/mod.ts"
+import { requireActiveProducts } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
 import { makePipeline, orderIn } from "./pipeline.ts"
 import { SalesCapabilities } from "./capabilities.ts"
@@ -660,6 +661,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const customer = yield* loadCustomer(decoded.tenantId, decoded.customerId)
     yield* require(customer.legalEntityId)
     const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
+
+    yield* requireActiveProducts(database, decoded.tenantId, productIds)
 
     const listed =
       customer.priceListId === null

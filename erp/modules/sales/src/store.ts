@@ -6,6 +6,7 @@ import type { AnyColumn, SQL } from "drizzle-orm"
 import { DatabaseFailure, requireExactMajorToMinor } from "../../../../framework/foundation/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import type { ProductInactive } from "../../product/mod.ts"
 import type {
   CancelConfirmedOrderCommand,
   ConfirmOrderCommand,
@@ -212,6 +213,7 @@ export interface SalesStore {
   ) => Effect.Effect<
     SalesOrder,
     | CustomerNotFound
+    | ProductInactive
     | QuotationCustomerMismatch
     | QuotationNotFound
     | SalesPriceCurrencyConflict

@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 
 import { products, productSearchText } from "../../../../db/schema/product.ts"
 import { Database, isDatabaseConstraint, wordsMatch } from "../../../../framework/foundation/mod.ts"
+import { makeProductChanges, ProductChangeFollower } from "./changes.ts"
 import { ProductAlreadyExists } from "./errors.ts"
 import type { ProductStore } from "./store.ts"
 
@@ -28,6 +29,20 @@ export const productMatches = (search: string) =>
 
 export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(function* () {
   const database = yield* Database
+  const follow = yield* ProductChangeFollower
+  const changes = makeProductChanges(database)
+
+  const getProduct: ProductStore["getProduct"] = (tenantId, productId) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select(selection)
+            .from(products)
+            .where(and(eq(products.tenantId, tenantId), eq(products.id, productId))),
+        "product.product.get",
+      )
+      .pipe(Effect.map((rows) => rows[0]))
 
   return {
     listProducts: (command) =>
@@ -73,17 +88,20 @@ export const makeProductPostgresStore = Effect.fn("Product.makePostgresStore")(f
             .where(and(eq(products.tenantId, tenantId), inArray(products.code, [...codes]))),
         "product.product.find_by_codes",
       ),
-    getProduct: (tenantId, productId) =>
-      database
-        .query(
-          (db) =>
-            db
-              .select(selection)
-              .from(products)
-              .where(and(eq(products.tenantId, tenantId), eq(products.id, productId))),
-          "product.product.get",
-        )
-        .pipe(Effect.map((rows) => rows[0])),
+    getProduct,
+    listChanges: changes.list,
+    changeProduct: (command) =>
+      database.withTransaction(
+        Effect.gen(function* () {
+          if (!(yield* changes.apply(command))) return false
+          const product = yield* getProduct(command.tenantId, command.productId)
+
+          yield* follow(product!)
+
+          return true
+        }),
+        "product.product.change.atomic",
+      ),
     createProduct: (command) =>
       database
         .query(

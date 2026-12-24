@@ -196,4 +196,6 @@ export {
   makeIdentityAssignmentService,
 } from "./src/identity-assignments.ts"
 
+export { ItemNamesFollowProductsLive } from "./src/item-names.ts"
+
 export { InventoryGrantWarehousesLive } from "./src/grant-warehouses.ts"

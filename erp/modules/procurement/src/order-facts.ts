@@ -5,7 +5,7 @@ import {
   requireExactMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
-import type { ProductService } from "../../product/mod.ts"
+import { ProductInactive, type ProductService } from "../../product/mod.ts"
 import type { TaxService } from "../../tax/mod.ts"
 
 /**
@@ -37,7 +37,7 @@ const batchesOf = <A>(values: ReadonlyArray<A>) =>
     values.slice(index * taxBatchSize, (index + 1) * taxBatchSize),
   )
 
-/** The products of an order by id; one that does not exist refuses the order. */
+/** The products of an order by id; one that does not exist refuses it. */
 export const loadOrderProducts = Effect.fnUntraced(function* (
   products: ProductService,
   scope: Scope,
@@ -48,6 +48,24 @@ export const loadOrderProducts = Effect.fnUntraced(function* (
   )
 
   return new Map(found.map((product) => [product.id, product]))
+})
+
+/** The products of a new order; one that is no longer used refuses it (PRD-ACT-1). */
+export const loadOrderableProducts = Effect.fnUntraced(function* (
+  products: ProductService,
+  scope: Scope,
+  productIds: ReadonlyArray<string>,
+) {
+  const found = yield* loadOrderProducts(products, scope, productIds)
+  const inactive = [...found.values()].find((product) => !product.active)
+
+  if (inactive !== undefined) {
+    return yield* Effect.fail(
+      new ProductInactive({ tenantId: scope.tenantId, productId: inactive.id }),
+    )
+  }
+
+  return found
 })
 
 /** The default purchase tax code of each product, or null. */

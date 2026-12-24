@@ -1,7 +1,8 @@
 import * as Effect from "effect/Effect"
 
 import { uuidv7, matchesWords } from "../../../../framework/foundation/mod.ts"
-import type { Product } from "./contract.ts"
+import { changed, differs } from "./changes.ts"
+import type { Product, ProductChange } from "./contract.ts"
 import { ProductAlreadyExists } from "./errors.ts"
 import type { ProductStore } from "./store.ts"
 
@@ -13,6 +14,7 @@ const matches = (record: Product, search?: string) =>
 /** Deterministic test store with the same tenant-scoped unique-code invariant. */
 export const makeProductMemoryStore = (): ProductStore => {
   const records: Product[] = []
+  const history = new Map<string, ReadonlyArray<ProductChange>>()
 
   return {
     listProducts: (command) =>
@@ -54,6 +56,34 @@ export const makeProductMemoryStore = (): ProductStore => {
       Effect.sync(() =>
         records.find((record) => record.tenantId === tenantId && record.id === productId),
       ),
+    listChanges: (_tenantId, productId) => Effect.sync(() => history.get(productId) ?? []),
+    changeProduct: ({ tenantId, productId, reason, changedBy, ...asked }) =>
+      Effect.sync(() => {
+        const index = records.findIndex(
+          (record) => record.tenantId === tenantId && record.id === productId,
+        )
+
+        const before = records[index]
+
+        if (before === undefined) return false
+        const after = changed(before, asked)
+
+        if (differs(before, after)) {
+          records[index] = after
+          history.set(productId, [
+            {
+              id: uuidv7(),
+              before: { name: before.name, category: before.category, active: before.active },
+              reason,
+              changedBy,
+              changedAt: new Date().toISOString(),
+            },
+            ...(history.get(productId) ?? []),
+          ])
+        }
+
+        return true
+      }),
     createProduct: (command) =>
       Effect.suspend(() => {
         const duplicate = records.some(

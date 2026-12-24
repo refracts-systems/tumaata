@@ -6,6 +6,7 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ProductCapabilities } from "./capabilities.ts"
 import {
+  ChangeProductInput,
   CreateProductInput,
   FindProductCodesInput,
   GetProductInput,
@@ -54,19 +55,42 @@ export const makeProductServiceFromStore = <R>(
         : yield* store.findByCodes(decoded.tenantId, decoded.codes)
     })
 
+    const load = Effect.fnUntraced(function* ({
+      tenantId,
+      productId,
+    }: Record<"tenantId" | "productId", string>) {
+      return (
+        (yield* store.getProduct(tenantId, productId)) ??
+        (yield* Effect.fail(new ProductNotFound({ tenantId, productId })))
+      )
+    })
+
     const getProduct = Effect.fn("ProductService.getProduct")(function* (
       input: Schema.Codec.Encoded<typeof GetProductInput>,
     ) {
+      return yield* load(yield* authorized(GetProductInput, ProductCapabilities.productRead)(input))
+    })
+
+    const changeProduct = Effect.fn("ProductService.changeProduct")(function* (
+      input: Schema.Codec.Encoded<typeof ChangeProductInput>,
+    ) {
+      const { principal, ...asked } = yield* authorized(
+        ChangeProductInput,
+        ProductCapabilities.productChange,
+      )(input)
+
+      yield* store.changeProduct({ ...asked, changedBy: principal.userAccountId })
+
+      return yield* load(asked)
+    })
+
+    const listChanges = Effect.fn("ProductService.listChanges")(function* (
+      input: Schema.Codec.Encoded<typeof GetProductInput>,
+    ) {
       const decoded = yield* authorized(GetProductInput, ProductCapabilities.productRead)(input)
-      const product = yield* store.getProduct(decoded.tenantId, decoded.productId)
+      const { tenantId, id } = yield* load(decoded)
 
-      if (product === undefined) {
-        return yield* Effect.fail(
-          new ProductNotFound({ tenantId: decoded.tenantId, productId: decoded.productId }),
-        )
-      }
-
-      return product
+      return yield* store.listChanges(tenantId, id)
     })
 
     const createProduct = Effect.fn("ProductService.createProduct")(function* (
@@ -88,5 +112,7 @@ export const makeProductServiceFromStore = <R>(
       findByCodes,
       getProduct,
       createProduct,
+      changeProduct,
+      listChanges,
     } satisfies ProductService
   })

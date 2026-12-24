@@ -51,7 +51,7 @@ item, a group, or all items. Neither page says which one applies when several ma
 ## Consequences
 
 - A product that is created in a category is inspected from its first receipt.
-- The category of a product cannot be changed yet, so an item without one needs a rule of its own.
+- An item whose product has no category needs a rule of its own, or a category (ADR-0220).
 - Two receipts of different items wait for each other when they share the rule of a category, until the first is
   stored.
 

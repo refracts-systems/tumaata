@@ -219,8 +219,9 @@ it.effect.skipIf(databaseUrl === undefined)(
             where id = '${vendor.id}';
             update party.party_addresses set line1 = 'Jalan Baru 9' where party_id = '${vendor.id}';
             delete from party.party_identifiers where party_id = '${vendor.id}';
-            update product.products set name = 'Tepung', unit_of_measure = 'SAK'
-            where id = '${flour.id}'`)
+            insert into product.product_changes (tenant_id, product_id, name_before, active_before, reason, changed_by)
+            select tenant_id, id, name, active, 'Ganti nama', 'test' from product.products where id = '${flour.id}';
+            update product.products set name = 'Tepung' where id = '${flour.id}'`)
           yield* tax.addTaxCodeRate({
             ...scope,
             taxCodeId: code.id,
