@@ -201,10 +201,10 @@ button,input{cursor:pointer;font:inherit}
 .stOn .chain{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
 .stOn .chain::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .bulk{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .decg{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .decg::after{content:"G-15 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
-.stOn .lockchip{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .lockchip::after{content:"G-15 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn .decg{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .decg::after{content:"G-15 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .lockchip{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .lockchip::after{content:"G-15 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 
 /* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
 .card{border-color:#E4E4E8}
@@ -1386,7 +1386,7 @@ class Component extends DCLogic {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
         title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
-        nOk: T('11 ada', '11 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('5 baru', '5 new'),
+        nOk: T('14 ada', '14 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('2 baru', '2 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
@@ -1402,12 +1402,12 @@ class Component extends DCLogic {
         { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
         { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
         { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
-        { gid: "G-15", kind: 'new', word: T('Baru', 'New'), label: T("Catatan terbatas (whistleblower): diputuskan (ADR-0134), belum dibangun", "Restricted notes (whistleblower): decided (ADR-0134), not built") },
-        { gid: "G-15", kind: 'new', word: T('Baru', 'New'), label: T("Lembar keputusan direksi: diputuskan (ADR-0134), belum dibangun", "Board decision sheet: decided (ADR-0134), not built") },
+        { gid: "G-15", kind: 'ok', word: T('Ada', 'Exists'), label: T("Catatan terbatas (whistleblower): hanya orang di daftarnya yang tahu dan bisa membuka (ADR-0134, ADR-0194)", "Restricted notes (whistleblower): only people on the list know of one and can open it (ADR-0134, ADR-0194)") },
+        { gid: "G-15", kind: 'ok', word: T('Ada', 'Exists'), label: T("Lembar keputusan direksi: nomor, alasan, dan akibat; tetap setelah diputuskan (ADR-0134)", "Board decision sheet: number, reason, and consequences; fixed once decided (ADR-0134)") },
         { gid: "·", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Bukti: pembuat dan pemeriksa sudah tercatat di approval, halaman cetaknya belum", "Evidence: maker and checker are recorded on approvals, the printable page is not built") },
         { gid: "C13", kind: 'new', word: T('Baru', 'New'), label: T("Akses istimewa berbatas waktu yang berakhir sendiri", "Time-boxed privileged access that ends by itself") },
         { gid: "C13", kind: 'new', word: T('Baru', 'New'), label: T("Daftar risiko dan penerimaan risiko oleh komite", "Risk register and risk acceptance by the committee") },
-        { gid: "C13", kind: 'new', word: T('Baru', 'New'), label: T("Pemeriksaan benturan tugas pada izin aktif", "Check for conflicting duties in active grants") }
+        { gid: "C13", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pemeriksaan benturan tugas pada izin aktif: dilaporkan, belum menolak izin (ADR-0191)", "Conflicting duties in active grants: reported, not yet refused (ADR-0191)") }
         ]
       },
       mnavOpen: s.mnav ? 'true' : 'false', mnavCls: s.mnav ? 'mshow' : '', toggleMnav: () => this.setState({ mnav: !s.mnav }),

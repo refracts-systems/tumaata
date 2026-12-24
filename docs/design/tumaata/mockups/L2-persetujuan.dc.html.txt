@@ -342,7 +342,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <section class="card main" aria-label="Daftar permintaan">
 <sc-if value="{{ noReq }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">{{emptyReq}}</div></sc-if>
 <div class="tbox"><table class="t"><thead><tr><th>Dokumen</th><th>Alasan</th><th>Pengaju</th><th>Langkah</th><th class="r">Nominal</th><th>Status</th></tr></thead><tbody>
-<sc-for list="{{reqs}}" as="r" hint-placeholder-count="4"><tr class="{{r.cls}}"><td data-g="{{r.gNo}}" data-k="adj"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.no}}</button><div style="font-size:13px;color:var(--mu)">{{r.type}} · {{r.party}}</div></td><td>{{r.reason}}</td><td>{{r.by}}</td><td class="mono" style="font-size:13px">{{r.prog}}</td><td class="r" data-g="{{r.gCur}}" data-k="adj">{{r.amount}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span></td></tr></sc-for>
+<sc-for list="{{reqs}}" as="r" hint-placeholder-count="4"><tr class="{{r.cls}}"><td data-g="{{r.gNo}}" data-k="ok"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{r.no}}</button><div style="font-size:13px;color:var(--mu)">{{r.type}} · {{r.party}}</div></td><td>{{r.reason}}</td><td>{{r.by}}</td><td class="mono" style="font-size:13px">{{r.prog}}</td><td class="r" data-g="{{r.gCur}}" data-k="ok">{{r.amount}}</td><td><span class="st {{r.stc}}">{{r.stt}}</span></td></tr></sc-for>
 </tbody></table></div>
 </section>
 
@@ -355,7 +355,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <div style="font-size:14px;margin-top:6px;line-height:1.5">{{sel.reason}}</div>
 <div class="hint">Diajukan {{sel.by}} · <a href="#" style="color:var(--ink)">Buka dokumen</a></div>
 <ol style="list-style:none;margin:16px 0 0;padding:0">
-<sc-for list="{{sel.steps}}" as="p" hint-placeholder-count="2"><li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ln2)"><span class="mono" style="font-weight:700;font-size:15px">{{p.n}}</span><div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="st {{p.stc}}">{{p.stt}}</span><span class="mono" style="font-size:12px;color:var(--mu)">{{p.cap}}</span></div><div style="font-size:14px;margin-top:4px">{{p.who}}</div><div class="hint" data-g="B-21 · Baru" data-k="new" style="color:var(--ink)">Kenapa: {{p.why}}</div><sc-if value="{{ p.hasDel }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="G-07 · Ada" data-k="ok">{{p.del}}</div></sc-if></div></li></sc-for>
+<sc-for list="{{sel.steps}}" as="p" hint-placeholder-count="2"><li style="display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ln2)"><span class="mono" style="font-weight:700;font-size:15px">{{p.n}}</span><div><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><span class="st {{p.stc}}">{{p.stt}}</span><span class="mono" style="font-size:12px;color:var(--mu)">{{p.cap}}</span></div><div style="font-size:14px;margin-top:4px">{{p.who}}</div><div class="hint" data-g="B-21 · Ada" data-k="ok" style="color:var(--ink)">Kenapa: {{p.why}}</div><sc-if value="{{ p.hasDel }}" hint-placeholder-val="{{ false }}"><div class="hint" data-g="G-07 · Ada" data-k="ok">{{p.del}}</div></sc-if></div></li></sc-for>
 </ol>
 <sc-if value="{{ sel.self }}" hint-placeholder-val="{{ false }}"><div class="note" style="margin-top:12px" data-g="G-06 · Ada" data-k="ok">Anda pengaju permintaan ini, jadi tidak bisa memutuskannya. Langkah ini menunggu pemegang {{sel.capNow}} lain.</div></sc-if>
 <sc-if value="{{ sel.canDecide }}" hint-placeholder-val="{{ false }}">
@@ -384,7 +384,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <section class="card side" aria-labelledby="nd-h">
 <div class="cardh"><h2 id="nd-h">Delegasi baru</h2></div>
 <div class="pad" style="display:grid;gap:12px">
-<div><label class="fl" for="d-to">Kepada</label><select data-g="B-06 · Sesuaikan" data-k="adj" id="d-to" class="in" onChange="{{ onTo }}"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
+<div><label class="fl" for="d-to">Kepada</label><select data-g="B-06 · Ada" data-k="ok" id="d-to" class="in" onChange="{{ onTo }}"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select></div>
 <div><label class="fl" for="d-cap">Capability</label><select id="d-cap" class="in mono" onChange="{{ onCap }}"><sc-for list="{{caps}}" as="o" hint-placeholder-count="2"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><div class="hint">Hanya capability yang Anda pegang.</div></div>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div><label class="fl" for="d-f">Mulai</label><input id="d-f" class="in mono" type="date" value="{{fFrom}}" onInput="{{ onFrom }}"></div><div><label class="fl" for="d-t">Sampai</label><input id="d-t" class="in mono {{toBad}}" type="date" value="{{fTo}}" onInput="{{ onUntil }}"></div></div>
 <sc-if value="{{ rangeBad }}" hint-placeholder-val="{{ false }}"><div class="err" role="alert">Tanggal selesai harus sama atau setelah tanggal mulai.</div></sc-if>
@@ -396,7 +396,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 </div>
 </sc-if>
 <sc-if value="{{ isRule }}" hint-placeholder-val="{{ false }}">
-<section class="card" aria-labelledby="ru-h" data-g="B-07 · Sesuaikan" data-k="adj">
+<section class="card" aria-labelledby="ru-h" data-g="B-07 · Ada" data-k="ok">
 <div class="cardh"><h2 id="ru-h">Aturan persetujuan · Pesanan pembelian</h2><span class="hint" style="margin:0 0 0 auto">Berlaku untuk PT Maju Jaya</span></div>
 <div class="pad hint" style="margin:0">Dokumen melewati setiap langkah yang batas bawahnya terlampaui, berurutan. Pengaju tidak pernah bisa memutuskan langkahnya sendiri.</div>
 <div class="tbox"><table class="t"><thead><tr><th>Langkah</th><th class="r">Mulai dari nominal</th><th>Capability pemutus</th><th>Lingkup</th><th><span class="sr">Aksi</span></th></tr></thead><tbody>
@@ -443,8 +443,8 @@ class Component extends DCLogic {
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET /approvals/requests", ["subjectType, subjectId, amount, reason, status, requestedBy", "steps[]: stepNumber, approverCapability, status, decidedBy, onBehalfOf, decidedAt", "steps[].delegates[]: delegator, delegate, validTo"]], ["POST /approvals/requests/:id/decision", ["decision: approve | reject", "Ditolak server jika pengaju sama dengan pemutus (SoD)"]], ["GET /approvals/delegations?scope=mine|all", ["delegate, capability, validFrom, validTo, reason, revokedAt, revokedBy"]], ["POST /approvals/delegations", ["delegate, capability, validFrom, validTo, reason (maks 500)"]], ["POST /approvals/delegations/:id/revoke", ["Mengisi revokedAt dan revokedBy"]]];
-    const NEEDS = ["Nomor dan judul dokumen subjek di setiap permintaan (sekarang hanya subjectId).", "Mata uang nominal permintaan.", "Daftar pemegang capability, untuk pilihan \"Kepada\" dan \"Capability\" di form delegasi.", "Rute HTTP untuk mengatur kebijakan (ambang dan langkah).", "Alasan penentuan approver per langkah (B-21)."];
-    const BS = [["G-06", "ok", "Persetujuan bertingkat, pengaju tidak bisa memutuskan"], ["G-07", "ok", "Delegasi dengan masa berlaku dan pencabutan"], ["B-04", "adj", "Nomor dokumen dan pihak di setiap permintaan"], ["B-05", "adj", "Mata uang nominal permintaan"], ["B-06", "adj", "Daftar pemegang capability untuk delegasi"], ["B-07", "adj", "Rute HTTP untuk aturan langkah dan ambang"], ["B-21", "new", "Alasan penentuan approver per langkah"]];
+    const NEEDS = ["Tidak ada lagi. Semua yang diminta layar ini sudah dibangun per 24 Desember 2026."];
+    const BS = [["G-06", "ok", "Persetujuan bertingkat, pengaju tidak bisa memutuskan"], ["G-07", "ok", "Delegasi dengan masa berlaku dan pencabutan"], ["B-04", "ok", "Nomor dokumen dan pihak di setiap permintaan"], ["B-05", "ok", "Mata uang nominal permintaan"], ["B-06", "ok", "Daftar pemegang capability untuk delegasi"], ["B-07", "ok", "Rute HTTP untuk aturan langkah dan ambang"], ["B-21", "ok", "Alasan penentuan approver per langkah"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -517,7 +517,7 @@ class Component extends DCLogic {
         reqs: list.map((r) => {
           const done = r.steps.filter((p) => p.status === 'approved').length;
           return { cls: s.sel === r.id ? 'on' : '', on: s.sel === r.id ? 'true' : 'false', pick: () => set({ sel: r.id, confirm: '', toast: '' }),
-            type: TYPE[r.subjectType], no: r.no, party: r.party, gNo: 'B-04 · Sesuaikan', gCur: 'B-05 · Sesuaikan', sid: r.subjectId, reason: r.reason, by: r.requestedBy === ME ? 'Anda' : r.requestedBy,
+            type: TYPE[r.subjectType], no: r.no, party: r.party, gNo: 'B-04 · Ada', gCur: 'B-05 · Ada', sid: r.subjectId, reason: r.reason, by: r.requestedBy === ME ? 'Anda' : r.requestedBy,
             prog: done + ' dari ' + r.steps.length, amount: idr(r.amount), stc: STR[r.status][0], stt: STR[r.status][1] };
         }),
         hasSel: !!selV, sel: selV || { type: '', no: '', party: '', sid: '', amount: '', reason: '', by: '', stc: '', stt: '', self: false, capNow: '', nNow: '', canDecide: false, asWho: '', steps: [] },

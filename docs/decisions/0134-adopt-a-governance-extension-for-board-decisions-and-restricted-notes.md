@@ -1,11 +1,12 @@
 # ADR-0134: Adopt a Governance Extension for Board Decisions and Restricted Notes
 
 - Status: Accepted
-- Implementation: Partial (the note indicator is not built)
+- Implementation: Implemented
 - Date: 2026-11-25
 - Amends: None
 - Compatible with: ADR-0006, ADR-0037, ADR-0091, ADR-0103, ADR-0128
 - Supersedes: None
+- Amended by: ADR-0194 (a restricted note is hidden from people off its list; there is no note indicator)
 - Superseded by: None
 - Changes: None
 
@@ -100,13 +101,13 @@ The owner accepted the recommendations:
 
 ## Implementation status
 
-Partially implemented as of 2026-12-24. The current rules are in
+Implemented as of 2026-12-24. The current rules are in
 [`RULES.md`](../../extensions/governance/RULES.md).
 
 - [x] The extension, its schema, and its capabilities (decisions 1 and 6)
 - [x] Decision records (decision 2)
 - [x] Restricted notes with a recorded list (decision 3)
 - [x] The read log (decision 5)
-- [ ] `noteIndicator` (decision 4). The A7 mockup, made after this decision, tells nobody outside the list
-      that a restricted note exists. Until the owner settles which one holds, the extension follows the
-      stricter one.
+
+Decision 4 does not apply: [ADR-0194](./0194-hide-that-a-restricted-note-exists.md) replaced the
+`noteIndicator` with hiding the note.

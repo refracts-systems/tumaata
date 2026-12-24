@@ -353,8 +353,8 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <sc-if value="{{ hasRow }}" hint-placeholder-val="{{ true }}">
 <div class="tbox"><table class="t" style="min-width:620px"><thead><tr><th scope="col" style="width:30%">Situasi</th><th scope="col" style="width:25%">Penerima</th><th scope="col" style="width:25%">Status</th><th scope="col" style="width:20%">Dieskalasi</th></tr></thead><tbody>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="5"><tr class="{{r.cls}}">
-<th scope="row" data-g="B-08 · Sesuaikan" data-k="adj"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.open }}">{{r.no}}</button><div style="font-size:13px;font-weight:400;color:var(--mu)">{{r.party}}</div></th>
-<td data-g="Baru" data-k="new">{{r.to}}<div style="font-size:13px;color:var(--mu)">{{r.level}}</div></td>
+<th scope="row" data-g="B-08 · Ada" data-k="ok"><button class="lk" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.open }}">{{r.no}}</button><div style="font-size:13px;font-weight:400;color:var(--mu)">{{r.party}}</div></th>
+<td data-g="ADR-0141 · Ada" data-k="ok">{{r.to}}<div style="font-size:13px;color:var(--mu)">{{r.level}}</div></td>
 <td data-g="ADR-0141 · Ada" data-k="ok"><span class="st {{r.stc}}">{{r.st}}</span></td>
 <td style="font-variant-numeric:tabular-nums;white-space:nowrap">{{r.at}}</td>
 </tr></sc-for>
@@ -372,7 +372,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <div data-g="ADR-0141 · Ada" data-k="ok"><h3 class="h3">Percobaan kirim</h3>
 <sc-if value="{{ d.noTry }}" hint-placeholder-val="{{ false }}"><p class="hint">Tidak pernah dicoba.</p></sc-if>
 <ul class="try"><sc-for list="{{d.tries}}" as="t" hint-placeholder-count="1"><li><span>{{t.at}}</span><span>{{t.out}}</span></li></sc-for></ul></div>
-<sc-if value="{{ d.decided }}" hint-placeholder-val="{{ false }}"><div class="note mu"><b>{{d.decision}}</b><div style="margin-top:2px" data-g="Baru" data-k="new">Dicatat {{d.by}}, {{d.when}}. Keputusan ini tidak bisa diubah.</div></div></sc-if>
+<sc-if value="{{ d.decided }}" hint-placeholder-val="{{ false }}"><div class="note mu"><b>{{d.decision}}</b><div style="margin-top:2px" data-g="ADR-0141 · Ada" data-k="ok">Dicatat {{d.by}}, {{d.when}}. Keputusan ini tidak bisa diubah.</div></div></sc-if>
 <sc-if value="{{ d.readOnly }}" hint-placeholder-val="{{ false }}"><div class="note mu">E-mail ini menunggu keputusan, tetapi Anda hanya bisa melihat. Mencatat keputusan butuh izin mengirim komunikasi.</div></sc-if>
 <sc-if value="{{ d.canDecide }}" hint-placeholder-val="{{ true }}">
 <fieldset style="border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px" data-g="ADR-0141 · Ada" data-k="ok"><legend class="h3" style="padding:0;margin-bottom:8px">Apa hasilnya?</legend>
@@ -431,8 +431,8 @@ class Component extends DCLogic {
       ['GET /communication/escalation-emails?waiting=&situationId=&status=&cursor=&limit≤100', ['communicationId, situationId, escalationLevel, recipientId', 'status, reason, escalatedAt', 'attempts (waktu dan hasil setiap percobaan)', 'resolution: hasil, resolvedBy, resolvedAt (kosong bila belum diputuskan)', 'nextCursor untuk halaman berikutnya']],
       ['POST /communication/escalation-emails/:id/resolution', ['resolution: delivered, informed, atau closed', 'delivered hanya untuk e-mail yang hasilnya tidak pasti', '409 bila sudah diputuskan lain, atau tidak sedang menunggu']]
     ];
-    const NEEDS = ['Nomor dokumen, pihak, dan jenis situasi (sekarang hanya situationId).', 'Nama penerima dan nama pemutus (sekarang hanya id akun).', 'Jumlah e-mail yang menunggu, untuk judul layar bila lebih dari satu halaman.'];
-    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'adj', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'new', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'new', 'Jumlah e-mail yang menunggu'], ['ADR-0141', 'new', 'Penyedia e-mail dan proses pengirim; sebelum dipasang, belum ada e-mail yang terkirim']];
+    const NEEDS = ["Penyedia e-mail dan proses pengirim (ADR-0141)."];
+    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'ok', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'ok', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'ok', 'Jumlah e-mail yang menunggu'], ['ADR-0141', 'new', 'Penyedia e-mail dan proses pengirim; sebelum dipasang, belum ada e-mail yang terkirim']];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const RES = { delivered: ['Ternyata sampai', 'Penerima atau log penyedia memastikan kabar ini masuk.'], informed: ['Sudah dikabari lewat cara lain', 'Misalnya lewat telepon, chat, atau bertemu langsung.'], closed: ['Tidak perlu tindakan lagi', 'Misalnya situasinya sudah ada yang menangani.'] };
     const WHY = {

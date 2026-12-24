@@ -1448,7 +1448,7 @@ class Component extends DCLogic {
         { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
         { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: angka KPI ada, target per KPI menunggu keputusan pemilik", "Insights: KPI figures exist, a target per KPI waits for the owner") },
         { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
-        { gid: "·", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Antrean bersama: izin per badan hukum sudah ada (ADR-0187), daftar gabungannya belum", "Shared queue: grants per legal entity exist (ADR-0187), the combined list does not") },
+        { gid: "·", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Antrean tiket lintas badan hukum sudah ada (ADR-0187); antrean gabungan untuk pekerjaan lain belum", "The ticket queue across legal entities exists (ADR-0187); a combined queue for other work does not") },
         { gid: "G-06", kind: 'ok', word: T('Ada', 'Exists'), label: T("Approval bertingkat (D10)", "Multi-step approval (D10)") },
         { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
         { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tindakan massal pada situasi", "Bulk action on situations") },
