@@ -24,7 +24,10 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
-import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationService,
+  reachingRead,
+} from "../../../../framework/modules/authorization/mod.ts"
 import { ExchangeRateService } from "../../accounting/mod.ts"
 import { InventoryService } from "../../inventory/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
@@ -84,6 +87,7 @@ import {
   toPurchaseOrder,
   withProcurementOperationNames,
   checkBaseCurrency,
+  requireReadableOrder,
 } from "./store.ts"
 import {
   ApprovalCover,
@@ -174,6 +178,7 @@ export const makeProcurementService = Effect.gen(function* () {
   const rates = yield* ExchangeRateService
   const readYourWrites = yield* Effect.serviceOption(PostgresReadYourWrites)
   const authorization = yield* AuthorizationService
+  const reaching = reachingRead(authorization)
   const party = yield* PartyService
   const messaging = yield* MessagingService
   const numbering = yield* NumberingService
@@ -244,6 +249,7 @@ export const makeProcurementService = Effect.gen(function* () {
                 .values({
                   tenantId: decoded.tenantId,
                   supplierRelationshipId: decoded.supplierRelationshipId,
+                  legalEntityId: relationship.legalEntityId,
                 })
                 .returning(supplierAccountSelection),
             "procurement.supplier_account.create",
@@ -288,19 +294,22 @@ export const makeProcurementService = Effect.gen(function* () {
     // fallow-ignore-next-line code-duplication
     listSupplierAccounts: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListSupplierAccountsInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderRead,
-        })
+        const { decoded, within } = yield* reaching(
+          ListSupplierAccountsInput,
+          ProcurementCapabilities.purchaseOrderRead,
+        )(input)
 
         const rows = yield* database.query(
           (db) =>
             db
               .select(supplierAccountSelection)
               .from(supplierAccounts)
-              .where(eq(supplierAccounts.tenantId, decoded.tenantId))
+              .where(
+                and(
+                  eq(supplierAccounts.tenantId, decoded.tenantId),
+                  within(supplierAccounts.legalEntityId),
+                ),
+              )
               .orderBy(asc(supplierAccounts.id))
               .limit(decoded.limit ?? 200),
           "procurement.supplier_account.list",
@@ -410,12 +419,11 @@ export const makeProcurementService = Effect.gen(function* () {
       }),
     getPurchaseOrder: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(GetPurchaseOrderInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderRead,
-        })
+        const { decoded, require } = yield* reaching(
+          GetPurchaseOrderInput,
+          ProcurementCapabilities.purchaseOrderRead,
+        )(input)
+
         const consistencyToken = yield* CurrentConsistencyToken
 
         const readDatabase =
@@ -427,7 +435,7 @@ export const makeProcurementService = Effect.gen(function* () {
 
         const read = readDatabase.transaction(async (tx) => {
           const [row] = await tx
-            .select(purchaseOrderSelection)
+            .select({ ...purchaseOrderSelection, legalEntityId: purchaseOrders.legalEntityId })
             .from(purchaseOrders)
             .where(
               and(
@@ -448,15 +456,15 @@ export const makeProcurementService = Effect.gen(function* () {
               ),
             )
 
-          return toPurchaseOrder(row, lines)
+          return { order: toPurchaseOrder(row, lines), legalEntityId: row.legalEntityId }
         }, "procurement.purchase_order.get")
 
-        const order =
+        const found =
           consistencyToken === undefined
             ? yield* read
             : yield* Effect.provideService(read, CurrentDatabaseTransaction, undefined)
 
-        if (order === undefined) {
+        if (found === undefined) {
           return yield* Effect.fail(
             new PurchaseOrderNotFound({
               tenantId: decoded.tenantId,
@@ -465,16 +473,16 @@ export const makeProcurementService = Effect.gen(function* () {
           )
         }
 
-        return order
+        yield* require(found.legalEntityId)
+
+        return found.order
       }),
     listPurchaseOrders: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListPurchaseOrdersInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderRead,
-        })
+        const { decoded, within } = yield* reaching(
+          ListPurchaseOrdersInput,
+          ProcurementCapabilities.purchaseOrderRead,
+        )(input)
 
         return yield* database.transaction(async (tx) => {
           const orders = await tx
@@ -483,6 +491,7 @@ export const makeProcurementService = Effect.gen(function* () {
             .where(
               and(
                 eq(purchaseOrders.tenantId, decoded.tenantId),
+                within(purchaseOrders.legalEntityId),
                 decoded.supplierAccountId === undefined
                   ? undefined
                   : eq(purchaseOrders.supplierAccountId, decoded.supplierAccountId),
@@ -526,12 +535,12 @@ export const makeProcurementService = Effect.gen(function* () {
     // fallow-ignore-next-line code-duplication
     listPurchaseReceipts: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ListPurchaseReceiptsInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderRead,
-        })
+        const { decoded, ...read } = yield* reaching(
+          ListPurchaseReceiptsInput,
+          ProcurementCapabilities.purchaseOrderRead,
+        )(input)
+
+        yield* requireReadableOrder(database, read, decoded)
 
         return yield* database.transaction(async (tx) => {
           const receipts = await tx

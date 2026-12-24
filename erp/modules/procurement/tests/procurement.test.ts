@@ -416,7 +416,7 @@ describe("procurement contract", () => {
   it.effect("waits on the replica before reading and never falls back to primary", () => {
     const primaryCalls: string[] = []
     const waitCalls: string[] = []
-    const replica = makeDatabaseStub("replica", readFixtureOrder)
+    const replica = makeDatabaseStub("replica", { order: readFixtureOrder, legalEntityId: null })
 
     const readYourWrites: PostgresReadYourWritesService = {
       capture: () => Effect.succeed("opaque.token"),

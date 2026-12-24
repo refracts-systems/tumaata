@@ -1,7 +1,7 @@
 # ADR-0187: Limit Role Grants to a Legal Entity
 
 - Status: Accepted
-- Implementation: Partial (role grants; ledger, billing, and settlement reads)
+- Implementation: Partial (role grants; ledger, billing, settlement, sales, and procurement reads)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 1: which grants carry a scope, and which scopes exist first)
 - Compatible with: ADR-0006, ADR-0021, ADR-0128, ADR-0130, ADR-0162, ADR-0171, ADR-0185
@@ -158,7 +158,9 @@ Partially implemented as of 2026-12-24. The current rules are in
 - [x] Reads of Billing and Settlement. Sending an invoice, its render worker, and the next step of a
       situation still need `billing.document.read` for the whole tenant; they follow with the commands and
       the situations.
-- [ ] Reads of Sales and Procurement, after their drafts store the legal entity (decision 7)
+- [x] Reads of Sales and Procurement. Their drafts store the legal entity (decision 7), and a supplier
+      account keeps the one of its Party relationship. Customer custom fields and the order total that
+      Accounting reads while posting still need a tenant-wide grant; the total follows with the commands.
 - [ ] Commands, including those that touch two entities (decision 8)
 - [ ] Approval steps in the document's legal entity (decision 11)
 - [ ] KPIs, consolidated reads, and situations (decision 10)

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lt, lte, or, sql, sum } from "drizzle-orm"
+import { and, asc, eq, inArray, lt, lte, sql, sum } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
@@ -23,13 +23,15 @@ import {
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import {
+  type AuthorizationDenied,
   AuthorizationService,
+  reachingRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
-import { makePipeline } from "./pipeline.ts"
+import { makePipeline, orderIn } from "./pipeline.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { committedAmount, CreditExposure, standingOf } from "./credit.ts"
 import { decidePartyCustomer, PartyCustomerDecision } from "./customer.ts"
@@ -97,6 +99,9 @@ import { makeFindReferences } from "./references.ts"
 
 export { discountedPrice }
 
+/** Refuses a caller who may not read the legal entity stored on a record. */
+type MayReadEntity = (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>
+
 const customerSelection = {
   id: customers.id,
   tenantId: customers.tenantId,
@@ -131,6 +136,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
+  const reaching = reachingRead(authorization)
   const party = yield* PartyService
   const tax = yield* TaxService
   const exposure = yield* CreditExposure
@@ -288,6 +294,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const creditStanding = Effect.fn("SalesDocumentService.creditStanding")(function* (
     tenantId: string,
     customerId: string,
+    mayRead: MayReadEntity = () => Effect.void,
   ) {
     const rows = yield* database.query(
       (db) =>
@@ -308,6 +315,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     if (customer === undefined) {
       return yield* Effect.fail(new CustomerNotFound({ tenantId, customerId }))
     }
+
+    yield* mayRead(customer.legalEntityId)
 
     const balance =
       customer.partyId === null || customer.legalEntityId === null
@@ -352,9 +361,12 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const getCreditStanding = Effect.fn("SalesDocumentService.getCreditStanding")(function* (
     input: Schema.Codec.Encoded<typeof CreditStandingInput>,
   ) {
-    const decoded = yield* authorized(CreditStandingInput, SalesCapabilities.customerRead)(input)
+    const { decoded, require } = yield* reaching(
+      CreditStandingInput,
+      SalesCapabilities.customerRead,
+    )(input)
 
-    return yield* creditStanding(decoded.tenantId, decoded.customerId)
+    return yield* creditStanding(decoded.tenantId, decoded.customerId, require)
   })
 
   const setCreditLimit = Effect.fn("SalesDocumentService.setCreditLimit")(function* (
@@ -677,9 +689,15 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const getQuotation = Effect.fn("SalesDocumentService.getQuotation")(function* (
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
   ) {
-    const decoded = yield* authorized(QuotationCommandInput, SalesCapabilities.quotationRead)(input)
+    const { decoded, require } = yield* reaching(
+      QuotationCommandInput,
+      SalesCapabilities.quotationRead,
+    )(input)
 
-    return yield* loadQuotation(decoded.tenantId, decoded.quotationId, false)
+    const quotation = yield* loadQuotation(decoded.tenantId, decoded.quotationId, false)
+    yield* require(quotation.legalEntityId)
+
+    return quotation
   })
 
   const expireQuotations = Effect.fn("SalesDocumentService.expireQuotations")(function* (
@@ -895,10 +913,38 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           }
     })
 
+  /**
+   * The order asked for, once the caller may read the legal entity stored on it: never the customer's,
+   * which a fulfillment falls back to (ADR-0187 decision 7).
+   */
+  const readableOrder = Effect.fnUntraced(function* (
+    input: Schema.Codec.Encoded<typeof OrderQueryInput>,
+  ) {
+    const { decoded, wholeTenant, require } = yield* reaching(
+      OrderQueryInput,
+      SalesCapabilities.orderRead,
+    )(input)
+
+    if (wholeTenant) return decoded
+
+    const [order] = yield* database.query(
+      (db) =>
+        db
+          .select({ legalEntityId: orders.legalEntityId })
+          .from(orders)
+          .where(and(eq(orders.tenantId, decoded.tenantId), eq(orders.id, decoded.orderId))),
+      "sales.order.legal_entity",
+    )
+
+    if (order !== undefined) yield* require(order.legalEntityId)
+
+    return decoded
+  })
+
   const getFulfillment = Effect.fn("SalesDocumentService.getFulfillment")(function* (
     input: Schema.Codec.Encoded<typeof OrderQueryInput>,
   ) {
-    const decoded = yield* authorized(OrderQueryInput, SalesCapabilities.orderRead)(input)
+    const decoded = yield* readableOrder(input)
 
     return yield* loadFulfillment(decoded.tenantId, decoded.orderId, false)
   })
@@ -946,7 +992,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const listDeliveries = Effect.fn("SalesDocumentService.listDeliveries")(function* (
     input: Schema.Codec.Encoded<typeof OrderQueryInput>,
   ) {
-    const decoded = yield* authorized(OrderQueryInput, SalesCapabilities.orderRead)(input)
+    const decoded = yield* readableOrder(input)
 
     yield* loadFulfillment(decoded.tenantId, decoded.orderId, false)
 
@@ -972,21 +1018,25 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const findByNumber = Effect.fn("SalesDocumentService.findByNumber")(function* (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) {
-    const decoded = yield* authorized(NumberLookupInput, SalesCapabilities.orderRead)(input)
+    const { decoded, within } = yield* reaching(
+      NumberLookupInput,
+      SalesCapabilities.orderRead,
+    )(input)
 
-    yield* authorization.authorize({
-      principal: decoded.principal,
-      tenantId: decoded.tenantId,
-      capability: SalesCapabilities.quotationRead,
-    })
-
+    const quotation = yield* reaching(NumberLookupInput, SalesCapabilities.quotationRead)(input)
     const { tenantId, number } = decoded
 
     return yield* database.transaction(async (tx): Promise<ReadonlyArray<NumberCandidate>> => {
       const quoted = await tx
         .select({ id: quotations.id, legalEntityId: quotations.legalEntityId })
         .from(quotations)
-        .where(and(eq(quotations.tenantId, tenantId), eq(quotations.number, number)))
+        .where(
+          and(
+            eq(quotations.tenantId, tenantId),
+            eq(quotations.number, number),
+            quotation.within(quotations.legalEntityId),
+          ),
+        )
         .limit(20)
 
       const ordered = await tx
@@ -1000,13 +1050,25 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           customers,
           and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
         )
-        .where(and(eq(orders.tenantId, tenantId), eq(orders.number, number)))
+        .where(
+          and(
+            eq(orders.tenantId, tenantId),
+            eq(orders.number, number),
+            within(orders.legalEntityId),
+          ),
+        )
         .limit(20)
 
       const delivered = await tx
         .select({ id: deliveries.id, legalEntityId: deliveries.legalEntityId })
         .from(deliveries)
-        .where(and(eq(deliveries.tenantId, tenantId), eq(deliveries.number, number)))
+        .where(
+          and(
+            eq(deliveries.tenantId, tenantId),
+            eq(deliveries.number, number),
+            within(deliveries.legalEntityId),
+          ),
+        )
         .limit(20)
 
       // A numbered document always has a legal entity: its number was issued in one.
@@ -1027,18 +1089,24 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const getDeliverySummary = Effect.fn("SalesDocumentService.getDeliverySummary")(function* (
     input: Schema.Codec.Encoded<typeof DeliverySummaryInput>,
   ) {
-    const decoded = yield* authorized(DeliverySummaryInput, SalesCapabilities.orderRead)(input)
+    const { decoded, require } = yield* reaching(
+      DeliverySummaryInput,
+      SalesCapabilities.orderRead,
+    )(input)
 
     const [row] = yield* database.query(
       (db) =>
         db
           .select({
-            deliveryId: deliveries.id,
-            number: deliveries.number,
-            deliveryDate: deliveries.deliveryDate,
-            orderId: deliveries.orderId,
-            customerId: customers.id,
-            customerName: customers.name,
+            summary: {
+              deliveryId: deliveries.id,
+              number: deliveries.number,
+              deliveryDate: deliveries.deliveryDate,
+              orderId: deliveries.orderId,
+              customerId: customers.id,
+              customerName: customers.name,
+            },
+            legalEntityId: deliveries.legalEntityId,
           })
           .from(deliveries)
           .innerJoin(
@@ -1055,14 +1123,23 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       "sales.delivery.summary",
     )
 
-    return (row ?? null) satisfies DeliverySummary | null
+    if (row === undefined) return null
+
+    yield* require(row.legalEntityId)
+
+    return row.summary satisfies DeliverySummary
   })
 
   const getUndeliveredOrders = Effect.fn("SalesDocumentService.getUndeliveredOrders")(function* (
     input: Schema.Codec.Encoded<typeof UndeliveredInput>,
   ) {
-    const decoded = yield* authorized(UndeliveredInput, SalesCapabilities.orderRead)(input)
+    const { decoded, wholeTenant, require } = yield* reaching(
+      UndeliveredInput,
+      SalesCapabilities.orderRead,
+    )(input)
+
     const { tenantId, legalEntityId, asOf } = decoded
+    yield* require(legalEntityId)
 
     return yield* database.transaction(async (tx) => {
       // What was delivered by the date: deliveries are dated by their delivery date.
@@ -1075,7 +1152,6 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           and ${deliveries.deliveryDate} <= ${asOf}
       ), 0)`
 
-      // An order belongs to its own legal entity, else to its customer's (as in the pipeline).
       const rows = await tx
         .select({
           orderId: orderLines.orderId,
@@ -1095,10 +1171,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           and(
             eq(orders.tenantId, tenantId),
             eq(orders.status, "confirmed"),
-            or(
-              eq(orders.legalEntityId, legalEntityId),
-              and(isNull(orders.legalEntityId), eq(customers.legalEntityId, legalEntityId)),
-            ),
+            orderIn(legalEntityId, wholeTenant),
             sql`(${orders.confirmedAt} at time zone 'UTC')::date <= ${asOf}::date`,
             sql`${orderLines.quantity} > ${deliveredByThen}`,
           ),

@@ -4,7 +4,10 @@ import * as Schema from "effect/Schema"
 
 import { FinancialMajorAmount, uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
-import { AuthorizationService } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationService,
+  reachingRead,
+} from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
@@ -40,6 +43,7 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
   Effect.gen(function* () {
     const store = yield* storeEffect
     const authorization = yield* AuthorizationService
+    const reaching = reachingRead(authorization)
     const messaging = yield* MessagingService
     const exposure = yield* CreditExposure
     const numbering = yield* NumberingService
@@ -53,17 +57,22 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const listCustomers = Effect.fn("SalesService.listCustomers")(function* (
       input: Schema.Codec.Encoded<typeof ListCustomersInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(ListCustomersInput)(input)
-      yield* authorize(decoded, SalesCapabilities.customerRead)
+      const { decoded, ...filter } = yield* reaching(
+        ListCustomersInput,
+        SalesCapabilities.customerRead,
+      )(input)
 
-      return yield* store.listCustomers(decoded)
+      return yield* store.listCustomers(decoded, filter)
     })
 
     const getCustomer = Effect.fn("SalesService.getCustomer")(function* (
       input: Schema.Codec.Encoded<typeof GetCustomerInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(GetCustomerInput)(input)
-      yield* authorize(decoded, SalesCapabilities.customerRead)
+      const { decoded, require } = yield* reaching(
+        GetCustomerInput,
+        SalesCapabilities.customerRead,
+      )(input)
+
       const customer = yield* store.getCustomer(decoded)
 
       if (customer === undefined) {
@@ -72,23 +81,30 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
         )
       }
 
-      return customer
+      yield* require(customer.legalEntityId)
+
+      return customer.record
     })
 
     const listQuotations = Effect.fn("SalesService.listQuotations")(function* (
       input: Schema.Codec.Encoded<typeof ListQuotationsInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(ListQuotationsInput)(input)
-      yield* authorize(decoded, SalesCapabilities.quotationRead)
+      const { decoded, ...filter } = yield* reaching(
+        ListQuotationsInput,
+        SalesCapabilities.quotationRead,
+      )(input)
 
-      return yield* store.listQuotations(decoded)
+      return yield* store.listQuotations(decoded, filter)
     })
 
     const getQuotation = Effect.fn("SalesService.getQuotation")(function* (
       input: Schema.Codec.Encoded<typeof GetQuotationInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(GetQuotationInput)(input)
-      yield* authorize(decoded, SalesCapabilities.quotationRead)
+      const { decoded, require } = yield* reaching(
+        GetQuotationInput,
+        SalesCapabilities.quotationRead,
+      )(input)
+
       const quotation = yield* store.getQuotation(decoded)
 
       if (quotation === undefined) {
@@ -97,23 +113,30 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
         )
       }
 
-      return quotation
+      yield* require(quotation.legalEntityId)
+
+      return quotation.record
     })
 
     const listOrders = Effect.fn("SalesService.listOrders")(function* (
       input: Schema.Codec.Encoded<typeof ListOrdersInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(ListOrdersInput)(input)
-      yield* authorize(decoded, SalesCapabilities.orderRead)
+      const { decoded, ...filter } = yield* reaching(
+        ListOrdersInput,
+        SalesCapabilities.orderRead,
+      )(input)
 
-      return yield* store.listOrders(decoded)
+      return yield* store.listOrders(decoded, filter)
     })
 
     const getOrder = Effect.fn("SalesService.getOrder")(function* (
       input: Schema.Codec.Encoded<typeof GetOrderInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(GetOrderInput)(input)
-      yield* authorize(decoded, SalesCapabilities.orderRead)
+      const { decoded, require } = yield* reaching(
+        GetOrderInput,
+        SalesCapabilities.orderRead,
+      )(input)
+
       const order = yield* store.getOrder(decoded)
 
       if (order === undefined) {
@@ -122,7 +145,9 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
         )
       }
 
-      return order
+      yield* require(order.legalEntityId)
+
+      return order.record
     })
 
     const createCustomer = Effect.fn("SalesService.createCustomer")(function* (

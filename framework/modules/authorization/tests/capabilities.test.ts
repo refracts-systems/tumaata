@@ -41,7 +41,16 @@ describe("capability naming contract", () => {
     const tenantOnly = new Set<string>(tenantOnlyCapabilities(CapabilityIds))
     assert.deepStrictEqual(
       CapabilityIds.filter((id) => !tenantOnly.has(id)),
-      ["accounting.ledger.read", "billing.document.read", "settlement.report.read"],
+      [
+        "sales.customer.read",
+        "sales.quotation.read",
+        "sales.order.read",
+        "procurement.purchase_order.read",
+        "accounting.ledger.read",
+        "billing.document.read",
+        "settlement.report.read",
+        "procurement.supplier_price.read",
+      ],
     )
   })
 

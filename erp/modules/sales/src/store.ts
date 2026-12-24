@@ -1,6 +1,7 @@
 import * as Data from "effect/Data"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
+import type { AnyColumn, SQL } from "drizzle-orm"
 
 import { DatabaseFailure, requireExactMajorToMinor } from "../../../../framework/foundation/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
@@ -143,25 +144,40 @@ export type NumberOrder = (
   confirmedAt: Date,
 ) => Effect.Effect<string, CustomerLegalEntityRequired | DatabaseFailure>
 
+/** A record with the legal entity stored on it, which decides who may read it (ADR-0187). */
+export interface Owned<A> {
+  readonly record: A
+  readonly legalEntityId: string | null
+}
+
+/** What limits a list to the legal entities its reader may see; a record without one needs them all. */
+export interface EntityFilter {
+  readonly wholeTenant: boolean
+  readonly within: (legalEntityId: AnyColumn) => SQL | undefined
+}
+
 export interface SalesStore {
   readonly listCustomers: (
     input: ListCustomersCommand,
+    filter: EntityFilter,
   ) => Effect.Effect<ReadonlyArray<Customer>, DatabaseFailure>
   readonly getCustomer: (
     input: GetCustomerCommand,
-  ) => Effect.Effect<Customer | undefined, DatabaseFailure>
+  ) => Effect.Effect<Owned<Customer> | undefined, DatabaseFailure>
   readonly listQuotations: (
     input: ListQuotationsCommand,
+    filter: EntityFilter,
   ) => Effect.Effect<ReadonlyArray<Quotation>, DatabaseFailure>
   readonly getQuotation: (
     input: GetQuotationCommand,
-  ) => Effect.Effect<Quotation | undefined, DatabaseFailure>
+  ) => Effect.Effect<Owned<Quotation> | undefined, DatabaseFailure>
   readonly listOrders: (
     input: ListOrdersCommand,
+    filter: EntityFilter,
   ) => Effect.Effect<ReadonlyArray<SalesOrder>, DatabaseFailure>
   readonly getOrder: (
     input: GetOrderCommand,
-  ) => Effect.Effect<SalesOrder | undefined, DatabaseFailure>
+  ) => Effect.Effect<Owned<SalesOrder> | undefined, DatabaseFailure>
   readonly createCustomer: (
     input: CreateCustomerCommand,
   ) => Effect.Effect<Customer, CustomerAlreadyExists | DatabaseFailure>

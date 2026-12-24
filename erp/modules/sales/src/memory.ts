@@ -33,7 +33,7 @@ import {
   quotationBelongsToCustomer,
 } from "./order-lifecycle.ts"
 import { canonicalEmail } from "./derived-ids.ts"
-import type { CreditCheck, NumberOrder, SalesStore } from "./store.ts"
+import type { CreditCheck, EntityFilter, NumberOrder, Owned, SalesStore } from "./store.ts"
 import {
   CancellationMutation,
   ConfirmationMutation,
@@ -43,6 +43,10 @@ import {
 
 const memoryLegalEntityId = "00000000-0000-4000-8000-0000000000e1"
 
+// A memory customer carries no Party, so no memory record has a legal entity: only a reader of the
+// whole tenant sees one.
+const owned = <A>(record: A): Owned<A> => ({ record, legalEntityId: null })
+
 export const makeSalesMemoryStore = (): SalesStore => {
   const customers = new Map<string, Customer>()
   const quotations = new Map<string, Quotation>()
@@ -51,8 +55,10 @@ export const makeSalesMemoryStore = (): SalesStore => {
   const id = uuidv7
 
   const listCustomers = Effect.fn("SalesStore.memory.listCustomers")(
-    (input: ListCustomersCommand) =>
+    (input: ListCustomersCommand, filter: EntityFilter) =>
       Effect.sync(() => {
+        if (!filter.wholeTenant) return []
+
         const search = input.search?.toLowerCase()
 
         return Array.from(customers.values())
@@ -74,15 +80,15 @@ export const makeSalesMemoryStore = (): SalesStore => {
     Effect.sync(() => {
       const customer = customers.get(input.customerId)
 
-      return customer?.tenantId === input.tenantId ? customer : undefined
+      return customer?.tenantId === input.tenantId ? owned(customer) : undefined
     }),
   )
 
   const listQuotations = Effect.fn("SalesStore.memory.listQuotations")(
-    (input: ListQuotationsCommand) =>
+    (input: ListQuotationsCommand, filter: EntityFilter) =>
       Effect.sync(() =>
         Array.from(quotations.values())
-          .filter((quotation) => quotation.tenantId === input.tenantId)
+          .filter((quotation) => filter.wholeTenant && quotation.tenantId === input.tenantId)
           .filter(
             (quotation) =>
               input.customerId === undefined || quotation.customerId === input.customerId,
@@ -97,29 +103,32 @@ export const makeSalesMemoryStore = (): SalesStore => {
     Effect.sync(() => {
       const quotation = quotations.get(input.quotationId)
 
-      return quotation?.tenantId === input.tenantId ? quotation : undefined
+      return quotation?.tenantId === input.tenantId ? owned(quotation) : undefined
     }),
   )
 
-  const listOrders = Effect.fn("SalesStore.memory.listOrders")((input: ListOrdersCommand) =>
-    Effect.sync(() =>
-      Array.from(orders.values())
-        .filter((order) => order.tenantId === input.tenantId)
-        .filter((order) => input.customerId === undefined || order.customerId === input.customerId)
-        .filter((order) => input.status === undefined || order.status === input.status)
-        .filter(
-          (order) => input.quotationId === undefined || order.quotationId === input.quotationId,
-        )
-        .sort((left, right) => left.id.localeCompare(right.id))
-        .slice(0, input.limit ?? 200),
-    ),
+  const listOrders = Effect.fn("SalesStore.memory.listOrders")(
+    (input: ListOrdersCommand, filter: EntityFilter) =>
+      Effect.sync(() =>
+        Array.from(orders.values())
+          .filter((order) => filter.wholeTenant && order.tenantId === input.tenantId)
+          .filter(
+            (order) => input.customerId === undefined || order.customerId === input.customerId,
+          )
+          .filter((order) => input.status === undefined || order.status === input.status)
+          .filter(
+            (order) => input.quotationId === undefined || order.quotationId === input.quotationId,
+          )
+          .sort((left, right) => left.id.localeCompare(right.id))
+          .slice(0, input.limit ?? 200),
+      ),
   )
 
   const getOrder = Effect.fn("SalesStore.memory.getOrder")((input: GetOrderCommand) =>
     Effect.sync(() => {
       const order = orders.get(input.orderId)
 
-      return order?.tenantId === input.tenantId ? order : undefined
+      return order?.tenantId === input.tenantId ? owned(order) : undefined
     }),
   )
 

@@ -13,7 +13,7 @@ import {
 import { Database, type DrizzleTransaction } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  scopedCommand,
+  reachingRead,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import {
@@ -23,7 +23,7 @@ import {
   type StagedDocument,
 } from "./documents-contract.ts"
 
-type Principal = Schema.Schema.Type<typeof PipelineFactsInput>["principal"]
+type EntityRequest = Schema.Schema.Type<typeof PipelineFactsInput>
 
 const asDate = (value: Date | string | null): string | null =>
   value === null ? null : new Date(value).toISOString().slice(0, 10)
@@ -67,21 +67,35 @@ const customerOfOrder = and(
   eq(customers.id, orders.customerId),
 )
 
-/** An order belongs to its own legal entity, else to its customer's (as deliveries do). */
-const confirmedIn = (tenantId: string, legalEntityId: string) =>
+/**
+ * An order belongs to the legal entity stored on it. One confirmed before it was stored counts in its
+ * customer's, but only for a caller who may read the whole tenant (ADR-0187 decision 7).
+ */
+export const orderIn = (legalEntityId: string, wholeTenant: boolean) =>
+  wholeTenant
+    ? or(
+        eq(orders.legalEntityId, legalEntityId),
+        and(isNull(orders.legalEntityId), eq(customers.legalEntityId, legalEntityId)),
+      )
+    : eq(orders.legalEntityId, legalEntityId)
+
+type EntityScope = {
+  readonly tenantId: string
+  readonly legalEntityId: string
+  readonly wholeTenant: boolean
+}
+
+const confirmedIn = ({ tenantId, legalEntityId, wholeTenant }: EntityScope) =>
   and(
     eq(orders.tenantId, tenantId),
     eq(orders.status, "confirmed"),
-    or(
-      eq(orders.legalEntityId, legalEntityId),
-      and(isNull(orders.legalEntityId), eq(customers.legalEntityId, legalEntityId)),
-    ),
+    orderIn(legalEntityId, wholeTenant),
   )
 
 /** Confirmed orders with nothing delivered. */
-const atOrder = (tx: DrizzleTransaction, tenantId: string, legalEntityId: string) =>
+const atOrder = (tx: DrizzleTransaction, scope: EntityScope) =>
   and(
-    confirmedIn(tenantId, legalEntityId),
+    confirmedIn(scope),
     notExists(
       tx
         .select({ id: deliveries.id })
@@ -94,21 +108,32 @@ const atOrder = (tx: DrizzleTransaction, tenantId: string, legalEntityId: string
 export const makePipeline = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
-  const authorized = scopedCommand(authorization)
 
-  const mayReadQuotations = (scope: { readonly principal: Principal; readonly tenantId: string }) =>
-    authorization.authorize({
-      principal: scope.principal,
-      tenantId: scope.tenantId,
-      capability: SalesCapabilities.quotationRead,
+  /** Decodes a read of one legal entity in which the caller may read both orders and quotations. */
+  const readsEntity = <T extends EntityRequest>(schema: Schema.Decoder<T>) =>
+    Effect.fnUntraced(function* (input: Schema.Codec.Encoded<typeof schema>) {
+      const { decoded, wholeTenant, require } = yield* reachingRead(authorization)(
+        schema,
+        SalesCapabilities.orderRead,
+      )(input)
+
+      const { principal, tenantId, legalEntityId } = decoded
+      yield* require(legalEntityId)
+      yield* authorization.authorize({
+        principal,
+        tenantId,
+        legalEntityId,
+        capability: SalesCapabilities.quotationRead,
+      })
+
+      return { decoded, scope: { tenantId, legalEntityId, wholeTenant } }
     })
 
   const getPipelineFacts = Effect.fn("SalesDocumentService.getPipelineFacts")(function* (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,
   ) {
-    const decoded = yield* authorized(PipelineFactsInput, SalesCapabilities.orderRead)(input)
-    yield* mayReadQuotations(decoded)
-    const { tenantId, legalEntityId } = decoded
+    const { scope } = yield* readsEntity(PipelineFactsInput)(input)
+    const { tenantId, legalEntityId } = scope
 
     return yield* database.transaction(async (tx) => {
       const quotationRows = await tx
@@ -131,10 +156,10 @@ export const makePipeline = Effect.gen(function* () {
         })
         .from(orders)
         .innerJoin(customers, customerOfOrder)
-        .where(atOrder(tx, tenantId, legalEntityId))
+        .where(atOrder(tx, scope))
         .groupBy(orders.currency)
 
-      const inEntity = confirmedIn(tenantId, legalEntityId)
+      const inEntity = confirmedIn(scope)
 
       const deliveredOrders = await tx
         .select({
@@ -205,8 +230,7 @@ export const makePipeline = Effect.gen(function* () {
   const listStage = Effect.fn("SalesDocumentService.listStage")(function* (
     input: Schema.Codec.Encoded<typeof SalesStageInput>,
   ) {
-    const decoded = yield* authorized(SalesStageInput, SalesCapabilities.orderRead)(input)
-    yield* mayReadQuotations(decoded)
+    const { decoded, scope } = yield* readsEntity(SalesStageInput)(input)
     const { tenantId, legalEntityId, stage, limit } = decoded
 
     const rows = yield* database.transaction(
@@ -232,7 +256,7 @@ export const makePipeline = Effect.gen(function* () {
               })
               .from(orders)
               .innerJoin(customers, customerOfOrder)
-              .where(atOrder(tx, tenantId, legalEntityId))
+              .where(atOrder(tx, scope))
               .orderBy(asc(orders.confirmedAt), asc(orders.id))
               .limit(limit),
       "sales.pipeline.stage",

@@ -26,6 +26,7 @@ import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
+  reachingRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
@@ -66,7 +67,7 @@ import {
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
-import { checkBaseCurrency } from "./store.ts"
+import { checkBaseCurrency, requireReadableOrder } from "./store.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -142,6 +143,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const authorized = scopedCommand(authorization)
+  const reaching = reachingRead(authorization)
   const rates = yield* ExchangeRateService
   const approvals = yield* ApprovalService
   const numbering = yield* NumberingService
@@ -310,10 +312,27 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const listSupplierPrices = Effect.fn("PurchaseDocumentService.listSupplierPrices")(function* (
     input: Schema.Codec.Encoded<typeof ListSupplierPricesInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       ListSupplierPricesInput,
       ProcurementCapabilities.supplierPriceRead,
     )(input)
+
+    const [account] = yield* database.query(
+      (db) =>
+        db
+          .select({ legalEntityId: supplierAccounts.legalEntityId })
+          .from(supplierAccounts)
+          .where(
+            and(
+              eq(supplierAccounts.tenantId, decoded.tenantId),
+              eq(supplierAccounts.id, decoded.supplierAccountId),
+            ),
+          ),
+      "procurement.supplier_price.legal_entity",
+    )
+
+    // Refused rather than empty: an empty list would read as a supplier without prices.
+    if (account !== undefined) yield* require(account.legalEntityId)
 
     return yield* database.query(
       (db) =>
@@ -340,10 +359,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const listPurchaseReturns = Effect.fn("PurchaseDocumentService.listPurchaseReturns")(function* (
     input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, ...read } = yield* reaching(
       PurchaseOrderQueryInput,
       ProcurementCapabilities.purchaseOrderRead,
     )(input)
+
+    yield* requireReadableOrder(database, read, decoded)
 
     return yield* database.query(
       (db) =>
@@ -681,7 +702,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const findByNumber = Effect.fn("PurchaseDocumentService.findByNumber")(function* (
     input: Schema.Codec.Encoded<typeof NumberLookupInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, within } = yield* reaching(
       NumberLookupInput,
       ProcurementCapabilities.purchaseOrderRead,
     )(input)
@@ -692,7 +713,13 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       const ordered = await tx
         .select({ id: purchaseOrders.id, legalEntityId: purchaseOrders.legalEntityId })
         .from(purchaseOrders)
-        .where(and(eq(purchaseOrders.tenantId, tenantId), eq(purchaseOrders.number, number)))
+        .where(
+          and(
+            eq(purchaseOrders.tenantId, tenantId),
+            eq(purchaseOrders.number, number),
+            within(purchaseOrders.legalEntityId),
+          ),
+        )
         .limit(20)
 
       // A return belongs to the legal entity of its purchase order.
@@ -706,7 +733,13 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             eq(purchaseOrders.id, purchaseReturns.purchaseOrderId),
           ),
         )
-        .where(and(eq(purchaseReturns.tenantId, tenantId), eq(purchaseReturns.number, number)))
+        .where(
+          and(
+            eq(purchaseReturns.tenantId, tenantId),
+            eq(purchaseReturns.number, number),
+            within(purchaseOrders.legalEntityId),
+          ),
+        )
         .limit(20)
 
       // A receipt belongs to the legal entity of its purchase order.
@@ -720,7 +753,13 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             eq(purchaseOrders.id, purchaseReceipts.purchaseOrderId),
           ),
         )
-        .where(and(eq(purchaseReceipts.tenantId, tenantId), eq(purchaseReceipts.number, number)))
+        .where(
+          and(
+            eq(purchaseReceipts.tenantId, tenantId),
+            eq(purchaseReceipts.number, number),
+            within(purchaseOrders.legalEntityId),
+          ),
+        )
         .limit(20)
 
       return [
@@ -736,10 +775,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const getMatching = Effect.fn("PurchaseDocumentService.getMatching")(function* (
     input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, ...read } = yield* reaching(
       PurchaseOrderQueryInput,
       ProcurementCapabilities.purchaseOrderRead,
     )(input)
+
+    yield* requireReadableOrder(database, read, decoded)
 
     return yield* loadMatching(decoded.principal, decoded.tenantId, decoded.purchaseOrderId)
   })
