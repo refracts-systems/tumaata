@@ -1,0 +1,1256 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>E11c templat cetak langsung di lembar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F3F5;--surf:#FFFFFF;--tile:#F7F7F9;--track:#ECECEF;--hair:#EFEFF2;--line:#E4E4E8;--ctl:#D6D6DB;--field:#8E8E96;--inkSoft:#3A3A40;--ink:#1C1C1E;--body:#4A4A52;--muted:#6B6B73;--btn:#1C1C1E;--onBtn:#FFFFFF;--btnHover:#3A3A40;--btn2:#F3F3F5;--btn2Hover:#ECECEF;--sageA:#5A7A6F;--sageB:#3E574F;--focus:#3E574F;--selRow:#EEF2F0;--okBg:#E3ECE0;--okFg:#2F5233;--waitBg:#F5E7C4;--waitFg:#6E4E00;--badBg:#FFF4EF;--badFg:#B23B12;--infoBg:#EAF2FB;--infoFg:#2E5A87;--o2c:#6A8C80;--p2p:#E0693B;--stok:#7FA6D0;--buku:#A3A3AB;--calm:#C9D6D0;--dSal:#AE522C;--dPrc:#2E5A87;--dInv:#4A6E4D;--dFin:#7A2E3D;--dHrd:#62676D;--shSurf:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);--shCtl:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);--shOver:0 24px 48px -12px rgba(20,20,30,.22),0 6px 16px -6px rgba(20,20,30,.10);--scrim:rgba(28,28,30,.32)}
+.dk{--bg:#141416;--surf:#1E1E21;--tile:#26262A;--track:#2C2C31;--hair:#2A2A2F;--line:#34343A;--ctl:#4A4A52;--field:#7C7C86;--inkSoft:#DCDCE1;--ink:#F3F3F5;--body:#C8C8CF;--muted:#9C9CA5;--btn:#F3F3F5;--onBtn:#1C1C1E;--btnHover:#DCDCE1;--btn2:#2C2C31;--btn2Hover:#34343A;--sageA:#46645A;--sageB:#33493F;--focus:#9CC2B4;--selRow:#24302C;--okBg:#1D3A2C;--okFg:#93D3AA;--waitBg:#3A2F17;--waitFg:#E6BE6E;--badBg:#45221C;--badFg:#FFA08C;--infoBg:#1E3552;--infoFg:#9DC0E6;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#3A4A44;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #2A2A2F,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #34343A;--shOver:0 0 0 1px #34343A,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+.th{background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.page{max-width:1360px;margin:0 auto;padding:36px 32px 56px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.lead{margin:0;font-size:16px;line-height:1.5;color:#4A4A52;max-width:880px}
+.review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
+.review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.review button:hover{background:#F3F3F5}
+.kecil .u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 120px 110px}
+.kecil .u5>:nth-child(4),.kecil .bulk .scp{display:none}
+.lj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 16px;border-radius:14px;background:#F7F7F9}
+.lj b{font:600 15px 'Inter Tight',Arial,sans-serif;color:var(--ink)}
+.lj .cap{grid-column:1}
+.lj .btn{grid-row:1 / span 2;grid-column:2}
+.review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.note b{color:#1C1C1E}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.notes li{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
+.notes b{color:#1C1C1E}
+/* screen frame */
+.scr{border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #E4E4E8,0 10px 28px rgba(20,20,30,.08);position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg)}
+.brand{font:700 17px 'Inter Tight',Arial,sans-serif;color:var(--ink);margin-right:6px}
+.pill{min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:var(--surf);color:var(--ink);border-radius:12px;font:500 14px 'Inter Tight',Arial,sans-serif;box-shadow:var(--shCtl)}
+.pill.cmd{flex:0 1 360px;color:var(--muted)}
+.pill .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hg{display:flex;align-items:center;gap:2px;padding:4px;background:var(--surf);border-radius:14px;box-shadow:var(--shCtl);min-height:52px;box-sizing:border-box}
+.hg-w{flex:0 1 520px;min-width:0}
+.hg-c{margin-left:auto}
+.hgr{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.hf{flex:1;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--tile);border-radius:10px;color:var(--muted);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hf .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hb{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;color:var(--ink);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hb.ic{padding:0 10px}
+.hdot{margin:0 8px;color:var(--field)}
+.hm{color:var(--muted)}
+.hg .av{width:34px;height:34px;margin:0 4px 0 2px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sageB);color:#fff;display:grid;place-items:center;font:700 13px 'Inter Tight',sans-serif}
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:0 20px 8px;background:var(--bg);align-items:center}
+.tb{display:flex;align-items:center;border-radius:10px;min-width:0}
+.tb.on{background:var(--surf);box-shadow:var(--shCtl)}
+.tb a,.tb button.t{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none;border-radius:10px;border:0;background:transparent;white-space:nowrap;cursor:pointer}
+.tb a.x,.tb button.x{padding:0 10px;font-size:18px;color:var(--body);border:0;background:transparent;min-height:40px;cursor:pointer;border-radius:10px}
+.tb:not(.on) a:hover{background:var(--track)}
+.tb .st{font:600 12px 'Inter',Arial,sans-serif;border-radius:999px;padding:1px 8px}
+.st.unsaved{background:var(--waitBg);color:var(--waitFg)}
+.st.saving{background:var(--track);color:var(--body)}
+.st.other{background:var(--infoBg);color:var(--infoFg)}
+.st.gone{background:var(--track);color:var(--muted)}
+.body{display:flex;gap:20px;padding:0 20px 20px;background:var(--bg);align-items:flex-start}
+.spine{flex:0 0 88px;background:var(--surf);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shSurf);box-sizing:border-box}
+.spine a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:var(--ink);font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spine a.on{background:var(--bg);font-weight:700}
+.spine a span{font:700 12px 'Inter Tight',sans-serif}
+.spine .sep{height:1px;background:var(--hair);margin:6px 4px}
+.main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.surf{background:var(--surf);border-radius:20px;padding:20px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:12px}
+.surf h2{font-size:20px}.surf h3{font-size:17px}
+.cap{font-size:13px;color:var(--muted);line-height:1.4}
+.txt{font-size:15px;line-height:1.5;color:var(--body);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--btn);color:var(--onBtn)}.btn.p:hover{background:var(--btnHover)}
+.btn.s{background:var(--btn2);color:var(--ink)}.btn.s:hover{background:var(--btn2Hover)}
+.btn.t{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.btn.d{background:var(--badBg);color:var(--badFg)}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.ch.ok{background:var(--okBg);color:var(--okFg)}.ch.wait{background:var(--waitBg);color:var(--waitFg)}.ch.bad{background:var(--badBg);color:var(--badFg)}.ch.info{background:var(--infoBg);color:var(--infoFg)}.ch.nt{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tg{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.rw{background:var(--tile);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;color:var(--ink)}
+.sage{background:linear-gradient(180deg,var(--sageA),var(--sageB));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sage .in{background:var(--surf);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
+.warn b{color:var(--badFg)}
+table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.g th{text-align:left;font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.g .r{text-align:right;font-variant-numeric:tabular-nums}
+.g tr.sel td{background:var(--selRow)}
+.g tfoot td{font-weight:700;background:var(--bg);border-top:1px solid var(--ctl);border-bottom:0}
+.cb{width:20px;height:20px;accent-color:var(--sageB);margin:0;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box}
+.fld .h{font-size:13px;color:var(--muted)}
+.dlg{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg>div{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
+.sr{position:absolute;left:-9999px}
+.small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+
+.snav{flex:0 0 240px;padding:10px;gap:2px}
+.snav .gh{font:600 12px/16px 'Inter',Arial,sans-serif;color:var(--muted);padding:10px 12px 4px;letter-spacing:.01em}
+.snav button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 15px 'Inter Tight',Arial,sans-serif;text-align:left;cursor:pointer}
+.snav button:hover{background:var(--track)}
+.snav button[aria-current="page"]{background:var(--bg);font-weight:700}
+.snav button .n{margin-left:auto;font:600 12px 'Inter',Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.snav button:focus-visible,.gb:focus-visible,.fc:focus-visible,.lk:focus-visible,.rl:focus-visible,.dlg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hd h2{font-size:20px}
+.kp{display:flex;flex-wrap:wrap;gap:8px}
+.kp span{background:var(--tile);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--body)}
+.kp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srch{flex:1 1 280px;min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);background:var(--surf);box-sizing:border-box}
+.fc{min-height:36px;padding:0 12px;border:1px solid var(--ctl);border-radius:999px;background:var(--surf);font:600 13px 'Inter Tight',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.fc[aria-pressed="true"]{background:var(--ink);color:var(--surf);border-color:var(--ink)}
+.gt{display:flex;flex-direction:column;font-size:14px;color:var(--ink)}
+.gt .gr{display:grid;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.gt .gr.h{min-height:38px;background:var(--bg);border-bottom:1px solid var(--ctl);font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);border-radius:10px 10px 0 0}
+.gt .gr.on{background:var(--selRow)}
+.gt .sub{display:block;font-size:12px;color:var(--muted)}
+.gt .r{text-align:right;font-variant-numeric:tabular-nums}
+.u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 130px 120px 110px}
+.lk{border:0;background:none;padding:0;font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:var(--surf);border-radius:14px;padding:8px 8px 8px 16px}
+.bulk .btn{min-height:36px;padding:0 12px;font-size:14px}
+.bulk .btn.s{background:#3A3A40;color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.idc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.idc div{background:var(--tile);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.idc .k{font-size:12px;color:var(--muted)}
+.idc .v{font-size:14px;font-weight:600;word-break:break-all}
+.g6{grid-template-columns:minmax(110px,1fr) minmax(140px,1.2fr) 100px minmax(130px,1.1fr) minmax(140px,1.1fr) 120px}
+.tm{grid-template-columns:minmax(150px,1.1fr) 70px minmax(220px,1.6fr) minmax(170px,1.2fr) 150px}
+.why{display:flex;flex-direction:column;gap:6px}
+.why .st{display:flex;gap:10px;align-items:flex-start;background:var(--tile);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.why .ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px 'Inter Tight',sans-serif}
+.why .ic.y{background:var(--okBg);color:var(--okFg)}.why .ic.n{background:var(--badBg);color:var(--badFg)}.why .ic.w{background:var(--waitBg);color:var(--waitFg)}
+.verd{border-radius:14px;padding:12px 14px;font-size:15px;font-weight:600}
+.verd.y{background:var(--okBg);color:var(--okFg)}.verd.n{background:var(--badBg);color:var(--badFg)}
+.rlist{display:flex;flex-direction:column;gap:4px}
+.rlist .srch{flex:none;margin-bottom:6px}
+.rl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.rl:hover{background:var(--track)}
+.rl[aria-pressed="true"]{background:var(--selRow)}
+.rl b{font-size:15px}.rl span{font-size:12px;color:var(--muted)}
+.tree{display:flex;flex-direction:column;gap:10px}
+.tree .bk{background:var(--tile);border-radius:14px;padding:6px 6px 8px}
+.tree .bh{display:flex;align-items:center;gap:8px;padding:6px 8px;font:700 13px 'Inter Tight',Arial,sans-serif;color:var(--muted)}
+.tree .bh .n{margin-left:auto;font-weight:600}
+.cap2{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:10px;background:var(--surf);margin-top:4px;font-size:14px}
+.cap2 code{font:500 12px ui-monospace,Consolas,monospace;color:var(--muted)}
+.cap2 .sp{flex:1}
+.tg2{font:700 11px 'Inter Tight',sans-serif;border-radius:6px;padding:2px 6px}
+.tg2.su{background:var(--infoBg);color:var(--infoFg)}.tg2.sd{background:var(--waitBg);color:var(--waitFg)}
+.diff{display:flex;gap:10px;align-items:center;background:var(--infoBg);color:var(--infoFg);border-radius:12px;padding:10px 12px;font-size:14px}
+.cmp{grid-template-columns:minmax(220px,2fr) repeat(3,minmax(90px,1fr))}
+.cmp .c{text-align:center}
+.pol{grid-template-columns:minmax(170px,1.2fr) minmax(140px,1fr) minmax(190px,1.2fr) minmax(190px,1.2fr) minmax(110px,.8fr)}
+.dlx{grid-template-columns:minmax(130px,1fr) minmax(200px,1.4fr) minmax(120px,1fr) 130px 120px}
+.gt code{font:500 12px ui-monospace,Consolas,monospace;color:var(--body)}
+.bk2{background:var(--tile);border-radius:14px;padding:10px 10px 8px}
+.sod{grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) 130px 170px}
+.bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sageB)}
+.svc{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 130px 120px}
+.idp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.idp div{border-radius:14px;padding:12px 14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--body)}
+.idp div.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--surf)}
+.idp b{font-size:15px;color:var(--ink)}
+.alg{grid-template-columns:110px minmax(160px,1.2fr) 150px minmax(180px,1.4fr)}
+.hop{grid-template-columns:minmax(180px,1.3fr) 170px 130px}
+.adr{display:inline-flex;align-items:center;gap:6px;background:var(--tile);border-radius:999px;padding:3px 10px;font:600 12px 'Inter Tight',Arial,sans-serif;color:var(--body)}
+.dlg h3{font-size:20px}
+.cbx{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--field);background:var(--surf);padding:0;cursor:pointer;display:grid;place-items:center}
+.cbx[aria-checked="true"]{background:var(--sageB);border-color:var(--sageB)}
+.cbx[aria-checked="true"]::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cbx:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mv[aria-disabled="true"]{color:var(--ctl);cursor:default}
+.ta{min-height:76px;padding:10px 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px/1.4 'Inter',Arial,sans-serif;color:var(--ink);resize:vertical;box-sizing:border-box}
+.plc{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.plcb{display:flex;flex-direction:column;gap:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;color:var(--ink)}
+.thumb{position:static;padding:14px}
+.thumb .sheet{max-width:260px;padding:16px 14px;gap:8px;font-size:7px;line-height:1.4}
+.thumb .sheet .ttl{font-size:11px}
+.thumb .sheet .ln{gap:4px;padding:3px 0}
+.sheetwrap{background:var(--track);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
+.sheet{width:100%;max-width:500px;box-sizing:border-box;background:#fff;color:#1C1C1E;box-shadow:0 1px 3px rgba(20,20,30,.12),0 8px 24px rgba(20,20,30,.08);padding:30px 28px;display:flex;flex-direction:column;gap:14px;font:400 11px/1.45 'Inter',Arial,sans-serif}
+.sheet.a4{aspect-ratio:210/297}.sheet.letter{aspect-ratio:216/279}
+.sheet .sh1{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sheet .ttl{font:700 18px 'Inter Tight',Arial,sans-serif}
+.sheet .meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.sheet .meta .k{color:#6B6B73}
+.sheet .ln{display:grid;gap:8px;border-bottom:1px solid #EFEFF2;padding:6px 0;align-items:start}
+.sheet .ln.h{font-weight:600;color:#6B6B73;border-bottom-color:#D6D6DB}
+.sheet .r{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .tot{display:flex;justify-content:flex-end;gap:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sheet .ft{margin-top:auto;border-top:1px solid #EFEFF2;padding-top:8px;color:#4A4A52;white-space:pre-line}
+.sheet .new{background:#FFF1C9;border-radius:3px;box-shadow:0 0 0 2px #FFF1C9}
+.pvx .gr{grid-template-columns:64px 96px minmax(130px,1fr) minmax(200px,2fr) 120px 90px}
+</style>
+<style>
+.crumb{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.crumb a{color:var(--ink);font-weight:600}
+.tb2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surf);border-radius:16px;padding:10px 12px;box-shadow:var(--shSurf)}
+.tb2 select{min-height:44px;padding:0 12px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:500 14px 'Inter',Arial,sans-serif;color:var(--ink)}
+.tb2 .dtn{font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);padding:0 4px}
+.savebar .ask{font-weight:600;color:var(--ink)}
+.tb2 .sep{width:1px;height:28px;background:var(--line)}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:16px;align-items:start}
+.stage{background:var(--track);border-radius:20px;padding:56px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.msg{background:var(--badBg);color:var(--badFg);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600}
+.paper{width:100%;max-width:680px;box-sizing:border-box;background:#fff;color:#1C1C1E;box-shadow:0 1px 3px rgba(20,20,30,.12),0 10px 30px rgba(20,20,30,.1);padding:36px 34px;display:flex;flex-direction:column;gap:14px;font:400 12px/1.5 'Inter',Arial,sans-serif}
+.paper.a4{aspect-ratio:210/297}.paper.letter{aspect-ratio:216/279}
+.paper.a4,.paper.letter{height:auto}
+.zone{position:relative;border-radius:8px;padding:6px;outline:1px dashed transparent;outline-offset:2px}
+.edit .zone{outline-color:#E4E4E8}
+.zone.ok{outline:2px dashed #9DB8AE;background:rgba(90,122,111,.05)}
+.zone.hot{outline:2px solid #3E574F;background:rgba(90,122,111,.1)}
+.ztag{position:absolute;top:-9px;left:8px;padding:0 5px;background:#fff;font:600 10px/16px 'Inter',Arial,sans-serif;color:#6B6B73;display:none;align-items:center;gap:4px}
+.edit .ztag{display:inline-flex}
+.lk{display:flex;gap:12px;align-items:flex-start;border-radius:6px;padding:4px;position:relative}
+.edit .lk{background:#F3F3F5;box-shadow:inset 0 0 0 1px #E4E4E8}
+.lkb{display:none;position:absolute;right:8px;top:-12px;z-index:1;align-items:center;gap:4px;font:600 10px 'Inter',Arial,sans-serif;color:#6B6B73;background:#fff;border-radius:999px;padding:2px 8px;box-shadow:0 0 0 1px #E4E4E8}
+.edit .lkb{display:inline-flex}
+.logo{width:84px;height:40px;border:1px dashed #C9C9CF;border-radius:6px;display:grid;place-items:center;font-size:10px;color:#8E8E96;text-align:center;line-height:1.2;flex:none}
+.ttl{font:700 20px 'Inter Tight',Arial,sans-serif}
+.txb{display:block;width:100%;text-align:inherit;border:0;background:transparent;font:inherit;color:inherit;padding:3px 6px;border-radius:5px;cursor:text;white-space:pre-line}
+.edit .txb:hover{box-shadow:inset 0 0 0 1px #8E8E96}
+.txb .pen{display:none;margin-left:6px;color:#6B6B73;vertical-align:-1px}
+.edit .txb .pen{display:inline}
+.txb.new{background:#FFF1C9}
+.tin{width:100%;box-sizing:border-box;min-height:32px;padding:4px 8px;border:2px solid #3E574F;border-radius:6px;font:inherit;color:#1C1C1E;background:#fff;resize:vertical}
+.done{margin-top:4px;min-height:32px;padding:0 10px;border:0;border-radius:8px;background:#1C1C1E;color:#fff;font:600 12px 'Inter',Arial,sans-serif;cursor:pointer}
+.blkw{position:relative}
+.fb{display:flex;gap:14px;align-items:baseline;width:100%;box-sizing:border-box;min-height:26px;padding:3px 6px;border:0;border-radius:5px;background:transparent;font:inherit;color:inherit;text-align:left}
+.edit .fb{cursor:grab}
+.edit .fb:hover{box-shadow:inset 0 0 0 1px #8E8E96}
+.fb .k{width:130px;flex:none;color:#6B6B73}
+.fb.ghost{opacity:.45;text-decoration:line-through;text-decoration-color:#8E8E96}
+.fb.sel,.cb.sel{box-shadow:inset 0 0 0 2px #3E574F;background:#EEF3F1;opacity:1}
+.fb.ins{box-shadow:inset 0 3px 0 #3E574F}
+.fb.new,.cb.new,.cell.new{background:#FFF1C9}
+.gtag{margin-left:auto;font:600 10px 'Inter',Arial,sans-serif;color:#6B6B73;text-decoration:none}
+.ftb{position:absolute;z-index:3;display:flex;gap:4px;background:#1C1C1E;border-radius:10px;padding:4px;box-shadow:0 6px 18px rgba(20,20,30,.25)}
+.ftb.f{right:0;top:-46px}
+.ftb.c{left:50%;transform:translateX(-50%);top:40px;white-space:nowrap}
+.ftb button{min-width:36px;height:36px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:#fff;font:600 13px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ftb button:hover{background:#3A3A40}
+.ftb button[aria-disabled="true"]{color:#6B6B73;cursor:default}
+.ftb .nm{color:#C8C8CF;font:600 12px 'Inter',Arial,sans-serif;padding:0 6px;display:flex;align-items:center}
+.cols{display:grid;gap:6px;align-items:stretch}
+.grow{flex:1}
+.ftb.lg{left:0;top:calc(100% + 6px);white-space:nowrap}
+.rnpop{position:absolute;z-index:4;top:calc(100% + 6px);left:50%;transform:translateX(-50%);width:260px;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:10px;padding:10px;box-shadow:0 0 0 1px #D6D6DB,0 8px 22px rgba(20,20,30,.18);text-align:left;font-weight:400}
+.rnpop.start{left:0;transform:none}.rnpop.end{left:auto;right:0;transform:none}
+.ftb.c.start{left:0;transform:none}.ftb.c.end{left:auto;right:0;transform:none}
+.ftb button[aria-pressed="true"]{background:#fff;color:#1C1C1E}
+.logow{flex:none}
+.lk.lg-r .logow{order:3}
+.lk.lg-c{flex-wrap:wrap}.lk.lg-c .logow{order:-1;flex-basis:100%;display:flex;justify-content:center}
+.logo{border:1px dashed #C9C9CF;background:#fff;font:400 10px/1.2 'Inter',Arial,sans-serif;color:#8E8E96;padding:0}
+.edit .logo{cursor:pointer}.edit .logo:hover{border-color:#8E8E96}
+.logo[aria-pressed="true"]{box-shadow:0 0 0 2px #3E574F}
+.logo.sz-s{width:64px;height:30px}.logo.sz-l{width:120px;height:56px}
+.dens-rapat .row{padding:3px 0}.dens-lega .row{padding:10px 0}
+.rnrow{flex-wrap:wrap;gap:6px;align-items:center;background:#EEF3F1}
+.rn{width:auto;flex:1;min-width:140px;min-height:30px;font-size:12px}
+.cbin{width:100%;min-width:0}
+.cols .blkw{position:relative}
+.rsz{position:absolute;right:-6px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:2;background:transparent}
+.edit .rsz:hover,.rsz:active{background:#9DB8AE}
+.wtag{position:absolute;left:50%;top:-18px;transform:translateX(-50%);font:600 10px 'Inter',Arial,sans-serif;color:#3E574F;background:#EEF3F1;border-radius:4px;padding:0 4px}
+.cb.pr::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#7B6BC9;margin-left:4px;vertical-align:2px}
+.tray{flex-direction:column;align-items:stretch;gap:6px}
+.trh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.trh b{color:#1C1C1E;font-size:11px}
+.tg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tgl{font-weight:600;color:#4A4A52;min-width:170px}
+.tgn{color:#8E8E96;font-style:italic}
+.chip.lock{cursor:not-allowed;color:#8E8E96;border-style:dashed}
+.mm{display:grid;grid-template-columns:auto auto;gap:8px 12px;align-items:center;font-size:14px}
+.mm input{width:72px;min-height:44px;padding:0 10px;border:1px solid var(--field);border-radius:12px;font:500 14px 'Inter',Arial,sans-serif;color:var(--ink);background:var(--surf)}
+.prop{display:inline-flex;align-items:center;margin-left:6px;padding:0 6px;border-radius:999px;background:#E8E4F6;color:#4B3F8F;font:600 10px/16px 'Inter',Arial,sans-serif;text-decoration:none;vertical-align:1px}
+.clean .prop,.clean .addz,.clean .fbar,.clean .kinds{display:none}
+.addz{width:100%;min-height:40px;border:1px dashed #C9C9CF;border-radius:8px;background:transparent;color:#6B6B73;font:500 12px 'Inter',Arial,sans-serif;cursor:pointer;text-align:left;padding:0 10px}
+.addz:hover{border-color:#8E8E96;color:#1C1C1E}
+.notet{border-left:3px solid #D6D6DB;border-radius:0 5px 5px 0}
+.drow{display:flex;gap:6px}
+.done.ghostb{background:#fff;color:#1C1C1E;box-shadow:inset 0 0 0 1px #D6D6DB}
+.fbar{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px;color:#6B6B73}
+.seg{min-height:32px;padding:0 10px;border:1px solid #D6D6DB;border-radius:8px;background:#fff;font:600 12px 'Inter',Arial,sans-serif;color:#4A4A52;cursor:pointer}
+.seg[aria-pressed="true"]{background:#1C1C1E;border-color:#1C1C1E;color:#fff}
+.seg.sm{min-height:28px;padding:0 7px;font-size:11px}
+.kinds{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.fcols{display:grid;gap:16px;align-items:start}
+.fcol{min-width:0;display:flex;flex-direction:column;gap:4px}
+.fcol .tin{font-size:12px}
+.sig{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;border:0;background:transparent;font:inherit;color:inherit;text-align:left;padding:3px 6px;border-radius:5px}
+.edit .sig{cursor:pointer}.edit .sig:hover{box-shadow:inset 0 0 0 1px #8E8E96}
+.sig.new{background:#FFF1C9}
+.sigbox{display:block;width:100%;max-width:200px;height:60px;margin:2px 0;border-bottom:1px solid #1C1C1E;color:transparent;font-size:10px}
+.edit .sigbox{border:1px dashed #C9C9CF;border-bottom:1px solid #1C1C1E;color:#8E8E96;display:flex;align-items:center;justify-content:center}
+.sig .sr{color:#6B6B73}
+.blank{display:block;min-height:18px;color:#8E8E96;font-size:11px;padding:3px 6px}
+.cont{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #E4E4E8;padding:0 6px 8px;color:#6B6B73}
+.cont b{color:#1C1C1E}
+.pgno{text-align:right;font-size:10px;color:#8E8E96;padding:0 6px}
+.paper{overflow:hidden}
+.stage{gap:20px}
+.cb{width:100%;min-height:30px;padding:4px 6px;border:0;border-bottom:1px solid #D6D6DB;border-radius:5px 5px 0 0;background:transparent;font:600 12px/1.3 'Inter',Arial,sans-serif;color:#6B6B73;text-align:left}
+.edit .cb{cursor:grab}
+.edit .cb:hover{box-shadow:inset 0 0 0 1px #8E8E96}
+.cb.r{text-align:right}
+.cb{overflow-wrap:break-word;box-sizing:border-box;min-width:0;height:auto}
+.cb .en{display:block;font-weight:400}
+.cb .en:empty{display:none}
+.cell.r{white-space:nowrap}
+.cb.ins{box-shadow:inset 3px 0 0 #3E574F}
+.row{display:grid;gap:6px;border-bottom:1px solid #EFEFF2;padding:6px 0}
+.cell{padding:0 6px;border-radius:3px}
+.cell.r{text-align:right;font-variant-numeric:tabular-nums}
+.cell.selc{background:#EEF3F1}
+.tot{display:flex;justify-content:flex-end;gap:24px;font-weight:700;font-variant-numeric:tabular-nums;padding:4px 6px 0}
+.tray{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:6px;border-radius:8px;border:1px dashed #C9C9CF;font-size:11px;color:#6B6B73}
+.tray.hot{border:2px solid #3E574F;background:rgba(90,122,111,.1)}
+.tray.ok{border-color:#9DB8AE}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid #D6D6DB;border-radius:999px;background:#fff;font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52;cursor:grab}
+.chip:hover{border-color:#8E8E96}
+.rail{display:flex;flex-direction:column;gap:12px}
+.lg{display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--body)}
+.lg div{display:flex;gap:10px;align-items:flex-start}
+.sw{width:18px;height:18px;border-radius:5px;flex:none;margin-top:1px}
+.savebar{width:100%;max-width:680px;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--waitBg);border-radius:14px;padding:10px 12px 10px 16px}
+.savebar b{color:var(--waitFg)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
+.tab{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;min-width:150px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surf);font:500 12px "Inter",Arial,sans-serif;color:var(--muted);cursor:pointer;text-align:left}
+.tab:hover{border-color:#8E8E96}
+.tabn{display:flex;gap:8px;align-items:baseline}.tab b{font-size:14px;color:var(--ink)}.tabv{font-size:11px;color:var(--muted)}
+.tab[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink);border-color:var(--ink)}
+.tab.add{border-style:dashed;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:600;font-size:14px}
+.ctxb{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end;background:var(--surf);border-radius:16px;padding:12px 14px;box-shadow:var(--shSurf)}
+.ctxh{flex-basis:100%;display:flex;gap:10px;align-items:baseline;font-size:14px}
+.cg{display:flex;flex-direction:column;gap:4px}
+.cg .btns,.crow .btns{display:flex;gap:4px;flex-wrap:wrap}
+.res{flex-basis:100%;display:flex;gap:10px;align-items:center;font-size:14px;padding:8px 12px;border-radius:10px;background:var(--track);color:var(--body)}
+.res.other{background:var(--waitBg)}
+.pcap{font-size:12px;color:var(--muted);margin-top:-36px}
+.paper{position:relative}
+.rsec{display:flex;flex-direction:column;gap:12px}
+.acc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:44px;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;font:inherit;color:var(--ink)}
+.acct{display:flex;align-items:center;gap:6px;font:600 16px "Inter Tight",Arial,sans-serif;width:100%}
+.acct::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-top:-4px}
+.acc[aria-expanded="true"] .acct::after{transform:rotate(-135deg);margin-top:4px}
+.accs{font-size:13px;font-weight:400;color:var(--muted)}
+.crow{display:flex;flex-direction:column;gap:6px}
+.crow .seg{min-height:36px}
+.cin{width:100%;box-sizing:border-box;min-height:40px;padding:0 10px;border:1px solid var(--field);border-radius:10px;font:500 14px "Inter",Arial,sans-serif;color:var(--ink);background:var(--surf)}
+.cin.num{width:96px}.cin.area{min-height:72px;padding:8px 10px;resize:vertical}
+.swc{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.ttl{color:var(--acc,#1C1C1E)}
+.ttl2{font:700 16px "Inter Tight",Arial,sans-serif;color:var(--acc,#1C1C1E);padding:0 6px 8px}
+.f-serif .ttl,.f-serif .ttl2,.f-serif .cb,.f-serif .cell,.f-serif .fb,.f-serif .txb,.f-serif .tot,.f-serif .subt,.f-serif .grph{font-family:Georgia,"Times New Roman",serif}
+.f-mono .ttl,.f-mono .ttl2,.f-mono .cb,.f-mono .cell,.f-mono .fb,.f-mono .txb,.f-mono .tot,.f-mono .subt,.f-mono .grph{font-family:"Courier New",ui-monospace,monospace}
+.f-serif,.f-mono{font-family:inherit}
+.paper.f-serif{font-family:Georgia,"Times New Roman",serif}.paper.f-mono{font-family:"Courier New",ui-monospace,monospace}
+.lnote{display:block;font-size:11px;line-height:16px;color:#6B6B73}
+.grph{min-height:28px;box-sizing:border-box;padding:6px 6px 4px;font-weight:700;color:var(--acc,#1C1C1E);border-bottom:1px solid #EFEFF2}
+.subt{display:flex;justify-content:space-between;gap:12px;padding:5px 6px;border-bottom:1px solid #D6D6DB;font-weight:600;font-variant-numeric:tabular-nums}
+.subt.carry{background:#F6F6F8;color:#4A4A52;font-weight:500}
+.totw{display:flex;gap:16px;align-items:flex-start;padding:4px 6px 0}
+.totr{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.totr .tot{padding:6px 0 0;border-top:2px solid var(--acc,#1C1C1E);min-width:220px;max-width:100%;box-sizing:border-box;justify-content:space-between}
+.terb{font-style:italic;color:#4A4A52;text-align:right;max-width:100%}
+.qr{display:flex;flex-direction:column;align-items:center;gap:4px;width:96px;flex:none;font-size:10px;line-height:1.3;text-align:center;color:#4A4A52}
+.qr.ghost{opacity:.55}.qrph{width:72px;height:72px;border:1px dashed #8E8E96;display:grid;place-items:center;font-weight:700}
+.clean .qr.ghost{display:none}
+.copyt{position:absolute;top:10px;right:14px;z-index:2;font:700 10px/14px "Inter",Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#4A4A52;border:1px solid #8E8E96;border-radius:4px;padding:1px 6px}
+.stamp{position:absolute;top:22%;right:9%;z-index:2;transform:rotate(-14deg);border:3px solid currentColor;border-radius:8px;padding:2px 14px;font:800 26px/1.2 "Inter Tight",Arial,sans-serif;letter-spacing:.08em;opacity:.7;pointer-events:none}
+.st-draft{color:#6B6B73}.st-paid{color:#2E7D4F}.st-void{color:#B3261E}
+.roll .stamp{font-size:16px;top:12%;right:6%}
+.cnd{padding:3px 6px;border-left:3px solid var(--acc,#D6D6DB);margin-bottom:6px;white-space:pre-line}
+.cnd.ghost{opacity:.45}.clean .cnd.ghost{display:none}
+.ctag{display:block;font:600 10px/16px "Inter",Arial,sans-serif;color:#6B6B73}
+.rolln{margin:0 0 6px;font-size:10px;color:#6B6B73}
+.cell.full{grid-column:1/-1}
+.roll .pgno{display:none}
+.roll .fb{flex-direction:column;gap:0;align-items:flex-start}.roll .fb .k{width:auto}
+.lk.lg-roll{flex-direction:column;align-items:center;text-align:center;gap:6px}
+.lk.lg-roll .lkr{text-align:center !important;min-width:0 !important}
+.roll .totw{flex-direction:column;align-items:stretch;gap:8px}.roll .qr{align-self:center}
+.roll .totr .tot{min-width:0;width:100%;flex-wrap:wrap;gap:0 8px}
+.roll .zone{padding:4px}
+.paper.tall{aspect-ratio:auto !important;min-height:var(--ph)}
+.paper.over{overflow:visible;box-shadow:0 0 0 2px #B3261E,0 10px 30px rgba(20,20,30,.1)}
+.overt{position:absolute;left:0;top:-22px;font:600 12px 'Inter',Arial,sans-serif;color:#B3261E}
+.subt,.tot{flex-wrap:wrap}.subt span:last-child,.tot span:last-child{margin-left:auto}
+.btn.p[disabled]{opacity:.45;cursor:not-allowed}
+.narrow .lkr{min-width:0 !important}
+.trayout{width:100%;max-width:480px;display:flex;flex-direction:column;gap:6px}.trayout .tray{background:#fff;margin:0}
+.seg[aria-pressed="true"],.fc[aria-pressed="true"]{background:#EEF3F1;border-color:#3E574F;color:#2F4A42;box-shadow:inset 0 0 0 1px #3E574F}
+.tab[aria-pressed="true"]{box-shadow:inset 0 0 0 2px #3E574F;border-color:#3E574F}
+.msg{display:flex;flex-direction:column;gap:8px;background:var(--waitBg);color:var(--waitFg);font-weight:500;max-width:680px;box-sizing:border-box}
+.fixes{display:flex;gap:6px;flex-wrap:wrap}
+.fixb{min-height:36px;padding:0 12px;border:1px solid #D6D6DB;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Inter',Arial,sans-serif;cursor:pointer;align-self:flex-start}
+.fixb:hover{border-color:#8E8E96}
+.paper.over{box-shadow:0 0 0 2px #C98A1B,0 10px 30px rgba(20,20,30,.1)}
+.overt{color:#8A5A00;font-weight:500}
+@keyframes newfade{0%,40%{background:#FFF1C9;box-shadow:0 0 0 2px #FFF1C9}100%{background:transparent;box-shadow:0 0 0 2px transparent}}
+.sheet .new,.fb.new,.cb.new,.cell.new,.txb.new,.sig.new{background:transparent;box-shadow:none;animation:newfade 2.4s ease-out}
+@media (prefers-reduced-motion:reduce){.sheet .new,.fb.new,.cb.new,.cell.new,.txb.new,.sig.new{animation:none}}
+.edit .zone{outline-color:transparent}
+.edit .zone:hover,.edit .zone:focus-within{outline-color:#E4E4E8}
+.edit .ztag{display:none}
+.edit .zone:hover>.ztag,.edit .zone:focus-within>.ztag{display:inline-flex}
+.lnkb{align-self:flex-start;min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--ink);font:600 14px 'Inter',Arial,sans-serif;cursor:pointer;text-decoration:underline;text-decoration-color:#C9C9CF;text-underline-offset:4px}
+.lnkb:hover{text-decoration-color:var(--ink)}
+.addm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--surf);border-radius:16px;padding:12px 14px;box-shadow:var(--shSurf)}
+.addo{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:400 12px 'Inter',Arial,sans-serif;color:var(--muted);cursor:pointer;text-align:left}
+.addo b{font-size:14px;font-weight:600;color:var(--ink)}
+.addo:hover{border-color:#8E8E96}
+.ctxb{padding:8px 14px;gap:8px 18px}
+.ctxh{align-items:center;justify-content:space-between}
+.ctxt{display:flex;align-items:center;gap:10px;min-height:44px;border:0;background:transparent;padding:0;cursor:pointer;font:400 14px 'Inter',Arial,sans-serif;color:var(--ink)}
+.ctxt::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 0 0 4px}
+.ctxt[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:4px}
+.advl{display:flex;flex-direction:column;margin-top:4px}
+.advi{border-top:1px solid #EFEFF2;padding:6px 0}
+.acc.sub .acct{font:600 14px 'Inter',Arial,sans-serif}
+.advi .rsec{padding:6px 0 10px}
+.paper .lk{text-decoration:none}
+.paper.look-band .lk,.edit.look-band .lk{background:var(--acc,#1C1C1E);color:#fff;box-shadow:none;padding:11px 12px}
+.paper.look-band .lk .ttl,.paper.look-band .lk b{color:#fff}
+.paper.look-band .lkb{color:#fff;opacity:.8}
+.paper.look-band .logo{background:#fff}
+.paper.look-lined .cols{border-top:2px solid var(--acc,#1C1C1E);border-bottom:1px solid var(--acc,#1C1C1E)}
+.paper.look-lined .cols .cb{border-bottom:0}
+.paper.look-lined .tot{border-top:2px solid var(--acc,#1C1C1E)}
+.usd{padding:0 6px;border-radius:999px;background:#EEF3F1;color:#2F4A42;font:600 11px/18px 'Inter',Arial,sans-serif}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang tanpa kotak, satu lembar putih, bayangan hanya untuk yang melayang */
+.th{--frame:#E9E9EC}
+.th.dk{--frame:var(--bg)}
+.scr.th,.frame.th,.th .top,.th .tabs,.th .body{background:var(--frame)}
+.th .top{gap:8px;padding:10px 16px 6px 0}
+.th .top .brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.th .hg{background:transparent;box-shadow:none;padding:0;gap:6px;min-height:44px}
+.th .hgr{display:none}
+.th .hf{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);min-height:44px}
+.th .hb{min-height:44px}
+.th .hb:hover{background:rgba(20,20,30,.06)}
+.th.dk .hb:hover{background:rgba(255,255,255,.07)}
+.th .tabs{padding:0 16px 0 104px;gap:4px;align-items:flex-end}
+.th .tb.on{background:var(--surf);box-shadow:none;border-radius:12px 12px 0 0;position:relative}
+.th .tb.on::before,.th .tb.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.th .tb.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb a,.th .tb button.t,.th .tb a.x,.th .tb button.x{min-height:44px}
+.th .body{gap:0;padding:0 16px 16px 0;align-items:stretch}
+.th .spine{flex:0 0 104px;background:transparent;box-shadow:none;border-radius:0;padding:6px 8px 16px 16px}
+.th .spine a.on{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.th .main{background:var(--surf);border-radius:16px;padding:16px;gap:0;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk .main{box-shadow:0 0 0 1px var(--hair)}
+.th .main>*+*{margin-top:16px}
+.th .main .surf{background:transparent;box-shadow:none;border-radius:0;padding:16px 4px 4px}
+.th .main>.surf{border-top:1px solid var(--hair)}
+.th .main>.surf:first-child{border-top:0;padding-top:4px}
+.th>.pg{margin:0 16px 16px 104px;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk>.pg{box-shadow:0 0 0 1px var(--hair)}
+.th.w390 .top{padding:10px 12px 6px}
+.th.w390 .top .brand{flex:0 0 auto;padding-left:0;margin-right:0}
+.th.w390 .tabs{padding:0 12px}
+.th.w390>.pg{margin:0 8px 8px}
+</style>
+</helmet>
+
+<div class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings · ADR-0173, BIL-PRINT-1</span><h1 style="font-size:34px">E11c · Templat cetak: atur langsung di lembar</h1><p class="lead">Tidak ada palet. Semua yang boleh diatur sudah ada di lembar: field yang disembunyikan tampil pudar di tempatnya, kolom yang disembunyikan menunggu di baki di bawah tabel. Klik blok untuk memunculkan alatnya, seret untuk mengurutkan, dan klik teks kepala atau kaki untuk mengetik langsung. Satu jenis dokumen bisa punya beberapa templat; aturan pemilihan menentukan templat mana yang dipakai tiap faktur. "Lihat sebagai" mengganti data contoh, bukan templatnya. Yang jarang dipakai menunggu di Pengaturan lanjutan.</p></div>
+<div class="scr th "><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf">Cari atau perintah<span class="k">Ctrl K</span></span><span class="hgr" aria-hidden="true"></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb"><sc-if value="{{ multiScope }}" hint-placeholder-val="{{ false }}">PT Abadi Sentosa · Jakarta<span class="hdot" aria-hidden="true">·</span></sc-if><span class="hm">Des 2026</span></span><span class="hgr" aria-hidden="true"></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra T., Staf Keuangan">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Pengaturan</a><a href="#" class="x" aria-label="Tutup Pengaturan">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="body"><nav class="spine" aria-label="Spine"><a href="#" class="">Tindak<span>4</span></a><a href="#" class="">O→K<span>234</span></a><a href="#" class="">B→B<span>58</span></a><a href="#" class="">Buku</a><div class="sep"></div><a href="#" class="">Cari</a><a href="#" class="">Atur</a></nav><main class="main">
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div class="tb2" role="toolbar" aria-label="Templat"><select id="c-le" aria-label="Badan hukum"><option>PT Abadi Sentosa</option><option>PT Abadi Logistik</option></select><span class="dtn" aria-label="Dokumen">Faktur pelanggan</span><span class="sep" aria-hidden="true"></span><span class="cap" style="margin:0">Contoh faktur</span><div class="btns" role="group" aria-label="Contoh faktur"><sc-for list="{{samples}}" as="p" hint-placeholder-count="2"><button class="fc" type="button" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}" style="min-height:44px;padding:0 14px">{{p.label}}</button></sc-for></div><span style="flex:1"></span><button class="fc" type="button" aria-pressed="{{ cleanOn }}" onClick="{{ toggleClean }}" style="min-height:44px;padding:0 14px">Lihat seperti dicetak</button><sc-if value="{{ clean }}" hint-placeholder-val="{{ true }}"><a class="btn s" href="E11-pengaturan.dc.html" style="min-height:44px">Selesai</a></sc-if></div>
+<sc-if value="{{ multi }}" hint-placeholder-val="{{ false }}"><div class="tabs" role="group" aria-label="Templat faktur pelanggan"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button class="tab" type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}"><span class="tabn"><b>{{t.name}}</b><span class="tabv">{{t.ver}}</span></span><span>{{t.rule}}</span></button></sc-for><button class="tab add" type="button" aria-expanded="{{ addExp }}" onClick="{{ addTpl }}">+ Templat baru</button></div></sc-if><sc-if value="{{ single }}" hint-placeholder-val="{{ true }}"><button class="lnkb" type="button" aria-expanded="{{ addExp }}" onClick="{{ addTpl }}">+ Templat untuk pelanggan, grup, atau mata uang tertentu</button></sc-if><sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}"><div class="addm" role="group" aria-label="Mulai templat baru dari"><span class="cap" style="margin:0">Mulai dari</span><sc-for list="{{addFrom}}" as="a" hint-placeholder-count="4"><button class="addo" type="button" onClick="{{ a.pick }}"><b>{{a.label}}</b><span>{{a.hint}}</span></button></sc-for></div></sc-if>
+<div class="ctxb" role="group" aria-label="Pratinjau sebagai"><div class="ctxh"><button class="ctxt" type="button" aria-expanded="{{ ctxExp }}" onClick="{{ toggleCtx }}"><span class="cap" style="margin:0">Lihat sebagai</span><b>{{ctxSum}}</b></button><sc-if value="{{ ctxChanged }}" hint-placeholder-val="{{ false }}"><button class="done ghostb" type="button" style="margin:0" onClick="{{ ctxReset }}">Kembali ke faktur biasa</button></sc-if></div><sc-if value="{{ ctxOpen }}" hint-placeholder-val="{{ false }}"><span class="cap" style="flex-basis:100%;margin:0">Data contoh saja, tidak disimpan ke templat.</span><sc-for list="{{ctxRows}}" as="r" hint-placeholder-count="5"><div class="cg"><span class="cap" style="margin:0">{{r.label}}</span><div class="btns" role="group" aria-label="Pratinjau {{r.label}}"><sc-for list="{{r.opts}}" as="q" hint-placeholder-count="3"><button class="seg sm" type="button" aria-pressed="{{ q.on }}" aria-label="{{q.aria}}" onClick="{{ q.pick }}">{{q.label}}</button></sc-for></div></div></sc-for></sc-if><sc-if value="{{ resShow }}" hint-placeholder-val="{{ false }}"><div class="res {{resCls}}" role="status"><span style="flex:1">{{resText}}</span><sc-if value="{{ resJump }}" hint-placeholder-val="{{ false }}"><button class="done ghostb" type="button" style="margin:0" onClick="{{ resGo }}">Buka templat {{resName}}</button></sc-if></div></sc-if></div>
+<div class="ed">
+<div class="stage">
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}"><div class="msg" role="status"><span>{{msg}}</span><sc-if value="{{ hasFix }}" hint-placeholder-val="{{ false }}"><button class="fixb" type="button" onClick="{{ fixPick }}">{{fixLabel}}</button></sc-if></div></sc-if>
+<span class="pcap" data-est="{{estDbg}}">{{paperCap}}</span><sc-if value="{{ anyOver }}" hint-placeholder-val="{{ false }}"><div class="msg" role="status"><span>{{overText}}</span><div class="fixes"><sc-for list="{{fixes}}" as="f" hint-placeholder-count="2"><button class="fixb" type="button" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div></div></sc-if>
+<sc-for list="{{pages}}" as="pg" hint-placeholder-count="1"><div class="paper {{paperCls}} {{modeCls}} {{densCls}} {{fontCls}} {{pg.overCls}}" style="{{paperStyle}}" aria-label="{{pg.aria}}"><sc-if value="{{ pg.over }}" hint-placeholder-val="{{ false }}"><span class="overt">Halaman ini belum muat di kertas</span></sc-if>
+<sc-if value="{{ hasCopy }}" hint-placeholder-val="{{ false }}"><span class="copyt">{{copyText}}</span></sc-if>
+<sc-if value="{{ pg.main }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ pg.first }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ hasStamp }}" hint-placeholder-val="{{ false }}"><span class="stamp {{stampCls}}" role="img" aria-label="Cap status {{stampText}}">{{stampText}}</span></sc-if><div class="zone"><span class="ztag">Kepala</span><div class="lk {{lkCls}}" title="Dari data badan hukum di Party; diubah di Pengaturan › Perusahaan"><span class="lkb"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>dari badan hukum</span><span class="blkw logow"><sc-if value="{{ logoSel }}" hint-placeholder-val="{{ false }}"><div class="ftb lg" role="toolbar" aria-label="Alat untuk logo"><span class="nm">Ukuran</span><sc-for list="{{logoSizes}}" as="z" hint-placeholder-count="3"><button type="button" aria-pressed="{{ z.on }}" aria-label="{{z.aria}}" onClick="{{ z.pick }}">{{z.label}}</button></sc-for><span class="nm">Posisi</span><sc-for list="{{logoAligns}}" as="z" hint-placeholder-count="3"><button type="button" aria-pressed="{{ z.on }}" aria-label="{{z.aria}}" onClick="{{ z.pick }}">{{z.label}}</button></sc-for></div></sc-if><button class="logo {{logoCls}}" type="button" onClick="{{ pickLogo }}" aria-pressed="{{ logoPressed }}" aria-label="Logo, menyusul. Atur ukuran dan posisi">Logo<br>menyusul</button></span><div style="flex:1"><div class="ttl">{{titleText}}</div><div>PT Abadi Sentosa</div><div style="font-size: 13px; font-family: 'Inter',Arial,sans-serif; font-weight: 400; line-height: 1.4">Jl. Gatot Subroto 12, Jakarta</div></div><div class="lkr" style="text-align:right;min-width:190px"><b>INV/2026/00997</b><div>{{docDate}}</div></div></div>
+<div style="margin-top:6px"><sc-if value="{{ editHead }}" hint-placeholder-val="{{ false }}"><label class="cap" for="c-head" style="display:block;margin-bottom:2px">Teks kepala · paling banyak 500 karakter</label><input id="c-head" class="tin" maxlength="500" value="{{head}}" onInput="{{ onHead }}" onKeyDown="{{ headKey }}"><button class="done" type="button" onClick="{{ stopEdit }}">Selesai</button></sc-if><sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}"><button class="txb {{headCls}}" type="button" onClick="{{ editHeadGo }}" aria-label="Ubah teks kepala: {{head}}">{{head}}<span class="pen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span></button></sc-if></div></div></sc-if>
+<sc-if value="{{ pg.first }}" hint-placeholder-val="{{ true }}"><div class="zone {{zfCls}}" onDragOver="{{ overF }}" onDragLeave="{{ leave }}" onDrop="{{ dropF }}"><span class="ztag">Info dokumen · seret untuk mengurutkan</span>
+<div class="fb" style="cursor:default"><span class="k">{{custLabel}}</span><span>{{cust}}</span></div>
+<sc-for list="{{fields}}" as="s" hint-placeholder-count="3"><div class="blkw"><sc-if value="{{ s.selected }}" hint-placeholder-val="{{ false }}"><div class="ftb f" role="toolbar" aria-label="Alat untuk {{s.labelId}}"><span class="nm">{{s.labelId}}</span><button type="button" onClick="{{ s.toggle }}" aria-label="{{s.eyeLabel}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{{s.eyeText}}</button><button type="button" aria-label="Naikkan {{s.labelId}}" aria-disabled="{{ s.first }}" onClick="{{ s.up }}">↑</button><button type="button" aria-label="Turunkan {{s.labelId}}" aria-disabled="{{ s.last }}" onClick="{{ s.down }}">↓</button><button type="button" onClick="{{ s.rename }}" aria-label="Ganti nama {{s.labelId}}">Ganti nama</button></div></sc-if><sc-if value="{{ s.notRenaming }}" hint-placeholder-val="{{ true }}"><button class="fb {{s.cls}}" type="button" draggable="{{ s.drag }}" onDragStart="{{ s.start }}" onDragEnd="{{ end }}" onDragOver="{{ s.over }}" onDrop="{{ s.drop }}" onClick="{{ s.pick }}" aria-pressed="{{ s.pressed }}"><span class="k">{{s.label}}</span><span>{{s.value}}</span><span class="gtag">{{s.tag}}</span></button></sc-if><sc-if value="{{ s.renaming }}" hint-placeholder-val="{{ false }}"><div class="fb rnrow"><label class="k" for="rn-{{s.k}}">Nama tampil</label><input id="rn-{{s.k}}" class="tin rn" maxlength="40" value="{{s.labelId}}" onInput="{{ s.onRename }}" onKeyDown="{{ renKey }}"><sc-if value="{{ s.needEn }}" hint-placeholder-val="{{ false }}"><input id="rnen-{{s.k}}" class="tin rn" maxlength="40" aria-label="Nama Inggris, bawaan {{s.baseEn}}" value="{{s.labelEn}}" onInput="{{ s.onRenameEn }}" onKeyDown="{{ renKey }}"></sc-if><button class="done" type="button" onClick="{{ stopRename }}">Selesai</button><button class="done ghostb" type="button" onClick="{{ s.resetName }}">Bawaan</button></div></sc-if></div></sc-for></div></sc-if>
+<sc-if value="{{ pg.cont }}" hint-placeholder-val="{{ false }}"><div class="cont"><b>{{titleText}} INV/2026/00997</b><span>{{pg.contText}}</span></div></sc-if>
+<div class="zone {{zcCls}}" onDragOver="{{ overC }}" onDragLeave="{{ leave }}" onDrop="{{ dropC }}"><sc-if value="{{ pg.first }}" hint-placeholder-val="{{ true }}"><span class="ztag">Baris · seret kepala kolom</span></sc-if><sc-if value="{{ pg.first }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ rollNote }}" hint-placeholder-val="{{ false }}"><p class="rolln">Struk: tiap baris dicetak dua tingkat, deskripsi lalu jumlah × harga dan neto. Kolom, lebar kolom, dan baki kolom tidak berlaku di kertas ini.</p></sc-if></sc-if><div role="table" aria-label="Baris faktur, halaman {{pg.n}}"><sc-if value="{{ pg.colsEdit }}" hint-placeholder-val="{{ true }}"><div class="cols" role="row" style="{{grid}}" onDragOver="{{ overW }}" onDrop="{{ dropW }}"><sc-for list="{{cols}}" as="c" hint-placeholder-count="5"><div class="blkw" role="columnheader"><sc-if value="{{ c.selected }}" hint-placeholder-val="{{ false }}"><div class="ftb c {{c.edge}}" role="toolbar" aria-label="Alat untuk kolom {{c.labelId}}"><button type="button" aria-label="Geser {{c.labelId}} ke kiri" aria-disabled="{{ c.first }}" onClick="{{ c.left }}">←</button><button type="button" onClick="{{ c.rename }}" aria-label="Ganti nama kolom {{c.labelId}}">Ganti nama</button><button type="button" onClick="{{ c.narrow }}" aria-label="Persempit kolom {{c.labelId}}">−</button><span class="nm">{{c.pct}}</span><button type="button" onClick="{{ c.wide }}" aria-label="Perlebar kolom {{c.labelId}}">+</button><button type="button" onClick="{{ c.hide }}" aria-label="Sembunyikan kolom {{c.labelId}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" aria-label="Geser {{c.labelId}} ke kanan" aria-disabled="{{ c.last }}" onClick="{{ c.right }}">→</button></div></sc-if><sc-if value="{{ c.showBtn }}" hint-placeholder-val="{{ true }}"><button class="cb {{c.cls}}" type="button" draggable="{{ c.drag }}" onDragStart="{{ c.start }}" onDragEnd="{{ end }}" onDragOver="{{ c.over }}" onDrop="{{ c.drop }}" onClick="{{ c.pick }}" aria-pressed="{{ c.pressed }}">{{c.label}}<span class="en">{{c.sub}}</span></button></sc-if><sc-if value="{{ c.renaming }}" hint-placeholder-val="{{ false }}"><div class="rnpop {{c.edge}}" role="group" aria-label="Ganti nama kolom {{c.base}}"><label class="cap" for="rn-{{c.k}}" style="margin:0">Nama kolom · bawaan "{{c.base}}" · paling banyak 40 karakter</label><input id="rn-{{c.k}}" class="tin" maxlength="40" value="{{c.labelId}}" onInput="{{ c.onRename }}" onKeyDown="{{ renKey }}"><sc-if value="{{ c.needEn }}" hint-placeholder-val="{{ false }}"><label class="cap" for="rnen-{{c.k}}" style="margin:0">Nama Inggris · bawaan "{{c.baseEn}}"</label><input id="rnen-{{c.k}}" class="tin" maxlength="40" value="{{c.labelEn}}" onInput="{{ c.onRenameEn }}" onKeyDown="{{ renKey }}"></sc-if><div class="drow"><button class="done" type="button" onClick="{{ stopRename }}">Selesai</button><button class="done ghostb" type="button" onClick="{{ c.resetName }}">Kembali ke bawaan</button></div></div></sc-if><sc-if value="{{ c.showPct }}" hint-placeholder-val="{{ false }}"><span class="wtag">{{c.pct}}</span></sc-if><sc-if value="{{ c.rsz }}" hint-placeholder-val="{{ false }}"><span class="rsz" draggable="true" onDragStart="{{ c.rszStart }}" onDragEnd="{{ end }}" title="Seret untuk mengubah lebar kolom" aria-hidden="true"></span></sc-if></div></sc-for></div></sc-if><sc-if value="{{ pg.headsShow }}" hint-placeholder-val="{{ false }}"><div class="cols" role="row" style="{{grid}}"><sc-for list="{{heads}}" as="h" hint-placeholder-count="5"><span role="columnheader" class="cb {{h.cls}}">{{h.label}}<span class="en">{{h.sub}}</span></span></sc-for></div></sc-if><sc-if value="{{ pg.carryIn }}" hint-placeholder-val="{{ false }}"><div class="subt carry" role="row"><span role="cell">{{pg.carryInText}}</span><span role="cell">{{pg.carryInAmt}}</span></div></sc-if><sc-for list="{{pg.items}}" as="it" hint-placeholder-count="2"><sc-if value="{{ it.line }}" hint-placeholder-val="{{ true }}"><div class="row" role="row" style="{{grid}}"><sc-for list="{{it.cells}}" as="x" hint-placeholder-count="5"><span role="cell" class="cell {{x.cls}}">{{x.v}}<sc-if value="{{ x.hasNote }}" hint-placeholder-val="{{ false }}"><span class="lnote">{{x.note}}</span></sc-if></span></sc-for></div></sc-if><sc-if value="{{ it.grp }}" hint-placeholder-val="{{ false }}"><div class="grph" role="row"><span role="cell">{{it.label}}</span></div></sc-if><sc-if value="{{ it.sub }}" hint-placeholder-val="{{ false }}"><div class="subt" role="row"><span role="cell">{{it.label}}</span><span role="cell">{{it.amount}}</span></div></sc-if></sc-for><sc-if value="{{ pg.carryOut }}" hint-placeholder-val="{{ false }}"><div class="subt carry" role="row"><span role="cell">{{pg.carryOutText}}</span><span role="cell">{{pg.carryOutAmt}}</span></div></sc-if></div>
+<sc-if value="{{ pg.last }}" hint-placeholder-val="{{ true }}"><div class="totw"><sc-if value="{{ qrShow }}" hint-placeholder-val="{{ false }}"><div class="qr"><svg class="qrs" viewBox="0 0 25 25" width="72" height="72" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM13 0h1v1h-1zM14 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM11 1h1v1h-1zM12 1h1v1h-1zM18 1h1v1h-1zM24 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM12 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM18 5h1v1h-1zM24 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM13 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM21 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM24 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM0 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM24 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM21 12h1v1h-1zM22 12h1v1h-1zM24 12h1v1h-1zM2 13h1v1h-1zM3 13h1v1h-1zM6 13h1v1h-1zM12 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM11 14h1v1h-1zM13 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM23 14h1v1h-1zM0 15h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM10 15h1v1h-1zM12 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM18 17h1v1h-1zM23 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM24 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM8 19h1v1h-1zM9 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM23 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM24 20h1v1h-1zM0 21h1v1h-1zM2 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM9 21h1v1h-1zM10 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM21 21h1v1h-1zM23 21h1v1h-1zM24 21h1v1h-1zM0 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM17 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM23 22h1v1h-1zM24 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM20 23h1v1h-1zM22 23h1v1h-1zM24 23h1v1h-1zM0 24h1v1h-1zM1 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1z" fill="#1C1C1E"/></svg><span>{{qrCap}}</span></div></sc-if><sc-if value="{{ qrGhost }}" hint-placeholder-val="{{ false }}"><div class="qr ghost"><span class="qrph">QR</span><span>{{qrGhostText}}</span></div></sc-if><div class="totr"><div class="tot"><span>{{totLabel}}</span><span>{{total}}</span></div><sc-if value="{{ terbOn }}" hint-placeholder-val="{{ false }}"><div class="terb">{{terbText}}</div></sc-if><sc-if value="{{ terbOn2 }}" hint-placeholder-val="{{ false }}"><div class="terb">{{terbText2}}</div></sc-if></div></div></sc-if>
+<sc-if value="{{ pg.first }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ showTray }}" hint-placeholder-val="{{ true }}"><div class="tray {{trayCls}}" onDragOver="{{ overTray }}" onDragLeave="{{ leave }}" onDrop="{{ dropTray }}" aria-label="Kolom tersedia"><div class="trh"><b>Kolom tersedia</b><span>Seret ke kepala tabel untuk menampilkan, atau seret kepala kolom ke sini untuk menyembunyikan.</span></div><sc-for list="{{trayGroups}}" as="g" hint-placeholder-count="2"><div class="tg"><span class="tgl">{{g.label}}</span><sc-for list="{{g.items}}" as="t" hint-placeholder-count="1"><button class="chip" type="button" draggable="true" onDragStart="{{ t.start }}" onDragEnd="{{ end }}" onClick="{{ t.show }}" aria-label="Tampilkan kolom {{t.label}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{{t.label}}</button></sc-for><sc-if value="{{ g.empty }}" hint-placeholder-val="{{ false }}"><span class="tgn">{{g.none}}</span></sc-if></div></sc-for><div class="tg"><span class="tgl">Custom field · ADR-0109</span><span class="chip lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>No. seri</span><span class="chip lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Field buatan tenant</span><span class="tgn">menyusul</span></div></div></sc-if></sc-if></div>
+<sc-if value="{{ pg.last }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ noteOn }}" hint-placeholder-val="{{ false }}"><div class="zone notez"><span class="ztag">Catatan</span><sc-if value="{{ editNote }}" hint-placeholder-val="{{ false }}"><label class="cap" for="c-note" style="display:block;margin-bottom:2px">Catatan di atas kaki · paling banyak 500 karakter</label><textarea id="c-note" class="tin" rows="3" maxlength="500" onInput="{{ onNote }}">{{note}}</textarea><div class="drow"><button class="done" type="button" onClick="{{ stopEdit }}">Selesai</button><button class="done ghostb" type="button" onClick="{{ dropNote }}">Hapus catatan</button></div></sc-if><sc-if value="{{ showNote }}" hint-placeholder-val="{{ true }}"><button class="txb notet {{noteCls}}" type="button" onClick="{{ editNoteGo }}" aria-label="Ubah catatan: {{note}}">{{note}}<span class="pen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span></button></sc-if></div></sc-if><sc-if value="{{ noteAdd }}" hint-placeholder-val="{{ true }}"><button class="addz" type="button" onClick="{{ addNote }}">+ Tambah catatan di atas kaki, misalnya himbauan atau syarat</button></sc-if><sc-if value="{{ condShow }}" hint-placeholder-val="{{ false }}"><div class="zone condz"><span class="ztag">Catatan bersyarat</span><sc-for list="{{condsView}}" as="cn" hint-placeholder-count="1"><sc-if value="{{ cn.show }}" hint-placeholder-val="{{ true }}"><div class="cnd {{cn.cls}}">{{cn.text}}<sc-if value="{{ cn.hasTag }}" hint-placeholder-val="{{ false }}"><span class="ctag">{{cn.tag}}</span></sc-if></div></sc-if></sc-for></div></sc-if></sc-if>
+<div class="grow" aria-hidden="true"></div>
+<div class="zone footz"><span class="ztag">Kaki</span><sc-if value="{{ pg.last }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ footTools }}" hint-placeholder-val="{{ true }}"><div class="fbar" role="group" aria-label="Jumlah kolom kaki"><span>Kaki dibagi</span><sc-for list="{{footNs}}" as="q" hint-placeholder-count="3"><button class="seg" type="button" aria-pressed="{{ q.on }}" onClick="{{ q.pick }}">{{q.label}}</button></sc-for></div></sc-if></sc-if><div class="fcols" style="{{footGrid}}"><sc-for list="{{pg.fcols}}" as="fc" hint-placeholder-count="1"><div class="fcol"><sc-if value="{{ fc.kindPick }}" hint-placeholder-val="{{ false }}"><div class="kinds" role="group" aria-label="Isi kolom kaki {{fc.n}}"><sc-for list="{{fc.kinds}}" as="kd" hint-placeholder-count="3"><button class="seg sm" type="button" aria-pressed="{{ kd.on }}" aria-label="{{kd.aria}}" onClick="{{ kd.pick }}">{{kd.label}}</button></sc-for></div></sc-if><sc-if value="{{ fc.isText }}" hint-placeholder-val="{{ true }}"><sc-if value="{{ fc.editing }}" hint-placeholder-val="{{ false }}"><label class="cap" for="c-fc{{fc.n}}" style="display:block;margin-bottom:2px">Teks kolom {{fc.n}} · paling banyak 400 karakter</label><textarea id="c-fc{{fc.n}}" class="tin" rows="3" maxlength="400" onInput="{{ fc.onText }}">{{fc.text}}</textarea><button class="done" type="button" onClick="{{ stopEdit }}">Selesai</button></sc-if><sc-if value="{{ fc.showText }}" hint-placeholder-val="{{ true }}"><button class="txb {{fc.cls}}" type="button" onClick="{{ fc.edit }}" aria-label="Ubah teks kolom kaki {{fc.n}}" style="color:#4A4A52">{{fc.text}}<span class="pen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span></button></sc-if></sc-if><sc-if value="{{ fc.isTextRO }}" hint-placeholder-val="{{ false }}"><div class="txb" style="color:#4A4A52;cursor:default">{{fc.text}}</div></sc-if><sc-if value="{{ fc.isSig }}" hint-placeholder-val="{{ false }}"><sc-if value="{{ fc.editing }}" hint-placeholder-val="{{ false }}"><label class="cap" for="c-sl{{fc.n}}">Salam</label><input id="c-sl{{fc.n}}" class="tin" maxlength="60" value="{{fc.label}}" onInput="{{ fc.onLabel }}"><label class="cap" for="c-sn{{fc.n}}">Nama penanda tangan</label><input id="c-sn{{fc.n}}" class="tin" maxlength="80" value="{{fc.name}}" onInput="{{ fc.onName }}"><label class="cap" for="c-sr{{fc.n}}">Jabatan</label><input id="c-sr{{fc.n}}" class="tin" maxlength="80" value="{{fc.role}}" onInput="{{ fc.onRole }}"><button class="done" type="button" onClick="{{ stopEdit }}">Selesai</button></sc-if><sc-if value="{{ fc.showSig }}" hint-placeholder-val="{{ true }}"><button class="sig {{fc.cls}}" type="button" onClick="{{ fc.edit }}" aria-label="Ubah blok tanda tangan kolom {{fc.n}}"><span>{{fc.label}}</span><span class="sigbox" aria-hidden="true">tanda tangan dan cap</span><b>{{fc.name}}</b><span class="sr">{{fc.role}}</span></button></sc-if></sc-if><sc-if value="{{ fc.isBlank }}" hint-placeholder-val="{{ false }}"><span class="blank">{{fc.blankText}}</span></sc-if></div></sc-for></div></div>
+<sc-if value="{{ pg.tncInline }}" hint-placeholder-val="{{ false }}"><div class="zone tncz"><span class="ztag">Lampiran</span><sc-if value="{{ pg.tncHead }}" hint-placeholder-val="{{ true }}"><div class="ttl2">{{tncTitle}}</div></sc-if><sc-if value="{{ pg.tncEdit }}" hint-placeholder-val="{{ false }}"><label class="cap" for="c-tnc" style="display:block;margin-bottom:2px">Syarat dan ketentuan · paling banyak 3.000 karakter</label><textarea id="c-tnc" class="tin" rows="16" maxlength="3000" onInput="{{ onTnc }}">{{tncText}}</textarea><button class="done" type="button" onClick="{{ stopEdit }}">Selesai</button></sc-if><sc-if value="{{ pg.tncShow }}" hint-placeholder-val="{{ true }}"><button class="txb {{tncCls}}" type="button" onClick="{{ editTncGo }}" aria-label="Ubah syarat dan ketentuan">{{pg.tncChunk}}<span class="pen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span></button></sc-if></div></sc-if>
+<div class="pgno">{{pg.pgno}}</div>
+</sc-if>
+<sc-if value="{{ pg.tnc }}" hint-placeholder-val="{{ false }}"><div class="zone tncz"><span class="ztag">Lampiran</span><sc-if value="{{ pg.tncHead }}" hint-placeholder-val="{{ true }}"><div class="ttl2">{{tncTitle}}</div></sc-if><sc-if value="{{ pg.tncEdit }}" hint-placeholder-val="{{ false }}"><label class="cap" for="c-tnc" style="display:block;margin-bottom:2px">Syarat dan ketentuan · paling banyak 3.000 karakter</label><textarea id="c-tnc" class="tin" rows="16" maxlength="3000" onInput="{{ onTnc }}">{{tncText}}</textarea><button class="done" type="button" onClick="{{ stopEdit }}">Selesai</button></sc-if><sc-if value="{{ pg.tncShow }}" hint-placeholder-val="{{ true }}"><button class="txb {{tncCls}}" type="button" onClick="{{ editTncGo }}" aria-label="Ubah syarat dan ketentuan">{{pg.tncChunk}}<span class="pen"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span></button></sc-if></div><div class="grow" aria-hidden="true"></div><div class="pgno">{{pg.pgno}}</div></sc-if>
+</div></sc-for>
+<sc-if value="{{ trayOut }}" hint-placeholder-val="{{ false }}"><div class="trayout"><div class="tray {{trayCls}}" onDragOver="{{ overTray }}" onDragLeave="{{ leave }}" onDrop="{{ dropTray }}" aria-label="Kolom tersedia"><div class="trh"><b>Kolom tersedia</b><span>Seret ke kepala tabel untuk menampilkan, atau seret kepala kolom ke sini untuk menyembunyikan.</span></div><sc-for list="{{trayGroups}}" as="g" hint-placeholder-count="2"><div class="tg"><span class="tgl">{{g.label}}</span><sc-for list="{{g.items}}" as="t" hint-placeholder-count="1"><button class="chip" type="button" draggable="true" onDragStart="{{ t.start }}" onDragEnd="{{ end }}" onClick="{{ t.show }}" aria-label="Tampilkan kolom {{t.label}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{{t.label}}</button></sc-for><sc-if value="{{ g.empty }}" hint-placeholder-val="{{ false }}"><span class="tgn">{{g.none}}</span></sc-if></div></sc-for><div class="tg"><span class="tgl">Custom field · ADR-0109</span><span class="chip lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>No. seri</span><span class="chip lock"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Field buatan tenant</span><span class="tgn">menyusul</span></div></div><p class="cap" style="margin:0">Di kertas sempit baki tampil di bawah lembar supaya lembarnya tetap seperti dicetak.</p></div></sc-if>
+<sc-if value="{{ dirty }}" hint-placeholder-val="{{ true }}"><div class="savebar"><b>Belum tersimpan · {{tplName}}</b><span style="flex:1;min-width:200px">{{diff}}</span><sc-if value="{{ notAsk }}" hint-placeholder-val="{{ true }}"><button class="btn s" type="button" onClick="{{ askDiscard }}">Batal</button><button class="btn p" type="button" onClick="{{ save }}">Simpan sebagai versi {{next}}</button></sc-if><sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}"><span class="ask" role="alert">Buang perubahan ini? Tidak bisa dibatalkan.</span><button class="btn s" type="button" onClick="{{ keepEdit }}">Kembali mengedit</button><button class="btn p" type="button" onClick="{{ discard }}">Buang perubahan</button></sc-if></div></sc-if>
+</div>
+<aside class="rail">
+
+<section class="surf" aria-labelledby="c-ver"><h3 id="c-ver">Versi templat {{tplName}}</h3><sc-if value="{{ hasVer }}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="ch ok">Aktif v{{activeN}}</span><span class="cap">{{activeWhen}}</span></div></sc-if><sc-if value="{{ noVer }}" hint-placeholder-val="{{ false }}"><p class="cap" style="margin:0">Belum ada versi. Simpan untuk membuat v1; sampai itu templat ini tidak dipakai.</p></sc-if><a href="E11-pengaturan.dc.html" style="color:var(--ink);font-weight:600;font-size:14px">Riwayat versi di Pengaturan</a><p class="cap" style="margin:0">Mengubah butuh <code>billing.print_layout.configure</code>. Tiap templat punya versinya sendiri; faktur yang sudah diposting tetap mencetak templat dan versinya sendiri.</p></section>
+<sc-for list="{{basicCfg}}" as="sec" hint-placeholder-count="2"><section class="surf rsec" aria-labelledby="{{sec.id}}"><h3 id="{{sec.id}}" style="margin:0">{{sec.title}}</h3><sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="3"><div class="crow"><sc-if value="{{ r.isOpts }}" hint-placeholder-val="{{ true }}"><span class="cap" id="{{r.gid}}" style="margin:0">{{r.label}}</span><div class="btns" role="group" aria-labelledby="{{r.gid}}"><sc-for list="{{r.opts}}" as="q" hint-placeholder-count="3"><button class="seg" type="button" aria-pressed="{{ q.on }}" aria-label="{{q.aria}}" onClick="{{ q.pick }}"><sc-if value="{{ q.hasSw }}" hint-placeholder-val="{{ false }}"><span class="swc" style="{{q.sw}}" aria-hidden="true"></span></sc-if>{{q.label}}</button></sc-for></div></sc-if><sc-if value="{{ r.isText }}" hint-placeholder-val="{{ false }}"><label class="cap" for="{{r.id}}" style="margin:0">{{r.label}}</label><input id="{{r.id}}" class="cin" maxlength="{{r.max}}" value="{{r.value}}" onInput="{{ r.onInput }}"></sc-if><sc-if value="{{ r.isNum }}" hint-placeholder-val="{{ false }}"><label class="cap" for="{{r.id}}" style="margin:0">{{r.label}}</label><input id="{{r.id}}" class="cin num" type="number" min="{{r.min}}" max="{{r.max}}" step="1" value="{{r.value}}" onInput="{{ r.onInput }}"></sc-if><sc-if value="{{ r.isArea }}" hint-placeholder-val="{{ false }}"><label class="cap" for="{{r.id}}" style="margin:0">{{r.label}}</label><textarea id="{{r.id}}" class="cin area" rows="3" maxlength="{{r.max}}" onInput="{{ r.onInput }}">{{r.value}}</textarea></sc-if><sc-if value="{{ r.isBtn }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ r.onBtn }}" style="align-self:flex-start">{{r.btn}}</button></sc-if><sc-if value="{{ r.isHint }}" hint-placeholder-val="{{ false }}"><p class="cap" style="margin:0">{{r.text}}</p></sc-if></div></sc-for></section></sc-for>
+<section class="surf rsec adv"><h3 style="margin:0"><button class="acc" type="button" id="c-adv" aria-expanded="{{ advExp }}" aria-controls="c-adv-p" onClick="{{ toggleAdv }}"><span class="acct">Pengaturan lanjutan</span><span class="accs">{{advSum}}</span></button></h3><sc-if value="{{ advOpen }}" hint-placeholder-val="{{ false }}"><div id="c-adv-p" role="region" aria-labelledby="c-adv" class="advl"><sc-for list="{{advCfg}}" as="sec" hint-placeholder-count="7"><div class="advi"><h4 style="margin:0"><button class="acc sub" id="{{sec.id}}" type="button" aria-expanded="{{ sec.exp }}" aria-controls="{{sec.id}}-p" onClick="{{ sec.toggle }}"><span class="acct">{{sec.title}}<sc-if value="{{ sec.used }}" hint-placeholder-val="{{ false }}"><span class="usd">dipakai</span></sc-if></span><span class="accs">{{sec.sum}}</span></button></h4><sc-if value="{{ sec.open }}" hint-placeholder-val="{{ false }}"><div class="rsec" id="{{sec.id}}-p" role="region" aria-labelledby="{{sec.id}}"><sc-for list="{{sec.rows}}" as="r" hint-placeholder-count="3"><div class="crow"><sc-if value="{{ r.isOpts }}" hint-placeholder-val="{{ true }}"><span class="cap" id="{{r.gid}}" style="margin:0">{{r.label}}</span><div class="btns" role="group" aria-labelledby="{{r.gid}}"><sc-for list="{{r.opts}}" as="q" hint-placeholder-count="3"><button class="seg" type="button" aria-pressed="{{ q.on }}" aria-label="{{q.aria}}" onClick="{{ q.pick }}"><sc-if value="{{ q.hasSw }}" hint-placeholder-val="{{ false }}"><span class="swc" style="{{q.sw}}" aria-hidden="true"></span></sc-if>{{q.label}}</button></sc-for></div></sc-if><sc-if value="{{ r.isText }}" hint-placeholder-val="{{ false }}"><label class="cap" for="{{r.id}}" style="margin:0">{{r.label}}</label><input id="{{r.id}}" class="cin" maxlength="{{r.max}}" value="{{r.value}}" onInput="{{ r.onInput }}"></sc-if><sc-if value="{{ r.isNum }}" hint-placeholder-val="{{ false }}"><label class="cap" for="{{r.id}}" style="margin:0">{{r.label}}</label><input id="{{r.id}}" class="cin num" type="number" min="{{r.min}}" max="{{r.max}}" step="1" value="{{r.value}}" onInput="{{ r.onInput }}"></sc-if><sc-if value="{{ r.isArea }}" hint-placeholder-val="{{ false }}"><label class="cap" for="{{r.id}}" style="margin:0">{{r.label}}</label><textarea id="{{r.id}}" class="cin area" rows="3" maxlength="{{r.max}}" onInput="{{ r.onInput }}">{{r.value}}</textarea></sc-if><sc-if value="{{ r.isBtn }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ r.onBtn }}" style="align-self:flex-start">{{r.btn}}</button></sc-if><sc-if value="{{ r.isHint }}" hint-placeholder-val="{{ false }}"><p class="cap" style="margin:0">{{r.text}}</p></sc-if></div></sc-for></div></sc-if></div></sc-for></div></sc-if></section>
+
+
+
+
+</aside>
+</div>
+</div>
+</main></div></div>
+<ul class="notes">
+<li><b>Keluar lewat Selesai, tanpa jejak.</b> Editor ini satu tugas, jadi tidak ada breadcrumb atau tombol kembali: tab sudah menunjukkan lokasi. Tanpa perubahan, "Selesai" kembali ke E11 › Templat cetak. Dengan perubahan, bar simpan menggantikannya: "Simpan sebagai versi n", atau "Batal" yang meminta konfirmasi sebelum membuang perubahan. Label "Badan hukum" dan "Dokumen" dihapus karena isinya sudah menjelaskan diri; Faktur pelanggan tampil sebagai teks karena hanya satu jenis dokumen yang dirilis (DESIGN.md).</li>
+<li><b>Tenang dulu, lengkap kalau perlu.</b> Saat dibuka hanya ada satu templat, contoh 3 baris, dan pengaturan dasar (judul dan kertas); logo, teks kepala dan kaki, field, dan kolom diatur langsung di lembar. Templat lain, "Lihat sebagai", dan tujuh bagian pengaturan lanjutan baru terbuka kalau diminta. Sorotan kuning hanya berkedip sebentar setelah sesuatu diubah; daftar perubahan tetap ada di bar Simpan. Halaman yang belum muat ditandai kuning tua dengan tombol perbaikan, dan Simpan menjelaskan kenapa belum bisa, bukan mati tanpa alasan.</li>
+<li><b>Cara membaca lembar.</b> Blok terpilih. Alatnya muncul di atasnya.Pudar: tersembunyi atau tidak tampil untuk contoh ini, tidak dicetak.Abu dengan gembok: dari data badan hukum, tidak diatur di sini.Kuning sebentar: baru diubah.</li>
+<li><b>Tanpa menyeret.</b> Tab ke blok, Enter untuk memilih, lalu pakai tombol di alatnya: tampil atau sembunyi, naik atau turun, geser kiri atau kanan, perlebar atau persempit. Kolom tersembunyi ditampilkan dengan mengklik namanya di baki.</li>
+<li><b>Kolom dari data lain.</b> Kolom hanya bisa diambil dari data yang dirilis untuk cetak oleh modul pemiliknya: Billing (sudah), Produk lewat kontrak Katalog (usulan: kode barang, satuan, kategori), dan custom field yang ditandai boleh dicetak (ADR-0109, menyusul). Tidak ada rumus atau jalur data bebas, karena itu bisa membuka data yang tidak boleh dilihat pembaca faktur.</li>
+<li><b>Usulan, belum di kontrak.</b> Semua yang melampaui ADR-0173 diusulkan di ADR-0175 (Proposed): beberapa templat dengan aturan pemilihan, pengaturan lanjutan, cap, QR, catatan bersyarat, lampiran, kertas tambahan, dan pemeriksaan muat sebelum simpan.</li>
+<li><b>Gaya siap pakai dan kanal output (usulan).</b> Empat preset (Bersih, Tegas, Klasik, Ringkas) mengubah gaya, huruf, warna, kerapatan, dan logo sekaligus; tidak ada yang mencatat preset mana yang dipakai. Gaya lembar ada tiga: bersih, pita judul berwarna aksen, dan bergaris. Kanal output memilih cetak, email PDF ke kontak penagihan, atau keduanya; kanal pilihan pelanggan menang bila diizinkan. Isi dokumen sama di semua kanal, dan email menunggu renderer serta pengiriman faktur (ADR-0122, ADR-0155).</li>
+<li><b>Desainer formulir milik tumaata (direncanakan).</b> tumaata berencana membuat desainer ala Adobe LiveCycle Designer sendiri, untuk spesialis: aplikasi desktop atau web dengan kanvas WebGPU, dipilih di ADR-nya sendiri. Tata letaknya memakai mesin yang sama dengan renderer (misalnya lewat WebAssembly), jadi halaman di desainer sama dengan hasil cetak; WebGPU hanya menggambar. Bagian mengalir dan pindah halaman; posisi tetap hanya untuk kotak berukuran tetap. Mengedit AST dokumen, bukan HTML. Hasilnya paket templat berisi tiga bagian, mirip XDP + XSD di SAP: tata letak (AST), skema field yang dirilis beserta tipe dan versi rilisnya, dan dokumen contoh. Desainer mengikat field ke skema itu, tidak pernah ke tabel atau query, sehingga paket bisa diedit offline dan dipindah antar-tenant. Saat diimpor, paket diperiksa lagi: skema harus masih cocok dengan rilis pemilik, semua contoh harus muat di kertas, lalu ditinjau sebelum bisa dipilih tenant seperti templat biasa. Rilis setelah renderer lolos gerbang ADR-0122 (ADR-0175 keputusan 9).</li>
+<li><b>Aturan pemilihan nanti jadi tabel keputusan.</b> Saat Process Studio merilis tabel keputusan murni, pilihan templat dan kanal bisa pindah ke sana: fakta bertipe masuk, templat dan kanal keluar, satu hit policy, diperiksa celah dan tumpang tindihnya, disimulasikan sebelum terbit. Tidak ada mesin aturan khusus cetak ala BRF+.</li>
+<li><b>Menyusul.</b> Unggah logo, custom field (ADR-0109), gambar tanda tangan dan e-meterai, serta templat khusus buatan partner: kode yang ditinjau, diberi versi, diuji dengan data contoh, dan dijalankan di renderer terisolasi. Tenant tidak pernah menulis HTML atau rumus.</li>
+<li><b>Semua pilihan terlihat.</b> Tidak ada palet atau tempat kedua. Apa yang bisa diatur sama persis dengan yang dirilis Billing, jadi bentuk layar sendiri sudah menjelaskan batas ADR-0173.</li>
+<li><b>Seret hanya untuk urutan.</b> Field diurutkan ke atas atau bawah, kolom ke kiri atau kanan. Kolom diseret ke baki untuk disembunyikan, atau dari baki ke kepala tabel untuk ditampilkan di posisi itu.</li>
+<li><b>Teks diketik di tempatnya.</b> Klik teks kepala atau kaki untuk mengubahnya langsung di lembar; Enter atau Selesai untuk menutup.</li>
+<li><b>Lihat seperti dicetak.</b> Menyembunyikan alat, garis slot, field pudar, dan baki, supaya yang tampil sama dengan yang dicetak.</li>
+<li><b>Penyetelan halus, bukan posisi bebas (usulan).</b> Kolom dan field bisa diganti namanya (paling banyak 40 karakter), lebar kolom diseret di batasnya dengan lompatan 5% (paling sempit 8%) atau diubah dengan − dan +, logo diatur ukuran dan posisinya, margin atas dan bawah dalam mm untuk kertas kop, dan kerapatan baris. Semuanya tetap di slotnya, jadi aman di A4, Letter, dan faktur berhalaman banyak, dan setiap versi tetap terbaca.</li>
+<li><b>Kolom dari data lain.</b> Baki "Kolom tersedia" dikelompokkan per sumber: Billing (dirilis), Produk lewat kontrak Katalog (usulan), custom field yang boleh dicetak (menyusul). Pengguna memilih dari katalog, tidak menulis rumus atau jalur data. Kebutuhan di luar katalog dijawab dengan merilis field baru di modul pemiliknya, atau templat khusus buatan partner.</li>
+<li><b>Beberapa templat dan aturan pemilihan (usulan).</b> Satu jenis dokumen punya beberapa templat: Standar sebagai bawaan, lalu misalnya Pemerintah, Ekspor, dan Proforma. Tiap templat punya satu aturan dari daftar tertutup (pelanggan tertentu, grup pelanggan, mata uang, bahasa pihak, atau dipilih saat mencetak), dicek dengan urutan tetap. "Pratinjau sebagai" mengganti status, grup, mata uang, bahasa, jatuh tempo, dan rangkap contoh, lalu menunjukkan templat mana yang terpilih dan karena aturan apa.</li>
+<li><b>Untuk bisnis yang tidak biasa (usulan).</b> Terbilang, dua bahasa, format angka dan tanggal, kelompok baris dengan subtotal dan subtotal pindahan per halaman, catatan per baris, baris nol disembunyikan, rangkap berlabel, cap status otomatis, QR dari sistem, catatan bersyarat, lampiran syarat dan ketentuan, warna aksen dan huruf, serta kertas A5, continuous form, dan struk 58 atau 80 mm. Semua dipilih dari daftar; cap dan QR diambil dari data faktur, tidak diketik.</li>
+<li><b>Faktur panjang.</b> "Contoh faktur: 24 baris" memecah lembar jadi beberapa halaman: kepala kolom dan teks kaki diulang, total hanya di halaman terakhir, nomor halaman di tiap halaman. Teks kepala 500 karakter dan teks kaki 1.000 karakter mengurangi baris di halaman 1. Titik pecah di sini perkiraan; renderer PDF yang menentukan. Mode edit memberi ruang untuk field pudar dan baki, jadi pecahnya bisa sedikit berbeda dari "Lihat seperti dicetak".</li>
+<li><b>Kaki berkolom dan catatan (usulan).</b> Kaki bisa dibagi 1 sampai 3 kolom; tiap kolom berisi teks, blok tanda tangan (salam, ruang tanda tangan dan cap, nama, jabatan), atau kosong. Di atas kaki ada slot Catatan yang bisa dinyalakan untuk himbauan atau syarat. Teks diulang di tiap halaman; tanda tangan dan catatan hanya di halaman terakhir. Keduanya slot tetap, bukan posisi bebas, tapi belum ada di kontrak ADR-0173.</li>
+</ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const DEF = this.defaults();
+    const mk = (o) => Object.assign(JSON.parse(JSON.stringify(DEF)), o);
+    const SIG = (role) => ({ kind: 'sig', label: 'Hormat kami,', name: 'Hendra T.', role });
+    const tpls = {
+      std: { name: 'Standar', saved: mk({}), vers: [{ n: 3, when: 'Hendra T. · 2 Des 2026 · 184 faktur' }] },
+      gov: { name: 'Pemerintah', vers: [{ n: 2, when: 'Hendra T. · 14 Nov 2026 · 22 faktur' }], saved: mk({
+        rule: { k: 'grp', v: 'gov' }, terb: true, fon: { due_date: true, payment_terms: true, billing_address: true },
+        fn: 3, fcs: [{ kind: 'text', text: 'Pembayaran ke BCA 123-456-7890 a.n. PT Abadi Sentosa.' }, { kind: 'blank' }, SIG('Direktur Keuangan')],
+        copies: 3, copyLabels: ['Asli', 'Salinan 1 · Bendahara', 'Salinan 2 · Arsip', 'Salinan 3'],
+        conds: [{ when: 'big', text: 'Untuk nilai di atas Rp 100 juta, faktur ini disertai Berita Acara Serah Terima dan Faktur Pajak.' }],
+      }) },
+      exp: { name: 'Ekspor', vers: [{ n: 1, when: 'Rina S. · 3 Okt 2026 · 9 faktur' }], saved: mk({
+        rule: { k: 'cur', v: 'nonidr' }, lang: 'bi', dec: 2, curFmt: 'code', dateFmt: 'iso', paper: 'Letter', lineNote: true,
+        fn: 2, fcs: [{ kind: 'text', text: 'Bank: BCA, SWIFT CENAIDJA\nAcc. 123-456-7890, PT Abadi Sentosa' }, SIG('Export Manager'), SIG('Staf Keuangan')],
+        conds: [{ when: 'fx', text: 'Harga belum termasuk bea masuk di negara tujuan. Prices exclude import duties at destination.' }],
+      }) },
+      pro: { name: 'Proforma', vers: [{ n: 1, when: 'Hendra T. · 20 Sep 2026 · 41 dicetak' }], saved: mk({
+        rule: { k: 'manual' }, title: 'Faktur proforma', titleEn: 'Proforma invoice', stamp: false, tnc: true,
+        noteOn: true, note: 'Proforma bukan tagihan. Faktur resmi terbit setelah uang muka diterima.',
+      }) },
+    };
+    this.state = Object.assign(mk({}), {
+      tpl: 'std', order: ['std'], tpls, nextId: 5, adv: false, ctxOpen: false, addOpen: false, msgFix: false,
+      ctx: { status: 'posted', grp: 'umum', cur: 'IDR', plang: 'id', overdue: false, copy: 0, manual: '', pch: '' },
+      openSec: '', sel: null, sample: 'short', edit: null, clean: false, drag: null, over: null, msg: '', ren: null,
+    });
+  }
+  defaults() {
+    return {
+      fo: ['due_date', 'payment_terms', 'billing_address'], fon: { due_date: true, payment_terms: true, billing_address: false },
+      co: ['description', 'quantity', 'unit_price', 'net_amount', 'tax_amount', 'sku', 'uom'], con: { description: true, quantity: true, unit_price: true, net_amount: true, tax_amount: true, sku: false, uom: false },
+      lab: {}, labEn: {}, w: { description: 30, quantity: 7, unit_price: 10, net_amount: 10, tax_amount: 10, sku: 9, uom: 7 },
+      mt: 11, mb: 11, dens: 'normal', logoSize: 'm', logoAlign: 'l', paper: 'A4', head: 'NPWP 01.234.567.8-901.000',
+      fn: 1, fcs: [{ kind: 'text', text: 'Pembayaran ke BCA 123-456-7890 a.n. PT Abadi Sentosa.\nSertakan nomor faktur di berita transfer.' }, { kind: 'text', text: 'Pertanyaan tagihan:\nbilling@abadisentosa.co.id\n(021) 555-0123' }, { kind: 'sig', label: 'Hormat kami,', name: 'Hendra T.', role: 'Staf Keuangan' }],
+      noteOn: false, note: 'Mohon periksa barang saat diterima. Klaim kerusakan paling lambat 3 hari kerja setelah serah terima.',
+      title: 'Faktur', titleEn: 'Invoice', rule: { k: 'default' },
+      lang: 'id', dec: 0, curFmt: 'Rp', dateFmt: 'long', terb: false,
+      grp: 'none', carry: false, lineNote: false, hideZero: false,
+      copies: 1, copyLabels: ['Asli', 'Salinan 1 · Gudang', 'Salinan 2 · Arsip', 'Salinan 3'], stamp: true, qr: 'none',
+      conds: [], tnc: false,
+      tncText: '1. Barang yang sudah diterima tidak dapat dikembalikan kecuali cacat produksi.\n2. Klaim kerusakan paling lambat 3 hari kerja setelah serah terima, disertai foto dan nomor faktur.\n3. Keterlambatan pembayaran dikenai denda 1% per bulan dari jumlah yang belum dibayar.\n4. Garansi panel dan trafo 12 bulan sejak commissioning, tidak berlaku untuk kerusakan akibat tegangan lebih atau pemasangan oleh pihak lain.\n5. Sengketa diselesaikan secara musyawarah, dan bila tidak tercapai, melalui Pengadilan Negeri Jakarta Selatan.',
+      accent: '#1C1C1E', font: 'inter', look: 'clean',
+      ch: 'print', chParty: true,
+    };
+  }
+  idw(n) {
+    const S = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+    const f = (x) => {
+      if (x < 12) return S[x];
+      if (x < 20) return f(x - 10) + ' belas';
+      if (x < 100) return f(Math.floor(x / 10)) + ' puluh' + (x % 10 ? ' ' + f(x % 10) : '');
+      if (x < 200) return 'seratus' + (x > 100 ? ' ' + f(x - 100) : '');
+      if (x < 1000) return f(Math.floor(x / 100)) + ' ratus' + (x % 100 ? ' ' + f(x % 100) : '');
+      if (x < 2000) return 'seribu' + (x > 1000 ? ' ' + f(x - 1000) : '');
+      for (const [v, w] of [[1e12, 'triliun'], [1e9, 'miliar'], [1e6, 'juta'], [1e3, 'ribu']]) if (x >= v) return f(Math.floor(x / v)) + ' ' + w + (x % v ? ' ' + f(x % v) : '');
+      return '';
+    };
+    return f(Math.floor(n));
+  }
+  enw(n) {
+    const A = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+    const B = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+    const f = (x) => {
+      if (x < 20) return A[x];
+      if (x < 100) return B[Math.floor(x / 10)] + (x % 10 ? '-' + A[x % 10] : '');
+      if (x < 1000) return A[Math.floor(x / 100)] + ' hundred' + (x % 100 ? ' ' + f(x % 100) : '');
+      for (const [v, w] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']]) if (x >= v) return f(Math.floor(x / v)) + ' ' + w + (x % v ? ' ' + f(x % v) : '');
+      return '';
+    };
+    return f(Math.floor(n));
+  }
+  sampleLines(long) {
+    const ITEMS = [
+      ['Panel distribusi utama MCCB 3P 1.600 A, rakitan lengkap dengan busbar tembaga, uji tipe, dan sertifikat pabrikan', 2, 1245000000, 'Peralatan', 'Unit'],
+      ['Kabel NYY 4×240 mm²', 1200, 1850000, 'Material', 'Meter'],
+      ['Trafo kering 2.000 kVA 20/0,4 kV termasuk pondasi dan grounding', 1, 2875000000, 'Peralatan', 'Unit'],
+      ['Jasa instalasi', 1, 485000000, 'Jasa', 'Jasa'],
+      ['Kabel tray galvanis hot-dip 600 mm, termasuk penggantung dan baut', 340, 1275000, 'Material', 'Batang'],
+      ['Lampu LED high bay 200 W', 96, 3450000, 'Peralatan', 'Unit'],
+      ['Pengujian megger, relay, dan commissioning sistem tegangan menengah', 1, 168500000, 'Jasa', 'Jasa'],
+    ];
+    if (long) return Array.from({ length: 24 }, (_, i) => {
+      const [d, q, p, cat, uom] = ITEMS[i % ITEMS.length], t = Math.floor(i / ITEMS.length) + 1;
+      return { desc: (i >= ITEMS.length ? 'Termin ' + t + ' · ' : '') + d, q, p, cat, uom, sku: 'SKU-' + (1001 + (i % ITEMS.length)), termin: t, po: 'PO/MUK/2026/0' + (411 + t), note: i % 3 === 0 ? 'SN: PNL-24-0' + (100 + i) + ' s.d. PNL-24-0' + (101 + i) : '' };
+    });
+    return [
+      { desc: 'Jasa instalasi panel listrik', q: 1, p: 12500000, cat: 'Jasa', uom: 'Jasa', sku: 'JS-INST-01', termin: 1, po: 'PO-0412', note: 'Lokasi: Gedung B lantai 3' },
+      { desc: 'Kabel NYM 3×2,5 mm (roll)', q: 8, p: 850000, cat: 'Material', uom: 'Roll', sku: 'KBL-NYM-325', termin: 1, po: 'PO-0412', note: 'Lot: NYM-2611-07' },
+      { desc: 'Ongkos kirim, gratis di atas Rp 10 juta', q: 1, p: 0, cat: 'Jasa', uom: 'Kirim', sku: 'ONGKIR', termin: 1, po: 'PO-0419', note: '' },
+    ];
+  }
+  renderVals() {
+    const s = this.state, DEF = this.defaults(), KEYS = Object.keys(DEF);
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const T = s.tpls[s.tpl], saved = T.saved, vers = T.vers, ctx = s.ctx;
+    const editing = !s.clean;
+    const up = (o) => this.setState(Object.assign({ msg: '', msgFix: false, overPing: false, askD: false }, o));
+
+    // Paper geometry. A4, Letter and continuous form are scaled to the 680 px stage; A5 and receipts keep the A4 scale so they read smaller.
+    const PAPERS = {
+      A4: { w: 680, mw: 210, mh: 297, name: 'A4', size: '210 × 297 mm, lebar diskalakan ke panggung' },
+      Letter: { w: 680, mw: 215.9, mh: 279.4, name: 'Letter', size: '8,5 × 11 inci, lebar diskalakan ke panggung' },
+      A5: { w: 480, mw: 148, mh: 210, name: 'A5', size: '148 × 210 mm, skala sama dengan A4' },
+      CF: { w: 680, mw: 241.3, mh: 279.4, name: 'Continuous form', size: '9,5 × 11 inci untuk printer dot-matrix, diperkecil agar muat' },
+      T80: { w: 259, mw: 80, roll: true, name: 'Struk 80 mm', size: 'gulungan 80 mm, panjang mengikuti isi, skala sama dengan A4' },
+      T58: { w: 188, mw: 58, roll: true, name: 'Struk 58 mm', size: 'gulungan 58 mm, panjang mengikuti isi, skala sama dengan A4' },
+    };
+    const PP = PAPERS[s.paper], ROLL = !!PP.roll;
+    const PX_MM = PP.w / PP.mw, PADX = ROLL ? 10 : 34, CW = PP.w - 2 * PADX, FS = ROLL ? 11 / 12 : 1;
+    const CHF = { inter: 6.6, serif: 6.4, mono: 7.3 }, NCHF = { inter: 6.7, serif: 6.6, mono: 7.3 };
+    const CH = CHF[s.font] * FS, NCH = NCHF[s.font] * FS, LH = 18 * FS;
+    const cplOf = (px) => Math.max(4, Math.floor(px / CH));
+    // Greedy word wrap, as the browser and the renderer break lines: a word moves whole to the next line.
+    const wrap = (t, n) => String(t).split('\n').reduce((a, p) => {
+      let lines = 1, cur = 0;
+      for (const w of p.split(/\s+/).filter(Boolean)) {
+        if (cur && cur + 1 + w.length <= n) cur += 1 + w.length; else { if (cur) lines++; cur = w.length; }
+        while (cur > n) { lines++; cur -= n; }
+      }
+      return a + lines;
+    }, 0);
+
+    // Language, numbers, dates.
+    const LANG = s.lang === 'party' ? ctx.plang : s.lang, EN = LANG === 'en', BI = LANG === 'bi';
+    const tr = (id, en) => (EN ? en : BI && id !== en ? id + ' / ' + en : id);
+    const LF = { due_date: 'Jatuh tempo', payment_terms: 'Syarat pembayaran', billing_address: 'Alamat penagihan' };
+    const LFE = { due_date: 'Due date', payment_terms: 'Payment terms', billing_address: 'Billing address' };
+    const LC = { description: 'Deskripsi', quantity: 'Jumlah', unit_price: 'Harga satuan', net_amount: 'Neto', tax_amount: 'Pajak', sku: 'Kode barang', uom: 'Satuan' };
+    const LCE = { description: 'Description', quantity: 'Qty', unit_price: 'Unit price', net_amount: 'Net amount', tax_amount: 'Tax', sku: 'Item code', uom: 'Unit' };
+    const SRC = { sku: 'prod', uom: 'prod' };
+    const RIGHT = { quantity: 1, unit_price: 1, net_amount: 1, tax_amount: 1 };
+    const baseId = (k) => LC[k] || LF[k], baseEn = (k) => LCE[k] || LFE[k];
+    const idName = (k) => s.lab[k] || baseId(k), enName = (k) => s.labEn[k] || baseEn(k);
+    const headOf = (k) => (BI && idName(k) !== enName(k) ? { label: idName(k), sub: enName(k) } : { label: nameOf(k), sub: '' });
+    // Both names count, so a language switch never breaks a fitted layout; a renamed word over 14 letters may break.
+    const hwW = (k) => { return 14 + 7.8 * Math.max(...(idName(k) + ' ' + enName(k)).split(/[\s/]+/).map((w) => Math.min(14, w.length))); };
+    const nameOf = (k) => (EN ? enName(k) : BI ? idName(k) + ' / ' + enName(k) : idName(k));
+    const USD = ctx.cur !== 'IDR', RATE = 16000, TAX = USD ? 0 : 0.11, LOC = EN ? 'en-US' : 'id-ID';
+    const conv = (idr) => (USD ? idr / RATE : idr);
+    const money = (idr) => conv(idr).toLocaleString(LOC, { minimumFractionDigits: s.dec, maximumFractionDigits: s.dec });
+    const CUR = USD ? 'USD' : s.curFmt === 'Rp' ? 'Rp' : 'IDR';
+    const pad = (n) => String(n).padStart(2, '0');
+    const MON = { id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] };
+    const dateF = (y, m, d) => (s.dateFmt === 'iso' ? y + '-' + pad(m) + '-' + pad(d) : s.dateFmt === 'num' ? pad(d) + '/' + pad(m) + '/' + y : d + ' ' + MON[EN ? 'en' : 'id'][m - 1] + ' ' + y);
+    const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+    // Sample document.
+    const LONG = s.sample === 'long';
+    const RAW = this.sampleLines(LONG);
+    const LINES = s.hideZero ? RAW.filter((l) => l.q * l.p !== 0) : RAW;
+    const CUST = LONG ? 'PT Mitra Utama Konstruksi Persada (Cabang Semarang)' : 'CV Mitra Utama';
+    const VF = LONG
+      ? { due_date: dateF(2027, 1, 10), payment_terms: 'Net 30, diskon 2% bila dibayar dalam 10 hari', billing_address: 'PT Mitra Utama Konstruksi Persada, Kawasan Industri Candi Blok C-17, Jl. Gatot Subroto Barat No. 128, Ngaliyan, Semarang 50181' }
+      : { due_date: dateF(2027, 1, 10), payment_terms: 'Net 30', billing_address: 'Jl. Pemuda 88, Semarang' };
+    const net = (l) => l.q * l.p, taxOf = (l) => Math.round(l.q * l.p * TAX);
+    const val = (l, k) => (k === 'description' ? l.desc : k === 'quantity' ? l.q.toLocaleString(LOC) : k === 'unit_price' ? money(l.p) : k === 'net_amount' ? money(net(l)) : k === 'tax_amount' ? money(taxOf(l)) : l[k]);
+    const netSum = LINES.reduce((a, l) => a + net(l), 0), taxSum = LINES.reduce((a, l) => a + taxOf(l), 0), TOTAL = netSum + taxSum;
+
+    const pf = s.fo.filter((k) => s.fon[k]);
+    const pc = s.co.filter((k) => s.con[k]);
+    const sf = saved.fo.filter((k) => saved.fon[k]), sc = saved.co.filter((k) => saved.con[k]);
+
+    // Width guard: unbreakable cells must fit across the paper for every sample.
+    const BOTH = this.sampleLines(false).concat(this.sampleLines(true));
+    const fitMsg = (o) => {
+      const P2 = PAPERS[o.paper]; if (P2.roll) return '';
+      const f2 = (n) => n.toLocaleString('id-ID', { minimumFractionDigits: o.dec, maximumFractionDigits: o.dec });
+      const len = (k) => Math.max(...BOTH.map((l) => String(k === 'quantity' ? l.q.toLocaleString('id-ID') : k === 'unit_price' ? f2(l.p) : k === 'net_amount' ? f2(net(l)) : k === 'tax_amount' ? f2(Math.round(net(l) * 0.11)) : l[k] || '').length));
+      const need = o.cols.reduce((a, k) => a + Math.max(hwW(k), k === 'description' ? 120 : 12 + (RIGHT[k] || k === 'sku' ? NCHF[o.font] : CHF[o.font]) * len(k)), 0) + 6 * (o.cols.length - 1);
+      return need > P2.w - 68 - 12 ? 'Tidak muat di lebar kertas ' + P2.name + ': deskripsi perlu paling sedikit 120 px. Sembunyikan satu kolom dulu' + (o.dec ? ', atau pakai 0 desimal.' : '.') : '';
+    };
+
+    const without = (list, k) => list.filter((x) => x !== k);
+    const before = (list, k, target) => { const l = without(list, k); const i = target ? l.indexOf(target) : -1; if (i < 0) l.push(k); else l.splice(i, 0, k); return l; };
+    const setCol = (k, on, extra) => {
+      if (!on && pc.length === 1 && s.con[k]) { this.setState({ msg: 'Faktur perlu paling sedikit satu kolom.', drag: null, over: null }); return; }
+      up(Object.assign({ con: Object.assign({}, s.con, { [k]: on }), drag: null, over: null }, extra || {}));
+    };
+    const showColAt = (k, target) => {
+      const m = fitMsg({ paper: s.paper, dec: s.dec, font: s.font, cols: pc.concat(k) });
+      if (m) { this.setState({ msg: m, drag: null, over: null }); return; }
+      const lastVisible = pc[pc.length - 1];
+      const order = target ? before(s.co, k, target) : (() => { const l = without(s.co, k); l.splice(l.indexOf(lastVisible) + 1, 0, k); return l; })();
+      up({ co: order, con: Object.assign({}, s.con, { [k]: true }), sel: { kind: 'c', k }, drag: null, over: null });
+    };
+    const moveField = (k, d) => { const l = s.fo.slice(); const i = l.indexOf(k), j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; up({ fo: l }); };
+    const moveCol = (k, d) => { const i = pc.indexOf(k), j = i + d; if (j < 0 || j >= pc.length) return; const l = s.co.slice(); const a = l.indexOf(k), b = l.indexOf(pc[j]); [l[a], l[b]] = [l[b], l[a]]; up({ co: l }); };
+    const setLab = (k, v) => { const x = Object.assign({}, s.lab); const t = String(v).slice(0, 40); if (!t.trim() || t === baseId(k)) delete x[k]; else x[k] = t; this.setState({ lab: x }); };
+    const setLabEn = (k, v) => { const x = Object.assign({}, s.labEn); const t = String(v).slice(0, 40); if (!t.trim() || t === baseEn(k)) delete x[k]; else x[k] = t; this.setState({ labEn: x }); };
+    const resetLab = (k) => { const a = Object.assign({}, s.lab), b = Object.assign({}, s.labEn); delete a[k]; delete b[k]; this.setState({ lab: a, labEn: b }); };
+    const visTot = () => pc.reduce((t, k) => t + s.w[k], 0);
+    const pctOf = (k) => Math.round((s.w[k] / visTot()) * 100);
+    const widen = (k, dir) => {
+      const i = pc.indexOf(k), n = pc[i + 1] || pc[i - 1]; if (!n) return;
+      const tot = visTot(), step = tot * 0.05, min = tot * 0.08;
+      const a = Math.max(min, Math.min(s.w[k] + s.w[n] - min, s.w[k] + dir * step));
+      if (Math.abs(a - s.w[k]) < 1e-9) { this.setState({ msg: dir > 0 ? 'Kolom sebelahnya sudah di lebar minimum.' : 'Kolom ini sudah di lebar minimum.' }); return; }
+      up({ w: Object.assign({}, s.w, { [k]: a, [n]: s.w[k] + s.w[n] - a }) });
+    };
+    const overW = (e) => {
+      const dd = this.state.drag; if (!dd || dd.kind !== 'w') return;
+      e.preventDefault(); const el = e.currentTarget; if (!el || !el.getBoundingClientRect) return;
+      const rc = el.getBoundingClientRect(); if (!rc.width) return; const x = ((e.clientX - rc.left) / rc.width) * 100; if (!Number.isFinite(x)) return;
+      const i = pc.indexOf(dd.k); if (i < 0 || i >= pc.length - 1) return;
+      const a = pc[i], b = pc[i + 1], ww = this.state.w, tot = pc.reduce((t, k) => t + ww[k], 0);
+      const beforeP = (pc.slice(0, i).reduce((t, k) => t + ww[k], 0) / tot) * 100, pair = ((ww[a] + ww[b]) / tot) * 100;
+      const na = Math.max(8, Math.min(pair - 8, Math.round((x - beforeP) / 5) * 5));
+      if (Math.abs(na - (ww[a] / tot) * 100) < 0.5) return;
+      const f = tot / 100; this.setState({ w: Object.assign({}, ww, { [a]: na * f, [b]: (pair - na) * f }) });
+    };
+    const dropW = (e) => { e.preventDefault(); this.setState({ drag: null, over: null }); };
+    const start = (kind, k, from) => (e) => { if (e && e.dataTransfer) { e.dataTransfer.setData('text/plain', k); e.dataTransfer.effectAllowed = 'move'; } this.setState({ drag: { kind, k, from }, sel: { kind, k }, msg: '' }); };
+    const end = () => { if (this.state.drag) this.setState({ drag: null, over: null }); };
+    const fits = (zone) => { const d = this.state.drag; if (!d) return false; if (zone === 'tray') return d.kind === 'c' && d.from === 'sheet'; return zone === d.kind; };
+    const overZone = (zone, k) => (e) => {
+      if (!this.state.drag) return;
+      if (!fits(zone)) return;
+      if (e.stopPropagation) e.stopPropagation();
+      e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      const o = this.state.over; if (!o || o.zone !== zone || o.k !== (k || null)) this.setState({ over: { zone, k: k || null } });
+    };
+    const dropZone = (zone, k) => (e) => {
+      e.preventDefault(); if (e.stopPropagation) e.stopPropagation();
+      const d = this.state.drag;
+      if (!d || !fits(zone)) { this.setState({ drag: null, over: null }); return; }
+      if (zone === 'tray') { setCol(d.k, false, { sel: null }); return; }
+      if (d.kind === 'f') { up({ fo: before(s.fo, d.k, k && k !== d.k ? k : null), drag: null, over: null, sel: { kind: 'f', k: d.k } }); return; }
+      if (d.from === 'tray') { showColAt(d.k, k || null); return; }
+      up({ co: before(s.co, d.k, k && k !== d.k ? k : null), drag: null, over: null, sel: { kind: 'c', k: d.k } });
+    };
+    const leave = (e) => { const to = e && e.relatedTarget; if (to && e.currentTarget && e.currentTarget.contains && e.currentTarget.contains(to)) return; if (this.state.over) this.setState({ over: null }); };
+    const d = s.drag, o = s.over;
+    const zcls = (zone) => (!d || !fits(zone) ? '' : o && o.zone === zone ? 'hot' : 'ok');
+    const isSel = (kind, k) => editing && s.sel && s.sel.kind === kind && s.sel.k === k;
+    const ins = (zone, k) => d && o && o.zone === zone && o.k === k && d.k !== k;
+    const needEn = EN || BI;
+
+    const flist = editing ? s.fo : pf;
+    const fields = flist.map((k, i) => ({
+      k, label: nameOf(k), labelId: idName(k), labelEn: enName(k), baseEn: baseEn(k), needEn, value: VF[k],
+      renaming: editing && s.ren === 'f:' + k, notRenaming: !(editing && s.ren === 'f:' + k),
+      rename: () => up({ ren: 'f:' + k }), onRename: (e) => setLab(k, e.target.value), onRenameEn: (e) => setLabEn(k, e.target.value), resetName: () => resetLab(k), tag: editing && !s.fon[k] ? 'tidak dicetak' : '',
+      cls: [s.fon[k] ? '' : 'ghost', isSel('f', k) ? 'sel' : '', ins('f', k) ? 'ins' : '', s.fon[k] && !sf.includes(k) ? 'new' : ''].join(' '),
+      pressed: isSel('f', k) ? 'true' : 'false', selected: isSel('f', k), drag: editing ? 'true' : 'false',
+      start: start('f', k, 'sheet'), over: overZone('f', k), drop: dropZone('f', k), pick: () => editing && up({ sel: { kind: 'f', k } }),
+      toggle: () => up({ fon: Object.assign({}, s.fon, { [k]: !s.fon[k] }) }),
+      eyeLabel: (s.fon[k] ? 'Sembunyikan ' : 'Tampilkan ') + idName(k), eyeText: s.fon[k] ? 'Sembunyikan' : 'Tampilkan',
+      up: () => moveField(k, -1), down: () => moveField(k, 1), first: i === 0 ? 'true' : 'false', last: i === s.fo.length - 1 ? 'true' : 'false',
+    }));
+    const cols = pc.map((k, i) => ({
+      k, label: headOf(k).label, sub: headOf(k).sub, labelId: idName(k), labelEn: enName(k), base: baseId(k), baseEn: baseEn(k), needEn,
+      selected: isSel('c', k) && s.ren !== 'c:' + k, showBtn: true,
+      renaming: editing && s.ren === 'c:' + k, notRenaming: !(editing && s.ren === 'c:' + k),
+      rename: () => up({ ren: 'c:' + k }), onRename: (e) => setLab(k, e.target.value), onRenameEn: (e) => setLabEn(k, e.target.value), resetName: () => resetLab(k),
+      pct: pctOf(k) + '%', showPct: !!(d && d.kind === 'w'), narrow: () => widen(k, -1), wide: () => widen(k, 1),
+      rsz: editing && i < pc.length - 1, rszStart: start('w', k, 'sheet'),
+      edge: i === 0 ? 'start' : i >= pc.length - 2 ? 'end' : '', pressed: isSel('c', k) ? 'true' : 'false', drag: editing ? 'true' : 'false',
+      cls: [RIGHT[k] ? 'r' : '', isSel('c', k) ? 'sel' : '', ins('c', k) ? 'ins' : '', sc.includes(k) ? '' : 'new', SRC[k] && editing ? 'pr' : ''].join(' '),
+      start: start('c', k, 'sheet'), over: overZone('c', k), drop: dropZone('c', k), pick: () => editing && up({ sel: { kind: 'c', k } }),
+      hide: () => setCol(k, false, { sel: null }), left: () => moveCol(k, -1), right: () => moveCol(k, 1),
+      first: i === 0 ? 'true' : 'false', last: i === pc.length - 1 ? 'true' : 'false',
+    }));
+    const lineNotes = s.lineNote;
+    const rollSplit = (l) => (l.q.toLocaleString(LOC) + ' × ' + money(l.p) + '  ' + money(net(l))).length * NCH + 24 > CW;
+    const rowOf = (l) => ROLL
+      ? { line: true, grp: false, sub: false, cells: [
+        { v: l.desc, cls: 'full', note: l.note, hasNote: lineNotes && !!l.note },
+        { v: l.q.toLocaleString(LOC) + ' × ' + money(l.p), cls: rollSplit(l) ? 'full' : '', note: '', hasNote: false },
+        { v: money(net(l)), cls: rollSplit(l) ? 'full r' : 'r', note: '', hasNote: false }] }
+      : { line: true, grp: false, sub: false, cells: pc.map((k) => ({ v: val(l, k), cls: [RIGHT[k] ? 'r' : '', isSel('c', k) ? 'selc' : '', sc.includes(k) ? '' : 'new'].join(' '), note: k === 'description' ? l.note : '', hasNote: k === 'description' && lineNotes && !!l.note })) };
+
+    // Row groups and subtotals.
+    const CATEN = { Jasa: 'Services', Material: 'Materials', Peralatan: 'Equipment' };
+    const gkey = (l) => (s.grp === 'termin' ? tr('Termin', 'Installment') + ' ' + l.termin : s.grp === 'po' ? 'PO ' + l.po : s.grp === 'cat' ? tr(l.cat, CATEN[l.cat]) : '');
+    const items = [];
+    if (s.grp === 'none') LINES.forEach((l) => items.push({ t: 'l', l }));
+    else {
+      const keys = []; const by = {};
+      LINES.forEach((l) => { const g = gkey(l); if (!by[g]) { by[g] = []; keys.push(g); } by[g].push(l); });
+      keys.forEach((g) => { items.push({ t: 'g', label: g }); by[g].forEach((l) => items.push({ t: 'l', l })); items.push({ t: 's', label: tr('Subtotal', 'Subtotal') + ' ' + g + ' ' + tr('(neto)', '(net)'), amt: by[g].reduce((a, l) => a + net(l), 0) }); });
+    }
+
+    // Estimated page breaks for the mockup; the real renderer decides where pages break.
+    const PAGE_H = ROLL ? Infinity : PP.w * PP.mh / PP.mw - (s.mt + s.mb) * PX_MM;
+    const logoSize = ROLL && s.logoSize === 'l' ? 'm' : s.logoSize, logoAlign = ROLL ? 'roll' : s.logoAlign;
+    const LOGO_H = { s: 30, m: 40, l: 56 }[logoSize];
+    const AVAIL = CW - 12 - 6 * (pc.length - 1);
+    const maxLen = (k) => Math.max(...LINES.map((l) => String(val(l, k)).length));
+    const minW = Object.fromEntries(pc.map((k) => [k, Math.max(hwW(k), k === 'description' ? 40 : 12 + (RIGHT[k] || k === 'sku' ? NCH : CH) * maxLen(k))]));
+    const colW = (() => { const fixed = {}; for (let pass = 0; pass < pc.length; pass++) { const free = pc.filter((k) => !(k in fixed)); const rem = AVAIL - Object.values(fixed).reduce((a, b) => a + b, 0); const fs = free.reduce((a, k) => a + s.w[k], 0); let changed = false; for (const k of free) { if ((rem * s.w[k]) / fs < minW[k]) { fixed[k] = minW[k]; changed = true; } } if (!changed) { const out = Object.assign({}, fixed); free.forEach((k) => { out[k] = (rem * s.w[k]) / fs; }); return out; } } return fixed; })();
+    const cplK = (k) => Math.max(4, Math.floor((colW[k] - 12) / CH));
+    const DEN = { rapat: 7, normal: 13, lega: 21 }[s.dens];
+    const noteH = (l) => (lineNotes && l.note ? 16 * wrap(l.note, Math.floor(cplK('description') * 12 / 11)) : 0);
+    const rowH = (l) => DEN + 1 + LH * Math.max(1, ...pc.map((k) => wrap(val(l, k), cplK(k)))) + noteH(l);
+    const hOf = (it) => (it.t === 'l' ? rowH(it.l) : 30);
+    const FN = ROLL ? 1 : s.fn;
+    const fcols = s.fcs.slice(0, FN).map((c) => (ROLL && c.kind === 'sig' ? { kind: 'blank' } : c));
+    const cplF = cplOf((CW - 16 * (FN - 1)) / FN - 12);
+    const colH = (c, lastPage) => (c.kind === 'text' ? LH * wrap(c.text, cplF) : c.kind === 'sig' && lastPage ? 120 : 18);
+    const hcpl = (k) => Math.max(4, Math.floor((colW[k] - 12) / (CH * 0.917)));
+    const headH = Math.max(30, 9 + 16 * Math.max(...pc.map((k) => { const h = headOf(k); return wrap(h.label, hcpl(k)) + (h.sub ? wrap(h.sub, hcpl(k)) : 0); }))) + 4;
+    const fcolW = (CW - 12 - 16 * (FN - 1)) / FN;
+    const footH = (lastPage, ed) => 12 + Math.max(18, ...fcols.map((c) => colH(c, lastPage))) + 7 + (lastPage && ed && !ROLL ? 46 + 34 * (fcolW < 200 ? 2 : 1) : 0);
+    const cplT = cplOf(CW - 12 - 9);
+    const noteZoneH = (ed) => (s.noteOn ? 14 + 12 + LH * wrap(s.note, cplT) + 7 + (ed ? 40 : 0) : ed ? 14 + 44 : 0);
+
+    // Conditional notes are picked from a closed list of conditions, evaluated against the document.
+    const COND = {
+      gov: { label: 'Grup pelanggan = Instansi pemerintah', on: ctx.grp === 'gov' },
+      overdue: { label: 'Sudah lewat jatuh tempo', on: ctx.overdue },
+      fx: { label: 'Mata uang bukan IDR', on: USD },
+      big: { label: 'Total di atas Rp 100 juta', on: TOTAL > 100e6 },
+      draft: { label: 'Status masih draf', on: ctx.status === 'draft' },
+    };
+    const condsView = s.conds.map((c) => { const on = COND[c.when].on; return { text: c.text, show: on || editing, cls: on ? '' : 'ghost', hasTag: !on, tag: 'tidak tampil untuk contoh ini, syaratnya: ' + COND[c.when].label }; });
+    const condShow = condsView.some((c) => c.show);
+    const condH = (ed) => { const v = condsView.filter((c) => !c.hasTag || ed); return v.length ? 14 + 12 + v.reduce((a, c) => a + LH * wrap(c.text, cplT) + 6 + (c.hasTag ? 16 : 0), 0) : 0; };
+
+    // QR codes are generated by the system; the template only picks the kind.
+    const qrWhy = s.qr !== 'qris' ? '' : USD ? 'mata uang bukan IDR' : ctx.status === 'paid' ? 'sudah lunas' : ctx.status === 'void' ? 'dibatalkan' : ctx.status === 'draft' ? 'masih draf' : '';
+    const qrShow = s.qr !== 'none' && !qrWhy, qrGhost = editing && s.qr !== 'none' && !!qrWhy;
+    const qrCap = s.qr === 'qris' ? tr('Bayar dengan QRIS', 'Pay with QRIS') : tr('Pindai untuk cek keaslian faktur', 'Scan to verify this invoice');
+
+    // Amount in words.
+    const shown = Math.round(conv(TOTAL) * 10 ** s.dec) / 10 ** s.dec, whole = Math.floor(shown + 1e-9), cents = Math.round((shown - whole) * 100);
+    const idT = 'Terbilang: ' + cap1(this.idw(whole) + ' ' + (USD ? 'dolar Amerika Serikat' : 'rupiah') + (cents ? ' dan ' + this.idw(cents) + ' sen' : ''));
+    const enT = 'In words: ' + cap1(this.enw(whole) + ' ' + (USD ? 'US dollars' : 'rupiah') + (cents ? ' and ' + this.enw(cents) + ' cents' : ''));
+    const terbLines = !s.terb ? [] : EN ? [enT] : BI ? [idT, enT] : [idT];
+    const TOTH = (ed) => { const qrBox = qrShow || (ed && s.qr !== 'none' && !!qrWhy); const cplTerb = cplOf(CW - 12 - (qrBox ? 112 : 0)); return Math.max(30 + terbLines.reduce((a, t) => a + LH * wrap(t, cplTerb) + 2, 0), qrBox ? 108 : 0); };
+
+    // First page: header, info, column heads, tray.
+    const titleText = EN ? s.titleEn : BI ? s.title + ' / ' + s.titleEn : s.title;
+    
+        const cplV = cplOf(CW - 12 - 144), cplKey = cplOf(130);
+    const fieldLines = (k) => Math.max(wrap(nameOf(k), cplKey), wrap(VF[k], cplV));
+    const infoH = (ed) => 28 + 8 * (1 + (ed ? s.fo : pf).length) + LH * (wrap(tr('Pelanggan', 'Customer'), cplKey) > 1 || wrap(CUST, cplV) > 1 ? Math.max(wrap(tr('Pelanggan', 'Customer'), cplKey), wrap(CUST, cplV)) : 1) + (ed ? s.fo : pf).reduce((a, k) => a + LH * fieldLines(k), 0);
+    const NARROW = CW < 500;
+        const LOGO_W = { s: 64, m: 84, l: 120 }[logoSize], sideLogo = logoAlign === 'l' || logoAlign === 'r';
+    const midW = CW - 12 - (sideLogo ? LOGO_W + 12 : 0) - (NARROW ? 112 : 202);
+    const addrLines = wrap('Jl. Gatot Subroto 12, Jakarta', Math.max(8, Math.floor(midW / 7.5)));
+    const titleLines = Math.max(1, Math.ceil(titleText.length * 11.5 / Math.max(80, midW)));
+    const LOOKH = s.look === 'band' ? 14 : s.look === 'lined' ? 4 : 0;
+    const firstOf = (ed) => LOOKH + 110 + 18 * (addrLines - 1) + (LOGO_H - 40) + (logoAlign === 'c' ? LOGO_H + 6 : 0) + 28 * (titleLines - 1) + LH * (wrap(s.head, cplOf(CW - 12)) - 1) + 14 + infoH(ed) + 14 + 12 + headH;
+    const carryH = s.carry ? 30 : 0;
+    const TRAY_H = 170;
+    const cont = 28 + 14 + 12 + headH + carryH + (s.look === 'lined' ? 3 : 0);
+    const tailOther = 14 + footH(false, false) + 14 + 16 + 8 + carryH;
+    const endOf = (ed) => TOTH(ed) + noteZoneH(ed) + condH(ed) + 14 + footH(true, ed) + 14 + 16 + 8 + 8;
+    const trayIn = editing && !ROLL && !NARROW && firstOf(true) + TRAY_H + 60 + tailOther <= PAGE_H;
+    // Paginate with the given metrics; returns the pages and which of them cannot fit.
+    const paginate = (first1, endH) => {
+      let pagesRaw = [[]];
+      if (ROLL) return { pagesRaw: [items.slice()], overs: [false] };
+      let used = first1;
+      items.forEach((it, i) => {
+        const h = hOf(it), isLast = i === items.length - 1;
+        const need = h + (it.t === 'g' && items[i + 1] ? hOf(items[i + 1]) : 0);
+        if (used + need + (isLast ? endH : tailOther) > PAGE_H && (pagesRaw[pagesRaw.length - 1].length || pagesRaw.length === 1)) { pagesRaw.push([]); used = cont; }
+        pagesRaw[pagesRaw.length - 1].push(it); used += h;
+      });
+      if (used + endH > PAGE_H) {
+        const last = pagesRaw[pagesRaw.length - 1]; const moved = [];
+        while (last.length > 1 && used + endH > PAGE_H) { const it = last.pop(); used -= hOf(it); moved.unshift(it); }
+        while (last.length && last[last.length - 1].t === 'g') { const it = last.pop(); moved.unshift(it); }
+        if (moved.length) pagesRaw.push(moved);
+      }
+      const estOf = (p, i) => (i === 0 ? first1 : cont) + p.reduce((a, it) => a + hOf(it), 0) + (i === pagesRaw.length - 1 ? endH : tailOther);
+      return { pagesRaw, overs: pagesRaw.map((p, i) => estOf(p, i) > PAGE_H + 2), estOf };
+    };
+    const printRun = paginate(firstOf(false), endOf(false));
+    const anyOver = printRun.overs.some(Boolean);
+    // Edit mode keeps the printed page breaks; a page grows when the editing tools need more room than the paper.
+    const pagesRaw = printRun.pagesRaw, overs = printRun.overs;
+    const editEst = (p, i) => (i === 0 ? firstOf(true) + (trayIn ? TRAY_H : 0) : cont) + p.reduce((a, it) => a + hOf(it), 0) + (i === pagesRaw.length - 1 ? endOf(true) : tailOther);
+    const talls = pagesRaw.map((p, i) => editing && !ROLL && !overs[i] && editEst(p, i) > PAGE_H);
+    const running = []; let acc = 0;
+    pagesRaw.forEach((p) => { p.forEach((it) => { if (it.t === 'l') acc += net(it.l); }); running.push(acc); });
+
+    // Footer.
+    const KINDS = [['text', 'Teks'], ['sig', 'Tanda tangan'], ['blank', 'Kosong']];
+    const SIG0 = { kind: 'sig', label: 'Hormat kami,', name: 'Hendra T.', role: 'Staf Keuangan' };
+    const setFc = (i, patch) => up({ fcs: s.fcs.map((c, j) => (j === i ? Object.assign({}, c, patch) : c)) });
+    const fcNew = (c, i) => !same(c, saved.fcs[i] || null);
+    const footCols = (lastPage) => fcols.map((c, i) => {
+      const live = lastPage && editing, ed = live && s.edit === 'fc' + i;
+      const sig = c.kind === 'sig', sigHere = sig && lastPage;
+      return {
+        n: i + 1, isText: c.kind === 'text' && lastPage, isTextRO: c.kind === 'text' && !lastPage,
+        isSig: sigHere, isBlank: c.kind === 'blank' || (sig && !lastPage),
+        blankText: !editing ? '' : ROLL && s.fcs[i].kind === 'sig' ? 'Tanda tangan tidak dicetak di struk' : sig ? 'Tanda tangan di halaman terakhir' : 'Kolom kosong',
+        editing: ed, showText: !ed, showSig: !ed, kindPick: live && !ROLL,
+        text: c.text || '', label: c.label || '', name: c.name || '', role: c.role || '',
+        cls: live && fcNew(c, i) ? 'new' : '',
+        edit: () => live && this.setState({ edit: 'fc' + i, sel: null }),
+        onText: (e) => setFc(i, { text: e.target.value.slice(0, 400) }),
+        onLabel: (e) => setFc(i, { label: e.target.value.slice(0, 60) }), onName: (e) => setFc(i, { name: e.target.value.slice(0, 80) }), onRole: (e) => setFc(i, { role: e.target.value.slice(0, 80) }),
+        kinds: KINDS.map(([k, label]) => ({ label, on: c.kind === k ? 'true' : 'false', aria: label + ' untuk kolom kaki ' + (i + 1), pick: () => up({ edit: null, fcs: s.fcs.map((x, j) => (j !== i || x.kind === k ? x : k === 'sig' ? Object.assign({}, SIG0) : k === 'text' ? { kind: 'text', text: x.text || 'Teks kaki' } : { kind: 'blank' })) }) })),
+      };
+    });
+    const footLast = footCols(true), footOther = footCols(false);
+
+    // Terms and conditions appendix: word-wrapped and split over pages.
+    const wrapLines = (t, n) => t.split('\n').reduce((out, p) => { let cur = ''; p.split(' ').forEach((w) => { if (!cur) cur = w; else if ((cur + ' ' + w).length <= n) cur += ' ' + w; else { out.push(cur); cur = w; } }); out.push(cur); return out; }, []);
+    const tncTitle = tr('Syarat dan ketentuan', 'Terms and conditions');
+    const tncEditing = editing && s.edit === 'tnc';
+    let tncChunks = [];
+    if (s.tnc && !ROLL) {
+      const ls = wrapLines(s.tncText, cplOf(CW - 12 - 12)), per = Math.max(5, Math.floor((PAGE_H - 30 - 26 - 14 - 12 - 14 - 16 - 8 - (editing ? 24 : 0)) / LH));
+      for (let i = 0; i < ls.length; i += per) tncChunks.push(ls.slice(i, i + per).join('\n'));
+      if (tncEditing) tncChunks = [tncChunks[0] || ''];
+    }
+    const pageCount = pagesRaw.length + tncChunks.length;
+    const pgno = (n) => (EN ? 'Page ' + n + ' of ' + pageCount : BI ? 'Halaman ' + n + ' dari ' + pageCount + ' / Page ' + n + ' of ' + pageCount : 'Halaman ' + n + ' dari ' + pageCount);
+    const contOf = (n) => (EN ? 'continued from page ' + n : BI ? 'lanjutan dari halaman ' + n + ' / continued from page ' + n : 'lanjutan dari halaman ' + n);
+    const itemOut = (it) => (it.t === 'l' ? rowOf(it.l) : { line: false, grp: it.t === 'g', sub: it.t === 's', cells: [], label: it.label, amount: it.t === 's' ? money(it.amt) : '' });
+    const mainPages = pagesRaw.map((ls, i) => {
+      const last = i === pagesRaw.length - 1;
+      return {
+        main: true, tnc: false, over: overs[i], overCls: overs[i] ? 'over' : talls[i] ? 'tall' : '', fcols: last ? footLast : footOther, n: i + 1, first: i === 0, cont: i > 0, last,
+        colsEdit: i === 0 && !ROLL, headsShow: i > 0 && !ROLL, contText: contOf(i), items: ls.map(itemOut),
+        carryIn: s.carry && i > 0, carryInText: tr('Pindahan dari halaman', 'Brought forward from page') + ' ' + i, carryInAmt: money(running[i - 1] || 0),
+        carryOut: s.carry && !last, carryOutText: tr('Dibawa ke halaman berikutnya', 'Carried forward'), carryOutAmt: money(running[i]),
+        tncInline: false, tncEdit: false, tncShow: false, tncChunk: '', pgno: pgno(i + 1),
+        aria: 'Lembar faktur, halaman ' + (i + 1) + ' dari ' + pageCount,
+      };
+    });
+    const tncPages = tncChunks.map((t, j) => ({
+      main: false, tnc: true, over: false, overCls: '', n: pagesRaw.length + j + 1, first: false, last: false, tncEdit: tncEditing && j === 0, tncShow: !tncEditing, tncChunk: t, tncHead: j === 0,
+      pgno: pgno(pagesRaw.length + j + 1), aria: 'Lampiran syarat dan ketentuan, halaman ' + (pagesRaw.length + j + 1) + ' dari ' + pageCount,
+      fcols: [], items: [], colsEdit: false, headsShow: false, carryIn: false, carryOut: false,
+    }));
+    const pages = mainPages.concat(tncPages);
+    if (ROLL && s.tnc) Object.assign(pages[0], { tncInline: true, tncEdit: tncEditing, tncShow: !tncEditing, tncChunk: s.tncText, tncHead: true });
+    const heads = pc.map((k) => Object.assign(headOf(k), { cls: RIGHT[k] ? 'r' : '' }));
+    const chip = (k) => ({ label: idName(k), start: start('c', k, 'tray'), show: () => showColAt(k, null) });
+    const hidden = s.co.filter((k) => !s.con[k]);
+    const tray = hidden.map(chip);
+    const trayGroups = [
+      { label: 'Billing · dirilis', prop: false, items: hidden.filter((k) => !SRC[k]).map(chip), none: 'semua sudah di lembar' },
+      { label: 'Produk · lewat kontrak Katalog', prop: true, items: hidden.filter((k) => SRC[k] === 'prod').map(chip), none: 'semua sudah di lembar' },
+    ].map((g) => Object.assign(g, { empty: g.items.length === 0 }));
+
+    // Template selection rules: fixed precedence, one default.
+    const GRPN = { umum: 'Umum', gov: 'Instansi pemerintah', dist: 'Distributor' };
+    const ruleOf = (id) => (id === s.tpl ? s.rule : s.tpls[id].saved.rule);
+    const ruleText = (r) => (r.k === 'default' ? 'Bawaan, bila tidak ada aturan yang cocok' : r.k === 'manual' ? 'Dipilih saat mencetak' : r.k === 'cust' ? 'Pelanggan = ' + r.v : r.k === 'grp' ? 'Grup pelanggan = ' + GRPN[r.v] : r.k === 'cur' ? (r.v === 'nonidr' ? 'Mata uang selain IDR' : 'Mata uang = ' + r.v) : 'Bahasa pihak = Inggris');
+    const matches = (r) => (r.k === 'cust' ? r.v === CUST : r.k === 'grp' ? r.v === ctx.grp : r.k === 'cur' ? (r.v === 'nonidr' ? USD : r.v === ctx.cur) : r.k === 'lang' ? r.v === ctx.plang : false);
+    let chosen = ctx.manual && s.order.includes(ctx.manual) ? { id: ctx.manual, why: 'dipilih saat mencetak' } : null;
+    if (!chosen) for (const k of ['cust', 'grp', 'cur', 'lang']) { const id = s.order.find((t) => ruleOf(t).k === k && matches(ruleOf(t))); if (id) { chosen = { id, why: 'aturan ' + ruleText(ruleOf(id)) }; break; } }
+    if (!chosen) chosen = { id: 'std', why: 'bawaan, tidak ada aturan yang cocok' };
+    const setRule = (r) => {
+      if (r.k !== 'manual' && r.k !== 'default') { const clash = s.order.find((t) => t !== s.tpl && same(ruleOf(t), r)); if (clash) { this.setState({ msg: 'Templat ' + s.tpls[clash].name + ' sudah memakai aturan ini. Satu aturan hanya untuk satu templat.' }); return; } }
+      up({ rule: r });
+    };
+
+    // Diff against the saved version of this template.
+    const diff = [];
+    for (const k of Object.keys(LF)) { if (pf.includes(k) !== sf.includes(k)) diff.push(LF[k] + (pf.includes(k) ? ' ditampilkan' : ' disembunyikan')); }
+    if (pf.filter((k) => sf.includes(k)).join() !== sf.filter((k) => pf.includes(k)).join()) diff.push('Urutan field diubah');
+    for (const k of Object.keys(LC)) { if (pc.includes(k) !== sc.includes(k)) diff.push('Kolom ' + LC[k] + (pc.includes(k) ? ' ditampilkan' : ' disembunyikan')); }
+    if (pc.filter((k) => sc.includes(k)).join() !== sc.filter((k) => pc.includes(k)).join()) diff.push('Urutan kolom diubah');
+    if (s.paper !== saved.paper) diff.push('Kertas ' + PP.name);
+    if (s.head !== saved.head) diff.push('Teks kepala');
+    const sameW = pc.every((k) => Math.abs(pctOf(k) - Math.round(((saved.w[k] || 0) / pc.reduce((t, x) => t + (saved.w[x] || 0), 0)) * 100)) < 1);
+    for (const k of new Set(Object.keys(s.lab).concat(Object.keys(saved.lab)))) { if ((s.lab[k] || '') !== (saved.lab[k] || '')) diff.push(s.lab[k] ? 'Nama ' + baseId(k) + ' jadi "' + s.lab[k] + '"' : 'Nama ' + baseId(k) + ' kembali bawaan'); }
+    for (const k of new Set(Object.keys(s.labEn).concat(Object.keys(saved.labEn)))) { if ((s.labEn[k] || '') !== (saved.labEn[k] || '')) diff.push(s.labEn[k] ? 'Nama Inggris ' + baseId(k) + ' jadi "' + s.labEn[k] + '"' : 'Nama Inggris ' + baseId(k) + ' kembali bawaan'); }
+    if (!sameW) diff.push('Lebar kolom diubah');
+    if (s.mt !== saved.mt) diff.push('Margin atas ' + s.mt + ' mm');
+    if (s.mb !== saved.mb) diff.push('Margin bawah ' + s.mb + ' mm');
+    if (s.dens !== saved.dens) diff.push('Kerapatan ' + s.dens);
+    if (s.logoSize !== saved.logoSize) diff.push('Logo ' + { s: 'kecil', m: 'sedang', l: 'besar' }[s.logoSize]);
+    if (s.logoAlign !== saved.logoAlign) diff.push('Logo ' + { l: 'di kiri', c: 'di tengah', r: 'di kanan' }[s.logoAlign]);
+    const KL = { text: 'teks', sig: 'tanda tangan', blank: 'kosong' };
+    if (s.fn !== saved.fn) diff.push('Kaki ' + s.fn + ' kolom');
+    s.fcs.slice(0, s.fn).forEach((c, i) => { const o2 = saved.fcs[i]; if (!o2 || o2.kind !== c.kind) diff.push('Kolom kaki ' + (i + 1) + ': ' + KL[c.kind]); else if (fcNew(c, i)) diff.push(c.kind === 'sig' ? 'Tanda tangan kolom ' + (i + 1) : 'Teks kolom kaki ' + (i + 1)); });
+    if (s.noteOn !== saved.noteOn) diff.push(s.noteOn ? 'Catatan ditambahkan' : 'Catatan dihapus');
+    else if (s.noteOn && s.note !== saved.note) diff.push('Teks catatan');
+    const O = {
+      lang: [['id', 'Indonesia'], ['en', 'Inggris'], ['bi', 'Dua bahasa'], ['party', 'Ikut pihak']],
+      dec: [[0, '0'], [2, '2']], curFmt: [['Rp', 'Rp'], ['code', 'IDR']],
+      dateFmt: [['long', '11 Des 2026'], ['num', '11/12/2026'], ['iso', '2026-12-11']],
+      grp: [['none', 'Tidak'], ['termin', 'Termin'], ['po', 'PO pelanggan'], ['cat', 'Kategori produk']],
+      qr: [['none', 'Tidak ada'], ['qris', 'QRIS'], ['verify', 'Cek keaslian']],
+      font: [['inter', 'Sans'], ['serif', 'Serif'], ['mono', 'Mono']],
+      look: [['clean', 'Bersih'], ['band', 'Pita judul'], ['lined', 'Bergaris']],
+      ch: [['print', 'Cetak'], ['email', 'Email PDF'], ['both', 'Cetak dan email']],
+      accent: [['#1C1C1E', 'Hitam'], ['#2F5D50', 'Hijau'], ['#1F4E8C', 'Biru'], ['#8C2F39', 'Marun'], ['#7A5C12', 'Cokelat']],
+      paper: Object.keys(PAPERS).map((k) => [k, { A4: 'A4', Letter: 'Letter', A5: 'A5', CF: 'Continuous form', T80: 'Struk 80 mm', T58: 'Struk 58 mm' }[k]]),
+      dens: [['rapat', 'Rapat'], ['normal', 'Normal'], ['lega', 'Lega']],
+    };
+    const nm = (key, v) => { const x = (O[key] || []).find((p) => same(p[0], v)); return x ? x[1] : String(v); };
+    const onoff = (b) => (b ? 'nyala' : 'mati');
+    const DESC = {
+      title: () => 'Judul "' + s.title + '"', titleEn: () => 'Judul Inggris "' + s.titleEn + '"', rule: () => 'Aturan: ' + ruleText(s.rule),
+      lang: () => 'Bahasa ' + nm('lang', s.lang).toLowerCase(), dec: () => s.dec + ' desimal', curFmt: () => 'Penulisan ' + nm('curFmt', s.curFmt), dateFmt: () => 'Tanggal ' + nm('dateFmt', s.dateFmt),
+      terb: () => 'Terbilang ' + onoff(s.terb), grp: () => 'Kelompok baris: ' + nm('grp', s.grp).toLowerCase(), carry: () => 'Subtotal pindahan ' + onoff(s.carry),
+      lineNote: () => 'Catatan per baris ' + onoff(s.lineNote), hideZero: () => 'Baris nol ' + (s.hideZero ? 'disembunyikan' : 'dicetak'),
+      copies: () => s.copies + ' rangkap', copyLabels: () => 'Label rangkap', stamp: () => 'Cap status ' + onoff(s.stamp), qr: () => 'QR: ' + nm('qr', s.qr),
+      conds: () => 'Catatan bersyarat', tnc: () => (s.tnc ? 'Lampiran syarat dan ketentuan ditambahkan' : 'Lampiran syarat dan ketentuan dihapus'), tncText: () => 'Teks syarat dan ketentuan',
+      accent: () => 'Warna aksen ' + nm('accent', s.accent).toLowerCase(), font: () => 'Huruf ' + nm('font', s.font).toLowerCase(), look: () => 'Gaya ' + nm('look', s.look).toLowerCase(),
+      ch: () => 'Kanal ' + nm('ch', s.ch).toLowerCase(), chParty: () => (s.chParty ? 'Ikut kanal pilihan pelanggan' : 'Abaikan kanal pilihan pelanggan'),
+    };
+    for (const k of Object.keys(DESC)) {
+      const a = k === 'copyLabels' ? s.copyLabels.slice(0, s.copies) : s[k], b = k === 'copyLabels' ? saved.copyLabels.slice(0, s.copies) : saved[k];
+      if (k === 'tncText' && !s.tnc) continue;
+      if (!same(a, b)) diff.push(DESC[k]());
+    }
+    if (!vers.length && !diff.length) diff.push('Templat baru, belum pernah disimpan');
+    const dirty = diff.length > 0;
+    const next = (vers[0] ? vers[0].n : 0) + 1;
+    const stopEdit = () => this.setState({ edit: null });
+    const snap = () => clone(Object.fromEntries(KEYS.map((k) => [k, s[k]])));
+
+    const openTpl = (id) => {
+      if (id === s.tpl) return;
+      if (dirty) { this.setState({ msg: 'Simpan atau batalkan dulu perubahan di templat ' + T.name + '.' }); return; }
+      this.setState(Object.assign(clone(s.tpls[id].saved), { tpl: id, sel: null, edit: null, ren: null, msg: '' }));
+    };
+    // A new template starts from a copy of the current one or from a starting point; it has no version until saved.
+    const PRE = { gov: 'Pemerintah', exp: 'Ekspor', pro: 'Proforma' };
+    const addTpl = (from) => {
+      if (dirty) { this.setState({ msg: 'Simpan atau batalkan dulu perubahan di templat ' + T.name + '.' }); return; }
+      if (s.order.length >= 8) { this.setState({ msg: 'Paling banyak 8 templat per jenis dokumen.' }); return; }
+      const pre = PRE[from];
+      if (pre && s.order.some((t) => s.tpls[t].name === pre)) { this.setState({ msg: 'Templat ' + pre + ' sudah ada.' }); return; }
+      if (pre) { const r = s.tpls[from].saved.rule; const clash = s.order.find((t) => same(ruleOf(t), r) && r.k !== 'manual'); if (clash) { this.setState({ msg: 'Templat ' + s.tpls[clash].name + ' sudah memakai aturan ' + ruleText(r).toLowerCase() + '.' }); return; } }
+      const id = 't' + s.nextId, name = pre || 'Templat ' + s.nextId;
+      const base = pre ? clone(s.tpls[from].saved) : Object.assign(clone(saved), { rule: { k: 'manual' } });
+      this.setState(Object.assign(clone(base), { tpl: id, order: s.order.concat(id), nextId: s.nextId + 1, tpls: Object.assign({}, s.tpls, { [id]: { name, saved: base, vers: [] } }), sel: null, edit: null, ren: null, msg: '', addOpen: false }));
+    };
+    const tabs = s.order.map((id) => ({ name: s.tpls[id].name, rule: ruleText(ruleOf(id)), on: id === s.tpl ? 'true' : 'false', pick: () => openTpl(id), ver: s.tpls[id].vers[0] ? 'v' + s.tpls[id].vers[0].n : 'belum disimpan' }));
+
+    // Preview context: sample data only, never saved.
+    const setCtx = (k, v) => this.setState({ ctx: Object.assign({}, ctx, { [k]: v }), msg: '' });
+    const copyIdx = Math.min(ctx.copy, s.copies - 1);
+    const cg = (label, key, list) => ({ label, opts: list.map(([v, l]) => ({ label: l, aria: 'Pratinjau ' + label.toLowerCase() + ': ' + l, on: (key === 'copy' ? copyIdx : ctx[key]) === v ? 'true' : 'false', pick: () => setCtx(key, v) })) });
+    const manuals = s.order.filter((id) => ruleOf(id).k === 'manual');
+    const ctxRows = [
+      cg('Status', 'status', [['draft', 'Draf'], ['posted', 'Diposting'], ['paid', 'Lunas'], ['void', 'Batal']]),
+      cg('Grup pelanggan', 'grp', [['umum', 'Umum'], ['gov', 'Pemerintah'], ['dist', 'Distributor']]),
+      cg('Mata uang', 'cur', [['IDR', 'IDR'], ['USD', 'USD']]),
+      cg('Bahasa pihak', 'plang', [['id', 'Indonesia'], ['en', 'Inggris']]),
+      cg('Jatuh tempo', 'overdue', [[false, 'Belum lewat'], [true, 'Sudah lewat']]),
+      cg('Kanal pilihan pelanggan', 'pch', [['', 'Tidak ada'], ['print', 'Cetak'], ['email', 'Email']]),
+    ].concat(s.copies > 1 ? [cg('Rangkap', 'copy', s.copyLabels.slice(0, s.copies).map((l, i) => [i, l]))] : [])
+      .concat(manuals.length ? [cg('Cetak sebagai', 'manual', [['', 'Otomatis']].concat(manuals.map((id) => [id, s.tpls[id].name])))] : []);
+    const CTXD = { status: 'posted', grp: 'umum', cur: 'IDR', plang: 'id', overdue: false, copy: 0, manual: '', pch: '' };
+    const ctxSum = [ctx.status !== 'posted' && { draft: 'Draf', paid: 'Lunas', void: 'Batal' }[ctx.status], ctx.grp !== 'umum' && { gov: 'Pemerintah', dist: 'Distributor' }[ctx.grp], ctx.cur !== 'IDR' && ctx.cur, ctx.plang !== 'id' && 'Pihak berbahasa Inggris', ctx.overdue && 'Lewat jatuh tempo', ctx.pch && 'Pelanggan memilih ' + (ctx.pch === 'email' ? 'email' : 'cetak'), copyIdx > 0 && s.copyLabels[copyIdx], ctx.manual && s.tpls[ctx.manual] && 'Cetak sebagai ' + s.tpls[ctx.manual].name].filter(Boolean).join(' · ') || 'Faktur biasa';
+    const stampWord = s.stamp ? { draft: tr('DRAF', 'DRAFT'), paid: tr('LUNAS', 'PAID'), void: tr('BATAL', 'VOID') }[ctx.status] || '' : '';
+
+    // Rail settings, all drawn from closed lists.
+    const R = (x) => Object.assign({ isOpts: false, isText: false, isArea: false, isNum: false, isBtn: false, isHint: false, label: '', id: '', max: '', min: '', value: '', onInput: null, opts: [], text: '', btn: '', onBtn: null, gid: '' }, x);
+    let gidN = 0;
+    const pickSet = (key, v) => {
+      if (key === 'paper' || key === 'dec' || key === 'font') {
+        const m = fitMsg({ paper: key === 'paper' ? v : s.paper, dec: key === 'dec' ? v : s.dec, font: key === 'font' ? v : s.font, cols: pc });
+        if (m) { this.setState({ msg: m, msgFix: true }); return; }
+      }
+      up({ [key]: v, edit: null });
+    };
+    const opts = (label, key, list, fn) => R({ isOpts: true, label, gid: 'g' + (gidN++), opts: list.map(([v, l]) => ({ label: l, aria: label + ': ' + l, on: same(s[key], v) ? 'true' : 'false', pick: () => (fn ? fn(v) : pickSet(key, v)), hasSw: key === 'accent', sw: key === 'accent' ? 'background:' + v : '' })) });
+    const yesno = (label, key, a, b) => opts(label, key, [[false, a || 'Mati'], [true, b || 'Nyala']]);
+    const hint = (t) => R({ isHint: true, text: t });
+    const RK = [['manual', 'Dipilih saat mencetak'], ['cust', 'Pelanggan tertentu'], ['grp', 'Grup pelanggan'], ['cur', 'Mata uang'], ['lang', 'Bahasa pihak']];
+    const RV = { cust: [['CV Mitra Utama', 'CV Mitra Utama'], ['PT Mitra Utama Konstruksi Persada (Cabang Semarang)', 'PT Mitra Utama Konstruksi Persada']], grp: [['gov', 'Instansi pemerintah'], ['dist', 'Distributor']], cur: [['nonidr', 'Selain IDR'], ['USD', 'USD']], lang: [['en', 'Inggris']] };
+    const ruleRows = s.tpl === 'std'
+      ? [hint('Standar adalah bawaan: dipakai bila tidak ada aturan templat lain yang cocok. Hanya ada satu bawaan.')]
+      : [R({ isOpts: true, label: 'Dipakai bila', gid: 'g' + (gidN++), opts: RK.map(([k, l]) => ({ label: l, aria: 'Dipakai bila: ' + l, on: s.rule.k === k ? 'true' : 'false', pick: () => { if (k === 'manual') { setRule({ k }); return; } const free = RV[k].find(([v]) => !s.order.some((t) => t !== s.tpl && same(ruleOf(t), { k, v }))); if (!free) { this.setState({ msg: 'Semua nilai ' + l.toLowerCase() + ' sudah dipakai templat lain.' }); return; } setRule({ k, v: free[0] }); }, hasSw: false, sw: '' })) })]
+        .concat(RV[s.rule.k] ? [R({ isOpts: true, label: 'Nilai', gid: 'g' + (gidN++), opts: RV[s.rule.k].map(([v, l]) => ({ label: l, aria: 'Nilai aturan: ' + l, on: s.rule.v === v ? 'true' : 'false', pick: () => setRule({ k: s.rule.k, v }), hasSw: false, sw: '' })) })] : []);
+    const setConds = (list) => up({ conds: list });
+    const condRows = [];
+    s.conds.forEach((c, i) => {
+      condRows.push(R({ isOpts: true, label: 'Catatan ' + (i + 1) + ' tampil bila', gid: 'g' + (gidN++), opts: Object.keys(COND).map((k) => ({ label: COND[k].label, aria: 'Catatan ' + (i + 1) + ' tampil bila: ' + COND[k].label, on: c.when === k ? 'true' : 'false', pick: () => setConds(s.conds.map((x, j) => (j === i ? { when: k, text: x.text } : x))), hasSw: false, sw: '' })) }));
+      condRows.push(R({ isArea: true, label: 'Teks catatan ' + (i + 1) + ' · paling banyak 300 karakter', id: 'c-cond' + i, max: '300', value: c.text, onInput: (e) => this.setState({ conds: s.conds.map((x, j) => (j === i ? { when: x.when, text: e.target.value.slice(0, 300) } : x)) }) }));
+      condRows.push(R({ isBtn: true, btn: 'Hapus catatan ' + (i + 1), onBtn: () => setConds(s.conds.filter((_, j) => j !== i)) }));
+    });
+    if (s.conds.length < 3) condRows.push(R({ isBtn: true, btn: '+ Tambah catatan bersyarat', onBtn: () => setConds(s.conds.concat({ when: 'overdue', text: 'Faktur ini sudah lewat jatuh tempo. Mohon segera lakukan pembayaran.' })) }));
+    condRows.push(hint('Syarat dipilih dari daftar, tidak ditulis sebagai rumus. Paling banyak 3 catatan, tampil di atas kaki pada halaman terakhir.'));
+    const limits = ROLL ? 'Batas kertas ini: baris dicetak dua tingkat, kolom dan lebar kolom tidak berlaku, kaki 1 kolom tanpa tanda tangan, logo paling besar sedang dan di tengah, tidak ada nomor halaman.' : s.paper === 'A5' ? 'Batas kertas ini: kolom yang angkanya tidak muat di lebar A5 tidak bisa ditampilkan.' : '';
+    const PRESETS = [
+      ['Bersih', 'garis tipis, hitam', { look: 'clean', font: 'inter', accent: '#1C1C1E', dens: 'normal', logoSize: 'm', logoAlign: 'l' }],
+      ['Tegas', 'pita judul biru', { look: 'band', font: 'inter', accent: '#1F4E8C', dens: 'normal', logoSize: 'm', logoAlign: 'l' }],
+      ['Klasik', 'serif, bergaris marun', { look: 'lined', font: 'serif', accent: '#8C2F39', dens: 'normal', logoSize: 'm', logoAlign: 'c' }],
+      ['Ringkas', 'rapat, logo kecil', { look: 'clean', font: 'inter', accent: '#1C1C1E', dens: 'rapat', logoSize: 's', logoAlign: 'l' }],
+    ];
+    const presetOpts = PRESETS.map(([label, hintT, o]) => ({ label, aria: 'Gaya siap pakai: ' + label, on: Object.keys(o).every((k) => s[k] === o[k]) ? 'true' : 'false', hasSw: true, sw: o.look === 'band' ? 'background:' + o.accent : 'background:#fff;box-shadow:inset 0 -3px 0 ' + o.accent, pick: () => {
+      const m = fitMsg({ paper: s.paper, dec: s.dec, font: o.font, cols: pc });
+      if (m) { this.setState({ msg: m, msgFix: true }); return; }
+      up(Object.assign({ edit: null }, o));
+    } }));
+    const chOf = (id) => (id === s.tpl ? s : s.tpls[id].saved);
+    const cfg = [
+      { id: 'c-tp', basic: true, title: 'Templat ' + T.name, rows: [
+        R({ isText: true, label: 'Judul dokumen · paling banyak 40 karakter', id: 'c-title', max: '40', value: s.title, onInput: (e) => this.setState({ title: e.target.value.slice(0, 40) || 'Faktur' }) }),
+      ].concat(needEn ? [R({ isText: true, label: 'Judul dalam bahasa Inggris', id: 'c-titleen', max: '40', value: s.titleEn, onInput: (e) => this.setState({ titleEn: e.target.value.slice(0, 40) || 'Invoice' }) })] : [])
+        .concat(ruleRows, [hint('Urutan cek: pelanggan tertentu, grup pelanggan, mata uang, bahasa pihak, lalu Standar. Satu aturan hanya untuk satu templat.')]) },
+      { id: 'c-gya', basic: true, title: 'Gaya', rows: [R({ isOpts: true, label: 'Gaya siap pakai', gid: 'g' + (gidN++), opts: presetOpts }), hint('Titik awal: mengubah gaya, huruf, warna, kerapatan, dan logo sekaligus. Setelah itu tiap pengaturan tetap bisa diubah di Pengaturan lanjutan.')] },
+      { id: 'c-ppr', basic: true, title: 'Kertas', rows: [opts('Kertas', 'paper', O.paper), hint(PP.name + ': ' + PP.size + '.' + (limits ? ' ' + limits : ''))] },
+      { id: 'c-hal', title: 'Margin dan kerapatan', rows: [
+        R({ isNum: true, label: 'Margin atas (mm)', id: 'c-mt', min: '0', max: '60', value: s.mt, onInput: (e) => this.setState({ mt: Math.max(0, Math.min(60, Math.round(Number(e.target.value) || 0))) }) }),
+        R({ isNum: true, label: 'Margin bawah (mm)', id: 'c-mb', min: '0', max: '60', value: s.mb, onInput: (e) => this.setState({ mb: Math.max(0, Math.min(60, Math.round(Number(e.target.value) || 0))) }) }),
+        hint('Untuk kertas kop pra-cetak: naikkan margin atas sampai isi mulai di bawah kop. 0 sampai 60 mm.'), opts('Kerapatan baris', 'dens', O.dens)] },
+      { id: 'c-ang', title: 'Bahasa, angka, tanggal', rows: [opts('Bahasa dokumen', 'lang', O.lang), opts('Desimal', 'dec', O.dec), opts('Penulisan rupiah', 'curFmt', O.curFmt), opts('Format tanggal', 'dateFmt', O.dateFmt), yesno('Terbilang di bawah total', 'terb'),
+        hint('"Ikut pihak" memakai bahasa yang tercatat di data pelanggan. Dua bahasa mencetak label seperti "Jumlah / Qty"; nama Inggris bisa diganti per kolom.')] },
+      { id: 'c-brs', title: 'Baris dan total', rows: [opts('Kelompokkan baris', 'grp', O.grp), yesno('Subtotal pindahan per halaman', 'carry'), yesno('Catatan per baris', 'lineNote'), yesno('Baris bernilai nol', 'hideZero', 'Cetak', 'Sembunyikan'), opts('Kode QR', 'qr', O.qr),
+        hint('Isi QR dibuat sistem: QRIS dari kanal pembayaran badan hukum, cek keaslian dari nomor dan versi faktur. QRIS tidak dicetak bila faktur draf, lunas, batal, atau bukan IDR.')] },
+      { id: 'c-rkp', title: 'Rangkap dan cap', rows: [opts('Jumlah rangkap', 'copies', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], (v) => up({ copies: v, ctx: Object.assign({}, ctx, { copy: Math.min(ctx.copy, v - 1) }) }))]
+        .concat(s.copyLabels.slice(0, s.copies).map((l, i) => R({ isText: true, label: 'Label rangkap ' + (i + 1), id: 'c-copy' + i, max: '30', value: l, onInput: (e) => this.setState({ copyLabels: s.copyLabels.map((x, j) => (j === i ? e.target.value.slice(0, 30) : x)) }) })))
+        .concat([yesno('Cap status otomatis', 'stamp'), hint('Cap diambil dari status faktur (draf, lunas, batal), tidak bisa diketik, supaya cetakan tidak bisa mengaku lunas. Semua rangkap dicetak dalam satu PDF.')]) },
+      { id: 'c-cb', title: 'Catatan bersyarat', rows: condRows },
+      { id: 'c-lmp', title: 'Lampiran', rows: [yesno('Syarat dan ketentuan', 'tnc', 'Tidak', 'Lampirkan'), hint('Dicetak sebagai halaman terakhir di setiap faktur. Teksnya diubah langsung di halaman lampiran, paling banyak 3.000 karakter.')] },
+      { id: 'c-knl', title: 'Kanal output', rows: [opts('Kanal bawaan', 'ch', O.ch), yesno('Ikuti kanal pilihan pelanggan', 'chParty', 'Tidak', 'Ya'), hint('Isi dokumen sama di semua kanal; kanal hanya menentukan ke mana dokumen pergi. Sekarang hanya cetak yang berjalan. Email PDF ke kontak penagihan menunggu renderer (ADR-0122) dan pengiriman faktur (ADR-0155).')] },
+      { id: 'c-mrk', title: 'Merek', rows: [opts('Gaya', 'look', O.look), opts('Warna aksen', 'accent', O.accent), opts('Huruf', 'font', O.font), hint('Warna aksen dipakai untuk judul, garis total, dan judul kelompok. Huruf dibatasi tiga yang aman untuk PDF; Mono cocok untuk continuous form.')] },
+    ];
+
+    const SUM = {
+      'c-tp': ruleText(s.rule), 'c-ppr': PP.name, 'c-hal': 'margin ' + s.mt + '/' + s.mb + ' mm · ' + s.dens,
+      'c-ang': nm('lang', s.lang) + ' · ' + s.dec + ' desimal · ' + nm('dateFmt', s.dateFmt) + (s.terb ? ' · terbilang' : ''),
+      'c-brs': [s.grp !== 'none' ? 'per ' + nm('grp', s.grp).toLowerCase() : 'tanpa kelompok', s.carry ? 'pindahan' : '', s.lineNote ? 'catatan baris' : '', s.hideZero ? 'nol disembunyikan' : '', s.qr !== 'none' ? 'QR ' + nm('qr', s.qr).toLowerCase() : ''].filter(Boolean).join(' · '),
+      'c-rkp': s.copies + ' rangkap · cap ' + onoff(s.stamp), 'c-cb': s.conds.length ? s.conds.length + ' catatan' : 'belum ada',
+      'c-lmp': s.tnc ? 'syarat dan ketentuan dilampirkan' : 'tidak ada', 'c-mrk': nm('look', s.look) + ' · ' + nm('accent', s.accent) + ' · ' + nm('font', s.font), 'c-gya': '', 'c-knl': nm('ch', s.ch) + (s.chParty ? ' · ikut pelanggan' : ''),
+    };
+    const DEFS = this.defaults();
+    const USES = { 'c-hal': ['mt', 'mb', 'dens'], 'c-ang': ['lang', 'dec', 'curFmt', 'dateFmt', 'terb'], 'c-brs': ['grp', 'carry', 'lineNote', 'hideZero', 'qr'], 'c-rkp': ['copies', 'stamp'], 'c-knl': ['ch', 'chParty'], 'c-cb': ['conds'], 'c-lmp': ['tnc'], 'c-mrk': ['look', 'accent', 'font'] };
+    const used = (id) => (USES[id] || []).some((k) => !same(s[k], DEFS[k]));
+    cfg.forEach((c) => Object.assign(c, { used: used(c.id), open: s.openSec === c.id, exp: s.openSec === c.id ? 'true' : 'false', sum: SUM[c.id], toggle: () => this.setState({ openSec: s.openSec === c.id ? '' : c.id }) }));
+    return {
+      tabs, multi: s.order.length > 1, single: s.order.length === 1,
+      addTpl: () => this.setState({ addOpen: !s.addOpen, msg: '' }), addExp: s.addOpen ? 'true' : 'false', addOpen: s.addOpen,
+      addFrom: [['copy', 'Salinan ' + T.name], ['gov', 'Pemerintah'], ['exp', 'Ekspor'], ['pro', 'Proforma']].map(([k, label]) => ({ label, pick: () => addTpl(k), hint: { copy: 'semua pengaturan sekarang', gov: 'terbilang, 3 rangkap, tanda tangan', exp: 'dua bahasa, USD, 2 desimal', pro: 'judul proforma dan lampiran' }[k] })),
+      basicCfg: cfg.filter((c) => c.basic), advCfg: cfg.filter((c) => !c.basic),
+      advOpen: s.adv, advExp: s.adv ? 'true' : 'false', toggleAdv: () => this.setState({ adv: !s.adv }),
+      advSum: cfg.filter((c) => !c.basic).length + ' bagian' + (cfg.filter((c) => c.used).length ? ' · ' + cfg.filter((c) => c.used).length + ' dipakai templat ini' : ' · belum ada yang dipakai'),
+      ctxOpen: s.ctxOpen, ctxExp: s.ctxOpen ? 'true' : 'false', toggleCtx: () => this.setState({ ctxOpen: !s.ctxOpen }), ctxSum,
+      ctxReset: () => this.setState({ ctx: Object.assign({}, CTXD) }), ctxChanged: ctxSum !== 'Faktur biasa',
+      resShow: s.ctxOpen || chosen.id !== s.tpl,
+      ctxRows, resText: (() => { const t = chOf(chosen.id); const k = t.chParty && ctx.pch ? ctx.pch : t.ch; const how = { print: 'dicetak', email: 'dikirim lewat email (menunggu renderer)', both: 'dicetak dan dikirim lewat email (email menunggu renderer)' }[k]; return 'Faktur dengan konteks ini memakai templat ' + s.tpls[chosen.id].name + ', ' + chosen.why + ', lalu ' + how + (t.chParty && ctx.pch ? ' sesuai pilihan pelanggan' : '') + '.'; })(),
+      resCls: chosen.id === s.tpl ? '' : 'other', resJump: chosen.id !== s.tpl, resName: s.tpls[chosen.id].name, resGo: () => openTpl(chosen.id),
+      samples: [['short', '3 baris'], ['long', '24 baris']].map(([k, label]) => ({ label, on: s.sample === k ? 'true' : 'false', pick: () => this.setState({ sample: k }) })),
+      cust: CUST, custLabel: tr('Pelanggan', 'Customer'), total: CUR + ' ' + money(TOTAL), totLabel: tr('Total', 'Total'),
+      terbOn: terbLines.length > 0, terbText: terbLines[0] || '', terbOn2: terbLines.length > 1, terbText2: terbLines[1] || '',
+      qrShow, qrGhost, qrCap, qrGhostText: (s.qr === 'qris' ? 'QRIS' : 'QR') + ' tidak dicetak: ' + qrWhy,
+      titleText, docDate: dateF(2026, 12, 11),
+      hasCopy: s.copies > 1, copyText: s.copyLabels[copyIdx] || '', hasStamp: !!stampWord, stampText: stampWord, stampCls: 'st-' + ctx.status,
+      condShow, condsView, cfg,
+      paperCap: PP.name + ' · ' + PP.size,
+      cleanOn: s.clean ? 'true' : 'false', toggleClean: () => this.setState({ clean: !s.clean, edit: null, ren: null }),
+      paperCls: ROLL ? 'roll' : s.paper === 'Letter' ? 'letter' : s.paper === 'A5' ? 'a4 narrow' : 'a4', modeCls: editing ? 'edit' : 'clean', fontCls: 'f-' + s.font + ' look-' + s.look,
+      paperStyle: 'max-width:' + PP.w + 'px;' + (ROLL ? 'aspect-ratio:auto;font-size:11px;' : 'aspect-ratio:' + PP.mw + '/' + PP.mh + ';') + 'padding:' + (s.mt * PX_MM).toFixed(1) + 'px ' + PADX + 'px ' + (s.mb * PX_MM).toFixed(1) + 'px;--acc:' + s.accent + (ROLL ? '' : ';--ph:' + (PP.w * PP.mh / PP.mw).toFixed(1) + 'px'),
+      hasMsg: !!s.msg, msg: s.msg,
+      head: s.head, headCls: s.head !== saved.head ? 'new' : '',
+      footGrid: 'grid-template-columns:repeat(' + FN + ',minmax(0,1fr))', footTools: editing && !ROLL,
+      footNs: [1, 2, 3].map((n) => ({ label: n + ' kolom', on: s.fn === n ? 'true' : 'false', pick: () => up({ fn: n, edit: null }) })),
+      noteOn: s.noteOn, noteAdd: editing && !s.noteOn, note: s.note, noteCls: editing && (!saved.noteOn || s.note !== saved.note) ? 'new' : '',
+      editNote: editing && s.edit === 'note', showNote: !(editing && s.edit === 'note'), noteTools: editing,
+      addNote: () => up({ noteOn: true, edit: 'note', sel: null }), dropNote: () => up({ noteOn: false, edit: null }),
+      editNoteGo: () => editing && this.setState({ edit: 'note', sel: null }), onNote: (e) => this.setState({ note: e.target.value.slice(0, 500) }),
+      tncTitle, tncText: s.tncText, tncCls: editing && s.tncText !== saved.tncText ? 'new' : '', editTncGo: () => editing && this.setState({ edit: 'tnc', sel: null }), onTnc: (e) => this.setState({ tncText: e.target.value.slice(0, 3000) }),
+      editHead: editing && s.edit === 'head', showHead: !(editing && s.edit === 'head'),
+      editHeadGo: () => editing && this.setState({ edit: 'head', sel: null }),
+      onHead: (e) => this.setState({ head: e.target.value.slice(0, 500) }),
+      headKey: (e) => { if (e.key === 'Enter' || e.key === 'Escape') stopEdit(); }, stopEdit,
+      trayGroups, overW, dropW, renKey: (e) => { if (e.key === 'Enter' || e.key === 'Escape') this.setState({ ren: null }); }, stopRename: () => this.setState({ ren: null }),
+      densCls: 'dens-' + s.dens, lkCls: 'lg-' + logoAlign, logoCls: 'sz-' + logoSize,
+      logoSel: editing && !ROLL && s.sel && s.sel.kind === 'logo', logoPressed: editing && s.sel && s.sel.kind === 'logo' ? 'true' : 'false',
+      pickLogo: () => editing && !ROLL && up({ sel: { kind: 'logo' }, ren: null }),
+      logoSizes: [['s', 'K', 'Logo kecil'], ['m', 'S', 'Logo sedang'], ['l', 'B', 'Logo besar']].map(([k, label, aria]) => ({ label, aria, on: s.logoSize === k ? 'true' : 'false', pick: () => up({ logoSize: k }) })),
+      logoAligns: [['l', 'Kiri'], ['c', 'Tengah'], ['r', 'Kanan']].map(([k, label]) => ({ label, aria: 'Logo di ' + label.toLowerCase(), on: s.logoAlign === k ? 'true' : 'false', pick: () => up({ logoAlign: k }) })),
+      fields, cols, pages, heads, pageCount, grid: ROLL ? 'grid-template-columns:minmax(0,1fr) auto' : 'grid-template-columns:' + pc.map((k) => 'minmax(' + Math.ceil(minW[k]) + 'px,' + colW[k].toFixed(2) + 'fr)').join(' '),
+      rollNote: ROLL && editing,
+      zfCls: zcls('f'), zcCls: zcls('c'), trayCls: zcls('tray'),
+      overF: overZone('f', null), dropF: dropZone('f', null), overC: overZone('c', null), dropC: dropZone('c', null),
+      overTray: overZone('tray', null), dropTray: dropZone('tray', null), leave, end,
+      showTray: trayIn, trayOut: editing && !ROLL && !trayIn, tray,
+      anyOver, overText: (s.overPing ? 'Belum bisa disimpan. ' : '') + 'Ada halaman yang lebih tinggi dari kertas ' + PP.name + '. Pilih salah satu cara supaya muat:',
+      fixes: [s.mt + s.mb > 24 && ['Margin jadi 10 mm', { mt: 10, mb: 10 }], s.fn > 1 && ['Kaki jadi 1 kolom', { fn: 1 }], s.conds.length > 0 && ['Matikan catatan bersyarat', { conds: [] }], s.noteOn && ['Hapus catatan di atas kaki', { noteOn: false }], s.dens !== 'rapat' && ['Baris lebih rapat', { dens: 'rapat' }], s.logoSize === 'l' && ['Logo sedang', { logoSize: 'm' }]].filter(Boolean).map(([label, o]) => ({ label, pick: () => up(Object.assign({ edit: null }, o)) })),
+      hasFix: s.msgFix && s.msg.startsWith('Tidak muat') && pc.length > 2, fixLabel: 'Sembunyikan kolom ' + idName(pc[pc.length - 1]), fixPick: () => setCol(pc[pc.length - 1], false, { sel: null, msg: '', msgFix: false }), estDbg: [Math.round(PAGE_H), Math.round(firstOf(editing)), Math.round(cont), Math.round(tailOther), Math.round(endOf(editing))].join(','), trayEmpty: tray.length === 0,
+      multiScope: true, dirty, clean: !dirty, diff: diff.join(' · '), next, tplName: T.name,
+      asking: !!s.askD, notAsk: !s.askD, askDiscard: () => this.setState({ askD: true }), keepEdit: () => this.setState({ askD: false }), discard: () => this.setState(Object.assign(clone(saved), { edit: null, ren: null, msg: '', askD: false })),
+      reset: () => this.setState(Object.assign(clone(saved), { edit: null, ren: null, msg: '' })),
+      save: () => anyOver ? this.setState({ overPing: true, msg: '' }) : this.setState({ tpls: Object.assign({}, s.tpls, { [s.tpl]: { name: T.name, saved: snap(), vers: [{ n: next, when: 'Hendra T. · baru saja · 0 faktur' }].concat(vers) } }), msg: '', edit: null }),
+      hasVer: vers.length > 0, noVer: vers.length === 0, activeN: vers[0] ? vers[0].n : 0, activeWhen: vers[0] ? vers[0].when : '',
+    };
+  }
+}
+
+</script>
+</body>
+</html>

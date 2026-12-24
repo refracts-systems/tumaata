@@ -20,8 +20,10 @@ The primary visual reference for the web application
     editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
-    and a result per row, run in the background), and `E11-pengaturan` (settings, opened from
-    "Atur").
+    and a result per row, run in the background), `E11-pengaturan` (settings, opened from
+    "Atur"), `E11c-templat-cetak-langsung` (a print layout edited on the sheet), `E12-pelanggan`
+    (one customer), `E13-bidang-tambahan` (custom fields), `E14-daftar-harga` (price lists), and
+    `E15-termin-pembayaran` (payment terms, in settings).
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),
@@ -31,8 +33,12 @@ The primary visual reference for the web application
     ([ADR-0161](../../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)):
     `L1-insight`, `L2-persetujuan` (all approvals), and `L3-situasi` (all situations), opened from
     "Perlu tindakan"; `L4-tutup-buku-grup`, the group close with the scope picker;
-    `L5-riwayat-serial`, one serial's history from search; and `L6-kasus-layanan`, service cases in
-    the service role's spine.
+    `L5-riwayat-serial`, one serial's history from search; `L6-kasus-layanan`, service cases in
+    the service role's spine; `L7-email-eskalasi`, the escalation e-mail, opened from
+    `L3-situasi`; and `L8-lot-dan-pelacakan`, lots and their expiry, receipts with lots or
+    serials, and how each item is tracked, opened from search.
+- Three page 0 boards are only on the canvas: `DS-spine`, `DS-skala-tipe`, and
+  `DS-pembanding-odoo-sap`.
 - Page 0 also holds the top bar decision of 6 December 2026
   ([ADR-0165](../../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
   `mockups/DS-header.dc.html.txt` draws the earlier bar and three alternatives on one screen, of which

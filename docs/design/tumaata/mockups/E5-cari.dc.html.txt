@@ -488,6 +488,7 @@ class Component extends DCLogic {
       R({ g: 'Barang', tag: 'INV', code: 'KA40-0001', what: 'Serial, dikirim ke PT Abadi Sentosa lewat DO/2026/00981', hint: 'riwayat serial', href: 'L5-riwayat-serial.dc.html', pk: 'PT Abadi Sentosa', be: SBY }),
       R({ g: 'Barang', tag: 'INV', code: 'SKU-0221', what: 'Semen Portland 50 kg, stok 38, di bawah batas aman 120', hint: 'buka barang', href: D, be: JKT }),
       R({ g: 'Aksi', tag: 'Aksi', code: 'Buka Pantau alur', what: 'Lihat tumpukan Order ke kas', hint: 'layar', href: 'E3-pantau-alur.dc.html' }),
+      R({ g: 'Aksi', tag: 'Aksi', code: 'Buka Lot dan pelacakan', what: 'Lot yang kedaluwarsa, penerimaan berlot, dan pengaturan pelacakan serial', hint: 'layar', href: 'L8-lot-dan-pelacakan.dc.html' }),
       R({ g: 'Aksi', tag: 'Aksi', code: 'Tutup hari', what: 'Lihat ringkasan dan apa yang menunggu besok', hint: 'layar', href: 'E6-rekap-hari-ini.dc.html' }),
       R(SJ),
       R({ g: 'Pihak', tag: 'Org', code: 'PT Abadi Sentosa', what: 'Pelanggan, 31 order tahun ini', hint: 'buka pihak', href: D, pk: 'PT Abadi Sentosa' })
