@@ -1,7 +1,14 @@
 import { AxeBuilder } from "@axe-core/playwright"
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
-import { builtApp, connectToTenant, fulfillJson, mockRoutes, openedDialog } from "./browser.ts"
+import {
+  builtApp,
+  conflictBody,
+  connectToTenant,
+  fulfillJson,
+  mockRoutes,
+  openedDialog,
+} from "./browser.ts"
 
 const tenantId = "01900000-0000-7000-8000-000000000010"
 const supplierAccountId = "01900000-0000-7000-8000-000000000021"
@@ -99,6 +106,61 @@ it.effect(
       })
 
       assert.deepEqual(errors, [])
+    }),
+  { timeout: 120_000 },
+)
+
+it.effect(
+  "takes a typed currency from someone who may not read the base currency",
+  () =>
+    Effect.gen(function* () {
+      const { page, url } = yield* builtApp
+      let posted: unknown
+
+      yield* Effect.promise(async () => {
+        await mockRoutes(page, {
+          "GET /user-accounts": (route) => fulfillJson(route, 200, []),
+          "GET /parties": (route) => fulfillJson(route, 200, []),
+          "GET /product/products": (route) => fulfillJson(route, 200, products),
+          "GET /accounting/configurations": (route) =>
+            fulfillJson(route, 403, conflictBody("AuthorizationDenied")),
+          "GET /procurement/purchase-orders": (route) => fulfillJson(route, 200, []),
+          "GET /procurement/supplier-accounts": (route) =>
+            fulfillJson(route, 200, [
+              {
+                id: supplierAccountId,
+                tenantId,
+                supplierRelationshipId: "01900000-0000-7000-8000-000000000020",
+                partyId,
+                legalEntityId,
+              },
+            ]),
+          "GET /procurement/supplier-prices": (route) => fulfillJson(route, 200, []),
+          "POST /procurement/supplier-prices": (route) => {
+            posted = route.request().postDataJSON()
+
+            return fulfillJson(route, 200, posted)
+          },
+        })
+
+        await connectToTenant(page, url, "prices-session", tenantId, "User accounts")
+        await page.getByRole("link", { name: "Supply", exact: true }).click()
+        await page.getByRole("button", { name: "Prices", exact: true }).click()
+
+        const dialog = await openedDialog(page, "Supplier prices")
+        await dialog.getByText("The base currency could not be read.", { exact: false }).waitFor()
+        await dialog.getByLabel("Product").selectOption(cableId)
+        await dialog.getByLabel("Unit price").fill("4.25")
+        await dialog.getByRole("textbox", { name: "Currency" }).fill("IDR")
+        await dialog.getByRole("button", { name: "Set price", exact: true }).click()
+        await dialog.getByText("Price saved.").waitFor()
+        assert.deepEqual(posted, {
+          supplierAccountId,
+          productId: cableId,
+          unitPrice: "4.25",
+          currency: "IDR",
+        })
+      })
     }),
   { timeout: 120_000 },
 )
