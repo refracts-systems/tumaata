@@ -212,6 +212,7 @@ it("generates deterministic browser-only contracts and canonical endpoint paths"
       memberships: [],
       activeTenant: null,
       capabilities: [],
+      legalEntityCapabilities: [],
     }),
   )
   assert.deepEqual(userAccountRoutes, {

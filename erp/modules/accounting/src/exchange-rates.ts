@@ -144,7 +144,7 @@ export const makeExchangeRateService = Effect.gen(function* () {
   ) {
     const decoded = yield* authorized(
       FindExchangeRateInput,
-      AccountingCapabilities.ledgerRead,
+      AccountingCapabilities.exchangeRateRead,
     )(input)
 
     const [row] = yield* database.query(

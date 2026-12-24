@@ -13,6 +13,7 @@ import {
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
+  legalEntityRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { AccountingCapabilities } from "./capabilities.ts"
@@ -99,6 +100,8 @@ export const makeGeneralLedgerServiceFromStore = <R>(
     )
 
     const authorized = scopedCommand(authorization)
+    // Every report is about one legal entity, so a grant for that entity is enough (ADR-0187).
+    const entityReport = legalEntityRead(authorization)
 
     const authorize = (
       input: { principal: Schema.Schema.Type<typeof Principal>; tenantId: string },
@@ -296,7 +299,10 @@ export const makeGeneralLedgerServiceFromStore = <R>(
     const trialBalance = Effect.fn("GeneralLedgerService.trialBalance")(function* (
       input: Schema.Codec.Encoded<typeof TrialBalanceInput>,
     ) {
-      const decoded = yield* authorized(TrialBalanceInput, AccountingCapabilities.ledgerRead)(input)
+      const decoded = yield* entityReport(
+        TrialBalanceInput,
+        AccountingCapabilities.ledgerRead,
+      )(input)
 
       const activity = yield* store.accountActivity({
         tenantId: decoded.tenantId,
@@ -344,7 +350,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
     const generalLedger = Effect.fn("GeneralLedgerService.generalLedger")(function* (
       input: Schema.Codec.Encoded<typeof GeneralLedgerInput>,
     ) {
-      const decoded = yield* authorized(
+      const decoded = yield* entityReport(
         GeneralLedgerInput,
         AccountingCapabilities.ledgerRead,
       )(input)
@@ -396,7 +402,10 @@ export const makeGeneralLedgerServiceFromStore = <R>(
     const roleBalance = Effect.fn("GeneralLedgerService.roleBalance")(function* (
       input: Schema.Codec.Encoded<typeof RoleBalanceInput>,
     ) {
-      const decoded = yield* authorized(RoleBalanceInput, AccountingCapabilities.ledgerRead)(input)
+      const decoded = yield* entityReport(
+        RoleBalanceInput,
+        AccountingCapabilities.ledgerRead,
+      )(input)
 
       const rule = (yield* store.listPostingRules(decoded.tenantId, decoded.legalEntityId)).find(
         (candidate) => candidate.role === decoded.role,
@@ -454,7 +463,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
 
     const verifyMigrationClearing = Effect.fn("GeneralLedgerService.verifyMigrationClearing")(
       function* (input: Schema.Codec.Encoded<typeof VerifyMigrationClearingInput>) {
-        const decoded = yield* authorized(
+        const decoded = yield* entityReport(
           VerifyMigrationClearingInput,
           AccountingCapabilities.ledgerRead,
         )(input)
@@ -499,7 +508,7 @@ export const makeGeneralLedgerServiceFromStore = <R>(
     const profitAndLoss = Effect.fn("GeneralLedgerService.profitAndLoss")(function* (
       input: Schema.Codec.Encoded<typeof ProfitAndLossInput>,
     ) {
-      const decoded = yield* authorized(
+      const decoded = yield* entityReport(
         ProfitAndLossInput,
         AccountingCapabilities.ledgerRead,
       )(input)
@@ -521,7 +530,10 @@ export const makeGeneralLedgerServiceFromStore = <R>(
     const balanceSheet = Effect.fn("GeneralLedgerService.balanceSheet")(function* (
       input: Schema.Codec.Encoded<typeof BalanceSheetInput>,
     ) {
-      const decoded = yield* authorized(BalanceSheetInput, AccountingCapabilities.ledgerRead)(input)
+      const decoded = yield* entityReport(
+        BalanceSheetInput,
+        AccountingCapabilities.ledgerRead,
+      )(input)
 
       const activity = yield* store.accountActivity({
         tenantId: decoded.tenantId,

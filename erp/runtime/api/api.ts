@@ -26,6 +26,7 @@ import {
   CreateTeamPayload,
   DirectCapabilityGrant,
   GrantRolePayload,
+  LegalEntityCapabilities,
   MemberAccess,
   Role,
   RoleGrant,
@@ -108,7 +109,10 @@ export const AuthSession = Schema.Struct({
   user: UserAccount,
   memberships: BoundedArray(TenantMembership),
   activeTenant: Schema.NullOr(TenantMembership),
+  /** What the person may do in the whole active tenant. */
   capabilities: BoundedArray(Capability),
+  /** What they may do in one legal entity only (ADR-0187). */
+  legalEntityCapabilities: BoundedArray(LegalEntityCapabilities),
 })
 
 const Authentication = HttpApiGroup.make("Authentication").add(

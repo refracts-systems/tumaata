@@ -37,20 +37,20 @@ import { toTenantMembership } from "./store.ts"
 
 const escapeLikePattern = (value: string): string => value.replace(/[\\%_]/g, "\\$&")
 
-/** The active members who hold a capability now, in any way. */
+/** The active members who hold a capability in the whole tenant now, in any way. */
 const readHolders = (
   database: DatabaseService,
   { tenantId, capability }: Schema.Schema.Type<typeof CapabilityHoldersInput>,
 ) =>
   database
     .query((db) => {
-      const { held, active } = effectiveGrants(db)
+      const { held, active, covers } = effectiveGrants(db)
 
       return db
         .selectDistinct({ userAccountId: held.userAccountId })
         .from(held)
         .innerJoin(tenantMemberships, active)
-        .where(and(eq(held.tenantId, tenantId), eq(held.capability, capability)))
+        .where(and(eq(held.tenantId, tenantId), eq(held.capability, capability), covers(undefined)))
         .orderBy(asc(held.userAccountId))
     }, "authorization.holders.list")
     .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId)))
@@ -96,10 +96,14 @@ export const makePostgresAuthorizationService = (
         const decoded = yield* Schema.decodeUnknownEffect(AuthorizationInput)(input)
 
         const rows = yield* database.query((db) => {
-          const { held, active } = effectiveGrants(db)
+          const { held, active, covers } = effectiveGrants(db)
 
           return db
-            .select({ source: held.source, teamId: held.teamId })
+            .select({
+              source: held.source,
+              teamId: held.teamId,
+              legalEntityId: held.legalEntityId,
+            })
             .from(held)
             .innerJoin(tenantMemberships, active)
             .where(
@@ -107,9 +111,10 @@ export const makePostgresAuthorizationService = (
                 eq(held.userAccountId, decoded.principal.userAccountId),
                 eq(held.tenantId, decoded.tenantId),
                 eq(held.capability, decoded.capability),
+                covers(decoded.legalEntityId),
               ),
             )
-            .orderBy(asc(held.source))
+            .orderBy(asc(held.source), sql`${held.legalEntityId} nulls first`)
             .limit(1)
         }, "authorization.check")
 
@@ -126,7 +131,10 @@ export const makePostgresAuthorizationService = (
           tenantId: decoded.tenantId,
           capability: decoded.capability,
           grant: found.source,
-          ...(found.teamId === null ? undefined : { teamId: found.teamId }),
+          ...omitUndefined({
+            teamId: found.teamId ?? undefined,
+            legalEntityId: found.legalEntityId ?? undefined,
+          }),
         } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
       }),
   ),
@@ -268,7 +276,7 @@ export const makePostgresAuthorizationService = (
           const { held, active } = effectiveGrants(db)
 
           return db
-            .selectDistinct({ capability: held.capability })
+            .selectDistinct({ capability: held.capability, legalEntityId: held.legalEntityId })
             .from(held)
             .innerJoin(tenantMemberships, active)
             .where(
@@ -280,7 +288,17 @@ export const makePostgresAuthorizationService = (
             .orderBy(asc(held.capability))
         }, "authorization.effective.list")
 
-        return rows.flatMap(({ capability }) => (isKnownCapability(capability) ? [capability] : []))
+        const known = (found: typeof rows) =>
+          found.flatMap(({ capability }) => (isKnownCapability(capability) ? [capability] : []))
+
+        const byEntity = Map.groupBy(rows, (row) => row.legalEntityId)
+
+        return {
+          tenant: known(byEntity.get(null) ?? []),
+          legalEntities: [...byEntity].flatMap(([legalEntityId, found]) =>
+            legalEntityId === null ? [] : [{ legalEntityId, capabilities: known(found) }],
+          ),
+        }
       }),
   ),
   listDirectGrants: Effect.fn("AuthorizationService.listDirectGrants")(

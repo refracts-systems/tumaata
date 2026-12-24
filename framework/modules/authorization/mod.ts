@@ -11,6 +11,7 @@ export {
   getCapabilityDefinition,
   isCapabilityIdFormat,
   isKnownCapability,
+  tenantOnlyCapabilities,
   LegacyCapabilityIds,
 } from "./src/capabilities.ts"
 
@@ -29,6 +30,7 @@ export {
   ListTenantMembershipsInput,
   TenantMembership,
   TenantMembershipInput,
+  LegalEntityCapabilities,
   TenantMembershipStatus,
 } from "./src/contract.ts"
 
@@ -44,6 +46,8 @@ export type {
 
 export {
   AuthorizationDenied,
+  GrantLegalEntityNotFound,
+  RoleCannotBeLimited,
   CapabilityAlreadyGranted,
   RoleAlreadyGranted,
   RoleGrantAlreadyRevoked,
@@ -84,6 +88,7 @@ export type {
 } from "./src/relationship.ts"
 
 export {
+  GrantLegalEntities,
   CreateRoleInput,
   CreateRolePayload,
   GrantRoleInput,
@@ -138,4 +143,4 @@ export type {
   SeparationOfDutiesInput as SeparationOfDutiesInputType,
 } from "./src/sod.ts"
 
-export { scopedCommand } from "./src/scoped-command.ts"
+export { legalEntityRead, scopedCommand } from "./src/scoped-command.ts"

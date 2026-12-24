@@ -26,6 +26,8 @@ export const AuthorizationInput = Schema.Struct({
   principal: Principal,
   tenantId: Schema.String,
   capability: Capability,
+  /** Where the action takes place. Without it, only a tenant-wide grant is accepted (ADR-0187). */
+  legalEntityId: Schema.optionalKey(Schema.String),
 })
 
 export const GrantCapabilityInput = Schema.Struct({
@@ -95,7 +97,21 @@ export const AuthorizationDecision = Schema.Struct({
   grant: Schema.Literals(["membership", "role", "team"]),
   /** The team the grant came through, when it did. */
   teamId: Schema.optionalKey(Schema.String),
+  /** The one legal entity the grant covers; left out when it covers the whole tenant. */
+  legalEntityId: Schema.optionalKey(Schema.String),
 })
+
+/** What a member may do in one legal entity only. */
+export const LegalEntityCapabilities = Schema.Struct({
+  legalEntityId: Schema.String,
+  capabilities: Schema.Array(Capability),
+})
+
+export type EffectiveCapabilities = {
+  /** In the whole tenant. */
+  readonly tenant: ReadonlyArray<Capability>
+  readonly legalEntities: ReadonlyArray<Schema.Schema.Type<typeof LegalEntityCapabilities>>
+}
 
 export interface AuthorizationService {
   readonly authorize: (
@@ -129,14 +145,14 @@ export interface AuthorizationService {
   readonly listActiveMemberIds: (
     tenantId: string,
   ) => Effect.Effect<readonly string[], DatabaseFailure>
-  /** The active members of a tenant who hold a capability, directly or through a role. */
+  /** The active members who hold a capability in the whole tenant, directly or through a role. */
   readonly listCapabilityHolders: (
     input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>,
   ) => Effect.Effect<readonly string[], DatabaseFailure | Schema.SchemaError>
   /** What an active member may do: their direct grants, their roles, and those of their teams. A suspended one holds nothing. */
   readonly listEffectiveCapabilities: (
     input: Schema.Codec.Encoded<typeof TenantMembershipInput>,
-  ) => Effect.Effect<readonly Capability[], DatabaseFailure | Schema.SchemaError>
+  ) => Effect.Effect<EffectiveCapabilities, DatabaseFailure | Schema.SchemaError>
   readonly listDirectGrants: (
     input: Schema.Codec.Encoded<typeof TenantMembershipInput>,
   ) => Effect.Effect<

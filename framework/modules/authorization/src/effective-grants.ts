@@ -33,6 +33,7 @@ export const roleHolders = (db: DrizzleDatabase) =>
         roleId: roleGrants.roleId,
         roleGrantId: sql<string>`${roleGrants.id}`.as("role_grant_id"),
         teamId: roleGrants.teamId,
+        legalEntityId: roleGrants.legalEntityId,
         userAccountId: sql<string>`${roleGrants.userAccountId}`.as("user_account_id"),
       })
       .from(roleGrants)
@@ -43,6 +44,7 @@ export const roleHolders = (db: DrizzleDatabase) =>
         roleId: roleGrants.roleId,
         roleGrantId: sql<string>`${roleGrants.id}`.as("role_grant_id"),
         teamId: roleGrants.teamId,
+        legalEntityId: roleGrants.legalEntityId,
         userAccountId: sql<string>`${teamMemberships.userAccountId}`.as("user_account_id"),
       })
       .from(roleGrants)
@@ -60,7 +62,8 @@ export const roleHolders = (db: DrizzleDatabase) =>
 /**
  * Every capability an active member holds and where it comes from. It is read at decision time from
  * the grants themselves, so a revoked, expired, or suspended grant stops at once. Every check and
- * every list of holders reads this one query (ADR-0170, ADR-0171).
+ * every list of holders reads this one query (ADR-0170, ADR-0171). A reader decides with `covers`
+ * whether a grant for one legal entity counts, or shows the entity; it never leaves it out.
  */
 export const effectiveGrants = (db: DrizzleDatabase) => {
   const holders = roleHolders(db)
@@ -74,6 +77,7 @@ export const effectiveGrants = (db: DrizzleDatabase) => {
         source: sql<"membership" | "role" | "team">`'membership'`.as("source"),
         roleGrantId: sql<string | null>`null::uuid`.as("role_grant_id"),
         teamId: sql<string | null>`null::uuid`.as("team_id"),
+        legalEntityId: sql<string | null>`null::uuid`.as("legal_entity_id"),
       })
       .from(memberships),
     db
@@ -86,6 +90,7 @@ export const effectiveGrants = (db: DrizzleDatabase) => {
         >`case when ${holders.teamId} is null then 'role' else 'team' end`.as("source"),
         roleGrantId: sql<string | null>`${holders.roleGrantId}`.as("role_grant_id"),
         teamId: sql<string | null>`${holders.teamId}`.as("team_id"),
+        legalEntityId: sql<string | null>`${holders.legalEntityId}`.as("legal_entity_id"),
       })
       .from(holders)
       .innerJoin(
@@ -98,11 +103,20 @@ export const effectiveGrants = (db: DrizzleDatabase) => {
       ),
   ).as("held")
 
+  /**
+   * Whether a grant covers an action in this legal entity. Without one the action is not tied to a
+   * legal entity, and only a tenant-wide grant covers it (ADR-0187).
+   */
+  const covers = (legalEntityId: string | undefined) =>
+    legalEntityId === undefined
+      ? isNull(held.legalEntityId)
+      : or(isNull(held.legalEntityId), eq(held.legalEntityId, legalEntityId))
+
   const active = and(
     eq(tenantMemberships.userAccountId, held.userAccountId),
     eq(tenantMemberships.tenantId, held.tenantId),
     eq(tenantMemberships.status, "active"),
   )
 
-  return { held, active }
+  return { held, active, covers }
 }
