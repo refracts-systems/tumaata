@@ -88,8 +88,10 @@ export const makePurchaseOrderEmailService = Effect.gen(function* () {
           Effect.map(([row]) => (row === undefined ? undefined : { ...row, due: row.createdAt })),
         ),
     // The order can be cancelled while its e-mail waits for the next attempt.
-    withdrawn: ({ tenantId, id }, principal) =>
+    recheck: (email, principal) =>
       Effect.gen(function* () {
+        const { tenantId, id } = email
+
         const [message] = yield* database.query(
           (db) =>
             db
@@ -101,7 +103,9 @@ export const makePurchaseOrderEmailService = Effect.gen(function* () {
 
         const { status } = yield* procurement.getPurchaseOrder({ principal, tenantId, ...message! })
 
-        return status === "confirmed" ? null : "order-not-confirmed"
+        return status === "confirmed"
+          ? { email }
+          : ({ ends: { status: "failed", reason: "order-not-confirmed" } } as const)
       }),
     change: (tenantId, id, next) =>
       database

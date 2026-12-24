@@ -23,6 +23,10 @@ export {
   PurchaseOrderEmailInProgress,
   PurchaseOrderEmailUnconfirmed,
   PurchaseOrderNotSendable,
+  ReminderHoldNotFound,
+  ReminderRunIdInUse,
+  ReminderRunNotFound,
+  ReminderSubjectNotFound,
   SupplierContactUnavailable,
 } from "./src/errors.ts"
 
@@ -112,3 +116,15 @@ export {
 export { EmailPreferenceLive, EmailPreferenceService } from "./src/email-preferences.ts"
 
 export { CommunicationModule } from "./manifest.ts"
+
+export {
+  HoldRemindersInput,
+  ReminderHold,
+  ReminderPolicy,
+  ReminderProposal,
+  ReminderRun,
+  ReminderRunSummary,
+  StartReminderRunInput,
+} from "./src/reminder-contract.ts"
+
+export { ReminderLive, ReminderService } from "./src/reminder-service.ts"

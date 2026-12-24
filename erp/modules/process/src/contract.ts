@@ -114,6 +114,7 @@ export const ProcessCommunicationJobTypes = {
   escalationNotify: "communication.escalation.notify",
   escalationSend: "communication.escalation.send",
   purchaseOrderSend: "communication.purchase_order.send",
+  reminderSend: "communication.reminder.send",
 } as const
 
 /** Detection jobs and escalation workflow runs of Situations (ADR-0129). */
@@ -133,6 +134,7 @@ export const ProcessJobType = Schema.Literals([
   ProcessCommunicationJobTypes.escalationNotify,
   ProcessCommunicationJobTypes.escalationSend,
   ProcessCommunicationJobTypes.purchaseOrderSend,
+  ProcessCommunicationJobTypes.reminderSend,
   ProcessSituationJobTypes.detect,
   ProcessSituationJobTypes.escalate,
 ])

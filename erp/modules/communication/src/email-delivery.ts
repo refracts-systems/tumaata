@@ -31,6 +31,7 @@ import {
   type EmailOutcome,
 } from "./email-delivery-contract.ts"
 import { CommunicationStateFailure } from "./errors.ts"
+import type { ReminderLeftOut } from "./reminder-contract.ts"
 
 /** A message older than this is never sent: what it says may no longer hold. */
 export const deliveryWindowMs = 24 * 60 * 60 * 1_000
@@ -49,11 +50,12 @@ type DeliveryReason =
   | "provider-unknown"
   | "lease-expired"
   | "order-not-confirmed"
+  | ReminderLeftOut
 
-type Settled = { readonly status: string; readonly reason: DeliveryReason | null }
+export type Settled = { readonly status: string; readonly reason: DeliveryReason | null }
 
 /** A frozen message with one recipient, and where its delivery stands. */
-interface QueuedEmail {
+export interface QueuedEmail {
   readonly id: string
   readonly tenantId: string
   /** Null only when the message is skipped. */
@@ -87,11 +89,14 @@ interface EmailMessageStore<E> {
     tenantId: string,
     id: string,
   ) => Effect.Effect<QueuedEmail | undefined, DatabaseFailure>
-  /** Why a queued message must not be sent any more, asked before every attempt. */
-  readonly withdrawn: (
+  /**
+   * Asked before every attempt: the message as it is sent now, or how it ends because it must not be
+   * sent any more.
+   */
+  readonly recheck: (
     row: QueuedEmail,
     principal: Principal,
-  ) => Effect.Effect<DeliveryReason | null, E>
+  ) => Effect.Effect<{ readonly email: QueuedEmail } | { readonly ends: Settled }, E>
   readonly change: (
     tenantId: string,
     id: string,
@@ -230,10 +235,10 @@ export const makeEmailDelivery = Effect.fnUntraced(function* <E>(store: EmailMes
       yield* settle(row, { status: "reconciling", reason: "lease-expired" })
     })
 
-  const refusal = (row: QueuedEmail, principal: Principal, now: Date) =>
+  const recheck = (row: QueuedEmail, principal: Principal, now: Date) =>
     now.getTime() >= row.due.getTime() + deliveryWindowMs
-      ? Effect.succeed("deadline-passed" as const)
-      : store.withdrawn(row, principal)
+      ? Effect.succeed({ ends: { status: "failed", reason: "deadline-passed" } } as const)
+      : store.recheck(row, principal)
 
   /** Commits the attempt before the provider is called, or ends a job that has nothing to send. */
   const start = Effect.fn("EmailDelivery.start")(function* (
@@ -249,14 +254,15 @@ export const makeEmailDelivery = Effect.fnUntraced(function* <E>(store: EmailMes
         const { row, attempt } = yield* lockMessage(decoded)
         const now = yield* databaseNow
 
-        const refused = row.status === "queued" ? yield* refusal(row, decoded.principal, now) : null
+        const checked =
+          row.status === "queued" ? yield* recheck(row, decoded.principal, now) : { email: row }
 
         if (row.status === "sending" && row.attemptCount === attempt) yield* abandon(row)
-        else if (refused !== null) yield* settle(row, { status: "failed", reason: refused })
+        else if ("ends" in checked) yield* settle(row, checked.ends)
 
         if (
           row.status !== "queued" ||
-          refused !== null ||
+          "ends" in checked ||
           row.attemptCount + 1 !== attempt ||
           row.recipientAddress === null
         ) {
@@ -274,7 +280,7 @@ export const makeEmailDelivery = Effect.fnUntraced(function* <E>(store: EmailMes
           startedAt: now,
         })
 
-        return submissionOf(row, row.recipientAddress, attemptId, decoded.sender)
+        return submissionOf(checked.email, row.recipientAddress, attemptId, decoded.sender)
       }),
       "communication.email.start_transaction",
     )

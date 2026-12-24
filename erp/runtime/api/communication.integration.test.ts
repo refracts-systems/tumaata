@@ -13,6 +13,7 @@ import {
   TenantMembershipNotFound,
 } from "../../../framework/modules/authorization/mod.ts"
 import { partial } from "../../../tests/support/partial.ts"
+import { unusedService } from "../../../tests/support/unused-service.ts"
 import {
   CommunicationNotFound,
   EscalationAlreadyResolved,
@@ -22,6 +23,7 @@ import {
   EscalationNotWaiting,
   type PurchaseOrderEmail,
   PurchaseOrderEmailService,
+  ReminderService,
   SupplierContactUnavailable,
 } from "../../modules/communication/mod.ts"
 import { CommunicationHttpHandlers } from "../../modules/communication/http.ts"
@@ -161,6 +163,7 @@ it.layer(TestHttpServices)("escalation e-mail API contract", (it) => {
         Layer.provide(Layer.succeed(EscalationEmailService, emails)),
         Layer.provide(Layer.succeed(PurchaseOrderEmailService, orderEmails)),
         Layer.provide(Layer.succeed(EmailPreferenceService, preferences)),
+        Layer.provide(Layer.succeed(ReminderService, unusedService<ReminderService>("reminders"))),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Communication"]).pipe(

@@ -3,11 +3,14 @@ import {
   boolean,
   bigint,
   check,
+  date,
   foreignKey,
   index,
   integer,
+  numeric,
   pgSchema,
   primaryKey,
+  smallint,
   text,
   timestamp,
   unique,
@@ -17,6 +20,7 @@ import {
 
 import { tenants } from "./auth.ts"
 import { createdAt, id, json, updatedAt } from "./common.ts"
+import { legalEntities, parties } from "./party.ts"
 
 export const communicationSchema = pgSchema("communication")
 
@@ -468,6 +472,198 @@ export const emailRequirements = communicationSchema.table(
     check(
       "email_requirements_severity_check",
       sql`${table.requiredFrom} in ('low', 'medium', 'high')`,
+    ),
+  ],
+)
+
+/** When a legal entity reminds its customers (ADR-0201); without a row the default applies. */
+export const reminderPolicies = communicationSchema.table(
+  "reminder_policies",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    /** Days after the due date from which each level applies. */
+    levelFromDays: integer("level_from_days").array().notNull(),
+    intervalDays: integer("interval_days").notNull(),
+    setBy: text("set_by").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({
+      name: "reminder_policies_pkey",
+      columns: [table.tenantId, table.legalEntityId],
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "reminder_policies_legal_entity_fkey",
+    }),
+    check(
+      "reminder_policies_value_check",
+      sql`cardinality(${table.levelFromDays}) between 1 and 3 and ${table.intervalDays} between 1 and 365`,
+    ),
+  ],
+)
+
+/** A customer, or one invoice, that somebody does not want reminded for now. */
+export const reminderHolds = communicationSchema.table(
+  "reminder_holds",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    /** Null when it holds everything of the customer. */
+    invoiceId: uuid("invoice_id"),
+    kind: text("kind").notNull(),
+    /** The day reminders start again; null until somebody releases it. */
+    until: date("until"),
+    reason: text("reason").notNull(),
+    setBy: text("set_by").notNull(),
+    createdAt: createdAt(),
+    releasedBy: text("released_by"),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "reminder_holds_legal_entity_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.partyId],
+      foreignColumns: [parties.tenantId, parties.id],
+      name: "reminder_holds_party_fkey",
+    }),
+    uniqueIndex("reminder_holds_customer_key")
+      .on(table.tenantId, table.legalEntityId, table.partyId)
+      .where(sql`${table.invoiceId} is null and ${table.releasedAt} is null`),
+    uniqueIndex("reminder_holds_invoice_key")
+      .on(table.tenantId, table.invoiceId)
+      .where(sql`${table.invoiceId} is not null and ${table.releasedAt} is null`),
+    check(
+      "reminder_holds_kind_check",
+      sql`${table.kind} in ('disputed', 'promised', 'postponed') and
+      (${table.kind} <> 'promised' or ${table.until} is not null) and ${table.reason} ~ '[^[:space:]]'`,
+    ),
+    check(
+      "reminder_holds_release_check",
+      sql`(${table.releasedBy} is null) = (${table.releasedAt} is null)`,
+    ),
+  ],
+)
+
+/** Reminders that a person reviewed and started together. */
+export const reminderRuns = communicationSchema.table(
+  "reminder_runs",
+  {
+    /** Chosen by the client, so a retried request starts one run. */
+    id: uuid("id").notNull(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    asOf: date("as_of").notNull(),
+    /** Names what the person reviewed. */
+    contentHash: text("content_hash").notNull(),
+    startedBy: text("started_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ name: "reminder_runs_pkey", columns: [table.tenantId, table.id] }),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "reminder_runs_legal_entity_fkey",
+    }),
+    index("reminder_runs_legal_entity_idx").on(table.tenantId, table.legalEntityId, table.id),
+  ],
+)
+
+/** One reminder to one customer. Its content is written again right before each attempt. */
+export const reminderMessages = communicationSchema.table(
+  "reminder_messages",
+  {
+    id: uuid("id").notNull(),
+    tenantId: uuid("tenant_id").notNull(),
+    runId: uuid("run_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    contactId: uuid("contact_id").notNull(),
+    recipientAddress: text("recipient_address").notNull(),
+    artifactId: uuid("artifact_id").notNull(),
+    level: smallint("level"),
+    /** Null until the first attempt. */
+    subject: text("subject"),
+    html: text("html"),
+    text: text("text"),
+    status: text("status").notNull(),
+    /** Why it was not sent, failed, or waits for a person. */
+    reason: text("reason"),
+    attemptCount: integer("attempt_count").notNull().default(0),
+    attemptId: uuid("attempt_id"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ name: "reminder_messages_pkey", columns: [table.tenantId, table.id] }),
+    unique("reminder_messages_customer_key").on(table.tenantId, table.runId, table.partyId),
+    foreignKey({
+      columns: [table.tenantId, table.runId],
+      foreignColumns: [reminderRuns.tenantId, reminderRuns.id],
+      name: "reminder_messages_run_fkey",
+    }),
+    index("reminder_messages_party_idx").on(table.tenantId, table.legalEntityId, table.partyId),
+    uniqueIndex("reminder_messages_in_progress_key")
+      .on(table.tenantId, table.legalEntityId, table.partyId)
+      .where(sql`${table.status} in ('queued', 'sending')`),
+    check("reminder_messages_attempt_count_check", sql`${table.attemptCount} between 0 and 5`),
+    check(
+      "reminder_messages_status_check",
+      sql`${table.status} in ('queued', 'sending', 'accepted', 'skipped', 'failed', 'reconciling')`,
+    ),
+    check(
+      "reminder_messages_reason_check",
+      sql`(${table.status} in ('skipped', 'failed', 'reconciling')) = (${table.reason} is not null)`,
+    ),
+    check(
+      "reminder_messages_attempt_check",
+      sql`(${table.attemptCount} = 0) = (${table.attemptId} is null) and
+      (${table.attemptId} is null) = (${table.startedAt} is null) and
+      (${table.status} not in ('sending', 'accepted', 'reconciling') or
+        (${table.attemptCount} > 0 and num_nulls(${table.level}, ${table.subject}, ${table.html}, ${table.text}) = 0))`,
+    ),
+  ],
+)
+
+/** The invoices a person kept in a reminder, and what became of each. */
+export const reminderItems = communicationSchema.table(
+  "reminder_items",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    messageId: uuid("message_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    /** Null when it was no longer overdue when the run started. */
+    number: text("number"),
+    dueDate: date("due_date"),
+    /** What the message says of it; null while it is not sent or when it was left out. */
+    amount: numeric("amount", { precision: 24, scale: 2 }),
+    level: smallint("level"),
+    leftOut: text("left_out"),
+  },
+  (table) => [
+    primaryKey({
+      name: "reminder_items_pkey",
+      columns: [table.tenantId, table.messageId, table.invoiceId],
+    }),
+    index("reminder_items_invoice_idx").on(table.tenantId, table.invoiceId),
+    foreignKey({
+      columns: [table.tenantId, table.messageId],
+      foreignColumns: [reminderMessages.tenantId, reminderMessages.id],
+      name: "reminder_items_message_fkey",
+    }),
+    check(
+      "reminder_items_left_out_check",
+      sql`${table.leftOut} in ('held', 'too-early', 'no-longer-overdue') and ${table.amount} is null or
+      ${table.leftOut} is null and (${table.amount} is null) = (${table.level} is null)`,
     ),
   ],
 )

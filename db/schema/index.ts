@@ -295,4 +295,9 @@ export {
   invoiceRecoveryObservations,
   emailPreferences,
   emailRequirements,
+  reminderHolds,
+  reminderItems,
+  reminderMessages,
+  reminderPolicies,
+  reminderRuns,
 } from "./communication.ts"

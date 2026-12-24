@@ -41,7 +41,14 @@ import {
   PrepareInvoiceCommunicationInput,
   PurchaseOrderEmail,
   PurchaseOrderEmailPreview,
+  HoldRemindersInput,
   PurchaseOrderEmailService,
+  ReminderHold,
+  ReminderPolicy,
+  ReminderProposal,
+  ReminderRun,
+  ReminderRunSummary,
+  ReminderService,
   RecordInvoiceRecoveryObservationInput,
   ResumeInvoicePreflightInput,
 } from "./mod.ts"
@@ -153,6 +160,61 @@ const PurchaseOrderEmailView = Schema.Struct({
  * supplier mail (ADR-0148, ADR-0189).
  */
 export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
+  HttpApiEndpoint.get("proposeReminders", "/communication/reminders/proposal", {
+    query: { legalEntityId: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderProposal, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listReminderRuns", "/communication/reminder-runs", {
+    query: { legalEntityId: Uuid, ...pageQuery },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(Schema.Array(ReminderRunSummary), noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getReminderRun", "/communication/reminder-runs/:id", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderRun, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getReminderPolicy", "/communication/reminder-policy", {
+    query: { legalEntityId: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderPolicy, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setReminderPolicy", "/communication/reminder-policy", {
+    payload: ReminderPolicy,
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderPolicy, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listReminderHolds", "/communication/reminder-holds", {
+    query: { legalEntityId: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(Schema.Array(ReminderHold), noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("holdReminders", "/communication/reminder-holds", {
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      partyId: Uuid,
+      invoiceId: HoldRemindersInput.fields.invoiceId,
+      kind: HoldRemindersInput.fields.kind,
+      until: HoldRemindersInput.fields.until,
+      reason: HoldRemindersInput.fields.reason,
+    }),
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderHold, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("releaseReminderHold", "/communication/reminder-holds/:id/release", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: HttpApiSchema.WithHeaders(ReminderHold, noStore),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listMyEmailPreferences", "/communication/my-email-preferences", {
     headers: TenantHeaders,
     success: Schema.Array(EmailPreference),
@@ -320,6 +382,15 @@ const preferenceErrors = apiErrorMapping({
   TenantMembershipNotFound: "not_found",
 })
 
+const reminderErrors = apiErrorMapping({
+  ...BaseApiErrorPolicy,
+  LegalEntityNotFound: "not_found",
+  ReminderHoldNotFound: "not_found",
+  ReminderRunNotFound: "not_found",
+  ReminderSubjectNotFound: "not_found",
+  TenantTimeZoneUnknown: "service_unavailable",
+})
+
 const purchaseOrderErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   DocumentHashFailure: "service_unavailable",
@@ -405,8 +476,141 @@ export const CommunicationHttpHandlers = HttpApiBuilder.group(
       const escalations = yield* EscalationEmailService
       const orderEmails = yield* PurchaseOrderEmailService
       const preferences = yield* EmailPreferenceService
+      const reminders = yield* ReminderService
 
       return handlers
+        .handle(
+          "proposeReminders",
+          Effect.fn("Http.Communication.proposeReminders")(function* ({
+            headers: requestHeaders,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.propose({ principal, tenantId: requestHeaders["x-tenant-id"], ...query }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "listReminderRuns",
+          Effect.fn("Http.Communication.listReminderRuns")(function* ({
+            headers: requestHeaders,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.listRuns({ principal, tenantId: requestHeaders["x-tenant-id"], ...query }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "getReminderRun",
+          Effect.fn("Http.Communication.getReminderRun")(function* ({
+            headers: requestHeaders,
+            params,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.getRun({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                runId: params.id,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "getReminderPolicy",
+          Effect.fn("Http.Communication.getReminderPolicy")(function* ({
+            headers: requestHeaders,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.getPolicy({ principal, tenantId: requestHeaders["x-tenant-id"], ...query }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "setReminderPolicy",
+          Effect.fn("Http.Communication.setReminderPolicy")(function* ({
+            headers: requestHeaders,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.setPolicy({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                ...payload,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "listReminderHolds",
+          Effect.fn("Http.Communication.listReminderHolds")(function* ({
+            headers: requestHeaders,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.listHolds({ principal, tenantId: requestHeaders["x-tenant-id"], ...query }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "holdReminders",
+          Effect.fn("Http.Communication.holdReminders")(function* ({
+            headers: requestHeaders,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.hold({ principal, tenantId: requestHeaders["x-tenant-id"], ...payload }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
+        .handle(
+          "releaseReminderHold",
+          Effect.fn("Http.Communication.releaseReminderHold")(function* ({
+            headers: requestHeaders,
+            params,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            const body = yield* reminderErrors.apiEffect(
+              reminders.releaseHold({
+                principal,
+                tenantId: requestHeaders["x-tenant-id"],
+                holdId: params.id,
+              }),
+            )
+
+            return HttpApiSchema.withHeaders({ body, headers })
+          }),
+        )
         .handle(
           "listMyEmailPreferences",
           Effect.fn("Http.Communication.listMyEmailPreferences")(function* ({
