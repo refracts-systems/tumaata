@@ -112,6 +112,12 @@ export class ChartTemplateNotFound extends Schema.TaggedError<ChartTemplateNotFo
   { tenantId: Uuid, template: Schema.String },
 ) {}
 
+/** A posting rule names a product that the tenant does not have. */
+export class PostingRuleProductNotFound extends Schema.TaggedError<PostingRuleProductNotFound>()(
+  "PostingRuleProductNotFound",
+  { tenantId: Uuid, productId: Uuid },
+) {}
+
 export class AccountNotFound extends Schema.TaggedError<AccountNotFound>()("AccountNotFound", {
   tenantId: Uuid,
 }) {}

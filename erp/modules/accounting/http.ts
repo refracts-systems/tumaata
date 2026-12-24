@@ -363,7 +363,7 @@ export const AccountingHttpGroup = HttpApiGroup.make("Accounting").add(
     {
       params: { id: Uuid, role: PostingRole },
       headers: tenantHeaders,
-      payload: Schema.Struct({ accountId: Uuid }),
+      payload: Schema.Struct({ accountId: Uuid, productId: Schema.optionalKey(Uuid) }),
       success: PostingRule,
       error: errors,
     },
@@ -488,6 +488,7 @@ export const AccountingHttpErrors = apiErrorMapping({
   SalesOrderNotFound: "not_found",
   AccountAlreadyExists: "conflict",
   AccountNotFound: "not_found",
+  PostingRuleProductNotFound: "not_found",
   ChartTemplateNotFound: "not_found",
   AccountingConfigurationAlreadyExists: "conflict",
   AccountingLegalEntityNotFound: "not_found",
@@ -641,7 +642,7 @@ export const AccountingHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 legalEntityId: params.id,
                 role: params.role,
-                accountId: payload.accountId,
+                ...payload,
               }),
             )
           }),

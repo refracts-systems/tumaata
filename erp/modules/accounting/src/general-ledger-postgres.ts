@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, sum } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, lte, sql, sum } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 
@@ -10,13 +10,19 @@ import {
   legalEntityAccountingConfigurations,
   postingRules,
 } from "../../../../db/schema/accounting.ts"
-import { Database, isDatabaseConstraint, uuidv7 } from "../../../../framework/foundation/mod.ts"
+import {
+  Database,
+  isDatabaseConstraint,
+  omitUndefined,
+  uuidv7,
+} from "../../../../framework/foundation/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import {
   type LedgerAccount,
   type LedgerEntry,
   OPENING_BALANCE_SOURCE,
   type PostingRole,
+  type PostingRule,
 } from "./general-ledger-contract.ts"
 import { firstControlAccountLine } from "./opening-journal.ts"
 import { type Posting, postingKey } from "./posting-key.ts"
@@ -30,7 +36,30 @@ import {
   AccountingLegalEntityNotFound,
   AccountNotFound,
   InvalidParentAccount,
+  PostingRuleProductNotFound,
 } from "./errors.ts"
+
+const ruleSelection = {
+  tenantId: postingRules.tenantId,
+  legalEntityId: postingRules.legalEntityId,
+  role: postingRules.role,
+  accountId: postingRules.accountId,
+  productId: postingRules.productId,
+}
+
+const toRule = ({
+  productId,
+  ...rule
+}: Omit<PostingRule, "productId"> & { readonly productId: string | null }): PostingRule => ({
+  ...rule,
+  ...omitUndefined({ productId: productId ?? undefined }),
+})
+
+/** The account of each role, and of what is bought of a product with a rule of its own. */
+type PostingRules = {
+  readonly rules: ReadonlyMap<PostingRole, string>
+  readonly ofProduct: ReadonlyMap<string, string>
+}
 
 const accountSelection = {
   id: accounts.id,
@@ -175,22 +204,32 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
           return (
             options.replace
               ? insert.onConflictDoUpdate({
-                  target: [postingRules.tenantId, postingRules.legalEntityId, postingRules.role],
+                  target: [
+                    postingRules.tenantId,
+                    postingRules.legalEntityId,
+                    postingRules.role,
+                    postingRules.productId,
+                  ],
                   set: { accountId: rule.accountId, updatedAt: new Date() },
                 })
               : insert.onConflictDoNothing()
-          ).returning({
-            tenantId: postingRules.tenantId,
-            legalEntityId: postingRules.legalEntityId,
-            role: postingRules.role,
-            accountId: postingRules.accountId,
-          })
+          ).returning(ruleSelection)
         }, "accounting.ledger.posting_rule.set")
         .pipe(
-          Effect.map((rows) => rows[0] ?? rule),
+          Effect.map((rows) => (rows[0] === undefined ? rule : toRule(rows[0]))),
           Effect.mapError((error) => {
             if (isDatabaseConstraint(error, "posting_rules_account_fkey", "23503")) {
               return new AccountNotFound({ tenantId: rule.tenantId })
+            }
+
+            if (
+              rule.productId !== undefined &&
+              isDatabaseConstraint(error, "posting_rules_product_fkey", "23503")
+            ) {
+              return new PostingRuleProductNotFound({
+                tenantId: rule.tenantId,
+                productId: rule.productId,
+              })
             }
 
             if (isDatabaseConstraint(error, "posting_rules_legal_entity_fkey", "23503")) {
@@ -205,25 +244,22 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
         )
 
     const listPostingRules: GeneralLedgerStore["listPostingRules"] = (tenantId, legalEntityId) =>
-      database.query(
-        (db) =>
-          db
-            .select({
-              tenantId: postingRules.tenantId,
-              legalEntityId: postingRules.legalEntityId,
-              role: postingRules.role,
-              accountId: postingRules.accountId,
-            })
-            .from(postingRules)
-            .where(
-              and(
-                eq(postingRules.tenantId, tenantId),
-                eq(postingRules.legalEntityId, legalEntityId),
-              ),
-            )
-            .orderBy(asc(postingRules.role)),
-        "accounting.ledger.posting_rule.list",
-      )
+      database
+        .query(
+          (db) =>
+            db
+              .select(ruleSelection)
+              .from(postingRules)
+              .where(
+                and(
+                  eq(postingRules.tenantId, tenantId),
+                  eq(postingRules.legalEntityId, legalEntityId),
+                ),
+              )
+              .orderBy(asc(postingRules.role), sql`${postingRules.productId} nulls first`),
+          "accounting.ledger.posting_rule.list",
+        )
+        .pipe(Effect.map((rows) => rows.map(toRule)))
 
     const loadEntry = (tenantId: string, reference: string) =>
       database.transaction(async (tx) => {
@@ -281,10 +317,7 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
             lines: row.lines,
           }
 
-    type PreparedPosting = {
-      readonly fiscalYearStartMonth: number
-      readonly rules: ReadonlyMap<PostingRole, string>
-    }
+    type PreparedPosting = PostingRules & { readonly fiscalYearStartMonth: number }
 
     /** Locks the configuration and open period, and loads posting rules. */
     const preparePosting = (command: PostEntryCommand) =>
@@ -335,7 +368,11 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
           }
 
           const rules = await tx
-            .select({ role: postingRules.role, accountId: postingRules.accountId })
+            .select({
+              role: postingRules.role,
+              accountId: postingRules.accountId,
+              productId: postingRules.productId,
+            })
             .from(postingRules)
             .where(
               and(
@@ -346,7 +383,16 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
 
           return Result.succeed({
             fiscalYearStartMonth: configuration.fiscalYearStartMonth,
-            rules: new Map<PostingRole, string>(rules.map((rule) => [rule.role, rule.accountId])),
+            rules: new Map<PostingRole, string>(
+              rules.flatMap(({ role, accountId, productId }) =>
+                productId === null ? [[role, accountId] as const] : [],
+              ),
+            ),
+            ofProduct: new Map(
+              rules.flatMap(({ role, accountId, productId }) =>
+                productId === null ? [] : [[`${role}:${productId}`, accountId] as const],
+              ),
+            ),
           })
         },
         "accounting.ledger.entry.prepare",
@@ -355,7 +401,7 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
     /** Resolves role lines to accounts, or names the first role without a posting rule. */
     const resolveLines = (
       lines: PostEntryCommand["lines"],
-      rules: ReadonlyMap<PostingRole, string>,
+      { rules, ofProduct }: PostingRules,
     ): { readonly lines: AccountLine[] } | { readonly missing: PostingRole } => {
       const resolved: AccountLine[] = []
 
@@ -365,7 +411,8 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
           continue
         }
 
-        const accountId = rules.get(line.role)
+        const accountId =
+          ofProduct.get(`${line.role}:${line.productId ?? ""}`) ?? rules.get(line.role)
 
         if (accountId === undefined) return { missing: line.role }
         resolved.push({ accountId, debit: line.debit, credit: line.credit })
@@ -471,7 +518,7 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
           const context = yield* preparePosting(command)
 
           if (Result.isFailure(context)) return context.failure
-          const resolved = resolveLines(command.lines, context.success.rules)
+          const resolved = resolveLines(command.lines, context.success)
 
           if ("missing" in resolved) return PostEntryOutcome.RuleMissing({ role: resolved.missing })
           const existing = yield* loadEntry(command.tenantId, command.reference)

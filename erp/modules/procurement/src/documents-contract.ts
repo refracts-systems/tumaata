@@ -308,7 +308,8 @@ export type PurchaseStockDocument = {
   readonly id: string
   readonly purchaseOrderId: string
   readonly number: string
-  readonly stock: ValuedStockMovement
+  /** Null when only services or supplies were received or sent back. */
+  readonly stock: ValuedStockMovement | null
 }
 
 export const SetSupplierPriceInput = Schema.Struct({
@@ -415,7 +416,6 @@ export interface PurchaseDocumentService {
     | ProcurementErrors.SupplierAccountNotFound
     | ProcurementErrors.SupplierPriceNotFound
     | ProcurementErrors.SupplierPriceCurrencyMismatch
-    | ProcurementErrors.PurchaseLineNotStockable
     | CurrencyFailure
     | ProductNotFound
     | PartyRelationshipNotFound

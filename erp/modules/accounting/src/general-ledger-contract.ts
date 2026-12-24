@@ -44,6 +44,7 @@ export const PostingRole = Schema.Literals([
   "cash_over_short",
   "customer_advance",
   "supplier_advance",
+  "operating_expense",
 ])
 
 export type PostingRole = Schema.Schema.Type<typeof PostingRole>
@@ -70,6 +71,8 @@ export const PostingRule = Schema.Struct({
   legalEntityId: Uuid,
   role: PostingRole,
   accountId: Uuid,
+  /** Present when the rule is only for what is bought of this product. */
+  productId: Schema.optionalKey(Uuid),
 })
 
 export type PostingRule = Schema.Schema.Type<typeof PostingRule>
@@ -78,7 +81,12 @@ const LineAmounts = { debit: FinancialMajorAmount, credit: FinancialMajorAmount 
 
 /** A line names its account directly or through a posting role. */
 export const LedgerLineInput = Schema.Union([
-  Schema.Struct({ role: PostingRole, ...LineAmounts }),
+  Schema.Struct({
+    role: PostingRole,
+    /** A rule for this product wins over the one of the role. */
+    productId: Schema.optionalKey(Uuid),
+    ...LineAmounts,
+  }),
   Schema.Struct({ accountId: Uuid, ...LineAmounts }),
 ])
 
@@ -233,7 +241,14 @@ export const ConfigurePostingRuleInput = Schema.Struct({
   legalEntityId: Uuid,
   role: PostingRole,
   accountId: Uuid,
-})
+  /** A rule for one product: what is bought of it goes to another expense account. */
+  productId: Schema.optionalKey(Uuid),
+}).check(
+  Schema.makeFilter(
+    ({ role, productId }) => productId === undefined || role === "operating_expense",
+    { expected: "a product only with the operating_expense role" },
+  ),
+)
 
 export const ListPostingRulesInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
@@ -377,6 +392,7 @@ export interface GeneralLedgerService {
   ) => Effect.Effect<
     PostingRule,
     | AccountingErrors.AccountNotFound
+    | AccountingErrors.PostingRuleProductNotFound
     | AccountingErrors.AccountingLegalEntityNotFound
     | CommonFailure
   >
