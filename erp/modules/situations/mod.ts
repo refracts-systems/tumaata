@@ -50,6 +50,18 @@ export {
   ServiceHoursChanged,
 } from "./src/errors.ts"
 
+export {
+  type Finding,
+  type Found,
+  type SituationScope,
+  type SituationSource,
+  SituationSources,
+  contributeSituations,
+  NoSituationSourcesLive,
+} from "./src/sources.ts"
+
+export { LegalEntitySituationTypes, TenantSituationTypes } from "./src/rules.ts"
+
 export { SituationsLive, makeSituationsService } from "./src/layers.ts"
 
 export { SeverityWords, SituationTypeWords } from "./src/words.ts"

@@ -25,6 +25,36 @@ export const SituationTypeWords = {
     definition:
       "Nobody has decided a request within the working days it may wait. The request itself has no deadline.",
   },
+  ticket_response_deadline: {
+    id: "Batas jawaban tiket",
+    en: "Ticket response deadline",
+    definition:
+      "Nobody has answered a ticket, and half or more of the promised time to the first answer is used.",
+  },
+  ticket_resolution_deadline: {
+    id: "Batas penyelesaian tiket",
+    en: "Ticket resolution deadline",
+    definition:
+      "A ticket is not solved, and half or more of the promised time to solve it is used. A pause while the requester is asked does not count.",
+  },
+  duty_exception_ending: {
+    id: "Pengecualian tugas berakhir",
+    en: "Duty exception ending",
+    definition:
+      "One person holds two duties that should be apart, and the exception that allowed it ends within a week or has ended.",
+  },
+  access_review_due: {
+    id: "Tinjauan akses sudah waktunya",
+    en: "Access review due",
+    definition:
+      "The time between two access reviews has passed and nobody has opened the next one.",
+  },
+  access_review_unanswered: {
+    id: "Tinjauan akses belum dijawab",
+    en: "Access review unanswered",
+    definition:
+      "An open access review has items without an answer close to its last day or after it.",
+  },
 } as const satisfies Readonly<Record<SituationType, Word>>
 
 /** How soon a situation needs somebody. A ticket has a priority, which is another scale. */

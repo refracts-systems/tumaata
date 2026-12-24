@@ -51,7 +51,8 @@ and leaves the finished one. The database refuses to change a segment other than
 clock, its hours, or a breach.
 
 `listClocks` shows both clocks to whoever may read the ticket, with the segments, the share used, and when
-50%, 75%, and 100% are reached. Nothing is sent at those moments yet. A ticket from before there were
+50%, 75%, and 100% are reached. At each, the assignee is told once through a situation of the ticket, which
+resolves when the clock ends ([ADR-0202](../../docs/decisions/0202-let-owners-contribute-situation-types.md)). A ticket from before there were
 clocks keeps its due instant until it is asked about or gets another priority; then its resolution clock
 is counted from its creation.
 

@@ -7,7 +7,13 @@ import { Database, DurableJobEnqueuer, Uuid } from "../../../framework/foundatio
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import { AccountingService } from "../../modules/accounting/mod.ts"
 import { ProcessService, ProcessSituationJobTypes } from "../../modules/process/mod.ts"
-import { detectorKey, SituationsService, SituationType } from "../../modules/situations/mod.ts"
+import {
+  detectorKey,
+  LegalEntitySituationTypes,
+  SituationsService,
+  SituationType,
+  TenantSituationTypes,
+} from "../../modules/situations/mod.ts"
 
 export const SituationsJobsInput = Schema.Struct({
   tenantId: Uuid,
@@ -23,14 +29,17 @@ export const SituationsJobsInput = Schema.Struct({
 type Input = Schema.Schema.Type<typeof SituationsJobsInput>
 
 const DetectPayload = Schema.Struct({
-  legalEntityId: Uuid,
+  legalEntityId: Schema.NullOr(Uuid),
   type: SituationType,
   window: Schema.Int,
 })
 
 const EscalatePayload = Schema.Struct({ situationId: Uuid, level: Schema.Int })
 
-const detectorTypes = ["receivable_overdue", "bill_mismatch", "approval_waiting"] as const
+type Detector = {
+  readonly legalEntityId: string | null
+  readonly type: Schema.Schema.Type<typeof SituationType>
+}
 
 const ClockRows = Schema.Array(Schema.Struct({ ms: Schema.String }))
 
@@ -48,12 +57,8 @@ const databaseNow = Effect.gen(function* () {
   return Number(row!.ms)
 })
 
-/** One detector run of a type and legal entity per window; enqueuing it again is a no-op. */
-const enqueueDetector = (
-  input: Input,
-  detector: { readonly legalEntityId: string; readonly type: (typeof detectorTypes)[number] },
-  window: number,
-) =>
+/** One detector run of a type and place per window; enqueuing it again is a no-op. */
+const enqueueDetector = (input: Input, detector: Detector, window: number) =>
   Effect.gen(function* () {
     const jobs = yield* DurableJobEnqueuer
     const key = `${detectorKey(detector.type, detector.legalEntityId)}${window}`
@@ -161,11 +166,14 @@ export const runSituationsJobsOnce = Effect.fn("SituationsJobs.runOnce")(functio
 
   const window = Math.floor((yield* databaseNow) / input.windowMs)
 
-  for (const legalEntityId of legalEntityIds) {
-    for (const type of detectorTypes) {
-      yield* enqueueDetector(input, { legalEntityId, type }, window)
-    }
-  }
+  const detectors: ReadonlyArray<Detector> = [
+    ...TenantSituationTypes.map((type) => ({ legalEntityId: null, type })),
+    ...legalEntityIds.flatMap((legalEntityId) =>
+      LegalEntitySituationTypes.map((type) => ({ legalEntityId, type })),
+    ),
+  ]
+
+  for (const detector of detectors) yield* enqueueDetector(input, detector, window)
 
   let ran = 0
 

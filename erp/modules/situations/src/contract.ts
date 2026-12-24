@@ -22,22 +22,18 @@ import type {
   SituationAlreadyOwned,
   SituationNotFound,
 } from "./errors.ts"
-import { NextStepMessageCodes } from "./rules.ts"
+import { BusinessFlows, NextStepMessageCodes, SituationTypes } from "./rules.ts"
 import { PublishedHours, type ServiceHours } from "./service-time.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
-export const SituationType = Schema.Literals([
-  "receivable_overdue",
-  "bill_mismatch",
-  "approval_waiting",
-])
+export const SituationType = Schema.Literals(SituationTypes)
 
 /**
- * A business flow a person can follow: it covers every situation type that stops it. Bookkeeping is
- * not one, because no detector looks at it yet.
+ * A business flow a person can follow: it covers every situation type of it. Bookkeeping is not one,
+ * because no detector looks at it yet.
  */
-export const BusinessFlow = Schema.Literals(["order_to_cash", "procure_to_pay"])
+export const BusinessFlow = Schema.Literals(BusinessFlows)
 
 export type BusinessFlow = Schema.Schema.Type<typeof BusinessFlow>
 
@@ -50,7 +46,8 @@ export const Severity = Schema.Literals(["low", "medium", "high"])
 export const Situation = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
-  legalEntityId: Uuid,
+  /** Null for a situation of the whole tenant, which only a tenant-wide reader sees. */
+  legalEntityId: Schema.NullOr(Uuid),
   type: SituationType,
   subjectType: Schema.String,
   subjectId: Uuid,
@@ -64,10 +61,13 @@ export const Situation = Schema.Struct({
 
 export type Situation = Schema.Schema.Type<typeof Situation>
 
+/** One legal entity, or null for the situations of the whole tenant. */
+const Place = { legalEntityId: Schema.NullOr(Uuid) }
+
 export const DetectInput = Schema.Struct({
   ...ScopedInput,
-  legalEntityId: Uuid,
-  /** One detector job per type and legal entity names its type; omitted, all run. */
+  ...Place,
+  /** One detector job per type and place names its type; omitted, all of the place run. */
   type: Schema.optionalKey(SituationType),
   /** The instant to detect at; omitted, the database clock. */
   at: Schema.optionalKey(InstantString),
@@ -83,7 +83,7 @@ export const DetectionOutcome = Schema.Struct({
 })
 
 export const Detection = Schema.Struct({
-  legalEntityId: Uuid,
+  ...Place,
   at: InstantString,
   outcomes: Schema.Array(DetectionOutcome),
 })
@@ -92,12 +92,12 @@ export type Detection = Schema.Schema.Type<typeof Detection>
 
 export const AdvanceInput = Schema.Struct({
   ...ScopedInput,
-  legalEntityId: Uuid,
+  ...Place,
   at: Schema.optionalKey(InstantString),
 })
 
 export const Escalations = Schema.Struct({
-  legalEntityId: Uuid,
+  ...Place,
   at: InstantString,
   escalated: Schema.Int,
 })
@@ -217,11 +217,15 @@ export type Follow = Schema.Schema.Type<typeof Follow>
 
 export const UnfollowInput = Schema.Struct({ ...ScopedInput, followId: Uuid })
 
-export const DetectionTimesInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+/** The detectors of one legal entity; without one, those of the whole tenant. */
+export const DetectionTimesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Schema.optionalKey(Uuid),
+})
 
 /**
  * When each detector last finished and runs next. Null when it never ran, or when no run waits: no
- * worker looks at this legal entity, so an empty list of situations then proves nothing.
+ * worker looks there, so an empty list of situations then proves nothing.
  */
 export const DetectionTime = Schema.Struct({
   type: SituationType,
@@ -234,8 +238,8 @@ export type DetectionTime = Schema.Schema.Type<typeof DetectionTime>
 /** The start of the job keys of one detector; the worker adds the window. */
 export const detectorKey = (
   type: Schema.Schema.Type<typeof SituationType>,
-  legalEntityId: string,
-) => `${type}:${legalEntityId}:`
+  legalEntityId: string | null,
+) => `${type}:${legalEntityId ?? "tenant"}:`
 
 export const ListFollowsInput = Schema.Struct({ ...ScopedInput })
 
@@ -249,7 +253,7 @@ export const InboxItem = Schema.Struct({
   situationType: SituationType,
   subjectType: Schema.String,
   subjectId: Uuid,
-  kind: Schema.Literals(["opened", "escalated", "resolved"]),
+  kind: Schema.Literals(["opened", "raised", "escalated", "resolved"]),
   severity: Severity,
   escalationLevel: Schema.Int,
   createdAt: InstantString,

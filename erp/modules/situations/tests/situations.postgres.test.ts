@@ -26,7 +26,7 @@ import {
 import { SalesCapabilities, SalesDocumentService, SalesService } from "../../sales/mod.ts"
 import { SettlementCapabilities } from "../../settlement/mod.ts"
 import { TaxCapabilities } from "../../tax/mod.ts"
-import { SituationsCapabilities, SituationsService } from "../mod.ts"
+import { LegalEntitySituationTypes, SituationsCapabilities, SituationsService } from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const person = (name: string) => ({ userAccountId: name, sessionId: `${name}-session` })
@@ -324,7 +324,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // No worker has scheduled a detector: the empty list proves nothing yet.
           assert.deepStrictEqual(
             yield* situations.detectionTimes({ ...scope, legalEntityId }),
-            (["receivable_overdue", "bill_mismatch", "approval_waiting"] as const).map((type) => ({
+            LegalEntitySituationTypes.map((type) => ({
               type,
               lastRunAt: null,
               nextRunAt: null,
@@ -340,13 +340,16 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["receivable_overdue", "ran", 1],
               ["bill_mismatch", "ran", 1],
               ["approval_waiting", "ran", 1],
+              // The account may not read tickets here, and one denied source stops no other.
+              ["ticket_response_deadline", "denied", 0],
+              ["ticket_resolution_deadline", "denied", 0],
             ],
           )
 
           const again = yield* detect("2026-12-10T09:00:00.000")
           assert.deepStrictEqual(
             again.outcomes.map((outcome) => outcome.opened),
-            [0, 0, 0],
+            [0, 0, 0, 0, 0],
           )
 
           const situationsNow = yield* open()
@@ -642,6 +645,8 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["receivable_overdue", 1],
               ["bill_mismatch", 0],
               ["approval_waiting", 0],
+              ["ticket_response_deadline", 0],
+              ["ticket_resolution_deadline", 0],
             ],
           )
 

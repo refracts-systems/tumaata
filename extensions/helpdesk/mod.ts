@@ -60,4 +60,6 @@ export {
 
 export { HelpdeskLive, makeHelpdeskService } from "./src/layers.ts"
 
+export { TicketSituationSourcesLive } from "./src/situation-sources.ts"
+
 export { HelpdeskModule } from "./manifest.ts"

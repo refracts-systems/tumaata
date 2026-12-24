@@ -1022,7 +1022,7 @@ export function situationsSource(): string {
     ...Situation.fields,
     ...scalars,
     tenantId: Uuid,
-    legalEntityId: Uuid,
+    legalEntityId: Schema.NullOr(Uuid),
     escalationDueAt: Schema.NullOr(Schema.String),
     resolvedAt: Schema.NullOr(Schema.String),
   })

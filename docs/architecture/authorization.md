@@ -285,6 +285,7 @@ their figures. The rules:
   marks each total it is missing from as incomplete; someone who may read none is refused;
 - a notice goes to people who hold its capability in the entity it is about. Situations tells followers and
   the people it escalates to this way, and an owner of a situation needs `situations.flow.own` there. A
+  situation about access itself belongs to the whole tenant, and only a tenant-wide grant shows it. A
   situation is detected for the whole tenant, by a principal with a tenant-wide grant.
 
 A warehouse is the next step down
@@ -445,7 +446,8 @@ A conflict of duties stops the change that would open it
   pair, in the whole tenant or in one legal entity, with a reason, an owner who answers for it, and a last
   day (UTC). The person neither gives nor owns it, unless they are the only active member;
 - after that day, or when it is ended, the report shows the conflict as `open` again. The access stays:
-  nobody loses it in the middle of a working day;
+  nobody loses it in the middle of a working day. The owner is told seven days before and again after it,
+  through a situation ([ADR-0202](../decisions/0202-let-owners-contribute-situation-types.md));
 - changes to one tenant's access run one after the other, so two halves of a pair cannot both get in.
 
 It stops a grant, not a command. An owner-domain rule such as "nobody approves their own request" holds
