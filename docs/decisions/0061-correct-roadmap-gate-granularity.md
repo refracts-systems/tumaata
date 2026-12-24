@@ -13,7 +13,7 @@
 > - Domain maturity: [`../roadmap/domain-maturity.md`](../roadmap/domain-maturity.md)
 > - Process Studio: [`../roadmap/process-studio.md`](../roadmap/process-studio.md)
 > - External integration surface: [`../roadmap/integration-surface.md`](../roadmap/integration-surface.md)
-> - Roadmap completion prompt: [`../../.auto/prompt-roadmap-completion.md`](../../.auto/prompt-roadmap-completion.md)
+> - Roadmap completion prompt: `.auto/prompt-roadmap-completion.md` (no longer in the repository)
 
 ## Context
 
@@ -102,4 +102,4 @@ The roadmap-completion benchmark is valid when:
 - [`../roadmap/README.md`](../roadmap/README.md)
 - [`../roadmap/process-studio.md`](../roadmap/process-studio.md)
 - [`../roadmap/integration-surface.md`](../roadmap/integration-surface.md)
-- [`../../.auto/prompt-roadmap-completion.md`](../../.auto/prompt-roadmap-completion.md)
+- `.auto/prompt-roadmap-completion.md` (no longer in the repository)

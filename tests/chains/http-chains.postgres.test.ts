@@ -429,7 +429,13 @@ it.live.skipIf(databaseUrl === undefined)(
 
         // Every type that asks for approval is listed, also one without a policy.
         assert.deepStrictEqual(yield* listPolicies, [
-          { tenantId, subjectType: BillVarianceSubject, steps: [], draft: null },
+          {
+            tenantId,
+            subjectType: BillVarianceSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
           policy,
         ])
 

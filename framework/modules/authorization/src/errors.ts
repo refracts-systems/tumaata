@@ -55,6 +55,24 @@ export class RoleNotFound extends Schema.TaggedError<RoleNotFound>()("RoleNotFou
   roleId: Schema.String,
 }) {}
 
+/** The pair already has a rule; the order of the two does not matter. */
+export class DutyRuleExists extends Schema.TaggedError<DutyRuleExists>()("DutyRuleExists", {
+  tenantId: Schema.String,
+  first: Schema.String,
+  second: Schema.String,
+}) {}
+
+/** A rule names two different capabilities. */
+export class DutyRuleInvalid extends Schema.TaggedError<DutyRuleInvalid>()("DutyRuleInvalid", {
+  tenantId: Schema.String,
+  capability: Schema.String,
+}) {}
+
+export class DutyRuleNotFound extends Schema.TaggedError<DutyRuleNotFound>()("DutyRuleNotFound", {
+  tenantId: Schema.String,
+  ruleId: Schema.String,
+}) {}
+
 export class RoleNameTaken extends Schema.TaggedError<RoleNameTaken>()("RoleNameTaken", {
   tenantId: Schema.String,
   name: Schema.String,

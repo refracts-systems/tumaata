@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -30,6 +30,7 @@ import {
   PolicyDraftInput,
   type PolicySimulation,
   type PolicyStepInput,
+  SetExceptionTeamInput,
   SimulatedStep,
 } from "./contract.ts"
 import {
@@ -160,6 +161,27 @@ export const makePolicies = (
       "approvals.policy.drafts",
     )
 
+  /** The policies of a tenant that name a team for their exceptions. */
+  const exceptionTeams = (tenantId: string) =>
+    database
+      .query(
+        (db) =>
+          db
+            .select({
+              subjectType: approvalPolicies.subjectType,
+              teamId: approvalPolicies.exceptionTeamId,
+            })
+            .from(approvalPolicies)
+            .where(
+              and(
+                eq(approvalPolicies.tenantId, tenantId),
+                isNotNull(approvalPolicies.exceptionTeamId),
+              ),
+            ),
+        "approvals.policy.exception_teams",
+      )
+      .pipe(Effect.map((rows) => new Map(rows.map((row) => [row.subjectType, row.teamId!]))))
+
   const requireDraft = (tenantId: string, draftId: string) =>
     Effect.flatMap(openDrafts(tenantId, { draftId }), ([draft]) =>
       draft === undefined
@@ -207,6 +229,7 @@ export const makePolicies = (
   const read = Effect.fnUntraced(function* (tenantId: string, subjectType?: string) {
     const steps = yield* activeSteps(tenantId, subjectType)
     const drafts = yield* openDrafts(tenantId, subjectType === undefined ? {} : { subjectType })
+    const teams = yield* exceptionTeams(tenantId)
 
     const simulations = yield* simulationsOf(
       tenantId,
@@ -216,7 +239,11 @@ export const makePolicies = (
     // A stored type that is no longer known is shown too, so that it does not stay hidden.
     const types =
       subjectType === undefined
-        ? new Set([...(subjects ?? []), ...[...steps, ...drafts].map((row) => row.subjectType)])
+        ? new Set([
+            ...(subjects ?? []),
+            ...teams.keys(),
+            ...[...steps, ...drafts].map((row) => row.subjectType),
+          ])
         : [subjectType]
 
     return yield* Effect.forEach([...types].toSorted(), (type) =>
@@ -228,6 +255,7 @@ export const makePolicies = (
           subjectType: type,
           steps: steps.filter((row) => row.subjectType === type).map(toPolicyStep),
           draft: draft === undefined ? null : yield* toDraft(draft, simulations),
+          exceptionTeamId: teams.get(type) ?? null,
         } satisfies ApprovalPolicy
       }),
     )
@@ -337,6 +365,47 @@ export const makePolicies = (
           : replaceSteps(decoded, steps)
       }),
       "approvals.policy.configure.atomic",
+    )
+
+    return (yield* read(tenantId, subjectType))[0]!
+  })
+
+  const setExceptionTeam = Effect.fn("ApprovalService.setExceptionTeam")(function* (
+    input: Schema.Codec.Encoded<typeof SetExceptionTeamInput>,
+  ) {
+    const { principal, tenantId, subjectType, teamId } = yield* authorized(
+      SetExceptionTeamInput,
+      ApprovalCapabilities.policyConfigure,
+    )(input)
+
+    const invalid = (reason: string) => Effect.fail(new ApprovalPolicyInvalid({ tenantId, reason }))
+
+    if (subjects !== null && !subjects.includes(subjectType)) {
+      return yield* invalid("unknown subject type")
+    }
+
+    if (
+      teamId !== null &&
+      (yield* authorization.listTeamMemberIds({ tenantId, teamId })) === null
+    ) {
+      return yield* invalid("unknown team")
+    }
+
+    const chosen = {
+      exceptionTeamId: teamId,
+      exceptionTeamSetBy: principal.userAccountId,
+    }
+
+    yield* database.query(
+      (db) =>
+        db
+          .insert(approvalPolicies)
+          .values({ tenantId, subjectType, ...chosen })
+          .onConflictDoUpdate({
+            target: [approvalPolicies.tenantId, approvalPolicies.subjectType],
+            set: { ...chosen, updatedAt: sql`now()` },
+          }),
+      "approvals.policy.exception_team.set",
     )
 
     return (yield* read(tenantId, subjectType))[0]!
@@ -525,6 +594,8 @@ export const makePolicies = (
 
   return {
     activeSteps,
+    exceptionTeams,
+    setExceptionTeam,
     configurePolicy,
     listPolicies,
     listResolvers,

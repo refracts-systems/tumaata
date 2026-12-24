@@ -30,6 +30,7 @@ import {
   BillingOpeningLive,
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
+import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import { HelpdeskLive } from "../../extensions/helpdesk/mod.ts"
 import { SituationsLive, WorkingCalendarLive } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
@@ -271,6 +272,8 @@ export const erpChainLayers = (
     ),
   )
 
+  const governance = GovernanceLive.pipe(Layer.provide(Layer.merge(platform, numbering)))
+
   const helpdesk = HelpdeskLive.pipe(
     Layer.provide(
       Layer.mergeAll(platform, numbering, WorkingCalendarLive.pipe(Layer.provide(platform))),
@@ -315,6 +318,7 @@ export const erpChainLayers = (
     documents,
     jobEnqueuer,
     situations,
+    governance,
     helpdesk,
     insights,
     orgUnits,

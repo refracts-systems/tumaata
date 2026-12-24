@@ -11,12 +11,18 @@ import {
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
 import type {
+  HandoverAlreadyDecided,
+  HandoverNotFound,
+  HandoverRecipientRefused,
+  HandoverTicketRefused,
   IncidentInvalidState,
   IncidentNotFound,
   TicketAlreadyInIncident,
+  TicketAssigneeRefused,
   TicketInvalidState,
   TicketNotFound,
   TicketSubjectRefused,
+  TicketTierInvalid,
 } from "./errors.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
@@ -24,6 +30,25 @@ const ScopedInput = { principal: Principal, tenantId: Uuid }
 export const TicketPriority = Schema.Literals(["critical", "high", "normal", "low"])
 
 export type TicketPriority = Schema.Schema.Type<typeof TicketPriority>
+
+/** How far a problem reaches (impact) or how soon it hurts (urgency). */
+export const TicketLevel = Schema.Literals(["high", "medium", "low"])
+
+export type TicketLevel = Schema.Schema.Type<typeof TicketLevel>
+
+/** The priority of each pair, first by impact and then by urgency (ADR-0190 decision 2). */
+export const ticketPriorityOf: Readonly<
+  Record<TicketLevel, Readonly<Record<TicketLevel, TicketPriority>>>
+> = {
+  high: { high: "critical", medium: "high", low: "normal" },
+  medium: { high: "high", medium: "normal", low: "low" },
+  low: { high: "normal", medium: "low", low: "low" },
+}
+
+/** Tier 1 takes a ticket first; a harder one is raised to tier 2 and then 3 (ADR-0190). */
+export const TicketTier = Schema.Literals([1, 2, 3])
+
+export type TicketTier = Schema.Schema.Type<typeof TicketTier>
 
 export const TicketStatus = Schema.Literals([
   "open",
@@ -50,6 +75,10 @@ export const Ticket = Schema.Struct({
   description: Schema.String,
   category: Schema.String,
   priority: TicketPriority,
+  /** What the priority was derived from; null when the caller named a priority. */
+  impact: Schema.NullOr(TicketLevel),
+  urgency: Schema.NullOr(TicketLevel),
+  tier: TicketTier,
   status: TicketStatus,
   requester: Schema.String,
   assignee: Schema.NullOr(Schema.String),
@@ -66,6 +95,36 @@ export const Ticket = Schema.Struct({
 
 export type Ticket = Schema.Schema.Type<typeof Ticket>
 
+export const TicketEventKind = Schema.Literals([
+  "created",
+  "assigned",
+  "transitioned",
+  "resolved",
+  "closed",
+  "reopened",
+  "linked",
+  "raised",
+  "returned",
+  "handed_over",
+])
+
+export type TicketEventKind = Schema.Schema.Type<typeof TicketEventKind>
+
+/** One change of a ticket: who made it, when, and the status, assignee, and tier it left. */
+export const TicketEvent = Schema.Struct({
+  id: Uuid,
+  kind: TicketEventKind,
+  actor: Schema.String,
+  status: TicketStatus,
+  assignee: Schema.NullOr(Schema.String),
+  tier: TicketTier,
+  /** Null too when a note between agents is not for the caller. */
+  note: Schema.NullOr(Schema.String),
+  occurredAt: InstantString,
+})
+
+export type TicketEvent = Schema.Schema.Type<typeof TicketEvent>
+
 export const CreateTicketInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
@@ -73,10 +132,20 @@ export const CreateTicketInput = Schema.Struct({
   description: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(5000))),
   category: Schema.optionalKey(TrimmedText(60)),
   priority: Schema.optionalKey(TicketPriority),
+  /** Both or neither, and never beside a priority: the two give it. */
+  impact: Schema.optionalKey(TicketLevel),
+  urgency: Schema.optionalKey(TicketLevel),
   /** A document the work is about, for context. An approval is refused. */
   subjectType: Schema.optionalKey(Schema.String),
   subjectId: Schema.optionalKey(Uuid),
-})
+}).check(
+  Schema.makeFilter(
+    ({ priority, impact, urgency }) =>
+      (impact === undefined) === (urgency === undefined) &&
+      (priority === undefined || impact === undefined),
+    { message: "Give impact and urgency together, or a priority" },
+  ),
+)
 
 export const TicketQueryInput = Schema.Struct({ ...ScopedInput, ticketId: Uuid })
 
@@ -84,6 +153,7 @@ export const ListTicketsInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Schema.optionalKey(Uuid),
   assignee: Schema.optionalKey(Schema.String),
+  tier: Schema.optionalKey(TicketTier),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
@@ -100,10 +170,57 @@ export const TransitionTicketInput = Schema.Struct({
   to: Schema.Literals(["in_progress", "waiting"]),
 })
 
+/** Moves a ticket one tier up with what was tried, or one tier down with why. */
+export const MoveTicketTierInput = Schema.Struct({
+  ...ScopedInput,
+  ticketId: Uuid,
+  note: TrimmedText(2000),
+})
+
 export const ResolveTicketInput = Schema.Struct({
   ...ScopedInput,
   ticketId: Uuid,
   resolution: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(5000)),
+})
+
+export const HandoverStatus = Schema.Literals(["sent", "accepted", "returned"])
+
+/** A ticket in a handover, with what the next agent does first. */
+export const HandoverTicket = Schema.Struct({ ticketId: Uuid, note: TrimmedText(2000) })
+
+export const Handover = Schema.Struct({
+  id: Uuid,
+  tenantId: Uuid,
+  sender: Schema.String,
+  recipient: Schema.String,
+  status: HandoverStatus,
+  /** Why the recipient returned it. */
+  reason: Schema.NullOr(Schema.String),
+  sentAt: InstantString,
+  decidedAt: Schema.NullOr(InstantString),
+  tickets: Schema.Array(HandoverTicket),
+})
+
+export type Handover = Schema.Schema.Type<typeof Handover>
+
+export const CreateHandoverInput = Schema.Struct({
+  ...ScopedInput,
+  recipient: Schema.String.check(Schema.isPattern(/\S/)),
+  tickets: Schema.Array(HandoverTicket).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+})
+
+export const HandoverInput = Schema.Struct({ ...ScopedInput, handoverId: Uuid })
+
+export const ReturnHandoverInput = Schema.Struct({
+  ...ScopedInput,
+  handoverId: Uuid,
+  reason: TrimmedText(2000),
+})
+
+export const ListHandoversInput = Schema.Struct({
+  ...ScopedInput,
+  status: Schema.optionalKey(HandoverStatus),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
 export const Incident = Schema.Struct({
@@ -138,6 +255,12 @@ export const ListIncidentsInput = Schema.Struct({
 
 export const HelpdeskScopeInput = Schema.Struct(ScopedInput)
 
+/** With a legal entity, also those who may work only its tickets. */
+export const ListAgentsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Schema.optionalKey(Uuid),
+})
+
 export const GetIncidentInput = Schema.Struct({ ...ScopedInput, incidentId: Uuid })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
@@ -149,6 +272,10 @@ export interface HelpdeskService {
   readonly getTicket: (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | CommonFailure>
+  /** Every change of a ticket the caller may read, oldest first. */
+  readonly listEvents: (
+    input: Schema.Codec.Encoded<typeof TicketQueryInput>,
+  ) => Effect.Effect<ReadonlyArray<TicketEvent>, TicketNotFound | CommonFailure>
   /** The caller's tickets: those they asked for or are assigned. */
   readonly listMine: (
     input: Schema.Codec.Encoded<typeof ListTicketsInput>,
@@ -159,18 +286,36 @@ export interface HelpdeskService {
   ) => Effect.Effect<ReadonlyArray<Ticket>, CommonFailure>
   /** Who may work a ticket: holders of `helpdesk.ticket.resolve`, for whoever may assign one. */
   readonly listAgents: (
-    input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
+    input: Schema.Codec.Encoded<typeof ListAgentsInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
   /** The categories tickets already use; a category is free text, for whoever may create one. */
   readonly listCategories: (
     input: Schema.Codec.Encoded<typeof HelpdeskScopeInput>,
   ) => Effect.Effect<ReadonlyArray<string>, CommonFailure>
+  /** Gives the ticket to someone `listAgents` names. */
   readonly assign: (
     input: Schema.Codec.Encoded<typeof AssignTicketInput>,
-  ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  ) => Effect.Effect<
+    Ticket,
+    TicketAssigneeRefused | TicketNotFound | TicketInvalidState | CommonFailure
+  >
   readonly transition: (
     input: Schema.Codec.Encoded<typeof TransitionTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  /** Raises a ticket to the next tier, whose queue it joins without an assignee. */
+  readonly raise: (
+    input: Schema.Codec.Encoded<typeof MoveTicketTierInput>,
+  ) => Effect.Effect<
+    Ticket,
+    TicketTierInvalid | TicketNotFound | TicketInvalidState | CommonFailure
+  >
+  /** Returns a ticket to the tier below, whose queue it joins without an assignee. */
+  readonly returnTicket: (
+    input: Schema.Codec.Encoded<typeof MoveTicketTierInput>,
+  ) => Effect.Effect<
+    Ticket,
+    TicketTierInvalid | TicketNotFound | TicketInvalidState | CommonFailure
+  >
   readonly resolve: (
     input: Schema.Codec.Encoded<typeof ResolveTicketInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
@@ -182,6 +327,22 @@ export interface HelpdeskService {
   readonly reopen: (
     input: Schema.Codec.Encoded<typeof TicketQueryInput>,
   ) => Effect.Effect<Ticket, TicketNotFound | TicketInvalidState | CommonFailure>
+  /** Offers tickets the caller holds to another agent; the caller keeps them until it is accepted. */
+  readonly createHandover: (
+    input: Schema.Codec.Encoded<typeof CreateHandoverInput>,
+  ) => Effect.Effect<Handover, HandoverRecipientRefused | HandoverTicketRefused | CommonFailure>
+  /** The recipient takes every ticket the sender still holds. */
+  readonly acceptHandover: (
+    input: Schema.Codec.Encoded<typeof HandoverInput>,
+  ) => Effect.Effect<Handover, HandoverNotFound | HandoverAlreadyDecided | CommonFailure>
+  /** The recipient refuses with a reason; the sender keeps the tickets. */
+  readonly returnHandover: (
+    input: Schema.Codec.Encoded<typeof ReturnHandoverInput>,
+  ) => Effect.Effect<Handover, HandoverNotFound | HandoverAlreadyDecided | CommonFailure>
+  /** The handovers the caller sent or received, newest first. */
+  readonly listHandovers: (
+    input: Schema.Codec.Encoded<typeof ListHandoversInput>,
+  ) => Effect.Effect<ReadonlyArray<Handover>, CommonFailure>
   readonly createIncident: (
     input: Schema.Codec.Encoded<typeof CreateIncidentInput>,
   ) => Effect.Effect<Incident, IncidentNotFound | CommonFailure>

@@ -15,7 +15,18 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
-import { HelpdeskService, Incident, Ticket, TicketPriority } from "./mod.ts"
+import {
+  Handover,
+  HandoverStatus,
+  HandoverTicket,
+  HelpdeskService,
+  Incident,
+  Ticket,
+  TicketEvent,
+  TicketLevel,
+  TicketPriority,
+  TicketTier,
+} from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
   Schema.check(Schema.isInt()),
@@ -32,6 +43,8 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
         description: Schema.optionalKey(Schema.String),
         category: Schema.optionalKey(Schema.String),
         priority: Schema.optionalKey(TicketPriority),
+        impact: Schema.optionalKey(TicketLevel),
+        urgency: Schema.optionalKey(TicketLevel),
         subjectType: Schema.optionalKey(Schema.String),
         subjectId: Schema.optionalKey(Uuid),
       }),
@@ -53,6 +66,7 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
       query: {
         legalEntityId: Schema.optionalKey(Uuid),
         assignee: Schema.optionalKey(Schema.String),
+        tier: Schema.optionalKey(Schema.NumberFromString.pipe(Schema.decodeTo(TicketTier))),
         limit: Schema.optionalKey(limit),
       },
       success: Schema.Array(Ticket),
@@ -68,8 +82,17 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listTicketEvents", "/helpdesk/tickets/:id/events", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(TicketEvent),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("listHelpdeskAgents", "/helpdesk/agents", {
       headers: TenantHeaders,
+      query: { legalEntityId: Schema.optionalKey(Uuid) },
       success: Schema.Array(Schema.String),
       error: ApiErrors,
     }).middleware(BearerAuth),
@@ -111,6 +134,24 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.post("raiseTicket", "/helpdesk/tickets/:id/raise", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ note: Schema.String }),
+      success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("returnTicket", "/helpdesk/tickets/:id/return", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ note: Schema.String }),
+      success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.post("resolveTicket", "/helpdesk/tickets/:id/resolve", {
       params: { id: Uuid },
       headers: TenantHeaders,
@@ -132,6 +173,39 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
       params: { id: Uuid },
       headers: TenantHeaders,
       success: Ticket,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listHandovers", "/helpdesk/handovers", {
+      query: { status: Schema.optionalKey(HandoverStatus), limit: Schema.optionalKey(limit) },
+      headers: TenantHeaders,
+      success: Schema.Array(Handover),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("createHandover", "/helpdesk/handovers", {
+      payload: Schema.Struct({ recipient: Schema.String, tickets: Schema.Array(HandoverTicket) }),
+      headers: TenantHeaders,
+      success: Handover,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("acceptHandover", "/helpdesk/handovers/:id/accept", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Handover,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("returnHandover", "/helpdesk/handovers/:id/return", {
+      params: { id: Uuid },
+      payload: Schema.Struct({ reason: Schema.String }),
+      headers: TenantHeaders,
+      success: Handover,
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
@@ -174,12 +248,18 @@ const HelpdeskHttpApi = moduleApi(HelpdeskHttpGroup)
 
 export const HelpdeskHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
+  HandoverAlreadyDecided: "conflict",
+  HandoverNotFound: "not_found",
+  HandoverRecipientRefused: "conflict",
+  HandoverTicketRefused: "conflict",
   IncidentInvalidState: "conflict",
   IncidentNotFound: "not_found",
   TicketAlreadyInIncident: "conflict",
+  TicketAssigneeRefused: "conflict",
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
   TicketSubjectRefused: "conflict",
+  TicketTierInvalid: "conflict",
 })
 
 export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpdesk", (handlers) =>
@@ -189,11 +269,11 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
     return handlers
       .handle(
         "listHelpdeskAgents",
-        Effect.fn("Http.Helpdesk.listHelpdeskAgents")(function* ({ headers }) {
+        Effect.fn("Http.Helpdesk.listHelpdeskAgents")(function* ({ headers, query }) {
           const principal = yield* CurrentPrincipal
 
           return yield* HelpdeskHttpErrors.apiEffect(
-            helpdesk.listAgents({ principal, tenantId: headers["x-tenant-id"] }),
+            helpdesk.listAgents({ principal, tenantId: headers["x-tenant-id"], ...query }),
           )
         }),
       )
@@ -262,6 +342,20 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
         }),
       )
       .handle(
+        "listTicketEvents",
+        Effect.fn("Http.Helpdesk.listTicketEvents")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listEvents({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
         "assignTicket",
         Effect.fn("Http.Helpdesk.assignTicket")(function* ({ headers, params, payload }) {
           const principal = yield* CurrentPrincipal
@@ -283,6 +377,36 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
 
           return yield* HelpdeskHttpErrors.apiEffect(
             helpdesk.transition({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "raiseTicket",
+        Effect.fn("Http.Helpdesk.raiseTicket")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.raise({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "returnTicket",
+        Effect.fn("Http.Helpdesk.returnTicket")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.returnTicket({
               principal,
               tenantId: headers["x-tenant-id"],
               ticketId: params.id,
@@ -323,6 +447,55 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
 
           return yield* HelpdeskHttpErrors.apiEffect(
             helpdesk.reopen({ principal, tenantId: headers["x-tenant-id"], ticketId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "listHandovers",
+        Effect.fn("Http.Helpdesk.listHandovers")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listHandovers({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "createHandover",
+        Effect.fn("Http.Helpdesk.createHandover")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.createHandover({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "acceptHandover",
+        Effect.fn("Http.Helpdesk.acceptHandover")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.acceptHandover({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              handoverId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "returnHandover",
+        Effect.fn("Http.Helpdesk.returnHandover")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.returnHandover({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              handoverId: params.id,
+              ...payload,
+            }),
           )
         }),
       )

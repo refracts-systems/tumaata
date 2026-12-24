@@ -1,0 +1,872 @@
+{
+  "version": "8",
+  "dialect": "postgres",
+  "id": "a1313b36-4e8e-45de-b9aa-cd19ba1c1455",
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
+  "ddl": [
+    {
+      "name": "governance",
+      "entityType": "schemas"
+    },
+    {
+      "values": ["requested", "approved", "rejected", "withdrawn"],
+      "name": "decision_status",
+      "entityType": "enums",
+      "schema": "governance"
+    },
+    {
+      "values": ["read", "denied"],
+      "name": "read_outcome",
+      "entityType": "enums",
+      "schema": "governance"
+    },
+    {
+      "values": ["note", "decision", "read_log"],
+      "name": "read_target",
+      "entityType": "enums",
+      "schema": "governance"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "decision_records",
+      "entityType": "tables",
+      "schema": "governance"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "note_readers",
+      "entityType": "tables",
+      "schema": "governance"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "read_log",
+      "entityType": "tables",
+      "schema": "governance"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "restricted_notes",
+      "entityType": "tables",
+      "schema": "governance"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "number",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "title",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "request",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "if_approved",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "if_rejected",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "decision_status",
+      "typeSchema": "governance",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'requested'",
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "requested_by",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "requested_at",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "closed_by",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "closed_at",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "supersedes_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "note_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "user_account_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "added_by",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "added_at",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "removed_by",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "removed_at",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reader",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "read_target",
+      "typeSchema": "governance",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "target",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "target_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "read_outcome",
+      "typeSchema": "governance",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "outcome",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "occurred_at",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "title",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "body",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "author",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_type",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_id",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "status",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "requested_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "decision_records_status_idx",
+      "entityType": "indexes",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "note_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "user_account_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"removed_at\" is null",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "note_readers_current_key",
+      "entityType": "indexes",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "user_account_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"removed_at\" is null",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "note_readers_user_idx",
+      "entityType": "indexes",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "occurred_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "read_log_tenant_idx",
+      "entityType": "indexes",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "target_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "occurred_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "read_log_target_idx",
+      "entityType": "indexes",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "supersedes_id"],
+      "schemaTo": "governance",
+      "tableTo": "decision_records",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "decision_records_supersedes_fkey",
+      "entityType": "fks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "note_id"],
+      "schemaTo": "governance",
+      "tableTo": "restricted_notes",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "note_readers_note_fkey",
+      "entityType": "fks",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "decision_records_pkey",
+      "schema": "governance",
+      "table": "decision_records",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "note_readers_pkey",
+      "schema": "governance",
+      "table": "note_readers",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "read_log_pkey",
+      "schema": "governance",
+      "table": "read_log",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "restricted_notes_pkey",
+      "schema": "governance",
+      "table": "restricted_notes",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "decision_records_tenant_id_id_key",
+      "entityType": "uniques",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "legal_entity_id", "number"],
+      "nullsNotDistinct": false,
+      "name": "decision_records_number_key",
+      "entityType": "uniques",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "restricted_notes_tenant_id_id_key",
+      "entityType": "uniques",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "value": "\"title\" ~ '[^[:space:]]'",
+      "name": "decision_records_title_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "value": "\"request\" ~ '[^[:space:]]'",
+      "name": "decision_records_request_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "value": "\"reason\" ~ '[^[:space:]]'",
+      "name": "decision_records_reason_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "value": "\"if_approved\" ~ '[^[:space:]]'",
+      "name": "decision_records_if_approved_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "value": "\"if_rejected\" ~ '[^[:space:]]'",
+      "name": "decision_records_if_rejected_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "value": "(\"status\" = 'requested') = (\"closed_at\" is null) and\n      (\"closed_at\" is null) = (\"closed_by\" is null)",
+      "name": "decision_records_closed_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "decision_records"
+    },
+    {
+      "value": "(\"removed_at\" is null) = (\"removed_by\" is null)",
+      "name": "note_readers_removed_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "note_readers"
+    },
+    {
+      "value": "(\"target\" = 'read_log') = (\"target_id\" is null)",
+      "name": "read_log_target_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "read_log"
+    },
+    {
+      "value": "\"title\" ~ '[^[:space:]]'",
+      "name": "restricted_notes_title_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "value": "\"body\" ~ '[^[:space:]]'",
+      "name": "restricted_notes_body_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "restricted_notes"
+    },
+    {
+      "value": "(\"subject_type\" is null) = (\"subject_id\" is null)",
+      "name": "restricted_notes_subject_check",
+      "entityType": "checks",
+      "schema": "governance",
+      "table": "restricted_notes"
+    }
+  ],
+  "renames": []
+}

@@ -28,7 +28,8 @@ The primary visual reference for the web application
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),
     `A5-tiket-sla` (tickets and SLA), `A6-mitra` (partner portal), and `A7-tata-kelola`
-    (governance);
+    (governance). A2 also holds the branch, plant, and project roles of the
+    [org charts](../company-org-charts.md) (C4, C5, C7), and A6 the head-office side of the portal;
   - L, work that is not a flow and where it lives
     ([ADR-0161](../../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)):
     `L1-insight`, `L2-persetujuan` (all approvals), and `L3-situasi` (all situations), opened from

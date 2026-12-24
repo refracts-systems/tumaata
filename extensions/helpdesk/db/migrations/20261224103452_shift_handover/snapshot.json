@@ -1,0 +1,1236 @@
+{
+  "version": "8",
+  "dialect": "postgres",
+  "id": "0cf5f7a5-0295-4a6e-a303-6fad4d32823b",
+  "prevIds": ["051867d9-bc7e-41a2-8dc3-d5804b770d59"],
+  "ddl": [
+    {
+      "name": "helpdesk",
+      "entityType": "schemas"
+    },
+    {
+      "values": ["sent", "accepted", "returned"],
+      "name": "handover_status",
+      "entityType": "enums",
+      "schema": "helpdesk"
+    },
+    {
+      "values": ["open", "resolved"],
+      "name": "incident_status",
+      "entityType": "enums",
+      "schema": "helpdesk"
+    },
+    {
+      "values": [
+        "created",
+        "assigned",
+        "transitioned",
+        "resolved",
+        "closed",
+        "reopened",
+        "linked",
+        "raised",
+        "returned",
+        "handed_over"
+      ],
+      "name": "ticket_event_kind",
+      "entityType": "enums",
+      "schema": "helpdesk"
+    },
+    {
+      "values": ["high", "medium", "low"],
+      "name": "ticket_level",
+      "entityType": "enums",
+      "schema": "helpdesk"
+    },
+    {
+      "values": ["critical", "high", "normal", "low"],
+      "name": "ticket_priority",
+      "entityType": "enums",
+      "schema": "helpdesk"
+    },
+    {
+      "values": ["open", "in_progress", "waiting", "resolved", "closed"],
+      "name": "ticket_status",
+      "entityType": "enums",
+      "schema": "helpdesk"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "incidents",
+      "entityType": "tables",
+      "schema": "helpdesk"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "shift_handover_tickets",
+      "entityType": "tables",
+      "schema": "helpdesk"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "shift_handovers",
+      "entityType": "tables",
+      "schema": "helpdesk"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "ticket_events",
+      "entityType": "tables",
+      "schema": "helpdesk"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "tickets",
+      "entityType": "tables",
+      "schema": "helpdesk"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "title",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "incident_status",
+      "typeSchema": "helpdesk",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'open'",
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "created_by",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resolution",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resolved_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "handover_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "ticket_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "note",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "true",
+      "generated": null,
+      "identity": null,
+      "name": "waiting",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "sender",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "recipient",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "handover_status",
+      "typeSchema": "helpdesk",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'sent'",
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "sent_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "decided_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "ticket_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "ticket_event_kind",
+      "typeSchema": "helpdesk",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "actor",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "ticket_status",
+      "typeSchema": "helpdesk",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "assignee",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "1",
+      "generated": null,
+      "identity": null,
+      "name": "tier",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "note",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "occurred_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "number",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "title",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "''",
+      "generated": null,
+      "identity": null,
+      "name": "description",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'general'",
+      "generated": null,
+      "identity": null,
+      "name": "category",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "ticket_priority",
+      "typeSchema": "helpdesk",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'normal'",
+      "generated": null,
+      "identity": null,
+      "name": "priority",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "ticket_level",
+      "typeSchema": "helpdesk",
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "impact",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "ticket_level",
+      "typeSchema": "helpdesk",
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "urgency",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "1",
+      "generated": null,
+      "identity": null,
+      "name": "tier",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "ticket_status",
+      "typeSchema": "helpdesk",
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'open'",
+      "generated": null,
+      "identity": null,
+      "name": "status",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "requester",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "assignee",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "due_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resolution",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "resolved_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "incident_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_type",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_id",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "ticket_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": true,
+      "where": "\"waiting\"",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "shift_handover_tickets_open_key",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "recipient",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "sent_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "shift_handovers_recipient_idx",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "sender",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "sent_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "shift_handovers_sender_idx",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "ticket_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "occurred_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "ticket_events_ticket_idx",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "due_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"status\" in ('open', 'in_progress', 'waiting')",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tickets_queue_idx",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "requester",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tickets_requester_idx",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "tenant_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "incident_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "tickets_incident_idx",
+      "entityType": "indexes",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "handover_id"],
+      "schemaTo": "helpdesk",
+      "tableTo": "shift_handovers",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "shift_handover_tickets_handover_fkey",
+      "entityType": "fks",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "ticket_id"],
+      "schemaTo": "helpdesk",
+      "tableTo": "tickets",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "shift_handover_tickets_ticket_fkey",
+      "entityType": "fks",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "ticket_id"],
+      "schemaTo": "helpdesk",
+      "tableTo": "tickets",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "ticket_events_ticket_fkey",
+      "entityType": "fks",
+      "schema": "helpdesk",
+      "table": "ticket_events"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "incident_id"],
+      "schemaTo": "helpdesk",
+      "tableTo": "incidents",
+      "columnsTo": ["tenant_id", "id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "tickets_incident_fkey",
+      "entityType": "fks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "incidents_pkey",
+      "schema": "helpdesk",
+      "table": "incidents",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "shift_handover_tickets_pkey",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "shift_handovers_pkey",
+      "schema": "helpdesk",
+      "table": "shift_handovers",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "ticket_events_pkey",
+      "schema": "helpdesk",
+      "table": "ticket_events",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
+      "name": "tickets_pkey",
+      "schema": "helpdesk",
+      "table": "tickets",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "incidents_tenant_id_id_key",
+      "entityType": "uniques",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "handover_id", "ticket_id"],
+      "nullsNotDistinct": false,
+      "name": "shift_handover_tickets_handover_ticket_key",
+      "entityType": "uniques",
+      "schema": "helpdesk",
+      "table": "shift_handover_tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "shift_handovers_tenant_id_id_key",
+      "entityType": "uniques",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "id"],
+      "nullsNotDistinct": false,
+      "name": "tickets_tenant_id_id_key",
+      "entityType": "uniques",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["tenant_id", "legal_entity_id", "number"],
+      "nullsNotDistinct": false,
+      "name": "tickets_legal_entity_number_key",
+      "entityType": "uniques",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "value": "\"title\" ~ '[^[:space:]]'",
+      "name": "incidents_title_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "value": "(\"status\" = 'open' and \"resolved_at\" is null) or\n      (\"status\" = 'resolved' and \"resolved_at\" is not null)",
+      "name": "incidents_resolved_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "incidents"
+    },
+    {
+      "value": "\"sender\" <> \"recipient\"",
+      "name": "shift_handovers_people_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "value": "(\"status\" = 'sent') = (\"decided_at\" is null)",
+      "name": "shift_handovers_decided_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "value": "(\"status\" = 'returned') = (\"reason\" is not null)",
+      "name": "shift_handovers_reason_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "shift_handovers"
+    },
+    {
+      "value": "\"title\" ~ '[^[:space:]]'",
+      "name": "tickets_title_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "value": "(\"status\" in ('open', 'in_progress', 'waiting') and \"resolved_at\" is null) or\n      (\"status\" in ('resolved', 'closed') and \"resolved_at\" is not null)",
+      "name": "tickets_resolved_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "value": "(\"subject_type\" is null) = (\"subject_id\" is null)",
+      "name": "tickets_subject_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "value": "\"tier\" between 1 and 3",
+      "name": "tickets_tier_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "value": "(\"impact\" is null) = (\"urgency\" is null)",
+      "name": "tickets_impact_urgency_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    },
+    {
+      "value": "\"subject_type\" is null or \"subject_type\" !~ '^approvals[.]'",
+      "name": "tickets_subject_not_approval_check",
+      "entityType": "checks",
+      "schema": "helpdesk",
+      "table": "tickets"
+    }
+  ],
+  "renames": []
+}

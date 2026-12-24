@@ -135,6 +135,38 @@ export const roleCapabilities = authorizationSchema.table(
   ],
 )
 
+/** Two capabilities one person should not hold together; a removed rule is kept as history (ADR-0191). */
+export const dutyRules = authorizationSchema.table(
+  "duty_rules",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    firstCapability: text("first_capability").notNull(),
+    secondCapability: text("second_capability").notNull(),
+    risk: text("risk").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by"),
+  },
+  (table) => [
+    uniqueIndex("duty_rules_pair_key")
+      .on(table.tenantId, table.firstCapability, table.secondCapability)
+      .where(sql`${table.removedAt} is null`),
+    check("duty_rules_pair_check", sql`${table.firstCapability} <> ${table.secondCapability}`),
+    check("duty_rules_risk_check", sql`${table.risk} ~ '\\S'`),
+    check(
+      "duty_rules_removal_check",
+      sql`(${table.removedAt} is null) = (${table.removedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "duty_rules_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 /** A tenant's flat set of members that receives role grants (ADR-0171). It holds no other team. */
 export const teams = authorizationSchema.table(
   "teams",

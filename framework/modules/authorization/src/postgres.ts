@@ -1,8 +1,13 @@
-import { and, asc, eq, ilike, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, ilike, inArray, isNull, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { memberships, tenantMemberships } from "../../../../db/schema/authorization.ts"
+import {
+  memberships,
+  teamMemberships,
+  teams,
+  tenantMemberships,
+} from "../../../../db/schema/authorization.ts"
 import {
   DatabaseFailure,
   type DatabaseService,
@@ -32,7 +37,7 @@ import {
   TenantMembershipNotFound,
   TenantMembershipUserAccountNotFound,
 } from "./errors.ts"
-import { effectiveGrants } from "./effective-grants.ts"
+import { effectiveGrants, teamMembershipInForce } from "./effective-grants.ts"
 import { requireSoleAdministrator } from "./self-grant.ts"
 import { toTenantMembership } from "./store.ts"
 
@@ -300,6 +305,43 @@ export const makePostgresAuthorizationService = (
       )
       .pipe(Effect.map((rows) => rows.map((row) => row.userAccountId))),
   ),
+  listTeamMemberIds: Effect.fn("AuthorizationService.listTeamMemberIds")(function* ({
+    tenantId,
+    teamId,
+  }: {
+    readonly tenantId: string
+    readonly teamId: string
+  }) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({ userAccountId: tenantMemberships.userAccountId })
+          .from(teams)
+          .leftJoin(
+            teamMemberships,
+            and(
+              eq(teamMemberships.tenantId, teams.tenantId),
+              eq(teamMemberships.teamId, teams.id),
+              teamMembershipInForce,
+            ),
+          )
+          .leftJoin(
+            tenantMemberships,
+            and(
+              eq(tenantMemberships.tenantId, teams.tenantId),
+              eq(tenantMemberships.userAccountId, teamMemberships.userAccountId),
+              eq(tenantMemberships.status, "active"),
+            ),
+          )
+          .where(and(eq(teams.tenantId, tenantId), eq(teams.id, teamId), isNull(teams.removedAt)))
+          .orderBy(asc(tenantMemberships.userAccountId)),
+      "authorization.team.member_ids",
+    )
+
+    return rows.length === 0
+      ? null
+      : rows.flatMap(({ userAccountId }) => (userAccountId === null ? [] : [userAccountId]))
+  }),
   listCapabilityHolders: Effect.fn("AuthorizationService.listCapabilityHolders")(
     (input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>) =>
       Effect.gen(function* () {

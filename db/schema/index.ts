@@ -35,6 +35,7 @@ export { authSchema, sessions, tenants } from "./auth.ts"
 export {
   authorizationSchema,
   memberships,
+  dutyRules,
   roleCapabilities,
   roleGrants,
   roles,
