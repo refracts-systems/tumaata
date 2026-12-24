@@ -11,6 +11,8 @@
 - Perkiraan saya: ia gagal di posisi absolut / multi-kolom, sehingga **Typst menjadi renderer template Designer**, sementara jalur invoice `pdfnative` yang ada dibiarkan.
 - Alasan menolak Odin: tidak ada penulis PDF di koleksi vendor, dan hampir semua yang sulit harus dibangun sendiri.
 
+Spike lokal mendukung perkiraan ini: lihat §8.
+
 ## 2. Fakta yang diuji
 
 ### 2.1 pdfnative
@@ -158,3 +160,35 @@ Pelajaran (ASUMSI):
 - Versi template immutable dan kontrak berversi mengurangi masalah upgrade seperti yang diperingatkan Odoo.
 - Odoo, Frappe, dan NetSuite mengizinkan kode di template. Tumaata sengaja tidak.
 - [frappe/print_designer](https://www.github.com/frappe/print_designer) berlisensi AGPL-3.0 (ringkasan pencarian): jangan salin kodenya tanpa menilai kewajibannya.
+
+## 8. Hasil spike lokal (2026-12-24)
+
+PO sintetis 200 baris di Windows, Node 24, dengan file font yang sama (Noto Sans, JP, KR). Kode spike ada di luar repo (`tumaata-engine-spike`), jadi angka ini belum bisa diulang dari repo ini.
+
+| Engine | Halaman | veraPDF PDF/A-2u | Blok posisi absolut |
+| --- | --- | --- | --- |
+| pdfnative 1.9.0 | 5 | lolos | tidak ada di API-nya; tidak diuji |
+| Typst 0.14.2 native (typst.ts 0.7.0) | 7 | lolos | ya |
+| Typst 0.14.2 WASM (typst.ts 0.7.0) | 7 | gagal: opsi PDF/A tidak ditemukan di build ini | ya |
+| Typst 0.15.1 native (typst.ts 0.8.0-rc4, pra-rilis) | 7 | lolos | ya |
+| Typst 0.15.1 WASM (typst.ts 0.8.0-rc4, pra-rilis) | 7 | lolos | ya |
+
+Lolos di kelimanya: 200 baris lengkap dan berurutan, header tabel berulang, tidak ada baris terbelah, "Halaman x dari y", total sama dengan fixture, teks Jepang dan Korea terekstrak, teks mirip kode tercetak apa adanya, render ulang menghasilkan hash sama. Selisih jumlah halaman berasal dari spasi dan gaya, bukan kemampuan.
+
+Temuan:
+
+- Typst 0.15.1 **native dan WASM menghasilkan file identik byte per byte** pada mesin ini. Versinya pra-rilis, jadi belum untuk produksi.
+- pdfnative gagal kriteria 4, sehingga menurut aturan §1 **Typst dipilih untuk template Designer** (usulan; keputusan tetap lewat ADR).
+- Teks Jepang dan Korea di hasil pdfnative tampak lebih pudar; penyebabnya belum diperiksa.
+
+Pengukuran (median tiga kali, sebelum dua perbaikan kecil di template Typst):
+
+| | pdfnative | Typst native | Typst WASM |
+| --- | --- | --- | --- |
+| Render pertama | 0,4 detik | 0,2–0,3 detik | 0,6–1,0 detik |
+| Memori puncak proses | 278 MB | 147–148 MB | 252–268 MB |
+| Memori WASM | - | - | 56–57 MB |
+
+Untuk preview di browser (Typst 0.15.1): engine 29 MB (sekitar 11 MB gzip), font 22 MB sebelum kompresi.
+
+Belum diuji: WASM di browser, kesamaan hash di Linux, Cloudflare Workers (memori WASM di bawah 128 MB belum membuktikan muat, karena heap JavaScript ikut dihitung), pdfnative 1.7.0, pemblokiran akses file dan package di Typst, serta golden image. Tampilan yang dilihat mata hanya pdfnative dan Typst 0.15.1 WASM.
