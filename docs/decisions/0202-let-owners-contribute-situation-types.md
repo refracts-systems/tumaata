@@ -1,7 +1,7 @@
 # ADR-0202: Let Owners Contribute Situation Types
 
 - Status: Accepted
-- Implementation: Built
+- Implementation: Implemented
 - Date: 2026-12-24
 - Amends: ADR-0129 (decisions 1 and 2: Situations read three modules itself, and every situation had a legal entity)
 - Compatible with: ADR-0133, ADR-0141, ADR-0180, ADR-0187, ADR-0198, ADR-0199
