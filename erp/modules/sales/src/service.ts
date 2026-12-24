@@ -1,18 +1,22 @@
-import type { CapabilityType } from "../../../../framework/modules/authorization/mod.ts"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import { FinancialMajorAmount, uuidv7 } from "../../../../framework/foundation/mod.ts"
-import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
+  type AuthorizationDenied,
   reachingCommand,
+  scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { committedAmount, CreditExposure, exceedsCreditLimit } from "./credit.ts"
-import { CreditLimitExceeded, CustomerLegalEntityRequired } from "./errors.ts"
+import {
+  CreditLimitExceeded,
+  CustomerLegalEntityRequired,
+  SalesOrderLegalEntityMismatch,
+} from "./errors.ts"
 import {
   CancelConfirmedOrderInput,
   ConfirmOrderInput,
@@ -20,6 +24,7 @@ import {
   CreateOrderInput,
   CreateQuotationInput,
   GetConfirmedOrderTotalInput,
+  type GetCustomerCommand,
   GetCustomerInput,
   GetOrderInput,
   GetQuotationInput,
@@ -48,11 +53,20 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const exposure = yield* CreditExposure
     const numbering = yield* NumberingService
 
-    const authorize = (
-      input: { principal: Schema.Schema.Type<typeof Principal>; tenantId: string },
-      capability: CapabilityType,
-    ) =>
-      authorization.authorize({ principal: input.principal, tenantId: input.tenantId, capability })
+    /** Refuses a new document for a customer of an entity out of reach; the document takes theirs. */
+    const requireCustomer = Effect.fnUntraced(function* (
+      reach: {
+        readonly wholeTenant: boolean
+        readonly require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>
+      },
+      customer: GetCustomerCommand,
+    ) {
+      if (reach.wholeTenant) return
+
+      const stored = yield* store.getCustomer(customer)
+
+      if (stored !== undefined) yield* reach.require(stored.legalEntityId)
+    })
 
     const listCustomers = Effect.fn("SalesService.listCustomers")(function* (
       input: Schema.Codec.Encoded<typeof ListCustomersInput>,
@@ -153,8 +167,11 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const createCustomer = Effect.fn("SalesService.createCustomer")(function* (
       input: Schema.Codec.Encoded<typeof CreateCustomerInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(CreateCustomerInput)(input)
-      yield* authorize(decoded, SalesCapabilities.customerCreate)
+      // A customer without a Party belongs to no legal entity, so it needs a tenant-wide grant.
+      const decoded = yield* scopedCommand(authorization)(
+        CreateCustomerInput,
+        SalesCapabilities.customerCreate,
+      )(input)
 
       return yield* store.createCustomer(decoded)
     })
@@ -162,8 +179,12 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const createQuotation = Effect.fn("SalesService.createQuotation")(function* (
       input: Schema.Codec.Encoded<typeof CreateQuotationInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(CreateQuotationInput)(input)
-      yield* authorize(decoded, SalesCapabilities.quotationCreate)
+      const { decoded, ...reach } = yield* reaching(
+        CreateQuotationInput,
+        SalesCapabilities.quotationCreate,
+      )(input)
+
+      yield* requireCustomer(reach, decoded)
 
       return yield* store.createQuotation(decoded)
     })
@@ -171,8 +192,12 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const createOrder = Effect.fn("SalesService.createOrder")(function* (
       input: Schema.Codec.Encoded<typeof CreateOrderInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(CreateOrderInput)(input)
-      yield* authorize(decoded, SalesCapabilities.orderCreate)
+      const { decoded, ...reach } = yield* reaching(
+        CreateOrderInput,
+        SalesCapabilities.orderCreate,
+      )(input)
+
+      yield* requireCustomer(reach, decoded)
       const order = yield* store.createOrder(decoded)
       yield* Schema.decodeUnknownEffect(FinancialMajorAmount)(order.total)
 
@@ -182,8 +207,10 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const confirmOrder = Effect.fn("SalesService.confirmOrder")(function* (
       input: Schema.Codec.Encoded<typeof ConfirmOrderInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(ConfirmOrderInput)(input)
-      yield* authorize(decoded, SalesCapabilities.orderConfirm)
+      const { decoded, require } = yield* reaching(
+        ConfirmOrderInput,
+        SalesCapabilities.orderConfirm,
+      )(input)
 
       const normalized = {
         ...decoded,
@@ -194,9 +221,26 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
       }
 
       // A draft order is checked against the customer's credit limit while the customer is
-      // locked; a retried confirmation of a confirmed order is not.
+      // locked; a retried confirmation of a confirmed order is not. A refusal names the customer's
+      // balance, so the order's legal entity is checked first.
       const checkCredit: CreditCheck = (credit) =>
         Effect.gen(function* () {
+          yield* require(credit.orderLegalEntityId)
+
+          if (
+            decoded.legalEntityId !== undefined &&
+            credit.orderLegalEntityId !== null &&
+            decoded.legalEntityId !== credit.orderLegalEntityId
+          ) {
+            return yield* Effect.fail(
+              new SalesOrderLegalEntityMismatch({
+                tenantId: decoded.tenantId,
+                orderId: decoded.orderId,
+                legalEntityId: decoded.legalEntityId,
+              }),
+            )
+          }
+
           if (
             credit.status !== "draft" ||
             credit.creditLimit === null ||
@@ -325,9 +369,12 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const cancelConfirmedOrder = Effect.fn("SalesService.cancelConfirmedOrder")(function* (
       input: Schema.Codec.Encoded<typeof CancelConfirmedOrderInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(CancelConfirmedOrderInput)(input)
-      yield* authorize(decoded, SalesCapabilities.orderCancel)
-      const result = yield* store.cancelConfirmedOrder(decoded)
+      const { decoded, require } = yield* reaching(
+        CancelConfirmedOrderInput,
+        SalesCapabilities.orderCancel,
+      )(input)
+
+      const result = yield* store.cancelConfirmedOrder(decoded, require)
 
       return yield* CancellationMutation.$match(result, {
         Cancelled: ({ order }) => Effect.succeed(order),
@@ -349,9 +396,14 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
     const getConfirmedOrderTotal = Effect.fn("SalesService.getConfirmedOrderTotal")(function* (
       input: Schema.Codec.Encoded<typeof GetConfirmedOrderTotalInput>,
     ) {
-      const decoded = yield* Schema.decodeUnknownEffect(GetConfirmedOrderTotalInput)(input)
-      yield* authorize(decoded, SalesCapabilities.orderRead)
+      const { decoded, require } = yield* reaching(
+        GetConfirmedOrderTotalInput,
+        SalesCapabilities.orderRead,
+      )(input)
+
       const result = yield* store.getConfirmedOrderTotal(decoded)
+
+      if (ConfirmedTotalLookup.$is("Found")(result)) yield* require(result.legalEntityId)
 
       return yield* ConfirmedTotalLookup.$match(result, {
         NotFound: () =>

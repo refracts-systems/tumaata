@@ -1833,6 +1833,7 @@ export const makeAccountingService = Effect.gen(function* () {
           principal: decoded.principal,
           tenantId: decoded.tenantId,
           capability: AccountingCapabilities.revenuePost,
+          legalEntityId: decoded.legalEntityId,
         })
         yield* ensureLegacyEngine(decoded.tenantId, decoded.legalEntityId)
         const reference = revenueReference(decoded.legalEntityId, decoded.orderId)
@@ -2146,6 +2147,7 @@ export const makeAccountingService = Effect.gen(function* () {
           principal: decoded.principal,
           tenantId: decoded.tenantId,
           capability: AccountingCapabilities.revenueReverse,
+          legalEntityId: decoded.legalEntityId,
         })
         yield* ensureLegacyEngine(decoded.tenantId, decoded.legalEntityId)
         const sourceReference = revenueReference(decoded.legalEntityId, decoded.orderId)

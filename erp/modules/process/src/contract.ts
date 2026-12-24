@@ -36,6 +36,7 @@ import {
   SalesOrder,
   SalesOrderConfirmationIdempotencyConflict,
   SalesOrderInvalidState,
+  SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
 } from "../../sales/mod.ts"
 import {
@@ -370,6 +371,7 @@ type OrderConfirmationFailure =
   | RevenuePostingProfileNotFound
   | SalesOrderConfirmationIdempotencyConflict
   | SalesOrderInvalidState
+  | SalesOrderLegalEntityMismatch
   | SalesOrderNotFound
   | Schema.SchemaError
   | StockReservationIdempotencyConflict

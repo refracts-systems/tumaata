@@ -36,7 +36,7 @@ export const ProcurementConfirmPurchaseOrderAction = defineActionCatalogEntry({
     PurchaseOrderNotFound,
   ],
   requiredCapability: ProcurementCapabilities.purchaseOrderConfirm,
-  scope: ["tenant"],
+  scope: ["tenant", "legal_entity"],
   idempotency: "required",
   transactionSemantics: "local_atomic",
   timeoutPolicy: { timeoutMs: 30_000 },

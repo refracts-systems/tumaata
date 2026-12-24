@@ -76,6 +76,19 @@ Enforced by: `reachingCommand` in `src/service.ts`, `src/documents.ts`, `src/pip
 `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.
 
+### `SAL-ENT-1` A customer and a document are changed in their own legal entity
+
+The capabilities to create a customer, set a credit limit, quote, order, confirm, cancel, and deliver can
+be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). The entity is the one stored on the customer, quotation, order, or delivery; a new document takes
+its customer's. It is checked before anything else is answered: before the credit limit, whose refusal
+names a balance, and again on a recorded delivery whose id the caller chose. Expiring quotations expires
+those of the entities the person decides in. An order is confirmed only for its own entity, also by
+someone who may act in both, so its stock and revenue cannot land in another one. A record without a legal entity needs a tenant-wide grant,
+and so do price lists, customer groups, and custom fields, which the tenant shares.
+Enforced by: `reachingCommand` in `src/service.ts` and `src/documents.ts`;
+`tests/chains/limited-order-commands.postgres.test.ts`.
+
 ### `SAL-CREDIT-1` A draft order past the customer's credit limit is not confirmed
 
 A customer's credit limit is a non-negative amount (null means no limit) set by `setCreditLimit`

@@ -33,7 +33,14 @@ import {
   quotationBelongsToCustomer,
 } from "./order-lifecycle.ts"
 import { canonicalEmail } from "./derived-ids.ts"
-import type { CreditCheck, EntityFilter, NumberOrder, Owned, SalesStore } from "./store.ts"
+import type {
+  CreditCheck,
+  EntityFilter,
+  MayUseEntity,
+  NumberOrder,
+  Owned,
+  SalesStore,
+} from "./store.ts"
 import {
   CancellationMutation,
   ConfirmationMutation,
@@ -226,12 +233,24 @@ export const makeSalesMemoryStore = (): SalesStore => {
       unknown,
       EventIdempotencyConflict | DatabaseFailure | import("effect/Schema").SchemaError
     >,
-    _checkCredit: CreditCheck,
+    checkCredit: CreditCheck,
     numberOrder: NumberOrder,
   ) {
     const order = orders.get(input.orderId)
 
     if (order?.tenantId !== input.tenantId) return ConfirmationMutation.NotFound()
+
+    // A memory customer has no credit limit and a memory order no legal entity.
+    yield* checkCredit({
+      status: order.status,
+      total: order.total,
+      customerId: order.customerId,
+      creditLimit: null,
+      partyId: null,
+      legalEntityId: null,
+      orderLegalEntityId: null,
+      confirmedOrders: [],
+    })
 
     const decision = decideConfirmation(
       { status: order.status, confirmationIdempotencyKey: keys.get(order.id) ?? null },
@@ -278,11 +297,13 @@ export const makeSalesMemoryStore = (): SalesStore => {
   })
 
   const cancelConfirmedOrder = Effect.fn("SalesStore.memory.cancelConfirmedOrder")(
-    (input: CancelConfirmedOrderCommand) =>
-      Effect.sync(() => {
+    (input: CancelConfirmedOrderCommand, mayChange: MayUseEntity) =>
+      Effect.gen(function* () {
         const order = orders.get(input.orderId)
 
         if (order?.tenantId !== input.tenantId) return CancellationMutation.NotFound()
+
+        yield* mayChange(null)
 
         const decision = decideCancellation(order.status)
 
@@ -312,6 +333,7 @@ export const makeSalesMemoryStore = (): SalesStore => {
           total: order.total,
           status: order.status,
           confirmedAt: order.confirmedAt,
+          legalEntityId: null,
         })
       }),
   )

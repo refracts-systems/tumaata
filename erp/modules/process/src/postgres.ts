@@ -36,6 +36,7 @@ import {
 import {
   AuthorizationDenied,
   AuthorizationService,
+  reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import {
   InventoryCapabilities,
@@ -777,26 +778,22 @@ export const makeProcessService = Effect.gen(function* () {
     payload: Schema.Json,
   ): Effect.Effect<OrderConfirmationResult, OrderConfirmationFailure> =>
     Effect.gen(function* () {
-      yield* authorization.authorize({
-        principal: input.principal,
-        tenantId: input.tenantId,
-        capability: SalesCapabilities.orderConfirm,
-      })
-      yield* authorization.authorize({
-        principal: input.principal,
-        tenantId: input.tenantId,
-        capability: SalesCapabilities.orderRead,
-      })
-      yield* authorization.authorize({
-        principal: input.principal,
-        tenantId: input.tenantId,
-        capability: InventoryCapabilities.stockReserve,
-      })
-      yield* authorization.authorize({
-        principal: input.principal,
-        tenantId: input.tenantId,
-        capability: AccountingCapabilities.revenuePost,
-      })
+      yield* Effect.forEach(
+        [
+          SalesCapabilities.orderConfirm,
+          SalesCapabilities.orderRead,
+          InventoryCapabilities.stockReserve,
+          AccountingCapabilities.revenuePost,
+        ],
+        (capability) =>
+          authorization.authorize({
+            principal: input.principal,
+            tenantId: input.tenantId,
+            capability,
+            legalEntityId: input.legalEntityId,
+          }),
+        { discard: true },
+      )
 
       if (!payloadMatches(row.payload, payload)) {
         return yield* Effect.fail(
@@ -806,6 +803,13 @@ export const makeProcessService = Effect.gen(function* () {
           }),
         )
       }
+
+      // The run names the legal entity of its stock and journal; Sales checks the order's own.
+      yield* sales.getOrder({
+        principal: input.principal,
+        tenantId: input.tenantId,
+        orderId: input.orderId,
+      })
 
       if (row.status === "manual_recovery") {
         return yield* Effect.fail(
@@ -1192,6 +1196,7 @@ export const makeProcessService = Effect.gen(function* () {
               principal: decoded.principal,
               tenantId: decoded.tenantId,
               orderId: decoded.orderId,
+              legalEntityId: decoded.legalEntityId,
               commandId: decoded.commandId,
               correlationId: decoded.correlationId,
               causationId: decoded.causationId,
@@ -1325,28 +1330,30 @@ export const makeProcessService = Effect.gen(function* () {
     retry = false,
   ): Effect.Effect<OrderCancellationResult, OrderLifecycleFailure> =>
     Effect.gen(function* () {
-      const decoded = yield* Schema.decodeUnknownEffect(CancelOrderInput)(input)
-      yield* authorization.authorize({
-        principal: decoded.principal,
-        tenantId: decoded.tenantId,
-        capability: SalesCapabilities.orderCancel,
-      })
-      yield* authorization.authorize({
-        principal: decoded.principal,
-        tenantId: decoded.tenantId,
-        capability: InventoryCapabilities.stockRelease,
-      })
-      yield* authorization.authorize({
-        principal: decoded.principal,
-        tenantId: decoded.tenantId,
-        capability: AccountingCapabilities.revenueReverse,
-      })
+      const { decoded, require } = yield* reachingCommand(authorization)(
+        CancelOrderInput,
+        SalesCapabilities.orderCancel,
+      )(input)
+
       const payload = lifecyclePayload(decoded)
 
       const outcome = yield* database
         .withTransaction(
           Effect.gen(function* () {
             const confirmation = yield* loadConfirmation(decoded.tenantId, decoded.orderId)
+            const { legalEntityId } = confirmation.payload
+            yield* require(legalEntityId)
+            yield* Effect.forEach(
+              [InventoryCapabilities.stockRelease, AccountingCapabilities.revenueReverse],
+              (capability) =>
+                authorization.authorize({
+                  principal: decoded.principal,
+                  tenantId: decoded.tenantId,
+                  capability,
+                  legalEntityId,
+                }),
+              { discard: true },
+            )
 
             const existingRows = yield* database.query(
               (db) =>
@@ -1405,6 +1412,13 @@ export const makeProcessService = Effect.gen(function* () {
             )
 
             if (existing !== undefined) {
+              // The order is cancelled already: Sales only checks its own legal entity.
+              yield* sales.cancelConfirmedOrder({
+                principal: decoded.principal,
+                tenantId: decoded.tenantId,
+                orderId: decoded.orderId,
+              })
+
               return existing
             }
 
@@ -1563,18 +1577,18 @@ export const makeProcessService = Effect.gen(function* () {
     retry = false,
   ): Effect.Effect<OrderFulfillmentResult, OrderLifecycleFailure> =>
     Effect.gen(function* () {
-      const decoded = yield* Schema.decodeUnknownEffect(FulfillOrderInput)(input)
-      yield* authorization.authorize({
-        principal: decoded.principal,
-        tenantId: decoded.tenantId,
-        capability: InventoryCapabilities.stockFulfill,
-      })
+      const { decoded, require } = yield* reachingCommand(authorization)(
+        FulfillOrderInput,
+        InventoryCapabilities.stockFulfill,
+      )(input)
+
       const payload = lifecyclePayload(decoded)
 
       const outcome = yield* database
         .withTransaction(
           Effect.gen(function* () {
             const confirmation = yield* loadConfirmation(decoded.tenantId, decoded.orderId)
+            yield* require(confirmation.payload.legalEntityId)
 
             const existingRows = yield* database.query(
               (db) =>

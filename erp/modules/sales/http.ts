@@ -436,6 +436,7 @@ export const SalesHttpErrors = apiErrorMapping({
   CustomFieldRequired: "conflict",
   CustomFieldValueInvalid: "conflict",
   SalesOrderInvalidState: "conflict",
+  SalesOrderLegalEntityMismatch: "conflict",
   SalesOrderNotFound: "not_found",
   TenantTimeZoneUnknown: "service_unavailable",
 })

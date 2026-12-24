@@ -45,7 +45,14 @@ import {
 import { canonicalEmail } from "./derived-ids.ts"
 import { priceCurrencyConflict } from "./quotation.ts"
 import { OrderReceivableTerms } from "./receivable-terms.ts"
-import type { CreditCheck, CreditContext, EntityFilter, NumberOrder, SalesStore } from "./store.ts"
+import type {
+  CreditCheck,
+  CreditContext,
+  EntityFilter,
+  MayUseEntity,
+  NumberOrder,
+  SalesStore,
+} from "./store.ts"
 import {
   CancellationMutation,
   ConfirmationMutation,
@@ -489,6 +496,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
                 creditLimit: customers.creditLimit,
                 partyId: customers.partyId,
                 legalEntityId: customers.legalEntityId,
+                orderLegalEntityId: orders.legalEntityId,
               })
               .from(orders)
               .innerJoin(
@@ -615,16 +623,9 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
 
   const cancelConfirmedOrder = Effect.fn("SalesStore.cancelConfirmedOrder")(function* (
     decoded: CancelConfirmedOrderCommand,
+    mayChange: MayUseEntity,
   ) {
-    return yield* database.transaction(async (tx) => {
-      const [row] = await tx
-        .select(orderSelection)
-        .from(orders)
-        .where(and(eq(orders.tenantId, decoded.tenantId), eq(orders.id, decoded.orderId)))
-        .for("update")
-
-      if (row === undefined) return CancellationMutation.NotFound()
-
+    const cancel = async (tx: DrizzleTransaction, row: Parameters<typeof toSalesOrder>[0]) => {
       const lines = await tx
         .select(orderLineSelection)
         .from(orderLines)
@@ -653,7 +654,28 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
         .returning(orderSelection)
 
       return CancellationMutation.Cancelled({ order: toSalesOrder(cancelled!, lines) })
-    }, "sales.order.cancel")
+    }
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const [row] = yield* database.query(
+          (db) =>
+            db
+              .select({ ...orderSelection, legalEntityId: orders.legalEntityId })
+              .from(orders)
+              .where(and(eq(orders.tenantId, decoded.tenantId), eq(orders.id, decoded.orderId)))
+              .for("update"),
+          "sales.order.cancel.lookup",
+        )
+
+        if (row === undefined) return CancellationMutation.NotFound()
+
+        yield* mayChange(row.legalEntityId)
+
+        return yield* database.transaction((tx) => cancel(tx, row), "sales.order.cancel")
+      }),
+      "sales.order.cancel.atomic",
+    )
   })
 
   const getConfirmedOrderTotal = Effect.fn("SalesStore.getConfirmedOrderTotal")(function* (
@@ -662,7 +684,12 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     const rows = yield* database.query(
       (db) =>
         db
-          .select({ status: orders.status, confirmedAt: orders.confirmedAt, total: orders.total })
+          .select({
+            status: orders.status,
+            confirmedAt: orders.confirmedAt,
+            total: orders.total,
+            legalEntityId: orders.legalEntityId,
+          })
           .from(orders)
           .where(and(eq(orders.tenantId, decoded.tenantId), eq(orders.id, decoded.orderId)))
           .for("update"),
@@ -677,6 +704,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
           total: row.total,
           status: row.status,
           confirmedAt: row.confirmedAt?.toISOString() ?? null,
+          legalEntityId: row.legalEntityId,
         })
   })
 

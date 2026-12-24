@@ -25,9 +25,9 @@ import {
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
+  type AuthorizationDenied,
   AuthorizationService,
   reachingCommand,
-  scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { ExchangeRateService } from "../../accounting/mod.ts"
@@ -67,7 +67,7 @@ import {
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
-import { checkBaseCurrency, requireReadableOrder } from "./store.ts"
+import { checkBaseCurrency, requireOrderEntity } from "./store.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 
@@ -142,7 +142,6 @@ const priceDraftLines = Effect.fn("PurchaseDocumentService.priceDraftLines")(fun
 export const makePurchaseDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
-  const authorized = scopedCommand(authorization)
   const reaching = reachingCommand(authorization)
   const rates = yield* ExchangeRateService
   const approvals = yield* ApprovalService
@@ -309,6 +308,28 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     yield* checkBaseCurrency(rates, { ...scope, legalEntityId, currency })
   })
 
+  /** Refuses a supplier of a legal entity out of reach; one that does not exist is left to the caller. */
+  const requireSupplier = Effect.fnUntraced(function* (
+    require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>,
+    supplier: { readonly tenantId: string; readonly supplierAccountId: string },
+  ) {
+    const [account] = yield* database.query(
+      (db) =>
+        db
+          .select({ legalEntityId: supplierAccounts.legalEntityId })
+          .from(supplierAccounts)
+          .where(
+            and(
+              eq(supplierAccounts.tenantId, supplier.tenantId),
+              eq(supplierAccounts.id, supplier.supplierAccountId),
+            ),
+          ),
+      "procurement.supplier_price.legal_entity",
+    )
+
+    if (account !== undefined) yield* require(account.legalEntityId)
+  })
+
   const listSupplierPrices = Effect.fn("PurchaseDocumentService.listSupplierPrices")(function* (
     input: Schema.Codec.Encoded<typeof ListSupplierPricesInput>,
   ) {
@@ -317,22 +338,8 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       ProcurementCapabilities.supplierPriceRead,
     )(input)
 
-    const [account] = yield* database.query(
-      (db) =>
-        db
-          .select({ legalEntityId: supplierAccounts.legalEntityId })
-          .from(supplierAccounts)
-          .where(
-            and(
-              eq(supplierAccounts.tenantId, decoded.tenantId),
-              eq(supplierAccounts.id, decoded.supplierAccountId),
-            ),
-          ),
-      "procurement.supplier_price.legal_entity",
-    )
-
     // Refused rather than empty: an empty list would read as a supplier without prices.
-    if (account !== undefined) yield* require(account.legalEntityId)
+    yield* requireSupplier(require, decoded)
 
     return yield* database.query(
       (db) =>
@@ -364,7 +371,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       ProcurementCapabilities.purchaseOrderRead,
     )(input)
 
-    yield* requireReadableOrder(database, read, decoded)
+    yield* requireOrderEntity(database, read, decoded)
 
     return yield* database.query(
       (db) =>
@@ -391,10 +398,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const setSupplierPrice = Effect.fn("PurchaseDocumentService.setSupplierPrice")(function* (
     input: Schema.Codec.Encoded<typeof SetSupplierPriceInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       SetSupplierPriceInput,
       ProcurementCapabilities.supplierPriceConfigure,
     )(input)
+
+    yield* requireSupplier(require, decoded)
 
     yield* database
       .query(
@@ -469,7 +478,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const draftPurchaseOrder = Effect.fn("PurchaseDocumentService.draftPurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof DraftPurchaseOrderInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       DraftPurchaseOrderInput,
       ProcurementCapabilities.purchaseOrderCreate,
     )(input)
@@ -482,6 +491,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       decoded.supplierAccountId,
     )
 
+    yield* require(legalEntityId)
     yield* checkBaseCurrency(rates, { ...scope, legalEntityId, currency: decoded.currency })
 
     const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
@@ -566,13 +576,16 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
   const requestPurchaseApproval = Effect.fn("PurchaseDocumentService.requestPurchaseApproval")(
     function* (input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>) {
-      const { principal, tenantId, purchaseOrderId } = yield* authorized(
+      const { decoded, ...reach } = yield* reaching(
         PurchaseOrderQueryInput,
         ProcurementCapabilities.purchaseOrderCreate,
       )(input)
 
+      const { principal, tenantId, purchaseOrderId } = decoded
+
       return yield* database.withTransaction(
         Effect.gen(function* () {
+          yield* requireOrderEntity(database, reach, decoded)
           const matching = yield* loadMatching(principal, tenantId, purchaseOrderId, true)
 
           if (matching.status !== "draft") {
@@ -597,10 +610,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const releasePurchaseOrder = Effect.fn("PurchaseDocumentService.releasePurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof ReleasePurchaseOrderInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, ...reach } = yield* reaching(
       ReleasePurchaseOrderInput,
       ProcurementCapabilities.purchaseOrderConfirm,
     )(input)
+
+    yield* requireOrderEntity(database, reach, decoded)
 
     const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
 
@@ -659,13 +674,16 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
   const setPurchaseOrderCurrency = Effect.fn("PurchaseDocumentService.setPurchaseOrderCurrency")(
     function* (input: Schema.Codec.Encoded<typeof SetPurchaseOrderCurrencyInput>) {
-      const { principal, tenantId, purchaseOrderId, currency } = yield* authorized(
+      const { decoded, ...reach } = yield* reaching(
         SetPurchaseOrderCurrencyInput,
         ProcurementCapabilities.purchaseOrderCreate,
       )(input)
 
+      const { principal, tenantId, purchaseOrderId, currency } = decoded
+
       return yield* database.withTransaction(
         Effect.gen(function* () {
+          yield* requireOrderEntity(database, reach, decoded)
           const matching = yield* loadMatching(principal, tenantId, purchaseOrderId, true)
 
           if (matching.status !== "draft") {
@@ -780,7 +798,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
       ProcurementCapabilities.purchaseOrderRead,
     )(input)
 
-    yield* requireReadableOrder(database, read, decoded)
+    yield* requireOrderEntity(database, read, decoded)
 
     return yield* loadMatching(decoded.principal, decoded.tenantId, decoded.purchaseOrderId)
   })
@@ -863,7 +881,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const receiveValued = Effect.fn("PurchaseDocumentService.receiveValued")(function* (
     input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, ...reach } = yield* reaching(
       ReceiveValuedInput,
       ProcurementCapabilities.purchaseReceiptReceive,
     )(input)
@@ -872,6 +890,8 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
+        yield* requireOrderEntity(database, reach, decoded)
+
         const receiptId = decoded.receiptId ?? uuidv7()
         const source = { type: "procurement.receipt", id: receiptId }
 
@@ -944,7 +964,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const returnToSupplier = Effect.fn("PurchaseDocumentService.returnToSupplier")(function* (
     input: Schema.Codec.Encoded<typeof ReturnToSupplierInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, ...reach } = yield* reaching(
       ReturnToSupplierInput,
       ProcurementCapabilities.purchaseReturnCreate,
     )(input)
@@ -953,6 +973,8 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
+        yield* requireOrderEntity(database, reach, decoded)
+
         const returnId = decoded.returnId ?? uuidv7()
 
         const matching = yield* loadMatching(

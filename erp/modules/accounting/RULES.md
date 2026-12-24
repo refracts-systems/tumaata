@@ -48,9 +48,9 @@ the contract.
 
 The capabilities to post, read, and configure them can be given for one legal entity
 ([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)); the chart of accounts and
-exchange rates are shared and cannot. Three commands still need a tenant-wide grant:
-`AccountingService.postJournal`, whose journal names no legal entity, and the revenue journal of an order
-with its reversal. A read of base currencies needs the capability in every entity it names.
+exchange rates are shared and cannot. `AccountingService.postJournal`, whose journal names no legal
+entity, still needs a tenant-wide grant. The revenue journal of an order needs the right to post in the
+entity it names and to read the order in the order's own. A read of base currencies needs the capability in every entity it names.
 Enforced by: `legalEntityCommand` and `reachingCommand` in `src/general-ledger-service.ts`,
 `src/postgres.ts`, and `src/exchange-rates.ts`;
 `tests/chains/limited-ledger-stock-commands.postgres.test.ts`.

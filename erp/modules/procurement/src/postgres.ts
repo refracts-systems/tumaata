@@ -21,6 +21,7 @@ import {
   PostgresReadYourWrites,
   ReplicaConsistencyFailure,
   uuidv7,
+  type DrizzleTransaction,
 } from "../../../../framework/foundation/mod.ts"
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
@@ -87,7 +88,7 @@ import {
   toPurchaseOrder,
   withProcurementOperationNames,
   checkBaseCurrency,
-  requireReadableOrder,
+  requireOrderEntity,
 } from "./store.ts"
 import {
   ApprovalCover,
@@ -233,13 +234,13 @@ export const makeProcurementService = Effect.gen(function* () {
   const service: ProcurementService = {
     createSupplierAccount: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(CreateSupplierAccountInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.supplierAccountCreate,
-        })
+        const { decoded, require } = yield* reaching(
+          CreateSupplierAccountInput,
+          ProcurementCapabilities.supplierAccountCreate,
+        )(input)
+
         const relationship = yield* loadSupplierRelationship(party, decoded)
+        yield* require(relationship.legalEntityId)
 
         const rows = yield* database
           .query(
@@ -333,12 +334,11 @@ export const makeProcurementService = Effect.gen(function* () {
     // fallow-ignore-next-line code-duplication
     createPurchaseOrder: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(CreatePurchaseOrderInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderCreate,
-        })
+        const { decoded, require } = yield* reaching(
+          CreatePurchaseOrderInput,
+          ProcurementCapabilities.purchaseOrderCreate,
+        )(input)
+
         const total = deriveTotal(decoded.lines)
         yield* Schema.decodeUnknownEffect(FinancialMajorAmount)(total)
 
@@ -370,6 +370,8 @@ export const makeProcurementService = Effect.gen(function* () {
           tenantId: decoded.tenantId,
           relationshipId: account.supplierRelationshipId,
         })
+
+        yield* require(legalEntityId)
 
         yield* checkBaseCurrency(rates, {
           principal: decoded.principal,
@@ -540,7 +542,7 @@ export const makeProcurementService = Effect.gen(function* () {
           ProcurementCapabilities.purchaseOrderRead,
         )(input)
 
-        yield* requireReadableOrder(database, read, decoded)
+        yield* requireOrderEntity(database, read, decoded)
 
         return yield* database.transaction(async (tx) => {
           const receipts = await tx
@@ -582,12 +584,11 @@ export const makeProcurementService = Effect.gen(function* () {
       }),
     confirmPurchaseOrder: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ConfirmPurchaseOrderInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderConfirm,
-        })
+        const { decoded, require } = yield* reaching(
+          ConfirmPurchaseOrderInput,
+          ProcurementCapabilities.purchaseOrderConfirm,
+        )(input)
+
         const normalizedIdempotencyKey = decoded.idempotencyKey.trim()
 
         const result = yield* database
@@ -613,6 +614,8 @@ export const makeProcurementService = Effect.gen(function* () {
               )
 
               if (row === undefined) return ConfirmPurchaseOrderOutcome.NotFound()
+
+              yield* require(row.legalEntityId)
 
               const lines = yield* database.query(
                 (db) =>
@@ -654,8 +657,8 @@ export const makeProcurementService = Effect.gen(function* () {
                   }),
                 )
               }
-              // Before the threshold, so a foreign amount is never compared with it (ADR-0188).
 
+              // Before the threshold, so a foreign amount is never compared with it (ADR-0188).
               yield* checkBaseCurrency(rates, {
                 principal: decoded.principal,
                 tenantId: decoded.tenantId,
@@ -796,27 +799,15 @@ export const makeProcurementService = Effect.gen(function* () {
       }),
     cancelPurchaseOrder: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(CancelPurchaseOrderInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseOrderCancel,
-        })
+        const { decoded, require } = yield* reaching(
+          CancelPurchaseOrderInput,
+          ProcurementCapabilities.purchaseOrderCancel,
+        )(input)
 
-        const result = yield* database.transaction(async (tx) => {
-          const [row] = await tx
-            .select(purchaseOrderSelection)
-            .from(purchaseOrders)
-            .where(
-              and(
-                eq(purchaseOrders.tenantId, decoded.tenantId),
-                eq(purchaseOrders.id, decoded.purchaseOrderId),
-              ),
-            )
-            .for("update")
-
-          if (row === undefined) return CancelPurchaseOrderOutcome.NotFound()
-
+        const cancel = async (
+          tx: DrizzleTransaction,
+          row: Parameters<typeof toPurchaseOrder>[0],
+        ) => {
           const lines = await tx
             .select(purchaseOrderLineSelection)
             .from(purchaseOrderLines)
@@ -865,7 +856,39 @@ export const makeProcurementService = Effect.gen(function* () {
             .returning(purchaseOrderSelection)
 
           return CancelPurchaseOrderOutcome.Cancelled({ order: toPurchaseOrder(cancelled!, lines) })
-        }, "procurement.purchase_order.cancel")
+        }
+
+        const result = yield* database.withTransaction(
+          Effect.gen(function* () {
+            const [row] = yield* database.query(
+              (db) =>
+                db
+                  .select({
+                    ...purchaseOrderSelection,
+                    legalEntityId: purchaseOrders.legalEntityId,
+                  })
+                  .from(purchaseOrders)
+                  .where(
+                    and(
+                      eq(purchaseOrders.tenantId, decoded.tenantId),
+                      eq(purchaseOrders.id, decoded.purchaseOrderId),
+                    ),
+                  )
+                  .for("update"),
+              "procurement.purchase_order.cancel.lookup",
+            )
+
+            if (row === undefined) return CancelPurchaseOrderOutcome.NotFound()
+
+            yield* require(row.legalEntityId)
+
+            return yield* database.transaction(
+              (tx) => cancel(tx, row),
+              "procurement.purchase_order.cancel",
+            )
+          }),
+          "procurement.purchase_order.cancel.atomic",
+        )
 
         if (CancelPurchaseOrderOutcome.$is("NotFound")(result)) {
           return yield* Effect.fail(
@@ -899,12 +922,11 @@ export const makeProcurementService = Effect.gen(function* () {
       }),
     receivePurchaseOrder: (input) =>
       Effect.gen(function* () {
-        const decoded = yield* Schema.decodeUnknownEffect(ReceivePurchaseOrderInput)(input)
-        yield* authorization.authorize({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          capability: ProcurementCapabilities.purchaseReceiptReceive,
-        })
+        const { decoded, ...reach } = yield* reaching(
+          ReceivePurchaseOrderInput,
+          ProcurementCapabilities.purchaseReceiptReceive,
+        )(input)
+
         const normalizedIdempotencyKey = decoded.idempotencyKey.trim()
         const lines = canonicalReceiptLines(decoded.lines)
 
@@ -979,6 +1001,8 @@ export const makeProcurementService = Effect.gen(function* () {
         return yield* database
           .withTransaction(
             Effect.gen(function* () {
+              yield* requireOrderEntity(database, reach, decoded)
+
               const existing = yield* loadExistingReceipt()
 
               if (existing !== undefined) return yield* acceptExistingReceipt(existing)

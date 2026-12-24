@@ -64,7 +64,7 @@ export const loadSupplierRelationship = (party: PartyService, input: CreateSuppl
  * Refuses a caller who may not read the legal entity stored on a purchase order (ADR-0187 decision 7).
  * An unknown order passes, so that the read itself says what it found.
  */
-export const requireReadableOrder = Effect.fnUntraced(function* (
+export const requireOrderEntity = Effect.fnUntraced(function* (
   database: DatabaseService,
   read: {
     readonly wholeTenant: boolean
