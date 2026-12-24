@@ -171,7 +171,8 @@ Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
 
 Excess quantity is valued at the bill's price and needs an approved
 `billing.supplier_bill_variance` request for the bill id whose amount is at least that value; the
-approver must not be the requester.
+approver must not be the requester, and must hold the step's capability in the purchase order's legal
+entity or in the whole tenant.
 
 `requestBillVariance` (`billing.supplier_bill.create`) submits that request before the bill is posted: it
 matches the bill as `BIL-BILL-1` does, asks for exactly the excess value, and gives the approver the

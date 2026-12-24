@@ -227,6 +227,7 @@ export const BillingHttpErrors = apiErrorMapping({
   BillExceedsReceipt: "conflict",
   BillExcessWithoutValue: "conflict",
   BillVarianceContentChanged: "conflict",
+  ApprovalLegalEntityMismatch: "conflict",
   BillVariancePolicyMissing: "conflict",
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",

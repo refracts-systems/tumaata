@@ -17,6 +17,12 @@ export class ApprovalAlreadyDecided extends Schema.TaggedError<ApprovalAlreadyDe
   { tenantId: Uuid, requestId: Uuid, status: Schema.String },
 ) {}
 
+/** The subject already has a request for a document of another legal entity. */
+export class ApprovalLegalEntityMismatch extends Schema.TaggedError<ApprovalLegalEntityMismatch>()(
+  "ApprovalLegalEntityMismatch",
+  { tenantId: Uuid, subjectType: Schema.String, subjectId: Uuid },
+) {}
+
 /** Separation of duties: a requester never decides their own request. */
 export class SelfApprovalForbidden extends Schema.TaggedError<SelfApprovalForbidden>()(
   "SelfApprovalForbidden",
@@ -29,7 +35,7 @@ export class ApprovalWithdrawalForbidden extends Schema.TaggedError<ApprovalWith
   { tenantId: Uuid, requestId: Uuid },
 ) {}
 
-/** A step needs a scope Authorization cannot yet enforce, or the steps are not a valid policy. */
+/** A step names a legal entity, or the steps are not a valid policy. */
 export class ApprovalPolicyInvalid extends Schema.TaggedError<ApprovalPolicyInvalid>()(
   "ApprovalPolicyInvalid",
   { tenantId: Uuid, reason: Schema.String },

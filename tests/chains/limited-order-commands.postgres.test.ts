@@ -16,6 +16,7 @@ import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
 import {
   ProcurementCapabilities,
   ProcurementService,
+  PurchaseApprovalSubject,
   PurchaseDocumentService,
 } from "../../erp/modules/procurement/mod.ts"
 import { OrderToCashService, ProcessLive, ProcessService } from "../../erp/modules/process/mod.ts"
@@ -28,6 +29,7 @@ import {
 } from "../../erp/modules/sales/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
+import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationCapabilities,
   tenantOnlyCapabilities,
@@ -65,6 +67,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           "admin",
           "clerk",
           "stranger",
+          "approver",
+          "outsider",
         ])
 
         const everything = [
@@ -77,6 +81,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* allow(people.admin, [
           AuthorizationCapabilities.roleConfigure,
           AuthorizationCapabilities.roleAssign,
+          ApprovalCapabilities.policyConfigure,
           ...everything,
           ...Object.values(PartyCapabilities),
           ...Object.values(ProductCapabilities),
@@ -594,6 +599,58 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(
             yield* refusals([confirmOver(clerk), confirmOver(admin), loose(clerk), loose(admin)]),
             ["AuthorizationDenied", "CreditLimitExceeded", "AuthorizationDenied", null],
+          )
+
+          // ---- An order over the limit is approved by someone who approves in its entity.
+          const approvals = yield* ApprovalService
+
+          yield* approvals.configurePolicy({
+            ...admin,
+            subjectType: PurchaseApprovalSubject,
+            threshold: "100.00",
+            approverCapability: ProcurementCapabilities.purchaseOrderApprove,
+          })
+
+          for (const [userAccountId, books] of [
+            [people.approver, here],
+            [people.outsider, elsewhere],
+          ] as const) {
+            yield* roles.grant({
+              ...admin,
+              roleId: role.id,
+              userAccountId,
+              legalEntityId: books.legalEntityId,
+              reason: "Penyetuju",
+            })
+          }
+
+          const { purchaseOrderId, approval } = yield* purchaseOf(clerk, here.supplierAccountId)
+
+          const decide = (person: string) =>
+            approvals.decide({ ...as(person), requestId: approval!.id, decision: "approve" })
+
+          const release = purchasing.releasePurchaseOrder({
+            ...clerk,
+            purchaseOrderId,
+            idempotencyKey: purchaseOrderId,
+          })
+
+          assert.strictEqual(approval!.legalEntityId, here.legalEntityId)
+          assert.deepStrictEqual(
+            yield* refusals([
+              release,
+              decide(people.clerk),
+              decide(people.outsider),
+              decide(people.approver),
+              release,
+            ]),
+            [
+              "PurchaseOrderApprovalRequired",
+              "SelfApprovalForbidden",
+              "AuthorizationDenied",
+              null,
+              null,
+            ],
           )
         }).pipe(
           Effect.provide(

@@ -50,7 +50,7 @@ export const approvalPolicies = approvalsSchema.table(
 
 /**
  * One step of a policy: amounts above `above` and up to `upTo` need a holder of the capability
- * (ADR-0128). A scope is stored but not enforced until grants can be scoped.
+ * (ADR-0128) in the document's legal entity (ADR-0187). A step scope is refused, so it is always null.
  */
 export const approvalPolicySteps = approvalsSchema.table(
   "approval_policy_steps",
@@ -169,6 +169,8 @@ export const approvalRequests = approvalsSchema.table(
     tenantId: uuid("tenant_id").notNull(),
     subjectType: text("subject_type").notNull(),
     subjectId: uuid("subject_id").notNull(),
+    // The entity of the document. Null needs an approver with a tenant-wide grant (ADR-0187).
+    legalEntityId: uuid("legal_entity_id"),
     amount: money("amount"),
     reason: text("reason").notNull(),
     status: approvalStatus("status").notNull().default("pending"),

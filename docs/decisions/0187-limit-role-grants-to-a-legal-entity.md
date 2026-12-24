@@ -1,7 +1,7 @@
 # ADR-0187: Limit Role Grants to a Legal Entity
 
 - Status: Accepted
-- Implementation: Partial (role grants; reads; commands of the modules)
+- Implementation: Partial (role grants; reads; commands of the modules; approvals)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 1: which grants carry a scope, and which scopes exist first)
 - Compatible with: ADR-0006, ADR-0021, ADR-0128, ADR-0130, ADR-0162, ADR-0171, ADR-0185
@@ -164,10 +164,14 @@ Partially implemented as of 2026-12-24. The current rules are in
       The older journal command names no legal entity and still needs a tenant-wide grant. A serial that left has no warehouse, so
       only a tenant-wide reader finds it.
 - [x] Commands of Billing and Settlement. Sending an invoice, a capability of Communication, still needs a
-      tenant-wide grant, and so does the approver of a bill beyond receipt until the approvals step below
+      tenant-wide grant.
 - [x] Commands of Sales and Procurement, with the process module and the revenue journal of an order. A
       customer without a Party has no legal entity, and price lists, customer groups, and custom fields
       are shared, so these need a tenant-wide grant. So do the recovery commands of the process module
       and the revenue journal of the inactive ledger cutover.
-- [ ] Approval steps in the document's legal entity (decision 11)
+- [x] Approval steps in the document's legal entity (decision 11). Requests made before it have none and stay
+      with the tenant-wide approvers. A step that names a legal entity is still refused: neither this ADR
+      nor ADR-0128 says whether it selects the documents of that entity or the place where the approver
+      holds the capability, and nobody has asked for it. The delegations of others are listed only for a
+      tenant-wide reader.
 - [ ] KPIs, consolidated reads, and situations (decision 10)

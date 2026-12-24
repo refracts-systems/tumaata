@@ -914,7 +914,7 @@ export const makeBillingService = Effect.gen(function* () {
           return { billId, excess: "0.00", approval: null }
         }
 
-        const { match } = yield* matchToReceipts(decoded, require)
+        const { matching, match } = yield* matchToReceipts(decoded, require)
         const excess = major(match.excessValue)
 
         const first = match.excess[0]
@@ -938,6 +938,7 @@ export const makeBillingService = Effect.gen(function* () {
         const approval = yield* approvals.submit({
           ...subject,
           subjectId: billId,
+          legalEntityId: matching.legalEntityId,
           // The bill does not exist yet, so the approver knows it by the supplier's number.
           reason: `${decoded.supplierReference}: ${decoded.reason}`,
         })

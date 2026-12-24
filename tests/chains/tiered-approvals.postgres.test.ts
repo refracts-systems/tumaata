@@ -108,6 +108,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ...scope,
               subjectType,
               subjectId: uuidv7(),
+              legalEntityId: null,
               amount,
               reason: "order",
             })
@@ -220,6 +221,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 ...scope,
                 subjectType: "billing.supplier_bill_variance",
                 subjectId: uuidv7(),
+                legalEntityId: null,
                 amount,
                 reason: "variance",
               })
@@ -407,6 +409,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             tenantId,
             subjectType,
             subjectId: uuidv7(),
+            legalEntityId: null,
             amount: "380.00",
             reason: "order",
           })

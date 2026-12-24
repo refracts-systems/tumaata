@@ -196,6 +196,7 @@ export const makeProcurementService = Effect.gen(function* () {
     principal: Principal,
     tenantId: string,
     purchaseOrderId: string,
+    legalEntityId: string | null,
     total: string,
   ) =>
     Effect.gen(function* () {
@@ -224,6 +225,7 @@ export const makeProcurementService = Effect.gen(function* () {
         (yield* approvals.submit({
           ...scope,
           ...subject,
+          legalEntityId,
           amount: total,
           reason: "Purchase order total exceeds the approval threshold",
         }))
@@ -670,6 +672,7 @@ export const makeProcurementService = Effect.gen(function* () {
                 decoded.principal,
                 decoded.tenantId,
                 row.id,
+                legalEntityId,
                 current.total,
               )
 

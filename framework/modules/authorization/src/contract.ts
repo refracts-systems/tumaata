@@ -63,6 +63,8 @@ export const TenantMembershipInput = Schema.Struct({
 export const CapabilityHoldersInput = Schema.Struct({
   tenantId: Schema.String,
   capability: Capability,
+  /** Also the holders for this legal entity; without it only a tenant-wide grant counts. */
+  legalEntityId: Schema.optionalKey(Schema.NullOr(Schema.String)),
 })
 
 export const ListAccessibleTenantsInput = Schema.Struct({
@@ -164,7 +166,7 @@ export interface AuthorizationService {
     LegalEntityReach,
     import("./errors.ts").AuthorizationDenied | DatabaseFailure | Schema.SchemaError
   >
-  /** The active members who hold a capability in the whole tenant, directly or through a role. */
+  /** The active members who hold a capability, directly or through a role, in the whole tenant or in the entity named. */
   readonly listCapabilityHolders: (
     input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>,
   ) => Effect.Effect<readonly string[], DatabaseFailure | Schema.SchemaError>

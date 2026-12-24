@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm"
+import { and, asc, desc, eq, gte, inArray, isNull, lt, lte, type SQL } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -8,12 +8,15 @@ import {
   approvalRequestSteps,
 } from "../../../../db/schema/approvals.ts"
 import { calendarDateIn, type DatabaseService } from "../../../foundation/mod.ts"
-import { type AuthorizationServiceContract, scopedCommand } from "../../authorization/mod.ts"
+import { type AuthorizationServiceContract, reachingCommand } from "../../authorization/mod.ts"
 import { type Approvers, stepKey, type StepRow } from "./approvers.ts"
 import { ApprovalCapabilities } from "./capabilities.ts"
 import { type ApprovalRequest, type PersonDay, PersonDayInput } from "./contract.ts"
 
 type RequestRow = typeof approvalRequests.$inferSelect
+
+/** The requests of the legal entities the person may read; undefined reads all of them. */
+type Readable = SQL | undefined
 
 const dayMillis = 86_400_000
 const scannedRequests = 500
@@ -50,6 +53,7 @@ export const makePersonDay = <Failure>(
     person: string,
     date: string,
     timeZone: string,
+    readable: Readable,
   ) {
     // No zone is more than a day from UTC, so the query reads around the date and the zone decides.
     const utcDay = Date.parse(`${date}T00:00:00.000Z`)
@@ -90,6 +94,7 @@ export const makePersonDay = <Failure>(
                 approvalRequests.id,
                 steps.map((step) => step.requestId),
               ),
+              readable,
             ),
           ),
       "approvals.person_day.requests",
@@ -107,7 +112,11 @@ export const makePersonDay = <Failure>(
   })
 
   /** The pending requests whose next step the person could decide now, as `decide` would judge it. */
-  const waitingFor = Effect.fnUntraced(function* (tenantId: string, person: string) {
+  const waitingFor = Effect.fnUntraced(function* (
+    tenantId: string,
+    person: string,
+    readable: Readable,
+  ) {
     const day = yield* shared.today
 
     const pending = yield* database.query(
@@ -116,7 +125,11 @@ export const makePersonDay = <Failure>(
           .select()
           .from(approvalRequests)
           .where(
-            and(eq(approvalRequests.tenantId, tenantId), eq(approvalRequests.status, "pending")),
+            and(
+              eq(approvalRequests.tenantId, tenantId),
+              eq(approvalRequests.status, "pending"),
+              readable,
+            ),
           )
           .orderBy(asc(approvalRequests.createdAt), asc(approvalRequests.id))
           .limit(scannedRequests),
@@ -147,10 +160,7 @@ export const makePersonDay = <Failure>(
     const named = yield* approvers.approversOf(steps)
     const earlier = yield* approvers.earlierRequesters(tenantId, ids)
 
-    const holders = yield* approvers.holdersOf(
-      tenantId,
-      steps.map((step) => step.approverCapability),
-    )
+    const holders = yield* approvers.holdersOf(tenantId, steps)
 
     /** As `decide` does: for themselves when they can, otherwise for the first delegator who can. */
     const deciderOf = (step: StepRow) => {
@@ -162,8 +172,7 @@ export const makePersonDay = <Failure>(
 
       return [person, ...delegators].find(
         (candidate) =>
-          holders.get(step.approverCapability)?.has(candidate) === true &&
-          (members === undefined || members.includes(candidate)),
+          holders(step).has(candidate) && (members === undefined || members.includes(candidate)),
       )
     }
 
@@ -193,14 +202,17 @@ export const makePersonDay = <Failure>(
   return Effect.fn("ApprovalService.personDay")(function* (
     input: Schema.Codec.Encoded<typeof PersonDayInput>,
   ) {
-    const { principal, tenantId, date, timeZone } = yield* scopedCommand(authorization)(
+    const { decoded, within } = yield* reachingCommand(authorization)(
       PersonDayInput,
       ApprovalCapabilities.requestRead,
     )(input)
 
-    const person = principal.userAccountId
-    const decided = yield* decidedOn(tenantId, person, date, timeZone)
+    const { principal, tenantId, date, timeZone } = decoded
+    const readable = within(approvalRequests.legalEntityId)
 
-    return { date, decided, ...(yield* waitingFor(tenantId, person)) } satisfies PersonDay
+    const person = principal.userAccountId
+    const decided = yield* decidedOn(tenantId, person, date, timeZone, readable)
+
+    return { date, decided, ...(yield* waitingFor(tenantId, person, readable)) } satisfies PersonDay
   })
 }

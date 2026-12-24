@@ -21,6 +21,7 @@ import type {
   ApprovalPolicyNotFound,
   ApprovalRequestNotFound,
   DelegationAlreadyRevoked,
+  ApprovalLegalEntityMismatch,
   DelegationInvalid,
   DelegationNotFound,
   DistinctApproverRequired,
@@ -41,7 +42,8 @@ const CapabilityId = Schema.String.check(
 
 /**
  * One step of a policy (ADR-0128): amounts above `above` and up to `upTo` need a holder of the
- * capability. `scopeLegalEntityId` is stored but not enforced until grants can be scoped.
+ * capability in the document's legal entity. A step that names an entity itself is refused, so
+ * `scopeLegalEntityId` is always null.
  */
 export const ApprovalPolicyStep = Schema.Struct({
   stepNumber: Schema.Int,
@@ -137,6 +139,8 @@ export const ApprovalRequest = Schema.Struct({
   tenantId: Uuid,
   subjectType: SubjectType,
   subjectId: Uuid,
+  /** The entity of the document, where an approver must hold the capability; null for none. */
+  legalEntityId: Schema.NullOr(Uuid),
   amount: FinancialMajorAmount,
   reason: Schema.String,
   status: ApprovalStatus,
@@ -255,6 +259,8 @@ export const SubmitApprovalInput = Schema.Struct({
   ...ScopedInput,
   subjectType: SubjectType,
   subjectId: Uuid,
+  /** The stored entity of the document; null when it has none, which needs a tenant-wide approver. */
+  legalEntityId: Schema.NullOr(Uuid),
   amount: FinancialMajorAmount,
   reason: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
 })
@@ -398,7 +404,7 @@ export interface ApprovalService {
   /** Submits a request, or returns the one that counts for the subject; a withdrawn one does not. */
   readonly submit: (
     input: Schema.Codec.Encoded<typeof SubmitApprovalInput>,
-  ) => Effect.Effect<SubjectApproval, CommonFailure>
+  ) => Effect.Effect<SubjectApproval, ApprovalLegalEntityMismatch | CommonFailure>
   /**
    * Takes back a pending request, by the person who asked. Its steps and decisions stay as history,
    * and the subject's owner may submit again, from the first step and with the amount and approvers
