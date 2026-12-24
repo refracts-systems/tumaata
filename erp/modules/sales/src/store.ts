@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 import type { AnyColumn, SQL } from "drizzle-orm"
 
 import { DatabaseFailure, requireExactMajorToMinor } from "../../../../framework/foundation/mod.ts"
+import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type {
   CancelConfirmedOrderCommand,
@@ -71,6 +72,7 @@ export type ConfirmedTotalLookup = Data.TaggedEnum<{
     readonly total: string
     readonly status: SalesOrderStatus
     readonly confirmedAt: string | null
+    readonly legalEntityId: string | null
   }
   NotFound: {}
 }>
@@ -123,15 +125,26 @@ export interface CreditContext {
   readonly customerId: string
   readonly creditLimit: string | null
   readonly partyId: string | null
+  /** The customer's, which the credit counts in. */
   readonly legalEntityId: string | null
+  /** The one stored on the order, which decides who may confirm it (ADR-0187). */
+  readonly orderLegalEntityId: string | null
   /** The customer's confirmed orders, which already commit part of the limit. */
   readonly confirmedOrders: ReadonlyArray<{ readonly id: string; readonly total: string }>
 }
 
-/** Fails when confirming would pass the limit; runs while the customer is locked. */
+/** Refuses a caller whose grant does not reach the legal entity stored on a record (ADR-0187). */
+export type MayUseEntity = (
+  legalEntityId: string | null,
+) => Effect.Effect<void, AuthorizationDenied>
+
+/**
+ * Fails when the caller may not confirm the order or confirming would pass the limit; runs while the
+ * customer is locked, before anything else is decided about the order.
+ */
 export type CreditCheck = (
   context: CreditContext,
-) => Effect.Effect<void, CreditLimitExceeded | DatabaseFailure>
+) => Effect.Effect<void, AuthorizationDenied | CreditLimitExceeded | DatabaseFailure>
 
 /**
  * Allocates the ADR-0095 number of an order being confirmed, in the confirmation transaction. The
@@ -204,6 +217,7 @@ export interface SalesStore {
     numberOrder: NumberOrder,
   ) => Effect.Effect<
     ConfirmationMutation,
+    | AuthorizationDenied
     | CreditLimitExceeded
     | CustomerLegalEntityRequired
     | EventIdempotencyConflict
@@ -213,7 +227,8 @@ export interface SalesStore {
   >
   readonly cancelConfirmedOrder: (
     input: CancelConfirmedOrderCommand,
-  ) => Effect.Effect<CancellationMutation, DatabaseFailure>
+    mayChange: MayUseEntity,
+  ) => Effect.Effect<CancellationMutation, AuthorizationDenied | DatabaseFailure>
   readonly getConfirmedOrderTotal: (
     input: GetConfirmedOrderTotalCommand,
   ) => Effect.Effect<ConfirmedTotalLookup, DatabaseFailure>

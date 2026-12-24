@@ -34,7 +34,7 @@ export const SalesConfirmOrderAction = defineActionCatalogEntry({
     DatabaseFailure,
   ],
   requiredCapability: SalesCapabilities.orderConfirm,
-  scope: ["tenant"],
+  scope: ["tenant", "legal_entity"],
   idempotency: "required",
   transactionSemantics: "local_atomic",
   timeoutPolicy: { timeoutMs: 30_000 },

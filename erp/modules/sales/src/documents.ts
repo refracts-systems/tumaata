@@ -23,7 +23,6 @@ import {
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import {
-  type AuthorizationDenied,
   AuthorizationService,
   reachingCommand,
   scopedCommand,
@@ -96,11 +95,9 @@ import {
 } from "./quotation.ts"
 import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
+import type { MayUseEntity } from "./store.ts"
 
 export { discountedPrice }
-
-/** Refuses a caller who may not read the legal entity stored on a record. */
-type MayReadEntity = (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>
 
 const customerSelection = {
   id: customers.id,
@@ -228,11 +225,13 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     decoded: Schema.Schema.Type<typeof QuotationCommandInput>,
     from: SalesQuotation["status"],
     to: "sent" | "accepted" | "rejected",
+    mayChange: MayUseEntity,
     guard: (quotation: SalesQuotation) => Effect.Effect<void, E> = () => Effect.void,
   ) =>
     database.withTransaction(
       Effect.gen(function* () {
         const quotation = yield* loadQuotation(decoded.tenantId, decoded.quotationId, true)
+        yield* mayChange(quotation.legalEntityId)
 
         const decision = decideQuotationTransition(quotation.status, from, to)
 
@@ -294,7 +293,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const creditStanding = Effect.fn("SalesDocumentService.creditStanding")(function* (
     tenantId: string,
     customerId: string,
-    mayRead: MayReadEntity = () => Effect.void,
+    mayRead: MayUseEntity = () => Effect.void,
   ) {
     const rows = yield* database.query(
       (db) =>
@@ -372,36 +371,47 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const setCreditLimit = Effect.fn("SalesDocumentService.setCreditLimit")(function* (
     input: Schema.Codec.Encoded<typeof SetCreditLimitInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       SetCreditLimitInput,
       SalesCapabilities.creditLimitConfigure,
     )(input)
 
-    const updated = yield* database.query(
-      (db) =>
-        db
-          .update(customers)
-          .set({ creditLimit: decoded.creditLimit, updatedAt: new Date() })
-          .where(
-            and(eq(customers.tenantId, decoded.tenantId), eq(customers.id, decoded.customerId)),
-          )
-          .returning({ id: customers.id }),
-      "sales.customer.credit_limit.set",
+    const { tenantId, customerId, creditLimit } = decoded
+    const one = and(eq(customers.tenantId, tenantId), eq(customers.id, customerId))
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const [customer] = yield* database.query(
+          (db) =>
+            db
+              .select({ legalEntityId: customers.legalEntityId })
+              .from(customers)
+              .where(one)
+              .for("update"),
+          "sales.customer.credit_limit.lookup",
+        )
+
+        if (customer === undefined) {
+          return yield* Effect.fail(new CustomerNotFound({ tenantId, customerId }))
+        }
+
+        yield* require(customer.legalEntityId)
+
+        yield* database.query(
+          (db) => db.update(customers).set({ creditLimit, updatedAt: new Date() }).where(one),
+          "sales.customer.credit_limit.set",
+        )
+
+        return yield* creditStanding(tenantId, customerId)
+      }),
+      "sales.customer.credit_limit.set.atomic",
     )
-
-    if (updated.length === 0) {
-      return yield* Effect.fail(
-        new CustomerNotFound({ tenantId: decoded.tenantId, customerId: decoded.customerId }),
-      )
-    }
-
-    return yield* creditStanding(decoded.tenantId, decoded.customerId)
   })
 
   const createPartyCustomer = Effect.fn("SalesDocumentService.createPartyCustomer")(function* (
     input: Schema.Codec.Encoded<typeof CreatePartyCustomerInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, require } = yield* reaching(
       CreatePartyCustomerInput,
       SalesCapabilities.customerCreate,
     )(input)
@@ -411,6 +421,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       tenantId: decoded.tenantId,
       relationshipId: decoded.partyRelationshipId,
     })
+
+    yield* require(relationship.legalEntityId)
 
     const existing = (yield* database.query(
       (db) =>
@@ -555,8 +567,13 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const draftQuotation = Effect.fn("SalesDocumentService.draftQuotation")(function* (
     input: Schema.Codec.Encoded<typeof DraftQuotationInput>,
   ) {
-    const decoded = yield* authorized(DraftQuotationInput, SalesCapabilities.quotationCreate)(input)
+    const { decoded, require } = yield* reaching(
+      DraftQuotationInput,
+      SalesCapabilities.quotationCreate,
+    )(input)
+
     const customer = yield* loadCustomer(decoded.tenantId, decoded.customerId)
+    yield* require(customer.legalEntityId)
     const productIds = [...new Set(decoded.lines.map((line) => line.productId))]
 
     const listed =
@@ -703,7 +720,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const expireQuotations = Effect.fn("SalesDocumentService.expireQuotations")(function* (
     input: Schema.Codec.Encoded<typeof ExpireQuotationsInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, within } = yield* reaching(
       ExpireQuotationsInput,
       SalesCapabilities.quotationDecide,
     )(input)
@@ -720,6 +737,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
               eq(quotations.tenantId, decoded.tenantId),
               eq(quotations.status, "sent"),
               lt(quotations.validUntil, decoded.asOf),
+              within(quotations.legalEntityId),
             ),
           )
           .returning({ id: quotations.id }),
@@ -732,11 +750,15 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const convertQuotation = Effect.fn("SalesDocumentService.convertQuotation")(function* (
     input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
   ) {
-    const decoded = yield* authorized(QuotationCommandInput, SalesCapabilities.orderCreate)(input)
+    const { decoded, require } = yield* reaching(
+      QuotationCommandInput,
+      SalesCapabilities.orderCreate,
+    )(input)
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
         const quotation = yield* loadQuotation(decoded.tenantId, decoded.quotationId, true)
+        yield* require(quotation.legalEntityId)
 
         const existing = yield* database.query(
           (db) =>
@@ -802,7 +824,12 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     )
   })
 
-  const loadFulfillment = (tenantId: string, orderId: string, lock: boolean) =>
+  const loadFulfillment = (
+    tenantId: string,
+    orderId: string,
+    lock: boolean,
+    mayUse: MayUseEntity = () => Effect.void,
+  ) =>
     Effect.gen(function* () {
       const loaded = yield* database.transaction(async (tx) => {
         const query = tx
@@ -865,6 +892,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       if (loaded === undefined) {
         return yield* Effect.fail(new SalesOrderNotFound({ tenantId, orderId }))
       }
+
+      yield* mayUse(loaded.order.legalEntityId)
 
       const { customer } = loaded
       const legalEntityId = loaded.order.legalEntityId ?? customer?.legalEntityId
@@ -1203,17 +1232,25 @@ export const makeSalesDocumentService = Effect.gen(function* () {
   const recordDelivery = Effect.fn("SalesDocumentService.recordDelivery")(function* (
     input: Schema.Codec.Encoded<typeof RecordDeliveryInput>,
   ) {
-    const decoded = yield* authorized(RecordDeliveryInput, SalesCapabilities.deliveryRecord)(input)
+    const { decoded, require } = yield* reaching(
+      RecordDeliveryInput,
+      SalesCapabilities.deliveryRecord,
+    )(input)
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
         // Locking the order serializes deliveries, so the cumulative guard holds.
-        const fulfillment = yield* loadFulfillment(decoded.tenantId, decoded.orderId, true)
+        const fulfillment = yield* loadFulfillment(decoded.tenantId, decoded.orderId, true, require)
 
         if (decoded.deliveryId !== undefined) {
           const recorded = yield* loadDelivery(decoded.tenantId, decoded.deliveryId)
 
-          if (recorded !== undefined) return recorded
+          if (recorded !== undefined) {
+            // The caller chose the id, so it may name a delivery of another order.
+            yield* require(recorded.legalEntityId)
+
+            return recorded
+          }
         }
 
         if (fulfillment.status !== "confirmed") {
@@ -1318,24 +1355,24 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     sendQuotation: Effect.fn("SalesDocumentService.sendQuotation")(function* (
       input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
     ) {
-      const decoded = yield* authorized(
+      const { decoded, require } = yield* reaching(
         QuotationCommandInput,
         SalesCapabilities.quotationSend,
       )(input)
 
-      return yield* transition(decoded, "draft", "sent")
+      return yield* transition(decoded, "draft", "sent", require)
     }),
     acceptQuotation: Effect.fn("SalesDocumentService.acceptQuotation")(function* (
       input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,
     ) {
-      const decoded = yield* authorized(
+      const { decoded, require } = yield* reaching(
         AcceptQuotationInput,
         SalesCapabilities.quotationDecide,
       )(input)
 
       const { tenantId, quotationId, today } = decoded
 
-      return yield* transition(decoded, "sent", "accepted", ({ validUntil }) =>
+      return yield* transition(decoded, "sent", "accepted", require, ({ validUntil }) =>
         isPastValidity(validUntil, today)
           ? Effect.fail(new QuotationLapsed({ tenantId, quotationId, validUntil }))
           : Effect.void,
@@ -1344,12 +1381,12 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     rejectQuotation: Effect.fn("SalesDocumentService.rejectQuotation")(function* (
       input: Schema.Codec.Encoded<typeof QuotationCommandInput>,
     ) {
-      const decoded = yield* authorized(
+      const { decoded, require } = yield* reaching(
         QuotationCommandInput,
         SalesCapabilities.quotationDecide,
       )(input)
 
-      return yield* transition(decoded, "sent", "rejected")
+      return yield* transition(decoded, "sent", "rejected", require)
     }),
     expireQuotations,
     convertQuotation,

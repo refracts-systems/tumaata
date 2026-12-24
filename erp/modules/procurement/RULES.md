@@ -133,8 +133,18 @@ list or a search leaves its rows out. A record that stores no legal entity needs
 never taken from the supplier. The supplier list and the matching of an order also read the Party
 relationship, a shared record, so they need `party.party_relationship.read` for the whole tenant.
 Enforced by: `reachingCommand` in `src/postgres.ts`, `src/documents.ts`, and `src/references.ts`;
-`requireReadableOrder` in `src/store.ts`; `tests/chains/limited-order-reads.postgres.test.ts`;
+`requireOrderEntity` in `src/store.ts`; `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.
+
+### `PRC-ENT-1` Purchase documents are changed in their own legal entity
+
+The capabilities to add a supplier, set its prices, and draft, confirm, cancel, receive, and return a
+purchase order can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). The entity is the supplier's for a new order and a price, and the one stored on the order for the
+rest; an order that stores none needs a tenant-wide grant. Receiving and returning goods also need the
+stock capability in the warehouse's entity. Approving an order still needs a tenant-wide grant.
+Enforced by: `reachingCommand` in `src/postgres.ts` and `src/documents.ts`, `requireOrderEntity` in
+`src/store.ts`; `tests/chains/limited-order-commands.postgres.test.ts`.
 
 ### `PRC-PRICE-1` One supplier price per supplier account and product
 

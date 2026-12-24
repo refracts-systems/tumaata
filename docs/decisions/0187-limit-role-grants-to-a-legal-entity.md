@@ -1,7 +1,7 @@
 # ADR-0187: Limit Role Grants to a Legal Entity
 
 - Status: Accepted
-- Implementation: Partial (role grants; reads; ledger, stock, billing, and settlement commands)
+- Implementation: Partial (role grants; reads; commands of the modules)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 1: which grants carry a scope, and which scopes exist first)
 - Compatible with: ADR-0006, ADR-0021, ADR-0128, ADR-0130, ADR-0162, ADR-0171, ADR-0185
@@ -159,15 +159,15 @@ Partially implemented as of 2026-12-24. The current rules are in
       situation still need `billing.document.read` for the whole tenant; they follow with the commands and
       the situations.
 - [x] Reads of Sales and Procurement. Their drafts store the legal entity (decision 7), and a supplier
-      account keeps the one of its Party relationship. Customer custom fields, the order total that
-      Accounting reads while posting, and the order reads that the process module checks before it confirms
-      or cancels an order still need a tenant-wide grant; the last two follow with the commands.
+      account keeps the one of its Party relationship. Customer custom fields still need a tenant-wide grant.
 - [x] Ledger and stock commands, which the other modules call. A warehouse gives stock its legal entity.
-      The older journal command and the revenue journal of an order still need a tenant-wide grant: the
-      first names no legal entity, the second follows with Sales. A serial that left has no warehouse, so
+      The older journal command names no legal entity and still needs a tenant-wide grant. A serial that left has no warehouse, so
       only a tenant-wide reader finds it.
 - [x] Commands of Billing and Settlement. Sending an invoice, a capability of Communication, still needs a
       tenant-wide grant, and so does the approver of a bill beyond receipt until the approvals step below
-- [ ] Commands of Sales and Procurement, with the process module
+- [x] Commands of Sales and Procurement, with the process module and the revenue journal of an order. A
+      customer without a Party has no legal entity, and price lists, customer groups, and custom fields
+      are shared, so these need a tenant-wide grant. So do the recovery commands of the process module
+      and the revenue journal of the inactive ledger cutover.
 - [ ] Approval steps in the document's legal entity (decision 11)
 - [ ] KPIs, consolidated reads, and situations (decision 10)
