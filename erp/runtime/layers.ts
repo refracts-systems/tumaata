@@ -17,6 +17,7 @@ import {
 import {
   IdentityEventPublisherLive,
   IdentityLive as IdentityServiceLayer,
+  MembershipManagersLive as MembershipManagersServiceLayer,
 } from "../../framework/modules/identity/mod.ts"
 import {
   InventoryLive as InventoryServiceLayer,
@@ -68,7 +69,9 @@ import {
   financialLedgerLayer,
   financialStoreObservationLayer,
 } from "./adapters/financial-ledger.ts"
+import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
+import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
 import { identityProviderLayer } from "./authentication/oidc.ts"
 import type { TumaataRuntimeConfiguration } from "./config.ts"
 import { productReferenceTarget, ProductFieldsLive, ProductLive } from "../modules/product/mod.ts"
@@ -229,8 +232,14 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(DatabaseLive, AuthorizationLive)),
   )
 
+  const MembershipManagersLive = MembershipManagersServiceLayer.pipe(
+    Layer.provide(IdentityMembershipAccessLive),
+    Layer.provide(BusinessRequirements),
+  )
+
   const ApprovalServiceLive = ApprovalsLive.pipe(
     Layer.provide(BusinessRequirements),
+    Layer.provide(ApprovalResolversLive.pipe(Layer.provide(MembershipManagersLive))),
     Layer.provide(Layer.succeed(ApprovalSubjects, [PurchaseApprovalSubject, BillVarianceSubject])),
   )
 
@@ -515,6 +524,7 @@ export const serviceLayers = (
     ApprovalServiceLive,
     RolesLive,
     TeamsLive,
+    MembershipManagersLive,
     PurchaseDocumentServiceLive,
     OrderToCashServiceLive,
     OnboardingServiceLive,

@@ -50,3 +50,27 @@ export class DelegationAlreadyRevoked extends Schema.TaggedError<DelegationAlrea
   "DelegationAlreadyRevoked",
   { tenantId: Uuid, delegationId: Uuid },
 ) {}
+
+/** The draft does not exist, was replaced, or is already in use. */
+export class ApprovalDraftNotFound extends Schema.TaggedError<ApprovalDraftNotFound>()(
+  "ApprovalDraftNotFound",
+  { tenantId: Uuid, draftId: Uuid },
+) {}
+
+/** A policy with a resolver is simulated before it is used (ADR-0174). */
+export class ApprovalSimulationRequired extends Schema.TaggedError<ApprovalSimulationRequired>()(
+  "ApprovalSimulationRequired",
+  { tenantId: Uuid, draftId: Uuid },
+) {}
+
+/** The caller holds the capability, but the step's resolver named someone else. */
+export class ApproverNotDesignated extends Schema.TaggedError<ApproverNotDesignated>()(
+  "ApproverNotDesignated",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
+/** Someone can decide the request, so its approvers stay as they were frozen. */
+export class ApproversAlreadyResolved extends Schema.TaggedError<ApproversAlreadyResolved>()(
+  "ApproversAlreadyResolved",
+  { tenantId: Uuid, requestId: Uuid },
+) {}

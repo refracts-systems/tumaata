@@ -27,6 +27,7 @@ import {
   IdentityCapabilities,
   type UserAccount,
   UserAccountNotFound,
+  MembershipManagerService,
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
 import { ErpHttpHandlers } from "../modules.gen.ts"
@@ -46,6 +47,13 @@ import {
 const coreApiErrorPolicy = {
   ...BaseApiErrorPolicy,
   ApprovalAlreadyDecided: "conflict",
+  ApprovalDraftNotFound: "not_found",
+  ApprovalSimulationRequired: "conflict",
+  ApproverNotDesignated: "conflict",
+  ApproversAlreadyResolved: "conflict",
+  ManagedMemberNotFound: "not_found",
+  ManagerNotActiveMember: "conflict",
+  SelfManagerForbidden: "conflict",
   ApprovalPolicyInvalid: "conflict",
   ApprovalPolicyNotFound: "conflict",
   DelegationAlreadyRevoked: "conflict",
@@ -811,6 +819,42 @@ export const TeamHandlers = HttpApiBuilder.group(TumaataApi, "Teams", (handlers)
   }),
 )
 
+export const MembershipManagerHandlers = HttpApiBuilder.group(
+  TumaataApi,
+  "MembershipManagers",
+  (handlers) =>
+    Effect.gen(function* () {
+      const managers = yield* MembershipManagerService
+
+      return handlers
+        .handle(
+          "listManagers",
+          Effect.fn("Http.MembershipManagers.listManagers")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              managers.list({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "setManager",
+          Effect.fn("Http.MembershipManagers.setManager")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              managers.set({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                userAccountId: params.userAccountId,
+                managerId: payload.managerId,
+              }),
+            )
+          }),
+        )
+    }),
+)
+
 export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (handlers) =>
   Effect.gen(function* () {
     const approvals = yield* ApprovalService
@@ -843,6 +887,58 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               tenantId: headers["x-tenant-id"],
               subjectType: params.subjectType,
               steps: payload.steps,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listApprovalResolvers",
+        Effect.fn("Http.Approvals.listApprovalResolvers")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.listResolvers({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "simulateApprovalPolicy",
+        Effect.fn("Http.Approvals.simulateApprovalPolicy")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.simulatePolicy({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              draftId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "activateApprovalPolicy",
+        Effect.fn("Http.Approvals.activateApprovalPolicy")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.activatePolicy({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              draftId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "resolveApprovers",
+        Effect.fn("Http.Approvals.resolveApprovers")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.resolveApprovers({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              requestId: params.id,
             }),
           )
         }),
@@ -952,6 +1048,7 @@ export const ApiHandlers = Layer.mergeAll(
   AuthorizationHandlers,
   RoleHandlers,
   TeamHandlers,
+  MembershipManagerHandlers,
   ApprovalHandlers,
   ...ErpHttpHandlers,
 )

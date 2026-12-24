@@ -4,4 +4,5 @@ export const IdentityCapabilities = {
   /** Turns the account ids of a tenant's members into the names shown beside their work. */
   directoryRead: "identity.directory.read",
   userAccountUpdate: "identity.user_account.update",
+  membershipManagerSet: "identity.membership_manager.set",
 } as const

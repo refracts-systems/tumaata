@@ -237,17 +237,18 @@ pick lists return ids, except delegates, which come by name because the caller s
 
 ### Access (E11)
 
-| Board | What it needs                                          | State                                                                                                |
-| ----- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| E11   | Roles, who has them, and why a person may do something | built: `/roles`, `/role-grants`, `/tenant-memberships/:id/access`                                    |
-| E11   | Grants for one legal entity, branch, or warehouse      | owner: which level first, and does a list without a scope refuse or filter?                          |
-| E11   | Separation-of-duties rules, violations, and exceptions | owner: which pairs of capabilities conflict, and does a conflict block the grant or only report it?  |
-| E11   | Access review campaigns                                | owner: who reviews (ADR-0174 gives managers), and is access that nobody confirmed revoked by itself? |
-| E11   | Emergency and service accounts                         | owner: who may open an emergency account, and for how long?                                          |
-| E11   | Role templates from modules, with versions             | owner: do modules ship ready roles, and who accepts a new version?                                   |
-| E11   | Teams, their members, and role grants to a team        | built: `/teams`, `/teams/:id/members`, and `teamId` on a role grant                                  |
-| E11   | Approver by manager, simulated before use (B-21)       | open (ADR-0174)                                                                                      |
-| E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                     |
+| Board | What it needs                                          | State                                                                                                                   |
+| ----- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| E11   | Roles, who has them, and why a person may do something | built: `/roles`, `/role-grants`, `/tenant-memberships/:id/access`                                                       |
+| E11   | Grants for one legal entity, branch, or warehouse      | owner: which level first, and does a list without a scope refuse or filter?                                             |
+| E11   | Separation-of-duties rules, violations, and exceptions | owner: which pairs of capabilities conflict, and does a conflict block the grant or only report it?                     |
+| E11   | Access review campaigns                                | owner: who reviews (ADR-0174 gives managers), and is access that nobody confirmed revoked by itself?                    |
+| E11   | Emergency and service accounts                         | owner: who may open an emergency account, and for how long?                                                             |
+| E11   | Role templates from modules, with versions             | owner: do modules ship ready roles, and who accepts a new version?                                                      |
+| E11   | Teams, their members, and role grants to a team        | built: `/teams`, `/teams/:id/members`, and `teamId` on a role grant                                                     |
+| E11   | Approver by manager, simulated before use (B-21)       | built: `resolver` on a policy step, `/approvals/policy-drafts/:id/simulation` and `/activation`, `/membership-managers` |
+| E11   | Withdraw an approval request and submit it again       | open (ADR-0174)                                                                                                         |
+| E11   | Sign-in providers, directory sync, and step-up         | owner: which provider to test against (ADR-0169)                                                                        |
 
 ### Finance and the day (E6, F-series)
 

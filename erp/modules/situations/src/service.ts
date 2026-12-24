@@ -17,7 +17,10 @@ import {
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
-import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
+import {
+  ApprovalCapabilities,
+  ApprovalService,
+} from "../../../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationService,
   scopedCommand,
@@ -106,7 +109,14 @@ const toSituation = (row: Row): Situation => ({
 const SLA_WORKING_DAYS = 2
 
 /** What a detector found: the subjects that need a situation now, and how severe each is. */
-type Found = ReadonlyMap<string, { readonly subjectType: string; readonly severity: Severity }>
+type Finding = {
+  readonly subjectType: string
+  readonly severity: Severity
+  /** Who else is told when it opens: the holders of this capability. */
+  readonly notify?: string
+}
+
+type Found = ReadonlyMap<string, Finding>
 
 const consumerId = "situations.inbox.v1"
 
@@ -343,10 +353,17 @@ export const makeSituationsService = Effect.gen(function* () {
             new Map(
               items.map((item) => [
                 item.requestId,
-                {
-                  subjectType: "approvals.request",
-                  severity: approvalSeverity(item.reachesLastStep),
-                },
+                item.noApprover
+                  ? {
+                      subjectType: "approvals.request",
+                      // Waiting longer does not help, so its policy's owners are told (ADR-0174).
+                      severity: "high",
+                      notify: ApprovalCapabilities.policyConfigure,
+                    }
+                  : {
+                      subjectType: "approvals.request",
+                      severity: approvalSeverity(item.reachesLastStep),
+                    },
               ]),
             ),
         ),
@@ -383,7 +400,7 @@ export const makeSituationsService = Effect.gen(function* () {
     scope: Scope,
     type: SituationType,
     subjectId: string,
-    finding: Found extends ReadonlyMap<string, infer V> ? V : never,
+    finding: Finding,
     at: Date,
     calendar: LoadedCalendar,
   ) {
@@ -408,7 +425,10 @@ export const makeSituationsService = Effect.gen(function* () {
 
     if (row === undefined) return false
 
-    yield* publish(scope.principal.userAccountId, row, "opened", at, [])
+    const told =
+      finding.notify === undefined ? [] : yield* holdersOf(scope.tenantId, finding.notify)
+
+    yield* publish(scope.principal.userAccountId, row, "opened", at, told)
     yield* scheduleEscalation(row)
 
     return true

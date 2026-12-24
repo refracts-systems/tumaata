@@ -14,6 +14,7 @@ import {
   Delegation,
   PolicyStepInput,
   SubjectType,
+  PolicySimulation,
 } from "../../../framework/modules/approvals/mod.ts"
 import {
   AddTeamMemberPayload,
@@ -46,7 +47,11 @@ import {
   TenantHeaders as tenantHeaders,
   Uuid,
 } from "../../../framework/modules/http/mod.ts"
-import { UserAccount } from "../../../framework/modules/identity/mod.ts"
+import {
+  UserAccount,
+  MembershipManager,
+  SetManagerPayload,
+} from "../../../framework/modules/identity/mod.ts"
 import type { TumaataRuntimeConfiguration } from "../config.ts"
 import { ErpHttpGroups } from "../modules.gen.ts"
 
@@ -299,6 +304,21 @@ const Roles = HttpApiGroup.make("Roles").add(
   }).middleware(BearerAuth),
 )
 
+const MembershipManagers = HttpApiGroup.make("MembershipManagers").add(
+  HttpApiEndpoint.get("listManagers", "/membership-managers", {
+    headers: tenantHeaders,
+    success: Schema.Array(MembershipManager),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setManager", "/tenant-memberships/:userAccountId/manager", {
+    params: { userAccountId: Uuid },
+    headers: tenantHeaders,
+    payload: SetManagerPayload,
+    success: Schema.NullOr(MembershipManager),
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const CreatedTeam = Team.pipe(HttpApiSchema.status(201))
 const CreatedTeamMember = TeamMember.pipe(HttpApiSchema.status(201))
 
@@ -367,6 +387,29 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     success: ApprovalPolicy,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listApprovalResolvers", "/approvals/resolvers", {
+    headers: tenantHeaders,
+    success: Schema.Array(Schema.String),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("simulateApprovalPolicy", "/approvals/policy-drafts/:id/simulation", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: PolicySimulation,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("activateApprovalPolicy", "/approvals/policy-drafts/:id/activation", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: ApprovalPolicy,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("resolveApprovers", "/approvals/requests/:id/approvers", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: ApprovalRequest,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listApprovalRequests", "/approvals/requests", {
     headers: tenantHeaders,
     query: {
@@ -430,6 +473,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     Authorization,
     Roles,
     Teams,
+    MembershipManagers,
     Approvals,
     ...ErpHttpGroups,
   )

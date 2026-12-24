@@ -78,5 +78,5 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     return how
   })
 
-  return { authorization, roles, teams, tenantId, people, allow, as, access }
+  return { database, authorization, roles, teams, tenantId, people, allow, as, access }
 })

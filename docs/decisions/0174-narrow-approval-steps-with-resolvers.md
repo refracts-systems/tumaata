@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Partial
 - Amends: ADR-0128 (decision 3: who may decide a step)
 - Compatible with: ADR-0006, ADR-0030, ADR-0103, ADR-0170, ADR-0171
 - Supersedes: None
@@ -114,3 +115,20 @@ the first resolver's fact lives.
 - A manager without the step capability cannot decide it; their delegate in force can, if the
   delegation covers that capability.
 - A policy with a resolver cannot be activated without a recorded simulation of the same version.
+
+## Implementation status
+
+Partially implemented as of 2026-12-24. The current contract is in
+[`authorization.md`](../architecture/authorization.md#approval-steps-and-delegation).
+
+- [x] Resolvers narrow a step, the answer is frozen, and an empty one fails closed (decisions 1 to 4)
+- [x] The exception reaches the holders of `approvals.policy.configure`, who may re-run the resolver
+      with every run kept (decision 5)
+- [ ] A policy names a team that also receives the exception (decision 5): the situation inbox
+      reaches the holders of a capability, not a team
+- [ ] The requester withdraws and resubmits (decision 5): a subject has one request today
+- [x] `direct_manager` and the membership's manager, set with `identity.membership_manager.set`
+      (decision 6)
+- [ ] The directory plugin and `extensions/hr` set the manager (decision 6): neither exists yet
+- [x] A draft is simulated before it is activated, and the activation records the simulation
+      (decision 7)

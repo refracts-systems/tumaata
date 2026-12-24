@@ -47,3 +47,19 @@ export class UserAccountNotFound extends Schema.TaggedError<UserAccountNotFound>
     id: Uuid,
   },
 ) {}
+
+export class ManagedMemberNotFound extends Schema.TaggedError<ManagedMemberNotFound>()(
+  "ManagedMemberNotFound",
+  { tenantId: Uuid, userAccountId: Uuid },
+) {}
+
+/** A manager is an active member of the same tenant. */
+export class ManagerNotActiveMember extends Schema.TaggedError<ManagerNotActiveMember>()(
+  "ManagerNotActiveMember",
+  { tenantId: Uuid, managerId: Uuid },
+) {}
+
+export class SelfManagerForbidden extends Schema.TaggedError<SelfManagerForbidden>()(
+  "SelfManagerForbidden",
+  { tenantId: Uuid, userAccountId: Uuid },
+) {}

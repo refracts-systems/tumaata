@@ -211,9 +211,15 @@ export {
   approvalPolicySteps,
   approvalRequests,
   approvalRequestSteps,
+  approvalPolicyActivations,
+  approvalPolicyDrafts,
+  approvalPolicySimulations,
   approvalsSchema,
   approvalStatus,
+  approvalStepResolutions,
 } from "./approvals.ts"
+
+export { membershipManagers } from "./membership-managers.ts"
 
 export { orgUnitKind, orgUnitMembers, orgUnits } from "./party.ts"
 
