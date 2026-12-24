@@ -247,7 +247,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             lines: [{ purchaseOrderLineId: replayed.lines[0]!.purchaseOrderLineId, quantity: "1" }],
           })
 
-          assert.strictEqual(received.stock.lines[0]!.value, "5.00")
+          assert.strictEqual(received.stock!.lines[0]!.value, "5.00")
         }).pipe(Effect.provide(erpChainLayers(client, grantsFor(tenantId))))
       }),
     ),

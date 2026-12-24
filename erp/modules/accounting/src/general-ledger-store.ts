@@ -14,11 +14,17 @@ import type {
   AccountAlreadyExists,
   AccountingLegalEntityNotFound,
   AccountNotFound,
+  PostingRuleProductNotFound,
   InvalidParentAccount,
 } from "./errors.ts"
 
 export type ResolvedLine =
-  | { readonly role: PostingRole; readonly debit: string; readonly credit: string }
+  | {
+      readonly role: PostingRole
+      readonly productId?: string
+      readonly debit: string
+      readonly credit: string
+    }
   | { readonly accountId: string; readonly debit: string; readonly credit: string }
 
 export type PostEntryCommand = {
@@ -86,7 +92,10 @@ export interface GeneralLedgerStore {
   readonly setPostingRule: (
     rule: PostingRule,
     options: { readonly replace: boolean },
-  ) => Effect.Effect<PostingRule, AccountNotFound | AccountingLegalEntityNotFound | DatabaseFailure>
+  ) => Effect.Effect<
+    PostingRule,
+    AccountNotFound | PostingRuleProductNotFound | AccountingLegalEntityNotFound | DatabaseFailure
+  >
   readonly listPostingRules: (
     tenantId: string,
     legalEntityId: string,

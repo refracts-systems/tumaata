@@ -158,12 +158,6 @@ export class SupplierPriceNotFound extends Schema.TaggedError<SupplierPriceNotFo
   { tenantId: Uuid, supplierAccountId: Uuid, productId: Uuid },
 ) {}
 
-/** Valued purchasing covers stockable products; other purchases are not valued yet. */
-export class PurchaseLineNotStockable extends Schema.TaggedError<PurchaseLineNotStockable>()(
-  "PurchaseLineNotStockable",
-  { tenantId: Uuid, productId: Uuid },
-) {}
-
 /** The purchase order total exceeds the approval threshold and is not approved. */
 export class PurchaseOrderApprovalRequired extends Schema.TaggedError<PurchaseOrderApprovalRequired>()(
   "PurchaseOrderApprovalRequired",

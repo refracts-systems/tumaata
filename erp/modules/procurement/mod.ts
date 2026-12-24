@@ -127,7 +127,6 @@ export type {
 } from "./src/documents-contract.ts"
 
 export {
-  PurchaseLineNotStockable,
   PurchaseOrderApprovalRequired,
   PurchaseReturnExceedsReceipt,
   PurchaseDocumentIdInUse,

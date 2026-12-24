@@ -177,6 +177,7 @@ export {
   AccountingPeriodOverlap,
   AccountingService,
   AccountNotFound,
+  PostingRuleProductNotFound,
   ChartTemplateNotFound,
   ActivateTigerBeetleCutoverInput,
   ApproveTigerBeetleCutoverInput,

@@ -22,6 +22,7 @@ import {
 import { tenants } from "./auth.ts"
 import { createdAt, id, money, updatedAt, uuidv7 } from "./common.ts"
 import { legalEntities } from "./party.ts"
+import { products } from "./product.ts"
 
 export const accountingSchema = pgSchema("accounting")
 
@@ -61,6 +62,7 @@ export const postingRole = accountingSchema.enum("posting_role", [
   "cash_over_short",
   "customer_advance",
   "supplier_advance",
+  "operating_expense",
 ])
 
 export const financialEngine = accountingSchema.enum("financial_engine", [
@@ -524,15 +526,29 @@ export const revenuePostingProfiles = accountingSchema.table(
 export const postingRules = accountingSchema.table(
   "posting_rules",
   {
+    id: id(),
     tenantId: uuid("tenant_id").notNull(),
     legalEntityId: uuid("legal_entity_id").notNull(),
     role: postingRole("role").notNull(),
+    /** Only what is bought of this product; null for everything without a rule of its own. */
+    productId: uuid("product_id"),
     accountId: uuid("account_id").notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
-    primaryKey({ columns: [table.tenantId, table.legalEntityId, table.role] }),
+    unique("posting_rules_key")
+      .on(table.tenantId, table.legalEntityId, table.role, table.productId)
+      .nullsNotDistinct(),
+    check(
+      "posting_rules_product_check",
+      sql`${table.productId} is null or ${table.role}::text = 'operating_expense'`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: "posting_rules_product_fkey",
+    }),
     foreignKey({
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],

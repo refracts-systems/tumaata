@@ -21,7 +21,6 @@ import {
   ProcurementService,
   PurchaseDocumentService,
   PurchaseDocumentIdInUse,
-  PurchaseLineNotStockable,
   PurchaseOrderInvalidState,
   SupplierPriceNotFound,
 } from "../mod.ts"
@@ -97,13 +96,6 @@ it.effect.skipIf(databaseUrl === undefined)(
             type: "stockable",
           })
 
-          const service = yield* products.createProduct({
-            ...scope,
-            code: "SERVICE",
-            name: "Service",
-            type: "service",
-          })
-
           const inputVat = yield* tax.createTaxCode({
             ...scope,
             code: "IN11",
@@ -143,18 +135,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             unitPrice: "5.00",
           })
 
-          // Only stockable, priced lines are drafted.
-          const serviceLine = yield* Effect.flip(
-            purchasing.draftPurchaseOrder({
-              ...scope,
-              supplierAccountId: supplier.id,
-              currency: "IDR",
-              lines: [{ productId: service.id, quantity: "1", unitPrice: "1.00" }],
-            }),
-          )
-
-          assert.instanceOf(serviceLine, PurchaseLineNotStockable)
-
+          // Only priced lines are drafted.
           const unpricedLine = yield* Effect.flip(
             purchasing.draftPurchaseOrder({
               ...scope,
@@ -227,7 +208,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const received = yield* purchasing.receiveValued(receipt)
           const receivedAgain = yield* purchasing.receiveValued(receipt)
           assert.strictEqual(receivedAgain.number, received.number)
-          assert.strictEqual(received.stock.lines[0]!.value, "50.00")
+          assert.strictEqual(received.stock!.lines[0]!.value, "50.00")
 
           const ret = {
             ...scope,

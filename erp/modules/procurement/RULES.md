@@ -218,8 +218,8 @@ supplier account, together with the currency it is stated in; reading needs
 
 ### `PRC-DRAFT-1` A document purchase order is priced and checked for approval when drafted
 
-`draftPurchaseOrder` (`procurement.purchase_order.create`) accepts only stockable products
-(`PurchaseLineNotStockable`), prices each line from an explicit price or the supplier price in the
+`draftPurchaseOrder` (`procurement.purchase_order.create`) accepts products of every type,
+prices each line from an explicit price or the supplier price in the
 order's currency (`SupplierPriceNotFound`, `PRC-CUR-1`), defaults the tax code through Tax for the purchase direction, and derives
 the total. In the same transaction it submits an approval request when the policy requires one for
 that total (strictly above the threshold) and returns it with the order.
@@ -263,6 +263,15 @@ quantities above what is still unreceived (`PurchaseReceiptQuantityExceeded`), n
 `goods_received_not_invoiced`. A repeated receipt id returns the recorded receipt. An id of a receipt
 of another order or warehouse is refused (`PurchaseDocumentIdInUse`).
 Why: [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
+
+### `PRC-COST-1` What is not kept in stock is a cost when it is received
+
+A service, or a consumable, is ordered, approved, received, and billed like goods, but nothing enters
+stock. Its receipt posts the purchase price to the account of the `operating_expense` role, or to the
+account that a posting rule names for that product, against `goods_received_not_invoiced`. A return takes
+it off again. One receipt can have both kinds; `stock` of the answer is null when it has no goods. The
+receipt names a warehouse either way: the one that ordered.
+Why: [ADR-0207](../../../docs/decisions/0207-buy-services-like-goods-without-stock.md).
 
 ### `PRC-RET-1` A return sends back at most what was received, at the purchase price
 

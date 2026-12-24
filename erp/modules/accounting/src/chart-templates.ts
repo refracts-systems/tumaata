@@ -42,6 +42,7 @@ const neutralTrading: ChartTemplate = {
     { code: "5200", name: "Purchase price variance", type: "expense", parentCode: "5000" },
     { code: "5300", name: "Inventory adjustments", type: "expense", parentCode: "5000" },
     { code: "5400", name: "Cash over and short", type: "expense", parentCode: "5000" },
+    { code: "5500", name: "Operating expenses", type: "expense", parentCode: "5000" },
   ],
   postingRules: {
     cash: "1100",
@@ -59,6 +60,7 @@ const neutralTrading: ChartTemplate = {
     cash_over_short: "5400",
     customer_advance: "2400",
     supplier_advance: "1500",
+    operating_expense: "5500",
   },
 }
 
