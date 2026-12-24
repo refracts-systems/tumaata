@@ -6,19 +6,26 @@ import { customers, deliveries, orders, quotations } from "../../../../db/schema
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  scopedCommand,
+  reachingRead,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { type DocumentFacts, FindReferencesInput } from "./documents-contract.ts"
+import type { EntityFilter } from "./store.ts"
 
 const dayOf = (instant: Date | null): string | null => instant?.toISOString().slice(0, 10) ?? null
+
+/** The ids a caller asks for, and what limits them to the legal entities they may read (ADR-0187). */
+type Asked = Pick<EntityFilter, "within"> & {
+  readonly tenantId: string
+  readonly ids: ReadonlyArray<string>
+}
 
 /** Reads what a list shows of quotations, orders, or deliveries it links to, by id. */
 export const makeFindReferences = Effect.gen(function* () {
   const database = yield* Database
-  const authorized = scopedCommand(yield* AuthorizationService)
+  const reaching = reachingRead(yield* AuthorizationService)
 
-  const quotationFacts = (tenantId: string, ids: ReadonlyArray<string>) =>
+  const quotationFacts = ({ tenantId, ids, within }: Asked) =>
     database.query(
       (db) =>
         db
@@ -41,11 +48,17 @@ export const makeFindReferences = Effect.gen(function* () {
               eq(customers.id, quotations.customerId),
             ),
           )
-          .where(and(eq(quotations.tenantId, tenantId), inArray(quotations.id, [...ids]))),
+          .where(
+            and(
+              eq(quotations.tenantId, tenantId),
+              inArray(quotations.id, [...ids]),
+              within(quotations.legalEntityId),
+            ),
+          ),
       "sales.quotation.references",
     )
 
-  const orderFacts = (tenantId: string, ids: ReadonlyArray<string>) =>
+  const orderFacts = ({ tenantId, ids, within }: Asked) =>
     database.query(
       (db) =>
         db
@@ -66,11 +79,17 @@ export const makeFindReferences = Effect.gen(function* () {
             customers,
             and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
           )
-          .where(and(eq(orders.tenantId, tenantId), inArray(orders.id, [...ids]))),
+          .where(
+            and(
+              eq(orders.tenantId, tenantId),
+              inArray(orders.id, [...ids]),
+              within(orders.legalEntityId),
+            ),
+          ),
       "sales.order.references",
     )
 
-  const deliveryFacts = (tenantId: string, ids: ReadonlyArray<string>) =>
+  const deliveryFacts = ({ tenantId, ids, within }: Asked) =>
     database.query(
       (db) =>
         db
@@ -91,32 +110,38 @@ export const makeFindReferences = Effect.gen(function* () {
             customers,
             and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
           )
-          .where(and(eq(deliveries.tenantId, tenantId), inArray(deliveries.id, [...ids]))),
+          .where(
+            and(
+              eq(deliveries.tenantId, tenantId),
+              inArray(deliveries.id, [...ids]),
+              within(deliveries.legalEntityId),
+            ),
+          ),
       "sales.delivery.references",
     )
 
   return Effect.fn("SalesDocumentService.findReferences")(function* (
     input: Schema.Codec.Encoded<typeof FindReferencesInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, within } = yield* reaching(
       FindReferencesInput,
       input.type === "sales.quotation"
         ? SalesCapabilities.quotationRead
         : SalesCapabilities.orderRead,
     )(input)
 
-    const { tenantId, ids } = decoded
+    if (decoded.ids.length === 0) return []
 
-    if (ids.length === 0) return []
+    const asked = { ...decoded, within }
 
     switch (decoded.type) {
       case "sales.quotation":
-        return (yield* quotationFacts(tenantId, ids)).map(({ at, ...row }): DocumentFacts => ({
+        return (yield* quotationFacts(asked)).map(({ at, ...row }): DocumentFacts => ({
           ...row,
           date: dayOf(at),
         }))
       case "sales.order":
-        return (yield* orderFacts(tenantId, ids)).map(
+        return (yield* orderFacts(asked)).map(
           ({ at, customerLegalEntityId, ...row }): DocumentFacts => ({
             ...row,
             legalEntityId: row.legalEntityId ?? customerLegalEntityId,
@@ -124,7 +149,7 @@ export const makeFindReferences = Effect.gen(function* () {
           }),
         )
       case "sales.delivery":
-        return (yield* deliveryFacts(tenantId, ids)).map((row): DocumentFacts => ({
+        return (yield* deliveryFacts(asked)).map((row): DocumentFacts => ({
           ...row,
           state: "delivered",
           amount: null,

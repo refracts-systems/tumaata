@@ -1,3 +1,4 @@
+import { and, eq } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -8,6 +9,8 @@ import {
   purchaseReceipts,
   supplierAccounts,
 } from "../../../../db/schema/procurement.ts"
+import type { DatabaseService } from "../../../../framework/foundation/mod.ts"
+import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import {
   AccountingLegalEntityNotFound,
   DocumentCurrencyMismatch,
@@ -56,6 +59,37 @@ export const loadSupplierRelationship = (party: PartyService, input: CreateSuppl
             ),
       ),
     )
+
+/**
+ * Refuses a caller who may not read the legal entity stored on a purchase order (ADR-0187 decision 7).
+ * An unknown order passes, so that the read itself says what it found.
+ */
+export const requireReadableOrder = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  read: {
+    readonly wholeTenant: boolean
+    readonly require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>
+  },
+  order: { readonly tenantId: string; readonly purchaseOrderId: string },
+) {
+  if (read.wholeTenant) return
+
+  const [stored] = yield* database.query(
+    (db) =>
+      db
+        .select({ legalEntityId: purchaseOrders.legalEntityId })
+        .from(purchaseOrders)
+        .where(
+          and(
+            eq(purchaseOrders.tenantId, order.tenantId),
+            eq(purchaseOrders.id, order.purchaseOrderId),
+          ),
+        ),
+    "procurement.purchase_order.legal_entity",
+  )
+
+  if (stored !== undefined) yield* read.require(stored.legalEntityId)
+})
 
 export const supplierAccountSelection = {
   id: supplierAccounts.id,

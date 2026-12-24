@@ -140,7 +140,7 @@ such as amount, accounting period, inventory state, credit limit, or approval li
 ## Current implementation versus target architecture
 
 The current repository proves active tenant membership, direct capability grants, roles and role
-grants, limited to one legal entity for the ledger, billing, and settlement reads, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
+grants, limited to one legal entity for the ledger, billing, settlement, sales, and procurement reads, teams, deny-by-default checks, and PostgreSQL-backed authorization. The target architecture
 documented here adds scoped grants, an effective permission matrix, relationship/object
 evaluation, first-class SoD, machine/delegated principal context, and explainable decision evidence.
 
@@ -171,7 +171,9 @@ contract, failure mapping, invariant tests, and activation gate before productio
   ([ADR-0187](../decisions/0187-limit-role-grants-to-a-legal-entity.md)). A direct grant covers the
   tenant. A narrower scope than a legal entity is refused.
 - Only a capability whose catalog scope includes `legal_entity` can be limited; today those are
-  `accounting.ledger.read`, `billing.document.read`, and `settlement.report.read`. A role that holds any other capability cannot be given for one legal
+  `accounting.ledger.read`, `billing.document.read`, `settlement.report.read`, `sales.customer.read`,
+  `sales.quotation.read`, `sales.order.read`, `procurement.purchase_order.read`, and
+  `procurement.supplier_price.read`. A role that holds any other capability cannot be given for one legal
   entity, and such a capability cannot be added to a role that is.
 - `GET /auth/session` returns what the person may do in the whole tenant as `capabilities`, and what
   they may do in one legal entity as `legalEntityCapabilities`.

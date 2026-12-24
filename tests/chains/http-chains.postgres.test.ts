@@ -365,10 +365,15 @@ it.live.skipIf(databaseUrl === undefined)(
           { legalEntityId, capabilities: [ledgerRead] },
         ])
 
+        const orderer = yield* api.Roles.createRole({
+          headers,
+          payload: { name: "Orderer", capabilities: [ProcurementCapabilities.purchaseOrderCreate] },
+        })
+
         const cannot = yield* Effect.flip(
           api.Roles.grantRole({
             headers,
-            params: { id: role.id },
+            params: { id: orderer.id },
             payload: { userAccountId: account.colleague.id, legalEntityId, reason: "Position" },
           }),
         )

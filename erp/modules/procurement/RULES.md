@@ -123,6 +123,19 @@ recorded receipt, and an over-receipt cancellation is blocked.
 The document snapshot is owner-local, its checksum is stable across capture times, and an unconfirmed
 order is not rendered.
 
+### `PRC-READ-2` Purchase documents are read in their own legal entity
+
+`procurement.purchase_order.read` and `procurement.supplier_price.read` can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). A purchase order has
+its own legal entity (`PRC-CUR-1`), its receipts and returns follow it, and a supplier account and its
+prices follow the supplier's Party relationship. A record or a report of another entity is refused, and a
+list or a search leaves its rows out. A record that stores no legal entity needs a tenant-wide grant; it is
+never taken from the supplier. The supplier list and the matching of an order also read the Party
+relationship, a shared record, so they need `party.party_relationship.read` for the whole tenant.
+Enforced by: `reachingRead` in `src/postgres.ts`, `src/documents.ts`, and `src/references.ts`;
+`requireReadableOrder` in `src/store.ts`; `tests/chains/limited-order-reads.postgres.test.ts`;
+`tests/chains/draft-legal-entity-migration.postgres.test.ts`.
+
 ### `PRC-PRICE-1` One supplier price per supplier account and product
 
 `setSupplierPrice` (`procurement.supplier_price.configure`) replaces the price of a product for a

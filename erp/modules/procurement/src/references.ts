@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm"
+import { and, eq, inArray, type SQL } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
@@ -11,17 +11,24 @@ import {
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
-  scopedCommand,
+  reachingRead,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { type DocumentFacts, FindReferencesInput } from "./documents-contract.ts"
 
 const dayOf = (instant: Date | null): string | null => instant?.toISOString().slice(0, 10) ?? null
 
+type Asked = {
+  readonly tenantId: string
+  readonly ids: ReadonlyArray<string>
+  /** Limits the orders to the legal entities the caller may read (ADR-0187). */
+  readonly ofReach: SQL | undefined
+}
+
 /** Reads what a list shows of purchase orders, receipts, or returns it links to, by id. */
 export const makeFindReferences = Effect.gen(function* () {
   const database = yield* Database
-  const authorized = scopedCommand(yield* AuthorizationService)
+  const reaching = reachingRead(yield* AuthorizationService)
 
   const supplierOfOrder = and(
     eq(supplierAccounts.tenantId, purchaseOrders.tenantId),
@@ -34,7 +41,7 @@ export const makeFindReferences = Effect.gen(function* () {
     supplierRelationshipId: supplierAccounts.supplierRelationshipId,
   }
 
-  const orderFacts = (tenantId: string, ids: ReadonlyArray<string>) =>
+  const orderFacts = ({ tenantId, ids, ofReach }: Asked) =>
     database.query(
       (db) =>
         db
@@ -48,11 +55,17 @@ export const makeFindReferences = Effect.gen(function* () {
           })
           .from(purchaseOrders)
           .innerJoin(supplierAccounts, supplierOfOrder)
-          .where(and(eq(purchaseOrders.tenantId, tenantId), inArray(purchaseOrders.id, [...ids]))),
+          .where(
+            and(
+              eq(purchaseOrders.tenantId, tenantId),
+              inArray(purchaseOrders.id, [...ids]),
+              ofReach,
+            ),
+          ),
       "procurement.purchase_order.references",
     )
 
-  const receiptFacts = (tenantId: string, ids: ReadonlyArray<string>) =>
+  const receiptFacts = ({ tenantId, ids, ofReach }: Asked) =>
     database.query(
       (db) =>
         db
@@ -72,12 +85,16 @@ export const makeFindReferences = Effect.gen(function* () {
           )
           .innerJoin(supplierAccounts, supplierOfOrder)
           .where(
-            and(eq(purchaseReceipts.tenantId, tenantId), inArray(purchaseReceipts.id, [...ids])),
+            and(
+              eq(purchaseReceipts.tenantId, tenantId),
+              inArray(purchaseReceipts.id, [...ids]),
+              ofReach,
+            ),
           ),
       "procurement.receipt.references",
     )
 
-  const returnFacts = (tenantId: string, ids: ReadonlyArray<string>) =>
+  const returnFacts = ({ tenantId, ids, ofReach }: Asked) =>
     database.query(
       (db) =>
         db
@@ -97,7 +114,11 @@ export const makeFindReferences = Effect.gen(function* () {
           )
           .innerJoin(supplierAccounts, supplierOfOrder)
           .where(
-            and(eq(purchaseReturns.tenantId, tenantId), inArray(purchaseReturns.id, [...ids])),
+            and(
+              eq(purchaseReturns.tenantId, tenantId),
+              inArray(purchaseReturns.id, [...ids]),
+              ofReach,
+            ),
           ),
       "procurement.return.references",
     )
@@ -105,30 +126,30 @@ export const makeFindReferences = Effect.gen(function* () {
   return Effect.fn("PurchaseDocumentService.findReferences")(function* (
     input: Schema.Codec.Encoded<typeof FindReferencesInput>,
   ) {
-    const decoded = yield* authorized(
+    const { decoded, within } = yield* reaching(
       FindReferencesInput,
       ProcurementCapabilities.purchaseOrderRead,
     )(input)
 
-    const { tenantId, ids } = decoded
+    if (decoded.ids.length === 0) return []
 
-    if (ids.length === 0) return []
+    const asked = { ...decoded, ofReach: within(purchaseOrders.legalEntityId) }
 
     switch (decoded.type) {
       case "procurement.purchase_order":
-        return (yield* orderFacts(tenantId, ids)).map(({ at, ...row }): DocumentFacts => ({
+        return (yield* orderFacts(asked)).map(({ at, ...row }): DocumentFacts => ({
           ...row,
           date: dayOf(at),
         }))
       case "procurement.receipt":
-        return (yield* receiptFacts(tenantId, ids)).map(({ at, ...row }): DocumentFacts => ({
+        return (yield* receiptFacts(asked)).map(({ at, ...row }): DocumentFacts => ({
           ...row,
           state: "received",
           amount: null,
           date: dayOf(at),
         }))
       case "procurement.return":
-        return (yield* returnFacts(tenantId, ids)).map((row): DocumentFacts => ({
+        return (yield* returnFacts(asked)).map((row): DocumentFacts => ({
           ...row,
           state: "returned",
           amount: null,

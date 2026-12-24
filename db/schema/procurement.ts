@@ -34,11 +34,19 @@ export const supplierAccounts = procurementSchema.table(
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
     supplierRelationshipId: uuid("supplier_relationship_id").notNull(),
+    // The relationship's legal entity, which never changes, kept here so that a list can be limited to
+    // it inside the query (ADR-0187). Null only on a row written by a server from before it existed.
+    legalEntityId: uuid("legal_entity_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (table) => [
     unique("supplier_accounts_tenant_id_id_key").on(table.tenantId, table.id),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "supplier_accounts_legal_entity_fkey",
+    }),
     unique("supplier_accounts_tenant_supplier_relationship_key").on(
       table.tenantId,
       table.supplierRelationshipId,

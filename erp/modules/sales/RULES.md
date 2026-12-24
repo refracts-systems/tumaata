@@ -59,6 +59,23 @@ Emails are trimmed and lowercased; PostgreSQL rejects other values and duplicate
 Reads, confirmation, cancellation, and confirmed-order totals each need their capability in the
 tenant.
 
+### `SAL-READ-1` Customers and documents are read in their own legal entity
+
+`sales.customer.read`, `sales.quotation.read`, and `sales.order.read` can be given for one legal entity
+([ADR-0187](../../../docs/decisions/0187-limit-role-grants-to-a-legal-entity.md)). A quotation and an
+order keep the legal entity of their customer from the first draft, and PostgreSQL refuses to change an
+order's after confirmation. A customer, a document, or a report of another entity is refused, and a list
+or a search leaves its rows out. A delivery belongs to the entity it was recorded in.
+
+A record without a legal entity needs a tenant-wide grant: a customer without a Party role, its
+documents, and an order confirmed before it stored one. Such an order counts in its customer's legal
+entity only for a person who may read the whole tenant. Customer groups, price lists, and custom fields
+are read with a tenant-wide grant.
+Enforced by: `reachingRead` in `src/service.ts`, `src/documents.ts`, `src/pipeline.ts`,
+`src/references.ts`, and `src/customer-groups.ts`; the `sales_terminal_order_mutation_trigger` trigger;
+`tests/chains/limited-order-reads.postgres.test.ts`;
+`tests/chains/draft-legal-entity-migration.postgres.test.ts`.
+
 ### `SAL-CREDIT-1` A draft order past the customer's credit limit is not confirmed
 
 A customer's credit limit is a non-negative amount (null means no limit) set by `setCreditLimit`
@@ -198,7 +215,7 @@ model and story were removed on 2026-11-24; they are in git history at `821d88ce
 transaction that changes the status: a rollback returns the value, and repeating the command returns
 the number already issued. A draft has none (PostgreSQL rejects a draft with a number), a number never
 changes once issued, and a new fiscal year restarts at 1. The legal entity of an order is its own, else
-its customer's; an order whose customer has no legal entity (a legacy customer, `SAL-CUST-2`) is not
+its customer's, which the confirmation then records; an order whose customer has no legal entity (a legacy customer, `SAL-CUST-2`) is not
 confirmed: `confirmOrder` fails with `CustomerLegalEntityRequired` and leaves it a draft, so a
 confirmed order always has a number (an order confirmed before this rule may still have none). The
 date of the number is the UTC date of the confirmation or sending.

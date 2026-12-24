@@ -14,6 +14,7 @@ import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
   type AuthorizationDenied,
   AuthorizationService,
+  reachingRead,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
@@ -108,7 +109,8 @@ const groupSelection = {
 
 const makeCustomerGroupService = Effect.gen(function* () {
   const database = yield* Database
-  const authorized = scopedCommand(yield* AuthorizationService)
+  const authorization = yield* AuthorizationService
+  const authorized = scopedCommand(authorization)
 
   const nameTaken = (tenantId: string, name: string) => (error: DatabaseFailure) =>
     isDatabaseConstraint(error, "customer_groups_name_key")
@@ -207,21 +209,32 @@ const makeCustomerGroupService = Effect.gen(function* () {
     getGroupOfCustomer: Effect.fn("CustomerGroupService.getGroupOfCustomer")(function* (
       input: Schema.Codec.Encoded<typeof GetGroupOfCustomerInput>,
     ) {
-      const { tenantId, customerId } = yield* authorized(
+      const { decoded, require } = yield* reachingRead(authorization)(
         GetGroupOfCustomerInput,
         SalesCapabilities.customerRead,
       )(input)
 
+      const { tenantId, customerId } = decoded
+
       const [customer] = yield* database.query(
         (db) =>
           db
-            .select({ customerId: customers.id, customerGroupId: customers.customerGroupId })
+            .select({
+              membership: { customerId: customers.id, customerGroupId: customers.customerGroupId },
+              legalEntityId: customers.legalEntityId,
+            })
             .from(customers)
             .where(and(eq(customers.tenantId, tenantId), eq(customers.id, customerId))),
         "sales.customer.group",
       )
 
-      return customer ?? (yield* Effect.fail(new CustomerNotFound({ tenantId, customerId })))
+      if (customer === undefined) {
+        return yield* Effect.fail(new CustomerNotFound({ tenantId, customerId }))
+      }
+
+      yield* require(customer.legalEntityId)
+
+      return customer.membership
     }),
     assignGroup: Effect.fn("CustomerGroupService.assignGroup")(function* (
       input: Schema.Codec.Encoded<typeof AssignCustomerGroupInput>,

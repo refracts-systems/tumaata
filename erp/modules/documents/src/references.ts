@@ -108,7 +108,7 @@ const withParty = (document: Found, book: PartyBook): ReferencedDocument => {
 
   return {
     ...found,
-    // A draft purchase order records no legal entity yet; it is the one its supplier belongs to.
+    // A purchase order confirmed before it recorded a legal entity shows the one its supplier belongs to.
     legalEntityId: found.legalEntityId ?? entry.legalEntityId,
     partyId: entry.partyId,
     partyName: entry.name,

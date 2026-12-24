@@ -126,6 +126,7 @@ export const quotations = salesSchema.table(
     customerId: uuid("customer_id").notNull(),
     status: quotationStatus("status").notNull().default("draft"),
     total: money("total"),
+    // The customer's legal entity from the first draft on; null when the customer has none.
     legalEntityId: uuid("legal_entity_id"),
     validUntil: date("valid_until", { mode: "string" }),
     currency: text("currency"),
@@ -178,6 +179,8 @@ export const orders = salesSchema.table(
     receivableTermName: text("receivable_term_name"),
     receivableNetDays: integer("receivable_net_days"),
     total: money("total"),
+    // The customer's legal entity from the first draft on (ADR-0187); null when the customer has none,
+    // and on orders confirmed before it was recorded.
     legalEntityId: uuid("legal_entity_id"),
     // ADR-0095 number, allocated when the order is confirmed; null while it is a draft, and for a
     // customer without a legal entity.

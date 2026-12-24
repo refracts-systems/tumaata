@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, or } from "drizzle-orm"
+import { and, asc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -45,7 +45,7 @@ import {
 import { canonicalEmail } from "./derived-ids.ts"
 import { priceCurrencyConflict } from "./quotation.ts"
 import { OrderReceivableTerms } from "./receivable-terms.ts"
-import type { CreditCheck, CreditContext, NumberOrder, SalesStore } from "./store.ts"
+import type { CreditCheck, CreditContext, EntityFilter, NumberOrder, SalesStore } from "./store.ts"
 import {
   CancellationMutation,
   ConfirmationMutation,
@@ -91,6 +91,11 @@ const orderLineSelection = {
   unitPrice: orderLines.unitPrice,
 }
 
+/** The legal entity of a customer, for a document drafted for them; null when they have none. */
+const legalEntityOfCustomer = (tenantId: string, customerId: string) =>
+  sql<string | null>`(select ${customers.legalEntityId} from ${customers}
+    where ${customers.tenantId} = ${tenantId} and ${customers.id} = ${customerId})`
+
 type SalesOrderLineRow = {
   readonly id: string
   readonly orderId: string
@@ -110,6 +115,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
 
   const listCustomers = Effect.fn("SalesStore.listCustomers")(function* (
     decoded: ListCustomersCommand,
+    filter: EntityFilter,
   ) {
     const search =
       decoded.search === undefined ? undefined : `%${escapeLikePattern(decoded.search)}%`
@@ -122,6 +128,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
           .where(
             and(
               eq(customers.tenantId, decoded.tenantId),
+              filter.within(customers.legalEntityId),
               decoded.ids === undefined ? undefined : inArray(customers.id, [...decoded.ids]),
               search === undefined
                 ? undefined
@@ -138,7 +145,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     const rows = yield* database.query(
       (db) =>
         db
-          .select(customerSelection)
+          .select({ record: customerSelection, legalEntityId: customers.legalEntityId })
           .from(customers)
           .where(
             and(eq(customers.tenantId, decoded.tenantId), eq(customers.id, decoded.customerId)),
@@ -152,6 +159,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
 
   const listQuotations = Effect.fn("SalesStore.listQuotations")(function* (
     decoded: ListQuotationsCommand,
+    filter: EntityFilter,
   ) {
     return yield* database.query(
       (db) =>
@@ -161,6 +169,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
           .where(
             and(
               eq(quotations.tenantId, decoded.tenantId),
+              filter.within(quotations.legalEntityId),
               decoded.customerId === undefined
                 ? undefined
                 : eq(quotations.customerId, decoded.customerId),
@@ -179,7 +188,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     const rows = yield* database.query(
       (db) =>
         db
-          .select(quotationSelection)
+          .select({ record: quotationSelection, legalEntityId: quotations.legalEntityId })
           .from(quotations)
           .where(
             and(eq(quotations.tenantId, decoded.tenantId), eq(quotations.id, decoded.quotationId)),
@@ -191,7 +200,10 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     return rows[0]
   })
 
-  const listOrders = Effect.fn("SalesStore.listOrders")(function* (decoded: ListOrdersCommand) {
+  const listOrders = Effect.fn("SalesStore.listOrders")(function* (
+    decoded: ListOrdersCommand,
+    filter: EntityFilter,
+  ) {
     const rows = yield* database.query(
       (db) =>
         db
@@ -200,6 +212,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
           .where(
             and(
               eq(orders.tenantId, decoded.tenantId),
+              filter.within(orders.legalEntityId),
               decoded.customerId === undefined
                 ? undefined
                 : eq(orders.customerId, decoded.customerId),
@@ -249,7 +262,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
     const rows = yield* database.query(
       (db) =>
         db
-          .select(orderSelection)
+          .select({ ...orderSelection, legalEntityId: orders.legalEntityId })
           .from(orders)
           .where(and(eq(orders.tenantId, decoded.tenantId), eq(orders.id, decoded.orderId)))
           .limit(1),
@@ -272,7 +285,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
       "sales.order.lines.get",
     )
 
-    return toSalesOrder(row, lines)
+    return { record: toSalesOrder(row, lines), legalEntityId: row.legalEntityId }
   })
 
   const createCustomer = Effect.fn("SalesStore.createCustomer")(function* (
@@ -315,6 +328,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
             .values({
               tenantId: decoded.tenantId,
               customerId: decoded.customerId,
+              legalEntityId: legalEntityOfCustomer(decoded.tenantId, decoded.customerId),
               total: decoded.total,
             })
             .returning(quotationSelection),
@@ -382,6 +396,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
             tenantId: decoded.tenantId,
             customerId: decoded.customerId,
             quotationId: decoded.quotationId,
+            legalEntityId: legalEntityOfCustomer(decoded.tenantId, decoded.customerId),
             currency: pricing.currency,
             total: deriveTotal(decoded.lines),
           })
@@ -558,6 +573,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
                 status: "confirmed",
                 confirmationIdempotencyKey: decoded.idempotencyKey,
                 number,
+                legalEntityId: decided.legalEntityId,
                 confirmedAt,
                 receivableTermId: terms?.termId,
                 receivableTermName: terms?.name,
