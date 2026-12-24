@@ -263,7 +263,7 @@ it.layer(TestHttpServices)("Party API", (it) => {
 
       const directory = yield* client.Parties.list({
         headers: { "x-tenant-id": tenantId },
-        query: { search: "wind", kind: "organization", limit: 10 },
+        query: { search: "north", kind: "organization", limit: 10 },
       })
 
       assert.deepStrictEqual(
