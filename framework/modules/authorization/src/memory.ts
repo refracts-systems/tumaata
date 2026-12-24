@@ -145,6 +145,8 @@ export const makeMemoryAuthorizationService = (
           .toSorted(),
       ),
     ),
+    // Teams live in PostgreSQL only.
+    listTeamMemberIds: () => Effect.succeed(null),
     listCapabilityHolders: Effect.fn("AuthorizationService.listCapabilityHolders")(
       (input: Schema.Codec.Encoded<typeof CapabilityHoldersInput>) =>
         Effect.gen(function* () {

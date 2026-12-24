@@ -116,6 +116,8 @@ type Finding = {
   readonly severity: Severity
   /** Who else is told when it opens: the holders of this capability. */
   readonly notify?: string
+  /** And these people. */
+  readonly tell?: ReadonlyArray<string>
 }
 
 type Found = ReadonlyMap<string, Finding>
@@ -368,6 +370,7 @@ export const makeSituationsService = Effect.gen(function* () {
                       // Waiting longer does not help, so its policy's owners are told (ADR-0174).
                       severity: "high",
                       notify: ApprovalCapabilities.policyConfigure,
+                      tell: item.exceptionTeam,
                     }
                   : {
                       subjectType: "approvals.request",
@@ -434,10 +437,12 @@ export const makeSituationsService = Effect.gen(function* () {
 
     if (row === undefined) return false
 
-    const told =
+    const holders =
       finding.notify === undefined
         ? []
         : yield* holdersOf(scope.tenantId, scope.legalEntityId, finding.notify)
+
+    const told = [...new Set([...holders, ...(finding.tell ?? [])])]
 
     yield* publish(scope.principal.userAccountId, row, "opened", at, told)
     yield* scheduleEscalation(row)

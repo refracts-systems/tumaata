@@ -414,7 +414,9 @@ holders. The request stays pending and says so (`noApprover`); the next detectio
 situation for it, whatever its age, and puts it in the inbox of the holders of
 `approvals.policy.configure`. A holder may re-run the resolver after the cause is fixed: each run is
 kept, and it is refused while someone can still decide, so a request in flight never moves to another
-approver. Not built yet: naming a team that also receives the exception. The first resolver, `direct_manager`, returns the requester's manager from
+approver. A policy may also name one team that is told with them
+(`PUT /approvals/policies/{subjectType}/exception-team`), which changes who hears of an exception and never who
+decides. The first resolver, `direct_manager`, returns the requester's manager from
 the tenant membership ([identity-and-principals.md](./identity-and-principals.md#provisioning-and-deprovisioning))
 and does not climb further. Steps without a resolver are used as soon as they are configured. Steps
 with one wait as a draft that never changes, while the policy in use stays; configuring again
