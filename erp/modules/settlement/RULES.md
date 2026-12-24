@@ -121,6 +121,23 @@ Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-o
 Enforced by: `src/service.ts`; `settlement.assert_payment_balance`;
 `tests/chains/order-advances.postgres.test.ts`.
 
+### `SET-REV-1` A payment is undone as a whole, on its own day, and nothing is deleted
+
+`reversePayment` (`settlement.payment.reverse`) undoes a receipt, a supplier payment, an advance, or a refund
+that bounced or was recorded wrongly. It has a day and a reason. The journal is the opposite of what the
+payment and the uses of an advance posted, on the same accounts. The documents it settled, the credit notes, and
+the payments it gave back are open again from that day; reports for an earlier day still count the payment.
+
+The day is not before the payment or its last use (`before_use`). A payment that a refund gave back is
+undone after that refund (`refunded`). The same request again returns the reversed payment, and another one is
+refused (`already_reversed`). A counted cash day stays as it is (`CashDayClosed`).
+
+A reversed payment also matches a bank line of the other direction, for money that came and went. Reconciliation
+asks for the second line only when the first is matched.
+Why: [ADR-0209](../../../docs/decisions/0209-undo-a-payment-as-a-whole.md).
+Enforced by: `src/payment-reversals.ts`; `settlement.assert_payment_balance`; `settlement.assert_bank_match`;
+`tests/chains/payment-reversals.postgres.test.ts`.
+
 ### `SET-PAY-1` A repeated payment id returns the recorded payment
 
 An id of a payment with another direction, legal entity, party, date, or amount is refused

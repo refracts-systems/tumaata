@@ -116,6 +116,12 @@ export interface GeneralLedgerStore {
     readonly to: string
     readonly accountId?: string
   }) => Effect.Effect<ReadonlyArray<AccountActivity>, DatabaseFailure>
+  /** What posted entries of one legal entity moved together, per account; unknown entries add nothing. */
+  readonly entryActivity: (query: {
+    readonly tenantId: string
+    readonly legalEntityId: string
+    readonly entryIds: ReadonlyArray<string>
+  }) => Effect.Effect<ReadonlyArray<AccountActivity>, DatabaseFailure>
   readonly ledgerLines: (query: {
     readonly tenantId: string
     readonly legalEntityId: string

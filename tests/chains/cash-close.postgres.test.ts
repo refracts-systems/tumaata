@@ -241,6 +241,23 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["CashDayClosed", "CashDayClosed", null, null],
           )
 
+          const [received] = (yield* settlement.listPayments(entity)).filter(
+            ({ amount }) => amount === "100.00",
+          )
+
+          // Undoing a payment moves the drawer too.
+          assert.strictEqual(
+            yield* refusal(
+              settlement.reversePayment({
+                ...as(people.admin),
+                paymentId: received!.id,
+                reversedOn: "2026-12-08",
+                reason: "Salah catat",
+              }),
+            ),
+            "CashDayClosed",
+          )
+
           // ---- A difference waits for somebody else, and holds the day meanwhile.
           const short = { ...cashier, day: "2026-12-09", counted: "48.00" }
           assert.strictEqual(yield* refusal(cash.count(short)), "CashCloseInvalid")

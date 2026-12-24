@@ -45,6 +45,7 @@ import {
   OrderAdvancesService,
   PayeeAccountCheckService,
   Payment,
+  ReversePaymentInput,
   PaymentDirection,
   PaymentToOwnEntry,
   PaymentTerm,
@@ -223,6 +224,16 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     success: Payment,
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("reversePayment", "/settlement/payments/:id/reversal", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      reversedOn: ReversePaymentInput.fields.reversedOn,
+      reason: ReversePaymentInput.fields.reason,
+    }),
+    success: Payment,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listPayments", "/settlement/payments", {
     headers: TenantHeaders,
     query: {
@@ -347,6 +358,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   SalesOrderNotFound: "not_found",
   RefundExceedsClaim: "conflict",
   RefundMismatch: "conflict",
+  PaymentReversalRefused: "conflict",
   BankLineNotFound: "not_found",
   BankLineRepeatConflict: "conflict",
   BankMatchExceedsAvailable: "conflict",
@@ -660,6 +672,21 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
 
             return yield* SettlementHttpErrors.apiEffect(
               settlement.allocatePayment({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                paymentId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "reversePayment",
+          Effect.fn("Http.Settlement.reversePayment")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.reversePayment({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 paymentId: params.id,

@@ -610,6 +610,36 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
           ),
         )
 
+    const entryActivity: GeneralLedgerStore["entryActivity"] = (query) =>
+      database.query(
+        (db) =>
+          db
+            .select({
+              accountId: journalLines.accountId,
+              debit: sql<string>`coalesce(sum(${journalLines.debit}), 0)::numeric(24,2)::text`,
+              credit: sql<string>`coalesce(sum(${journalLines.credit}), 0)::numeric(24,2)::text`,
+            })
+            .from(journalLines)
+            .innerJoin(
+              journalEntries,
+              and(
+                eq(journalEntries.tenantId, journalLines.tenantId),
+                eq(journalEntries.id, journalLines.entryId),
+              ),
+            )
+            .where(
+              and(
+                eq(journalLines.tenantId, query.tenantId),
+                eq(journalEntries.legalEntityId, query.legalEntityId),
+                inArray(journalEntries.id, [...query.entryIds]),
+                inArray(journalEntries.status, [...POSTED_STATUSES]),
+              ),
+            )
+            .groupBy(journalLines.accountId)
+            .orderBy(asc(journalLines.accountId)),
+        "accounting.ledger.entry_activity",
+      )
+
     const ledgerLines: GeneralLedgerStore["ledgerLines"] = (query) =>
       database
         .query(
@@ -672,6 +702,7 @@ export const makeGeneralLedgerPostgresStore = Effect.fn("GeneralLedger.makePostg
       postEntry,
       openingEntryId,
       accountActivity,
+      entryActivity,
       ledgerLines,
       lockBaseCurrency: Effect.fn("GeneralLedgerStore.lockBaseCurrency")(function* (
         tenantId: string,

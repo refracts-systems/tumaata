@@ -231,6 +231,7 @@ export {
   paymentAllocations,
   paymentDirection,
   paymentPurpose,
+  paymentReversals,
   payments,
   paymentTerms,
   refundClaims,

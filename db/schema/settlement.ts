@@ -285,6 +285,32 @@ export const paymentAllocations = settlementSchema.table(
   ],
 )
 
+/**
+ * A payment that turned out not to be: a cheque that bounced, or a wrong entry (ADR-0209). It undoes the
+ * whole payment on its own day; the payment and its allocations stay as they were recorded.
+ */
+export const paymentReversals = settlementSchema.table(
+  "payment_reversals",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    reversedOn: date("reversed_on", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    journalEntryId: uuid("journal_entry_id").notNull(),
+    reversedBy: text("reversed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.paymentId] }),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+      name: "payment_reversals_payment_fkey",
+    }),
+    check("payment_reversals_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
+  ],
+)
+
 /** What a refund gives back: the open rest of a credit note, or money that was not used (ADR-0200). */
 export const refundClaims = settlementSchema.table(
   "refund_claims",

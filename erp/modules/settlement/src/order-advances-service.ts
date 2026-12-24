@@ -125,8 +125,10 @@ export const summarizeAdvances = (
   requests: ReadonlyArray<AdvanceRequest>,
   payments: ReadonlyArray<Payment>,
 ): OrderAdvances => {
+  const standing = payments.filter(({ reversal }) => reversal === undefined)
+
   const total = (of: (payment: Payment) => bigint) =>
-    payments.reduce((sum, payment) => sum + of(payment), 0n)
+    standing.reduce((sum, payment) => sum + of(payment), 0n)
 
   const received = total((payment) => minor(payment.amount))
   const refunded = total((payment) => minor(payment.refundedAmount))
@@ -215,7 +217,10 @@ export const makeOrderAdvancesService = Effect.gen(function* () {
         }
 
         const paid = yield* paidFor(scope, order.legalEntityId, orderId)
-        const others = paid.filter((payment) => payment.id !== money.paymentId)
+
+        const others = paid.filter(
+          ({ id, reversal }) => id !== money.paymentId && reversal === undefined,
+        )
 
         const standing = others.reduce(
           (sum, payment) => sum + minor(payment.amount) - minor(payment.refundedAmount),
