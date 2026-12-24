@@ -47,12 +47,18 @@ export {
   CapabilityAlreadyGranted,
   RoleAlreadyGranted,
   RoleGrantAlreadyRevoked,
-  RoleGrantExpired,
+  GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
   RoleNameTaken,
   RoleNotFound,
   SelfGrantForbidden,
+  SelfTeamMembershipForbidden,
+  TeamInUse,
+  TeamMemberAlreadyAdded,
+  TeamMemberNotFound,
+  TeamNameTaken,
+  TeamNotFound,
   TenantMembershipAlreadyExists,
   TenantMembershipNotActive,
   TenantMembershipNotFound,
@@ -99,6 +105,25 @@ export {
 export type { RoleService as RoleServiceContract } from "./src/role-contract.ts"
 
 export { makeRoleService, RolesLive } from "./src/role-service.ts"
+
+export {
+  AddTeamMemberInput,
+  AddTeamMemberPayload,
+  CreateTeamInput,
+  CreateTeamPayload,
+  ListTeamsInput,
+  RemoveTeamMemberInput,
+  Team,
+  TeamInput,
+  TeamMember,
+  TeamService,
+  UpdateTeamInput,
+  UpdateTeamPayload,
+} from "./src/team-contract.ts"
+
+export type { TeamService as TeamServiceContract } from "./src/team-contract.ts"
+
+export { makeTeamService, TeamsLive } from "./src/team-service.ts"
 
 export { makeAuthorizationService } from "./src/service.ts"
 

@@ -133,8 +133,78 @@ export const roleCapabilities = authorizationSchema.table(
   ],
 )
 
+/** A tenant's flat set of members that receives role grants (ADR-0171). It holds no other team. */
+export const teams = authorizationSchema.table(
+  "teams",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    name: text("name").notNull(),
+    owner: text("owner").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by"),
+  },
+  (table) => [
+    unique("teams_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("teams_name_key")
+      .on(table.tenantId, sql`lower(${table.name})`)
+      .where(sql`${table.removedAt} is null`),
+    check("teams_name_check", sql`${table.name} ~ '\\S'`),
+    check("teams_removal_check", sql`(${table.removedAt} is null) = (${table.removedBy} is null)`),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "teams_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 /**
- * A role given to a member for the whole tenant, until a day (UTC, inclusive) or until revoked.
+ * A member in a team, until a day (UTC, inclusive) or until removed. Removing the tenant membership
+ * removes it, so a member who returns is in no team.
+ */
+export const teamMemberships = authorizationSchema.table(
+  "team_memberships",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    teamId: uuid("team_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    validTo: date("valid_to", { mode: "string" }),
+    addedBy: text("added_by").notNull(),
+    createdAt: createdAt(),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    removedBy: text("removed_by"),
+  },
+  (table) => [
+    index("team_memberships_user_idx")
+      .on(table.tenantId, table.userAccountId)
+      .where(sql`${table.removedAt} is null`),
+    index("team_memberships_team_idx").on(table.tenantId, table.teamId),
+    // Nobody adds themselves to a team (ADR-0171 decision 4).
+    check("team_memberships_not_self_check", sql`${table.addedBy} <> ${table.userAccountId}::text`),
+    check(
+      "team_memberships_removal_check",
+      sql`(${table.removedAt} is null) = (${table.removedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.teamId],
+      foreignColumns: [teams.tenantId, teams.id],
+      name: "team_memberships_team_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "team_memberships_tenant_membership_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * A role given to a member or a team for the whole tenant, until a day (UTC, inclusive) or until revoked.
  * Removing the membership removes its grants, so a member who returns starts without them.
  */
 export const roleGrants = authorizationSchema.table(
@@ -143,7 +213,8 @@ export const roleGrants = authorizationSchema.table(
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
     roleId: uuid("role_id").notNull(),
-    userAccountId: uuid("user_account_id").notNull(),
+    userAccountId: uuid("user_account_id"),
+    teamId: uuid("team_id"),
     validTo: date("valid_to", { mode: "string" }),
     reason: text("reason").notNull(),
     grantedBy: text("granted_by").notNull(),
@@ -156,6 +227,13 @@ export const roleGrants = authorizationSchema.table(
       .on(table.tenantId, table.userAccountId)
       .where(sql`${table.revokedAt} is null`),
     index("role_grants_role_idx").on(table.tenantId, table.roleId),
+    index("role_grants_team_idx")
+      .on(table.tenantId, table.teamId)
+      .where(sql`${table.revokedAt} is null`),
+    check(
+      "role_grants_recipient_check",
+      sql`num_nonnulls(${table.userAccountId}, ${table.teamId}) = 1`,
+    ),
     check("role_grants_reason_check", sql`${table.reason} ~ '\\S'`),
     // Nobody gives a role to themselves (ADR-0170 decision 4).
     check("role_grants_not_self_check", sql`${table.grantedBy} <> ${table.userAccountId}::text`),
@@ -167,6 +245,11 @@ export const roleGrants = authorizationSchema.table(
       columns: [table.tenantId, table.roleId],
       foreignColumns: [roles.tenantId, roles.id],
       name: "role_grants_role_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.tenantId, table.teamId],
+      foreignColumns: [teams.tenantId, teams.id],
+      name: "role_grants_team_fkey",
     }).onDelete("cascade"),
     foreignKey({
       columns: [table.userAccountId, table.tenantId],

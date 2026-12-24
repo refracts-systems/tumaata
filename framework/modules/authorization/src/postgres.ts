@@ -79,7 +79,7 @@ export const makePostgresAuthorizationService = (
           const { held, active } = effectiveGrants(db)
 
           return db
-            .select({ source: held.source })
+            .select({ source: held.source, teamId: held.teamId })
             .from(held)
             .innerJoin(tenantMemberships, active)
             .where(
@@ -93,7 +93,9 @@ export const makePostgresAuthorizationService = (
             .limit(1)
         }, "authorization.check")
 
-        if (rows[0] === undefined) {
+        const [found] = rows
+
+        if (found === undefined) {
           return yield* Effect.fail(
             new AuthorizationDenied({ tenantId: decoded.tenantId, capability: decoded.capability }),
           )
@@ -103,7 +105,8 @@ export const makePostgresAuthorizationService = (
           allowed: true as const,
           tenantId: decoded.tenantId,
           capability: decoded.capability,
-          grant: rows[0].source,
+          grant: found.source,
+          ...(found.teamId === null ? undefined : { teamId: found.teamId }),
         } satisfies Schema.Schema.Type<typeof AuthorizationDecision>
       }),
   ),

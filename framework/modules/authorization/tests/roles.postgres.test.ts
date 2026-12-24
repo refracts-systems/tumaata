@@ -2,17 +2,14 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
-import { Database, uuidv7 } from "../../../foundation/mod.ts"
-import { makePostgresDatabase, runMigrations } from "../../../platform/mod.ts"
+import { uuidv7 } from "../../../foundation/mod.ts"
 import {
   AuthorizationCapabilities,
   AuthorizationDenied,
-  AuthorizationService,
-  makeAuthorizationService,
-  makeRoleService,
+  type CapabilityType,
   RoleAlreadyGranted,
   RoleGrantAlreadyRevoked,
-  RoleGrantExpired,
+  GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
   RoleNameTaken,
@@ -21,6 +18,7 @@ import {
   TenantMembershipNotActive,
   TenantMembershipNotFound,
 } from "../mod.ts"
+import { accessFixture } from "../../../../tests/support/access-fixture.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -30,78 +28,21 @@ it.effect.skipIf(databaseUrl === undefined)(
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
-        yield* runMigrations(client)
-        const database = makePostgresDatabase(client)
-
-        const authorization = yield* makeAuthorizationService.pipe(
-          Effect.provideService(Database, database),
+        const { authorization, roles, tenantId, people, allow, as, access } = yield* accessFixture(
+          client,
+          ["admin", "second", "buyer", "editor"],
         )
-
-        const roles = yield* makeRoleService.pipe(
-          Effect.provideService(Database, database),
-          Effect.provideService(AuthorizationService, authorization),
-        )
-
-        const [tenantId, otherTenantId] = [uuidv7(), uuidv7()]
-        const people = { admin: uuidv7(), second: uuidv7(), buyer: uuidv7(), editor: uuidv7() }
-
-        yield* Effect.promise(async () => {
-          await client`insert into auth.tenants (id, slug)
-            values (${tenantId}, 'roles'), (${otherTenantId}, 'roles-other')`
-
-          for (const [name, id] of Object.entries(people)) {
-            await client`insert into identity.user_accounts (id, email)
-              values (${id}, ${`${name}@roles.test`})`
-          }
-        })
-
-        for (const userAccountId of Object.values(people)) {
-          yield* authorization.addMember({ tenantId, userAccountId })
-        }
 
         const { roleRead, roleConfigure, roleAssign } = AuthorizationCapabilities
-
-        for (const [userAccountId, capability] of [
-          [people.admin, roleRead],
-          [people.admin, roleConfigure],
-          [people.admin, roleAssign],
-          [people.second, roleConfigure],
-          [people.second, roleAssign],
-          [people.editor, roleConfigure],
-        ] as const) {
-          yield* authorization.grant({ tenantId, userAccountId, capability })
-        }
-
-        const as = (userAccountId: string) => ({
-          principal: { userAccountId, sessionId: "roles-session" },
-          tenantId,
-        })
+        yield* allow(people.admin, [roleRead, roleConfigure, roleAssign])
+        yield* allow(people.second, [roleConfigure, roleAssign])
+        yield* allow(people.editor, [roleConfigure])
 
         const admin = as(people.admin)
         const second = as(people.second)
 
-        const may = (userAccountId: string, capability: "sales.order.read" | "party.read") =>
-          authorization.authorize({ ...as(userAccountId), capability }).pipe(
-            Effect.map(({ grant }) => grant),
-            Effect.catchTag("AuthorizationDenied", () => Effect.succeed("denied" as const)),
-          )
-
-        /** Every read agrees on whether the buyer holds the capability. */
-        const buyerHolds = (capability: "sales.order.read" | "party.read") =>
-          Effect.gen(function* () {
-            const holds = (yield* may(people.buyer, capability)) !== "denied"
-            const holders = yield* authorization.listCapabilityHolders({ tenantId, capability })
-
-            const effective = yield* authorization.listEffectiveCapabilities({
-              tenantId,
-              userAccountId: people.buyer,
-            })
-
-            assert.strictEqual(holders.includes(people.buyer), holds)
-            assert.strictEqual(effective.includes(capability), holds)
-
-            return holds
-          })
+        const buyerHolds = (capability: CapabilityType) =>
+          access(people.buyer, capability).pipe(Effect.map((how) => how !== "denied"))
 
         // ---- A role grants nothing until it is given, and then what it holds.
         const role = yield* roles.create({
@@ -129,7 +70,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           ["Pembelian", "tenant", null, people.admin, true],
         )
         assert.isTrue(yield* buyerHolds("sales.order.read"))
-        assert.strictEqual(yield* may(people.buyer, "sales.order.read"), "role")
+        assert.strictEqual(yield* access(people.buyer, "sales.order.read"), "role")
         assert.strictEqual((yield* roles.list(admin))[0]?.holders, 1)
         assert.instanceOf(yield* Effect.flip(roles.grant(toBuyer)), RoleAlreadyGranted)
 
@@ -139,15 +80,18 @@ it.effect.skipIf(databaseUrl === undefined)(
           userAccountId: people.buyer,
           capability: "sales.order.read",
         })
-        assert.strictEqual(yield* may(people.buyer, "sales.order.read"), "membership")
+        assert.strictEqual(yield* access(people.buyer, "sales.order.read"), "membership")
         assert.deepStrictEqual(
           (yield* roles.memberAccess({ ...admin, userAccountId: people.buyer })).capabilities,
           [
             {
               capability: "sales.order.read",
               sources: [
-                { role: null },
-                { role: { grantId: grant.id, roleId: role.id, name: "Pembelian" } },
+                { role: null, team: null },
+                {
+                  role: { grantId: grant.id, roleId: role.id, name: "Pembelian" },
+                  team: null,
+                },
               ],
             },
           ],
@@ -213,7 +157,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           roles.revoke({ ...editor, grantId: grant.id }),
           roles.memberAccess({ ...editor, userAccountId: people.buyer }),
           roles.create({ ...as(people.buyer), name: "Lain", capabilities: [] }),
-          roles.list({ ...admin, tenantId: otherTenantId }),
+          roles.list({ ...admin, tenantId: uuidv7() }),
         ]
 
         for (const denied of refusals) {
@@ -238,7 +182,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         )
         assert.instanceOf(
           yield* Effect.flip(roles.grant({ ...toBuyer, validTo: "2020-01-31" })),
-          RoleGrantExpired,
+          GrantEndsInPast,
         )
 
         const today = new Date().toISOString().slice(0, 10)

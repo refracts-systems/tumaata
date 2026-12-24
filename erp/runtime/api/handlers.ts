@@ -16,6 +16,7 @@ import {
   AuthorizationService,
   CapabilityDefinitions,
   RoleService,
+  TeamService,
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   type ApiFailure,
@@ -55,12 +56,18 @@ const coreApiErrorPolicy = {
   CapabilityAlreadyGranted: "conflict",
   RoleAlreadyGranted: "conflict",
   RoleGrantAlreadyRevoked: "conflict",
-  RoleGrantExpired: "conflict",
+  GrantEndsInPast: "conflict",
   RoleGrantNotFound: "not_found",
   RoleInUse: "conflict",
   RoleNameTaken: "conflict",
   RoleNotFound: "not_found",
   SelfGrantForbidden: "conflict",
+  SelfTeamMembershipForbidden: "conflict",
+  TeamInUse: "conflict",
+  TeamMemberAlreadyAdded: "conflict",
+  TeamMemberNotFound: "not_found",
+  TeamNameTaken: "conflict",
+  TeamNotFound: "not_found",
   SelfApprovalForbidden: "conflict",
   IdentityAuthorizationDenied: "forbidden",
   TenantMembershipAlreadyExists: "conflict",
@@ -696,6 +703,114 @@ export const RoleHandlers = HttpApiBuilder.group(TumaataApi, "Roles", (handlers)
   }),
 )
 
+export const TeamHandlers = HttpApiBuilder.group(TumaataApi, "Teams", (handlers) =>
+  Effect.gen(function* () {
+    const teams = yield* TeamService
+
+    return handlers
+      .handle(
+        "listTeams",
+        Effect.fn("Http.Teams.listTeams")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.list({
+              principal,
+              tenantId: headers["x-tenant-id"],
+            }),
+          )
+        }),
+      )
+      .handle(
+        "createTeam",
+        Effect.fn("Http.Teams.createTeam")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.create({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "updateTeam",
+        Effect.fn("Http.Teams.updateTeam")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.update({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              teamId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "removeTeam",
+        Effect.fn("Http.Teams.removeTeam")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.remove({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              teamId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listTeamMembers",
+        Effect.fn("Http.Teams.listTeamMembers")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.listMembers({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              teamId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "addTeamMember",
+        Effect.fn("Http.Teams.addTeamMember")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.addMember({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              teamId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "removeTeamMember",
+        Effect.fn("Http.Teams.removeTeamMember")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            teams.removeMember({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              teamId: params.id,
+              userAccountId: params.userAccountId,
+            }),
+          )
+        }),
+      )
+  }),
+)
+
 export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (handlers) =>
   Effect.gen(function* () {
     const approvals = yield* ApprovalService
@@ -836,6 +951,7 @@ export const ApiHandlers = Layer.mergeAll(
   UserAccountHandlers,
   AuthorizationHandlers,
   RoleHandlers,
+  TeamHandlers,
   ApprovalHandlers,
   ...ErpHttpHandlers,
 )

@@ -150,6 +150,11 @@ export const CapabilityIds = [
   "authorization.role.read",
   "authorization.role.configure",
   "authorization.role.assign",
+  "authorization.team.read",
+  "authorization.team.create",
+  "authorization.team.update",
+  "authorization.team_membership.add",
+  "authorization.team_membership.remove",
 ] as const
 
 export const Capability = Schema.Literals(CapabilityIds)
@@ -453,6 +458,11 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("authorization.role.read", "authorization", "role", "read"),
   definition("authorization.role.configure", "authorization", "role", "configure"),
   definition("authorization.role.assign", "authorization", "role", "assign"),
+  definition("authorization.team.read", "authorization", "team", "read"),
+  definition("authorization.team.create", "authorization", "team", "create"),
+  definition("authorization.team.update", "authorization", "team", "update"),
+  definition("authorization.team_membership.add", "authorization", "team_membership", "add"),
+  definition("authorization.team_membership.remove", "authorization", "team_membership", "remove"),
 ]
 
 const capabilityIdSet = new Set<string>(CapabilityIds)
@@ -472,4 +482,9 @@ export const AuthorizationCapabilities = {
   roleRead: "authorization.role.read",
   roleConfigure: "authorization.role.configure",
   roleAssign: "authorization.role.assign",
+  teamRead: "authorization.team.read",
+  teamCreate: "authorization.team.create",
+  teamUpdate: "authorization.team.update",
+  teamMembershipAdd: "authorization.team_membership.add",
+  teamMembershipRemove: "authorization.team_membership.remove",
 } as const

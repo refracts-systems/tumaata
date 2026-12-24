@@ -9,12 +9,13 @@ import type {
   AuthorizationDenied,
   RoleAlreadyGranted,
   RoleGrantAlreadyRevoked,
-  RoleGrantExpired,
+  GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
   RoleNameTaken,
   RoleNotFound,
   SelfGrantForbidden,
+  TeamNotFound,
   TenantMembershipNotActive,
   TenantMembershipNotFound,
 } from "./errors.ts"
@@ -36,12 +37,16 @@ export const Role = Schema.Struct({
 
 export type Role = Schema.Schema.Type<typeof Role>
 
+const NamedTeam = Schema.Struct({ id: Uuid, name: Schema.String })
+
 export const RoleGrant = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
   roleId: Uuid,
   roleName: Schema.String,
-  userAccountId: Uuid,
+  /** Exactly one recipient: a member or a team. */
+  userAccountId: Schema.NullOr(Uuid),
+  team: Schema.NullOr(NamedTeam),
   scope: Schema.Literal("tenant"),
   /** The last day it holds (UTC); null until it is revoked. */
   validTo: Schema.NullOr(CalendarDate),
@@ -62,6 +67,8 @@ export const HeldCapability = Schema.Struct({
   sources: Schema.Array(
     Schema.Struct({
       role: Schema.NullOr(Schema.Struct({ grantId: Uuid, roleId: Uuid, name: Schema.String })),
+      /** The team the role came through, when it did. */
+      team: Schema.NullOr(NamedTeam),
     }),
   ),
 })
@@ -90,8 +97,9 @@ export const UpdateRolePayload = Schema.Struct({
   capabilities: Schema.optionalKey(Capabilities),
 })
 
-export const GrantRolePayload = Schema.Struct({
-  userAccountId: Uuid,
+const grantFields = {
+  userAccountId: Schema.optionalKey(Uuid),
+  teamId: Schema.optionalKey(Uuid),
   validTo: Schema.optionalKey(CalendarDate),
   reason: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(500)),
   /**
@@ -99,7 +107,15 @@ export const GrantRolePayload = Schema.Struct({
    * yet in which legal entity, branch, or warehouse it acts.
    */
   scope: Schema.optionalKey(Schema.Literal("tenant")),
-})
+}
+
+const oneRecipient = Schema.makeFilter(
+  (input: { readonly userAccountId?: string; readonly teamId?: string }) =>
+    (input.userAccountId === undefined) !== (input.teamId === undefined),
+  { expected: "either a member or a team" },
+)
+
+export const GrantRolePayload = Schema.Struct(grantFields).check(oneRecipient)
 
 export const ListRolesInput = Schema.Struct(Scoped)
 
@@ -116,8 +132,8 @@ export const UpdateRoleInput = Schema.Struct({
 export const GrantRoleInput = Schema.Struct({
   ...Scoped,
   roleId: Uuid,
-  ...GrantRolePayload.fields,
-})
+  ...grantFields,
+}).check(oneRecipient)
 
 export const RevokeRoleGrantInput = Schema.Struct({ ...Scoped, grantId: Uuid })
 
@@ -126,7 +142,9 @@ const PageLimit = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }
 export const ListRoleGrantsInput = Schema.Struct({
   ...Scoped,
   roleId: Schema.optionalKey(Uuid),
+  /** The grants of a member, with those of the teams they are in now. */
   userAccountId: Schema.optionalKey(Uuid),
+  teamId: Schema.optionalKey(Uuid),
   /** The last grant already read; grants are listed oldest first. */
   after: Schema.optionalKey(Uuid),
   limit: Schema.optionalKey(PageLimit),
@@ -161,8 +179,9 @@ export interface RoleService {
     RoleGrant,
     | RoleNotFound
     | RoleAlreadyGranted
-    | RoleGrantExpired
+    | GrantEndsInPast
     | SelfGrantForbidden
+    | TeamNotFound
     | TenantMembershipNotFound
     | TenantMembershipNotActive
     | CommonFailure
