@@ -6,6 +6,7 @@ import * as Schema from "effect/Schema"
 
 import {
   lotBalances,
+  lotHolds,
   lotMovements,
   lots,
   movements,
@@ -13,6 +14,7 @@ import {
   serialUnits,
   stockBalances,
   stockConditionChanges,
+  stockConditionReasons,
   stockTransfers,
   valuationEntries,
   warehouses,
@@ -37,12 +39,33 @@ import {
 import { InventoryCapabilities } from "./capabilities.ts"
 import {
   InventoryReferenceNotFound,
+  LotNotOnHold,
+  LotOnHold,
   StockConditionChangeConflict,
+  StockConditionReasonUnknown,
   StockUnavailable,
   type TrackedIdentityInvalid,
   type TrackedIdentityRequired,
   TrackedIdentityUnavailable,
 } from "./errors.ts"
+import {
+  holdsOf,
+  lockBalance,
+  lockLots,
+  type HeldLotRow,
+  balanceKey,
+  StockConditionChange,
+  toChange,
+  type Units,
+  writeChange,
+} from "./condition-changes.ts"
+import {
+  claimedOfLot,
+  claimsAt,
+  InspectionClaims,
+  type ReadClaims,
+  takesClaimed,
+} from "./inspection-claims.ts"
 import { StockIdentity, TrackingCode } from "./stock-identity.ts"
 import { StockCondition, StockSource, UnusableCondition } from "./stock-keeping-contract.ts"
 import { heldIn } from "./stock-rules.ts"
@@ -59,6 +82,27 @@ import {
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 const Reason = TrimmedText(500)
 
+const ReasonCode = Schema.String.check(
+  Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/, { expected: "a code such as supplier_recall" }),
+)
+
+/** Why a tenant holds or releases stock. It groups reports; the condition alone has behavior. */
+export const StockConditionReason = Schema.Struct({
+  code: ReasonCode,
+  label: TrimmedText(120),
+  /** An inactive reason stays readable and is no longer chosen. */
+  active: Schema.Boolean,
+})
+
+export type StockConditionReason = Schema.Schema.Type<typeof StockConditionReason>
+
+export const ListStockConditionReasonsInput = Schema.Struct(ScopedInput)
+
+export const SetStockConditionReasonInput = Schema.Struct({
+  ...ScopedInput,
+  ...StockConditionReason.fields,
+})
+
 export const ChangeStockConditionInput = Schema.Struct({
   ...ScopedInput,
   /** The id of the change; repeating the same request returns the recorded change. */
@@ -71,6 +115,8 @@ export const ChangeStockConditionInput = Schema.Struct({
   /** The lots or serials of a tracked item; an untracked item takes none. */
   identity: Schema.optionalKey(StockIdentity),
   reason: Reason,
+  /** One of the tenant's own active reasons. */
+  reasonCode: Schema.optionalKey(ReasonCode),
   /** The document that asks for it, such as an inspection. */
   source: Schema.optionalKey(StockSource),
 }).check(Schema.makeFilter(({ from, to }) => from !== to, { expected: "two different conditions" }))
@@ -81,6 +127,20 @@ export const HoldLotInput = Schema.Struct({
   lot: TrackingCode,
   to: UnusableCondition,
   reason: Reason,
+  reasonCode: Schema.optionalKey(ReasonCode),
+})
+
+export const ReleaseLotInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Uuid,
+  lot: TrackingCode,
+  /**
+   * What becomes of the units in the condition the lot was held in, in every warehouse. Omitted, they
+   * stay in it and are released apart, such as when some of them are damaged.
+   */
+  to: Schema.optionalKey(StockCondition),
+  reason: Reason,
+  reasonCode: Schema.optionalKey(ReasonCode),
 })
 
 export const ListStockConditionChangesInput = Schema.Struct({
@@ -89,23 +149,6 @@ export const ListStockConditionChangesInput = Schema.Struct({
   itemId: Schema.optionalKey(Uuid),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
-
-/** Stock on hand that went from one condition to another; nothing moved or changed value. */
-export const StockConditionChange = Schema.Struct({
-  id: Uuid,
-  warehouseId: Uuid,
-  itemId: Uuid,
-  quantity: PositiveQuantity,
-  from: StockCondition,
-  to: StockCondition,
-  identity: Schema.NullOr(StockIdentity),
-  reason: Schema.String,
-  source: Schema.NullOr(StockSource),
-  changedBy: Schema.String,
-  changedAt: InstantString,
-})
-
-export type StockConditionChange = Schema.Schema.Type<typeof StockConditionChange>
 
 /** Open reservations that the stock left available may not cover any more, at most 200. */
 const ReservationIds = Schema.Array(Uuid)
@@ -118,7 +161,10 @@ export const ChangedStockCondition = Schema.Struct({
 export type ChangedStockCondition = Schema.Schema.Type<typeof ChangedStockCondition>
 
 export const HeldLot = Schema.Struct({
-  /** One change per warehouse and earlier condition; empty when the lot was held already. */
+  /**
+   * One change per warehouse and earlier condition; empty when the lot was held already. Units that
+   * could not be used before keep their condition.
+   */
   changes: Schema.Array(StockConditionChange),
   reservationIds: ReservationIds,
   /**
@@ -138,6 +184,10 @@ export const HeldLot = Schema.Struct({
 
 export type HeldLot = Schema.Schema.Type<typeof HeldLot>
 
+export const ReleasedLot = Schema.Struct({ changes: Schema.Array(StockConditionChange) })
+
+export type ReleasedLot = Schema.Schema.Type<typeof ReleasedLot>
+
 type Failure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /**
@@ -155,116 +205,39 @@ export interface StockConditionService {
   ) => Effect.Effect<
     ChangedStockCondition,
     | InventoryReferenceNotFound
+    | LotOnHold
     | StockConditionChangeConflict
+    | StockConditionReasonUnknown
     | StockUnavailable
     | TrackedIdentityInvalid
     | TrackedIdentityRequired
     | TrackedIdentityUnavailable
     | Failure
   >
-  /** Holds a lot in every warehouse at once, and says who was promised it and where it went. */
+  /**
+   * Holds a lot in every warehouse at once, and says who was promised it and where it went. What
+   * arrives of it later is held too, until the lot is released.
+   */
   readonly holdLot: (
     input: Schema.Codec.Encoded<typeof HoldLotInput>,
-  ) => Effect.Effect<HeldLot, TrackedIdentityUnavailable | Failure>
+  ) => Effect.Effect<HeldLot, StockConditionReasonUnknown | TrackedIdentityUnavailable | Failure>
+  /** Ends the hold of a lot in every warehouse. */
+  readonly releaseLot: (
+    input: Schema.Codec.Encoded<typeof ReleaseLotInput>,
+  ) => Effect.Effect<ReleasedLot, LotNotOnHold | StockConditionReasonUnknown | Failure>
+  /** The tenant's own reasons, also those that are no longer chosen. */
+  readonly listReasons: (
+    input: Schema.Codec.Encoded<typeof ListStockConditionReasonsInput>,
+  ) => Effect.Effect<ReadonlyArray<StockConditionReason>, Failure>
+  /** Adds a reason, or changes the label or the state of the one with this code. */
+  readonly setReason: (
+    input: Schema.Codec.Encoded<typeof SetStockConditionReasonInput>,
+  ) => Effect.Effect<StockConditionReason, Failure>
 }
 
 export const StockConditionService = Context.Service<StockConditionService>(
   "tumaata/StockConditionService",
 )
-
-type Condition = Schema.Schema.Type<typeof StockCondition>
-
-/** Units on hand of an item in a warehouse. */
-type Units = {
-  readonly tenantId: string
-  readonly warehouseId: string
-  readonly itemId: string
-  readonly quantity: string
-  readonly from: Condition
-  readonly to: Condition
-  readonly identity?: StockIdentity | undefined
-}
-
-const recorded = Schema.decodeUnknownSync(StockConditionChange)
-
-const toChange = (row: typeof stockConditionChanges.$inferSelect) =>
-  recorded({
-    id: row.id,
-    warehouseId: row.warehouseId,
-    itemId: row.itemId,
-    quantity: row.quantity,
-    from: row.fromCondition,
-    to: row.toCondition,
-    identity: row.identity,
-    reason: row.reason,
-    source: row.sourceType === null ? null : { type: row.sourceType, id: row.sourceId },
-    changedBy: row.changedBy,
-    changedAt: row.createdAt.toISOString(),
-  })
-
-/** On hand stays; only what the two unusable conditions hold of it changes. */
-const shift = (
-  table: typeof stockBalances | typeof lotBalances,
-  { from, to }: Pick<Units, "from" | "to">,
-  quantity: string,
-) => ({
-  ...(from === "available" ? undefined : { [from]: sql`${table[from]} - ${quantity}` }),
-  ...(to === "available" ? undefined : { [to]: sql`${table[to]} + ${quantity}` }),
-  updatedAt: new Date(),
-})
-
-const balanceKey = ({ tenantId, warehouseId, itemId }: Omit<Units, "quantity" | "from" | "to">) =>
-  and(
-    eq(stockBalances.tenantId, tenantId),
-    eq(stockBalances.warehouseId, warehouseId),
-    eq(stockBalances.itemId, itemId),
-  )
-
-const lockBalance = async (
-  tx: DrizzleTransaction,
-  units: Omit<Units, "quantity" | "from" | "to">,
-) => {
-  const [row] = await tx
-    .select(quantitiesOf(stockBalances))
-    .from(stockBalances)
-    .where(balanceKey(units))
-    .for("update")
-
-  return row === undefined ? undefined : balanceOf(row)
-}
-
-type HeldLotRow = {
-  readonly lotId: string
-  readonly code: string
-  readonly balance: ReturnType<typeof balanceOf>
-}
-
-/** The named lots as the warehouse holds them, locked. */
-const lockLots = async (
-  tx: DrizzleTransaction,
-  units: Units,
-): Promise<ReadonlyArray<HeldLotRow>> => {
-  const codes = (units.identity?.lots ?? []).map(({ code }) => code)
-
-  if (codes.length === 0) return []
-
-  const rows = await tx
-    .select({ lotId: lots.id, code: lots.code, ...quantitiesOf(lotBalances) })
-    .from(lotBalances)
-    .innerJoin(lots, and(eq(lots.tenantId, lotBalances.tenantId), eq(lots.id, lotBalances.lotId)))
-    .where(
-      and(
-        eq(lotBalances.tenantId, units.tenantId),
-        eq(lotBalances.warehouseId, units.warehouseId),
-        eq(lots.itemId, units.itemId),
-        inArray(lots.code, codes),
-      ),
-    )
-    .orderBy(asc(lots.id))
-    .for("update", { of: lotBalances })
-
-  return rows.map((row) => ({ lotId: row.lotId, code: row.code, balance: balanceOf(row) }))
-}
 
 /** The first named lot or serial that is not here in the condition it is taken from. */
 const identityNotHeld = async (
@@ -310,76 +283,6 @@ const identityNotHeld = async (
   return missing === undefined
     ? undefined
     : { kind: "unavailable", itemId: units.itemId, identity: missing }
-}
-
-type ChangeRecord = {
-  readonly id?: string | undefined
-  readonly reason: string
-  readonly source?: Schema.Schema.Type<typeof StockSource> | undefined
-  readonly changedBy: string
-}
-
-/** Writes a change that was checked under the balance lock: the balances, the units, the fact. */
-const write = async (
-  tx: DrizzleTransaction,
-  units: Units,
-  held: ReadonlyArray<HeldLotRow>,
-  record: ChangeRecord,
-) => {
-  await tx
-    .update(stockBalances)
-    .set(shift(stockBalances, units, units.quantity))
-    .where(balanceKey(units))
-
-  const lotIds = new Map(held.map(({ code, lotId }) => [code, lotId]))
-
-  for (const { code, quantity } of units.identity?.lots ?? []) {
-    await tx
-      .update(lotBalances)
-      .set(shift(lotBalances, units, quantity))
-      .where(
-        and(
-          eq(lotBalances.tenantId, units.tenantId),
-          eq(lotBalances.warehouseId, units.warehouseId),
-          eq(lotBalances.lotId, lotIds.get(code)!),
-        ),
-      )
-  }
-
-  if (units.identity?.serials !== undefined) {
-    await tx
-      .update(serialUnits)
-      .set({ condition: units.to, updatedAt: new Date() })
-      .where(
-        and(
-          eq(serialUnits.tenantId, units.tenantId),
-          eq(serialUnits.itemId, units.itemId),
-          inArray(serialUnits.serial, [...units.identity.serials]),
-        ),
-      )
-  }
-
-  const { id, reason, source, changedBy } = record
-
-  const [row] = await tx
-    .insert(stockConditionChanges)
-    .values({
-      ...omitUndefined({ id, identity: units.identity }),
-      tenantId: units.tenantId,
-      warehouseId: units.warehouseId,
-      itemId: units.itemId,
-      quantity: units.quantity,
-      fromCondition: units.from,
-      toCondition: units.to,
-      ...(source === undefined ? undefined : { sourceType: source.type, sourceId: source.id }),
-      reason,
-      changedBy,
-      // The lock is held now; the transaction may have waited for it since it began.
-      createdAt: sql`clock_timestamp()`,
-    })
-    .returning()
-
-  return toChange(row!)
 }
 
 /**
@@ -503,6 +406,7 @@ const contentOf = (
   change: Pick<Change, "warehouseId" | "itemId" | "quantity" | "from" | "to" | "reason"> & {
     readonly identity?: StockIdentity | null | undefined
     readonly source?: Schema.Schema.Type<typeof StockSource> | null | undefined
+    readonly reasonCode?: string | null | undefined
   },
 ) =>
   JSON.stringify([
@@ -512,18 +416,93 @@ const contentOf = (
     change.from,
     change.to,
     change.reason,
+    change.reasonCode ?? undefined,
     change.source?.type,
     change.source?.id,
     identityKey(change.identity ?? undefined),
   ])
 
 type Outcome =
+  | { readonly unknownReason: true }
+  | { readonly heldLot: string }
   | { readonly conflict: true }
   | { readonly short: true }
   | { readonly problem: IdentityProblem }
   | { readonly done: ChangedStockCondition }
 
-const applyChange = async (tx: DrizzleTransaction, input: Change): Promise<Outcome> => {
+/**
+ * A document that inspects stock needs its own grant, for both answers. Without a document, holding and
+ * releasing are two grants.
+ */
+const capabilityFor = ({ from, to, source }: Pick<Change, "from" | "to" | "source">) => {
+  if (source !== undefined && (from === "inspection" || to === "inspection")) {
+    return InventoryCapabilities.conditionInspect
+  }
+
+  return to === "available"
+    ? InventoryCapabilities.conditionRelease
+    : InventoryCapabilities.conditionHold
+}
+
+type Coded = { readonly tenantId: string; readonly reasonCode?: string | undefined }
+
+/** Whether a reason is given that the tenant does not have, or no longer uses. */
+const reasonUnknown = async (tx: DrizzleTransaction, { tenantId, reasonCode }: Coded) => {
+  if (reasonCode === undefined) return false
+
+  const [reason] = await tx
+    .select({ active: stockConditionReasons.active })
+    .from(stockConditionReasons)
+    .where(
+      and(eq(stockConditionReasons.tenantId, tenantId), eq(stockConditionReasons.code, reasonCode)),
+    )
+
+  return reason?.active !== true
+}
+
+/** The first of these lots that is on hold, so it is released as a whole or not at all. */
+const heldLotOf = async (tx: DrizzleTransaction, { tenantId, itemId, to, identity }: Change) => {
+  if (to !== "available") return undefined
+
+  const holds = await holdsOf(
+    tx,
+    { tenantId, itemId },
+    (identity?.lots ?? []).map(({ code }) => code),
+  )
+
+  return holds.keys().next().value
+}
+
+/** Why a new change is refused before the units are looked at. */
+const refusalOf = async (
+  tx: DrizzleTransaction,
+  input: Change,
+  readClaims: ReadClaims,
+  balance: Awaited<ReturnType<typeof lockBalance>>,
+): Promise<Outcome | undefined> => {
+  if (await reasonUnknown(tx, input)) return { unknownReason: true }
+
+  if (balance === undefined || heldIn(balance, input.from) < BigInt(input.quantity)) {
+    return { short: true }
+  }
+
+  // Units under inspection wait for the document that decides, which names itself as the source.
+  if (input.source === undefined) {
+    const leaving = { ...input, condition: input.from, quantity: -BigInt(input.quantity) }
+
+    if (await takesClaimed(tx, readClaims, leaving)) return { short: true }
+  }
+
+  const heldLot = await heldLotOf(tx, input)
+
+  return heldLot === undefined ? undefined : { heldLot }
+}
+
+const applyChange = async (
+  tx: DrizzleTransaction,
+  input: Change,
+  readClaims: ReadClaims,
+): Promise<Outcome> => {
   const { tenantId, itemId, changeId } = input
   const balance = await lockBalance(tx, input)
 
@@ -542,9 +521,9 @@ const applyChange = async (tx: DrizzleTransaction, input: Change): Promise<Outco
       : { conflict: true }
   }
 
-  if (balance === undefined || heldIn(balance, input.from) < BigInt(input.quantity)) {
-    return { short: true }
-  }
+  const refused = await refusalOf(tx, input, readClaims, balance)
+
+  if (refused !== undefined) return refused
 
   const tracking = (await trackingOf(tx, tenantId, [itemId])).get(itemId) ?? "none"
   const mismatch = identityMismatch(itemId, tracking, BigInt(input.quantity), input.identity)
@@ -556,9 +535,10 @@ const applyChange = async (tx: DrizzleTransaction, input: Change): Promise<Outco
 
   if (notHeld !== undefined) return { problem: notHeld }
 
-  const change = await write(tx, input, held, {
+  const change = await writeChange(tx, input, held, {
     id: changeId,
     reason: input.reason,
+    reasonCode: input.reasonCode,
     source: input.source,
     changedBy: input.principal.userAccountId,
   })
@@ -601,54 +581,183 @@ const lockPlacesOf = async (
   return places.every((place) => seen.includes(place)) ? places : lockPlacesOf(tx, lot, places)
 }
 
-const holdEverywhere = async (
-  tx: DrizzleTransaction,
-  input: Schema.Schema.Type<typeof HoldLotInput>,
-): Promise<HeldLot | undefined> => {
-  const { tenantId, itemId, to } = input
+/** The open hold of a lot, with the lot locked against receipts and other holds. */
+const openHold = async (tx: DrizzleTransaction, tenantId: string, lotId: string) => {
+  await tx
+    .select({ id: lots.id })
+    .from(lots)
+    .where(and(eq(lots.tenantId, tenantId), eq(lots.id, lotId)))
+    .for("no key update")
 
+  const [hold] = await tx
+    .select({ id: lotHolds.id, condition: lotHolds.condition })
+    .from(lotHolds)
+    .where(
+      and(eq(lotHolds.tenantId, tenantId), eq(lotHolds.lotId, lotId), isNull(lotHolds.endedAt)),
+    )
+
+  return hold
+}
+
+type Ended = Pick<
+  Schema.Schema.Type<typeof ReleaseLotInput>,
+  "tenantId" | "principal" | "reason" | "reasonCode"
+>
+
+const endHold = (tx: DrizzleTransaction, holdId: string, input: Ended) =>
+  tx
+    .update(lotHolds)
+    .set({
+      endedAt: sql`clock_timestamp()`,
+      endedBy: input.principal.userAccountId,
+      endReason: input.reason,
+      ...omitUndefined({ endReasonCode: input.reasonCode }),
+    })
+    .where(and(eq(lotHolds.tenantId, input.tenantId), eq(lotHolds.id, holdId)))
+
+/**
+ * Opens the hold, in place of one in the other condition, which it returns; the same hold again stays
+ * as it is.
+ */
+const startHold = async (
+  tx: DrizzleTransaction,
+  lotId: string,
+  input: Schema.Schema.Type<typeof HoldLotInput>,
+) => {
+  const open = await openHold(tx, input.tenantId, lotId)
+
+  if (open?.condition === input.to) return undefined
+
+  if (open !== undefined) await endHold(tx, open.id, input)
+
+  await tx.insert(lotHolds).values({
+    tenantId: input.tenantId,
+    lotId,
+    condition: input.to,
+    reason: input.reason,
+    ...omitUndefined({ reasonCode: input.reasonCode }),
+    heldBy: input.principal.userAccountId,
+    createdAt: sql`clock_timestamp()`,
+  })
+
+  return open?.condition
+}
+
+type Lots = Schema.Schema.Type<typeof HoldLotInput | typeof ReleaseLotInput>
+
+const lotOf = async (tx: DrizzleTransaction, { tenantId, itemId, lot: code }: Lots) => {
   const [lot] = await tx
     .select({ id: lots.id })
     .from(lots)
-    .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), eq(lots.code, input.lot)))
+    .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), eq(lots.code, code)))
 
-  if (lot === undefined) return undefined
+  return lot?.id
+}
 
-  const places = await lockPlacesOf(tx, { tenantId, itemId, lotId: lot.id })
+/** Every unit of a lot in one condition and one warehouse. */
+type LotUnits = Pick<Units, "warehouseId" | "from" | "to">
+
+/**
+ * Changes the condition of a lot in one warehouse. What waits for an inspection stays: its document
+ * decides, and may accept it once the lot is not on hold.
+ */
+const changeLot = async (
+  tx: DrizzleTransaction,
+  input: Lots,
+  readClaims: ReadClaims,
+  { from, to, warehouseId }: LotUnits,
+): Promise<ReadonlyArray<StockConditionChange>> => {
+  const { tenantId, itemId, lot: code, reason, reasonCode, principal } = input
+  const place = { tenantId, warehouseId, itemId, from, to }
+
+  const named = (quantity: string): Units => ({
+    ...place,
+    quantity,
+    identity: { lots: [{ code, quantity }] },
+  })
+
+  const held = await lockLots(tx, named("1"))
+
+  if (from === to || held[0] === undefined) return []
+
+  const claimed =
+    from === "inspection" ? claimedOfLot(await claimsAt(tx, readClaims, place), code) : 0n
+
+  const quantity = heldIn(held[0].balance, from) - claimed
+
+  if (quantity <= 0n) return []
+
+  const changedBy = principal.userAccountId
+
+  return [await writeChange(tx, named(String(quantity)), held, { reason, reasonCode, changedBy })]
+}
+
+const releaseEverywhere = async (
+  tx: DrizzleTransaction,
+  input: Schema.Schema.Type<typeof ReleaseLotInput>,
+  readClaims: ReadClaims,
+): Promise<ReleasedLot | "not_held" | "unknown_reason"> => {
+  const { tenantId, itemId } = input
+
+  if (await reasonUnknown(tx, input)) return "unknown_reason"
+
+  const lotId = await lotOf(tx, input)
+
+  if (lotId === undefined) return "not_held"
+
+  const key = { tenantId, itemId, lotId }
+  const seen = await lockPlacesOf(tx, key)
+  const hold = await openHold(tx, tenantId, lotId)
+
+  if (hold === undefined) return "not_held"
+
+  await endHold(tx, hold.id, input)
+
+  const from = hold.condition
+  const to = input.to ?? from
+  const changes: StockConditionChange[] = []
+
+  for (const warehouseId of await lockPlacesOf(tx, key, seen)) {
+    changes.push(...(await changeLot(tx, input, readClaims, { warehouseId, from, to })))
+  }
+
+  return { changes }
+}
+
+const holdEverywhere = async (
+  tx: DrizzleTransaction,
+  input: Schema.Schema.Type<typeof HoldLotInput>,
+  readClaims: ReadClaims,
+): Promise<HeldLot | "no_lot" | "unknown_reason"> => {
+  const { tenantId, itemId, lot, to } = input
+
+  if (await reasonUnknown(tx, input)) return "unknown_reason"
+
+  const lotId = await lotOf(tx, input)
+
+  if (lotId === undefined) return "no_lot"
+
+  const key = { tenantId, itemId, lotId }
+  const seen = await lockPlacesOf(tx, key)
+  const replaced = await startHold(tx, lotId, input)
+  // Damaged units and those under inspection keep their own condition; none of them is available.
+  const taken = ["available" as const, ...(replaced === undefined ? [] : [replaced])]
   const changes: StockConditionChange[] = []
   const reservationIds: string[] = []
 
-  for (const warehouseId of places) {
-    const place = { tenantId, warehouseId, itemId, to }
-
-    const named = (quantity: string, from: Condition): Units => ({
-      ...place,
-      from,
-      quantity,
-      identity: { lots: [{ code: input.lot, quantity }] },
-    })
-
-    const held = await lockLots(tx, named("1", "available"))
-
-    if (held[0] === undefined) continue
-
-    for (const from of StockCondition.literals) {
-      const quantity = heldIn(held[0].balance, from)
-
-      if (from === to || quantity === 0n) continue
-
-      changes.push(
-        await write(tx, named(String(quantity), from), held, {
-          reason: input.reason,
-          changedBy: input.principal.userAccountId,
-        }),
-      )
+  // A receipt that held the lot until now may have put it in a warehouse that did not have it.
+  for (const warehouseId of await lockPlacesOf(tx, key, seen)) {
+    for (const from of taken) {
+      changes.push(...(await changeLot(tx, input, readClaims, { warehouseId, from, to })))
     }
 
-    reservationIds.push(...(await uncovered(tx, named("1", "available"))))
+    const place = { tenantId, warehouseId, itemId, from: "available" as const, to }
+    const identity = { lots: [{ code: lot, quantity: "1" }] }
+
+    reservationIds.push(...(await uncovered(tx, { ...place, quantity: "1", identity })))
   }
 
-  const issued = await issuesOf(tx, tenantId, lot.id)
+  const issued = await issuesOf(tx, tenantId, lotId)
 
   return {
     changes,
@@ -658,11 +767,21 @@ const holdEverywhere = async (
   }
 }
 
+const reasonSelection = {
+  code: stockConditionReasons.code,
+  label: stockConditionReasons.label,
+  active: stockConditionReasons.active,
+}
+
+const unknownReason = ({ tenantId, reasonCode }: Coded) =>
+  Effect.fail(new StockConditionReasonUnknown({ tenantId, code: reasonCode ?? "" }))
+
 export const makeStockConditionService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
   const reaching = reachingWarehouses(authorization)
   const authorized = scopedCommand(authorization)
+  const readClaims = yield* InspectionClaims
 
   const warehouseOf = (tenantId: string, warehouseId: string) =>
     database
@@ -724,9 +843,7 @@ export const makeStockConditionService = Effect.gen(function* () {
   ) {
     const { decoded, require } = yield* reaching(
       ChangeStockConditionInput,
-      input.to === "available"
-        ? InventoryCapabilities.conditionRelease
-        : InventoryCapabilities.conditionHold,
+      capabilityFor(input),
     )(input)
 
     const { tenantId, warehouseId, itemId, quantity, changeId } = decoded
@@ -739,12 +856,18 @@ export const makeStockConditionService = Effect.gen(function* () {
     }
 
     const outcome = yield* database.transaction(
-      (tx) => applyChange(tx, decoded),
+      (tx) => applyChange(tx, decoded, readClaims),
       "inventory.stock_condition.change",
     )
 
     if ("conflict" in outcome) {
       return yield* Effect.fail(new StockConditionChangeConflict({ tenantId, changeId }))
+    }
+
+    if ("unknownReason" in outcome) return yield* unknownReason(decoded)
+
+    if ("heldLot" in outcome) {
+      return yield* Effect.fail(new LotOnHold({ tenantId, itemId, lot: outcome.heldLot }))
     }
 
     if ("short" in outcome) {
@@ -767,11 +890,13 @@ export const makeStockConditionService = Effect.gen(function* () {
     const decoded = yield* authorized(HoldLotInput, InventoryCapabilities.conditionHold)(input)
 
     const held = yield* database.transaction(
-      (tx) => holdEverywhere(tx, decoded),
+      (tx) => holdEverywhere(tx, decoded, readClaims),
       "inventory.stock_condition.hold_lot",
     )
 
-    if (held === undefined) {
+    if (held === "unknown_reason") return yield* unknownReason(decoded)
+
+    if (held === "no_lot") {
       const { tenantId, itemId, lot } = decoded
 
       return yield* Effect.fail(new TrackedIdentityUnavailable({ tenantId, itemId, identity: lot }))
@@ -780,7 +905,81 @@ export const makeStockConditionService = Effect.gen(function* () {
     return held
   })
 
-  return { list, change, holdLot } satisfies StockConditionService
+  const releaseLot = Effect.fn("StockConditionService.releaseLot")(function* (
+    input: Schema.Codec.Encoded<typeof ReleaseLotInput>,
+  ) {
+    const decoded = yield* authorized(
+      ReleaseLotInput,
+      InventoryCapabilities.conditionRelease,
+    )(input)
+
+    const released = yield* database.transaction(
+      (tx) => releaseEverywhere(tx, decoded, readClaims),
+      "inventory.stock_condition.release_lot",
+    )
+
+    if (released === "unknown_reason") return yield* unknownReason(decoded)
+
+    if (released === "not_held") {
+      const { tenantId, itemId, lot } = decoded
+
+      return yield* Effect.fail(new LotNotOnHold({ tenantId, itemId, lot }))
+    }
+
+    return released
+  })
+
+  const listReasons = Effect.fn("StockConditionService.listReasons")(function* (
+    input: Schema.Codec.Encoded<typeof ListStockConditionReasonsInput>,
+  ) {
+    const { decoded } = yield* reaching(
+      ListStockConditionReasonsInput,
+      InventoryCapabilities.stockRead,
+    )(input)
+
+    return yield* database.query(
+      (db) =>
+        db
+          .select(reasonSelection)
+          .from(stockConditionReasons)
+          .where(eq(stockConditionReasons.tenantId, decoded.tenantId))
+          .orderBy(asc(stockConditionReasons.code)),
+      "inventory.stock_condition.reasons",
+    )
+  })
+
+  const setReason = Effect.fn("StockConditionService.setReason")(function* (
+    input: Schema.Codec.Encoded<typeof SetStockConditionReasonInput>,
+  ) {
+    const { tenantId, code, label, active } = yield* authorized(
+      SetStockConditionReasonInput,
+      InventoryCapabilities.conditionConfigure,
+    )(input)
+
+    const [reason] = yield* database.query(
+      (db) =>
+        db
+          .insert(stockConditionReasons)
+          .values({ tenantId, code, label, active })
+          .onConflictDoUpdate({
+            target: [stockConditionReasons.tenantId, stockConditionReasons.code],
+            set: { label, active, updatedAt: new Date() },
+          })
+          .returning(reasonSelection),
+      "inventory.stock_condition.set_reason",
+    )
+
+    return reason!
+  })
+
+  return {
+    list,
+    change,
+    holdLot,
+    releaseLot,
+    listReasons,
+    setReason,
+  } satisfies StockConditionService
 })
 
 export const StockConditionsLive = Layer.effect(StockConditionService, makeStockConditionService)

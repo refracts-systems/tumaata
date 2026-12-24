@@ -125,6 +125,8 @@ export {
   SerialRecord,
   SetItemTrackingInput,
   StockIdentity,
+  StockArrivalCheck,
+  StockCondition,
   UnusableCondition,
   TrackingCode,
 } from "./src/stock-keeping-contract.ts"
@@ -142,7 +144,10 @@ export {
 
 export {
   ItemTrackingLocked,
+  LotNotOnHold,
+  LotOnHold,
   StockConditionChangeConflict,
+  StockConditionReasonUnknown,
   StockDayClosed,
   StockDayInvalid,
   StockIdentityCountDiffers,
@@ -159,11 +164,19 @@ export {
   HeldLot,
   HoldLotInput,
   ListStockConditionChangesInput,
+  ListStockConditionReasonsInput,
+  ReleasedLot,
+  ReleaseLotInput,
+  SetStockConditionReasonInput,
+  StockConditionReason,
   makeStockConditionService,
-  StockConditionChange,
   StockConditionService,
   StockConditionsLive,
 } from "./src/stock-conditions.ts"
+
+export { InspectionClaims } from "./src/inspection-claims.ts"
+
+export { StockConditionChange } from "./src/condition-changes.ts"
 
 export {
   AssignIdentityInput,

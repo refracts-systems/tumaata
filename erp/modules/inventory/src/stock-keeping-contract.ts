@@ -1,5 +1,5 @@
 import * as Context from "effect/Context"
-import type * as Effect from "effect/Effect"
+import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
@@ -18,6 +18,7 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
 import type { PostEntryFailure } from "../../accounting/mod.ts"
 import type { ProductNotFound } from "../../product/mod.ts"
 import type { Item } from "./contract.ts"
+import { StockCondition, UnusableCondition } from "./stock-condition.ts"
 import { StockIdentity, TrackingCode } from "./stock-identity.ts"
 import { revaluationApproved } from "./opening-stock-rules.ts"
 import type {
@@ -63,10 +64,7 @@ const DocumentLines = <S extends Schema.Top>(line: S) =>
 
 export { StockIdentity, TrackingCode } from "./stock-identity.ts"
 
-/** The closed list of conditions (ADR-0197): only `available` stock is reserved, issued, or moved. */
-export const StockCondition = Schema.Literals(["available", "inspection", "blocked"])
-
-export const UnusableCondition = Schema.Literals(["inspection", "blocked"])
+export { StockCondition, UnusableCondition } from "./stock-condition.ts"
 
 export const ItemTracking = Schema.Literals(["none", "lot", "serial"])
 
@@ -154,6 +152,8 @@ export const LotStock = Schema.Struct({
   inspection: NonNegativeQuantity,
   blocked: NonNegativeQuantity,
   expiryDate: Schema.NullOr(CalendarDate),
+  /** The condition the lot is held in everywhere, or null when it is not on hold. */
+  heldIn: Schema.NullOr(UnusableCondition),
 })
 
 export const LotStockPage = Schema.Struct({ lots: Schema.Array(LotStock), more: Schema.Boolean })
@@ -200,9 +200,20 @@ export const IssueValuedStockInput = Schema.Struct({
       /** Removes value at this cost instead of the moving average, as returns to suppliers do. */
       unitCost: Schema.optionalKey(FinancialMajorAmount),
       identity: Schema.optionalKey(StockIdentity),
+      /** Issues units that may not be used, such as rejected goods that go back (ADR-0197). */
+      condition: Schema.optionalKey(UnusableCondition),
     }),
   ),
 })
+  // What may not be used never reaches a customer.
+  .check(
+    Schema.makeFilter(
+      ({ deliveredOn, counterRole, lines }) =>
+        (deliveredOn === undefined && counterRole !== "cost_of_goods_sold") ||
+        lines.every(({ condition }) => condition === undefined),
+      { expected: "available stock for a delivery" },
+    ),
+  )
 
 export const CountStockInput = Schema.Struct({
   ...ScopedInput,
@@ -335,6 +346,36 @@ export const StockValuation = Schema.Struct({
 })
 
 export type StockValuation = Schema.Schema.Type<typeof StockValuation>
+
+/** Goods a document received, before anyone else sees them. */
+export type ArrivedStock = {
+  readonly principal: Schema.Schema.Type<typeof Principal>
+  readonly tenantId: string
+  readonly legalEntityId: string
+  readonly warehouseId: string
+  readonly source: Schema.Schema.Type<typeof StockSource>
+  readonly lines: ReadonlyArray<{
+    readonly itemId: string
+    readonly quantity: string
+    readonly identity?: StockIdentity
+  }>
+}
+
+/** What of it may not be used yet, and the document that will decide. */
+export type HeldArrival = {
+  readonly itemId: string
+  readonly to: Schema.Schema.Type<typeof UnusableCondition>
+  readonly reason: string
+  readonly source: Schema.Schema.Type<typeof StockSource>
+}
+
+/**
+ * Says which goods arrive unusable (ADR-0197). It runs in the transaction of the receipt, so a
+ * quality module can open its inspection there; without one, everything arrives available.
+ */
+export const StockArrivalCheck = Context.Reference<
+  (arrived: ArrivedStock) => Effect.Effect<ReadonlyArray<HeldArrival>, DatabaseFailure>
+>("tumaata/StockArrivalCheck", { defaultValue: () => () => Effect.succeed([]) })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 

@@ -9,6 +9,7 @@ import {
   items,
   itemValuations,
   lotBalances,
+  lotHolds,
   lots,
   movements,
   serialUnits,
@@ -71,11 +72,15 @@ import {
   SetItemTrackingInput,
   type SerialRecord,
   type StockIdentity,
+  StockArrivalCheck,
+  type ArrivedStock,
   StockKeepingService,
   type ValuedStockMovement,
   ValuationReportInput,
 } from "./stock-keeping-contract.ts"
 import { refuseClosedDay, stockDate } from "./stock-days.ts"
+import { keepLotsHeld, lockLots, writeChange } from "./condition-changes.ts"
+import { InspectionClaims, takesClaimed } from "./inspection-claims.ts"
 import { heldIn, type StockCondition } from "./stock-rules.ts"
 import {
   availabilityProblem,
@@ -139,6 +144,8 @@ type Plan = Movement & {
   readonly identities?: ReadonlyMap<string, StockIdentity | undefined>
   /** The condition of the units of an item, when it is not `available` (ADR-0197). */
   readonly conditions?: ReadonlyMap<string, StockCondition>
+  /** The goods are new to the company, so the quality module may hold them (ADR-0197). */
+  readonly arrives?: boolean
   /** Reads under the locks what the changes are, for a count of tracked items (ADR-0137). */
   readonly expand?: (
     tx: DrizzleTransaction,
@@ -195,6 +202,24 @@ const countChanges = async (
 
   return { lines, identities }
 }
+
+/** What of a move adds available units, by which lots or serials. */
+const arrivalsOf = (
+  plan: Plan,
+  valued: ReadonlyArray<ValuedLine>,
+  expanded: ReadonlyMap<string, StockIdentity> | undefined,
+) =>
+  valued.flatMap((line) =>
+    line.quantity > 0n && !plan.conditions?.has(line.itemId)
+      ? [
+          {
+            itemId: line.itemId,
+            quantity: String(line.quantity),
+            ...omitUndefined({ identity: identityOf(plan, expanded, line) }),
+          },
+        ]
+      : [],
+  )
 
 type Count = Schema.Schema.Type<typeof CountStockInput>
 
@@ -403,6 +428,8 @@ export const makeStockKeepingService = Effect.gen(function* () {
   const reachingEntity = reachingCommand(authorization)
   const ledger = yield* GeneralLedgerService
   const productService = yield* ProductService
+  const checkArrival = yield* StockArrivalCheck
+  const readClaims = yield* InspectionClaims
 
   const replay = (tenantId: string, source: Movement["source"]) =>
     database
@@ -705,6 +732,52 @@ export const makeStockKeepingService = Effect.gen(function* () {
       return valued
     })
 
+  /** Holds what may not be used yet, before the transaction shows the goods to anyone. */
+  const settleArrivals = (
+    plan: Plan,
+    legalEntityId: string,
+    arrivals: ReadonlyArray<ArrivedStock["lines"][number]>,
+  ) =>
+    Effect.gen(function* () {
+      if (arrivals.length === 0) return
+
+      const { principal, tenantId, warehouseId, source } = plan
+
+      const held =
+        plan.arrives === true
+          ? yield* checkArrival({
+              principal,
+              tenantId,
+              legalEntityId,
+              warehouseId,
+              source,
+              lines: arrivals,
+            })
+          : []
+
+      yield* database.transaction(async (tx) => {
+        const place = { tenantId, warehouseId }
+        const changedBy = principal.userAccountId
+
+        for (const { itemId, to, reason, source: document } of held) {
+          const line = arrivals.find((arrived) => arrived.itemId === itemId)
+
+          if (line === undefined) continue
+          const units = { ...place, ...line, from: "available" as const, to }
+
+          await writeChange(tx, units, await lockLots(tx, units), {
+            reason,
+            source: document,
+            changedBy,
+          })
+        }
+
+        for (const { itemId, identity } of arrivals) {
+          await keepLotsHeld(tx, { ...place, itemId, identity, changedBy })
+        }
+      }, "inventory.stock_condition.arrival")
+    })
+
   const move = (plan: Plan) =>
     database
       .withTransaction(
@@ -762,6 +835,10 @@ export const makeStockKeepingService = Effect.gen(function* () {
                 (await availabilityProblem(tx, plan.tenantId, plan.warehouseId, mode, candidate))
 
               if (problem !== undefined) return { problem }
+
+              if (await takesClaimed(tx, readClaims, { ...plan, ...candidate })) {
+                return { claimed: line }
+              }
             }
 
             return { tracking }
@@ -769,6 +846,12 @@ export const makeStockKeepingService = Effect.gen(function* () {
 
           if (modes.problem !== undefined) {
             return yield* Effect.fail(identityFailure(plan.tenantId, modes.problem))
+          }
+
+          if (modes.claimed !== undefined) {
+            return yield* Effect.fail(
+              lineFailure("unavailable", plan, legalEntityId, modes.claimed),
+            )
           }
 
           const journalLines = journalFor(valued, plan.gainRole, plan.lossRole)
@@ -837,6 +920,8 @@ export const makeStockKeepingService = Effect.gen(function* () {
 
             return result
           }, "inventory.valuation.write")
+
+          yield* settleArrivals(plan, legalEntityId, arrivalsOf(plan, valued, identities))
 
           return {
             legalEntityId,
@@ -1072,6 +1157,11 @@ export const makeStockKeepingService = Effect.gen(function* () {
     }))
   })
 
+  // SAFETY: the check on `lot_holds` leaves only the two unusable conditions.
+  const heldCondition = sql<"inspection" | "blocked" | null>`(select hold.condition
+    from ${lotHolds} hold where hold.tenant_id = ${lots.tenantId} and hold.lot_id = ${lots.id}
+      and hold.ended_at is null)`
+
   const listLots = Effect.fn("StockKeepingService.listLots")(function* (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,
   ) {
@@ -1121,6 +1211,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
             warehouseName: warehouses.name,
             ...quantitiesOf(lotBalances),
             expiryDate: lots.expiryDate,
+            heldIn: heldCondition,
           })
           .from(lotBalances)
           .innerJoin(
@@ -1170,6 +1261,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
       lossRole: decoded.counterRole,
       itemIds: decoded.lines.map((line) => line.itemId),
       identities: new Map(decoded.lines.map((line) => [line.itemId, line.identity])),
+      arrives: true,
       resolve: () =>
         decoded.lines.map((line) => ({
           itemId: line.itemId,
@@ -1229,10 +1321,16 @@ export const makeStockKeepingService = Effect.gen(function* () {
       lossRole: decoded.counterRole,
       itemIds: decoded.lines.map((line) => line.itemId),
       identities: new Map(decoded.lines.map((line) => [line.itemId, line.identity])),
+      conditions: new Map(
+        decoded.lines.flatMap(({ itemId, condition }) =>
+          condition === undefined ? [] : [[itemId, condition] as const],
+        ),
+      ),
       resolve: () =>
         decoded.lines.map((line) => ({
           itemId: line.itemId,
           quantity: -BigInt(line.quantity),
+          ...omitUndefined({ condition: line.condition }),
           ...omitUndefined({
             issueValue:
               line.unitCost === undefined
@@ -1538,6 +1636,13 @@ export const makeStockKeepingService = Effect.gen(function* () {
                   quantity: request.quantity,
                   identity: stated.identity,
                 },
+              })
+              await keepLotsHeld(tx, {
+                tenantId: decoded.tenantId,
+                warehouseId: decoded.warehouseId,
+                itemId: request.itemId,
+                identity: stated.identity,
+                changedBy: decoded.principal.userAccountId,
               })
               written.push({ ...request, movementId: result.movementId })
             }

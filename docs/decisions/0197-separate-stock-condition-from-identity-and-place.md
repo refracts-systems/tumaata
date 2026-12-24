@@ -77,16 +77,18 @@ Dynamics 365 blocks by status, by quality order, or by hand.
 
 ## Implementation status
 
-Partial as of 2026-12-24. Inventory's part is built; the current rules are `INV-COND-1` to `INV-COND-3` in
+Partial as of 2026-12-24. Inventory's part is built; the current rules are `INV-COND-1` to `INV-COND-4` in
 [`RULES.md`](../../erp/modules/inventory/RULES.md).
 
 - [x] The three conditions on balances, lots, and serials, enforced by the database (decisions 1 to 3)
 - [x] Recorded changes with a reason, a source, and a person; write-off by a count of one condition
       (decision 4)
 - [x] Holding a lot everywhere, with its reservations and what already left (decision 7)
-- [ ] Inspections as documents, and receipts that arrive in `inspection` (decision 5)
+- [ ] Inspections as documents (decision 5)
 - [ ] A second function that releases (decision 6); today holding and releasing are two capabilities
 - [ ] A quality module that owns inspections, plans, and samples (decision 8)
-- [ ] Returning blocked goods to the supplier, and moving them between warehouses
-- [ ] A list of reasons per tenant; today a reason is text
-- [ ] A held lot that stays held for new receipts; today a new receipt of it arrives `available`
+- [x] Returning blocked goods to the supplier, and moving them between warehouses
+- [x] A list of reasons per tenant, next to the text; it groups reports and has no behavior
+- [x] A held lot that stays held for new receipts, until the lot is released as a whole
+- [x] Units under inspection leave only by the document that decides (`INV-COND-4`)
+- [x] Receipts that arrive in `inspection` when a quality module names them (`StockArrivalCheck`)

@@ -54,6 +54,7 @@ import {
   quantitiesOf,
   type Tracking,
 } from "./tracking.ts"
+import { keepLotsHeld } from "./condition-changes.ts"
 
 const ItemInput = { principal: Principal, tenantId: Uuid, itemId: Uuid }
 const ItemTracking = Schema.Literals(["none", "lot", "serial"])
@@ -402,6 +403,15 @@ const write = async (
       warehouseId: line.warehouseId,
       source,
       line: { itemId, quantity, identity: line.identity },
+    })
+
+    // The new name can be one that is on hold.
+    await keepLotsHeld(tx, {
+      tenantId,
+      warehouseId: line.warehouseId,
+      itemId,
+      identity: line.identity,
+      changedBy: input.principal.userAccountId,
     })
   }
 

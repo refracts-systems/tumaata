@@ -89,6 +89,7 @@ export {
   stockBalances,
   stockCondition,
   stockConditionChanges,
+  stockConditionReasons,
   identityAssignmentLines,
   identityAssignments,
   stockDayChanges,
@@ -259,6 +260,7 @@ export {
 export {
   itemTracking,
   lotBalances,
+  lotHolds,
   lotMovements,
   lots,
   serialStatus,
