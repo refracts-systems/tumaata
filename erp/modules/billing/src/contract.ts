@@ -491,6 +491,7 @@ export interface BillingService {
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
   ) => Effect.Effect<
     BillingDocument,
+    | BillingErrors.BillingDocumentIdInUse
     | BillingErrors.BillExceedsReceipt
     | BillingErrors.BillVarianceContentChanged
     | BillingErrors.NothingToInvoice
@@ -512,6 +513,7 @@ export interface BillingService {
   ) => Effect.Effect<
     BillVarianceRequest,
     | ApprovalLegalEntityMismatch
+    | BillingErrors.BillingDocumentIdInUse
     | BillingErrors.BillExceedsReceipt
     | BillingErrors.BillExcessWithoutValue
     | BillingErrors.BillVarianceContentChanged
@@ -527,6 +529,7 @@ export interface BillingService {
   ) => Effect.Effect<
     BillingDocument,
     | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.BillingDocumentIdInUse
     | BillingErrors.CreditExceedsInvoice
     | BillingErrors.DocumentNotIssuedHere
     | TaxCodeNotFound

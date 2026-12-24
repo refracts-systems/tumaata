@@ -260,7 +260,8 @@ Enforced by: `src/order-lifecycle.ts` (`decideApprovalCover`, called by the rele
 `receiveValued` (`procurement.purchase_receipt.receive`) locks the confirmed order, rejects
 quantities above what is still unreceived (`PurchaseReceiptQuantityExceeded`), numbers the receipt
 `GR/` and keeps the number on the receipt (receipts before that have none), and receives the stock through Inventory at the order line's price against
-`goods_received_not_invoiced`. A repeated receipt id returns the recorded receipt.
+`goods_received_not_invoiced`. A repeated receipt id returns the recorded receipt. An id of a receipt
+of another order or warehouse is refused (`PurchaseDocumentIdInUse`).
 Why: [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
 ### `PRC-RET-1` A return sends back at most what was received, at the purchase price
@@ -269,6 +270,7 @@ Why: [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documen
 received less already returned (`PurchaseReturnExceedsReceipt`), numbers the return `RET/`, and
 issues the stock through Inventory at the order line's price against `goods_received_not_invoiced`,
 not at moving average. A repeated return id returns the recorded return.
+An id of a return of another order, warehouse, or date is refused (`PurchaseDocumentIdInUse`).
 Why: [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
 Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged

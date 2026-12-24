@@ -108,3 +108,12 @@ export class BankMatchExceedsAvailable extends Schema.TaggedError<BankMatchExcee
     requested: Schema.String,
   },
 ) {}
+
+/** The chosen id already names a payment or a bank match with other content. */
+export class SettlementIdInUse extends Schema.TaggedError<SettlementIdInUse>()(
+  "SettlementIdInUse",
+  {
+    tenantId: Uuid,
+    id: Uuid,
+  },
+) {}

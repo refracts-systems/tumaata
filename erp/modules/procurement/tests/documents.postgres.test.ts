@@ -20,6 +20,7 @@ import {
   ProcurementCapabilities,
   ProcurementService,
   PurchaseDocumentService,
+  PurchaseDocumentIdInUse,
   PurchaseLineNotStockable,
   PurchaseOrderInvalidState,
   SupplierPriceNotFound,
@@ -240,6 +241,35 @@ it.effect.skipIf(databaseUrl === undefined)(
           const returned = yield* purchasing.returnToSupplier(ret)
           const returnedAgain = yield* purchasing.returnToSupplier(ret)
           assert.strictEqual(returnedAgain.number, returned.number)
+
+          // [PRC-VRCPT-1] [PRC-RET-1] The same id for another order or date is another document.
+          const other = yield* purchasing.draftPurchaseOrder({
+            ...scope,
+            supplierAccountId: supplier.id,
+            currency: "IDR",
+            lines: [{ productId: widget.id, quantity: "10" }],
+          })
+
+          const otherView = yield* purchasing.releasePurchaseOrder({
+            ...scope,
+            purchaseOrderId: other.purchaseOrderId,
+            idempotencyKey: `release-${other.purchaseOrderId}`,
+          })
+
+          const ofOther = {
+            purchaseOrderId: other.purchaseOrderId,
+            lines: [
+              { purchaseOrderLineId: otherView.lines[0]!.purchaseOrderLineId, quantity: "1" },
+            ],
+          }
+
+          for (const reused of [
+            Effect.flip(purchasing.receiveValued({ ...receipt, ...ofOther })),
+            Effect.flip(purchasing.returnToSupplier({ ...ret, ...ofOther })),
+            Effect.flip(purchasing.returnToSupplier({ ...ret, returnDate: "2026-10-05" })),
+          ]) {
+            assert.instanceOf(yield* reused, PurchaseDocumentIdInUse)
+          }
 
           const after = yield* purchasing.getMatching({
             ...scope,

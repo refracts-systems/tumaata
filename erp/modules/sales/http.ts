@@ -408,6 +408,7 @@ export const SalesHttpErrors = apiErrorMapping({
   CustomerNotFound: "not_found",
   CustomerPartyRoleInvalid: "conflict",
   DeliveryExceedsOrder: "conflict",
+  DeliveryIdInUse: "conflict",
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",

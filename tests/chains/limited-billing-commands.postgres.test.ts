@@ -491,6 +491,12 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- A client-chosen id used in another entity gives nothing of what it recorded there.
           const repeated = (scope: typeof admin): ReadonlyArray<Command> => [
+            billing.invoiceSalesOrder({
+              ...scope,
+              orderId: here.orderId,
+              invoiceDate: day,
+              invoiceId: elsewhere.invoiceId,
+            }),
             billing.billPurchaseOrder({ ...billOf(scope, here), billId: elsewhere.invoiceId }),
             billing.requestBillVariance({
               ...billOf(scope, here),
@@ -500,6 +506,19 @@ it.effect.skipIf(databaseUrl === undefined)(
             billing.creditInvoice({
               ...creditOf(scope, here),
               creditNoteId: elsewhere.creditNoteId,
+            }),
+            opening.loadItem({
+              ...scope,
+              legalEntityId: here.legalEntityId,
+              invoiceId: elsewhere.openInvoiceId,
+              kind: "customer_invoice",
+              partyId: here.partyId,
+              number: "INV-LAMA-2",
+              currency: "IDR",
+              invoiceDate: day,
+              dueDate: day,
+              openAmount: "50",
+              openedOn: day,
             }),
             settlement.receivePayment({
               ...paymentOf(scope, here),
@@ -518,6 +537,17 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* refusals(repeated(clerk)),
             repeated(clerk).map(() => "AuthorizationDenied"),
           )
+          // [BIL-DOC-1] [SET-BANK-3] [SET-PAY-1] Nor does it answer with another document to whoever
+          // may read both.
+          assert.deepStrictEqual(yield* refusals(repeated(admin)), [
+            "InvoiceIssuanceConflict",
+            "BillingDocumentIdInUse",
+            "BillingDocumentIdInUse",
+            "BillingDocumentIdInUse",
+            "OpeningItemConflict",
+            "SettlementIdInUse",
+            "SettlementIdInUse",
+          ])
 
           assert.deepStrictEqual(yield* refusals(commandsOf(clerk, here, "clerk")), done)
           // The refused commands changed nothing: each still works there for the admin.

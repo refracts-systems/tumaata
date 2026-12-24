@@ -176,6 +176,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   AccountingPeriodNotOpen: "conflict",
   CustomerLegalEntityRequired: "conflict",
   DeliveryExceedsOrder: "conflict",
+  DeliveryIdInUse: "conflict",
   InventoryReferenceNotFound: "not_found",
   InvalidJournalLine: "conflict",
   OrderLineNotFound: "not_found",

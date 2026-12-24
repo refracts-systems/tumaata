@@ -22,6 +22,7 @@ import type {
   CustomerNotFound,
   CustomerPartyRoleInvalid,
   DeliveryExceedsOrder,
+  DeliveryIdInUse,
   OrderLineNotFound,
   PriceChanged,
   PriceDatePassed,
@@ -615,6 +616,7 @@ export interface SalesDocumentService {
     | CustomerLegalEntityRequired
     | OrderLineNotFound
     | DeliveryExceedsOrder
+    | DeliveryIdInUse
     | CommonFailure
   >
 }

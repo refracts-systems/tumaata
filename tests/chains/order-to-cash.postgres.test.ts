@@ -436,6 +436,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           assert.strictEqual(first.delivery.number, "DO/2026/00001")
+          // [SAL-DLV-1] The same id for another date is another delivery.
+          assert.strictEqual(
+            (yield* orderToCash
+              .deliverOrder({
+                ...scope,
+                deliveryId: first.delivery.id,
+                orderId,
+                warehouseId: warehouse!.id,
+                deliveryDate: "2026-10-06",
+                lines: [{ orderLineId: widgetLine.orderLineId, quantity: "1" }],
+              })
+              .pipe(Effect.flip))._tag,
+            "DeliveryIdInUse",
+          )
           assert.deepStrictEqual(
             first.stock?.lines.map((line) => [line.quantity, line.value]),
             [["-6", "-36.00"]],

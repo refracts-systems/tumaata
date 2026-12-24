@@ -231,6 +231,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   BankLineNotFound: "not_found",
   BankLineRepeatConflict: "conflict",
   BankMatchExceedsAvailable: "conflict",
+  SettlementIdInUse: "conflict",
   BankMatchMismatch: "conflict",
   BankMatchNotFound: "not_found",
   BankStatementNotFound: "not_found",

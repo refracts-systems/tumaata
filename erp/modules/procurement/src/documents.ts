@@ -63,6 +63,7 @@ import {
   PurchaseOrderNotFound,
   PurchaseReceiptQuantityExceeded,
   PurchaseReturnExceedsReceipt,
+  PurchaseDocumentIdInUse,
   SupplierAccountNotFound,
   SupplierPriceCurrencyMismatch,
   SupplierPriceNotFound,
@@ -141,6 +142,25 @@ const priceDraftLines = Effect.fn("PurchaseDocumentService.priceDraftLines")(fun
 
   return lines
 })
+
+type StockDocumentKey = {
+  readonly purchaseOrderId: string
+  readonly warehouseId: string
+  /** A receipt does not record its date in Procurement. */
+  readonly returnDate?: string
+}
+
+/** A retry repeats what names the document; anything else under its id is another document. */
+const requireSameDocument = (
+  requested: StockDocumentKey & { readonly tenantId: string },
+  documentId: string,
+  recorded: StockDocumentKey,
+) =>
+  recorded.purchaseOrderId === requested.purchaseOrderId &&
+  recorded.warehouseId === requested.warehouseId &&
+  recorded.returnDate === requested.returnDate
+    ? Effect.void
+    : Effect.fail(new PurchaseDocumentIdInUse({ tenantId: requested.tenantId, documentId }))
 
 export const makePurchaseDocumentService = Effect.gen(function* () {
   const database = yield* Database
@@ -905,7 +925,10 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
         const recorded = (yield* database.query(
           (db) =>
             db
-              .select({ id: purchaseReceipts.id })
+              .select({
+                purchaseOrderId: purchaseReceipts.purchaseOrderId,
+                warehouseId: purchaseReceipts.warehouseId,
+              })
               .from(purchaseReceipts)
               .where(
                 and(
@@ -915,6 +938,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
               ),
           "procurement.receipt.get",
         ))[0]
+
+        if (recorded !== undefined) {
+          // The caller chose the id, so it may name a receipt of an order in another entity.
+          yield* requireOrderEntity(database, reach, { ...recorded, tenantId: decoded.tenantId })
+          yield* requireSameDocument(decoded, receiptId, recorded)
+        }
 
         const matching = yield* loadMatching(
           decoded.principal,
@@ -996,7 +1025,12 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
         const recorded = (yield* database.query(
           (db) =>
             db
-              .select({ number: purchaseReturns.number })
+              .select({
+                number: purchaseReturns.number,
+                purchaseOrderId: purchaseReturns.purchaseOrderId,
+                warehouseId: purchaseReturns.warehouseId,
+                returnDate: purchaseReturns.returnDate,
+              })
               .from(purchaseReturns)
               .where(
                 and(
@@ -1006,6 +1040,11 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
               ),
           "procurement.return.get",
         ))[0]
+
+        if (recorded !== undefined) {
+          yield* requireOrderEntity(database, reach, { ...recorded, tenantId: decoded.tenantId })
+          yield* requireSameDocument(decoded, returnId, recorded)
+        }
 
         let number = recorded?.number
 

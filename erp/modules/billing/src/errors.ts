@@ -101,3 +101,12 @@ export class BillExceedsReceipt extends Schema.TaggedError<BillExceedsReceipt>()
     requested: Schema.String,
   },
 ) {}
+
+/** The chosen id already names a document of another kind, source, or date. */
+export class BillingDocumentIdInUse extends Schema.TaggedError<BillingDocumentIdInUse>()(
+  "BillingDocumentIdInUse",
+  {
+    tenantId: Uuid,
+    invoiceId: Uuid,
+  },
+) {}
