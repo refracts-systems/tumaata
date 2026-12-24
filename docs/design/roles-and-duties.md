@@ -33,7 +33,7 @@ templates split what a role shares with everybody (`shared_records`), sets for t
 | Finance manager | Own | Approvals, periods, credit limits, payment terms | Daily, desktop | `procurement.purchase_order.approve`, `accounting.journal.post`, `accounting.period.open`, `.close`, `sales.credit_limit.configure`, `settlement.payment_term.configure` `[LE]` |
 | Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `accounting.opening_balance.post` `[LE]`, `approvals.policy.configure` `[T]`, `insights.kpi_target.set` |
 | President director | Oversee | One summary and the rare large decision | Weekly, phone | read capabilities only `[LE]` |
-| IT | none | Accounts, access, imports | Weekly, desktop | `identity.user_account.create`, `onboarding.import.apply` `[T]`, and granting access |
+| IT | none | Accounts, access, imports | Weekly, desktop | `identity.user_account.create`, `communication.email_requirement.configure`, `onboarding.import.apply` `[T]`, and granting access |
 
 Until users say otherwise, three home screens cover these roles: a queue of actions (finance manager), a
 work queue on a tablet (warehouse), and one status page (president director).
