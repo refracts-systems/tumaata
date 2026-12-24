@@ -153,6 +153,28 @@ export {
   QuotationInvalidState,
   QuotationApprovalRequired,
   QuotationLapsed,
+  DeliveryNotFound,
+  DeliveryNotProven,
+  DeliveryProofConflict,
+  DeliveryProofInvalid,
+  ReturnApprovalRequired,
+  ReturnExceedsDelivery,
+  ReturnIdInUse,
+  ReturnInvalidState,
+  ReturnNotFound,
 } from "./src/errors.ts"
+
+export {
+  CustomerReturn,
+  DeliveryProof,
+  InvoiceBasis,
+  OpenReturnWork,
+  OrderObligations,
+  RecordDeliveryProofInput,
+  RecordReturnReceiptInput,
+  RequestReturnInput,
+  ReturnApprovalSubject,
+  ReturnReceipt,
+} from "./src/returns-contract.ts"
 
 export { discountedPrice, SalesDocumentsLive } from "./src/documents.ts"

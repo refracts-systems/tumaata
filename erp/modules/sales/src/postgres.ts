@@ -9,6 +9,7 @@ import {
   type DrizzleTransaction,
   DatabaseFailure,
   isDatabaseConstraint,
+  omitUndefined,
 } from "../../../../framework/foundation/mod.ts"
 import { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type {
@@ -43,6 +44,7 @@ import {
   quotationBelongsToCustomer,
 } from "./order-lifecycle.ts"
 import { canonicalEmail } from "./derived-ids.ts"
+import { orderValue } from "./obligations.ts"
 import { priceCurrencyConflict } from "./quotation.ts"
 import { OrderReceivableTerms } from "./receivable-terms.ts"
 import type {
@@ -495,6 +497,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
                 total: orders.total,
                 customerId: orders.customerId,
                 creditLimit: customers.creditLimit,
+                invoiceBasis: customers.invoiceBasis,
                 partyId: customers.partyId,
                 legalEntityId: customers.legalEntityId,
                 orderLegalEntityId: orders.legalEntityId,
@@ -510,7 +513,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
             if (row === undefined) return undefined
 
             const confirmedOrders = await tx
-              .select({ id: orders.id, total: orders.total })
+              .select({ id: orders.id, total: orderValue })
               .from(orders)
               .where(
                 and(
@@ -587,6 +590,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
                 receivableTermId: terms?.termId,
                 receivableTermName: terms?.name,
                 receivableNetDays: terms?.netDays,
+                ...omitUndefined({ invoiceBasis: credit?.invoiceBasis }),
                 updatedAt: confirmedAt,
               })
               .where(

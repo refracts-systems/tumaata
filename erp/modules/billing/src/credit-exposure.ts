@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
@@ -15,6 +16,8 @@ export const BillingCreditExposureLive = Layer.effect(
   CreditExposure,
   Effect.gen(function* () {
     const database = yield* Database
+    /** A return takes its units out of the order's value, so its credit leaves the invoiced net too. */
+    const returnCredits = alias(invoices, "return_credits")
 
     return {
       receivableBalance: (input) =>
@@ -46,7 +49,12 @@ export const BillingCreditExposureLive = Layer.effect(
                 (db) =>
                   db
                     .select({
-                      net: sql<string>`coalesce(sum(${invoices.subtotal}), 0)::numeric(24,2)::text`,
+                      net: sql<string>`coalesce(sum(${invoices.subtotal} - coalesce((
+                        select sum(${returnCredits.subtotal}) from ${invoices} ${returnCredits}
+                        where ${returnCredits.tenantId} = ${invoices.tenantId}
+                          and ${returnCredits.creditedInvoiceId} = ${invoices.id}
+                          and ${returnCredits.sourceType} = 'sales.customer_return'
+                      ), 0)), 0)::numeric(24,2)::text`,
                     })
                     .from(invoices)
                     .where(

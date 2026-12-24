@@ -23,10 +23,10 @@ templates split what a role shares with everybody (`shared_records`), sets for t
 | Role | Depth | Main work | Often, on | Capabilities |
 | --- | --- | --- | --- | --- |
 | Sales | Operate | Quotations, orders, where a delivery is | Daily, desktop; phone to look | `sales.quotation.create`, `.send`, `.decide`, `sales.order.create`, `.confirm` `[LE]` |
-| Sales manager | Own | Price lists, cancelling orders, customers | Weekly, desktop | `sales.price_list.configure`, `sales.order.cancel`, `sales.customer.create` `[LE]` |
+| Sales manager | Own | Price lists, cancelling orders, customers | Weekly, desktop | `sales.price_list.configure`, `sales.order.cancel`, `sales.customer.create`, `sales.customer_return.request` `[LE]` |
 | Buyer | Operate | Purchase orders and what is still to arrive | Daily, desktop | `procurement.purchase_order.create`, `.confirm`, `procurement.purchase_return.create` `[LE]` |
 | Purchasing manager | Own | Suppliers and their prices, cancelling orders | Weekly, desktop | `procurement.supplier_account.create`, `procurement.supplier_price.configure`, `procurement.purchase_order.cancel` `[LE]` |
-| Warehouse staff | Operate | Receive, deliver, return, count, transfer | Daily, tablet and phone | `procurement.purchase_receipt.receive`, `sales.delivery.record`, `inventory.stock.count`, `inventory.stock_transfer.create` `[WH]` |
+| Warehouse staff | Operate | Receive, deliver, return, count, transfer | Daily, tablet and phone | `procurement.purchase_receipt.receive`, `sales.delivery.record`, `sales.delivery_proof.record`, `sales.customer_return.receive`, `inventory.stock.count`, `inventory.stock_transfer.create` `[WH]` |
 | Warehouse manager | Own | Adjustments, transfers, reservations | Daily, desktop and tablet | `inventory.stock.adjust`, `inventory.stock_transfer.confirm` `[WH]` |
 | Receivables | Operate | Invoices, receipts, bank matching, credit notes | Daily, desktop | `billing.customer_invoice.create`, `billing.credit_note.create`, `settlement.payment.receive`, `settlement.bank_statement.reconcile` `[LE]` |
 | Payables | Operate | Supplier bills and payments | Daily, desktop | `billing.supplier_bill.create`, `settlement.payment.make` `[LE]` |

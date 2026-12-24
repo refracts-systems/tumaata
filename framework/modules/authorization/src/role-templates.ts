@@ -28,6 +28,24 @@ const first = (
   >,
 })
 
+/** The next version of a template, with the capabilities that came with it. */
+const extended = (
+  template: RoleTemplate,
+  capabilities: ReadonlyArray<Capability>,
+): RoleTemplate => {
+  const version = template.version + 1
+
+  return {
+    ...template,
+    version,
+    // SAFETY: the entries are built from capabilities.
+    capabilities: Object.fromEntries([
+      ...Object.entries(template.capabilities),
+      ...capabilities.map((id) => [id, version] as const),
+    ]) as Partial<Record<Capability, number>>,
+  }
+}
+
 /**
  * The roles of the example company in docs/design/roles-and-duties.md. A role can be limited only as
  * far as its widest capability, so what a whole company shares (`shared_records`), sets once
@@ -58,13 +76,17 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "sales.quotation.read",
     "sales.quotation.send",
   ]),
-  first("sales_manager", "legal_entity", [
-    "sales.customer.create",
-    "sales.customer.read",
-    "sales.order.cancel",
-    "sales.order.read",
-    "sales.quotation.read",
-  ]),
+  extended(
+    first("sales_manager", "legal_entity", [
+      "sales.customer.create",
+      "sales.customer.read",
+      "sales.order.cancel",
+      "sales.order.read",
+      "sales.quotation.read",
+    ]),
+    // ADR-0200: what becomes of missing and returned goods, and what a customer is invoiced on.
+    ["sales.customer_return.request", "sales.invoicing_term.configure"],
+  ),
   first("price_manager", "tenant", [
     "sales.customer_group.configure",
     "sales.price_list.configure",
@@ -86,17 +108,20 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "procurement.supplier_price.configure",
     "procurement.supplier_price.read",
   ]),
-  first("warehouse_staff", "warehouse", [
-    "inventory.stock.count",
-    "inventory.stock.issue",
-    "inventory.stock.read",
-    "inventory.stock.receive",
-    "inventory.stock_condition.hold",
-    "inventory.stock_transfer.create",
-    "inventory.warehouse.read",
-    "procurement.purchase_receipt.receive",
-    "sales.delivery.record",
-  ]),
+  extended(
+    first("warehouse_staff", "warehouse", [
+      "inventory.stock.count",
+      "inventory.stock.issue",
+      "inventory.stock.read",
+      "inventory.stock.receive",
+      "inventory.stock_condition.hold",
+      "inventory.stock_transfer.create",
+      "inventory.warehouse.read",
+      "procurement.purchase_receipt.receive",
+      "sales.delivery.record",
+    ]),
+    ["sales.customer_return.receive", "sales.delivery_proof.record"],
+  ),
   first("warehouse_documents", "legal_entity", [
     "accounting.document_journal.post",
     "procurement.purchase_order.read",
@@ -248,6 +273,11 @@ export const SuggestedDutyPairs: ReadonlyArray<SuggestedDutyPair> = [
     key: "hold_and_release",
     first: "inventory.stock_condition.hold",
     second: "inventory.stock_condition.release",
+  },
+  {
+    key: "return_and_credit",
+    first: "sales.customer_return.request",
+    second: "billing.credit_note.create",
   },
   { key: "grant_and_pay", first: "authorization.role.assign", second: "settlement.payment.make" },
 ]

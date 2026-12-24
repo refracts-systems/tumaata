@@ -1,7 +1,7 @@
 # ADR-0200: Keep Each Sales Obligation as Its Own Fact
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0100, ADR-0101, ADR-0119, ADR-0125, ADR-0195, ADR-0197
@@ -80,5 +80,20 @@ part of the order.
 
 ## Implementation status
 
-Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
-change that builds each part updates them.
+Partial as of 2026-12-24. The rules are `SAL-OBL-1`, `SAL-POD-1`, and `SAL-RET-1` to `SAL-RET-3` in
+[Sales](../../erp/modules/sales/RULES.md), `BIL-RETURN-1` in
+[Billing](../../erp/modules/billing/RULES.md), and `INV-RET-1` in
+[Inventory](../../erp/modules/inventory/RULES.md).
+
+- [x] Each quantity as its own fact, added up from documents (decision 1)
+- [x] Proof of delivery, and a worklist of differences without a decision (decision 2)
+- [x] Invoicing after delivery or after proof, as a term copied into the order (decision 3)
+- [x] Returns with their goods, credit, or replacement (decision 4), except paying the money back
+- [x] Approval by discount for a quotation and by credit for a return (decision 5)
+- [ ] Refunds, a monthly invoice, and down payments (decisions 4, 6, and 7)
+
+Two things turned out simpler than decided. The follow-up of a difference is a return whose origin is the
+proof: a second delivery, a credit, a return, and a stock correction are all combinations of "do the goods
+come back" and "what does the customer get", so one document answers both. And those are two separate
+answers per line instead of one list of outcomes. The attachment of a proof is a reference to where it is kept until
+the repository has a shared store for files.

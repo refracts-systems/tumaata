@@ -71,6 +71,7 @@ export {
   StockTransferSameWarehouse,
   StockTransferWarehouseNotFound,
   StockUnavailable,
+  ReturnedStockNotIssued,
   WarehouseAlreadyExists,
   WarehouseBranchNotFound,
   WarehouseLegalEntityNotFound,

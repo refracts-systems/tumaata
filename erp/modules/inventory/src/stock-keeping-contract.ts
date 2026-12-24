@@ -32,6 +32,7 @@ import type {
   OpeningStockReservationsNotCarried,
   ItemTrackingLocked,
   StockNotStockable,
+  ReturnedStockNotIssued,
   StockUnavailable,
   StockValuationUnavailable,
   TrackedIdentityInvalid,
@@ -214,6 +215,25 @@ export const IssueValuedStockInput = Schema.Struct({
       { expected: "available stock for a delivery" },
     ),
   )
+
+/** Goods a customer sends back, at the cost the delivery issued them with (ADR-0200). */
+export const ReceiveReturnedStockInput = Schema.Struct({
+  ...ScopedInput,
+  warehouseId: Uuid,
+  postingDate: CalendarDate,
+  source: StockSource,
+  /** The document that issued the goods. */
+  issue: StockSource,
+  lines: DocumentLines(
+    Schema.Struct({
+      itemId: Uuid,
+      quantity: Quantity,
+      /** Units of the same issue that came back before, whose cost already has. */
+      returnedBefore: NonNegativeQuantity,
+      identity: Schema.optionalKey(StockIdentity),
+    }),
+  ),
+})
 
 export const CountStockInput = Schema.Struct({
   ...ScopedInput,
@@ -419,6 +439,13 @@ export interface StockKeepingService {
   readonly issueValued: (
     input: Schema.Codec.Encoded<typeof IssueValuedStockInput>,
   ) => Effect.Effect<ValuedStockMovement, MovementFailure | LotExpired>
+  /**
+   * Receives goods back from the document that issued them. They wait in `inspection`, their cost is
+   * the one they were issued with, and lots and serials must be those that were issued.
+   */
+  readonly receiveReturned: (
+    input: Schema.Codec.Encoded<typeof ReceiveReturnedStockInput>,
+  ) => Effect.Effect<ValuedStockMovement, MovementFailure | ReturnedStockNotIssued>
   readonly countStock: (
     input: Schema.Codec.Encoded<typeof CountStockInput>,
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>

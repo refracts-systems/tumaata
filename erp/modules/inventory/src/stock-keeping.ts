@@ -54,12 +54,14 @@ import {
   OpeningStockReservationsNotCarried,
   ItemTrackingLocked,
   StockNotStockable,
+  ReturnedStockNotIssued,
   StockUnavailable,
   StockValuationUnavailable,
 } from "./errors.ts"
 import {
   CountStockInput,
   IssueValuedStockInput,
+  ReceiveReturnedStockInput,
   type OpeningRevaluation,
   OpeningStockInput,
   type OpeningStockLoad,
@@ -82,6 +84,7 @@ import { refuseClosedDay, stockDate } from "./stock-days.ts"
 import { keepLotsHeld, lockLots, writeChange } from "./condition-changes.ts"
 import { InspectionClaims, takesClaimed } from "./inspection-claims.ts"
 import { heldIn, type StockCondition } from "./stock-rules.ts"
+import { makeIssueReader } from "./returned-stock.ts"
 import {
   availabilityProblem,
   balanceChange,
@@ -146,6 +149,8 @@ type Plan = Movement & {
   readonly conditions?: ReadonlyMap<string, StockCondition>
   /** The goods are new to the company, so the quality module may hold them (ADR-0197). */
   readonly arrives?: boolean
+  /** Why goods wait in inspection on arrival, when no quality rule takes them (ADR-0200). */
+  readonly inspects?: string
   /** Reads under the locks what the changes are, for a count of tracked items (ADR-0137). */
   readonly expand?: (
     tx: DrizzleTransaction,
@@ -759,7 +764,18 @@ export const makeStockKeepingService = Effect.gen(function* () {
         const place = { tenantId, warehouseId }
         const changedBy = principal.userAccountId
 
-        for (const { itemId, to, reason, source: document } of held) {
+        const taken = new Set(held.map(({ itemId }) => itemId))
+
+        const waiting =
+          plan.inspects === undefined
+            ? []
+            : arrivals.flatMap(({ itemId }) =>
+                taken.has(itemId)
+                  ? []
+                  : [{ itemId, to: "inspection" as const, reason: plan.inspects!, source }],
+              )
+
+        for (const { itemId, to, reason, source: document } of [...held, ...waiting]) {
           const line = arrivals.find((arrived) => arrived.itemId === itemId)
 
           if (line === undefined) continue
@@ -1341,6 +1357,59 @@ export const makeStockKeepingService = Effect.gen(function* () {
     })
   })
 
+  const issuedBy = makeIssueReader(database)
+
+  const receiveReturned = Effect.fn("StockKeepingService.receiveReturned")(function* (
+    input: Schema.Codec.Encoded<typeof ReceiveReturnedStockInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      ReceiveReturnedStockInput,
+      InventoryCapabilities.stockReceive,
+    )(input)
+
+    const { tenantId, issue, lines } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const recorded = yield* replay(tenantId, decoded.source)
+
+        const values =
+          recorded === undefined ? yield* issuedBy.returnValues(tenantId, issue, lines) : undefined
+
+        const moved = yield* move({
+          ...decoded,
+          require,
+          reason: `return ${decoded.source.type}`,
+          gainRole: "cost_of_goods_sold",
+          lossRole: "cost_of_goods_sold",
+          itemIds: lines.map((line) => line.itemId),
+          identities: new Map(lines.map((line) => [line.itemId, line.identity])),
+          arrives: true,
+          inspects: "Returned by a customer",
+          resolve: () =>
+            lines.map((line) => ({
+              itemId: line.itemId,
+              quantity: BigInt(line.quantity),
+              receiptValue: values?.byItem.get(line.itemId) ?? 0n,
+            })),
+        })
+
+        if (values !== undefined && values.legalEntityId !== moved.legalEntityId) {
+          return yield* Effect.fail(
+            new ReturnedStockNotIssued({
+              tenantId,
+              itemId: lines[0]!.itemId,
+              reason: "another legal entity issued it",
+            }),
+          )
+        }
+
+        return moved
+      }),
+      "inventory.returned.receive",
+    )
+  })
+
   const countStock = Effect.fn("StockKeepingService.countStock")(function* (
     input: Schema.Codec.Encoded<typeof CountStockInput>,
   ) {
@@ -1707,6 +1776,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     listLots,
     receiveValued,
     issueValued,
+    receiveReturned,
     countStock,
     loadOpeningStock,
     valuation,

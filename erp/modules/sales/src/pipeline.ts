@@ -16,6 +16,7 @@ import {
   reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
+import { readObligations } from "./obligations.ts"
 import {
   PipelineFactsInput,
   type SalesPipelineFacts,
@@ -187,7 +188,6 @@ export const makePipeline = Effect.gen(function* () {
                 orderId: deliveryLines.orderId,
                 orderLineId: deliveryLines.orderLineId,
                 unitPrice: orderLines.unitPrice,
-                delivered: sum(deliveryLines.quantity),
               })
               .from(deliveryLines)
               .innerJoin(
@@ -208,6 +208,12 @@ export const makePipeline = Effect.gen(function* () {
               )
               .groupBy(deliveryLines.orderId, deliveryLines.orderLineId, orderLines.unitPrice)
 
+      const obligations = await readObligations(
+        tx,
+        tenantId,
+        deliveredOrders.map((row) => row.orderId),
+      )
+
       const linesByOrder = Map.groupBy(deliveredLines, (line) => line.orderId)
 
       return {
@@ -219,7 +225,8 @@ export const makePipeline = Effect.gen(function* () {
           currency: row.currency,
           lines: (linesByOrder.get(row.orderId) ?? []).map((line) => ({
             orderLineId: line.orderLineId,
-            delivered: line.delivered ?? "0",
+            // What may be invoiced of it: returned and unproven units wait for something else.
+            delivered: (obligations.get(line.orderLineId)?.chargeable ?? 0n).toString(),
             unitPrice: line.unitPrice,
           })),
         })),
