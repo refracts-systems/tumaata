@@ -15,6 +15,8 @@ export {
   ReceivableStage,
   ReferencedDocument,
   ReferencesInput,
+  LotTrace,
+  LotTraceInput,
   SerialLookupInput,
   SerialTrace,
   StageDocuments,

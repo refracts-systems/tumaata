@@ -379,7 +379,12 @@ export type NumberCandidate = Schema.Schema.Type<typeof NumberCandidate>
 
 export const FindReferencesInput = Schema.Struct({
   ...ScopedInput,
-  type: Schema.Literals(["sales.quotation", "sales.order", "sales.delivery"]),
+  type: Schema.Literals([
+    "sales.quotation",
+    "sales.order",
+    "sales.delivery",
+    "sales.customer_return_receipt",
+  ]),
   ids: Schema.Array(Uuid).check(Schema.isMaxLength(100)),
 })
 

@@ -2,7 +2,14 @@ import { and, eq, inArray } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
-import { customers, deliveries, orders, quotations } from "../../../../db/schema/sales.ts"
+import {
+  customerReturnReceipts,
+  customerReturns,
+  customers,
+  deliveries,
+  orders,
+  quotations,
+} from "../../../../db/schema/sales.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
@@ -120,6 +127,48 @@ export const makeFindReferences = Effect.gen(function* () {
       "sales.delivery.references",
     )
 
+  /** Goods that came back, under the number of the return that they belong to. */
+  const returnReceiptFacts = ({ tenantId, ids, within }: Asked) =>
+    database.query(
+      (db) =>
+        db
+          .select({
+            id: customerReturnReceipts.id,
+            number: customerReturns.number,
+            legalEntityId: customerReturns.legalEntityId,
+            partyId: customers.partyId,
+            partyName: customers.name,
+            date: customerReturnReceipts.receivedOn,
+          })
+          .from(customerReturnReceipts)
+          .innerJoin(
+            customerReturns,
+            and(
+              eq(customerReturns.tenantId, customerReturnReceipts.tenantId),
+              eq(customerReturns.id, customerReturnReceipts.returnId),
+            ),
+          )
+          .innerJoin(
+            orders,
+            and(
+              eq(orders.tenantId, customerReturns.tenantId),
+              eq(orders.id, customerReturns.orderId),
+            ),
+          )
+          .innerJoin(
+            customers,
+            and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
+          )
+          .where(
+            and(
+              eq(customerReturnReceipts.tenantId, tenantId),
+              inArray(customerReturnReceipts.id, [...ids]),
+              within(customerReturns.legalEntityId),
+            ),
+          ),
+      "sales.return_receipt.references",
+    )
+
   return Effect.fn("SalesDocumentService.findReferences")(function* (
     input: Schema.Codec.Encoded<typeof FindReferencesInput>,
   ) {
@@ -152,6 +201,13 @@ export const makeFindReferences = Effect.gen(function* () {
         return (yield* deliveryFacts(asked)).map((row): DocumentFacts => ({
           ...row,
           state: "delivered",
+          amount: null,
+          currency: null,
+        }))
+      case "sales.customer_return_receipt":
+        return (yield* returnReceiptFacts(asked)).map((row): DocumentFacts => ({
+          ...row,
+          state: "received",
           amount: null,
           currency: null,
         }))

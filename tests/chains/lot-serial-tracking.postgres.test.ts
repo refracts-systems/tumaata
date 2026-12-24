@@ -6,7 +6,11 @@ import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import { DocumentsService } from "../../erp/modules/documents/mod.ts"
-import { InventoryCapabilities, StockKeepingService } from "../../erp/modules/inventory/mod.ts"
+import {
+  InventoryCapabilities,
+  InventoryService,
+  StockKeepingService,
+} from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
 import { OrderToCashService } from "../../erp/modules/process/mod.ts"
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
@@ -30,7 +34,7 @@ const databaseUrl = process.env["DATABASE_URL"]
 const admin = { userAccountId: "trk-admin", sessionId: "trk-admin-session" }
 const stockOnly = { userAccountId: "trk-stock", sessionId: "trk-stock-session" }
 
-// [INV-TRK-1] ADR-0131: tracked items move only with their lot or serial.
+// [INV-TRK-1] [INV-TRK-8] ADR-0131, ADR-0210: tracked items move only with their lot or serial.
 it.effect.skipIf(databaseUrl === undefined)(
   "receives and delivers tracked items by lot and serial and traces a serial to its customer",
   () =>
@@ -69,6 +73,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const party = yield* PartyService
           const products = yield* ProductService
           const stock = yield* StockKeepingService
+          const inventory = yield* InventoryService
           const procurement = yield* ProcurementService
           const purchasing = yield* PurchaseDocumentService
           const salesDocuments = yield* SalesDocumentService
@@ -375,6 +380,127 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.strictEqual(limited[0]!.delivery, "denied")
           assert.isNull(limited[0]!.customerName)
+
+          // ---- Trace a lot from its supplier to its customer, through a return and a transfer.
+          const traceOf = (code: string, principal = admin) =>
+            documents.lotTrace({ principal, tenantId, itemId: milk.id, code })
+
+          const known = (code: string, principal = admin) =>
+            Effect.map(traceOf(code, principal), (trace) => trace!)
+
+          const sold = yield* known("L1")
+          assert.deepStrictEqual(
+            [sold.suppliers, sold.customers, sold.stock, sold.namedOnHand, sold.expiryDate],
+            [
+              [{ partyId: vendor.id, partyName: vendor.name, quantity: "3" }],
+              [{ partyId: buyer.id, partyName: customer.name, quantity: "3" }],
+              [],
+              "0",
+              "2027-01-31",
+            ],
+          )
+
+          const back = yield* salesDocuments.requestReturn({
+            ...scope,
+            deliveryId: delivered.delivery.id,
+            origin: "customer",
+            requestedOn: "2026-10-06",
+            reason: "Kemasan bocor",
+            lines: [
+              {
+                orderLineId: lineOf(milk.id),
+                quantity: "1",
+                goodsBack: true,
+                resolution: "credit",
+              },
+            ],
+          })
+
+          yield* salesDocuments.acceptReturn({ ...scope, today: "2026-10-06", returnId: back.id })
+          yield* orderToCash.receiveReturn({
+            ...scope,
+            returnId: back.id,
+            receiptId: uuidv7(),
+            warehouseId: warehouse!.id,
+            receivedOn: "2026-10-06",
+            lines: [
+              {
+                orderLineId: lineOf(milk.id),
+                quantity: "1",
+                identity: { lots: [{ code: "L1", quantity: "1" }] },
+              },
+            ],
+          })
+
+          const second = yield* inventory.createWarehouse({
+            ...scope,
+            legalEntityId,
+            name: "Second",
+          })
+
+          const transfer = yield* inventory.createTransfer({
+            ...scope,
+            sourceWarehouseId: warehouse!.id,
+            destinationWarehouseId: second.id,
+            lines: [
+              {
+                itemId: milk.id,
+                quantity: "1",
+                identity: { lots: [{ code: "L2", quantity: "1" }] },
+              },
+            ],
+          })
+
+          yield* inventory.confirmTransfer({ ...scope, transferId: transfer.id })
+
+          const returnedLot = yield* known("L1")
+          assert.deepStrictEqual(
+            returnedLot.moves.map(({ source, quantity, number, partyName, document }) => [
+              source?.type,
+              quantity,
+              number,
+              partyName,
+              document,
+            ]),
+            [
+              ["procurement.receipt", "3", returnedLot.moves[0]?.number, vendor.name, "shown"],
+              ["sales.delivery", "-3", delivered.delivery.number, customer.name, "shown"],
+              ["sales.customer_return_receipt", "1", back.number, customer.name, "shown"],
+            ],
+          )
+          assert.isNotNull(returnedLot.moves[0]?.number)
+          assert.deepStrictEqual(
+            [returnedLot.customers[0]?.quantity, returnedLot.stock[0]?.inspection],
+            ["2", "1"],
+          )
+
+          const moved = yield* known("L2")
+          assert.deepStrictEqual(
+            moved.moves
+              .slice(2)
+              .map(({ source, quantity, document }) => [source?.type, quantity, document]),
+            [
+              ["inventory.transfer", "-1", "none"],
+              ["inventory.transfer", "1", "none"],
+            ],
+          )
+          assert.deepStrictEqual(
+            [
+              moved.stock.map(({ warehouseName, onHand }) => [warehouseName, onHand]),
+              moved.namedOnHand,
+              moved.unknownParties,
+              moved.everywhere,
+            ],
+            [[["Second", "1"]], "0", false, true],
+          )
+
+          // Without the right to read sales and purchases the lot is known, but not whose it is.
+          const unnamed = yield* known("L1", stockOnly)
+          assert.deepStrictEqual(
+            [unnamed.customers, unnamed.suppliers, unnamed.unknownParties],
+            [[], [], true],
+          )
+          assert.isNull(yield* traceOf("L9"))
 
           // A near miss finds nothing.
           assert.deepStrictEqual(yield* documents.serialLookup({ ...scope, serial: "sn-1" }), [])

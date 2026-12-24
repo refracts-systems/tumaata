@@ -104,6 +104,70 @@ export const SerialTrace = Schema.Struct({
 
 export type SerialTrace = Schema.Schema.Type<typeof SerialTrace>
 
+export const LotTraceInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  itemId: Uuid,
+  code: SerialLookupInput.fields.serial,
+})
+
+/** A document that moved the lot, as its owner names it. */
+export const LotTraceMove = Schema.Struct({
+  source: Schema.NullOr(Schema.Struct({ type: Schema.String, id: Uuid })),
+  /** Why somebody corrected the stock, when no document stands behind it. */
+  reason: Schema.NullOr(Schema.String),
+  warehouseName: Schema.String,
+  /** Positive when it came in. */
+  quantity: Schema.String,
+  movedAt: Schema.String,
+  /** "denied" when the owner of the document refuses the caller; "none" for work inside the warehouse. */
+  document: Schema.Literals(["shown", "denied", "none"]),
+  number: Schema.NullOr(Schema.String),
+  date: Schema.NullOr(CalendarDate),
+  partyId: Schema.NullOr(Uuid),
+  partyName: Schema.NullOr(Schema.String),
+})
+
+const LotParty = Schema.Struct({
+  partyId: Schema.NullOr(Uuid),
+  partyName: Schema.String,
+  /** What it delivered or received, less what went back. */
+  quantity: Schema.String,
+})
+
+/** One lot from its suppliers to its customers: what to block, and whom to call (ADR-0210). */
+export const LotTrace = Schema.Struct({
+  lotId: Uuid,
+  code: Schema.String,
+  itemId: Uuid,
+  sku: Schema.String,
+  itemName: Schema.String,
+  unitOfMeasure: Schema.String,
+  expiryDate: Schema.NullOr(CalendarDate),
+  heldIn: Schema.NullOr(Schema.Literals(["inspection", "blocked"])),
+  stock: Schema.Array(
+    Schema.Struct({
+      warehouseId: Uuid,
+      warehouseName: Schema.String,
+      onHand: Schema.String,
+      reserved: Schema.String,
+      inspection: Schema.String,
+      blocked: Schema.String,
+    }),
+  ),
+  suppliers: Schema.Array(LotParty),
+  /** The ones who still have some of it, the largest quantity first. */
+  customers: Schema.Array(LotParty),
+  /** Units that left or came by a document without a party the caller can see. */
+  unknownParties: Schema.Boolean,
+  moves: Schema.Array(LotTraceMove),
+  namedOnHand: Schema.NullOr(Schema.String),
+  everywhere: Schema.Boolean,
+  more: Schema.Boolean,
+})
+
+export type LotTrace = Schema.Schema.Type<typeof LotTrace>
+
 /**
  * A document that work points at, as its owner names it: a document type, any billing document, the
  * variance of a supplier bill, or an approval request, which stands for the document it is about.
@@ -272,6 +336,10 @@ export interface DocumentsService {
   readonly serialLookup: (
     input: Schema.Codec.Encoded<typeof SerialLookupInput>,
   ) => Effect.Effect<ReadonlyArray<SerialTrace>, CommonFailure>
+  /** Everything one lot of an item went through, or null when there is no such lot. */
+  readonly lotTrace: (
+    input: Schema.Codec.Encoded<typeof LotTraceInput>,
+  ) => Effect.Effect<LotTrace | null, CommonFailure>
   readonly chain: (
     input: Schema.Codec.Encoded<typeof ChainInput>,
   ) => Effect.Effect<DocumentChain, DocumentNotFound | CommonFailure>

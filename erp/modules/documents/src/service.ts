@@ -19,6 +19,7 @@ import {
   type SerialTrace,
 } from "./contract.ts"
 import { DocumentNotFound } from "./errors.ts"
+import { makeLotTrace } from "./lot-trace.ts"
 import { makePipeline } from "./pipeline.ts"
 import { makeReferences } from "./references.ts"
 
@@ -412,6 +413,7 @@ export const makeDocumentsService = Effect.gen(function* () {
     chain: chainOf,
     lookup: lookupOf,
     serialLookup: serialLookupOf,
+    lotTrace: yield* makeLotTrace(references),
     references,
     ...(yield* makePipeline(references)),
   } satisfies DocumentsService
