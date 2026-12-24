@@ -18,6 +18,7 @@ import {
 import type { InventoryService as InventoryServiceContract } from "../../modules/inventory/mod.ts"
 import {
   InventoryService,
+  IdentityAssignmentService,
   StockDayService,
   StockKeepingService,
   type StockKeepingServiceContract,
@@ -141,7 +142,40 @@ const stockDays = Layer.succeed(
   }),
 )
 
-const tenantToday = Layer.merge(
+const assignmentCalls: Array<unknown> = []
+
+const assignment = {
+  id: "01920000-0000-7000-8000-000000000099",
+  number: 1,
+  itemId: "01920000-0000-7000-8000-000000000098",
+  tracking: "serial" as const,
+  reason: "Mulai lacak",
+  countedBy: "Sari",
+  postedBy: "user",
+  assignedAt: "2027-01-11T00:00:00.000Z",
+  lines: [],
+}
+
+const identityAssignments = Layer.succeed(
+  IdentityAssignmentService,
+  IdentityAssignmentService.of({
+    list: (input) =>
+      Effect.sync(() => {
+        assignmentCalls.push(input)
+
+        return [assignment]
+      }),
+    assign: (input) =>
+      Effect.sync(() => {
+        assignmentCalls.push(input)
+
+        return assignment
+      }),
+  }),
+)
+
+const tenantToday = Layer.mergeAll(
+  identityAssignments,
   stockDays,
   Layer.succeed(
     AuthService,
@@ -281,6 +315,23 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
         { name: "get", input: scope },
         { name: "close", input: { ...scope, day: "2027-01-10" } },
         { name: "reopen", input: { ...scope, day: "2027-01-10", reason: "Truk telat" } },
+      ])
+
+      const item = { params: { id: itemId }, headers: { "x-tenant-id": tenantId } }
+
+      const payload = {
+        tracking: "serial" as const,
+        reason: "Mulai lacak",
+        countedBy: "Sari",
+        lines: [],
+      }
+
+      assignmentCalls.length = 0
+      yield* client.Inventory.assignIdentity({ ...item, payload })
+      assert.deepStrictEqual(yield* client.Inventory.listIdentityAssignments(item), [assignment])
+      assert.deepStrictEqual(assignmentCalls, [
+        { principal, tenantId, itemId, ...payload },
+        { principal, tenantId, itemId },
       ])
     }),
   )
@@ -450,7 +501,7 @@ it.layer(TestHttpServices)("inventory API read projections", (it) => {
 
       const handlers = InventoryHandlers.pipe(
         Layer.provide(bearer),
-        Layer.provide(Layer.merge(stockDays, unknownZone)),
+        Layer.provide(Layer.mergeAll(identityAssignments, stockDays, unknownZone)),
         Layer.provide(Layer.succeed(InventoryService, inventoryService)),
         Layer.provide(
           Layer.succeed(

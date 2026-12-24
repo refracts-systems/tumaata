@@ -22,6 +22,7 @@ import {
 } from "../../framework/modules/identity/mod.ts"
 import {
   InventoryLive as InventoryServiceLayer,
+  IdentityAssignmentsLive,
   StockDaysLive,
   StockKeepingLive,
 } from "../modules/inventory/mod.ts"
@@ -460,6 +461,10 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, LegalEntityDayServiceLive)),
   )
 
+  const IdentityAssignmentServiceLive = IdentityAssignmentsLive.pipe(
+    Layer.provide(BusinessRequirements),
+  )
+
   const GovernanceServiceLive = GovernanceLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, NumberingServiceLive)),
   )
@@ -599,6 +604,7 @@ export const serviceLayers = (
     OrgUnitServiceLive,
     LegalEntityDayServiceLive,
     StockDayServiceLive,
+    IdentityAssignmentServiceLive,
     CashCloseServiceLive,
     ExchangeRateServiceLive,
     LocalizationIdServiceLive,

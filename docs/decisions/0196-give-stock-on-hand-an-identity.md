@@ -1,7 +1,7 @@
 # ADR-0196: Give Stock on Hand an Identity Without Moving It
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-24
 - Amends: ADR-0131 (decision 1, the mode changes only while the item has no stock and no movement)
 - Compatible with: ADR-0100, ADR-0137, ADR-0140, ADR-0192
@@ -71,5 +71,13 @@ writes two movements that never happened, and in a perpetual ledger two postings
 
 ## Implementation status
 
-Not built as of 2026-12-24. The owner documents named under `Changes` keep the current rules until the
-change that builds each part updates them.
+Partially implemented as of 2026-12-24. The current rules are `INV-TRK-1` and `INV-TRK-7` of the
+[Inventory rules](../../erp/modules/inventory/RULES.md).
+
+- [x] The assignment document, from `none` to `lot` or `serial` (decision 1)
+- [x] No movement, value, or journal, and a refused difference (decision 2)
+- [x] The record of a serial says which assignment first named it (decision 3)
+- [ ] The list of movements marks the ones before tracking (decision 3)
+- [x] Reservations, transfers in transit, and closed stock days refuse it (decision 4)
+- [ ] From lot to serial or back, and turning tracking off (decision 5)
+- [x] The database refuses any other change of the mode (decision 6)

@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-25
 - Amends: ADR-0118 (point 5, lot and expiry under source authority)
+- Amended by: ADR-0196 (point 1, a used item can start tracking with an identity assignment)
 - Compatible with: ADR-0015, ADR-0100, ADR-0101, ADR-0104, ADR-0118
 - Supersedes: None
 - Superseded by: None

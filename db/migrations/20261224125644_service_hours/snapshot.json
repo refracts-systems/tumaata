@@ -3,7 +3,7 @@
   "dialect": "postgres",
   "id": "87fad8a1-17ba-48c0-9018-9e037264248b",
   "prevIds": [
-    "1cf19040-5ddd-4760-a971-4fed58c09bfe"
+    "3e93b00f-d8c1-4411-aad0-a0081af81992"
   ],
   "ddl": [
     {
@@ -1508,12 +1508,6 @@
       "schema": "situations"
     },
     {
-      "isRlsEnabled": false,
-      "name": "service_hours",
-      "entityType": "tables",
-      "schema": "situations"
-    },
-    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -2283,7 +2277,7 @@
     {
       "type": "numeric(24,2)",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -2302,6 +2296,19 @@
       "generated": null,
       "identity": null,
       "name": "up_to",
+      "entityType": "columns",
+      "schema": "approvals",
+      "table": "approval_policy_steps"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'[]'",
+      "generated": null,
+      "identity": null,
+      "name": "tests",
       "entityType": "columns",
       "schema": "approvals",
       "table": "approval_policy_steps"
@@ -2502,6 +2509,19 @@
       "table": "approval_request_steps"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "decision_reason",
+      "entityType": "columns",
+      "schema": "approvals",
+      "table": "approval_request_steps"
+    },
+    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -2588,6 +2608,19 @@
       "generated": null,
       "identity": null,
       "name": "amount",
+      "entityType": "columns",
+      "schema": "approvals",
+      "table": "approval_requests"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "name": "measures",
       "entityType": "columns",
       "schema": "approvals",
       "table": "approval_requests"
@@ -20081,123 +20114,6 @@
       "table": "working_calendars"
     },
     {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "tenant_id",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "legal_entity_id",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "version",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "time_zone",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "weekly",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "exceptions",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "nominal_day_minutes",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "published_by",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
       "nameExplicit": true,
       "columns": [
         {
@@ -27249,25 +27165,6 @@
       "table": "working_calendars"
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        "tenant_id",
-        "legal_entity_id"
-      ],
-      "schemaTo": "party",
-      "tableTo": "legal_entities",
-      "columnsTo": [
-        "tenant_id",
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "service_hours_legal_entity_fkey",
-      "entityType": "fks",
-      "schema": "situations",
-      "table": "service_hours"
-    },
-    {
       "columns": [
         "object",
         "key"
@@ -27743,18 +27640,6 @@
       "entityType": "pks",
       "schema": "situations",
       "table": "working_calendars"
-    },
-    {
-      "columns": [
-        "tenant_id",
-        "legal_entity_id",
-        "version"
-      ],
-      "nameExplicit": false,
-      "name": "service_hours_pkey",
-      "entityType": "pks",
-      "schema": "situations",
-      "table": "service_hours"
     },
     {
       "columns": [
@@ -30894,7 +30779,7 @@
       "table": "approval_policy_steps"
     },
     {
-      "value": "\"up_to\" is null or \"up_to\" > \"above\"",
+      "value": "\"up_to\" is null or (\"above\" is not null and \"up_to\" > \"above\")",
       "name": "approval_policy_steps_range_check",
       "entityType": "checks",
       "schema": "approvals",
@@ -30910,6 +30795,13 @@
     {
       "value": "(\"status\"::text in ('pending', 'withdrawn') and \"decided_by\" is null and \"on_behalf_of\" is null and \"decided_at\" is null) or\n      (\"status\"::text in ('approved', 'rejected') and \"decided_by\" is not null and \"decided_at\" is not null)",
       "name": "approval_request_steps_decision_check",
+      "entityType": "checks",
+      "schema": "approvals",
+      "table": "approval_request_steps"
+    },
+    {
+      "value": "\"decision_reason\" is null or \"decided_by\" is not null",
+      "name": "approval_request_steps_reason_check",
       "entityType": "checks",
       "schema": "approvals",
       "table": "approval_request_steps"
@@ -33419,6 +33311,491 @@
       "entityType": "checks",
       "schema": "situations",
       "table": "working_calendars"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "identity_assignment_lines",
+      "entityType": "tables",
+      "schema": "inventory"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "identity_assignments",
+      "entityType": "tables",
+      "schema": "inventory"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "assignment_id",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "position",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "warehouse_id",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "type": "bigint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "quantity",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "identity",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "item_id",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "number",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "item_tracking",
+      "typeSchema": "inventory",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tracking",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "counted_by",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "posted_by",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "assignment_id"
+      ],
+      "schemaTo": "inventory",
+      "tableTo": "identity_assignments",
+      "columnsTo": [
+        "tenant_id",
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "identity_assignment_lines_assignment_fkey",
+      "entityType": "fks",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "warehouse_id"
+      ],
+      "schemaTo": "inventory",
+      "tableTo": "warehouses",
+      "columnsTo": [
+        "tenant_id",
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "identity_assignment_lines_warehouse_fkey",
+      "entityType": "fks",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "item_id"
+      ],
+      "schemaTo": "inventory",
+      "tableTo": "items",
+      "columnsTo": [
+        "tenant_id",
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "identity_assignments_item_fkey",
+      "entityType": "fks",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "columns": [
+        "tenant_id",
+        "assignment_id",
+        "position"
+      ],
+      "nameExplicit": false,
+      "name": "identity_assignment_lines_pkey",
+      "entityType": "pks",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "identity_assignments_pkey",
+      "schema": "inventory",
+      "table": "identity_assignments",
+      "entityType": "pks"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "id"
+      ],
+      "nullsNotDistinct": false,
+      "name": "identity_assignments_tenant_id_id_key",
+      "entityType": "uniques",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "number"
+      ],
+      "nullsNotDistinct": false,
+      "name": "identity_assignments_number_key",
+      "entityType": "uniques",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "value": "\"quantity\" > 0",
+      "name": "identity_assignment_lines_quantity_check",
+      "entityType": "checks",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "value": "jsonb_typeof(\"identity\") = 'object'",
+      "name": "identity_assignment_lines_identity_check",
+      "entityType": "checks",
+      "schema": "inventory",
+      "table": "identity_assignment_lines"
+    },
+    {
+      "value": "\"tracking\" <> 'none'",
+      "name": "identity_assignments_tracking_check",
+      "entityType": "checks",
+      "schema": "inventory",
+      "table": "identity_assignments"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "service_hours",
+      "entityType": "tables",
+      "schema": "situations"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tenant_id",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "legal_entity_id",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "version",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "time_zone",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "weekly",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "exceptions",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "nominal_day_minutes",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "published_by",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "tenant_id",
+        "legal_entity_id"
+      ],
+      "schemaTo": "party",
+      "tableTo": "legal_entities",
+      "columnsTo": [
+        "tenant_id",
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "service_hours_legal_entity_fkey",
+      "entityType": "fks",
+      "schema": "situations",
+      "table": "service_hours"
+    },
+    {
+      "columns": [
+        "tenant_id",
+        "legal_entity_id",
+        "version"
+      ],
+      "nameExplicit": false,
+      "name": "service_hours_pkey",
+      "entityType": "pks",
+      "schema": "situations",
+      "table": "service_hours"
     },
     {
       "value": "\"nominal_day_minutes\" between 1 and 1440",

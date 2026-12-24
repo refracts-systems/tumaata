@@ -142,8 +142,19 @@ export {
   ItemTrackingLocked,
   StockDayClosed,
   StockDayInvalid,
+  StockIdentityCountDiffers,
+  StockIdentityWorkOpen,
   LotExpired,
   TrackedIdentityInvalid,
   TrackedIdentityRequired,
   TrackedIdentityUnavailable,
 } from "./src/errors.ts"
+
+export {
+  AssignIdentityInput,
+  IdentityAssignment,
+  IdentityAssignmentService,
+  IdentityAssignmentsLive,
+  ListIdentityAssignmentsInput,
+  makeIdentityAssignmentService,
+} from "./src/identity-assignments.ts"

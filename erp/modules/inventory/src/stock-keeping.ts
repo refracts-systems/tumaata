@@ -4,6 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import {
+  identityAssignments,
   items,
   itemValuations,
   lotBalances,
@@ -82,6 +83,7 @@ import {
   identityKey,
   identityMismatch,
   recordedIdentityKeys,
+  ASSIGNMENT_SOURCE_TYPE,
   trackingOf,
   writeIdentity,
 } from "./tracking.ts"
@@ -955,8 +957,21 @@ export const makeStockKeepingService = Effect.gen(function* () {
             sku: items.sku,
             itemName: items.name,
             warehouseName: warehouses.name,
+            assignment: {
+              id: identityAssignments.id,
+              number: identityAssignments.number,
+              assignedAt: identityAssignments.createdAt,
+            },
           })
           .from(serialUnits)
+          .leftJoin(
+            identityAssignments,
+            and(
+              eq(serialUnits.receivedSourceType, ASSIGNMENT_SOURCE_TYPE),
+              eq(identityAssignments.tenantId, serialUnits.tenantId),
+              eq(identityAssignments.id, serialUnits.receivedSourceId),
+            ),
+          )
           .innerJoin(
             items,
             and(eq(items.tenantId, serialUnits.tenantId), eq(items.id, serialUnits.itemId)),
@@ -981,7 +996,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
       "inventory.serial.lookup",
     )
 
-    return rows.map(({ unit: row, ...names }): SerialRecord => ({
+    return rows.map(({ unit: row, assignment, ...names }): SerialRecord => ({
       ...names,
       itemId: row.itemId,
       serial: row.serial,
@@ -992,6 +1007,14 @@ export const makeStockKeepingService = Effect.gen(function* () {
           ? null
           : { type: row.issuedSourceType, id: row.issuedSourceId },
       issuedAt: row.issuedAt?.toISOString() ?? null,
+      knownFrom:
+        assignment === null
+          ? null
+          : {
+              assignmentId: assignment.id,
+              number: assignment.number,
+              assignedAt: assignment.assignedAt.toISOString(),
+            },
     }))
   })
 

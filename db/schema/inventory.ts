@@ -339,6 +339,63 @@ export const stockDayChanges = inventorySchema.table(
   ],
 )
 
+/** The document that gave the stock on hand of an item its lots or serials (ADR-0196). */
+export const identityAssignments = inventorySchema.table(
+  "identity_assignments",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    number: integer("number").notNull(),
+    tracking: itemTracking("tracking").notNull(),
+    reason: text("reason").notNull(),
+    countedBy: text("counted_by").notNull(),
+    postedBy: text("posted_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique("identity_assignments_tenant_id_id_key").on(table.tenantId, table.id),
+    unique("identity_assignments_number_key").on(table.tenantId, table.number),
+    foreignKey({
+      columns: [table.tenantId, table.itemId],
+      foreignColumns: [items.tenantId, items.id],
+      name: "identity_assignments_item_fkey",
+    }),
+    check("identity_assignments_tracking_check", sql`${table.tracking} <> 'none'`),
+  ],
+)
+
+/** What an assignment named in a warehouse; a warehouse may take several lines. */
+export const identityAssignmentLines = inventorySchema.table(
+  "identity_assignment_lines",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    assignmentId: uuid("assignment_id").notNull(),
+    position: integer("position").notNull(),
+    warehouseId: uuid("warehouse_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    identity: jsonb("identity").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.assignmentId, table.position] }),
+    foreignKey({
+      columns: [table.tenantId, table.assignmentId],
+      foreignColumns: [identityAssignments.tenantId, identityAssignments.id],
+      name: "identity_assignment_lines_assignment_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.warehouseId],
+      foreignColumns: [warehouses.tenantId, warehouses.id],
+      name: "identity_assignment_lines_warehouse_fkey",
+    }),
+    check("identity_assignment_lines_quantity_check", sql`${table.quantity} > 0`),
+    check(
+      "identity_assignment_lines_identity_check",
+      sql`jsonb_typeof(${table.identity}) = 'object'`,
+    ),
+  ],
+)
+
 /** Moving-average valuation per legal entity and item (ADR-0100). */
 export const itemValuations = inventorySchema.table(
   "item_valuations",
