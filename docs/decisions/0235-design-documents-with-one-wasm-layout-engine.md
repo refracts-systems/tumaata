@@ -10,7 +10,7 @@
 - Compatible with: ADR-0036, ADR-0109, ADR-0122, ADR-0144, ADR-0154, ADR-0186, ADR-0188
 - Supersedes: None
 - Superseded by: None
-- Amended by: None
+- Amended by: ADR-0236
 - Changes: `docs/architecture/document-rendering.md`, `docs/document-designer/02-architecture.md`,
   `docs/document-designer/03-engine-decision.md`, `docs/document-designer/05-roadmap.md`
 
@@ -92,6 +92,7 @@ preview needs no server, so the reason for a desktop application is gone.
 
 13. **The designer is a page of the web application without the application shell**, until the new screens
     decide how to reach it. It shows the pages the engine drew and edits the template behind them.
+    ADR-0236 decides what else the page holds.
 14. **A template can be exported and imported as a file.** An import is a draft and is checked as one.
 
 ## Alternatives Considered

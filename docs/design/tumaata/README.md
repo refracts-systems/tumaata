@@ -23,10 +23,12 @@ The primary visual reference for the web application
     and a result per row, run in the background), `E11-pengaturan` (settings, opened from
     "Atur"), `E11c-templat-cetak-langsung` (a print layout edited on the sheet), `E12-pelanggan`
     (one customer), `E13-bidang-tambahan` (custom fields), `E14-daftar-harga` (price lists),
-    `E15-termin-pembayaran` (payment terms, in settings), and `E16-desain-formulir` (the form
-    designer of
-    [ADR-0235](../../decisions/0235-design-documents-with-one-wasm-layout-engine.md), drawn
-    without the frame because its page still stands alone).
+    `E15-termin-pembayaran` (payment terms, in settings), `E16-desain-formulir` (the first form
+    designer, of
+    [ADR-0235](../../decisions/0235-design-documents-with-one-wasm-layout-engine.md)), and
+    `E16b-meja-kerja-lengkap` (its full workbench, of
+    [ADR-0236](../../decisions/0236-give-the-form-designer-a-full-workbench.md), which replaces
+    E16). Both are drawn without the frame because their page still stands alone.
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),

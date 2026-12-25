@@ -20,7 +20,8 @@ Architecture: [`frontend.md`](../../docs/architecture/frontend.md),
   `ManagedRuntime` ([ADR-0072](../../docs/decisions/0072-prefer-native-solid-reactivity-for-effect-integration.md)).
   Use Effect Atom only as an explicit opt-in, and never mirror the same fact across both systems.
 - Reuse the shell and a Product Pattern; do not add page-specific navigation. The form designer
-  (`/document-designer`, ADR-0235) is the one page that stands without the shell.
+  (`/document-designer`, ADR-0235) is the one page that stands without the shell. Its compact control size and its look belong to it
+  alone (ADR-0236).
 - Keep route loaders thin: parse input, invoke feature logic, render. Validate API and route
   boundaries with Effect Schema.
 - Never import backend implementation modules, Drizzle tables, or repositories. Business policy and
