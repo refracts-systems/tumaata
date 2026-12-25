@@ -2,7 +2,8 @@
 
 - Status: Accepted
 - Implementation: Implemented
-- Implemented in: `96309241` (2026-12-25), `cfb75fd5` (2026-12-25)
+- Implemented in: `96309241` (2026-12-25), `cfb75fd5` (2026-12-25),
+  `8cc6a404` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0173 (decision 3: a layout may name a published form template), ADR-0175 (decision 9:
   the form designer, its technology, and when it ships)

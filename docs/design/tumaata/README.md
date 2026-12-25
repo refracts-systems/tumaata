@@ -22,8 +22,11 @@ The primary visual reference for the web application
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
     and a result per row, run in the background), `E11-pengaturan` (settings, opened from
     "Atur"), `E11c-templat-cetak-langsung` (a print layout edited on the sheet), `E12-pelanggan`
-    (one customer), `E13-bidang-tambahan` (custom fields), `E14-daftar-harga` (price lists), and
-    `E15-termin-pembayaran` (payment terms, in settings).
+    (one customer), `E13-bidang-tambahan` (custom fields), `E14-daftar-harga` (price lists),
+    `E15-termin-pembayaran` (payment terms, in settings), and `E16-desain-formulir` (the form
+    designer of
+    [ADR-0235](../../decisions/0235-design-documents-with-one-wasm-layout-engine.md), drawn
+    without the frame because its page still stands alone).
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),
