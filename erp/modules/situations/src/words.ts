@@ -73,6 +73,12 @@ export const SituationTypeWords = {
     definition:
       "The day a supplier promised, or else the day we asked for, has passed, and part of the purchase order has not been received.",
   },
+  lot_date_near: {
+    id: "Stok mendekati tanggal batasnya",
+    en: "Stock near its last day",
+    definition:
+      "A warehouse holds usable units of a lot that soon expires or has to be tested again, or whose day has passed. Selling, testing, blocking, or removing them ends it.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

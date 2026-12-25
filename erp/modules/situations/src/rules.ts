@@ -16,6 +16,7 @@ export const LegalEntitySituationTypes = [
   "payment_promise_broken",
   "delivery_late",
   "arrival_late",
+  "lot_date_near",
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -63,6 +64,7 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_broken_promise",
   "situations.next_step.open_late_order",
   "situations.next_step.open_late_purchase",
+  "situations.next_step.open_lots_near_date",
   "situations.next_step.open_access_requests",
 ] as const
 
@@ -122,6 +124,11 @@ export const NextSteps = {
     targetType: "procurement.purchase_order",
     readCapability: "procurement.purchase_order.read",
     messageCode: "situations.next_step.open_late_purchase",
+  },
+  lot_date_near: {
+    targetType: "inventory.warehouse",
+    readCapability: "inventory.stock.read",
+    messageCode: "situations.next_step.open_lots_near_date",
   },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
@@ -197,6 +204,9 @@ export const brokenPromiseSeverity = (daysPast: number): Severity =>
 /** An order past its day is medium in its first week, and then high (ADR-0221). */
 export const lateOrderSeverity = (daysLate: number): Severity => (daysLate > 7 ? "high" : "medium")
 
+/** Stock that is near its date is medium, and high once it may not leave any more (ADR-0227). */
+export const lotDateSeverity = (daysLeft: number): Severity => (daysLeft < 0 ? "high" : "medium")
+
 /** Working days before an untaken situation goes to the flow owner: one when high, else two. */
 export const firstEscalationDays = (severity: Severity) => (severity === "high" ? 1 : 2)
 
@@ -219,7 +229,13 @@ export const nextEscalation = (level: number, due: Date, hours: ServiceHours) =>
       }
     : { level: 2, due: null }
 
-export const BusinessFlows = ["order_to_cash", "procure_to_pay", "service", "access"] as const
+export const BusinessFlows = [
+  "order_to_cash",
+  "procure_to_pay",
+  "service",
+  "access",
+  "stock",
+] as const
 
 export type BusinessFlow = (typeof BusinessFlows)[number]
 
@@ -239,6 +255,7 @@ const flows = {
   payment_promise_broken: "order_to_cash",
   delivery_late: "order_to_cash",
   arrival_late: "procure_to_pay",
+  lot_date_near: "stock",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",

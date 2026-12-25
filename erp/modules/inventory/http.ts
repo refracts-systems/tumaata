@@ -38,6 +38,7 @@ import {
   CorrectedLot,
   CorrectLotInput,
   RenewLotInput,
+  LotNearDate,
   ListLotsInput,
   LotExpiryFilter,
   LotProposal,
@@ -135,6 +136,12 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       ),
     },
     success: LotStockPage,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("lotsNearDate", "/inventory/lots-near-date", {
+    headers: tenantHeaders,
+    query: { legalEntityId: Uuid },
+    success: Schema.Array(LotNearDate),
     error: errors,
   }).middleware(BearerAuth),
   // It stores nothing; the lines are too many for a query.
@@ -816,6 +823,21 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
               businessDate(tenantId).pipe(
                 Effect.flatMap((date) =>
                   stockKeeping.listLots({ principal, tenantId, ...query, ...date }),
+                ),
+              ),
+            )
+          }),
+        )
+        .handle(
+          "lotsNearDate",
+          Effect.fn("Http.Inventory.lotsNearDate")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+            const tenantId = headers["x-tenant-id"]
+
+            return yield* coreApiEffect(
+              businessDate(tenantId).pipe(
+                Effect.flatMap(({ businessDate: on = new Date().toISOString().slice(0, 10) }) =>
+                  stockKeeping.lotsNearDate({ principal, tenantId, ...query, on }),
                 ),
               ),
             )
