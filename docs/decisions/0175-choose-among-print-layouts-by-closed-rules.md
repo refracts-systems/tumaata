@@ -8,7 +8,8 @@
 - Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0155, ADR-0172
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0235 (decision 9: the form designer)
+- Amended by: ADR-0235 (decision 9: the form designer), ADR-0237 (decision 4: where the settings of a
+  designed document live)
 - Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**

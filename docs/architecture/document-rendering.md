@@ -317,6 +317,13 @@ of its published versions, so the order above and the rules of
 document type without one prints with the browser sheet, where it has one. A browser that shows no PDF in
 a page offers the file to download.
 
+A form is simple or advanced for good
+([ADR-0237](../decisions/0237-keep-simple-and-advanced-forms-apart.md)). A simple form holds closed settings
+for the frame its document type releases, and publishing keeps the template they build. The only way across
+makes a new advanced form from that template. Programs read the shape of a form, check drafts, and edit
+parts by their ids under the rights of their user
+([ADR-0238](../decisions/0238-let-programs-write-forms-by-their-parts.md)).
+
 Templates are declarative. They may bind to approved context fields and use the safe node/style DSL,
 but they may not execute arbitrary tenant code.
 
