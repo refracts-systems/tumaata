@@ -47,6 +47,7 @@ import type {
   QuotationNotFound,
   SalesPriceCurrencyConflict,
   SalesPriceCurrencyRequired,
+  OrderNothingDelivered,
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
@@ -181,6 +182,8 @@ export const FulfillmentLine = Schema.Struct({
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
   delivered: NonNegativeQuantity,
+  /** Ordered units that will not be delivered any more (SAL-REST-1). */
+  closed: NonNegativeQuantity,
   /** Delivered units the customer gets again, which are owed beside the ordered quantity. */
   reopened: NonNegativeQuantity,
   /** What may be invoiced by the order's basis, whether or not it is yet (SAL-OBL-1). */
@@ -208,6 +211,16 @@ export const OrderFulfillment = Schema.Struct({
 })
 
 export type OrderFulfillment = Schema.Schema.Type<typeof OrderFulfillment>
+
+export const CloseOrderRestInput = Schema.Struct({
+  ...ScopedInput,
+  orderId: Uuid,
+  /** Left out: every line of the order. */
+  orderLineIds: Schema.optionalKey(Schema.Array(Uuid).check(Schema.isMinLength(1))),
+  reason: TrimmedText(500),
+})
+
+export type CloseOrderRestCommand = Schema.Schema.Type<typeof CloseOrderRestInput>
 
 export const Delivery = Schema.Struct({
   id: Uuid,
@@ -620,6 +633,21 @@ export interface SalesDocumentService
   ) => Effect.Effect<
     { readonly orderId: string },
     QuotationNotFound | QuotationInvalidState | CommonFailure
+  >
+  /**
+   * Lets go of what was never delivered, for all lines or some. Before the first delivery an order is
+   * cancelled instead. Repeatable: a line without a rest stays as it is.
+   */
+  readonly closeOrderRest: (
+    input: Schema.Codec.Encoded<typeof CloseOrderRestInput>,
+  ) => Effect.Effect<
+    OrderFulfillment,
+    | CustomerLegalEntityRequired
+    | OrderLineNotFound
+    | OrderNothingDelivered
+    | SalesOrderInvalidState
+    | SalesOrderNotFound
+    | CommonFailure
   >
   readonly getFulfillment: (
     input: Schema.Codec.Encoded<typeof OrderQueryInput>,

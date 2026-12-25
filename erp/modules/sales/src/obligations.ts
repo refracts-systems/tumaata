@@ -12,6 +12,7 @@ import {
   orders,
 } from "../../../../db/schema/sales.ts"
 import type { DrizzleTransaction } from "../../../../framework/foundation/mod.ts"
+import { closedUnits } from "./order-rest.ts"
 
 /**
  * What a sale owes each side, per order line (ADR-0200). Every figure is a sum of documents:
@@ -160,9 +161,10 @@ export const settledFor = (
     ${asOf === undefined ? sql`` : sql`and ${customerReturns.acceptedOn} <= ${asOf}`}
 ), 0)`
 
-/** The total of an order less the units its customer does not pay for, for a query over `orders`. */
+/** The total of an order less the units its customer does not pay for or get any more, for a query over `orders`. */
 export const orderValue = sql<string>`(${orders.total} - coalesce((
-  select sum(${orderLines.unitPrice} * ${settledFor(orderLines, "credit")}) from ${orderLines}
+  select sum(${orderLines.unitPrice} * (${settledFor(orderLines, "credit")} + ${closedUnits}))
+  from ${orderLines}
   where ${orderLines.tenantId} = ${orders.tenantId} and ${orderLines.orderId} = ${orders.id}
 ), 0))::numeric(24,2)::text`
 

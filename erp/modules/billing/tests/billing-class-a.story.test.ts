@@ -143,6 +143,7 @@ describe("Billing on Alchemy", () => {
     productId: productA,
     ordered: "20",
     received,
+    closed: "0",
     returned,
     unitPrice: "4.00",
     taxCodeId: null,

@@ -34,6 +34,7 @@ const matchOne = (input: {
         productId: lineId,
         ordered: String(input.received),
         received: String(input.received),
+        closed: "0",
         returned: String(input.returned),
         unitPrice: cash(BigInt(input.orderPrice)),
         taxCodeId: null,

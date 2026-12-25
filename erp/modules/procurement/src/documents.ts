@@ -47,6 +47,7 @@ import {
   PurchaseDocumentService,
   type NumberCandidate,
   NumberLookupInput,
+  ClosePurchaseRestInput,
   type PurchaseMatching,
   PurchaseOrderQueryInput,
   ReceiveValuedInput,
@@ -71,6 +72,7 @@ import {
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
 import { makePurchaseDates } from "./order-dates.ts"
+import { closedUnits, closeRestOf, restOf } from "./order-rest.ts"
 import { estimateOrderTax, loadOrderableProducts, loadOrderProducts } from "./order-facts.ts"
 import {
   checkBaseCurrency,
@@ -241,6 +243,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             purchaseOrderLineId: purchaseOrderLines.id,
             productId: purchaseOrderLines.itemId,
             ordered: purchaseOrderLines.quantity,
+            closed: sql<string>`${closedUnits}::text`,
             unitPrice: purchaseOrderLines.unitPrice,
             taxCodeId: purchaseOrderLineTerms.taxCodeId,
           })
@@ -311,6 +314,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           purchaseOrderLineId: line.purchaseOrderLineId,
           productId: line.productId,
           ordered: line.ordered,
+          closed: line.closed,
           received: receivedBy.get(line.purchaseOrderLineId) ?? "0",
           returned: returnedBy.get(line.purchaseOrderLineId) ?? "0",
           unitPrice: normalize(line.unitPrice),
@@ -849,6 +853,32 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     return yield* loadMatching(decoded.principal, decoded.tenantId, decoded.purchaseOrderId)
   })
 
+  const closePurchaseRest = Effect.fn("PurchaseDocumentService.closePurchaseRest")(function* (
+    input: Schema.Codec.Encoded<typeof ClosePurchaseRestInput>,
+  ) {
+    const { decoded, ...change } = yield* reaching(
+      ClosePurchaseRestInput,
+      ProcurementCapabilities.purchaseOrderCancel,
+    )(input)
+
+    const { principal, tenantId, purchaseOrderId } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        yield* requireOrderEntity(database, change, decoded)
+        // Holding the order makes a receipt and the closing of its rest wait for each other.
+        yield* closeRestOf(
+          database,
+          yield* loadMatching(principal, tenantId, purchaseOrderId, true),
+          decoded,
+        )
+
+        return yield* loadMatching(principal, tenantId, purchaseOrderId)
+      }),
+      "procurement.purchase_order_rest.atomic",
+    )
+  })
+
   /** Validates and records receipt evidence; the database guard also caps received quantity. */
   const recordReceipt = (
     decoded: Schema.Schema.Type<typeof ReceiveValuedInput>,
@@ -877,16 +907,15 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
       for (const requested of decoded.lines) {
         const line = byLine.get(requested.purchaseOrderLineId)
-        const received = BigInt(line?.received ?? "0")
 
-        if (line === undefined || received + BigInt(requested.quantity) > BigInt(line.ordered)) {
+        if (line === undefined || BigInt(requested.quantity) > restOf(line)) {
           return yield* Effect.fail(
             new PurchaseReceiptQuantityExceeded({
               tenantId: decoded.tenantId,
               purchaseOrderId: decoded.purchaseOrderId,
               purchaseOrderLineId: requested.purchaseOrderLineId,
               ordered: line?.ordered ?? "1",
-              received: received.toString(),
+              received: line?.received ?? "0",
               requested: requested.quantity,
             }),
           )
@@ -1270,6 +1299,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     setPurchaseOrderCurrency,
     releasePurchaseOrder,
     getMatching,
+    closePurchaseRest,
     ...(yield* makePipeline),
     ...(yield* makePurchaseDates),
     findByNumber,

@@ -785,3 +785,29 @@ export const orderLineDates = salesSchema.table(
     ),
   ],
 )
+
+/**
+ * What an order line will not deliver any more (ADR-0222). The ordered quantity stays what the customer
+ * ordered; a line is closed once, for all that was open then.
+ */
+export const orderLineClosings = salesSchema.table(
+  "order_line_closings",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    orderLineId: uuid("order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    closedBy: text("closed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.orderLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.orderLineId],
+      foreignColumns: [orderLines.tenantId, orderLines.id],
+      name: "order_line_closings_line_fkey",
+    }),
+    check("order_line_closings_quantity_check", sql`${table.quantity} > 0`),
+    check("order_line_closings_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
+  ],
+)

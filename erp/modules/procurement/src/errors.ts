@@ -190,3 +190,9 @@ export class PurchaseOrderLineNotFound extends Schema.TaggedError<PurchaseOrderL
   "PurchaseOrderLineNotFound",
   { tenantId: Uuid, purchaseOrderId: Uuid, purchaseOrderLineId: Uuid },
 ) {}
+
+/** Nothing of the order was received: it is cancelled as a whole, not closed. */
+export class PurchaseNothingReceived extends Schema.TaggedError<PurchaseNothingReceived>()(
+  "PurchaseNothingReceived",
+  { tenantId: Uuid, purchaseOrderId: Uuid },
+) {}

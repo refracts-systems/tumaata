@@ -29,7 +29,7 @@ const reader = person("reader")
 const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
 
-// [SAL-DATE-1] ADR-0221: the day a customer asked for, the day that was promised, and an order that is late.
+// [SAL-DATE-1] [SAL-REST-1] ADR-0221, ADR-0222: the day a customer asked for, the day that was promised, and an order that is late.
 it.effect.skipIf(databaseUrl === undefined)(
   "keeps every promised day of an order and tells when one has passed",
   () =>
@@ -233,6 +233,64 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
           assert.deepStrictEqual(yield* lateOn("2026-12-29"), [])
 
+          // ---- the training is let go; the installation stays owed and paid for.
+          const rest = { ...onOrder, reason: "Pembeli melatih sendiri" }
+          assert.strictEqual(
+            yield* refusal(sales.cancelConfirmedOrder(onOrder)),
+            "SalesOrderHasDeliveries",
+          )
+          assert.strictEqual(
+            yield* refusal(documents.closeOrderRest({ ...rest, ...reading })),
+            "AuthorizationDenied",
+          )
+
+          const committed = documents
+            .getCreditStanding({ ...scope, customerId: customer.id })
+            .pipe(Effect.map(({ confirmedNotInvoiced }) => confirmedNotInvoiced))
+
+          assert.strictEqual(yield* committed, "60.00")
+          const { lines: closed } = yield* documents.closeOrderRest(rest)
+          assert.deepStrictEqual(yield* documents.closeOrderRest(rest), {
+            ...(yield* documents.getFulfillment(onOrder)),
+          })
+          assert.deepStrictEqual(
+            closed
+              .map(({ quantity, delivered, closed: units }) => [quantity, delivered, units])
+              .toSorted(),
+            [
+              ["1", "0", "1"],
+              ["4", "4", "0"],
+            ],
+          )
+          assert.strictEqual(yield* committed, "40.00")
+          assert.deepStrictEqual(yield* due("2027-12-31"), [])
+          assert.strictEqual(yield* refusal(deliver(trainLine, "1")), "DeliveryExceedsOrder")
+
+          // ---- An order nobody delivered is cancelled as a whole.
+          const untouched = yield* sales.createOrder({
+            ...scope,
+            customerId: customer.id,
+            currency: "IDR",
+            lines: [{ itemId: train.id, quantity: "1", unitPrice: "20.00" }],
+          })
+
+          const onUntouched = { ...scope, orderId: untouched.id }
+          assert.strictEqual(
+            yield* refusal(documents.closeOrderRest({ ...rest, ...onUntouched })),
+            "SalesOrderInvalidState",
+          )
+          yield* sales.confirmOrder({
+            ...onUntouched,
+            commandId: uuidv7(),
+            correlationId: uuidv7(),
+            idempotencyKey: "confirm-untouched",
+          })
+          assert.strictEqual(
+            yield* refusal(documents.closeOrderRest({ ...rest, ...onUntouched })),
+            "OrderNothingDelivered",
+          )
+          assert.strictEqual((yield* sales.cancelConfirmedOrder(onUntouched)).status, "cancelled")
+
           const refusedBy = (statement: string) =>
             Effect.promise(() =>
               client.unsafe(statement).then(
@@ -247,6 +305,11 @@ it.effect.skipIf(databaseUrl === undefined)(
               "order_line_dates_immutable",
             ],
             ["delete from sales.order_line_dates", "order_line_dates_immutable"],
+            ["update sales.order_line_closings set quantity = 2", "order_line_closings_immutable"],
+            [
+              `update sales.orders set status = 'cancelled' where id = '${orderId}'`,
+              "orders_cancelled_without_deliveries",
+            ],
             [
               `insert into sales.order_line_dates (tenant_id, order_line_id, kind, version, due_on, recorded_by)
                values ('${tenantId}', '${trainLine}', 'promised', 9, '2027-02-01', 'x')`,

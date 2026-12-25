@@ -151,6 +151,15 @@ order is late when that day has passed and part of a line has not been received.
 not received again. `listDueArrivals` names the orders by day, and Situations tells who recorded it (`arrival_late`).
 Why: [ADR-0221](../../../docs/decisions/0221-keep-the-promised-day-of-an-order-line.md).
 
+### `PRC-REST-1` Nobody waits for a closed rest
+
+`closePurchaseRest` (`procurement.purchase_order.cancel`) records with a reason that what was never received of a
+confirmed order is no longer waited for, for all lines or some. The ordered quantity stays. A closed unit is no
+longer due (`PRC-DATE-1`), and receiving it fails with `PurchaseReceiptQuantityExceeded`, also in PostgreSQL. What
+was received stays to be billed. Before the first receipt the order is cancelled as a whole
+(`PurchaseNothingReceived`). A closing is never changed.
+Why: [ADR-0222](../../../docs/decisions/0222-let-go-of-the-rest-of-an-order.md).
+
 ### `PRC-RCPT-1` Receiving is atomic with Inventory and idempotent
 
 A confirmed order is received in one transaction with the Inventory movement; a retry returns the

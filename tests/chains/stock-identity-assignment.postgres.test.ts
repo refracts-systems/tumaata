@@ -19,6 +19,9 @@ import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
+
+/** The test closes the stock day of the database clock, so what it posts belongs to that day too. */
+const today = new Date().toISOString().slice(0, 10)
 const principal = { userAccountId: "identity-user", sessionId: "identity-session" }
 
 /** Runs an effect and gives the tag it is refused with, or null when it is done. */
@@ -116,7 +119,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ...scope,
               warehouseId,
               source: { type: "procurement.receipt", id: uuidv7() },
-              postingDate: "2026-12-24",
+              postingDate: today,
               counterRole: "goods_received_not_invoiced",
               lines: [
                 { itemId, quantity, unitCost: "10.00", ...(identity ? { identity } : undefined) },
@@ -327,7 +330,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.strictEqual((yield* assign(milk, "lot", named)).number, 2)
 
-          const page = yield* stock.listLots({ ...scope, itemId: milk, businessDate: "2026-12-24" })
+          const page = yield* stock.listLots({ ...scope, itemId: milk, businessDate: today })
           assert.deepStrictEqual(page.lots.map(({ onHand }) => onHand).toSorted(), ["10", "5"])
 
           // [INV-TRK-8] Units that got their lot on hand have no movement, and the trace says how many.
@@ -341,7 +344,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             warehouseId: main.id,
             source: { type: "sales.delivery", id: uuidv7() },
             counterRole: "cost_of_goods_sold",
-            postingDate: "2026-12-24",
+            postingDate: today,
             lines: [{ itemId: sold, quantity: "1" }],
           })
           assert.deepStrictEqual((yield* assign(sold, "serial", [])).lines, [])
@@ -418,7 +421,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* stock.listLots({
               ...scope,
               itemId: milk,
-              businessDate: "2026-12-24",
+              businessDate: today,
             })).lots.map(({ code, onHand }) => [code, onHand]),
             [],
           )

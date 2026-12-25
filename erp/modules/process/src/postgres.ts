@@ -61,6 +61,7 @@ import {
   SalesCapabilities,
   SalesOrder,
   SalesOrderConfirmationIdempotencyConflict,
+  SalesOrderHasDeliveries,
   SalesOrderInvalidState,
   SalesOrderNotFound,
   SalesService,
@@ -164,6 +165,7 @@ type OrderLifecycleFailure =
   | OrderConfirmationNotFound
   | RevenueJournalNotFound
   | RevenuePostingProfileNotFound
+  | SalesOrderHasDeliveries
   | SalesOrderInvalidState
   | SalesOrderNotFound
   | Schema.SchemaError

@@ -38,6 +38,7 @@ import {
   CustomerNotFound,
   QuotationNotFound,
   SalesOrderConfirmationIdempotencyConflict,
+  SalesOrderHasDeliveries,
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "./errors.ts"
@@ -396,6 +397,10 @@ export const makeSalesServiceFromStore = <R>(storeEffect: Effect.Effect<SalesSto
 
       return yield* CancellationMutation.$match(result, {
         Cancelled: ({ order }) => Effect.succeed(order),
+        HasDeliveries: () =>
+          Effect.fail(
+            new SalesOrderHasDeliveries({ tenantId: decoded.tenantId, orderId: decoded.orderId }),
+          ),
         NotFound: () =>
           Effect.fail(
             new SalesOrderNotFound({ tenantId: decoded.tenantId, orderId: decoded.orderId }),

@@ -106,6 +106,7 @@ import {
   loadOrderableProducts,
   loadOrderProducts,
 } from "./order-facts.ts"
+import { closedUnits } from "./order-rest.ts"
 import {
   ApprovalCover,
   CancellationDecision,
@@ -1258,7 +1259,7 @@ export const makeProcurementService = Effect.gen(function* () {
               const orderLines = yield* database.query(
                 (db) =>
                   db
-                    .select(purchaseOrderLineSelection)
+                    .select({ ...purchaseOrderLineSelection, closed: closedUnits })
                     .from(purchaseOrderLines)
                     .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
                     .where(
@@ -1309,7 +1310,9 @@ export const makeProcurementService = Effect.gen(function* () {
 
                 const received = receivedByLine.get(line.purchaseOrderLineId) ?? "0"
 
-                if (BigInt(received) + BigInt(line.quantity) > BigInt(orderLine.quantity)) {
+                const expected = BigInt(orderLine.quantity) - BigInt(orderLine.closed)
+
+                if (BigInt(received) + BigInt(line.quantity) > expected) {
                   return yield* Effect.fail(
                     new PurchaseReceiptQuantityExceeded({
                       tenantId: decoded.tenantId,

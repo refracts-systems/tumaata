@@ -64,6 +64,8 @@ export const ConfirmationMutation = Data.taggedEnum<ConfirmationMutation>()
 
 export type CancellationMutation = Data.TaggedEnum<{
   Cancelled: { readonly order: SalesOrder }
+  /** Goods or work already went to the customer. */
+  HasDeliveries: {}
   NotFound: {}
   InvalidState: { readonly status: SalesOrderStatus }
 }>

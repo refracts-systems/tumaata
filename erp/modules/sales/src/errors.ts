@@ -281,3 +281,15 @@ export class OrderDateReasonRequired extends Schema.TaggedError<OrderDateReasonR
   "OrderDateReasonRequired",
   { tenantId: Uuid, orderId: Uuid, orderLineId: Uuid },
 ) {}
+
+/** Nothing of the order was delivered: it is cancelled as a whole, not closed. */
+export class OrderNothingDelivered extends Schema.TaggedError<OrderNothingDelivered>()(
+  "OrderNothingDelivered",
+  { tenantId: Uuid, orderId: Uuid },
+) {}
+
+/** Part of the order was delivered: its rest is closed, and what was delivered stays owed. */
+export class SalesOrderHasDeliveries extends Schema.TaggedError<SalesOrderHasDeliveries>()(
+  "SalesOrderHasDeliveries",
+  { tenantId: Uuid, orderId: Uuid },
+) {}

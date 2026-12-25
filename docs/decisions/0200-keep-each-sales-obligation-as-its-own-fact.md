@@ -7,7 +7,7 @@
 - Compatible with: ADR-0100, ADR-0101, ADR-0119, ADR-0125, ADR-0195, ADR-0197
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0221 (an order line keeps its requested and promised day)
+- Amended by: ADR-0221 (an order line keeps its requested and promised day), ADR-0222 (the rest of a delivered order can be let go)
 - Changes: `erp/modules/sales/RULES.md`, `erp/modules/billing/RULES.md`, `erp/modules/settlement/RULES.md`
 
 > **Related documents**

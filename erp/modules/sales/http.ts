@@ -62,6 +62,7 @@ import {
   RecordDeliveryProofInput,
   RequestReturnInput,
   DraftQuotationInput,
+  CloseOrderRestInput,
   OrderFulfillment,
   PartyCustomer,
   PriceChanges,
@@ -427,6 +428,16 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     success: Schema.Struct({ orderId: Uuid }),
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("closeOrderRest", "/sales/orders/:id/close-rest", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      orderLineIds: CloseOrderRestInput.fields.orderLineIds,
+      reason: CloseOrderRestInput.fields.reason,
+    }),
+    success: OrderFulfillment,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("getOrderFulfillment", "/sales/orders/:id/fulfillment", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -563,6 +574,8 @@ export const SalesHttpErrors = apiErrorMapping({
   AdvanceRequestIdInUse: "conflict",
   AdvanceRequestNotFound: "not_found",
   OrderDateReasonRequired: "conflict",
+  OrderNothingDelivered: "conflict",
+  SalesOrderHasDeliveries: "conflict",
   OrderLineNotFound: "not_found",
   PartyNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
@@ -1379,6 +1392,21 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               principal,
               tenantId: headers["x-tenant-id"],
               quotationId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "closeOrderRest",
+        Effect.fn("Http.Sales.closeOrderRest")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.closeOrderRest({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              orderId: params.id,
+              ...payload,
             }),
           )
         }),
