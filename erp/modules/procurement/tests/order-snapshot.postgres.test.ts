@@ -201,6 +201,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               productCode: "FLOUR",
               productName: "Flour",
               unitOfMeasure: "KG",
+              description: null,
               quantity: "3",
               unitPrice: "33.35",
               taxCodeId: code.id,

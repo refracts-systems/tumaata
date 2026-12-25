@@ -10,6 +10,7 @@ import {
   TrimmedText,
   PositiveQuantity,
   NonNegativeQuantity,
+  LineDescription,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type {
@@ -153,6 +154,7 @@ export const PricedLine = Schema.Struct({
   /** Net unit price after discount, before tax. */
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
+  description: Schema.NullOr(Schema.String),
   lineTotal: FinancialMajorAmount,
 })
 
@@ -182,6 +184,7 @@ export const FulfillmentLine = Schema.Struct({
   quantity: Quantity,
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
+  description: Schema.NullOr(Schema.String),
   delivered: NonNegativeQuantity,
   /** Ordered units that will not be delivered any more (SAL-REST-1). */
   closed: NonNegativeQuantity,
@@ -340,6 +343,8 @@ export const DraftQuotationInput = Schema.Struct({
       discountPercent: Schema.optionalKey(DiscountPercent),
       /** Overrides the product's default sales tax code. */
       taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
+      /** What this line is for, beyond the product: a stage of the work, a place, a period. */
+      description: Schema.optionalKey(LineDescription),
     }),
   )
     .check(Schema.isMinLength(1))

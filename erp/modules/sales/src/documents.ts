@@ -159,6 +159,9 @@ const requireSameDelivery = (
     ? Effect.void
     : Effect.fail(new DeliveryIdInUse({ tenantId: recorded.tenantId, deliveryId: recorded.id }))
 
+/** A line without a text stores none. */
+const textOf = (line: { readonly description?: string }) => line.description ?? null
+
 export const makeSalesDocumentService = Effect.gen(function* () {
   const database = yield* Database
   const authorization = yield* AuthorizationService
@@ -247,6 +250,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           discountPercent: formatPercent(basisPoints(line.discountPercent)),
           unitPrice: normalizeMoney(line.unitPrice),
           taxCodeId: line.taxCodeId,
+          description: line.description,
           lineTotal: lineTotal(line.unitPrice, line.quantity),
         })),
       }
@@ -743,6 +747,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         discountPercent: pricing.discountPercent,
         unitPrice: pricing.unitPrice,
         taxCodeId: pricing.taxCodeId,
+        description: textOf(line),
       })
     }
 
@@ -777,6 +782,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
           discountPercent: line.discountPercent,
           unitPrice: line.unitPrice,
           taxCodeId: line.taxCodeId,
+          description: line.description,
         })),
       )
     }, "sales.quotation.draft")
@@ -902,6 +908,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
               itemId: line.productId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
+              description: line.description,
             })),
           )
           await tx.insert(orderLineTerms).values(
@@ -965,6 +972,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             quantity: orderLines.quantity,
             unitPrice: orderLines.unitPrice,
             taxCodeId: orderLineTerms.taxCodeId,
+            description: orderLines.description,
             closed: sql<string>`${closedUnits}::text`,
           })
           .from(orderLines)
@@ -1021,6 +1029,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             quantity: line.quantity,
             unitPrice: normalizeMoney(line.unitPrice),
             taxCodeId: line.taxCodeId ?? null,
+            description: line.description,
             delivered: delivered.toString(),
             closed: line.closed,
             reopened: reopened.toString(),

@@ -111,6 +111,7 @@ const orderLineSelection = {
   itemId: orderLines.itemId,
   quantity: orderLines.quantity,
   unitPrice: orderLines.unitPrice,
+  description: orderLines.description,
 }
 
 /** The legal entity of a customer, for a document drafted for them; null when they have none. */
@@ -481,6 +482,7 @@ export const makeSalesPostgresStore = Effect.fn("Sales.makePostgresStore")(funct
               itemId: line.itemId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
+              description: line.description ?? null,
             })),
           )
           .returning(orderLineSelection)

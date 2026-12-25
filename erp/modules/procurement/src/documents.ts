@@ -147,6 +147,7 @@ const priceDraftLines = Effect.fn("PurchaseDocumentService.priceDraftLines")(fun
       unitPrice: normalize(unitPrice),
       taxCodeId:
         line.taxCodeId === undefined ? (defaults.get(line.productId) ?? null) : line.taxCodeId,
+      description: line.description ?? null,
     })
   }
 
@@ -247,6 +248,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             closed: sql<string>`${closedUnits}::text`,
             unitPrice: purchaseOrderLines.unitPrice,
             taxCodeId: purchaseOrderLineTerms.taxCodeId,
+            description: purchaseOrderLines.description,
           })
           .from(purchaseOrderLines)
           .leftJoin(purchaseOrderLineTerms, lineTermsJoin)
@@ -320,6 +322,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           returned: returnedBy.get(line.purchaseOrderLineId) ?? "0",
           unitPrice: normalize(line.unitPrice),
           taxCodeId: line.taxCodeId ?? null,
+          description: line.description,
         })),
       } satisfies PurchaseMatching
     })
@@ -604,6 +607,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
               itemId: line.productId,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
+              description: line.description,
             })),
           )
           await tx.insert(purchaseOrderLineTerms).values(

@@ -356,6 +356,15 @@ Before the first delivery the order is cancelled as a whole (`OrderNothingDelive
 invoiced any more.
 Why: [ADR-0222](../../../docs/decisions/0222-let-go-of-the-rest-of-an-order.md).
 
+### `SAL-LINE-1` A line can say what it is for
+
+A line of a quotation or an order can carry a description of at most 200 characters beside its product. The order
+takes it from its quotation, and no command changes it afterwards. Billing writes it behind the product on every
+invoice of the line. Work that is charged in stages is a line per stage, with its own price, promised day
+(`SAL-DATE-1`), delivery, and proof; on the basis `proof` a stage is charged once the customer accepted it
+(`SAL-OBL-1`). Enforced by: `tests/chains/order-stages.postgres.test.ts`.
+Why: [ADR-0231](../../../docs/decisions/0231-say-what-an-order-line-is-for.md).
+
 ### `SAL-NUM-1` A quotation is numbered when sent, an order when confirmed
 
 `sendQuotation` gives the quotation `QT/<fiscal year>/<value>` and `confirmOrder` gives the order

@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import {
   FinancialMajorAmount,
   requireExactMajorToMinor,
+  LineDescription,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import {
@@ -94,6 +95,8 @@ export const SalesOrderLine = Schema.Struct({
   itemId: Uuid,
   quantity: Quantity,
   unitPrice: Money,
+  /** What this line is for, beyond the product: a stage of the work, a place, a period. */
+  description: Schema.optionalKey(LineDescription),
 })
 
 export const SalesOrder = Schema.Struct({

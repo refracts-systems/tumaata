@@ -26,6 +26,7 @@ export const confirmedOrder: PurchaseOrder = {
       unitPrice: "12.50",
       position: 1,
       unitOfMeasure: "PCS",
+      description: null,
       taxCodeId: "018f0000-0000-7000-8000-000000000016",
       netAmount: "25.00",
       taxRate: "11.0000",

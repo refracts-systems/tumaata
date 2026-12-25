@@ -1,3 +1,4 @@
+import { describedLine } from "../../../../framework/foundation/mod.ts"
 import type { PrintedPurchaseOrder } from "../../procurement/mod.ts"
 import { decimalText, letterWithTable, subjectLine } from "./email-text.ts"
 
@@ -55,7 +56,7 @@ export const purchaseOrderEmail = (order: PrintedPurchaseOrder, timeZone: string
 
   const rows = order.lines.map((line) => [
     recorded(line.position),
-    `${recorded(line.productCode)} ${recorded(line.productName)}`,
+    describedLine(`${recorded(line.productCode)} ${recorded(line.productName)}`, line.description),
     `${decimalText(line.quantity, text, 0)} ${recorded(line.unitOfMeasure)}`,
     money(line.unitPrice),
     money(line.netAmount),

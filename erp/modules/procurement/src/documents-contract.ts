@@ -11,6 +11,7 @@ import {
   PositiveQuantity,
   NonNegativeQuantity,
   TrimmedText,
+  LineDescription,
 } from "../../../../framework/foundation/mod.ts"
 import type {
   ApprovalLegalEntityMismatch,
@@ -263,6 +264,7 @@ export const PrintedPurchaseOrder = Schema.Struct({
       productCode: Schema.NullOr(Schema.String),
       productName: Schema.NullOr(Schema.String),
       unitOfMeasure: Schema.NullOr(Schema.String),
+      description: Schema.NullOr(Schema.String),
       quantity: Schema.String,
       unitPrice: FinancialMajorAmount,
       taxCodeId: Schema.NullOr(Uuid),
@@ -285,6 +287,7 @@ export const MatchingLine = Schema.Struct({
   returned: NonNegativeQuantity,
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
+  description: Schema.NullOr(Schema.String),
 })
 
 export const PurchaseMatching = Schema.Struct({
@@ -353,6 +356,8 @@ export const DraftPurchaseOrderInput = Schema.Struct({
       unitPrice: Schema.optionalKey(FinancialMajorAmount),
       /** Overrides the product's default purchase tax code. */
       taxCodeId: Schema.optionalKey(Schema.NullOr(Uuid)),
+      /** What this line is for, beyond the product: a stage of the work, a place, a period. */
+      description: Schema.optionalKey(LineDescription),
     }),
   )
     .check(Schema.isMinLength(1))

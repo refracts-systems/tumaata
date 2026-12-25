@@ -105,6 +105,7 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
 
     return {
       ...facts,
+      lines: payload.lines.map((line) => ({ ...line, description: line.description ?? null })),
       source: "snapshot",
       purchaseOrderId: source.id,
       status,

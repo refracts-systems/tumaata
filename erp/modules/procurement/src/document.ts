@@ -14,6 +14,7 @@ import {
   createDocumentSnapshot,
   FinancialMajorAmount,
   uuidv7,
+  describedLine,
 } from "../../../../framework/foundation/mod.ts"
 import { DocumentParties, DocumentPartyIdentity } from "../../party/mod.ts"
 import { Product } from "../../product/mod.ts"
@@ -53,6 +54,8 @@ export const PurchaseOrderDocumentPayload = Schema.Struct({
       productCode: Product.fields.code,
       productName: Product.fields.name,
       unitOfMeasure: Product.fields.unitOfMeasure,
+      /** Absent on an order confirmed before lines had one. */
+      description: Schema.optionalKey(Schema.NullOr(Schema.String)),
       quantity: Schema.String,
       unitPrice: FinancialMajorAmount,
       taxCodeId: Schema.NullOr(Uuid),
@@ -176,7 +179,7 @@ export const makePurchaseOrderDocumentAst = (
         headers: ["No", "Item", "Quantity", "Unit", "Unit Price", "Net"],
         rows: payload.lines.map((line) => [
           line.position.toString(),
-          `${line.productCode} ${line.productName}`,
+          describedLine(`${line.productCode} ${line.productName}`, line.description),
           line.quantity,
           line.unitOfMeasure,
           line.unitPrice,

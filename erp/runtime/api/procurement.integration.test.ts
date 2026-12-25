@@ -54,6 +54,7 @@ const order = {
       unitPrice: "12.50",
       position: 1,
       unitOfMeasure: "PCS",
+      description: null,
       taxCodeId: null,
       netAmount: null,
       taxRate: null,

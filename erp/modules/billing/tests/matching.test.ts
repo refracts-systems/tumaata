@@ -38,6 +38,7 @@ const matchOne = (input: {
         returned: String(input.returned),
         unitPrice: cash(BigInt(input.orderPrice)),
         taxCodeId: null,
+        description: null,
       },
     ],
     new Map([[lineId, BigInt(input.billed)]]),

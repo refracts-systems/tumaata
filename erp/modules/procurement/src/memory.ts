@@ -195,6 +195,7 @@ export const makeProcurementTestLayer = () =>
               id: uuidv7(),
               position: index + 1,
               unitOfMeasure: ordered.get(line.itemId)!.unitOfMeasure,
+              description: line.description ?? null,
               taxCodeId: taxCodes.get(line.itemId) ?? null,
               netAmount: null,
               taxRate: null,

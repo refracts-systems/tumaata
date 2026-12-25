@@ -8,6 +8,7 @@ import {
   InstantString,
   ReplicaConsistencyFailure,
   requireExactMajorToMinor,
+  LineDescription,
 } from "../../../../framework/foundation/mod.ts"
 import type { ApprovalLegalEntityMismatch } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
@@ -72,6 +73,8 @@ export const PurchaseOrderLine = Schema.Struct({
   itemId: Uuid,
   quantity: Quantity,
   unitPrice: FinancialMajorAmount,
+  /** What this line is for, beyond the product: a stage of the work, a place, a period. */
+  description: Schema.optionalKey(LineDescription),
 })
 
 /** A fact that is null until it is recorded; a record without the key decodes as null. */
@@ -88,6 +91,8 @@ export const PurchaseOrderLineSnapshot = Schema.Struct({
   /** The product's unit when the order was drafted; null as `position` is. */
   unitOfMeasure: recorded(UnitOfMeasure),
   taxCodeId: recorded(Uuid),
+  /** What this line is for, beyond the product: a stage of the work, a place, a period. */
+  description: recorded(Schema.String),
   /** The estimate Tax gave at confirmation; null before it (ADR-0188). */
   netAmount: recorded(FinancialMajorAmount),
   taxRate: recorded(Schema.String),
