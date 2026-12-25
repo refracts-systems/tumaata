@@ -74,7 +74,8 @@ import {
   StockTransferNotFound,
   StockTransferSameWarehouse,
   StockTransferWarehouseNotFound,
-  LotExpired,
+  type LotExpired,
+  type LotRetestDue,
   StockUnavailable,
   TrackedIdentityRequired,
   WarehouseAlreadyExists,
@@ -86,8 +87,6 @@ import {
   adjustmentProblem,
   availabilityProblem,
   balanceOf,
-  type ExpiredLot,
-  expiredLot,
   balanceChange,
   firstBalance,
   freeIdentity,
@@ -98,6 +97,7 @@ import {
   identityMismatch,
   type IdentityProblem,
   moveIdentityBetween,
+  outdatedLot,
   quantitiesOf,
   trackingOf,
   writeAdjustmentIdentity,
@@ -257,15 +257,6 @@ const toReservation = (row: {
   // SAFETY: the column is written only from a validated StockIdentity.
   identity: (row.identity ?? null) as StockIdentity | null,
 })
-
-const lotExpired = (tenantId: string, itemId: string, expired: ExpiredLot, businessDate: string) =>
-  new LotExpired({
-    tenantId,
-    itemId,
-    lot: expired.code,
-    expiryDate: expired.expiryDate,
-    businessDate,
-  })
 
 const transferSelection = {
   id: stockTransfers.id,
@@ -590,7 +581,7 @@ export const CreateTransferOutcome = Data.taggedEnum<CreateTransferOutcome>()
 export type FulfillReservationOutcome = Data.TaggedEnum<{
   NotFound: {}
   IdentityProblem: { readonly problem: IdentityProblem }
-  Expired: { readonly itemId: string; readonly expired: ExpiredLot }
+  Outdated: { readonly failure: LotExpired | LotRetestDue }
   Existing: {
     readonly reservation: ReservationRow
   }
@@ -665,9 +656,9 @@ const fulfilmentProblem = async (
 
   if (args.businessDate === undefined) return invalid("moving a lot needs the business date")
   const lot = args.held ?? args.given
-  const expired = await expiredLot(tx, tenantId, itemId, lot, args.businessDate)
+  const failure = await outdatedLot(tx, tenantId, itemId, lot, args.businessDate)
 
-  return expired === undefined ? undefined : FulfillReservationOutcome.Expired({ itemId, expired })
+  return failure === undefined ? undefined : FulfillReservationOutcome.Outdated({ failure })
 }
 
 /** Writes a fulfilment's issue, freeing what the reservation held and moving the identity. */
@@ -742,7 +733,7 @@ export type ReserveStockOutcome = Data.TaggedEnum<{
   LegalEntityMismatch: {}
   IdempotencyConflict: {}
   IdentityProblem: { readonly problem: IdentityProblem }
-  Expired: { readonly expired: ExpiredLot }
+  Outdated: { readonly failure: LotExpired | LotRetestDue }
   Existing: {
     readonly reservation: ReservationRow
   }
@@ -775,9 +766,9 @@ const reservedIdentityProblem = async (
 
   if (problem !== undefined) return ReserveStockOutcome.IdentityProblem({ problem })
   // SAFETY: the input schema requires a business date whenever lots are named.
-  const expired = await expiredLot(tx, tenantId, itemId, identity, decoded.businessDate!)
+  const failure = await outdatedLot(tx, tenantId, itemId, identity, decoded.businessDate!)
 
-  return expired === undefined ? undefined : ReserveStockOutcome.Expired({ expired })
+  return failure === undefined ? undefined : ReserveStockOutcome.Outdated({ failure })
 }
 
 export type AdjustStockOutcome = Data.TaggedEnum<{
@@ -1867,15 +1858,8 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
           return yield* Effect.fail(identityFailure(decoded.tenantId, reservation.problem))
         }
 
-        if (ReserveStockOutcome.$is("Expired")(reservation)) {
-          return yield* Effect.fail(
-            lotExpired(
-              decoded.tenantId,
-              decoded.itemId,
-              reservation.expired,
-              decoded.businessDate!,
-            ),
-          )
+        if (ReserveStockOutcome.$is("Outdated")(reservation)) {
+          return yield* Effect.fail(reservation.failure)
         }
 
         if (
@@ -2145,10 +2129,8 @@ export const makeInventoryPostgresService = Effect.gen(function* () {
           return yield* Effect.fail(identityFailure(decoded.tenantId, result.problem))
         }
 
-        if (FulfillReservationOutcome.$is("Expired")(result)) {
-          return yield* Effect.fail(
-            lotExpired(decoded.tenantId, result.itemId, result.expired, decoded.businessDate!),
-          )
+        if (FulfillReservationOutcome.$is("Outdated")(result)) {
+          return yield* Effect.fail(result.failure)
         }
 
         if (FulfillReservationOutcome.$is("InvalidState")(result)) {

@@ -22,6 +22,7 @@ const person = (name: string) => ({ userAccountId: name, sessionId: `${name}-ses
 const keeper = person("keeper")
 const inspector = person("inspector")
 const director = person("quality-director")
+const chemist = person("chemist")
 
 const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
@@ -66,6 +67,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             QualityCapabilities.inspectionRelease,
           ]),
           ...granted(director, [QualityCapabilities.inspectionRelease]),
+          // Who may also say until when a lot is good.
+          ...granted(chemist, [
+            InventoryCapabilities.conditionInspect,
+            InventoryCapabilities.lotRenew,
+            QualityCapabilities.inspectionPerform,
+          ]),
         ]
 
         yield* Effect.gen(function* () {
@@ -272,6 +279,58 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(
             [...new Set(changes.map(({ source }) => source?.id))],
             [arrived.id],
+          )
+
+          // ---- [QC-RETEST-1] ADR-0226: a test of some units says until when the whole lot is good.
+          const sample = yield* quality.open({
+            ...inspecting,
+            inspectionId: uuidv7(),
+            warehouseId: main.id,
+            itemId: milk,
+            quantity: "1",
+            identity: lots(["L1", "1"]),
+            from: "available",
+            reason: "Uji ulang",
+          })
+
+          const retest = (
+            who: typeof keeper,
+            outcome: "accept" | "reject",
+            retestOn = "2027-06-30",
+          ) =>
+            quality.decide({
+              principal: who,
+              tenantId,
+              inspectionId: sample.id,
+              checkedQuantity: "1",
+              findings: good,
+              parts: [{ outcome, quantity: "1", identity: lots(["L1", "1"]), reason: "Hasil uji" }],
+              retestOn,
+            })
+
+          assert.deepStrictEqual(
+            [
+              yield* refusal(retest(inspector, "accept")),
+              yield* refusal(retest(chemist, "reject")),
+            ],
+            ["AuthorizationDenied", "InspectionDecisionInvalid"],
+          )
+          assert.deepStrictEqual(yield* balance(milk), [10, 1, 4])
+
+          const tested = yield* retest(chemist, "accept")
+          assert.deepStrictEqual(
+            [tested.status, tested.decisions[0]!.retestOn],
+            ["decided", "2027-06-30"],
+          )
+          assert.deepStrictEqual(yield* balance(milk), [10, 0, 4])
+
+          const [first, second] = yield* Effect.forEach(["L1", "L2"], (code) =>
+            stock.traceLot({ ...scope, itemId: milk, code }),
+          )
+
+          assert.deepStrictEqual(
+            [first!.retestOn, first!.corrections[0]!.source, second!.retestOn],
+            ["2027-06-30", { type: "quality.inspection", id: sample.id }, null],
           )
 
           // ---- A person asks for an inspection; the same request again is the same inspection.

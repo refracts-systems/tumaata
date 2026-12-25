@@ -67,7 +67,14 @@ import {
   takesClaimed,
 } from "./inspection-claims.ts"
 import { StockIdentity, TrackingCode } from "./stock-identity.ts"
-import { StockCondition, StockSource, UnusableCondition } from "./stock-keeping-contract.ts"
+import { makeRenewLot } from "./lot-facts.ts"
+import {
+  type CorrectedLot,
+  type RenewLotInput,
+  StockCondition,
+  StockSource,
+  UnusableCondition,
+} from "./stock-keeping-contract.ts"
 import { heldIn } from "./stock-rules.ts"
 import {
   balanceOf,
@@ -227,6 +234,10 @@ export interface StockConditionService {
   readonly releaseLot: (
     input: Schema.Codec.Encoded<typeof ReleaseLotInput>,
   ) => Effect.Effect<ReleasedLot, LotNotOnHold | StockConditionReasonUnknown | Failure>
+  /** Lets a lot that was tested again leave until another day; a test never shortens that. */
+  readonly renewLot: (
+    input: Schema.Codec.Encoded<typeof RenewLotInput>,
+  ) => Effect.Effect<CorrectedLot, TrackedIdentityInvalid | TrackedIdentityUnavailable | Failure>
   /** The tenant's own reasons, also those that are no longer chosen. */
   readonly listReasons: (
     input: Schema.Codec.Encoded<typeof ListStockConditionReasonsInput>,
@@ -979,6 +990,7 @@ export const makeStockConditionService = Effect.gen(function* () {
     change,
     holdLot,
     releaseLot,
+    renewLot: makeRenewLot(database, authorization),
     listReasons,
     setReason,
   } satisfies StockConditionService

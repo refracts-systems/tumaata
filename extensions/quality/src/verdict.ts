@@ -1,7 +1,7 @@
 import type * as Schema from "effect/Schema"
 
 import { evaluate, type InspectionResult } from "./characteristics.ts"
-import type { DecideInspectionInput, Inspection } from "./contract.ts"
+import type { DecideInspectionInput, Inspection, InspectionDecision } from "./contract.ts"
 import { partitionProblem } from "./partition.ts"
 
 export type Decide = Schema.Schema.Type<typeof DecideInspectionInput>
@@ -52,16 +52,30 @@ const spotless = ({ acceptUpTo }: Inspection, { parts, defectiveQuantity = "0" }
   return refused(parts) <= defective && (acceptUpTo !== null || defective === 0n)
 }
 
+/** The lots with units that were accepted, each once and in order. */
+export const acceptedLots = (parts: InspectionDecision["parts"] | Decide["parts"]) => [
+  ...new Set(
+    parts
+      .flatMap(({ outcome, identity }) => (outcome === "accept" ? (identity?.lots ?? []) : []))
+      .map(({ code }) => code)
+      .toSorted(),
+  ),
+]
+
 /** What was found, or why the decision does not fit the inspection (QC-DEC-1). */
 export const judge = (inspection: Inspection, decision: Decide) => {
   const { quantity, identity, characteristics } = inspection
-  const { parts, note } = decision
+  const { parts, note, retestOn } = decision
 
   const problem =
     sampleProblem(inspection, decision) ??
     partitionProblem({ quantity, identity: identity ?? undefined }, parts)
 
   if (problem !== undefined) return { problem }
+
+  if (retestOn !== undefined && acceptedLots(parts).length === 0) {
+    return { problem: "a retest date is for lots that are accepted" }
+  }
 
   const evaluated = evaluate(characteristics, decision.findings)
 

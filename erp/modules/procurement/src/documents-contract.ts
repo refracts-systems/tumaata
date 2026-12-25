@@ -27,6 +27,7 @@ import type {
 import type {
   InventoryReferenceNotFound,
   LotExpired,
+  LotRetestDue,
   StockDayClosed,
   StockUnavailable,
   StockValuationUnavailable,
@@ -553,8 +554,9 @@ export interface PurchaseDocumentService extends PurchaseDateOperations {
     | ProcurementErrors.PurchaseDocumentIdInUse
     | PartyRelationshipNotFound
     | StockFailure
-    // Inventory's issue can refuse an expired lot, but only for a delivery: a return names no date.
+    // Inventory's issue can refuse a lot for its dates, but only for a delivery: a return names no date.
     | LotExpired
+    | LotRetestDue
     | CommonFailure
   >
 }

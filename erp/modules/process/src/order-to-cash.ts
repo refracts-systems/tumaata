@@ -17,6 +17,7 @@ import type { PostEntryFailure } from "../../accounting/mod.ts"
 import {
   type InventoryReferenceNotFound,
   type LotExpired,
+  type LotRetestDue,
   type ReturnedStockNotIssued,
   type StockDayClosed,
   StockIdentity,
@@ -118,6 +119,7 @@ export type DeliverOrderFailure =
   | DeliveryExceedsOrder
   | DeliveryIdInUse
   | LotExpired
+  | LotRetestDue
   | StockFailure
 
 export type ReceiveReturnFailure =

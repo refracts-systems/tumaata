@@ -664,6 +664,8 @@ export const lots = inventorySchema.table(
     code: text("code").notNull(),
     expiryDate: date("expiry_date", { mode: "string" }),
     producedOn: date("produced_on", { mode: "string" }),
+    /** The last day it may leave without being tested again (ADR-0226). */
+    retestOn: date("retest_on", { mode: "string" }),
     /** What the supplier calls the lot, when the code is not theirs. */
     supplierLot: text("supplier_lot"),
     createdAt: createdAt(),
@@ -673,6 +675,10 @@ export const lots = inventorySchema.table(
       .on(table.tenantId, table.supplierLot)
       .where(sql`${table.supplierLot} is not null`),
     check("lots_dates_check", sql`${table.producedOn} <= ${table.expiryDate}`),
+    check(
+      "lots_retest_check",
+      sql`${table.producedOn} <= ${table.retestOn} and ${table.retestOn} <= ${table.expiryDate}`,
+    ),
     check(
       "lots_supplier_lot_check",
       sql`${table.supplierLot} = btrim(${table.supplierLot}) and length(${table.supplierLot}) between 1 and 64`,
@@ -691,7 +697,10 @@ export const lots = inventorySchema.table(
   ],
 )
 
-/** What a lot was recorded with until somebody corrected it, and why (ADR-0217). Only added to. */
+/**
+ * What a lot was recorded with until somebody corrected it or tested it again, and why (ADR-0217,
+ * ADR-0226). Only added to.
+ */
 export const lotCorrections = inventorySchema.table(
   "lot_corrections",
   {
@@ -700,13 +709,21 @@ export const lotCorrections = inventorySchema.table(
     lotId: uuid("lot_id").notNull(),
     expiryDateBefore: date("expiry_date_before", { mode: "string" }),
     producedOnBefore: date("produced_on_before", { mode: "string" }),
+    retestOnBefore: date("retest_on_before", { mode: "string" }),
     supplierLotBefore: text("supplier_lot_before"),
     reason: text("reason").notNull(),
+    /** The document that tested the lot; null when a person wrote the change. */
+    sourceType: text("source_type"),
+    sourceId: uuid("source_id"),
     correctedBy: text("corrected_by").notNull(),
     createdAt: createdAt(),
   },
   (table) => [
     index("lot_corrections_lot_idx").on(table.tenantId, table.lotId),
+    check(
+      "lot_corrections_source_check",
+      sql`(${table.sourceType} is null) = (${table.sourceId} is null)`,
+    ),
     foreignKey({
       columns: [table.tenantId, table.lotId],
       foreignColumns: [lots.tenantId, lots.id],

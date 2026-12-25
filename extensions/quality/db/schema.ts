@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -170,6 +171,8 @@ export const inspectionDecisions = qualitySchema.table(
     passed: boolean("passed").notNull(),
     results: jsonb("results").notNull(),
     note: text("note"),
+    /** The last day the accepted lots may leave without the next test; null when none is named. */
+    retestOn: date("retest_on", { mode: "string" }),
     decidedBy: text("decided_by").notNull(),
     decidedAt: timestamp("decided_at", { withTimezone: true }).defaultNow().notNull(),
     /** When the stock changed its condition by this decision, and who carried it out. */

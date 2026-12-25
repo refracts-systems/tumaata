@@ -251,6 +251,18 @@ export class LotExpired extends Schema.TaggedError<LotExpired>()("LotExpired", {
   businessDate: Schema.String,
 }) {}
 
+/**
+ * A lot whose retest date is before the business date leaves only after it was tested again (ADR-0226);
+ * on that date it still can.
+ */
+export class LotRetestDue extends Schema.TaggedError<LotRetestDue>()("LotRetestDue", {
+  tenantId: Uuid,
+  itemId: Uuid,
+  lot: Schema.String,
+  retestOn: Schema.String,
+  businessDate: Schema.String,
+}) {}
+
 /** An item with stock or a movement keeps its tracking mode. */
 export class ItemTrackingLocked extends Schema.TaggedError<ItemTrackingLocked>()(
   "ItemTrackingLocked",

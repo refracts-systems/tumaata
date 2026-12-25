@@ -37,6 +37,7 @@ import {
   Item,
   CorrectedLot,
   CorrectLotInput,
+  RenewLotInput,
   ListLotsInput,
   LotExpiryFilter,
   LotProposal,
@@ -124,6 +125,7 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
       warehouseId: Schema.optionalKey(Uuid),
       itemId: Schema.optionalKey(Uuid),
       expiry: Schema.optionalKey(LotExpiryFilter),
+      retestBy: ListLotsInput.fields.retestBy,
       supplierLot: ListLotsInput.fields.supplierLot,
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
@@ -368,6 +370,18 @@ export const InventoryHttpGroup = HttpApiGroup.make("Inventory").add(
     success: CorrectedLot,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("renewLot", "/inventory/items/:id/lot-renewals", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    // The document that tested a lot renews it itself, so nobody claims one here.
+    payload: Schema.Struct({
+      code: RenewLotInput.fields.code,
+      retestOn: RenewLotInput.fields.retestOn,
+      reason: RenewLotInput.fields.reason,
+    }),
+    success: CorrectedLot,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("holdLot", "/inventory/items/:id/lot-holds", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -480,6 +494,7 @@ export const InventoryHttpErrors = apiErrorMapping({
   FinancialEngineActivated: "conflict",
   InvalidJournalLine: "conflict",
   LotExpired: "conflict",
+  LotRetestDue: "conflict",
   LegalEntityNotFound: "not_found",
   LotNotOnHold: "conflict",
   LotOnHold: "conflict",
@@ -630,6 +645,21 @@ export const InventoryHttpHandlers = HttpApiBuilder.group(
 
             return yield* coreApiEffect(
               stockKeeping.correctLot({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                itemId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "renewLot",
+          Effect.fn("Http.Inventory.renewLot")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              conditions.renewLot({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 itemId: params.id,

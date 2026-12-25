@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Layer from "effect/Layer"
 
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { runMigrations } from "../../../../framework/platform/mod.ts"
@@ -9,7 +10,14 @@ import { withTemporaryDatabase } from "../../../../tests/support/postgres-databa
 import { postgresConstraint } from "../../../../tests/support/postgres-error.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../accounting/mod.ts"
 import { ProductCapabilities, ProductService } from "../../product/mod.ts"
-import { InventoryCapabilities, StockKeepingService } from "../mod.ts"
+import {
+  InventoryCapabilities,
+  InventoryService,
+  LotRetestDue,
+  StockConditionService,
+  StockConditionsLive,
+  StockKeepingService,
+} from "../mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "lot-keeper", sessionId: "lot-session" }
@@ -39,7 +47,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           AccountingCapabilities.documentJournalPost,
         ].flatMap((capability) => [
           { userAccountId: principal.userAccountId, tenantId, capability },
-          ...(capability === InventoryCapabilities.lotCorrect
+          ...(capability === InventoryCapabilities.lotCorrect ||
+          capability === InventoryCapabilities.lotRenew
             ? []
             : [{ userAccountId: clerk.userAccountId, tenantId, capability }]),
         ])
@@ -68,6 +77,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             readonly code: string
             readonly expiry?: string
             readonly producedOn?: string
+            readonly retestOn?: string
             readonly supplierLot?: string
           }
 
@@ -137,6 +147,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const recorded = {
             expiryDate: "2027-01-31",
             producedOn: "2026-09-30",
+            retestOn: null,
             supplierLot: "ULT-77",
           }
 
@@ -181,6 +192,130 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(trace?.expiryDate, "2027-06-30")
           assert.deepStrictEqual(trace?.corrections, corrected.corrections)
 
+          // ---- [INV-TRK-11] ADR-0226: a lot leaves until its retest date, and a test moves that date.
+          const conditions = yield* StockConditionService
+          const inventory = yield* InventoryService
+          const enzyme = { code: "E1", expiry: "2027-12-31", retestOn: "2026-11-30" }
+          yield* receive(enzyme)
+
+          assert.deepStrictEqual(
+            [
+              yield* refused({ code: "E2", producedOn: "2026-02-01", retestOn: "2026-01-01" }),
+              yield* refused({ code: "E2", retestOn: "2028-01-01", expiry: "2027-12-31" }),
+            ],
+            [
+              "lot E2 is tested again before its production date",
+              "lot E2 is tested again only after it expired",
+            ],
+          )
+
+          const deliver = (on: string) =>
+            stock.issueValued({
+              ...scope,
+              warehouseId: warehouse!.id,
+              postingDate: "2026-10-06",
+              deliveredOn: on,
+              source: { type: "sales.delivery", id: uuidv7() },
+              counterRole: "cost_of_goods_sold",
+              lines: [
+                {
+                  itemId: milk.id,
+                  quantity: "1",
+                  identity: { lots: [{ code: "E1", quantity: "1" }] },
+                },
+              ],
+            })
+
+          const reserve = (businessDate: string) =>
+            inventory.reserveStock({
+              ...scope,
+              warehouseId: warehouse!.id,
+              itemId: milk.id,
+              quantity: "1",
+              identity: { lots: [{ code: "E1", quantity: "1" }] },
+              businessDate,
+            })
+
+          const held = yield* reserve("2026-11-30")
+
+          const fulfil = inventory.fulfillReservation({
+            ...scope,
+            reservationId: held.id,
+            businessDate: "2026-12-01",
+          })
+
+          const due = yield* Effect.flip(deliver("2026-12-01"))
+          assert.instanceOf(due, LotRetestDue)
+          assert.deepStrictEqual([due.lot, due.retestOn], ["E1", "2026-11-30"])
+          assert.deepStrictEqual(
+            [(yield* Effect.flip(reserve("2026-12-01")))._tag, (yield* Effect.flip(fulfil))._tag],
+            ["LotRetestDue", "LotRetestDue"],
+          )
+          // A test does not help a lot that expired.
+          assert.strictEqual((yield* Effect.flip(deliver("2028-01-01")))._tag, "LotExpired")
+
+          /** The lots proposed, and those passed over. */
+          const proposed = (on: string) =>
+            stock
+              .proposeLots({
+                ...scope,
+                warehouseId: warehouse!.id,
+                on,
+                lines: [{ itemId: milk.id, quantity: "20" }],
+              })
+              .pipe(
+                Effect.map(({ lines: [line] }) => [
+                  line!.lots.map(({ code }) => code),
+                  line!.passedOver.map(({ code, retestOn }) => [code, retestOn]),
+                ]),
+              )
+
+          assert.deepStrictEqual(yield* proposed("2026-11-30"), [["L1", "E1", "L2"], []])
+          assert.deepStrictEqual(yield* proposed("2026-12-01"), [
+            ["L1", "L2"],
+            [["E1", "2026-11-30"]],
+          ])
+
+          const toTest = (retestBy: string) =>
+            stock
+              .listLots({ ...scope, retestBy })
+              .pipe(Effect.map(({ lots }) => lots.map(({ code }) => code)))
+
+          assert.deepStrictEqual(
+            [yield* toTest("2026-11-29"), yield* toTest("2026-11-30")],
+            [[], ["E1"]],
+          )
+
+          const renew = (retestOn: string, by = principal) =>
+            conditions.renewLot({
+              principal: by,
+              tenantId,
+              itemId: milk.id,
+              code: "E1",
+              retestOn,
+              reason: "Lulus uji ulang",
+            })
+
+          const renewed = yield* renew("2027-05-31")
+          assert.deepStrictEqual(yield* renew("2027-05-31"), renewed)
+          assert.deepStrictEqual(
+            [
+              renewed.expiryDate,
+              renewed.retestOn,
+              ...renewed.corrections.map(({ before, source }) => [before.retestOn, source]),
+            ],
+            ["2027-12-31", "2027-05-31", ["2026-11-30", null]],
+          )
+          assert.deepStrictEqual(
+            [
+              (yield* Effect.flip(renew("2027-06-30", clerk)))._tag,
+              (yield* Effect.flip(renew("2027-01-31")))._tag,
+              (yield* Effect.flip(renew("2028-01-31")))._tag,
+            ],
+            ["AuthorizationDenied", "TrackedIdentityInvalid", "TrackedIdentityInvalid"],
+          )
+          yield* deliver("2026-12-01")
+
           // ---- PostgreSQL holds the same line.
           const constraint = (statement: string) =>
             Effect.promise(() => client.unsafe(statement).then(() => null, postgresConstraint))
@@ -193,7 +328,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ],
             ["lots_correction_required", "lot_corrections_immutable", "lot_corrections_immutable"],
           )
-        }).pipe(Effect.provide(erpChainLayers(client, grants)))
+        }).pipe(
+          Effect.provide(
+            StockConditionsLive.pipe(Layer.provideMerge(erpChainLayers(client, grants))),
+          ),
+        )
       }),
     ),
   { timeout: 120_000 },

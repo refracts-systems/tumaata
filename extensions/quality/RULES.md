@@ -54,6 +54,15 @@ Accepted units become `available`; the others become `blocked`, and go back by a
 units or are written off by a count. The units of an inspection that is not decided leave `inspection` in no
 other way (`INV-COND-4`).
 
+### `QC-RETEST-1` A decision can say until when a lot is good
+
+A decision can name `retestOn`, the last day the accepted lots may leave without the next test. It needs an accepted
+lot. When the decision takes effect, the date holds for each of those lots in every warehouse, and the lot
+names the inspection (`INV-TRK-11`). Who carries the decision out also needs `inventory.lot.renew`; without it
+nothing of the decision takes effect. Why:
+[ADR-0226](../../docs/decisions/0226-test-a-lot-again-before-it-leaves.md). Enforced by: `src/service.ts`;
+`tests/chains/quality-inspections.postgres.test.ts`.
+
 ### `QC-SAMPLE-1` The sample follows the quantity
 
 An item's rule can hold a sampling plan: from how many units on a sample applies, its size, and how many

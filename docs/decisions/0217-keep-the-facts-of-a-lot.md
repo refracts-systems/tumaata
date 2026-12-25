@@ -7,6 +7,7 @@
 - Compatible with: ADR-0140, ADR-0196, ADR-0210, ADR-0213
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0226 (a fourth fact)
 - Changes: `erp/modules/inventory/RULES.md`, `docs/proposals/depth-foundations.md`
 
 > **Related documents**

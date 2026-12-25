@@ -145,6 +145,8 @@ export const LotTrace = Schema.Struct({
   unitOfMeasure: Schema.String,
   expiryDate: Schema.NullOr(CalendarDate),
   producedOn: Schema.NullOr(CalendarDate),
+  /** The last day it may leave without being tested again. */
+  retestOn: Schema.NullOr(CalendarDate),
   /** What the supplier calls the lot, when the code is not theirs. */
   supplierLot: Schema.NullOr(Schema.String),
   /** What the lot was recorded with before each correction, the oldest first. */
@@ -153,9 +155,12 @@ export const LotTrace = Schema.Struct({
       before: Schema.Struct({
         expiryDate: Schema.NullOr(CalendarDate),
         producedOn: Schema.NullOr(CalendarDate),
+        retestOn: Schema.NullOr(CalendarDate),
         supplierLot: Schema.NullOr(Schema.String),
       }),
       reason: Schema.String,
+      /** The document that tested the lot, or null when a person wrote the change. */
+      source: Schema.NullOr(Schema.Struct({ type: Schema.String, id: Uuid })),
       correctedBy: Schema.String,
       correctedAt: Schema.String,
     }),

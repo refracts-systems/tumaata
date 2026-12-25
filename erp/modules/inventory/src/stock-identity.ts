@@ -21,6 +21,8 @@ export const StockIdentity = Schema.Struct({
         quantity: PositiveQuantity,
         expiry: Schema.optionalKey(CalendarDate),
         producedOn: Schema.optionalKey(CalendarDate),
+        /** The last day it may leave without being tested again. */
+        retestOn: Schema.optionalKey(CalendarDate),
         /** What the supplier calls the lot, when the code is not theirs. */
         supplierLot: Schema.optionalKey(TrackingCode),
       }),
