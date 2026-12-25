@@ -35,6 +35,7 @@ import {
   requireExactMajorToMinor,
   sha256Hex,
   uuidv7,
+  describedLine,
 } from "../../../../framework/foundation/mod.ts"
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
@@ -828,7 +829,7 @@ export const makeBillingService = Effect.gen(function* () {
 
           lines.push({
             productId: line.productId,
-            description: `${product.code} ${product.name}`,
+            description: describedLine(`${product.code} ${product.name}`, line.description),
             quantity: quantity.toString(),
             unitPrice: line.unitPrice,
             taxCodeId: line.taxCodeId,
@@ -897,7 +898,7 @@ export const makeBillingService = Effect.gen(function* () {
           products.getProduct({ principal, tenantId, productId: line.productId }).pipe(
             Effect.map(({ code, name }): DraftLine => ({
               productId: line.productId,
-              description: `${code} ${name} (${line.deliveryNumber})`,
+              description: `${describedLine(`${code} ${name}`, line.description)} (${line.deliveryNumber})`,
               quantity: line.quantity,
               unitPrice: line.unitPrice,
               taxCodeId: line.taxCodeId,
@@ -1154,7 +1155,7 @@ export const makeBillingService = Effect.gen(function* () {
           const product = yield* products.getProduct({ ...scope, productId: line.productId })
           lines.push({
             productId: line.productId,
-            description: `${product.code} ${product.name}`,
+            description: describedLine(`${product.code} ${product.name}`, line.description),
             quantity: requested.quantity,
             unitPrice: requested.unitPrice,
             taxCodeId: line.taxCodeId,

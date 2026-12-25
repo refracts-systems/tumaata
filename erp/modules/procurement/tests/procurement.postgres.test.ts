@@ -300,6 +300,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 unitPrice: unit_price,
                 position,
                 unitOfMeasure: unit_of_measure,
+                description: null,
                 taxCodeId: null,
                 netAmount: null,
                 taxRate: null,

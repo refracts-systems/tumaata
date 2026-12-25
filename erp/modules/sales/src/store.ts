@@ -105,7 +105,9 @@ export const toSalesOrder = (
     readonly total: string
     readonly currency: string | null
   },
-  lines: ReadonlyArray<SalesOrderLine>,
+  lines: ReadonlyArray<
+    Omit<SalesOrderLine, "description"> & { readonly description?: string | null }
+  >,
 ): SalesOrder => {
   const order = {
     id: row.id,
@@ -117,7 +119,11 @@ export const toSalesOrder = (
     confirmedAt: row.confirmedAt?.toISOString() ?? null,
     total: row.total,
 
-    lines: lines.map(({ itemId, quantity, unitPrice }) => ({ itemId, quantity, unitPrice })),
+    lines: lines.map(({ itemId, quantity, unitPrice, description }) => {
+      const line = { itemId, quantity, unitPrice }
+
+      return description == null ? line : { ...line, description }
+    }),
   }
 
   return row.currency === null ? order : { ...order, currency: row.currency }

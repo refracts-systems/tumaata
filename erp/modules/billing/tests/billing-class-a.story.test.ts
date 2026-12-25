@@ -147,6 +147,7 @@ describe("Billing on Alchemy", () => {
     returned,
     unitPrice: "4.00",
     taxCodeId: null,
+    description: null,
   })
 
   const bill = (

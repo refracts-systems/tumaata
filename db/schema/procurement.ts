@@ -168,6 +168,8 @@ export const purchaseOrderLines = procurementSchema.table(
     // the lines of an order confirmed before they were recorded.
     position: integer("position"),
     unitOfMeasure: text("unit_of_measure"),
+    /** What this line is for, beyond the product: a stage of the work, a place, a period (ADR-0231). */
+    description: text("description"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -176,6 +178,7 @@ export const purchaseOrderLines = procurementSchema.table(
       table.purchaseOrderId,
       table.position,
     ),
+    check("purchase_order_lines_description_check", sql`${table.description} ~ '\\S'`),
     check("purchase_order_lines_position_check", sql`${table.position} >= 1`),
     check(
       "purchase_order_lines_unit_of_measure_check",

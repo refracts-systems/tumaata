@@ -13,6 +13,13 @@ export const TrimmedText = (maximum: number) =>
     ),
   )
 
+/** What one line of a document is for, beyond its product; short enough for one printed line (ADR-0231). */
+export const LineDescription = TrimmedText(200)
+
+/** A product as a document line names it, with what this line is for. */
+export const describedLine = (product: string, description: string | null | undefined) =>
+  description == null ? product : `${product}: ${description}`
+
 /** Trimmed, nonblank, uppercase code of at most `maximum` characters. */
 export const UpperCode = (maximum: number) =>
   Schema.String.check(

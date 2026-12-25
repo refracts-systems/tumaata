@@ -151,6 +151,7 @@ export const CombinedInvoiceLine = Schema.Struct({
   quantity: Quantity,
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
+  description: Schema.NullOr(Schema.String),
 })
 
 /** An invoice that could be posted now; it is computed again each time and stored nowhere. */

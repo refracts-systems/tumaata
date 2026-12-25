@@ -117,6 +117,7 @@ export const makeCombinedProposals = (database: DatabaseService, sales: SalesDoc
       quantity: taken.units.toString(),
       unitPrice: taken.line.unitPrice,
       taxCodeId: taken.line.taxCodeId,
+      description: taken.line.description,
     }))
 
     const subtotal = lines.reduce(

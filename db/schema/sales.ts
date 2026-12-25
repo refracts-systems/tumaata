@@ -303,6 +303,8 @@ export const orderLines = salesSchema.table(
     itemId: uuid("item_id").notNull(),
     quantity: bigint("quantity", { mode: "string" }).notNull(),
     unitPrice: money("unit_price").notNull(),
+    /** What this line is for, beyond the product: a stage of the work, a place, a period (ADR-0231). */
+    description: text("description"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -314,6 +316,7 @@ export const orderLines = salesSchema.table(
       foreignColumns: [orders.tenantId, orders.id],
       name: "order_lines_tenant_order_fkey",
     }).onDelete("cascade"),
+    check("order_lines_description_check", sql`${table.description} ~ '\\S'`),
     check("order_lines_quantity_check", sql`${table.quantity} > 0`),
     check("order_lines_unit_price_check", sql`${table.unitPrice} >= 0`),
   ],
@@ -408,6 +411,8 @@ export const quotationLines = salesSchema.table(
     discountPercent: numeric("discount_percent", { precision: 5, scale: 2 }).notNull().default("0"),
     unitPrice: money("unit_price"),
     taxCodeId: uuid("tax_code_id"),
+    /** What this line is for, beyond the product: a stage of the work, a place, a period (ADR-0231). */
+    description: text("description"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -427,6 +432,7 @@ export const quotationLines = salesSchema.table(
       foreignColumns: [taxCodes.tenantId, taxCodes.id],
       name: "quotation_lines_tax_code_fkey",
     }),
+    check("quotation_lines_description_check", sql`${table.description} ~ '\\S'`),
     check("quotation_lines_quantity_check", sql`${table.quantity} > 0`),
     check(
       "quotation_lines_price_check",

@@ -132,6 +132,7 @@ export const purchaseOrderLineSelection = {
   unitPrice: purchaseOrderLines.unitPrice,
   position: purchaseOrderLines.position,
   unitOfMeasure: purchaseOrderLines.unitOfMeasure,
+  description: purchaseOrderLines.description,
   taxCodeId: purchaseOrderLineTerms.taxCodeId,
   netAmount: purchaseOrderLineTerms.netAmount,
   taxRate: purchaseOrderLineTerms.taxRate,

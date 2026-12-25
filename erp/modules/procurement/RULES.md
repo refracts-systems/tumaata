@@ -107,6 +107,8 @@ A line takes its position in the order, from 1, and the unit of its product when
 by either path. Its item must be a product (`ProductNotFound`). A line takes its product's default
 purchase tax code unless `draftPurchaseOrder` states another; a code that purchases cannot use fails
 with `TaxCodeNotFound`. Every read returns the lines by position.
+A line can say in at most 200 characters what it is for; the printed order, its e-mail, and the supplier bill
+repeat it ([ADR-0231](../../../docs/decisions/0231-say-what-an-order-line-is-for.md)).
 
 Tax computes the net amount, rate, and tax of each line at confirmation, with the rates in force on the
 UTC date of the confirmation, and the order records them with `taxTotal` and `grandTotal`. They are an
