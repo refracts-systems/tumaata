@@ -49,6 +49,7 @@ import {
   ExpireQuotationsInput,
   type NumberCandidate,
   NumberLookupInput,
+  CloseOrderRestInput,
   type OrderFulfillment,
   OrderQueryInput,
   type PartyCustomer,
@@ -106,6 +107,7 @@ import type * as Schema from "effect/Schema"
 import { makeFindReferences } from "./references.ts"
 import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
 import { makeOrderDates } from "./order-dates.ts"
+import { closedUnits, closeRestOf } from "./order-rest.ts"
 import { makeInvoicingOperations } from "./invoicing.ts"
 import { makeReturnOperations } from "./returns.ts"
 import type { MayUseEntity } from "./store.ts"
@@ -961,6 +963,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             quantity: orderLines.quantity,
             unitPrice: orderLines.unitPrice,
             taxCodeId: orderLineTerms.taxCodeId,
+            closed: sql<string>`${closedUnits}::text`,
           })
           .from(orderLines)
           .leftJoin(
@@ -1017,6 +1020,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             unitPrice: normalizeMoney(line.unitPrice),
             taxCodeId: line.taxCodeId ?? null,
             delivered: delivered.toString(),
+            closed: line.closed,
             reopened: reopened.toString(),
             chargeable: chargeable.toString(),
           }
@@ -1071,6 +1075,31 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const decoded = yield* readableOrder(input)
 
     return yield* loadFulfillment(decoded.tenantId, decoded.orderId, false)
+  })
+
+  const closeOrderRest = Effect.fn("SalesDocumentService.closeOrderRest")(function* (
+    input: Schema.Codec.Encoded<typeof CloseOrderRestInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      CloseOrderRestInput,
+      SalesCapabilities.orderCancel,
+    )(input)
+
+    const { tenantId, orderId } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        // Holding the order makes a delivery and the closing of its rest wait for each other.
+        yield* closeRestOf(
+          database,
+          yield* loadFulfillment(tenantId, orderId, true, require),
+          decoded,
+        )
+
+        return yield* loadFulfillment(tenantId, orderId, false)
+      }),
+      "sales.order_rest.atomic",
+    )
   })
 
   const loadDelivery = (tenantId: string, deliveryId: string) =>
@@ -1388,8 +1417,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
             )
           }
 
-          // Units that are replaced are owed again, beside what was never delivered.
-          const owed = BigInt(ordered.quantity) + BigInt(ordered.reopened)
+          // Units that are replaced are owed again, beside what was never delivered and not let go.
+          const owed = BigInt(ordered.quantity) - BigInt(ordered.closed) + BigInt(ordered.reopened)
 
           if (BigInt(ordered.delivered) + BigInt(line.quantity) > owed) {
             return yield* Effect.fail(
@@ -1511,6 +1540,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     expireQuotations,
     convertQuotation,
     getFulfillment,
+    closeOrderRest,
     listDeliveries,
     ...(yield* makePipeline),
     getUndeliveredOrders,

@@ -533,6 +533,7 @@ it.effect(
                   productId,
                   ordered: "2",
                   received: "2",
+                  closed: "0",
                   returned: "0",
                   unitPrice: "12.50",
                   taxCodeId: null,

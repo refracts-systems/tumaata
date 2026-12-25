@@ -324,6 +324,19 @@ delivered, which includes units that are delivered again (`SAL-OBL-1`). A line w
 late. `listDueDeliveries` names them by day, and Situations tells who promised the day (`delivery_late`).
 Why: [ADR-0221](../../../docs/decisions/0221-keep-the-promised-day-of-an-order-line.md).
 
+### `SAL-REST-1` The rest of a delivered order is let go, not cancelled
+
+`closeOrderRest` (`sales.order.cancel`) records with a reason that what was never delivered of a confirmed order
+will not be, for all lines or some. The ordered quantity stays. A closed unit is no longer due (`SAL-DATE-1`), cannot
+be delivered (`DeliveryExceedsOrder`), and no longer uses the customer's credit limit (`SAL-CREDIT-1`). What was
+delivered, invoiced, or has to be delivered again is untouched: deliveries fill the order first. Closing a line
+without a rest records nothing, and a closing is never changed; PostgreSQL refuses it.
+
+Before the first delivery the order is cancelled as a whole (`OrderNothingDelivered`), and after it no longer:
+`cancelOrder` fails with `SalesOrderHasDeliveries`, also in PostgreSQL. Otherwise what was delivered could not be
+invoiced any more.
+Why: [ADR-0222](../../../docs/decisions/0222-let-go-of-the-rest-of-an-order.md).
+
 ### `SAL-NUM-1` A quotation is numbered when sent, an order when confirmed
 
 `sendQuotation` gives the quotation `QT/<fiscal year>/<value>` and `confirmOrder` gives the order

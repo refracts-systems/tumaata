@@ -39,6 +39,7 @@ import {
   ReturnToSupplierInput,
   DueArrival,
   PurchaseDates,
+  ClosePurchaseRestInput,
   PurchaseMatching,
   RecordPurchaseDateInput,
   PurchaseStockDocument,
@@ -176,6 +177,16 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     success: CreatedPricedPurchaseOrder,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("closePurchaseRest", "/procurement/purchase-orders/:id/close-rest", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      purchaseOrderLineIds: ClosePurchaseRestInput.fields.purchaseOrderLineIds,
+      reason: ClosePurchaseRestInput.fields.reason,
+    }),
+    success: PurchaseMatching,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("recordPurchaseDate", "/procurement/purchase-orders/:id/dates", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -267,6 +278,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   PartyRelationshipNotFound: "not_found",
   ProductInactive: "conflict",
   PurchaseDateReasonRequired: "conflict",
+  PurchaseNothingReceived: "conflict",
   PurchaseOrderLineNotFound: "not_found",
   ProductNotFound: "not_found",
   ApprovalLegalEntityMismatch: "conflict",
@@ -499,6 +511,21 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
               documents.draftPurchaseOrder({
                 principal,
                 tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "closePurchaseRest",
+          Effect.fn("Http.Procurement.closePurchaseRest")(function* ({ headers, params, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.closePurchaseRest({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                purchaseOrderId: params.id,
                 ...payload,
               }),
             )

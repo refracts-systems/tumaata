@@ -279,6 +279,8 @@ export const MatchingLine = Schema.Struct({
   productId: Uuid,
   ordered: Quantity,
   received: NonNegativeQuantity,
+  /** Ordered units that nobody waits for any more (PRC-REST-1). */
+  closed: NonNegativeQuantity,
   returned: NonNegativeQuantity,
   unitPrice: FinancialMajorAmount,
   taxCodeId: Schema.NullOr(Uuid),
@@ -297,6 +299,16 @@ export const PurchaseMatching = Schema.Struct({
 })
 
 export type PurchaseMatching = Schema.Schema.Type<typeof PurchaseMatching>
+
+export const ClosePurchaseRestInput = Schema.Struct({
+  ...ScopedInput,
+  purchaseOrderId: Uuid,
+  /** Left out: every line of the order. */
+  purchaseOrderLineIds: Schema.optionalKey(Schema.Array(Uuid).check(Schema.isMinLength(1))),
+  reason: TrimmedText(500),
+})
+
+export type ClosePurchaseRestCommand = Schema.Schema.Type<typeof ClosePurchaseRestInput>
 
 export const PurchaseStockDocument = Schema.Struct({
   id: Uuid,
@@ -395,6 +407,21 @@ type StockFailure =
  * supplier bills.
  */
 export interface PurchaseDocumentService extends PurchaseDateOperations {
+  /**
+   * Stops waiting for what was never received, for all lines or some. Before the first receipt an order
+   * is cancelled instead. Repeatable: a line without a rest stays as it is.
+   */
+  readonly closePurchaseRest: (
+    input: Schema.Codec.Encoded<typeof ClosePurchaseRestInput>,
+  ) => Effect.Effect<
+    PurchaseMatching,
+    | ProcurementErrors.PurchaseNothingReceived
+    | ProcurementErrors.PurchaseOrderInvalidState
+    | ProcurementErrors.PurchaseOrderLineNotFound
+    | ProcurementErrors.PurchaseOrderNotFound
+    | PartyRelationshipNotFound
+    | CommonFailure
+  >
   readonly setSupplierPrice: (
     input: Schema.Codec.Encoded<typeof SetSupplierPriceInput>,
   ) => Effect.Effect<

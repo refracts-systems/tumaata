@@ -28,12 +28,13 @@ import {
   PurchaseDatesInput,
   RecordPurchaseDateInput,
 } from "./order-dates-contract.ts"
+import { closedUnits } from "./order-rest.ts"
 import { lineOrder } from "./store.ts"
 
 type Line = PurchaseDates["lines"][number]
 
-/** What was ordered and has not come in; what went back to the supplier is not received again. */
-const openUnits = sql<string>`(${purchaseOrderLines.quantity} - coalesce((
+/** What was ordered, has not come in, and is still waited for; what went back to the supplier is not received again. */
+const openUnits = sql<string>`(${purchaseOrderLines.quantity} - ${closedUnits} - coalesce((
   select sum(${purchaseReceiptLines.quantity}) from ${purchaseReceiptLines}
   where ${purchaseReceiptLines.tenantId} = ${purchaseOrderLines.tenantId}
     and ${purchaseReceiptLines.purchaseOrderId} = ${purchaseOrderLines.purchaseOrderId}

@@ -23,6 +23,7 @@ import {
   SalesPriceCurrencyRequired,
   SalesOrderApprovalRequired,
   SalesOrderConfirmationIdempotencyConflict,
+  SalesOrderHasDeliveries,
   SalesOrderInvalidState,
   SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
@@ -308,7 +309,10 @@ export interface SalesService {
   >
   readonly cancelConfirmedOrder: (
     input: Schema.Codec.Encoded<typeof CancelConfirmedOrderInput>,
-  ) => Effect.Effect<SalesOrder, SalesOrderInvalidState | SalesOrderNotFound | CommonFailure>
+  ) => Effect.Effect<
+    SalesOrder,
+    SalesOrderHasDeliveries | SalesOrderInvalidState | SalesOrderNotFound | CommonFailure
+  >
   readonly getConfirmedOrderTotal: (
     input: Schema.Codec.Encoded<typeof GetConfirmedOrderTotalInput>,
   ) => Effect.Effect<string, SalesOrderInvalidState | SalesOrderNotFound | CommonFailure>

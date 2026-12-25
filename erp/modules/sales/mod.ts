@@ -98,6 +98,7 @@ export {
   DraftQuotationInput,
   ExpireQuotationsInput,
   FulfillmentLine,
+  CloseOrderRestInput,
   OrderFulfillment,
   OrderQueryInput,
   DocumentFacts,
@@ -173,6 +174,8 @@ export {
   AdvanceRequestIdInUse,
   AdvanceRequestNotFound,
   OrderDateReasonRequired,
+  OrderNothingDelivered,
+  SalesOrderHasDeliveries,
 } from "./src/errors.ts"
 
 export { DeliveredWork, InvoicingTerms } from "./src/invoicing-contract.ts"

@@ -26,7 +26,7 @@ const reader = person("reader")
 const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
 
-// [PRC-DATE-1] ADR-0221: the day we asked for counts until the supplier promises one.
+// [PRC-DATE-1] [PRC-REST-1] ADR-0221, ADR-0222: the day we asked for counts until the supplier promises one.
 it.effect.skipIf(databaseUrl === undefined)(
   "expects goods on the day that was asked for, then on the promised day, and tells when they are late",
   () =>
@@ -116,6 +116,11 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* due("2026-12-31"), [])
           yield* purchases.releasePurchaseOrder({ ...onOrder, idempotencyKey: "release" })
 
+          assert.strictEqual(
+            yield* refusal(purchases.closePurchaseRest({ ...onOrder, reason: "Batal" })),
+            "PurchaseNothingReceived",
+          )
+
           // ---- Without an answer of the supplier, our own day counts.
           assert.deepStrictEqual(yield* due("2026-12-10"), [["2026-12-10", "requested", "5"]])
 
@@ -181,18 +186,36 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* receive("3")
           assert.deepStrictEqual(yield* due("2026-12-31"), [["2026-12-18", "promised", "2"]])
           assert.deepStrictEqual(yield* lateOn("2026-12-27"), [[purchaseOrderId, "high"]])
-          yield* receive("2")
+          yield* receive("1")
+
+          // ---- The supplier will not send the last one: nobody waits for it, and it is not received.
+          const rest = { ...onOrder, reason: "Pemasok kehabisan" }
+          const { lines: closed } = yield* purchases.closePurchaseRest(rest)
+          assert.deepStrictEqual(yield* purchases.closePurchaseRest(rest), {
+            ...(yield* purchases.getMatching(onOrder)),
+          })
+          assert.deepStrictEqual(
+            closed.map((line) => [line.ordered, line.received, line.closed]),
+            [["5", "4", "1"]],
+          )
+          assert.strictEqual(yield* refusal(receive("1")), "PurchaseReceiptQuantityExceeded")
+          assert.strictEqual(
+            yield* refusal(procurement.cancelPurchaseOrder(onOrder)),
+            "PurchaseOrderHasReceipts",
+          )
           assert.deepStrictEqual(yield* due("2026-12-31"), [])
           assert.deepStrictEqual(yield* lateOn("2026-12-28"), [])
 
-          const refused = yield* Effect.promise(() =>
-            client.unsafe("update procurement.purchase_order_line_dates set reason = 'x'").then(
-              () => null,
-              (failure: Error) => postgresConstraint(failure),
-            ),
-          )
+          for (const table of ["purchase_order_line_dates", "purchase_order_line_closings"]) {
+            const refused = yield* Effect.promise(() =>
+              client.unsafe(`update procurement.${table} set reason = 'x'`).then(
+                () => null,
+                (failure: Error) => postgresConstraint(failure),
+              ),
+            )
 
-          assert.strictEqual(refused, "purchase_order_line_dates_immutable")
+            assert.strictEqual(refused, `${table}_immutable`)
+          }
         }).pipe(Effect.provide(erpChainLayers(client, grants)))
       }),
     ),

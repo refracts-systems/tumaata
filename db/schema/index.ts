@@ -151,6 +151,7 @@ export {
 
 export {
   procurementSchema,
+  purchaseOrderLineClosings,
   purchaseOrderLineDates,
   purchaseOrderLines,
   purchaseOrders,
@@ -170,6 +171,7 @@ export { productChanges, products, productSchema, productType } from "./product.
 export {
   customerGroups,
   customers,
+  orderLineClosings,
   orderLineDates,
   orderLines,
   orders,

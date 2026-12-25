@@ -506,3 +506,34 @@ export const purchaseOrderLineDates = procurementSchema.table(
     ),
   ],
 )
+
+/**
+ * What nobody waits for any more of a purchase order line (ADR-0222). The ordered quantity stays what we
+ * ordered; a line is closed once, for all that was open then.
+ */
+export const purchaseOrderLineClosings = procurementSchema.table(
+  "purchase_order_line_closings",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    closedBy: text("closed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.purchaseOrderLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.purchaseOrderId, table.purchaseOrderLineId],
+      foreignColumns: [
+        purchaseOrderLines.tenantId,
+        purchaseOrderLines.purchaseOrderId,
+        purchaseOrderLines.id,
+      ],
+      name: "purchase_order_line_closings_line_fkey",
+    }),
+    check("purchase_order_line_closings_quantity_check", sql`${table.quantity} > 0`),
+    check("purchase_order_line_closings_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
+  ],
+)

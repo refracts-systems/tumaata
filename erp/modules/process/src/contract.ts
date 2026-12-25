@@ -37,6 +37,7 @@ import {
   CustomerLegalEntityRequired,
   SalesOrder,
   SalesOrderConfirmationIdempotencyConflict,
+  SalesOrderHasDeliveries,
   SalesOrderInvalidState,
   SalesOrderLegalEntityMismatch,
   SalesOrderNotFound,
@@ -408,6 +409,7 @@ type OrderLifecycleFailure =
   | OrderConfirmationNotFound
   | RevenueJournalNotFound
   | RevenuePostingProfileNotFound
+  | SalesOrderHasDeliveries
   | SalesOrderInvalidState
   | SalesOrderNotFound
   | Schema.SchemaError

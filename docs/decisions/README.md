@@ -252,6 +252,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0219`](./0219-keep-an-inspection-rule-for-a-category.md)                                            | Keep an Inspection Rule for a Category                                                           | Accepted   | Implemented    |
 | [`0220`](./0220-change-a-product-with-a-kept-reason.md)                                               | Change a Product with a Kept Reason                                                              | Accepted   | Implemented    |
 | [`0221`](./0221-keep-the-promised-day-of-an-order-line.md)                                            | Keep the Promised Day of an Order Line                                                           | Accepted   | Implemented    |
+| [`0222`](./0222-let-go-of-the-rest-of-an-order.md)                                                    | Let Go of the Rest of an Order                                                                   | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

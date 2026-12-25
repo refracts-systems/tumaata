@@ -108,6 +108,7 @@ export {
   StagedDocument,
   StageFacts,
   PurchaseDocumentService,
+  ClosePurchaseRestInput,
   PurchaseMatching,
   PurchaseOrderQueryInput,
   PurchaseStockDocument,
@@ -132,6 +133,7 @@ export {
   PurchaseDocumentIdInUse,
   SupplierPriceNotFound,
   PurchaseDateReasonRequired,
+  PurchaseNothingReceived,
   PurchaseOrderLineNotFound,
 } from "./src/errors.ts"
 
