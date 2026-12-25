@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import { omit } from "solid-js"
+import { createEffect, omit } from "solid-js"
 import { control } from "../recipes/control.ts"
 
 export interface SelectOption {
@@ -20,9 +20,22 @@ export type SelectProps = Omit<
 }
 
 export function Select(props: SelectProps) {
+  let element: HTMLSelectElement | undefined
+
+  // A list that is made again drops the browser's choice, also when the value stays the same.
+  createEffect(
+    () => ({ value: props.value, options: props.options }),
+    ({ value }) => {
+      if (element !== undefined && value !== undefined && value !== null) {
+        element.value = String(value)
+      }
+    },
+  )
+
   return (
     <select
-      {...omit(props, "options", "placeholder", "defaultValue", "class")}
+      {...omit(props, "options", "placeholder", "defaultValue", "class", "ref")}
+      ref={[(node) => (element = node), props.ref]}
       class={[control({ kind: "input" }), props.class]}
     >
       {props.placeholder && <option value="">{props.placeholder}</option>}

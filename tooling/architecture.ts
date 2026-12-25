@@ -30,48 +30,63 @@ const namedExportsAreTypeOnly = (clause: ts.NamedExports | undefined) =>
   clause.elements.length > 0 &&
   clause.elements.every((element) => element.isTypeOnly)
 
+const importedModule = (node: ts.ImportDeclaration): ModuleImport | undefined =>
+  ts.isStringLiteral(node.moduleSpecifier)
+    ? {
+        specifier: node.moduleSpecifier.text,
+        typeOnly:
+          node.importClause?.isTypeOnly === true ||
+          namedBindingsAreTypeOnly(node.importClause?.namedBindings),
+      }
+    : undefined
+
+const exportsOnlyTypes = ({ isTypeOnly, exportClause }: ts.ExportDeclaration) =>
+  isTypeOnly ||
+  (exportClause !== undefined &&
+    ts.isNamedExports(exportClause) &&
+    namedExportsAreTypeOnly(exportClause))
+
+const exportedModule = (node: ts.ExportDeclaration): ModuleImport | undefined =>
+  node.moduleSpecifier !== undefined && ts.isStringLiteral(node.moduleSpecifier)
+    ? { specifier: node.moduleSpecifier.text, typeOnly: exportsOnlyTypes(node) }
+    : undefined
+
+const importedType = ({ argument }: ts.ImportTypeNode): ModuleImport | undefined =>
+  ts.isLiteralTypeNode(argument) && ts.isStringLiteral(argument.literal)
+    ? { specifier: argument.literal.text, typeOnly: true }
+    : undefined
+
+const loadsModule = ({ expression }: ts.CallExpression) =>
+  expression.kind === ts.SyntaxKind.ImportKeyword ||
+  (ts.isIdentifier(expression) && expression.text === "require")
+
+const loadedModule = (node: ts.CallExpression): ModuleImport | undefined => {
+  const [module] = node.arguments
+
+  return loadsModule(node) && module !== undefined && ts.isStringLiteral(module)
+    ? { specifier: module.text, typeOnly: false }
+    : undefined
+}
+
+/** The module a node names, in any of the ways TypeScript and Node have. */
+const importOf = (node: ts.Node): ModuleImport | undefined => {
+  if (ts.isImportDeclaration(node)) return importedModule(node)
+
+  if (ts.isExportDeclaration(node)) return exportedModule(node)
+
+  if (ts.isImportTypeNode(node)) return importedType(node)
+
+  return ts.isCallExpression(node) ? loadedModule(node) : undefined
+}
+
 export const extractModuleImports = (file: SourceFile): readonly ModuleImport[] => {
   const imports: ModuleImport[] = []
   const source = ts.createSourceFile(file.path, file.source, ts.ScriptTarget.Latest, true)
 
   const visit = (node: ts.Node): void => {
-    if (
-      ts.isImportDeclaration(node) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      imports.push({
-        specifier: node.moduleSpecifier.text,
-        typeOnly:
-          node.importClause?.isTypeOnly === true ||
-          namedBindingsAreTypeOnly(node.importClause?.namedBindings),
-      })
-    } else if (
-      ts.isExportDeclaration(node) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      imports.push({
-        specifier: node.moduleSpecifier.text,
-        typeOnly:
-          node.isTypeOnly ||
-          (node.exportClause !== undefined &&
-            ts.isNamedExports(node.exportClause) &&
-            namedExportsAreTypeOnly(node.exportClause)),
-      })
-    } else if (ts.isImportTypeNode(node)) {
-      if (ts.isLiteralTypeNode(node.argument) && ts.isStringLiteral(node.argument.literal)) {
-        imports.push({ specifier: node.argument.literal.text, typeOnly: true })
-      }
-    } else if (
-      ts.isCallExpression(node) &&
-      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-        (ts.isIdentifier(node.expression) && node.expression.text === "require")) &&
-      node.arguments[0] &&
-      ts.isStringLiteral(node.arguments[0])
-    ) {
-      imports.push({ specifier: node.arguments[0].text, typeOnly: false })
-    }
+    const found = importOf(node)
+
+    if (found !== undefined) imports.push(found)
 
     ts.forEachChild(node, visit)
   }
@@ -210,6 +225,10 @@ const uiApplicationPath = /^apps\/web\/src\/(?:features|app|routes|domains)\//
 const uiSharedApplicationPath = /^apps\/web\/src\/shared\/(?:api|contracts\/generated)\//
 const forbiddenUiBarrelPath = /^apps\/web\/src\/ui\/(?:index|recipes\/index)\.tsx?$/
 
+/** Portable code without a backend in it: the browser and a server run the same files (ADR-0235). */
+const sharedWithBrowser =
+  /^framework\/(?:foundation\/document-template\/mod\.ts|platform\/document-engine\/(?:mod\.ts|engine\.wasm\.gz))$/
+
 const isFrontendSource = (path: string) => {
   const normalized = normalizePath(path)
 
@@ -222,56 +241,58 @@ const isFrontendSource = (path: string) => {
   )
 }
 
+const rendererPath = /^(?:apps\/web\/src\/ui\/generated|vendor)\//
+const ownedCodePath = /^(?:framework|erp|extensions)\//
+
+const uiImportProblem = (target: string) =>
+  [uiApplicationPath, uiSharedApplicationPath, ownedCodePath].some((path) => path.test(target))
+    ? `shared UI cannot import application or domain-specific modules: ${target}`
+    : undefined
+
+const modulePrivatePath = /^(?:framework\/modules|erp\/modules|extensions)\/[^/]+\/(?!mod\.tsx?$)/
+
+const backendPath = /^(?:framework\/platform|erp\/runtime|db|tooling)\//
+const publicBackendPath = /^(?:framework\/(?:modules|foundation)|erp\/modules|extensions)\//
+
+const applicationImportProblem = (target: string, typeOnly: boolean) => {
+  if (sharedWithBrowser.test(target)) return undefined
+
+  if (modulePrivatePath.test(target)) {
+    return `frontend imports must use the public module entry point: ${target}`
+  }
+
+  if (backendPath.test(target)) return `frontend cannot import backend implementation: ${target}`
+
+  return !typeOnly && publicBackendPath.test(target)
+    ? `production frontend cannot runtime import backend ${target}`
+    : undefined
+}
+
+const frontendImportProblem = (
+  inUi: boolean,
+  { specifier, typeOnly }: ModuleImport,
+  target: string,
+) => {
+  if (forbiddenUiBarrelPath.test(target)) {
+    return `import a specific tumaata UI module instead of a UI barrel: ${target}`
+  }
+
+  if (inUi) return uiImportProblem(target)
+
+  return rendererSpecifier.test(specifier) || rendererPath.test(target)
+    ? "renderer and styling dependencies must stay under apps/web/src/ui"
+    : applicationImportProblem(target, typeOnly)
+}
+
 const analyzeFrontendSource = (file: SourceFile): readonly string[] => {
   const path = normalizePath(file.path)
   const inUi = path.startsWith("apps/web/src/ui/")
 
-  return extractModuleImports(file).flatMap(({ specifier, typeOnly }) => {
-    const target = resolveLocal(path, specifier)
+  return extractModuleImports(file).flatMap((found) => {
+    const target = resolveLocal(path, found.specifier) ?? ""
+    const problem = frontendImportProblem(inUi, found, target)
 
-    if (target && forbiddenUiBarrelPath.test(target)) {
-      return [`${path}: import a specific tumaata UI module instead of a UI barrel: ${target}`]
-    }
-
-    if (
-      !inUi &&
-      (rendererSpecifier.test(specifier) ||
-        target?.startsWith("apps/web/src/ui/generated/") ||
-        target?.startsWith("vendor/"))
-    ) {
-      return [`${path}: renderer and styling dependencies must stay under apps/web/src/ui`]
-    }
-
-    if (
-      inUi &&
-      target &&
-      (uiApplicationPath.test(target) ||
-        uiSharedApplicationPath.test(target) ||
-        /^(?:framework|erp|extensions)\//.test(target))
-    ) {
-      return [`${path}: shared UI cannot import application or domain-specific modules: ${target}`]
-    }
-
-    if (
-      target &&
-      /^(?:framework\/modules|erp\/modules|extensions)\/[^/]+\/(?!mod\.tsx?$)/.test(target)
-    ) {
-      return [`${path}: frontend imports must use the public module entry point: ${target}`]
-    }
-
-    if (target && /^(?:framework\/platform|erp\/runtime|db|tooling)\//.test(target)) {
-      return [`${path}: frontend cannot import backend implementation: ${target}`]
-    }
-
-    if (
-      !typeOnly &&
-      target &&
-      /^(?:framework\/(?:modules|foundation)|erp\/modules|extensions)\//.test(target)
-    ) {
-      return [`${path}: production frontend cannot runtime import backend ${target}`]
-    }
-
-    return []
+    return problem === undefined ? [] : [`${path}: ${problem}`]
   })
 }
 

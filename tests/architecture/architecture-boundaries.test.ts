@@ -49,6 +49,25 @@ describe("architecture boundaries", () => {
     assert.deepStrictEqual(frontend('import { Button } from "../../ui/mod.ts"'), [])
   })
 
+  it("lets the browser run the code it shares with a server, and only through its entry points", () => {
+    for (const file of ["document-engine/mod.ts", "document-engine/engine.wasm.gz?url"]) {
+      const specifier = `../../../../../framework/platform/${file}`
+      assert.deepStrictEqual(frontend(`import value from "${specifier}"`), [], specifier)
+    }
+
+    for (const file of ["document-engine/src/engine.ts", "postgres/mod.ts"]) {
+      const specifier = `../../../../../framework/platform/${file}`
+      assert.isNotEmpty(frontend(`import value from "${specifier}"`), specifier)
+    }
+
+    assert.isNotEmpty(
+      frontend(
+        'import value from "../../../../framework/platform/document-engine/mod.ts"',
+        "apps/web/src/ui/button.tsx",
+      ),
+    )
+  })
+
   it("requires leaf tumaata UI imports instead of catch-all barrels", () => {
     for (const specifier of ["../../ui/index.ts", "../../ui/recipes/index.ts"]) {
       assert.isNotEmpty(frontend(`import { value } from "${specifier}"`), specifier)

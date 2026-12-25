@@ -6,8 +6,10 @@ import {
   mutationRequest,
   querySuffix,
   requestJson,
+  unknownOutcome,
   routeWithId,
 } from "../../shared/api.ts"
+import { largeAnswer, PrintedForm } from "../../shared/document-engine/printed-form.ts"
 import { Amount, CalendarDate, Uuid } from "../../shared/schemas.ts"
 
 /** Browser view of the Procurement document contract (priced orders, matching, valued receipts). */
@@ -264,3 +266,24 @@ export const priceFailureMessages = {
   SupplierAccountNotFound: "This supplier account is no longer available. Reload the workspace.",
   ProductNotFound: "This product no longer exists. Reload the workspace.",
 } as const
+
+/**
+ * The order laid out by its form, or null when no print layout names one. A POST, because the server
+ * records who made a copy that is not the original (ADR-0235).
+ */
+export const printPurchaseOrder = Effect.fn("Frontend.Procurement.printPurchaseOrder")(function* (
+  id: string,
+) {
+  const decoded = yield* decodeInput(Uuid, id)
+
+  const body = yield* requestJson(
+    routeWithId("/procurement/purchase-orders/:id/print", decoded),
+    "POST",
+    undefined,
+    largeAnswer,
+  ).pipe(Effect.mapError(unknownOutcome))
+
+  const printed = yield* decodeResponse(Schema.Struct({ form: Schema.NullOr(PrintedForm) }), body)
+
+  return printed.form
+})

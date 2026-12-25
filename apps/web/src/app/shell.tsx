@@ -17,7 +17,7 @@ import type { PaletteEntry } from "../ui/patterns/command-palette.tsx"
 import { Button } from "../ui/primitives/button.tsx"
 import { VisuallyHidden } from "../ui/primitives/visually-hidden.tsx"
 import { logout as logoutSession } from "./auth-client.ts"
-import { storedDarkTheme, THEME_STORAGE_KEY } from "./theme-preference.ts"
+import { THEME_STORAGE_KEY, initialDarkTheme, showTheme } from "./theme-preference.ts"
 import { moduleWorkspaces } from "./routes.gen.ts"
 import { SessionContext } from "./session.ts"
 import { type NavigationGroup, navigationGroups } from "./workspace.ts"
@@ -76,22 +76,8 @@ const paletteEntries: readonly PaletteEntry[] = navigationSections.flatMap((sect
 const compactTenantId = (tenantId: string): string =>
   `${tenantId.slice(0, 8)}…${tenantId.slice(-4)}`
 
-const initialDarkTheme = (): boolean => {
-  try {
-    const storage = globalThis.localStorage
-    const stored = storage === undefined ? undefined : storedDarkTheme(storage)
-
-    if (stored !== undefined) return stored
-  } catch {
-    // Storage can be unavailable (private mode, blocked site data); use the OS preference.
-  }
-
-  return globalThis.matchMedia("(prefers-color-scheme: dark)").matches
-}
-
 const persistTheme = (dark: boolean) => {
-  // Portaled overlays (dialogs, popovers) render outside the shell, so the root carries the theme.
-  document.documentElement.dataset["theme"] = dark ? "dark" : "light"
+  showTheme(dark)
 
   try {
     globalThis.localStorage?.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light")
@@ -149,7 +135,7 @@ export function ApplicationShell(props: { children: JSX.Element }) {
   }
 
   onSettled(() => {
-    document.documentElement.dataset["theme"] = untrack(dark) ? "dark" : "light"
+    showTheme(untrack(dark))
 
     const handleKeyboard = (event: KeyboardEvent) => {
       if (event.key === "Escape" && menuOpen()) {

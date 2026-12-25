@@ -1,4 +1,5 @@
-import { createRouter, useNavigate } from "@solidjs/router"
+import { createRouter, useLocation, useNavigate } from "@solidjs/router"
+import type { JSX } from "@solidjs/web"
 import { createSignal, For, lazy, Loading, onSettled, Show, useContext } from "solid-js"
 import type { AuthSession } from "../shared/contracts/generated/auth.ts"
 import type { Session } from "../shared/session.ts"
@@ -21,8 +22,12 @@ import { ApplicationShell } from "./shell.tsx"
 const AccessRoute = lazy(() => import("./access-route.tsx"))
 const AccountsRoute = lazy(() => import("./accounts-route.tsx"))
 const ApprovalsRoute = lazy(() => import("./approvals-route.tsx"))
+const DocumentDesignerRoute = lazy(() => import("./document-designer-route.tsx"))
 const Dermaga = lazy(() => import("../features/approvals/dermaga.tsx"))
 const OpenSituations = lazy(() => import("../features/situations/open-situations.tsx"))
+
+/** Fills the window by itself, without the application shell (ADR-0235). */
+const standalone = "/document-designer"
 
 const workspaceDirectory: readonly Readonly<{
   href: string
@@ -36,6 +41,12 @@ const workspaceDirectory: readonly Readonly<{
     label: "Approvals",
     description: "Requests waiting for a decision.",
     icon: "status.success",
+  },
+  {
+    href: standalone,
+    label: "Form design",
+    description: "How printed invoices and purchase orders look.",
+    icon: "action.print",
   },
   {
     href: "/user-accounts",
@@ -132,6 +143,19 @@ function SessionRecovery() {
   return null
 }
 
+function Frame(props: { readonly children: JSX.Element }) {
+  const location = useLocation()
+
+  return (
+    <Show
+      when={location.pathname === standalone}
+      fallback={<ApplicationShell>{props.children}</ApplicationShell>}
+    >
+      {props.children}
+    </Show>
+  )
+}
+
 // The router preloads no link unless a strategy is passed, so none is.
 const Router = createRouter({
   routes: [
@@ -143,6 +167,7 @@ const Router = createRouter({
     { path: "/user-accounts/:id", component: AccountsRoute },
     { path: "/access", component: AccessRoute },
     { path: "/access/:id", component: AccessRoute },
+    { path: standalone, component: DocumentDesignerRoute },
     ...moduleRoutes,
     { path: "*missing", component: NotFound },
   ],
@@ -201,7 +226,7 @@ export function App() {
         {(props) => (
           <>
             <SessionRecovery />
-            <ApplicationShell>{props.children}</ApplicationShell>
+            <Frame>{props.children}</Frame>
           </>
         )}
       </Router>

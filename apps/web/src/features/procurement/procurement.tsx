@@ -9,7 +9,8 @@ import type {
   SupplierAccount,
 } from "../../shared/contracts/generated/procurement.ts"
 import { CommandFeedback, QueryBoundary, reloaded } from "../../shared/request-feedback.tsx"
-import { ApiRuntime } from "../../shared/runtime.ts"
+import { PrintDialog } from "../../shared/document-engine/print-dialog.tsx"
+import { ApiRuntime, runRequest } from "../../shared/runtime.ts"
 import { formatDecimal } from "../../ui/foundations/format.ts"
 import { layout } from "../../ui/foundations/layout.ts"
 import { DataTable } from "../../ui/patterns/data-table.tsx"
@@ -33,6 +34,7 @@ import {
 import { definedFields } from "../../shared/api.ts"
 import { DraftPurchaseOrderDialog } from "./draft-purchase-order-dialog.tsx"
 import { SupplierPricesDialog } from "./supplier-prices-dialog.tsx"
+import { printPurchaseOrder } from "./documents.ts"
 import { OrderDocuments } from "./order-documents.tsx"
 import { DocumentFlow } from "../documents/document-flow.tsx"
 
@@ -448,6 +450,27 @@ function ReceiptTable(props: { receipts: readonly GoodsReceipt[] }) {
   )
 }
 
+function PrintOrder(props: { order: PurchaseOrder }) {
+  const scope = useContext(ApiRuntime)
+  const name = () => props.order.number ?? "draft purchase order"
+
+  return (
+    <PrintDialog
+      label="Print or save as PDF"
+      title={`Purchase order ${props.order.number ?? "(draft)"}`}
+      fileName={name().replaceAll("/", "-")}
+      documentType="procurement.purchase_order"
+      load={() => runRequest(scope, printPurchaseOrder(props.order.id))}
+      formless={
+        <p>
+          The legal entity of this order prints with no form yet. Publish one in{" "}
+          <a href="/document-designer">Form design</a> and choose it for the entity.
+        </p>
+      }
+    />
+  )
+}
+
 function PurchaseOrderDetail(props: { id: string }) {
   const scope = useContext(ApiRuntime)
   const id = untrack(() => props.id)
@@ -475,6 +498,7 @@ function PurchaseOrderDetail(props: { id: string }) {
                   are checked again by the backend, which also posts the stock and ledger effects.
                 </p>
                 <div class={layout.row}>
+                  <PrintOrder order={order} />
                   <Show when={order.status === "confirmed"}>
                     <CancelPurchaseOrderDialog order={order} reload={reload} />
                   </Show>

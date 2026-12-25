@@ -19,11 +19,13 @@ Architecture: [`frontend.md`](../../docs/architecture/frontend.md),
 - Effect integration defaults to Solid's native reactive graph plus a Solid Context-carried
   `ManagedRuntime` ([ADR-0072](../../docs/decisions/0072-prefer-native-solid-reactivity-for-effect-integration.md)).
   Use Effect Atom only as an explicit opt-in, and never mirror the same fact across both systems.
-- Reuse the shell and a Product Pattern; do not add page-specific navigation.
+- Reuse the shell and a Product Pattern; do not add page-specific navigation. The form designer
+  (`/document-designer`, ADR-0235) is the one page that stands without the shell.
 - Keep route loaders thin: parse input, invoke feature logic, render. Validate API and route
   boundaries with Effect Schema.
 - Never import backend implementation modules, Drizzle tables, or repositories. Business policy and
-  authorization enforcement stay in the backend.
+  authorization enforcement stay in the backend. The form template and the document engine are shared
+  code; reach the engine through `src/shared/document-engine`, which runs it in a worker.
 - Preserve accessibility, keyboard navigation, and semantic HTML.
 - Look and feel: the maintainer's instruction, then the mockups, then the code
   (`design-system.md` §1). Change a visual value in `src/ui/` without an ADR, and never add a test

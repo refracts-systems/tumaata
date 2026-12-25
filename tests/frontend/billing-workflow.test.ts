@@ -84,6 +84,7 @@ const printFacts = {
     createdAt: "2026-10-01T00:00:00.000Z",
   },
   issuance: { dueDate: "2026-11-23", paymentTerms: "Net 30", billingAddress: null },
+  form: null,
 }
 
 const directory = [
@@ -306,7 +307,12 @@ it.effect(
             fulfillJson(route, 200, attempts < 2 ? [] : [invoice]),
           [`GET /billing/documents/${invoiceId}`]: (route) => fulfillJson(route, 200, invoice),
           [`GET /billing/documents/${invoiceId}/print`]: (route) =>
-            fulfillJson(route, 200, { document: invoice, layout: null, issuance: null }),
+            fulfillJson(route, 200, {
+              document: invoice,
+              layout: null,
+              issuance: null,
+              form: null,
+            }),
           "GET /sales/customers": (route) =>
             fulfillJson(route, 200, [
               { id: customerId, tenantId, name: "PT Pembeli", email: "finance@pembeli.test" },
@@ -400,7 +406,7 @@ it.effect(
           if (path === `/billing/documents/${invoiceId}`) return fulfillJson(route, 200, document)
 
           if (path === `/billing/documents/${invoiceId}/print`) {
-            return fulfillJson(route, 200, { document, layout: null, issuance: null })
+            return fulfillJson(route, 200, { document, layout: null, issuance: null, form: null })
           }
 
           return fulfillJson(route, 404, { code: "unexpected_test_request" })

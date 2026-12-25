@@ -1,7 +1,8 @@
 # ADR-0235: Design Documents with One WASM Layout Engine
 
 - Status: Accepted
-- Implementation: Partial
+- Implementation: Implemented
+- Implemented in: `96309241` (2026-12-25), `cfb75fd5` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0173 (decision 3: a layout may name a published form template), ADR-0175 (decision 9:
   the form designer, its technology, and when it ships)
@@ -142,6 +143,9 @@ Compared with the code on 2026-12-25.
 - [x] The engine, its program, and the template format (decisions 1 to 6 and 12)
 - [x] The contract of the customer invoice and the purchase order (decision 7)
 - [x] Stored templates, publishing, and layouts that name one (decisions 9 and 10)
-- [ ] Printing with a template (decision 11): the API answers with the resolved form; the browser does not
-  draw it yet
-- [ ] The designer (decisions 13 and 14)
+- [x] Printing an invoice and a purchase order with a template (decision 11). The PDF the browser makes has
+  the bytes the engine makes in Node.
+- [x] The designer at `/document-designer` (decisions 13 and 14)
+
+After publishing, the designer lets one print layout of a legal entity use the version. Selection rules
+and the other settings of a layout still have no screen.

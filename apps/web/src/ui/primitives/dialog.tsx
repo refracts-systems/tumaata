@@ -42,6 +42,8 @@ export interface DialogProps {
   readonly description?: string
   readonly children?: JSX.Element
   readonly footer?: JSX.Element
+  /** For a page or another large thing to look at, instead of a form. */
+  readonly wide?: boolean
   readonly open?: boolean
   readonly onOpenChange?: (open: boolean) => void
   /** The element to focus when the dialog opens, instead of its first tabbable one. */
@@ -53,8 +55,10 @@ const styles = {
   // Centered by auto margins, not a transform, so the transform is free for the entrance. A dialog
   // is anchored to nothing, so it grows from its own center.
   content: cn(
-    "fixed inset-0 z-modal m-auto w-dialog max-w-128 h-fit max-h-dialog overflow-auto bg-content text-text border border-boundary rounded-overlay p-6 shadow-overlay animate-pop",
+    "fixed inset-0 z-modal m-auto w-dialog h-fit max-h-dialog overflow-auto bg-content text-text border border-boundary rounded-overlay p-6 shadow-overlay animate-pop",
   ),
+  narrow: cn("max-w-128"),
+  wide: cn("max-w-page"),
   close: cn("absolute top-4 right-4"),
   body: cn("flex flex-col gap-4"),
   title: cn("type-section-title text-xl leading-2xl pr-12"),
@@ -121,6 +125,8 @@ function DialogFooter(props: { readonly content: JSX.Element }) {
   )
 }
 
+const sizeOf = (props: DialogProps) => (props.wide ? styles.wide : styles.narrow)
+
 export function Dialog(props: DialogProps) {
   const menu = useActionMenu()
   const state = createDialogState(props, menu)
@@ -147,7 +153,7 @@ export function Dialog(props: DialogProps) {
       </Show>
       <DialogBackdrop class={styles.overlay} />
       <DialogContent
-        class={styles.content}
+        class={[styles.content, sizeOf(props)]}
         initialFocus={props.initialFocus}
         // A menu-launched dialog has no trigger button; focus returns to the menu control.
         finalFocus={menu?.focusTarget}
