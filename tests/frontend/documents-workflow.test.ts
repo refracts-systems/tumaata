@@ -140,9 +140,19 @@ it.effect(
           [`GET /billing/documents/${secondInvoiceId}`]: (route) =>
             fulfillJson(route, 200, secondInvoice),
           [`GET /billing/documents/${invoiceId}/print`]: (route) =>
-            fulfillJson(route, 200, { document: invoice, layout: null, issuance: null }),
+            fulfillJson(route, 200, {
+              document: invoice,
+              layout: null,
+              issuance: null,
+              form: null,
+            }),
           [`GET /billing/documents/${secondInvoiceId}/print`]: (route) =>
-            fulfillJson(route, 200, { document: secondInvoice, layout: null, issuance: null }),
+            fulfillJson(route, 200, {
+              document: secondInvoice,
+              layout: null,
+              issuance: null,
+              form: null,
+            }),
           "GET /documents/chain": (route) => {
             const query = new URL(route.request().url()).searchParams
 

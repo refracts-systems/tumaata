@@ -82,8 +82,13 @@ const isEngine = (exports: WebAssembly.Exports): exports is WebAssembly.Exports 
     Predicate.isFunction(exports[name]),
   )
 
-const decompress = (gzipped: Uint8Array<ArrayBuffer>) =>
-  new Response(new Blob([gzipped]).stream().pipeThrough(new DecompressionStream("gzip")))
+const isGzip = (bytes: Uint8Array) => bytes[0] === 0x1f && bytes[1] === 0x8b
+
+/** Some web servers name the file's own compression as the transfer's, so it arrives unpacked. */
+const decompress = (bytes: Uint8Array<ArrayBuffer>) =>
+  isGzip(bytes)
+    ? new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")))
+    : new Response(bytes)
 
 /**
  * Starts an engine from the bytes of `engine.wasm.gz`. The module imports nothing: it has no clock,

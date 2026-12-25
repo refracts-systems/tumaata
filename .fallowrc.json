@@ -126,6 +126,7 @@
       {
         "name": "apps-web-ui-public",
         "patterns": [
+          "apps/web/src/ui/foundations/form-designer.ts",
           "apps/web/src/ui/foundations/layout.ts",
           "apps/web/src/ui/foundations/typography.ts",
           "apps/web/src/ui/foundations/format.ts",
@@ -185,6 +186,10 @@
         "patterns": ["framework/foundation/**"]
       },
       {
+        "name": "document-engine",
+        "patterns": ["framework/platform/document-engine/**"]
+      },
+      {
         "name": "framework-platform",
         "patterns": ["framework/platform/**"]
       },
@@ -224,6 +229,7 @@
           "apps-web",
           "framework-foundation",
           "framework-platform",
+          "document-engine",
           "framework-modules",
           "erp-runtime",
           "erp-runtime-adapters",
@@ -259,6 +265,7 @@
           "framework-modules",
           "erp-modules",
           "framework-foundation",
+          "document-engine",
           "apps-web-ui-public",
           "apps-web-ui-bootstrap"
         ]
@@ -266,6 +273,10 @@
       {
         "from": "framework-foundation",
         "allow": ["framework-foundation"]
+      },
+      {
+        "from": "document-engine",
+        "allow": ["document-engine", "framework-foundation"]
       },
       {
         "from": "framework-platform",
@@ -319,6 +330,7 @@
           "erp-runtime",
           "framework-foundation",
           "framework-platform",
+          "document-engine",
           "framework-modules",
           "erp-modules",
           "database"

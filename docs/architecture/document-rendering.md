@@ -314,7 +314,8 @@ A template a tenant designs is a form template
 ([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)). A print layout names one
 of its published versions, so the order above and the rules of
 [ADR-0175](../decisions/0175-choose-among-print-layouts-by-closed-rules.md) choose the template too. A
-document type without one prints with the browser sheet.
+document type without one prints with the browser sheet, where it has one. A browser that shows no PDF in
+a page offers the file to download.
 
 Templates are declarative. They may bind to approved context fields and use the safe node/style DSL,
 but they may not execute arbitrary tenant code.

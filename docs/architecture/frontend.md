@@ -65,7 +65,11 @@ Terms and tone are in [`../design/DESIGN.md`](../design/DESIGN.md)
 
 The browser must not connect directly to PostgreSQL, and no frontend code imports backend internals:
 `apps/web` uses shared public contracts, features, infrastructure, and the public API, never repositories,
-Drizzle tables, transaction services, backend-only Layers, or worker code. Everything entering the
+Drizzle tables, transaction services, backend-only Layers, or worker code. Two entry points are shared
+code without a backend in it, which the browser runs too
+([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)):
+`framework/foundation/document-template/mod.ts` and `framework/platform/document-engine/mod.ts` with its
+`engine.wasm.gz`. `tooling/architecture.ts` names them; another one needs a decision. Everything entering the
 frontend from an API, storage, plugin, import, or third party is untrusted and decoded through shared
 Effect Schema contracts, including typed route search. Solid Router is the default; the route layer
 parses input, invokes a feature query or command, and renders, with no business validation or

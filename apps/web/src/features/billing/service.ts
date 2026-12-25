@@ -14,6 +14,7 @@ import {
   accountingRoutes,
 } from "../../shared/contracts/generated/accounting.ts"
 import { PurchaseOrder, procurementRoutes } from "../../shared/contracts/generated/procurement.ts"
+import { largeAnswer, PrintedForm } from "../../shared/document-engine/printed-form.ts"
 import { Customer, SalesOrder, salesRoutes } from "../../shared/contracts/generated/sales.ts"
 
 /** Browser view of the Billing transport contract served by the billing module. */
@@ -119,13 +120,21 @@ export const PrintFacts = Schema.Struct({
       billingAddress: Schema.NullOr(PrintAddress),
     }),
   ),
+  /** The document laid out by the tenant's own form, or null for the built-in sheet (ADR-0235). */
+  form: Schema.NullOr(PrintedForm),
 })
 
 export type PrintFacts = Schema.Schema.Type<typeof PrintFacts>
 
 export const getPrintFacts = Effect.fn("Frontend.Billing.getPrintFacts")(function* (id: string) {
   const decoded = yield* decodeInput(Uuid, id)
-  const body = yield* requestJson(routeWithId(`${documentsRoute}/:id/print`, decoded))
+
+  const body = yield* requestJson(
+    routeWithId(`${documentsRoute}/:id/print`, decoded),
+    "GET",
+    undefined,
+    largeAnswer,
+  )
 
   return yield* decodeResponse(PrintFacts, body)
 })

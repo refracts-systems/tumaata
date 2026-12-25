@@ -87,6 +87,7 @@ it.effect(
                 },
               },
               issuance: null,
+              form: null,
             }),
           "GET /documents/chain": (route) => fulfillJson(route, 200, { legalEntityId, nodes: [] }),
         })

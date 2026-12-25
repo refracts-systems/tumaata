@@ -1,9 +1,11 @@
 import { useNavigate } from "@solidjs/router"
+import type { ComponentProps } from "solid-js"
 import { createMemo, For, Show, untrack, useContext } from "solid-js"
 import { formText as text } from "../../shared/form-values.ts"
 import { type Names, namesFrom } from "../../shared/party-names.ts"
 import { QueryBoundary, reloaded } from "../../shared/request-feedback.tsx"
 import { createPartyDirectoryQuery } from "../../shared/lookups.ts"
+import { PrintDialog } from "../../shared/document-engine/print-dialog.tsx"
 import { ApiRuntime } from "../../shared/runtime.ts"
 import { formatDecimal } from "../../ui/foundations/format.ts"
 import { layout } from "../../ui/foundations/layout.ts"
@@ -184,16 +186,13 @@ function DocumentDetail(props: {
         <Show when={canRecordPayment(props.document)}>
           <RecordPaymentDialog document={props.document} reload={props.reload} />
         </Show>
-        <Button type="button" onClick={() => globalThis.print()}>
-          Print or save as PDF
-        </Button>
+        <Show
+          when={props.document.kind === "customer_invoice"}
+          fallback={<PrintSheet document={props.document} names={props.names} />}
+        >
+          <CustomerInvoicePrint document={props.document} names={props.names} />
+        </Show>
       </div>
-      <Show
-        when={props.document.kind === "customer_invoice"}
-        fallback={<PrintableDocument document={props.document} names={props.names} />}
-      >
-        <CustomerInvoiceSheet document={props.document} names={props.names} />
-      </Show>
       <dl class={layout.detailList}>
         <div class={layout.detailItem}>
           <dt class={layout.detailTerm}>Status</dt>
@@ -310,8 +309,25 @@ function DocumentDetail(props: {
   )
 }
 
-/** A customer invoice prints with the layout it was issued with and its issuance facts. */
-function CustomerInvoiceSheet(props: { document: BillingDocument; names: Names }) {
+const printLabel = "Print or save as PDF"
+
+/** The browser prints the sheet, which stays out of sight on the screen. */
+function PrintSheet(props: ComponentProps<typeof PrintableDocument>) {
+  return (
+    <>
+      <Button type="button" onClick={() => globalThis.print()}>
+        {printLabel}
+      </Button>
+      <PrintableDocument {...props} />
+    </>
+  )
+}
+
+/**
+ * A customer invoice prints with what it was issued with: a form of the tenant (ADR-0235), or the
+ * sheet with its layout and issuance facts.
+ */
+function CustomerInvoicePrint(props: { document: BillingDocument; names: Names }) {
   const scope = useContext(ApiRuntime)
 
   const query = createPrintFactsQuery(
@@ -321,7 +337,17 @@ function CustomerInvoiceSheet(props: { document: BillingDocument; names: Names }
 
   return (
     <QueryBoundary label="print layout" retry={() => reloaded(query.refetch())}>
-      <PrintableDocument document={props.document} names={props.names} facts={query.data} />
+      <Show when={query.data?.form} fallback={<PrintSheet {...props} facts={query.data} />}>
+        {(form) => (
+          <PrintDialog
+            label={printLabel}
+            title={`Invoice ${props.document.number}`}
+            fileName={props.document.number.replaceAll("/", "-")}
+            documentType="billing.customer_invoice"
+            load={() => Promise.resolve(form())}
+          />
+        )}
+      </Show>
     </QueryBoundary>
   )
 }

@@ -456,3 +456,30 @@
 @utility offscreen-up {
   transform: translateY(-200%);
 }
+
+/* The form designer: panels beside a page, each of which scrolls on its own. */
+@utility grid-cols-designer {
+  grid-template-columns: 18rem minmax(0, 1fr) 22rem;
+}
+@utility grid-cols-tree-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@utility grid-cols-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* The pointer belongs to the page while a node is dragged, not to the browser's own scrolling. */
+@utility pointer-page {
+  touch-action: none;
+  user-select: none;
+}
+@utility indent-tree {
+  padding-inline-start: calc(var(--depth, 0) * 0.875rem + 0.5rem);
+}
+/* A dialog that shows a page of paper. */
+@utility max-w-page {
+  max-width: 72rem;
+}
+/* Leaves room for the title and the download link of the dialog around it. */
+@utility h-pdf {
+  height: min(70dvh, 60rem);
+}

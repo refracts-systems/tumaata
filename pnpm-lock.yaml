@@ -295,6 +295,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@expo-google-fonts/noto-sans':
+        specifier: 0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/noto-sans-mono':
+        specifier: 0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/noto-serif':
+        specifier: 0.4.2
+        version: 0.4.2
       '@fontsource/ibm-plex-mono':
         specifier: 5.3.0
         version: 5.3.0

@@ -55,7 +55,7 @@ export const failureMessage = <Failure>(error: Failure, messages: FailureMessage
 // truncating or pretending a client-side rendering window bounds the backend query.
 const maxResponseBytes = 131_072
 
-const readBounded = async (response: Response): Promise<string> => {
+const readBounded = async (response: Response, maxBytes: number): Promise<string> => {
   const reader = response.body?.getReader()
 
   if (!reader) return ""
@@ -70,7 +70,7 @@ const readBounded = async (response: Response): Promise<string> => {
       if (next.done) return text + decoder.decode()
       bytes += next.value.byteLength
 
-      if (bytes > maxResponseBytes) {
+      if (bytes > maxBytes) {
         throw new RequestFailure({ kind: "invalid-response" })
       }
 
@@ -101,10 +101,16 @@ export const decodeResponse = <S extends Schema.Constraint>(
     Effect.mapError(() => new RequestFailure({ kind })),
   )
 
-type MutationMethod = "POST" | "PATCH" | "DELETE"
+type MutationMethod = "POST" | "PUT" | "PATCH" | "DELETE"
 
 const isMutationMethod = <Value>(value: Value | MutationMethod): value is MutationMethod =>
-  value === "POST" || value === "PATCH" || value === "DELETE"
+  value === "POST" || value === "PUT" || value === "PATCH" || value === "DELETE"
+
+/** A change without a readable answer may have been saved. */
+export const unknownOutcome = (error: RequestFailure) =>
+  error.kind === "invalid-response" || error.kind === "network"
+    ? new RequestFailure({ kind: "unknown-outcome" })
+    : error
 
 export function mutationRequest<Payload>(
   path: string,
@@ -123,13 +129,7 @@ export function mutationRequest<Payload>(
   const method = isMutationMethod(methodOrPayload) ? methodOrPayload : "POST"
   const requestPayload = isMutationMethod(methodOrPayload) ? payload : methodOrPayload
 
-  return requestJson(path, method, requestPayload).pipe(
-    Effect.mapError((error) =>
-      error.kind === "invalid-response" || error.kind === "network"
-        ? new RequestFailure({ kind: "unknown-outcome" })
-        : error,
-    ),
-  )
+  return requestJson(path, method, requestPayload).pipe(Effect.mapError(unknownOutcome))
 }
 
 export const querySuffix = (values: Readonly<Record<string, string | number | undefined>>) => {
@@ -167,8 +167,10 @@ export const responseListMatches = <A>(values: readonly A[], expected: Readonly<
 
 export const requestJson = Effect.fn("Frontend.requestJson")(function* <Payload>(
   path: string,
-  method: "GET" | "POST" | "PATCH" | "DELETE" = "GET",
+  method: "GET" | MutationMethod = "GET",
   payload?: Payload,
+  /** Only for a feature whose documents are known to be larger. */
+  maxBytes = maxResponseBytes,
 ) {
   const connection = yield* BrowserConnection
   const mutatesState = method !== "GET"
@@ -189,7 +191,7 @@ export const requestJson = Effect.fn("Frontend.requestJson")(function* <Payload>
         signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
       })
 
-      return { status: response.status, body: await readBounded(response) }
+      return { status: response.status, body: await readBounded(response, maxBytes) }
     },
     catch: (cause) =>
       cause instanceof RequestFailure
