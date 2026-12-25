@@ -208,6 +208,7 @@ export {
   ProcessJob,
   ProcessJobClaimInput,
   ProcessJobCompleteInput,
+  OrderRevenueAlreadyPosted,
   ProcessJobCorrupt,
   ProcessJobFailInput,
   ProcessJobLeaseLost,

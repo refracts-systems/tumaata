@@ -3,6 +3,8 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
+import { and, eq } from "drizzle-orm"
+import { workflowRuns } from "../../../../db/schema/process.ts"
 import {
   CalendarDate,
   Database,
@@ -47,6 +49,8 @@ import {
   type SalesOrderInvalidState,
   type SalesOrderNotFound,
 } from "../../sales/mod.ts"
+import { ProcessWorkflowTypes } from "./contract.ts"
+import { OrderRevenueAlreadyPosted } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
@@ -118,6 +122,7 @@ export type DeliverOrderFailure =
   | OrderLineNotFound
   | DeliveryExceedsOrder
   | DeliveryIdInUse
+  | OrderRevenueAlreadyPosted
   | LotExpired
   | LotRetestDue
   | StockFailure
@@ -187,6 +192,29 @@ export const makeOrderToCashService = Effect.gen(function* () {
     return moved.flat()
   })
 
+  const requireRevenueByInvoice = Effect.fnUntraced(function* (tenantId: string, orderId: string) {
+    const confirmations = yield* database.query(
+      (db) =>
+        db
+          .select({ id: workflowRuns.id })
+          .from(workflowRuns)
+          .where(
+            and(
+              eq(workflowRuns.tenantId, tenantId),
+              eq(workflowRuns.workflowType, ProcessWorkflowTypes.confirmation),
+              eq(workflowRuns.aggregateId, orderId),
+              eq(workflowRuns.status, "succeeded"),
+            ),
+          )
+          .limit(1),
+      "process.order_to_cash.revenue_by_confirmation",
+    )
+
+    if (confirmations.length > 0) {
+      return yield* Effect.fail(new OrderRevenueAlreadyPosted({ tenantId, orderId }))
+    }
+  })
+
   const receiveReturn = Effect.fn("OrderToCashService.receiveReturn")(function* (
     input: Schema.Codec.Encoded<typeof ReceiveReturnInput>,
   ) {
@@ -247,6 +275,9 @@ export const makeOrderToCashService = Effect.gen(function* () {
             quantity: line.quantity,
           })),
         })
+
+        // Read after Sales locked the confirmed order, so a confirmation cannot commit in between.
+        yield* requireRevenueByInvoice(decoded.tenantId, decoded.orderId)
 
         const stockLines = (yield* stockable(scope, delivery.lines, decoded.lines)).map(
           ({ line, ...identified }) => ({ ...identified, quantity: line.quantity }),

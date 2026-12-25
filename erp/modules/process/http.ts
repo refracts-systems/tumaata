@@ -205,6 +205,7 @@ export const ProcessHttpErrors = apiErrorMapping({
   InventoryReferenceNotFound: "not_found",
   InvalidJournalLine: "conflict",
   OrderLineNotFound: "not_found",
+  OrderRevenueAlreadyPosted: "conflict",
   PostingRuleNotFound: "conflict",
   ProductNotFound: "not_found",
   StockValuationUnavailable: "conflict",
