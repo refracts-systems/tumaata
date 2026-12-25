@@ -255,7 +255,7 @@ export const InboxItem = Schema.Struct({
   situationType: SituationType,
   subjectType: Schema.String,
   subjectId: Uuid,
-  kind: Schema.Literals(["opened", "raised", "escalated", "resolved"]),
+  kind: Schema.Literals(["opened", "raised", "escalated", "returned", "resolved"]),
   severity: Severity,
   escalationLevel: Schema.Int,
   createdAt: InstantString,

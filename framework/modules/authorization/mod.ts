@@ -173,6 +173,14 @@ export {
 
 export { AccessRequestsLive, makeAccessRequestService } from "./src/request-service.ts"
 
+export {
+  contributeMemberWork,
+  makeMemberWorkService,
+  MemberWork,
+  MemberWorkLive,
+  MemberWorkService,
+} from "./src/member-work.ts"
+
 export { AccessReviewsLive, makeAccessReviewService } from "./src/review-service.ts"
 
 export { reviewItemState } from "./src/review-store.ts"

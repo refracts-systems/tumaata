@@ -14,6 +14,7 @@ import {
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
   AccessRequestsLive as AccessRequestsServiceLayer,
+  MemberWorkLive as MemberWorkServiceLayer,
   AccessReviewsLive as AccessReviewsServiceLayer,
   RoleTemplatesLive as RoleTemplatesServiceLayer,
   RolesLive as RolesServiceLayer,
@@ -38,7 +39,11 @@ import {
   MessagingLive as MessagingServiceLayer,
 } from "../../framework/modules/messaging/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
-import { ApprovalsLive, ApprovalSubjects } from "../../framework/modules/approvals/mod.ts"
+import {
+  ApprovalMemberWorkLive,
+  ApprovalsLive,
+  ApprovalSubjects,
+} from "../../framework/modules/approvals/mod.ts"
 import {
   customFieldPointsOf,
   customFieldReferencesOf,
@@ -87,6 +92,7 @@ import {
 } from "./adapters/financial-ledger.ts"
 import { ApprovalDeadlinesLive } from "./adapters/approval-deadlines.ts"
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
+import { ManagedMemberWorkLive } from "./adapters/managed-member-work.ts"
 import { IdentityAccountAuthorizerLive } from "./adapters/identity-account-authorizer.ts"
 import { MemberManagersLive } from "./adapters/access-review-managers.ts"
 import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.ts"
@@ -124,7 +130,11 @@ import {
 } from "../modules/settlement/mod.ts"
 import { DocumentsLive } from "../modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
-import { HelpdeskLive, TicketSituationSourcesLive } from "../../extensions/helpdesk/mod.ts"
+import {
+  HelpdeskLive,
+  TicketMemberWorkLive,
+  TicketSituationSourcesLive,
+} from "../../extensions/helpdesk/mod.ts"
 import {
   InspectionReleaseSubject,
   QualityLive,
@@ -132,6 +142,7 @@ import {
 } from "../../extensions/quality/mod.ts"
 import {
   NoSituationSourcesLive,
+  SituationMemberWorkLive,
   SituationsLive,
   WorkingCalendarLive,
 } from "../modules/situations/mod.ts"
@@ -352,6 +363,14 @@ export const serviceLayers = (
   const AccessRequestsLive = AccessRequestsServiceLayer.pipe(
     Layer.provide(GrantRequirements),
     Layer.provide(MemberManagersLive.pipe(Layer.provide(MembershipManagersLive))),
+  )
+
+  const MemberWorkServiceLive = MemberWorkServiceLayer.pipe(
+    Layer.provide(TicketMemberWorkLive),
+    Layer.provide(SituationMemberWorkLive),
+    Layer.provide(ApprovalMemberWorkLive),
+    Layer.provide(ManagedMemberWorkLive.pipe(Layer.provide(MembershipManagersLive))),
+    Layer.provide(BusinessRequirements),
   )
 
   const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
@@ -829,6 +848,7 @@ export const serviceLayers = (
     EmergencyAccessLive,
     AccessReviewsLive,
     AccessRequestsLive,
+    MemberWorkServiceLive,
     RoleTemplatesLive,
     RolesLive,
     TeamsLive,

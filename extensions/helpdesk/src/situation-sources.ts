@@ -30,7 +30,8 @@ export const deadlineSeverity = (usedPercent: number) =>
   deadlines.find(({ from }) => usedPercent >= from)?.severity
 
 const makeTicketSituations = Effect.gen(function* () {
-  const authorized = legalEntityCommand(yield* AuthorizationService)
+  const authorization = yield* AuthorizationService
+  const authorized = legalEntityCommand(authorization)
   const database = yield* Database
 
   const read = (metric: ClockMetric) =>
@@ -38,14 +39,23 @@ const makeTicketSituations = Effect.gen(function* () {
       const entity = yield* authorized(ScopeInput, HelpdeskCapabilities.ticketRead)(scope)
       const running = yield* runningClocks(database, entity, metric, at)
 
+      const agents = yield* authorization.listCapabilityHolders({
+        tenantId: entity.tenantId,
+        legalEntityId: entity.legalEntityId,
+        capability: HelpdeskCapabilities.ticketResolve,
+      })
+
       return new Map(
         running.flatMap(({ ticketId, assignee, usedPercent }) => {
           const severity = usedPercent === null ? undefined : deadlineSeverity(usedPercent)
 
           if (severity === undefined) return []
 
+          // Whoever can no longer work on it is not told, but who can give it to somebody else.
           const told =
-            assignee === null ? { notify: HelpdeskCapabilities.ticketAssign } : { tell: [assignee] }
+            assignee === null || !agents.includes(assignee)
+              ? { notify: HelpdeskCapabilities.ticketAssign }
+              : { tell: [assignee] }
 
           return [[ticketId, { subjectType: "helpdesk.ticket", severity, ...told }]]
         }),

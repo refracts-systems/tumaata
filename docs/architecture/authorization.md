@@ -93,6 +93,10 @@ Tenant membership is separate from capability grants. A membership may be `activ
 only an active membership can authorize a capability. Removing a membership removes its
 tenant-scoped grants but does not delete the global `UserAccount`.
 
+Ending access does not end work. `GET /tenant-memberships/:userAccountId/work` counts what stands in a person's
+name, per kind and counted by its owner, for whoever holds `authorization.tenant_membership.read`. A situation whose owner
+can no longer own it goes back and escalates again (ADR-0229).
+
 Roles bundle capabilities but do not make the final decision. Scope is metadata on a grant or
 policy, not part of the role or capability identifier.
 
