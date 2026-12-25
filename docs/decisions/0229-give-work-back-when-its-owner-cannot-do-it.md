@@ -13,7 +13,7 @@
 > **Related documents**
 >
 > - ADR index: [`./README.md`](./README.md)
-> - Situations: [`./0129-adopt-situations-escalation-and-follow.md`](./0129-detect-situations-that-need-a-person.md)
+> - Situations: [`./0129-adopt-situations-escalation-and-follow.md`](./0129-adopt-situations-escalation-and-follow.md)
 > - Current rules: [`../architecture/authorization.md`](../architecture/authorization.md)
 
 ## Context
