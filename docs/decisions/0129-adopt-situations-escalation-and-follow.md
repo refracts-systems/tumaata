@@ -6,7 +6,7 @@
 - Compatible with: ADR-0004, ADR-0006, ADR-0126, ADR-0128
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0218 (decision 2: when an approval is late)
+- Amended by: ADR-0218 (decision 2: when an approval is late), ADR-0229 (an owner who can no longer own it)
 - Changes: None
 
 > **Related documents**

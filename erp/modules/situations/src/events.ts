@@ -14,7 +14,7 @@ export const SituationEventPayload = Schema.Struct({
 })
 
 const situationEvent = (
-  name: "opened" | "raised" | "escalated" | "resolved",
+  name: "opened" | "raised" | "escalated" | "returned" | "resolved",
   description: string,
 ) =>
   defineEventCatalogEntry({
@@ -51,6 +51,11 @@ export const SituationEscalatedEvent = situationEvent(
   "An untaken situation was escalated to the next role.",
 )
 
+export const SituationReturnedEvent = situationEvent(
+  "returned",
+  "The owner of a situation can no longer own it, so it waits for somebody again.",
+)
+
 export const SituationResolvedEvent = situationEvent(
   "resolved",
   "The cause of a situation is gone, so it was resolved.",
@@ -60,5 +65,6 @@ export const SituationsTypedEventCatalog = [
   SituationOpenedEvent,
   SituationRaisedEvent,
   SituationEscalatedEvent,
+  SituationReturnedEvent,
   SituationResolvedEvent,
 ] as const

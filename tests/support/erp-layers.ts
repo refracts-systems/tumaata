@@ -4,6 +4,7 @@ import type { Sql } from "postgres"
 import { Database } from "../../framework/foundation/mod.ts"
 import {
   AccessRequestsLive,
+  MemberWorkLive,
   AccessReviewsLive,
   AuthorizationService,
   type AuthorizationServiceContract,
@@ -12,7 +13,7 @@ import {
 } from "../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalDeadlinesLive } from "../../erp/runtime/adapters/approval-deadlines.ts"
-import { ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
+import { ApprovalMemberWorkLive, ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
 import {
   customFieldPointsOf,
   customFieldReferencesOf,
@@ -35,9 +36,14 @@ import {
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
-import { HelpdeskLive, TicketSituationSourcesLive } from "../../extensions/helpdesk/mod.ts"
+import {
+  HelpdeskLive,
+  TicketMemberWorkLive,
+  TicketSituationSourcesLive,
+} from "../../extensions/helpdesk/mod.ts"
 import {
   NoSituationSourcesLive,
+  SituationMemberWorkLive,
   SituationsLive,
   WorkingCalendarLive,
 } from "../../erp/modules/situations/mod.ts"
@@ -90,6 +96,7 @@ import {
 } from "../../erp/modules/sales/mod.ts"
 import { TaxLive } from "../../erp/modules/tax/mod.ts"
 import { makeMessagingService, MessagingService } from "../../framework/modules/messaging/mod.ts"
+import { ManagedMemberWorkLive } from "../../erp/runtime/adapters/managed-member-work.ts"
 import { MembershipManagersLive } from "../../framework/modules/identity/mod.ts"
 import { MemberManagersLive } from "../../erp/runtime/adapters/access-review-managers.ts"
 import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identity-membership-access.ts"
@@ -346,6 +353,14 @@ export const erpChainLayers = (
     ),
   )
 
+  const memberWork = MemberWorkLive.pipe(
+    Layer.provide(TicketMemberWorkLive),
+    Layer.provide(SituationMemberWorkLive),
+    Layer.provide(ApprovalMemberWorkLive),
+    Layer.provide(ManagedMemberWorkLive.pipe(Layer.provide(managers))),
+    Layer.provide(platform),
+  )
+
   const contacts = PartyContactsLive.pipe(Layer.provide(platform))
 
   const payeeAccounts = PayeeAccountCheckLive.pipe(Layer.provide(Layer.merge(platform, contacts)))
@@ -424,6 +439,7 @@ export const erpChainLayers = (
   )
 
   return Layer.mergeAll(
+    memberWork,
     advances,
     platform,
     numbering,

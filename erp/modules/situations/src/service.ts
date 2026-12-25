@@ -67,6 +67,7 @@ import {
   SituationEscalatedEvent,
   SituationOpenedEvent,
   SituationRaisedEvent,
+  SituationReturnedEvent,
   SituationResolvedEvent,
 } from "./events.ts"
 import { makeOwnerSources } from "./owner-sources.ts"
@@ -123,6 +124,7 @@ const consumerId = "situations.inbox.v1"
 const eventOf = {
   opened: SituationOpenedEvent,
   raised: SituationRaisedEvent,
+  returned: SituationReturnedEvent,
   escalated: SituationEscalatedEvent,
   resolved: SituationResolvedEvent,
 } as const
@@ -133,6 +135,8 @@ const ofPlace = (legalEntityId: string | null) =>
     : eq(situations.legalEntityId, legalEntityId)
 
 type Notice = keyof typeof eventOf
+
+const once: ReadonlySet<Notice> = new Set<Notice>(["opened", "resolved"])
 
 /** A situation of the whole tenant names no legal entity, which asks for a tenant-wide grant. */
 const inEntity = (legalEntityId: string | null) =>
@@ -256,9 +260,14 @@ export const makeSituationsService = Effect.gen(function* () {
       commandId: uuidv7(),
       correlationId: row.id,
       causationId: null,
-      // One event per situation, kind, and level, so a repeated run publishes nothing new. A severity can
-      // rise more than once, so that names its instant.
-      idempotencyKey: `${row.id}:${kind}:${kind === "raised" ? occurredAt.toISOString() : row.escalationLevel}`,
+      // Only the run that moved the row publishes. A situation opens and ends once; the rest can happen
+      // again, so it names its instant.
+      idempotencyKey: [
+        row.id,
+        kind,
+        row.escalationLevel,
+        ...(once.has(kind) ? [] : [occurredAt.toISOString()]),
+      ].join(":"),
       actorPrincipalId: principalId,
       occurredAt: occurredAt.toISOString(),
       payload: {
@@ -402,6 +411,48 @@ export const makeSituationsService = Effect.gen(function* () {
     return true
   })
 
+  /**
+   * Gives a situation back whose owner can no longer own it, such as somebody who left. It
+   * waits and escalates from now as if nobody had taken it; false if another run was first.
+   */
+  const returnOne = Effect.fn("SituationsService.returnOne")(function* (
+    scope: Scope,
+    existing: Row & { readonly ownerId: string },
+    finding: Finding,
+    at: Date,
+    serviceHours: ServiceHours,
+    owners: ReadonlyArray<string>,
+  ) {
+    const [returned] = yield* database.query(
+      (db) =>
+        db
+          .update(situations)
+          .set({
+            ownerId: null,
+            severity: finding.severity,
+            escalationLevel: 0,
+            escalationDueAt: firstEscalationDue(finding.severity, at, serviceHours),
+          })
+          .where(
+            and(
+              eq(situations.id, existing.id),
+              eq(situations.ownerId, existing.ownerId),
+              isNull(situations.resolvedAt),
+            ),
+          )
+          .returning(),
+      "situations.return",
+    )
+
+    if (returned === undefined) return false
+
+    const told = [...(yield* toldOf(scope, finding)), ...owners]
+    yield* publish(scope.principal.userAccountId, returned, "returned", at, told)
+    yield* scheduleEscalation(returned)
+
+    return true
+  })
+
   /** Resolves a situation whose cause is gone; false if it was already resolved. */
   const closeOne = Effect.fn("SituationsService.closeOne")(function* (
     scope: Scope,
@@ -423,6 +474,37 @@ export const makeSituationsService = Effect.gen(function* () {
     yield* publish(scope.principal.userAccountId, closed, "resolved", at, [])
 
     return true
+  })
+
+  /** Brings an open situation up to its finding; false when nothing changed. */
+  const updateOne = Effect.fn("SituationsService.updateOne")(function* (
+    scope: Scope,
+    existing: Row,
+    finding: Finding,
+    at: Date,
+    serviceHours: ServiceHours,
+    owners: ReadonlyArray<string>,
+  ) {
+    const { ownerId } = existing
+
+    if (ownerId !== null && !owners.includes(ownerId)) {
+      return yield* database.withTransaction(
+        returnOne(scope, { ...existing, ownerId }, finding, at, serviceHours, owners),
+        "situations.return",
+      )
+    }
+
+    if (existing.severity !== finding.severity) {
+      return yield* database.withTransaction(
+        reviseOne(scope, existing, finding, at, serviceHours),
+        "situations.revise",
+      )
+    }
+
+    // A situation opened before its run was scheduled gets its job now.
+    yield* scheduleEscalation(existing)
+
+    return false
   })
 
   const detectType = Effect.fn("SituationsService.detectType")(function* (
@@ -449,6 +531,11 @@ export const makeSituationsService = Effect.gen(function* () {
     )
 
     const byKey = new Map(open.map((row) => [row.subjectId, row]))
+
+    const owners = open.some(({ ownerId }) => ownerId !== null)
+      ? yield* holdersOf(scope.tenantId, scope.legalEntityId, SituationsCapabilities.flowOwn)
+      : []
+
     let opened = 0
     let updated = 0
     let resolved = 0
@@ -460,13 +547,8 @@ export const makeSituationsService = Effect.gen(function* () {
         const opening = openOne(scope, type, subjectId, finding, at, serviceHours)
 
         if (yield* database.withTransaction(opening, "situations.open")) opened += 1
-      } else if (existing.severity !== finding.severity) {
-        const revision = reviseOne(scope, existing, finding, at, serviceHours)
-
-        if (yield* database.withTransaction(revision, "situations.revise")) updated += 1
-      } else {
-        // A situation opened before its run was scheduled gets its job now.
-        yield* scheduleEscalation(existing)
+      } else if (yield* updateOne(scope, existing, finding, at, serviceHours, owners)) {
+        updated += 1
       }
     }
 

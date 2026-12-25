@@ -27,6 +27,7 @@ import {
   AccessPolicy,
   AccessRequest,
   AccessRequestToAnswer,
+  MemberWork,
   AskAccessPayload,
   DeclineAccessRequestPayload,
   GrantAccessRequestPayload,
@@ -289,6 +290,15 @@ const Authorization = HttpApiGroup.make("Authorization").add(
 
 const CreatedRole = Role.pipe(HttpApiSchema.status(201))
 const CreatedRoleGrant = RoleGrant.pipe(HttpApiSchema.status(201))
+
+const MemberWorkGroup = HttpApiGroup.make("MemberWork").add(
+  HttpApiEndpoint.get("getMemberWork", "/tenant-memberships/:userAccountId/work", {
+    params: { userAccountId: Uuid },
+    headers: tenantHeaders,
+    success: MemberWork,
+    error: errors,
+  }).middleware(BearerAuth),
+)
 
 const Roles = HttpApiGroup.make("Roles").add(
   HttpApiEndpoint.get("listRoles", "/roles", {
@@ -742,6 +752,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     Health,
     UserAccounts,
     Authorization,
+    MemberWorkGroup,
     Roles,
     DutyRules,
     EmergencyAccessGroup,

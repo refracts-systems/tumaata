@@ -216,7 +216,10 @@ export const situationInbox = situationsSchema.table(
   (table) => [
     uniqueIndex("inbox_user_event_key").on(table.tenantId, table.userId, table.eventId),
     index("inbox_user_idx").on(table.tenantId, table.userId, table.readAt),
-    check("inbox_kind_check", sql`${table.kind} in ('opened', 'raised', 'escalated', 'resolved')`),
+    check(
+      "inbox_kind_check",
+      sql`${table.kind} in ('opened', 'raised', 'escalated', 'returned', 'resolved')`,
+    ),
     foreignKey({
       columns: [table.situationId],
       foreignColumns: [situations.id],

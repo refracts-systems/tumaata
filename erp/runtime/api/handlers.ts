@@ -20,6 +20,7 @@ import {
   DutyRuleService,
   EmergencyAccessService,
   AccessRequestService,
+  MemberWorkService,
   AccessReviewService,
   RoleTemplateService,
   RoleService,
@@ -847,6 +848,27 @@ export const RoleTemplateHandlers = HttpApiBuilder.group(TumaataApi, "RoleTempla
   }),
 )
 
+export const MemberWorkHandlers = HttpApiBuilder.group(TumaataApi, "MemberWork", (handlers) =>
+  Effect.gen(function* () {
+    const work = yield* MemberWorkService
+
+    return handlers.handle(
+      "getMemberWork",
+      Effect.fn("Http.MemberWork.getMemberWork")(function* ({ headers, params }) {
+        const principal = yield* CurrentPrincipal
+
+        return yield* coreApiEffect(
+          work.read({
+            principal,
+            tenantId: headers["x-tenant-id"],
+            userAccountId: params.userAccountId,
+          }),
+        )
+      }),
+    )
+  }),
+)
+
 export const AccessRequestHandlers = HttpApiBuilder.group(
   TumaataApi,
   "AccessRequests",
@@ -1545,6 +1567,7 @@ export const ApiHandlers = Layer.mergeAll(
   EmergencyAccessHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
+  MemberWorkHandlers,
   RoleTemplateHandlers,
   TeamHandlers,
   MembershipManagerHandlers,

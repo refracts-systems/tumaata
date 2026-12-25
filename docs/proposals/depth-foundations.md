@@ -55,7 +55,8 @@ waits for a named user, but must stay possible. "Kept open by" is what the first
 | Level | Content |
 | --- | --- |
 | First | Two clocks, pause with evidence, working hours with time zone, thresholds, reopening, the list of segments on the ticket |
-| Then | Targets per customer contract, hours used against a contract, monthly compliance per customer and team, a forecast of what will be late today |
+| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`) |
+| Then | Hours used against a contract, a forecast of what will be late today |
 | Later | Agreements with suppliers and between teams, several calendars for work handed between time zones, credits owed for a missed promise |
 | Kept open by | Storing the calendar version, the target's source, and segments instead of one due time |
 
@@ -92,7 +93,8 @@ ahead of tumaata today.
 | --- | --- |
 | First | Measures, conditions, one or everyone, a reason for a rejection, people who took part are excluded |
 | Built since | A deadline per step in working days, and a notice to whoever can decide it (ADR-0218) |
-| Then | More resolvers (cost center, warehouse, project), one screen that compares a changed document with the approved one |
+| Then | A resolver for the place of a document, once a document that needs approval names a cost center, a warehouse, or a project. None does today |
+| Not needed | Comparing a changed document with the approved one: the lines of an order do not change after it is drafted, so an approval always stands for what was approved |
 | Later | Majority, an approval outside tumaata by a signed link, a process in Process Studio that calls the same step |
 | Kept open by | Freezing measures and the number needed on the request, and keeping conditions closed |
 
@@ -101,8 +103,8 @@ ahead of tumaata today.
 | Level | Content |
 | --- | --- |
 | First | Warehouse, emergency grant, exception for a conflict, review by the manager, role templates |
-| Built since | Emergency access, conflicts, and reviews as situations (ADR-0202); access that the person asks for (ADR-0223); the day access was last used, in a review (ADR-0225) |
-| Then | Branch, joiner and leaver tasks |
+| Built since | Emergency access, conflicts, and reviews as situations (ADR-0202); access that the person asks for (ADR-0223); the day access was last used, in a review (ADR-0225); what stands in the name of somebody who leaves (ADR-0229) |
+| Then | Branch, once documents name one |
 | Later | Department, cost center, project, and field-level limits such as hiding cost; provisioning by SCIM |
 | Kept open by | One kind of grant with a place and a period, and places that come from the stored record |
 

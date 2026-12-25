@@ -70,6 +70,8 @@ export {
   TenantSituationTypes,
 } from "./src/rules.ts"
 
+export { SituationMemberWorkLive } from "./src/member-work.ts"
+
 export { SituationsLive, makeSituationsService } from "./src/layers.ts"
 
 export { SeverityWords, SituationTypeWords } from "./src/words.ts"

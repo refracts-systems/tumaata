@@ -113,7 +113,8 @@ ticket reads as `TicketNotFound`, never as denied, so its existence is not discl
 
 The assignee must hold `helpdesk.ticket.resolve`, the list the assign screen offers; anyone else is
 refused (`TicketAssigneeRefused`). An assignee reads the ticket without the read right, so assigning
-it to an unknown or unauthorized account would disclose it or leave it with nobody.
+it to an unknown or unauthorized account would disclose it or leave it with nobody. When an assignee loses
+that right, warnings about the ticket go to who can assign it (ADR-0229).
 
 ### `HD-STA-1` Status moves forward by commands
 
