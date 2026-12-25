@@ -8,6 +8,7 @@ import {
   RegisteredPlaceService,
 } from "../../../erp/modules/party/mod.ts"
 import { ProductService } from "../../../erp/modules/product/mod.ts"
+import { SalesDocumentService } from "../../../erp/modules/sales/mod.ts"
 import { OrderAdvancesService } from "../../../erp/modules/settlement/mod.ts"
 import { TaxService } from "../../../erp/modules/tax/mod.ts"
 import type { Principal } from "../../../framework/modules/auth/mod.ts"
@@ -45,6 +46,7 @@ export const makeTaxInvoiceFacts = Effect.gen(function* () {
   const taxes = yield* TaxService
   const advances = yield* OrderAdvancesService
   const currencies = yield* ExchangeRateService
+  const sales = yield* SalesDocumentService
 
   /** The NITKU a party has, now or before. */
   const placesOf = (scope: Scope, partyId: string) =>
@@ -125,6 +127,15 @@ export const makeTaxInvoiceFacts = Effect.gen(function* () {
     return received.some(({ payments }) => payments.length > 0)
   })
 
+  /** The days of the deliveries that the lines of a joined invoice name. */
+  const deliveredOn = (scope: Scope, { lines }: BillingDocument) =>
+    Effect.map(
+      Effect.forEach(distinct(lines.map(({ deliveryId }) => deliveryId)), (deliveryId) =>
+        sales.getDeliverySummary({ ...scope, deliveryId }),
+      ),
+      (deliveries) => distinct(deliveries.map((delivery) => delivery?.deliveryDate)),
+    )
+
   /** Our place, when it belongs to the legal entity. */
   const sellerPlace = Effect.fnUntraced(function* (
     scope: Scope,
@@ -181,6 +192,7 @@ export const makeTaxInvoiceFacts = Effect.gen(function* () {
           fromPreviousSystem: document.openedOn !== undefined,
           advanceReceived: yield* advanceReceived(scope, document),
           credited: credits.length > 0,
+          deliveredOn: yield* deliveredOn(scope, document),
           sellerPlace: seller !== undefined && validOn(invoiceDate)(seller) ? seller.value : null,
           lines: document.lines.map((line) => {
             const product = line.productId === null ? undefined : known.get(line.productId)

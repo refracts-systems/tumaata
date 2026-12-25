@@ -178,8 +178,8 @@ it.effect.skipIf(databaseUrl === undefined)(
             unitOfMeasure: "SESI",
           })
 
-          /** An invoice of ten sessions at 1,000.00, with money received before it when asked. */
-          const invoice = Effect.fnUntraced(function* (advance?: string) {
+          /** An order of ten sessions at 1,000.00 that was delivered on a day. */
+          const delivered = Effect.fnUntraced(function* (deliveryDate: string, advance?: string) {
             const { id: quotationId } = yield* orders.draftQuotation({
               ...scope,
               today: day,
@@ -221,9 +221,16 @@ it.effect.skipIf(databaseUrl === undefined)(
               ...scope,
               orderId,
               warehouseId: main.id,
-              deliveryDate: day,
+              deliveryDate,
               lines: [{ orderLineId: lines[0]!.orderLineId, quantity: "10" }],
             })
+
+            return orderId
+          })
+
+          /** An invoice of such an order, with money received before it when asked. */
+          const invoice = Effect.fnUntraced(function* (advance?: string) {
+            const orderId = yield* delivered(day, advance)
 
             return yield* billing.invoiceSalesOrder({ ...scope, orderId, invoiceDate: day })
           })
@@ -377,6 +384,27 @@ it.effect.skipIf(databaseUrl === undefined)(
             ],
           )
           assert.isTrue((yield* problems).has(first.id))
+
+          // ---- One tax invoice joins the deliveries of one calendar month.
+          const joined = Effect.fnUntraced(function* (...days: ReadonlyArray<string>) {
+            yield* Effect.forEach(days, (deliveryDate) => delivered(deliveryDate))
+            const due = { ...scope, legalEntityId, customerId: customer.id, through: day }
+            const { proposals } = yield* billing.proposeCombinedInvoices(due)
+
+            const { id } = yield* billing.postCombinedInvoice({
+              ...due,
+              fingerprint: proposals[0]!.fingerprint,
+              invoiceDate: day,
+            })
+
+            return (yield* problems).get(id)
+          })
+
+          assert.deepStrictEqual(yield* joined("2026-12-01", day), ["buyer-place-unclear"])
+          assert.deepStrictEqual(yield* joined("2026-11-30", day), [
+            "delivered-in-another-month",
+            "buyer-place-unclear",
+          ])
 
           for (const statement of [
             `update localization_id.tax_invoice_batches set content = ''`,

@@ -784,6 +784,7 @@ export const serviceLayers = (
         PartyLive,
         ProductServiceLive,
         RegisteredPlaceServiceLive,
+        SalesDocumentServiceLive,
         TaxServiceLive,
       ),
     ),

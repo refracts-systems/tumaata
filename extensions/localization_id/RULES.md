@@ -18,7 +18,8 @@ Why: [ADR-0206](../../docs/decisions/0206-exchange-indonesian-tax-invoices-by-fi
 An invoice goes into a file for Coretax when every line is charged at 11 percent (code 04, with a tax base of
 11/12 of the price) or every line at 12 percent (code 01), the tax differs less than one rupiah from what
 Coretax calculates, each line names a product whose unit has a Coretax code, our place and the buyer are
-identified, and it was not credited, paid in advance, or taken over from a previous system. A buyer is
+identified, and it was not credited, paid in advance, or taken over from a previous system. An invoice that
+joins deliveries is dated in the calendar month of all of them. A buyer is
 identified by its NPWP with one valid place, or a person by a NIK with an address. One invoice that misses
 something refuses the whole file with the reasons per invoice. Nothing is guessed or filled in.
 

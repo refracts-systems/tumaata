@@ -95,7 +95,9 @@ Partial as of 2026-12-24. The rules are `SAL-OBL-1`, `SAL-POD-1`, and `SAL-RET-1
       (decision 5)
 - [x] Advances for sales and purchase orders: requested, received or paid, used, and refunded (decision 7)
 - [x] One invoice for the deliveries of a month, proposed and then posted by a person (decision 6)
-- [ ] Tax documents of advances and joined invoices (decision 8), after a tax adviser confirmed them
+- [x] Tax invoices of joined invoices (decision 8), within one calendar month
+      ([ADR-0206](./0206-exchange-indonesian-tax-invoices-by-file.md))
+- [ ] Tax invoices of advances (decision 8): entered in Coretax by hand, because its import file has no field for them
 
 Two things turned out simpler than decided. The follow-up of a difference is a return whose origin is the
 proof: a second delivery, a credit, a return, and a stock correction are all combinations of "do the goods

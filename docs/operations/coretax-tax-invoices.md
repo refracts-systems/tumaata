@@ -32,7 +32,7 @@ field in Coretax with the invoice before you import more.
 ## By hand
 
 Enter these in Coretax yourself: `advance-received`, `credited`, `from-previous-system`, `rate-not-supported`,
-`untaxed-line`, and `mixed-rates`. The system does not make tax invoices for them.
+`untaxed-line`, `mixed-rates`, and `delivered-in-another-month`. The system does not make tax invoices for them.
 
 ### Money received before the invoice
 
@@ -51,4 +51,5 @@ A tax invoice for an advance is due when the money comes in, also before anythin
 
 One tax invoice may cover the deliveries to one buyer within one calendar month, and is made at the latest at the
 end of that month ([PER-11/PJ/2025](https://ortax.org/ketentuan-terbaru-dalam-membuat-faktur-pajak-gabungan)). So date
-a joined invoice in the month of its deliveries. The system does not check this yet.
+a joined invoice in the month of its deliveries. One that joins another month stays out of the file with
+`delivered-in-another-month`; enter it by hand, one tax invoice for each month.
