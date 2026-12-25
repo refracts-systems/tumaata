@@ -6,4 +6,11 @@ export const QualityCapabilities = {
   inspectionPerform: "quality.inspection.perform",
   /** What an approval step of `quality.inspection_release` can ask of the second function. */
   inspectionRelease: "quality.inspection.release",
+  /** For the tenant, because a lot can be with the customers of every legal entity. */
+  recallRead: "quality.recall.read",
+  /** Open a recall, and add lots to it. */
+  recallOpen: "quality.recall.open",
+  /** Record who was told and what they answered. */
+  recallContact: "quality.recall.contact",
+  recallClose: "quality.recall.close",
 } as const

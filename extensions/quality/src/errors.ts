@@ -42,3 +42,30 @@ export class InspectionReleaseRequired extends Schema.TaggedError<InspectionRele
   "InspectionReleaseRequired",
   { tenantId: Uuid, inspectionId: Uuid, status: Schema.String },
 ) {}
+
+export class RecallNotFound extends Schema.TaggedError<RecallNotFound>()("RecallNotFound", {
+  tenantId: Uuid,
+  recallId: Uuid,
+}) {}
+
+/** The recall ended; nothing about it changes any more. */
+export class RecallClosed extends Schema.TaggedError<RecallClosed>()("RecallClosed", {
+  tenantId: Uuid,
+  recallId: Uuid,
+}) {}
+
+/** The contact names somebody unknown, a lot that is not recalled, or an answer that says nothing. */
+export class RecallContactRefused extends Schema.TaggedError<RecallContactRefused>()(
+  "RecallContactRefused",
+  {
+    tenantId: Uuid,
+    recallId: Uuid,
+    reason: Schema.Literals(["unknown_party", "unknown_lot", "nothing_said", "not_an_answer"]),
+  },
+) {}
+
+/** Something is still open, so ending the recall needs a note that says why. */
+export class RecallStillOpen extends Schema.TaggedError<RecallStillOpen>()("RecallStillOpen", {
+  tenantId: Uuid,
+  recallId: Uuid,
+}) {}

@@ -260,6 +260,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0227`](./0227-tell-of-stock-near-its-last-day.md)                                                   | Tell of Stock Near Its Last Day                                                                  | Accepted   | Implemented    |
 | [`0228`](./0228-show-where-a-customer-stands.md)                                                      | Show Where a Customer Stands                                                                     | Accepted   | Implemented    |
 | [`0229`](./0229-give-work-back-when-its-owner-cannot-do-it.md)                                        | Give Work Back When Its Owner Cannot Do It                                                       | Accepted   | Implemented    |
+| [`0230`](./0230-keep-a-recall-as-a-record.md)                                                         | Keep a Recall as a Record                                                                        | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 
