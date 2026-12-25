@@ -3,6 +3,7 @@ import type { Sql } from "postgres"
 
 import { Database } from "../../framework/foundation/mod.ts"
 import {
+  AccessRequestsLive,
   AccessReviewsLive,
   AuthorizationService,
   type AuthorizationServiceContract,
@@ -74,7 +75,11 @@ import {
   ProductLive,
 } from "../../erp/modules/product/mod.ts"
 import { ProcurementLive, PurchaseDocumentsLive } from "../../erp/modules/procurement/mod.ts"
-import { InventoryLive, ItemNamesFollowProductsLive } from "../../erp/modules/inventory/mod.ts"
+import {
+  InventoryGrantWarehousesLive,
+  InventoryLive,
+  ItemNamesFollowProductsLive,
+} from "../../erp/modules/inventory/mod.ts"
 import {
   SalesCustomerFieldsLive,
   OrderReceivableTerms,
@@ -330,6 +335,16 @@ export const erpChainLayers = (
     Layer.provide(MemberManagersLive.pipe(Layer.provide(managers))),
   )
 
+  const requests = AccessRequestsLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(MemberManagersLive.pipe(Layer.provide(managers))),
+    Layer.provide(
+      Layer.merge(PartyGrantLegalEntitiesLive, InventoryGrantWarehousesLive).pipe(
+        Layer.provide(database),
+      ),
+    ),
+  )
+
   const contacts = PartyContactsLive.pipe(Layer.provide(platform))
 
   const payeeAccounts = PayeeAccountCheckLive.pipe(Layer.provide(Layer.merge(platform, contacts)))
@@ -344,7 +359,16 @@ export const erpChainLayers = (
     Layer.provide(AccessSituationSourcesLive),
     Layer.provide(NoSituationSourcesLive),
     Layer.provide(
-      Layer.mergeAll(platform, duties, reviews, payeeAccounts, paymentPromises, sales, purchasing),
+      Layer.mergeAll(
+        platform,
+        duties,
+        reviews,
+        requests,
+        payeeAccounts,
+        paymentPromises,
+        sales,
+        purchasing,
+      ),
     ),
   )
 

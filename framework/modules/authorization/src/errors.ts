@@ -239,3 +239,22 @@ export class SelfTeamMembershipForbidden extends Schema.TaggedError<SelfTeamMemb
   "SelfTeamMembershipForbidden",
   { tenantId: Schema.String, teamId: Schema.String },
 ) {}
+
+export class AccessRequestNotFound extends Schema.TaggedError<AccessRequestNotFound>()(
+  "AccessRequestNotFound",
+  { tenantId: Schema.String, requestId: Schema.String },
+) {}
+
+/** A request that cannot be made or answered as it stands (ADR-0223). */
+export class AccessRequestRefused extends Schema.TaggedError<AccessRequestRefused>()(
+  "AccessRequestRefused",
+  {
+    tenantId: Schema.String,
+    reason: Schema.Literals([
+      "already_waiting",
+      "already_answered",
+      "own_request",
+      "longer_than_asked",
+    ]),
+  },
+) {}

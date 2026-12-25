@@ -57,6 +57,8 @@ export {
   GrantEndsInPast,
   RoleGrantNotFound,
   RoleInUse,
+  AccessRequestNotFound,
+  AccessRequestRefused,
   AccessReviewNotFound,
   AccessReviewRefused,
   DutyConflictOpen,
@@ -158,6 +160,18 @@ export {
   MemberManagers,
   OpenAccessReviewPayload,
 } from "./src/review-contract.ts"
+
+export {
+  AccessRequest,
+  AccessRequestService,
+  AccessRequestToAnswer,
+  AskAccessPayload,
+  DeclineAccessRequestPayload,
+  GrantAccessRequestPayload,
+  RoleToAskFor,
+} from "./src/request-contract.ts"
+
+export { AccessRequestsLive, makeAccessRequestService } from "./src/request-service.ts"
 
 export { AccessReviewsLive, makeAccessReviewService } from "./src/review-service.ts"
 

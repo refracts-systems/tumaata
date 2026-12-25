@@ -84,7 +84,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             client`update approvals.approval_request_steps set due_at = now() - interval '28 days' returning request_id`,
           )
 
-          assert.strictEqual((yield* pass).ran, 14)
+          assert.strictEqual((yield* pass).ran, 15)
 
           const detectors = yield* rows(
             client<{ status: string; count: string }[]>`
@@ -95,8 +95,8 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // One run of each detector, eleven of the legal entity and three of the tenant, and each has scheduled its next window.
           assert.deepStrictEqual(detectors.map((row) => `${row.status}:${row.count}`).toSorted(), [
-            "completed:14",
-            "pending:14",
+            "completed:15",
+            "pending:15",
           ])
 
           // The screen can say when each detector ran and runs again.

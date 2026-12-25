@@ -74,6 +74,20 @@ export const thisRole = ({ tenantId, roleId }: RoleKey) =>
 /** A grant to write; emergency access names the hours it lasts instead of a last day. */
 type NewGrant = typeof GrantRoleInput.Type & { readonly emergencyHours?: number }
 
+/** Where a role is or would be given. */
+type GrantPlace = RoleKey & {
+  readonly legalEntityId?: string | undefined
+  readonly warehouseId?: string | undefined
+}
+
+/** A person or a team, in one place. */
+type GrantHolder = {
+  readonly userAccountId: string | null
+  readonly teamId: string | null
+  readonly legalEntityId: string | null
+  readonly warehouseId: string | null
+}
+
 /** Writes and reads role grants, for the ordinary grants of Roles and for emergency access. */
 export const makeRoleGrants = Effect.gen(function* () {
   const database = yield* Database
@@ -218,7 +232,7 @@ export const makeRoleGrants = Effect.gen(function* () {
     tenantId,
     legalEntityId,
     warehouseId,
-  }: NewGrant) {
+  }: GrantPlace) {
     if (warehouseId !== undefined) {
       return (
         (yield* warehouses.legalEntityOf(tenantId, warehouseId)) ??
@@ -234,7 +248,7 @@ export const makeRoleGrants = Effect.gen(function* () {
   })
 
   /** Where a grant holds. Refuses a place that does not exist or that the role cannot be limited to. */
-  const placeOf = Effect.fnUntraced(function* (grant: NewGrant) {
+  const placeOf = Effect.fnUntraced(function* (grant: GrantPlace) {
     const legalEntityId = yield* entityOf(grant)
     const place = { legalEntityId, warehouseId: grant.warehouseId ?? null }
 
@@ -243,6 +257,28 @@ export const makeRoleGrants = Effect.gen(function* () {
     }
 
     return place
+  })
+
+  /** Refuses what the holder already has. Emergency access is in the way of emergency access only. */
+  const requireNotGranted = Effect.fnUntraced(function* (
+    key: RoleKey,
+    holder: GrantHolder,
+    emergency = false,
+  ) {
+    const existing = (yield* grantsInForce(key)).find(
+      (found) =>
+        found.userAccountId === holder.userAccountId &&
+        found.teamId === holder.teamId &&
+        found.legalEntityId === holder.legalEntityId &&
+        found.warehouseId === holder.warehouseId &&
+        (emergency || !found.emergency),
+    )
+
+    if (existing !== undefined) {
+      const { tenantId, roleId } = key
+
+      return yield* Effect.fail(new RoleAlreadyGranted({ tenantId, roleId, grantId: existing.id }))
+    }
   })
 
   /** Checks and writes one grant; the caller has authorized it and checked how long it lasts. */
@@ -259,22 +295,7 @@ export const makeRoleGrants = Effect.gen(function* () {
       yield* lockRole(decoded)
       yield* requireRecipient(decoded)
       const place = yield* placeOf(decoded)
-
-      // Emergency access does not stand in the way of the ordinary grant that may follow it.
-      const existing = (yield* grantsInForce(decoded)).find(
-        (found) =>
-          found.userAccountId === recipient.userAccountId &&
-          found.teamId === recipient.teamId &&
-          found.legalEntityId === place.legalEntityId &&
-          found.warehouseId === place.warehouseId &&
-          (emergency || !found.emergency),
-      )
-
-      if (existing !== undefined) {
-        return yield* Effect.fail(
-          new RoleAlreadyGranted({ tenantId, roleId, grantId: existing.id }),
-        )
-      }
+      yield* requireNotGranted(decoded, { ...recipient, ...place }, emergency)
 
       const [created] = yield* database.query(
         (db) =>
@@ -304,5 +325,14 @@ export const makeRoleGrants = Effect.gen(function* () {
     )
   }
 
-  return { read, give, grantsInForce, holdsRole, lockRole, requireLimitable }
+  return {
+    read,
+    give,
+    grantsInForce,
+    holdsRole,
+    lockRole,
+    placeOf,
+    requireLimitable,
+    requireNotGranted,
+  }
 })

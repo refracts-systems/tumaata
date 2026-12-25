@@ -38,6 +38,8 @@ export {
   accessPolicies,
   accessReviewAnswers,
   accessReviewItems,
+  accessRequestAnswer,
+  accessRequests,
   accessReviews,
   dutyExceptions,
   dutyRules,

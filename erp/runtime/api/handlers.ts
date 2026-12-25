@@ -19,6 +19,7 @@ import {
   DutyConflictOpen,
   DutyRuleService,
   EmergencyAccessService,
+  AccessRequestService,
   AccessReviewService,
   RoleTemplateService,
   RoleService,
@@ -77,6 +78,8 @@ const coreApiErrorPolicy = {
   GrantEndsInPast: "conflict",
   RoleGrantNotFound: "not_found",
   RoleInUse: "conflict",
+  AccessRequestNotFound: "not_found",
+  AccessRequestRefused: "conflict",
   AccessReviewNotFound: "not_found",
   AccessReviewRefused: "conflict",
   RoleTemplateAdditionInvalid: "conflict",
@@ -844,6 +847,109 @@ export const RoleTemplateHandlers = HttpApiBuilder.group(TumaataApi, "RoleTempla
   }),
 )
 
+export const AccessRequestHandlers = HttpApiBuilder.group(
+  TumaataApi,
+  "AccessRequests",
+  (handlers) =>
+    Effect.gen(function* () {
+      const requests = yield* AccessRequestService
+
+      return handlers
+        .handle(
+          "listRolesToAskFor",
+          Effect.fn("Http.AccessRequests.listRolesToAskFor")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.roles({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "listMyAccessRequests",
+          Effect.fn("Http.AccessRequests.listMyAccessRequests")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.mine({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "listWaitingAccessRequests",
+          Effect.fn("Http.AccessRequests.listWaitingAccessRequests")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.waiting({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "askAccess",
+          Effect.fn("Http.AccessRequests.askAccess")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.ask({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "withdrawAccessRequest",
+          Effect.fn("Http.AccessRequests.withdrawAccessRequest")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.withdraw({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                requestId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "grantAccessRequest",
+          Effect.fn("Http.AccessRequests.grantAccessRequest")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.grant({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                requestId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "declineAccessRequest",
+          Effect.fn("Http.AccessRequests.declineAccessRequest")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              requests.decline({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                requestId: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+    }),
+)
+
 export const EmergencyAccessHandlers = HttpApiBuilder.group(
   TumaataApi,
   "EmergencyAccess",
@@ -1438,6 +1544,7 @@ export const ApiHandlers = Layer.mergeAll(
   DutyRuleHandlers,
   EmergencyAccessHandlers,
   AccessReviewHandlers,
+  AccessRequestHandlers,
   RoleTemplateHandlers,
   TeamHandlers,
   MembershipManagerHandlers,

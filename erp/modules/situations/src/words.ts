@@ -91,6 +91,11 @@ export const SituationTypeWords = {
     definition:
       "An open access review has items without an answer close to its last day or after it.",
   },
+  access_request_waiting: {
+    id: "Permintaan akses menunggu jawaban",
+    en: "Access request waiting",
+    definition: "Somebody asked for a role, and nobody has granted or declined it yet.",
+  },
 } as const satisfies Readonly<Record<SituationType, Word>>
 
 /** How soon a situation needs somebody. A ticket has a priority, which is another scale. */

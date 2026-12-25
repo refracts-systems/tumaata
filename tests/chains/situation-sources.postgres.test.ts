@@ -17,7 +17,7 @@ const databaseUrl = process.env["DATABASE_URL"]
 const minutes = 60_000
 const reason = "Jabatan"
 
-// ADR-0202, ADR-0198 decision 7, ADR-0199 decisions 5 and 6.
+// ADR-0202, ADR-0198 decision 7, ADR-0199 decisions 5 and 6, ADR-0223 decision 6.
 it.effect.skipIf(databaseUrl === undefined)(
   "tells people about ticket deadlines, ending exceptions, and access reviews",
   () =>
@@ -34,7 +34,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         yield* runExtensionMigrations(client)
 
-        const { authorization, duties, managers, reviews, roles, tenantId } = fixture
+        const { authorization, duties, managers, requests, reviews, roles, tenantId } = fixture
         const { people, allow, as } = fixture
         const admin = as(people.admin)
 
@@ -238,6 +238,28 @@ it.effect.skipIf(databaseUrl === undefined)(
             "opened",
             "medium",
           ])
+
+          // ---- A request is told at once to whoever may answer, again after days, and ends with the answer.
+          const request = yield* requests.ask({ ...as(people.agent), roleId: readers.id, reason })
+
+          const requested = Effect.map(open, (found) =>
+            found.filter(([found]) => found === "access_request_waiting"),
+          )
+
+          const daysOn = (days: number) =>
+            detect(null, new Date(Date.parse(request.askedAt) + days * 86_400_000).toISOString())
+
+          yield* daysOn(0)
+          assert.deepStrictEqual(yield* requested, [["access_request_waiting", "medium"]])
+          yield* daysOn(3)
+          assert.deepStrictEqual((yield* told(people.admin)).slice(-2), [
+            ["access_request_waiting", "opened", "medium"],
+            ["access_request_waiting", "raised", "high"],
+          ])
+
+          yield* requests.decline({ ...admin, requestId: request.id, note: "Tidak perlu" })
+          yield* daysOn(4)
+          assert.deepStrictEqual(yield* requested, [])
         }).pipe(Effect.provide(erpChainLayers(client, [], authorization)))
       }),
     ),
