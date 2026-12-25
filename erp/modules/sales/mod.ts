@@ -182,7 +182,12 @@ export { DeliveredWork, InvoicingTerms } from "./src/invoicing-contract.ts"
 
 export { AdvanceRequest, RequestAdvanceInput } from "./src/advances-contract.ts"
 
-export { DueDelivery, OrderDates, RecordOrderDateInput } from "./src/order-dates-contract.ts"
+export {
+  DeliveryPunctuality,
+  DueDelivery,
+  OrderDates,
+  RecordOrderDateInput,
+} from "./src/order-dates-contract.ts"
 
 export { OrderAdvancesReceived } from "./src/order-advances.ts"
 

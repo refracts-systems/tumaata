@@ -206,6 +206,60 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* due("2026-12-31"), [])
           assert.deepStrictEqual(yield* lateOn("2026-12-28"), [])
 
+          // ---- [PRC-DATE-2] A supplier who kept the day beside the one above. The day counts on which the
+          // goods came, not the day somebody recorded them.
+          const kindly = yield* purchases.draftPurchaseOrder({
+            ...scope,
+            supplierAccountId: supplier.id,
+            currency: "IDR",
+            lines: [{ productId, quantity: "2", unitPrice: "30.00" }],
+          })
+
+          const onKindly = { ...scope, purchaseOrderId: kindly.purchaseOrderId }
+
+          const dated = yield* purchases.recordPurchaseDate({
+            ...promised,
+            ...onKindly,
+            dueOn: "2026-12-16",
+          })
+
+          yield* purchases.releasePurchaseOrder({ ...onKindly, idempotencyKey: "release-kindly" })
+
+          const punctuality = purchases.arrivalPunctuality({
+            ...reading,
+            legalEntityId,
+            from: "2026-12-01",
+            to: "2026-12-31",
+          })
+
+          const before = yield* punctuality
+          yield* purchases.receiveValued({
+            ...onKindly,
+            warehouseId: main.id,
+            receiptDate: "2026-12-16",
+            lines: [{ purchaseOrderLineId: dated.lines[0]!.purchaseOrderLineId, quantity: "2" }],
+          })
+          const after = yield* punctuality
+
+          assert.deepStrictEqual(before.total, {
+            lines: 2,
+            onFirstDay: 0,
+            onLastDay: 0,
+            incomplete: 1,
+            asked: 1,
+            onAskedDay: 0,
+            cancelled: 0,
+          })
+          assert.deepStrictEqual(after.suppliers, [
+            {
+              supplierAccountId: supplier.id,
+              ...before.total,
+              onFirstDay: 1,
+              onLastDay: 1,
+              incomplete: 0,
+            },
+          ])
+
           for (const table of ["purchase_order_line_dates", "purchase_order_line_closings"]) {
             const refused = yield* Effect.promise(() =>
               client.unsafe(`update procurement.${table} set reason = 'x'`).then(

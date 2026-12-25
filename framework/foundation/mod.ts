@@ -22,4 +22,6 @@ export * from "./time/mod.ts"
 
 export * from "./time/asked-days.ts"
 
+export * from "./time/punctuality.ts"
+
 export * from "./schema/mod.ts"

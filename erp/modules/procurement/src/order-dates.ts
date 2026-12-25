@@ -302,5 +302,8 @@ export const makePurchaseDates = Effect.gen(function* () {
     )
   })
 
-  return { recordPurchaseDate, getPurchaseDates, listDueArrivals } satisfies PurchaseDateOperations
+  return { recordPurchaseDate, getPurchaseDates, listDueArrivals } satisfies Omit<
+    PurchaseDateOperations,
+    "arrivalPunctuality"
+  >
 })

@@ -14,6 +14,7 @@ import {
   FinancialMajorAmount,
   PositiveQuantity,
   PostgresReadYourWrites,
+  PunctualityPeriod,
 } from "../../../framework/foundation/mod.ts"
 import {
   ApiErrors as errors,
@@ -37,6 +38,7 @@ import {
   PurchaseCurrency,
   PurchaseDocumentService,
   ReturnToSupplierInput,
+  ArrivalPunctuality,
   DueArrival,
   PurchaseDates,
   ClosePurchaseRestInput,
@@ -203,6 +205,12 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     params: { id: Uuid },
     headers: tenantHeaders,
     success: PurchaseDates,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getArrivalPunctuality", "/procurement/punctuality", {
+    headers: tenantHeaders,
+    query: { legalEntityId: Uuid, ...PunctualityPeriod },
+    success: ArrivalPunctuality,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.get("listDueArrivals", "/procurement/due-arrivals", {
@@ -560,6 +568,20 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 purchaseOrderId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getArrivalPunctuality",
+          Effect.fn("Http.Procurement.getArrivalPunctuality")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.arrivalPunctuality({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...query,
               }),
             )
           }),

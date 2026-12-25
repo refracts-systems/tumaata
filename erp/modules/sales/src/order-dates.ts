@@ -264,5 +264,8 @@ export const makeOrderDates = Effect.gen(function* () {
     })
   })
 
-  return { recordOrderDate, getOrderDates, listDueDeliveries } satisfies OrderDateOperations
+  return { recordOrderDate, getOrderDates, listDueDeliveries } satisfies Omit<
+    OrderDateOperations,
+    "deliveryPunctuality"
+  >
 })

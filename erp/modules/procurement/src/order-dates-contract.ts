@@ -5,6 +5,9 @@ import {
   CalendarDate,
   type DatabaseFailure,
   DayKind,
+  PunctualityCounts,
+  PunctualityPeriod,
+  punctualityPeriod,
   RecordedDay,
   TrimmedText,
   Uuid,
@@ -79,6 +82,21 @@ export const DueArrivalsInput = Schema.Struct({
   until: CalendarDate,
 })
 
+/** How many order lines kept their day, in all and per supplier. */
+export const ArrivalPunctuality = Schema.Struct({
+  total: PunctualityCounts,
+  suppliers: Schema.Array(Schema.Struct({ supplierAccountId: Uuid, ...PunctualityCounts.fields })),
+})
+
+export type ArrivalPunctuality = Schema.Schema.Type<typeof ArrivalPunctuality>
+
+/** Lines whose first day fell in this period. */
+export const ArrivalPunctualityInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  ...PunctualityPeriod,
+}).check(punctualityPeriod())
+
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 export interface PurchaseDateOperations {
@@ -100,4 +118,8 @@ export interface PurchaseDateOperations {
   readonly listDueArrivals: (
     input: Schema.Codec.Encoded<typeof DueArrivalsInput>,
   ) => Effect.Effect<ReadonlyArray<DueArrival>, CommonFailure>
+  /** The days before today only: a day that is not over can still be kept. */
+  readonly arrivalPunctuality: (
+    input: Schema.Codec.Encoded<typeof ArrivalPunctualityInput>,
+  ) => Effect.Effect<ArrivalPunctuality, CommonFailure>
 }

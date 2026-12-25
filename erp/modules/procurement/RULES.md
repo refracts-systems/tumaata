@@ -151,6 +151,15 @@ order is late when that day has passed and part of a line has not been received.
 not received again. `listDueArrivals` names the orders by day, and Situations tells who recorded it (`arrival_late`).
 Why: [ADR-0221](../../../docs/decisions/0221-keep-the-promised-day-of-an-order-line.md).
 
+### `PRC-DATE-2` A supplier is punctual when everything came by the first day
+
+`arrivalPunctuality` (`procurement.purchase_order.read`) counts for one legal entity the order lines whose first expected
+day fell in a period of at most a year, in all and per supplier, as `SAL-DATE-2` does for deliveries. The first day is the
+first promise of the supplier, or without one the first day we asked for. What was never received counts as not kept.
+The day of a receipt is the receipt date that was recorded with it, and on receipts from before it was kept the
+day they were entered.
+Why: [ADR-0224](../../../docs/decisions/0224-measure-punctuality-against-the-first-promise.md).
+
 ### `PRC-REST-1` Nobody waits for a closed rest
 
 `closePurchaseRest` (`procurement.purchase_order.cancel`) records with a reason that what was never received of a

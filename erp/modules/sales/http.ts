@@ -10,6 +10,7 @@ import {
   CalendarDate,
   FinancialMajorAmount,
   PositiveQuantity,
+  PunctualityPeriod,
 } from "../../../framework/foundation/mod.ts"
 import { AuthService } from "../../../framework/modules/auth/mod.ts"
 import {
@@ -39,6 +40,7 @@ import {
 } from "../../../framework/modules/custom-fields/mod.ts"
 import {
   AdvanceRequest,
+  DeliveryPunctuality,
   DueDelivery,
   OrderDates,
   RecordOrderDateInput,
@@ -504,6 +506,12 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
     headers: tenantHeaders,
     query: { legalEntityId: Uuid, until: RecordOrderDateInput.fields.dueOn },
     success: Schema.Array(DueDelivery),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getDeliveryPunctuality", "/sales/punctuality", {
+    headers: tenantHeaders,
+    query: { legalEntityId: Uuid, ...PunctualityPeriod },
+    success: DeliveryPunctuality,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestReturn", "/sales/deliveries/:id/returns", {
@@ -1196,6 +1204,20 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
               principal,
               tenantId: headers["x-tenant-id"],
               orderId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getDeliveryPunctuality",
+        Effect.fn("Http.Sales.getDeliveryPunctuality")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documents.deliveryPunctuality({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...query,
             }),
           )
         }),

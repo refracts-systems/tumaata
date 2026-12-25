@@ -324,6 +324,16 @@ delivered, which includes units that are delivered again (`SAL-OBL-1`). A line w
 late. `listDueDeliveries` names them by day, and Situations tells who promised the day (`delivery_late`).
 Why: [ADR-0221](../../../docs/decisions/0221-keep-the-promised-day-of-an-order-line.md).
 
+### `SAL-DATE-2` Punctual means complete by the first day that was promised
+
+`deliveryPunctuality` (`sales.order.read`) counts for one legal entity the order lines whose first promised day fell
+in a period of at most a year, in all and per customer: how many were complete by that first day, by the last
+promised day, and by the day the customer asked for, and how many are incomplete to this day. A line is complete by a
+day when what was still owed on it had been delivered by then: units let go of by that day are not owed, and units let go of
+later were. A day that is not over is not counted. Lines of orders that were cancelled after confirmation are counted
+apart, because nobody recorded on whose account that was.
+Why: [ADR-0224](../../../docs/decisions/0224-measure-punctuality-against-the-first-promise.md).
+
 ### `SAL-REST-1` The rest of a delivered order is let go, not cancelled
 
 `closeOrderRest` (`sales.order.cancel`) records with a reason that what was never delivered of a confirmed order
