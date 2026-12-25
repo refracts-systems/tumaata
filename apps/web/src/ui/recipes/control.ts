@@ -56,14 +56,21 @@ const recipe = tv({
         "forced-colors:text-system-buttontext forced-colors:bg-system-buttonface",
       ],
     },
-    size: { md: "", sm: "" },
+    size: { md: "", sm: "", compact: "" },
   },
-  // The small size narrows every kind, so it comes after them. No size is shorter than the 44px floor.
-  compoundVariants: [{ size: "sm", class: "px-3" }],
+  // These narrow every kind, so they come after them. Only the workbench of the form designer uses the
+  // compact size (ADR-0236), which is lower than the 44px floor for a mouse and never for a finger.
+  compoundVariants: [
+    { size: "sm", class: "px-3" },
+    {
+      size: "compact",
+      class: "min-h-7 pointer-coarse:min-h-11 px-2 gap-1.5 text-sm leading-sm rounded-item",
+    },
+  ],
   defaultVariants: { size: "md" },
 })
 
 export const control = (variants: {
   readonly kind: "secondary" | "action" | "bar" | "ghost" | "danger" | "input"
-  readonly size?: "md" | "sm"
+  readonly size?: "md" | "sm" | "compact"
 }): string => recipe(variants)

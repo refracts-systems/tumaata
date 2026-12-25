@@ -7,33 +7,22 @@ import type {
   Section,
   TemplateNode,
 } from "../../../../../framework/foundation/document-template/mod.ts"
-import { choicesOf, isList, isValue, newId, type NodeKind, scopeOf } from "./model.ts"
+import { choicesOf, isList, isValue, newId, scopeOf } from "./model.ts"
 
 /** What the designer adds to a template, ready to print before anything is filled in. */
 
 const ink = "#1d1d1b"
 const thin = { width: 0.75, color: ink, dash: "solid" } as const
 
-export const objectKinds = [
-  "text",
-  "field",
-  "table",
-  "image",
-  "barcode",
-  "line",
-  "rectangle",
-  "ellipse",
-  "signature",
-  "space",
-  "page_break",
-  "flow",
-  "row",
-  "columns",
-  "positioned",
-  "repeat",
+export const objectShelves = [
+  { name: "basic", objects: ["text", "field", "image"] },
+  { name: "figures", objects: ["line", "rectangle", "ellipse"] },
+  { name: "codes", objects: ["barcode", "signature"] },
+  { name: "containers", objects: ["table", "flow", "row", "columns", "positioned", "repeat"] },
+  { name: "spacing", objects: ["space", "page_break"] },
 ] as const
 
-export type ObjectKind = (typeof objectKinds)[number]
+export type ObjectKind = (typeof objectShelves)[number]["objects"][number]
 
 interface Making {
   readonly contract: DocumentContract
@@ -196,11 +185,3 @@ export const makeMaster = (template: FormTemplate, name: string): MasterPage => 
   on: "all",
   children: [],
 })
-
-/** The kinds a style of letters applies to. */
-export const hasText = (kind: NodeKind) =>
-  kind === "text" ||
-  kind === "field" ||
-  kind === "table" ||
-  kind === "signature" ||
-  kind === "group"

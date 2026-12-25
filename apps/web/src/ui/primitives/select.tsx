@@ -17,6 +17,8 @@ export type SelectProps = Omit<
   /** The initial choice of an uncontrolled select; unlike `value`, it is never written back over the user's choice. */
   readonly defaultValue?: string
   readonly class?: JSX.ClassValue
+  /** For the workbench of the form designer. */
+  readonly compact?: boolean
 }
 
 export function Select(props: SelectProps) {
@@ -34,9 +36,12 @@ export function Select(props: SelectProps) {
 
   return (
     <select
-      {...omit(props, "options", "placeholder", "defaultValue", "class", "ref")}
+      {...omit(props, "options", "placeholder", "defaultValue", "class", "compact", "ref")}
       ref={[(node) => (element = node), props.ref]}
-      class={[control({ kind: "input" }), props.class]}
+      class={[
+        control({ kind: "input", size: props.compact === true ? "compact" : "md" }),
+        props.class,
+      ]}
     >
       {props.placeholder && <option value="">{props.placeholder}</option>}
       {props.options.map((option) => (

@@ -5,7 +5,7 @@ import { control } from "../recipes/control.ts"
 
 type ButtonBaseProps = Omit<JSX.ButtonHTMLAttributes<HTMLButtonElement>, "class" | "aria-label"> & {
   variant?: "primary" | "secondary" | "ghost" | "danger" | "bar"
-  size?: "md" | "sm"
+  size?: "md" | "sm" | "compact"
   loading?: boolean
   class?: JSX.ClassValue
 }
@@ -32,6 +32,7 @@ const styles = {
     "size-3.5 shrink-0 rounded-full border-2 border-current border-r-transparent animate-turn motion-reduce:hidden",
   ),
   iconOnly: cn("px-0 min-w-11"),
+  compactIcon: cn("px-0 min-w-7 pointer-coarse:min-w-11"),
 }
 
 // An icon-only button is square, and a loading one waits.
@@ -41,7 +42,7 @@ const buttonClass = (props: ButtonProps) => {
   return cn(
     control({ kind: kinds[props.variant ?? "secondary"], size }),
     props.loading && styles.loading,
-    props.iconOnly && styles.iconOnly,
+    props.iconOnly && (size === "compact" ? styles.compactIcon : styles.iconOnly),
     props.class,
   )
 }

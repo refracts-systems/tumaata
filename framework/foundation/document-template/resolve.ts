@@ -49,6 +49,7 @@ interface Context {
   readonly currency: string
   readonly base: TextStyle
   readonly styles: ReadonlyMap<string, TextStyleChange>
+  readonly names: boolean
 }
 
 export interface ResolvedRun {
@@ -136,8 +137,11 @@ const fieldText = (
   format: FieldFormat | undefined,
   context: Context,
 ) => {
+  const field = fieldAt(place.fields, path)
+
+  if (context.names && field !== undefined) return `{${localized(field.label, context)}}`
   const value = textAt(place, path)
-  const type = fieldAt(place.fields, path)?.type
+  const type = field?.type
 
   if (value === "" || type === undefined || type === "group" || type === "list") return ""
 
@@ -432,7 +436,7 @@ const resolveNode = (
   context: Context,
   instance: string,
 ): ReadonlyArray<object> => {
-  if (!prints(place, node.when)) return []
+  if (node.hidden === true || !prints(place, node.when)) return []
 
   if (node.kind === "group") return resolveGroup(node, place, context, instance)
 
@@ -474,6 +478,8 @@ const partyLanguage = (contract: DocumentContract, data: DocumentData): Document
 export interface ResolveOptions {
   /** The status its owner prints across every page, such as DRAFT. A template cannot remove it. */
   readonly mark?: LocalizedText
+  /** Prints the name of each field in place of its value, for a person who designs the template. */
+  readonly names?: boolean
 }
 
 export const resolveTemplate = (
@@ -490,6 +496,7 @@ export const resolveTemplate = (
     currency: textAt(place, contract.currency),
     base: { ...defaultTextStyle, ...template.text },
     styles: new Map(template.styles.map((style) => [style.id, style.text])),
+    names: options.names === true,
   }
 
   return {

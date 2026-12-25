@@ -146,6 +146,87 @@ it.effect(
   { timeout: 120_000 },
 )
 
+it.effect(
+  "has a workbench of menus, tools, master pages, and reports",
+  () =>
+    Effect.gen(function* () {
+      const { page, url, errors } = yield* builtApp
+
+      yield* Effect.promise(async () => {
+        const { saves } = await serveForms(page)
+        await openForm(page, url)
+        const tree = page.getByRole("tree", { name: "Struktur" })
+        const chosen = tree.getByRole("treeitem", { selected: true })
+        const tool = (name: string) => page.getByRole("button", { name, exact: true })
+        const openTab = (name: string) => page.getByRole("tab", { name, exact: true }).click()
+
+        // An area drawn over a page chooses what lies in it, and the tools change it all at once.
+        await page.mouse.move(...(await onPage(page, 100, 45)))
+        await page.mouse.down()
+        await page.mouse.move(...(await onPage(page, 199, 62)), { steps: 5 })
+        await page.mouse.up()
+        await chosen.first().waitFor()
+        await tree.getByRole("treeitem", { name: /^FAKTUR/ }).click()
+        assert.strictEqual(await tool("Tebal").getAttribute("aria-pressed"), "true")
+        await tool("Tebal").click()
+        assert.strictEqual(await tool("Tebal").getAttribute("aria-pressed"), "false")
+
+        // A copy keeps its look. The same keys copy words while a person types.
+        await tree.getByRole("treeitem", { name: /^FAKTUR/ }).focus()
+        await page.keyboard.press("Control+c")
+        await page.keyboard.press("Control+v")
+        await tree
+          .getByRole("treeitem", { name: /^FAKTUR/ })
+          .nth(1)
+          .waitFor()
+        await openTab("Riwayat")
+        await page.getByRole("button", { name: "1. Dibuka" }).click()
+        assert.strictEqual(await tree.getByRole("treeitem", { name: /^FAKTUR/ }).count(), 1)
+        assert.isTrue(await tool("Simpan").isDisabled())
+
+        // On a master page an object stands at a fixed place, and a near corner moves it.
+        await openTab("Halaman induk")
+        await tool("Kotak").click()
+        const left = page.getByRole("toolbar", { name: "Alat susun" })
+        await left.waitFor()
+        const x = page.getByRole("group", { name: "Tempat dan ukuran" }).getByLabel("X (mm)")
+        assert.strictEqual(await x.inputValue(), "10")
+        const corner = await page.locator("[data-handle='top_left']").boundingBox()
+        assert.isNotNull(corner)
+        await page.mouse.move(corner.x + 5, corner.y + 5)
+        await page.mouse.down()
+        await page.mouse.move(corner.x + 60, corner.y + 30, { steps: 5 })
+        await page.mouse.up()
+        assert.isAbove(Number(await x.inputValue()), 10)
+        await openTab("Masalah")
+        await checked(page)
+        assert.deepStrictEqual(await violations(page), [])
+
+        // A part that is kept back stays in the form, and the menus reach every command by name.
+        await page.getByRole("menuitem", { name: "Edit" }).click()
+        await page.getByRole("menuitemcheckbox", { name: "Jangan cetak" }).click()
+        await page.keyboard.press("Control+s")
+        await page.getByText("Revisi 2").waitFor()
+        assert.include(JSON.stringify(saves[0]!.draft), '"hidden":true')
+
+        // The other desks and docks.
+        for (const name of ["Blok", "Urutan baca", "Ikatan", "Paragraf", "Tempat", "Sumber"]) {
+          await openTab(name)
+        }
+
+        await page.getByText('"kind": "group"').first().waitFor()
+        assert.deepStrictEqual(await violations(page), [])
+        await openTab("Bingkai")
+        await openTab("Pratinjau PDF")
+        await page.getByRole("link", { name: "Unduh PDF" }).waitFor()
+        assert.deepStrictEqual(await violations(page), [])
+      })
+
+      assert.deepStrictEqual(errors, [])
+    }),
+  { timeout: 120_000 },
+)
+
 it.effect("opens at its own address without a sign-in screen under the local profile only", () =>
   Effect.gen(function* () {
     const { page, url, errors } = yield* builtApp

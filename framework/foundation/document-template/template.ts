@@ -186,6 +186,8 @@ export type ColumnWidth = typeof ColumnWidth.Type
 const Common = {
   id: NodeId,
   name: Schema.optionalKey(Name),
+  /** Kept in the template and never printed. */
+  hidden: Schema.optionalKey(Schema.Boolean),
   when: Schema.optionalKey(Condition),
   style: Schema.optionalKey(NodeId),
   text: Schema.optionalKey(TextStyleChange),

@@ -4,6 +4,7 @@ import {
   canStand,
   isInside,
   isPlaced,
+  placedAt,
   type NodePart,
   type Part,
   type Parts,
@@ -246,9 +247,31 @@ export const dropAt = (dropping: Dropping): Drop | undefined => {
   return { spot: { container, index, point: at }, mark: area }
 }
 
-export const handles = ["right", "bottom", "corner"] as const
+/** `corner` is the one at the bottom and the right, where a drag starts most often. */
+export const handles = [
+  "right",
+  "bottom",
+  "corner",
+  "left",
+  "top",
+  "top_left",
+  "top_right",
+  "bottom_left",
+] as const
 
 export type Handle = (typeof handles)[number]
+
+/** Handles that move the start of a node, which only a node with a fixed place has. */
+const fromLeft = new Set<Handle>(["left", "top_left", "bottom_left"])
+const fromTop = new Set<Handle>(["top", "top_left", "top_right"])
+
+/** What a handle does along each side. */
+export const sidesOf = (handle: Handle) => ({
+  left: fromLeft.has(handle),
+  top: fromTop.has(handle),
+  wide: handle !== "top" && handle !== "bottom",
+  high: handle !== "left" && handle !== "right",
+})
 
 /** A size that a handle changes; undefined leaves that direction to the content. */
 interface Size {
@@ -260,25 +283,20 @@ const sized = (value: number) => Math.round(Math.max(1, Math.min(420, value)) * 
 
 type Resize = (part: NodePart, size: Size, handle: Handle) => NodePart["value"] | undefined
 
-const pull = (handle: Handle) => ({ wide: handle !== "bottom", high: handle !== "right" })
-
 const resizePlaced: Resize = ({ value }, size, handle) => {
   if (value.at === undefined) return undefined
-  const { wide, high } = pull(handle)
+  const { wide, high } = sidesOf(handle)
 
-  return {
-    ...value,
-    at: {
-      ...value.at,
-      ...(wide ? { width: sized(size.width) } : undefined),
-      ...(high ? { height: sized(size.height) } : undefined),
-    },
-  }
+  return placedAt(value, {
+    ...value.at,
+    ...(wide ? { width: sized(size.width) } : undefined),
+    ...(high ? { height: sized(size.height) } : undefined),
+  })
 }
 
 const resizePicture: Resize = ({ value }, size, handle) => {
   if (value.kind !== "image" && value.kind !== "barcode") return undefined
-  const { wide, high } = pull(handle)
+  const { wide, high } = sidesOf(handle)
   const width = Math.max(value.kind === "barcode" ? 5 : 1, sized(size.width))
   const height = Math.max(value.kind === "barcode" ? 5 : 1, sized(size.height))
 
@@ -295,7 +313,7 @@ const resizeHeight: Resize = ({ value }, size, handle) => {
 
   if (value.kind === "space") return { ...value, high: sized(size.height) }
 
-  return value.kind === "group" && value.layout === "positioned"
+  return value.kind === "group" && value.layout === "positioned" && value.at?.height === undefined
     ? { ...value, high: sized(size.height) }
     : undefined
 }
@@ -312,8 +330,17 @@ export const resized: Resize = (part, size, handle) =>
   resizePlaced(part, size, handle) ??
   resizeCell(part, size, handle)
 
+const startsAt = (part: NodePart, handle: Handle) => {
+  const { left, top } = sidesOf(handle)
+
+  return part.value.at !== undefined || (!left && !top)
+}
+
 /** The handles that change this node. A turned node is sized by its numbers. */
 export const handlesOf = (part: NodePart): ReadonlyArray<Handle> =>
-  part.value.at?.rotate === undefined || part.value.at.rotate === 0
-    ? handles.filter((handle) => resized(part, { width: 10, height: 10 }, handle) !== undefined)
+  (part.value.at?.rotate ?? 0) === 0
+    ? handles.filter(
+        (handle) =>
+          startsAt(part, handle) && resized(part, { width: 10, height: 10 }, handle) !== undefined,
+      )
     : []

@@ -18,7 +18,16 @@ import {
   PropertyGroup,
 } from "./controls.tsx"
 import { useSpeech } from "./language.ts"
-import { type FieldChoice, isAmount, isList, isValue, newId, put, type Table } from "./model.ts"
+import {
+  type FieldChoice,
+  isAmount,
+  isList,
+  isValue,
+  mostColumns,
+  put,
+  type Table,
+  withColumn,
+} from "./model.ts"
 import { useDesigner } from "./state.ts"
 import { BoundField, RunsEditor, TextStyleEditor } from "./text-properties.tsx"
 
@@ -118,22 +127,9 @@ function ColumnsGroup(props: TableEditorProps & { readonly rows: ReadonlyArray<F
   const designer = useDesigner()
 
   const add = () => {
-    const first = props.rows.find(isValue)
+    const next = withColumn(designer.template(), props.table, props.rows)
 
-    if (first === undefined) return
-
-    props.onChange({
-      ...props.table,
-      columns: [
-        ...props.table.columns,
-        {
-          id: newId(designer.template(), "column"),
-          header: first.label,
-          width: { unit: "content" },
-          runs: [{ field: first.path }],
-        },
-      ],
-    })
+    if (next !== undefined) props.onChange(next)
   }
 
   return (
@@ -153,8 +149,8 @@ function ColumnsGroup(props: TableEditorProps & { readonly rows: ReadonlyArray<F
           />
         )}
       </EditableList>
-      <Show when={props.table.columns.length < 20}>
-        <Button size="sm" onClick={add}>
+      <Show when={props.table.columns.length < mostColumns}>
+        <Button size="compact" onClick={add}>
           {t("addColumn")}
         </Button>
       </Show>
@@ -412,7 +408,7 @@ function TotalsGroup(props: TableEditorProps) {
       <Show when={totals().length < 12 && outer().find(isAmount)}>
         {(first) => (
           <Button
-            size="sm"
+            size="compact"
             onClick={() => change([...totals(), { label: first().label, field: first().path }])}
           >
             {t("addTotal")}

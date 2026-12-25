@@ -16,6 +16,7 @@ import {
   Pair,
 } from "./controls.tsx"
 import { useSpeech } from "./language.ts"
+import { withLetter } from "./letters.ts"
 import { type FieldChoice, isValue, put } from "./model.ts"
 import { useDesigner } from "./state.ts"
 
@@ -159,17 +160,17 @@ export function RunsEditor(props: {
         )}
       </EditableList>
       <div class={styles.actions}>
-        <Button size="sm" onClick={() => add({ text: { id: "" } })}>
+        <Button size="compact" onClick={() => add({ text: { id: "" } })}>
           {t("addText")}
         </Button>
         <Show when={firstField()}>
           {(field) => (
-            <Button size="sm" onClick={() => add({ field: field() })}>
+            <Button size="compact" onClick={() => add({ field: field() })}>
               {t("addField")}
             </Button>
           )}
         </Show>
-        <Button size="sm" onClick={() => add({ page: "number" })}>
+        <Button size="compact" onClick={() => add({ page: "number" })}>
           {t("addPage")}
         </Button>
       </div>
@@ -203,37 +204,38 @@ function WeightField(props: {
   )
 }
 
-/** Letters: what is left empty comes from the named style, and then from the form. */
-export function TextStyleEditor(props: {
-  readonly value: TextStyleChange | undefined
-  readonly onChange: (value: TextStyleChange | undefined, tag?: string) => void
-}) {
-  const { t, say } = useSpeech()
-  const value = () => props.value ?? {}
+/** Sets one property of letters, or takes it away. */
+export type SetLetter = <Key extends keyof TextStyleChange>(
+  key: Key,
+  value: TextStyleChange[Key] | undefined,
+  tag?: string,
+) => void
 
-  const set = <Key extends keyof TextStyleChange>(
-    key: Key,
-    next: TextStyleChange[Key] | undefined,
-    tag?: string,
-  ) => {
-    const changed = put(value(), key, next)
-    props.onChange(Object.keys(changed).length === 0 ? undefined : changed, tag)
-  }
+interface LettersProps {
+  readonly value: TextStyleChange | undefined
+  readonly set: SetLetter
+}
+
+export const fonts = [
+  { value: "sans", label: "Noto Sans" },
+  { value: "serif", label: "Noto Serif" },
+  { value: "mono", label: "Noto Sans Mono" },
+] as const
+
+/** Letters: what is left empty comes from the named style, and then from the form. */
+export function LetterFields(props: LettersProps) {
+  const { t } = useSpeech()
+  const value = () => props.value ?? {}
 
   return (
     <>
+      <ChoiceField
+        label={t("font")}
+        value={value().font ?? ""}
+        options={[{ value: "", label: t("inherit") }, ...fonts]}
+        onChange={(font) => props.set("font", font === "" ? undefined : font)}
+      />
       <Pair>
-        <ChoiceField
-          label={t("font")}
-          value={value().font ?? ""}
-          options={[
-            { value: "", label: t("inherit") },
-            { value: "sans", label: "Noto Sans" },
-            { value: "serif", label: "Noto Serif" },
-            { value: "mono", label: "Noto Sans Mono" },
-          ]}
-          onChange={(font) => set("font", font === "" ? undefined : font)}
-        />
         <NumberField
           label={t("fontSize")}
           optional
@@ -241,17 +243,45 @@ export function TextStyleEditor(props: {
           min={4}
           max={96}
           value={value().size}
-          onChange={(size) => set("size", size)}
+          onChange={(size) => props.set("size", size)}
         />
-      </Pair>
-      <Pair>
-        <WeightField label={t("bold")} value={value().bold} onChange={(on) => set("bold", on)} />
+        <NumberField
+          label={t("tracking")}
+          optional
+          placeholder={t("inherit")}
+          min={-1}
+          max={10}
+          value={value().tracking}
+          onChange={(tracking) => props.set("tracking", tracking)}
+        />
+        <WeightField
+          label={t("bold")}
+          value={value().bold}
+          onChange={(on) => props.set("bold", on)}
+        />
         <WeightField
           label={t("italic")}
           value={value().italic}
-          onChange={(on) => set("italic", on)}
+          onChange={(on) => props.set("italic", on)}
         />
       </Pair>
+      <ColorField
+        label={t("color")}
+        none={t("inherit")}
+        value={value().color}
+        onChange={(color) => props.set("color", color, "text-color")}
+      />
+    </>
+  )
+}
+
+/** How the lines of a text stand. */
+export function ParagraphFields(props: LettersProps) {
+  const { t, say } = useSpeech()
+  const value = () => props.value ?? {}
+
+  return (
+    <>
       <ChoiceField
         label={t("textAlign")}
         value={value().align ?? ""}
@@ -262,34 +292,32 @@ export function TextStyleEditor(props: {
           { value: "end", label: say({ id: "Kanan", en: "Right" }) },
           { value: "justify", label: say({ id: "Kiri dan kanan", en: "Both sides" }) },
         ]}
-        onChange={(align) => set("align", align === "" ? undefined : align)}
+        onChange={(align) => props.set("align", align === "" ? undefined : align)}
       />
-      <Pair>
-        <NumberField
-          label={t("lineHeight")}
-          optional
-          placeholder={t("inherit")}
-          min={1}
-          max={3}
-          value={value().lineHeight}
-          onChange={(height) => set("lineHeight", height)}
-        />
-        <NumberField
-          label={t("tracking")}
-          optional
-          placeholder={t("inherit")}
-          min={-1}
-          max={10}
-          value={value().tracking}
-          onChange={(tracking) => set("tracking", tracking)}
-        />
-      </Pair>
-      <ColorField
-        label={t("color")}
-        none={t("inherit")}
-        value={value().color}
-        onChange={(color) => set("color", color, "text-color")}
+      <NumberField
+        label={t("lineHeight")}
+        optional
+        placeholder={t("inherit")}
+        min={1}
+        max={3}
+        value={value().lineHeight}
+        onChange={(height) => props.set("lineHeight", height)}
       />
+    </>
+  )
+}
+
+/** The letters and lines of something inside a part, such as a label or the head of a table. */
+export function TextStyleEditor(props: {
+  readonly value: TextStyleChange | undefined
+  readonly onChange: (value: TextStyleChange | undefined, tag?: string) => void
+}) {
+  const set: SetLetter = (key, next, tag) => props.onChange(withLetter(props.value, key, next), tag)
+
+  return (
+    <>
+      <LetterFields value={props.value} set={set} />
+      <ParagraphFields value={props.value} set={set} />
     </>
   )
 }

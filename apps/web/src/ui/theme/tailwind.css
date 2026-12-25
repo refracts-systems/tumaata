@@ -1,6 +1,7 @@
 /* Tailwind without its default theme or preflight: only tumaata's scales exist (ADR-0142). It scans
    apps/web/src/ui and nothing else, since screens write no utility classes. */
 @import "./tokens.css";
+@import "./workbench.css";
 @import "./reset.css";
 @import "./global.css";
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
@@ -71,6 +72,12 @@
   --color-onBar: var(--rt-onBar);
   --color-onBarMuted: var(--rt-onBarMuted);
   --color-barAccent: var(--rt-barAccent);
+  --color-mark-chosen: var(--rt-mark-chosen);
+  --color-mark-part: var(--rt-mark-part);
+  --color-mark-group: var(--rt-mark-group);
+  --color-mark-guide: var(--rt-mark-guide);
+  --color-mark-margin: var(--rt-mark-margin);
+  --color-mark-on: var(--rt-mark-on);
   --color-system-canvas: Canvas;
   --color-system-canvastext: CanvasText;
   --color-system-buttonface: ButtonFace;

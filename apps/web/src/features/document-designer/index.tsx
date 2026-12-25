@@ -2,6 +2,8 @@ import { createEffect, createSignal, onSettled, Show, useContext } from "solid-j
 import { ApiRuntime } from "../../shared/runtime.ts"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
 import { Button } from "../../ui/primitives/button.tsx"
+import "../../ui/workbench.ts"
+import type { Clip } from "./clip.ts"
 import { DesignerScreen } from "./designer.tsx"
 import { FormsHome, Waiting } from "./home.tsx"
 import { createSpeech, SpeechContext, useSpeech } from "./language.ts"
@@ -11,6 +13,7 @@ import {
   loadTemplate,
   type OpenTemplate,
 } from "./queries.ts"
+import type { Clipboard } from "./state.ts"
 
 interface Opened {
   readonly documentType: string
@@ -18,7 +21,9 @@ interface Opened {
 }
 
 /** Reads the form afresh, then hands it to the designer, which owns it until it is left. */
-function FormLoader(props: Opened & { readonly onLeave: () => void }) {
+function FormLoader(
+  props: Opened & { readonly clipboard: Clipboard; readonly onLeave: () => void },
+) {
   const scope = useContext(ApiRuntime)
   const { t } = useSpeech()
   const documentType = props.documentType
@@ -63,6 +68,7 @@ function FormLoader(props: Opened & { readonly onLeave: () => void }) {
             {(data) => (
               <DesignerScreen
                 form={{
+                  clipboard: props.clipboard,
                   fields: data,
                   stored,
                   images,
@@ -82,6 +88,7 @@ function FormLoader(props: Opened & { readonly onLeave: () => void }) {
 /** The form designer (ADR-0235). It stands alone, without the application shell. */
 export default function DocumentDesigner() {
   const [open, setOpen] = createSignal<Opened | null>(null)
+  const [clip, keep] = createSignal<Clip | null>(null)
   const speech = createSpeech()
 
   // Dialogs stand outside this page, so the document carries its language.
@@ -91,6 +98,15 @@ export default function DocumentDesigner() {
 
     return () => {
       document.documentElement.lang = before
+    }
+  })
+
+  // The workbench has a look of its own (ADR-0236), also for its menus and dialogs.
+  onSettled(() => {
+    document.documentElement.dataset["look"] = "workbench"
+
+    return () => {
+      delete document.documentElement.dataset["look"]
     }
   })
 
@@ -104,7 +120,7 @@ export default function DocumentDesigner() {
         >
           {(form) => (
             <Waiting>
-              <FormLoader {...form} onLeave={() => setOpen(null)} />
+              <FormLoader {...form} clipboard={{ clip, keep }} onLeave={() => setOpen(null)} />
             </Waiting>
           )}
         </Show>

@@ -167,6 +167,9 @@ const editChildren = (template: FormTemplate, container: string, edit: EditNodes
   }
 }
 
+/** Puts the children of one container in another order. */
+export const withOrder = editChildren
+
 /** Gives every node to a function, a group before its children. */
 export const mapNodes = (
   template: FormTemplate,
@@ -461,6 +464,12 @@ export const nudge = (
     return replaceNode(next, { ...part.value, at })
   }, template)
 }
+
+/** Puts a node at a place. A positioned group has a height of its own, which goes along. */
+export const placedAt = (node: TemplateNode, at: Placement): TemplateNode =>
+  node.kind === "group" && node.layout === "positioned" && at.height !== undefined
+    ? { ...node, at, high: Math.max(1, at.height) }
+    : { ...node, at }
 
 const boundsOf = (rects: ReadonlyArray<Rect>): Rect => {
   const x = Math.min(...rects.map((rect) => rect.x))
@@ -778,3 +787,30 @@ export const isList = ({ field }: FieldChoice) => field.type === "list"
 
 export const isAmount = ({ field }: FieldChoice) =>
   field.type === "money" || field.type === "number"
+
+/** How many columns a table can have. */
+export const mostColumns = 20
+
+/** The table with one more column, which prints the first value of its rows. */
+export const withColumn = (
+  template: FormTemplate,
+  table: Table,
+  rows: ReadonlyArray<FieldChoice>,
+): Table | undefined => {
+  const first = rows.find(isValue)
+
+  if (first === undefined || table.columns.length >= mostColumns) return undefined
+
+  return {
+    ...table,
+    columns: [
+      ...table.columns,
+      {
+        id: newId(template, "column"),
+        header: first.label,
+        width: { unit: "content" },
+        runs: [{ field: first.path }],
+      },
+    ],
+  }
+}
