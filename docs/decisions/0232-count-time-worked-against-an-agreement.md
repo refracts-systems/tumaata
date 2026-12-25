@@ -59,7 +59,7 @@ In both, a balance goes down. A balance does not say which work it stands for on
 
 - An agreement that ends earlier leaves time worked after its last day without an agreement. It stays on the ticket.
 - Time does not reach payroll or the cost of a project. If projects come, they can read the same facts.
-- A notice when most of the time is used can be a situation later. It would read the same sum.
+- Whoever keeps agreements is told before the time is used up (ADR-0233).
 
 ## Validation
 

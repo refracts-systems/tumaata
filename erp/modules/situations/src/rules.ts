@@ -17,6 +17,8 @@ export const LegalEntitySituationTypes = [
   "delivery_late",
   "arrival_late",
   "lot_date_near",
+  "allowance_used",
+  "recall_quiet",
 ] as const
 
 /** The situations of the whole tenant, such as who has access. */
@@ -65,6 +67,8 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_late_order",
   "situations.next_step.open_late_purchase",
   "situations.next_step.open_lots_near_date",
+  "situations.next_step.open_agreement_use",
+  "situations.next_step.open_recall",
   "situations.next_step.open_access_requests",
 ] as const
 
@@ -129,6 +133,16 @@ export const NextSteps = {
     targetType: "inventory.warehouse",
     readCapability: "inventory.stock.read",
     messageCode: "situations.next_step.open_lots_near_date",
+  },
+  allowance_used: {
+    targetType: "helpdesk.service_agreement",
+    readCapability: "helpdesk.ticket.read",
+    messageCode: "situations.next_step.open_agreement_use",
+  },
+  recall_quiet: {
+    targetType: "quality.recall",
+    readCapability: "quality.recall.read",
+    messageCode: "situations.next_step.open_recall",
   },
   duty_exception_ending: {
     targetType: "authorization.duty_exception",
@@ -207,6 +221,20 @@ export const lateOrderSeverity = (daysLate: number): Severity => (daysLate > 7 ?
 /** Stock that is near its date is medium, and high once it may not leave any more (ADR-0227). */
 export const lotDateSeverity = (daysLeft: number): Severity => (daysLeft < 0 ? "high" : "medium")
 
+/** Four fifths of the time an agreement includes is a warning, and all of it is high (ADR-0233). */
+export const allowanceSeverity = (usedMinutes: number, included: number): Severity | undefined => {
+  if (usedMinutes >= included) return "high"
+
+  return usedMinutes * 5 >= included * 4 ? "medium" : undefined
+}
+
+/** A recall that nobody worked on for a week is medium, and high after two (ADR-0233). */
+export const quietRecallSeverity = (days: number): Severity | undefined => {
+  if (days >= 14) return "high"
+
+  return days >= 7 ? "medium" : undefined
+}
+
 /** Working days before an untaken situation goes to the flow owner: one when high, else two. */
 export const firstEscalationDays = (severity: Severity) => (severity === "high" ? 1 : 2)
 
@@ -256,6 +284,8 @@ const flows = {
   delivery_late: "order_to_cash",
   arrival_late: "procure_to_pay",
   lot_date_near: "stock",
+  allowance_used: "service",
+  recall_quiet: "stock",
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",

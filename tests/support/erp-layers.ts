@@ -41,6 +41,7 @@ import {
   TicketMemberWorkLive,
   TicketSituationSourcesLive,
 } from "../../extensions/helpdesk/mod.ts"
+import { RecallSituationSourceLive } from "../../extensions/quality/mod.ts"
 import {
   NoSituationSourcesLive,
   SituationMemberWorkLive,
@@ -372,6 +373,7 @@ export const erpChainLayers = (
     Layer.provide(SalesSituationSourcesLive),
     Layer.provide(PurchaseSituationSourceLive),
     Layer.provide(StockSituationSourceLive),
+    Layer.provide(RecallSituationSourceLive),
     Layer.provide(PaymentPromiseSituationSourceLive),
     Layer.provide(AccessSituationSourcesLive),
     Layer.provide(NoSituationSourcesLive),
@@ -386,6 +388,7 @@ export const erpChainLayers = (
         sales,
         purchasing,
         stock,
+        WorkingCalendarLive.pipe(Layer.provide(platform)),
       ),
     ),
   )

@@ -21,6 +21,7 @@ import {
   SalesDocumentService,
   SalesService,
 } from "../../erp/modules/sales/mod.ts"
+import { SituationsCapabilities, SituationsService } from "../../erp/modules/situations/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { runAllMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { QualityCapabilities, RecallService } from "../../extensions/quality/mod.ts"
@@ -76,6 +77,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ProductCapabilities,
               QualityCapabilities,
               SalesCapabilities,
+              SituationsCapabilities,
               TaxCapabilities,
             ].flatMap((capabilities) => Object.values(capabilities)),
           ),
@@ -334,6 +336,24 @@ it.effect.skipIf(databaseUrl === undefined)(
             ),
             "RecallContactRefused",
           )
+
+          // ---- [QC-RECALL-2] A week without news is told, and a contact ends it.
+          const situations = yield* SituationsService
+
+          const quietAfter = Effect.fnUntraced(function* (days: number) {
+            const at = new Date(Date.parse(told.recordedAt) + days * 86_400_000 + 60_000)
+            yield* situations.detect({ ...scope, legalEntityId, at: at.toISOString() })
+            const open = yield* situations.list({ ...scope, status: "open" })
+
+            return open.flatMap(({ type, subjectId, severity }) =>
+              type === "recall_quiet" ? [[subjectId, severity]] : [],
+            )
+          })
+
+          assert.deepStrictEqual(yield* quietAfter(6), [])
+          assert.deepStrictEqual(yield* quietAfter(7), [[recallId, "medium"]])
+          assert.deepStrictEqual(yield* quietAfter(14), [[recallId, "high"]])
+          assert.deepStrictEqual(yield* quietAfter(6), [])
 
           // A later answer replaces the first: two units were used, not three.
           yield* contact(big.partyId, { kind: "answered", ...units("2", "3") })

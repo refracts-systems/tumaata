@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, isNull, lte } from "drizzle-orm"
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
@@ -83,6 +83,78 @@ const minutesOf = (entries: ReadonlyArray<Pick<EntryRow, "minutes" | "freeBecaus
     freeMinutes: sum(entries.filter(({ freeBecause }) => freeBecause !== null)),
   }
 }
+
+/** The agreements of a legal entity in force on a day that include time, and what is used of it. */
+export const usedAllowances = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  { tenantId, legalEntityId }: { readonly tenantId: string; readonly legalEntityId: string },
+  on: CalendarDate,
+) {
+  const agreements = yield* database.query(
+    (db) =>
+      db
+        .select()
+        .from(serviceAgreements)
+        .where(
+          and(
+            eq(serviceAgreements.tenantId, tenantId),
+            eq(serviceAgreements.legalEntityId, legalEntityId),
+            isNotNull(serviceAgreements.allowanceMinutes),
+            lte(serviceAgreements.startsOn, on),
+            or(isNull(serviceAgreements.endsOn), gte(serviceAgreements.endsOn, on)),
+          ),
+        ),
+    "helpdesk.time.allowances",
+  )
+
+  if (agreements.length === 0) return []
+
+  // Each customer has one agreement on a day, so a customer's days are added up per agreement.
+  const days = yield* database.query(
+    (db) =>
+      db
+        .select({
+          customerId: tickets.customerId,
+          workedOn: timeEntries.workedOn,
+          minutes: sql<number>`sum(${timeEntries.minutes})::int`,
+        })
+        .from(timeEntries)
+        .innerJoin(
+          tickets,
+          and(eq(tickets.tenantId, timeEntries.tenantId), eq(tickets.id, timeEntries.ticketId)),
+        )
+        .where(
+          and(
+            eq(timeEntries.tenantId, tenantId),
+            eq(tickets.legalEntityId, legalEntityId),
+            inArray(
+              tickets.customerId,
+              agreements.map(({ customerId }) => customerId),
+            ),
+            isNull(timeEntries.withdrawnAt),
+            isNull(timeEntries.freeBecause),
+            lte(timeEntries.workedOn, on),
+          ),
+        )
+        .groupBy(tickets.customerId, timeEntries.workedOn),
+    "helpdesk.time.allowances_used",
+  )
+
+  return agreements.map((agreement) => {
+    const allowance = allowanceOf(agreement)
+    const { from } = allowancePeriod(agreement, allowance, on)
+
+    return {
+      agreementId: agreement.id,
+      included: allowance!.minutes,
+      usedMinutes: days.reduce(
+        (total, { customerId, workedOn, minutes }) =>
+          customerId === agreement.customerId && workedOn >= from ? total + minutes : total,
+        0,
+      ),
+    }
+  })
+})
 
 export const makeTicketTime = (
   database: DatabaseService,

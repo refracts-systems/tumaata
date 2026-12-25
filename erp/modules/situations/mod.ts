@@ -63,7 +63,9 @@ export {
 export {
   brokenPromiseSeverity,
   lateOrderSeverity,
+  allowanceSeverity,
   lotDateSeverity,
+  quietRecallSeverity,
   deliveryDifferenceSeverity,
   LegalEntitySituationTypes,
   returnSeverity,

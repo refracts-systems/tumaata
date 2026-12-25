@@ -55,8 +55,8 @@ waits for a named user, but must stay possible. "Kept open by" is what the first
 | Level | Content |
 | --- | --- |
 | First | Two clocks, pause with evidence, working hours with time zone, thresholds, reopening, the list of segments on the ticket |
-| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`); time worked on tickets, counted against what an agreement includes (ADR-0232) |
-| Then | A forecast of what will be late today, a notice when most of the included time is used |
+| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`); time worked on tickets, counted against what an agreement includes (ADR-0232), with a warning before it is used up (ADR-0233) |
+| Not needed | A forecast of what will be late today: the due time of a ticket already counts working hours, days off, and pauses, and the queue is sorted by it |
 | Later | Agreements with suppliers and between teams, several calendars for work handed between time zones, credits owed for a missed promise |
 | Kept open by | Storing the calendar version, the target's source, and segments instead of one due time |
 
@@ -123,7 +123,8 @@ ahead of tumaata today.
 | Level | Content |
 | --- | --- |
 | First | Reviewed reminder run, check before each message, preference per kind, dated targets, names by the start of a word |
-| Then | Levels with fees, automatic runs, targets per branch or team, saved searches that can be shared |
+| Then | Automatic runs, once reviewed runs have a history; targets per branch, once documents name one; saved searches that can be shared, once the data grid has filters worth keeping. Today a list has one or two |
+| Not needed | Fees for reminders: a fee is a line on the next order or invoice (ADR-0231), and whether one may be charged is a matter of the contract and the country |
 | Later | WhatsApp and a customer portal as channels, a suggested target from history, spelling tolerance |
 | Kept open by | Separate content, recipient, moment, and channel; targets as versions |
 

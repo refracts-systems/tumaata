@@ -136,7 +136,7 @@ export const situations = situationsSchema.table(
       .where(sql`${table.resolvedAt} is null and ${table.escalationDueAt} is not null`),
     check(
       "situations_type_check",
-      sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near') and ${table.legalEntityId} is not null) or
+      sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near', 'allowance_used', 'recall_quiet') and ${table.legalEntityId} is not null) or
       (${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered', 'access_request_waiting') and ${table.legalEntityId} is null)`,
     ),
     check(

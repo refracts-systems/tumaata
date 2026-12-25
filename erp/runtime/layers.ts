@@ -139,6 +139,7 @@ import {
   InspectionReleaseSubject,
   QualityLive,
   QualityStockPortsLive,
+  RecallSituationSourceLive,
   RecallsLive,
 } from "../../extensions/quality/mod.ts"
 import {
@@ -650,6 +651,7 @@ export const serviceLayers = (
           Layer.provide(SalesSituationSourcesLive),
           Layer.provide(PurchaseSituationSourceLive),
           Layer.provide(StockSituationSourceLive),
+          Layer.provide(RecallSituationSourceLive),
           Layer.provide(PaymentPromiseSituationSourceLive),
           Layer.provide(AccessSituationSourcesLive),
           Layer.provide(NoSituationSourcesLive),
@@ -664,6 +666,7 @@ export const serviceLayers = (
               SalesDocumentServiceLive,
               PurchaseDocumentServiceLive,
               StockKeepingServiceLive,
+              WorkingCalendarLive.pipe(Layer.provide(BusinessRequirements)),
             ),
           ),
         ),
