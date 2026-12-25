@@ -407,6 +407,89 @@ export const emergencyReviews = authorizationSchema.table(
   ],
 )
 
+export const accessRequestAnswer = authorizationSchema.enum("access_request_answer", [
+  "granted",
+  "declined",
+  "withdrawn",
+])
+
+/**
+ * One person asking for one role in one place, and what became of it (ADR-0223). It gives nothing: the
+ * grant that it may lead to does.
+ */
+export const accessRequests = authorizationSchema.table(
+  "access_requests",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    roleId: uuid("role_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    /** Null for the whole tenant; a warehouse comes with its legal entity, as in a grant. */
+    legalEntityId: uuid("legal_entity_id"),
+    warehouseId: uuid("warehouse_id"),
+    validTo: date("valid_to", { mode: "string" }),
+    reason: text("reason").notNull(),
+    createdAt: createdAt(),
+    answer: accessRequestAnswer("answer"),
+    note: text("note"),
+    answeredBy: text("answered_by"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    grantId: uuid("grant_id"),
+  },
+  (table) => [
+    // One question at a time for the same role in the same place.
+    unique("access_requests_tenant_id_id_key").on(table.tenantId, table.id),
+    uniqueIndex("access_requests_waiting_key")
+      .on(
+        table.tenantId,
+        table.userAccountId,
+        table.roleId,
+        sql`coalesce(${table.warehouseId}, ${table.legalEntityId}, ${table.tenantId})`,
+      )
+      .where(sql`${table.answeredAt} is null`),
+    index("access_requests_user_idx").on(table.tenantId, table.userAccountId),
+    check("access_requests_reason_check", sql`${table.reason} ~ '\\S'`),
+    check(
+      "access_requests_warehouse_check",
+      sql`${table.warehouseId} is null or ${table.legalEntityId} is not null`,
+    ),
+    check(
+      "access_requests_answer_check",
+      sql`num_nonnulls(${table.answer}, ${table.answeredBy}, ${table.answeredAt}) in (0, 3)
+      and (${table.answer} is not null or num_nonnulls(${table.note}, ${table.grantId}) = 0)`,
+    ),
+    // Only the person who asked withdraws, and only somebody else grants or declines.
+    check(
+      "access_requests_answered_by_check",
+      sql`${table.answer} is null
+      or (${table.answer} = 'withdrawn') = (${table.answeredBy} = ${table.userAccountId}::text)`,
+    ),
+    check(
+      "access_requests_grant_check",
+      sql`(${table.grantId} is not null) = (coalesce(${table.answer}::text, '') = 'granted')`,
+    ),
+    check(
+      "access_requests_decline_check",
+      sql`coalesce(${table.answer}::text, '') <> 'declined' or coalesce(${table.note}, '') ~ '\\S'`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.roleId],
+      foreignColumns: [roles.tenantId, roles.id],
+      name: "access_requests_role_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.tenantId, table.grantId],
+      foreignColumns: [roleGrants.tenantId, roleGrants.id],
+      name: "access_requests_grant_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "access_requests_member_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 /** What a tenant allows for access; one without a row uses the defaults of the code. */
 export const accessPolicies = authorizationSchema.table(
   "access_policies",

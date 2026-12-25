@@ -23,6 +23,7 @@ export const TenantSituationTypes = [
   "duty_exception_ending",
   "access_review_due",
   "access_review_unanswered",
+  "access_request_waiting",
 ] as const
 
 export const SituationTypes = [...LegalEntitySituationTypes, ...TenantSituationTypes] as const
@@ -62,6 +63,7 @@ export const NextStepMessageCodes = [
   "situations.next_step.open_broken_promise",
   "situations.next_step.open_late_order",
   "situations.next_step.open_late_purchase",
+  "situations.next_step.open_access_requests",
 ] as const
 
 export type NextStepMessageCode = (typeof NextStepMessageCodes)[number]
@@ -135,6 +137,11 @@ export const NextSteps = {
     targetType: "authorization.access_review",
     readCapability: "authorization.access_review.decide",
     messageCode: "situations.next_step.open_access_reviews",
+  },
+  access_request_waiting: {
+    targetType: "authorization.access_request",
+    readCapability: "authorization.role.assign",
+    messageCode: "situations.next_step.open_access_requests",
   },
 } as const satisfies Record<SituationType, NextStepRule | null>
 
@@ -235,6 +242,7 @@ const flows = {
   duty_exception_ending: "access",
   access_review_due: "access",
   access_review_unanswered: "access",
+  access_request_waiting: "access",
 } as const satisfies Record<SituationType, BusinessFlow | null>
 
 /** The flow of an approval: what Sales asks for is Order-to-Cash; the rest is about goods and bills bought. */

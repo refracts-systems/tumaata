@@ -13,6 +13,7 @@ import {
   AuthorizationLive as AuthorizationServiceLayer,
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
+  AccessRequestsLive as AccessRequestsServiceLayer,
   AccessReviewsLive as AccessReviewsServiceLayer,
   RoleTemplatesLive as RoleTemplatesServiceLayer,
   RolesLive as RolesServiceLayer,
@@ -347,6 +348,11 @@ export const serviceLayers = (
     Layer.provide(MemberManagersLive.pipe(Layer.provide(MembershipManagersLive))),
   )
 
+  const AccessRequestsLive = AccessRequestsServiceLayer.pipe(
+    Layer.provide(GrantRequirements),
+    Layer.provide(MemberManagersLive.pipe(Layer.provide(MembershipManagersLive))),
+  )
+
   const ExchangeRateServiceLive = ExchangeRatesLive.pipe(Layer.provide(BusinessRequirements))
 
   const MigrationSignOffServiceLive = MigrationSignOffLive.pipe(
@@ -618,6 +624,7 @@ export const serviceLayers = (
               BusinessRequirements,
               DutyRulesLive,
               AccessReviewsLive,
+              AccessRequestsLive,
               PayeeAccountCheckServiceLive,
               PaymentPromiseServiceLive,
               SalesDocumentServiceLive,
@@ -818,6 +825,7 @@ export const serviceLayers = (
     DutyRulesLive,
     EmergencyAccessLive,
     AccessReviewsLive,
+    AccessRequestsLive,
     RoleTemplatesLive,
     RolesLive,
     TeamsLive,

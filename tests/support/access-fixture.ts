@@ -13,6 +13,7 @@ import {
   AuthorizationService,
   type CapabilityType,
   makeAuthorizationService,
+  makeAccessRequestService,
   makeAccessReviewService,
   makeDutyRuleService,
   makeEmergencyAccessService,
@@ -69,6 +70,13 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
 
   const reviews = yield* makeAccessReviewService.pipe(
     Effect.provide(MemberManagersLive),
+    Effect.provideService(MembershipManagerService, managers),
+    Effect.provideService(Database, database),
+    Effect.provideService(AuthorizationService, authorization),
+  )
+
+  const requests = yield* makeAccessRequestService.pipe(
+    Effect.provide(Layer.merge(GrantPlacesLive, MemberManagersLive)),
     Effect.provideService(MembershipManagerService, managers),
     Effect.provideService(Database, database),
     Effect.provideService(AuthorizationService, authorization),
@@ -146,6 +154,7 @@ export const accessFixture = Effect.fnUntraced(function* <Name extends string>(
     templates,
     managers,
     reviews,
+    requests,
     teams,
     tenantId,
     people,

@@ -180,6 +180,14 @@ contract, failure mapping, invariant tests, and activation gate before productio
   changes no role. The same list suggests duty rules; no template holds both halves of one. Each template
   says the narrowest place it can be limited to, so what a company shares or keeps per legal entity stands
   in templates of its own, and a person usually holds several.
+- An active member can ask for a role in a place, with a reason and a last day
+  ([ADR-0223](../decisions/0223-let-people-ask-for-access.md)). It needs no capability, shows the names of the
+  roles and nothing else about them, and gives nothing by itself.
+  - Somebody else with `authorization.role.assign` grants or declines (`GET /access-requests`,
+    `POST /access-requests/{id}/grant` or `/decline`). Granting writes an ordinary grant with every rule of
+    one, at most as long as was asked. Declining needs a note.
+  - The person sees the answer (`GET /access-requests/mine`) and can withdraw while it waits.
+  - No request is granted or declined because time passed.
 - An access review ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)) lists every
   access of the active members when it is opened (`authorization.access_review.open`): a role grant, a team
   membership, or a person's direct grants, each with what it gave then. Emergency access has its own review.

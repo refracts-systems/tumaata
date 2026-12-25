@@ -1,6 +1,7 @@
 import * as Effect from "effect/Effect"
 
 import {
+  AccessRequestService,
   AccessReviewService,
   AuthorizationCapabilities,
   type DutyConflict,
@@ -29,6 +30,9 @@ const reviewNoticeDays = 3
 /** A review this late is no longer a matter of days. */
 const lateReviewDays = 30
 
+/** A request this old keeps somebody from their work. */
+const lateRequestDays = 3
+
 /** The exception a conflict rests on, or rested on: the one that lasts longest. */
 const endingException = ({ open, exceptions }: DutyConflict, at: Date) => {
   const last = exceptions.toSorted((a, b) => b.validTo.localeCompare(a.validTo))[0]
@@ -45,6 +49,7 @@ const endingException = ({ open, exceptions }: DutyConflict, at: Date) => {
 const makeAccessSituations = Effect.gen(function* () {
   const duties = yield* DutyRuleService
   const reviews = yield* AccessReviewService
+  const requests = yield* AccessRequestService
 
   const exceptions = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
     const conflicts = yield* duties.conflicts(scope)
@@ -124,17 +129,34 @@ const makeAccessSituations = Effect.gen(function* () {
     return found satisfies Found
   })
 
+  /** Whoever may answer is told at once, and again when the person still waits after some days. */
+  const asked = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
+    const late = dayAfter(at, -lateRequestDays)
+
+    return new Map(
+      (yield* requests.waiting(scope)).map(({ id, askedAt }) => [
+        id,
+        {
+          subjectType: "authorization.access_request",
+          severity: askedAt.slice(0, 10) <= late ? "high" : "medium",
+          notify: AuthorizationCapabilities.roleAssign,
+        },
+      ]),
+    ) satisfies Found
+  })
+
   const sources: ReadonlyArray<SituationSource> = [
     { type: "duty_exception_ending", read: exceptions },
     { type: "access_review_due", read: due },
     { type: "access_review_unanswered", read: unanswered },
+    { type: "access_request_waiting", read: asked },
   ]
 
   return sources
 })
 
 /**
- * What access asks of people (ADR-0199): an exception whose end nobody handled, and a review that is due
- * or unanswered. Authorization is a framework module and knows no Situations, so the application reads it.
+ * What access asks of people (ADR-0199): an exception whose end nobody handled, a review that is due or
+ * unanswered, and a request that waits (ADR-0223). Authorization is a framework module and knows no Situations, so the application reads it.
  */
 export const AccessSituationSourcesLive = contributeSituations(makeAccessSituations)

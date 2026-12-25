@@ -38,6 +38,7 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_ticket": "Buka tiketnya",
       "situations.next_step.open_duty_conflicts": "Buka daftar tugas yang bentrok",
       "situations.next_step.open_access_reviews": "Buka tinjauan akses",
+      "situations.next_step.open_access_requests": "Jawab permintaan akses",
       "situations.next_step.open_payee_accounts": "Buka rekening penerima",
       "situations.next_step.open_delivery_difference": "Buka pengiriman dan putuskan selisihnya",
       "situations.next_step.open_customer_return": "Buka retur pelanggan",
@@ -58,6 +59,7 @@ export const texts: Readonly<Record<"id" | "en", Texts>> = {
       "situations.next_step.open_ticket": "Open the ticket",
       "situations.next_step.open_duty_conflicts": "Open the conflicting duties",
       "situations.next_step.open_access_reviews": "Open the access reviews",
+      "situations.next_step.open_access_requests": "Answer the access request",
       "situations.next_step.open_payee_accounts": "Open the payee's accounts",
       "situations.next_step.open_delivery_difference":
         "Open the delivery and decide the difference",

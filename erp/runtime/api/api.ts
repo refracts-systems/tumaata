@@ -25,6 +25,12 @@ import {
   CapabilityCatalog,
   AcceptRoleTemplatePayload,
   AccessPolicy,
+  AccessRequest,
+  AccessRequestToAnswer,
+  AskAccessPayload,
+  DeclineAccessRequestPayload,
+  GrantAccessRequestPayload,
+  RoleToAskFor,
   AccessReview,
   AccessReviewItem,
   AccessReviews,
@@ -427,6 +433,52 @@ const AccessReviewsGroup = HttpApiGroup.make("AccessReviews").add(
   }).middleware(BearerAuth),
 )
 
+const CreatedAccessRequest = AccessRequest.pipe(HttpApiSchema.status(201))
+
+const AccessRequestsGroup = HttpApiGroup.make("AccessRequests").add(
+  HttpApiEndpoint.get("listRolesToAskFor", "/access-requests/roles", {
+    headers: tenantHeaders,
+    success: Schema.Array(RoleToAskFor),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listMyAccessRequests", "/access-requests/mine", {
+    headers: tenantHeaders,
+    success: Schema.Array(AccessRequest),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listWaitingAccessRequests", "/access-requests", {
+    headers: tenantHeaders,
+    success: Schema.Array(AccessRequestToAnswer),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("askAccess", "/access-requests", {
+    headers: tenantHeaders,
+    payload: AskAccessPayload,
+    success: CreatedAccessRequest,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("withdrawAccessRequest", "/access-requests/:id/withdraw", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: AccessRequest,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("grantAccessRequest", "/access-requests/:id/grant", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: GrantAccessRequestPayload,
+    success: AccessRequest,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("declineAccessRequest", "/access-requests/:id/decline", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: DeclineAccessRequestPayload,
+    success: AccessRequest,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const RoleTemplatesGroup = HttpApiGroup.make("RoleTemplates").add(
   HttpApiEndpoint.get("listRoleTemplates", "/role-templates", {
     headers: tenantHeaders,
@@ -694,6 +746,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     DutyRules,
     EmergencyAccessGroup,
     AccessReviewsGroup,
+    AccessRequestsGroup,
     RoleTemplatesGroup,
     Teams,
     MembershipManagers,
