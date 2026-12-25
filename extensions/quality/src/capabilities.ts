@@ -8,5 +8,9 @@ export const QualityCapabilities = {
   inspectionRelease: "quality.inspection.release",
   /** For the tenant, because a lot can be with the customers of every legal entity. */
   recallRead: "quality.recall.read",
-  recallManage: "quality.recall.manage",
+  /** Open a recall, and add lots to it. */
+  recallOpen: "quality.recall.open",
+  /** Record who was told and what they answered. */
+  recallContact: "quality.recall.contact",
+  recallClose: "quality.recall.close",
 } as const

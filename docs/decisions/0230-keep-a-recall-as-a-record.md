@@ -48,7 +48,8 @@ What others do:
 6. **It ends clean or with a note.** While units are expected, or while the trace cannot name everybody, closing needs a
    note that says why. The report is then frozen, so a later delivery or correction does not change what was reported.
 7. **Closing releases nothing.** Whether the goods can be sold again, repaired, or destroyed is a decision about stock.
-8. **The rights are for the whole tenant.** A lot crosses warehouses and companies. The report shows only what the reader
+8. **The rights are for the whole tenant,** one each to read, to open, to record a contact, and to close, so whoever calls
+   customers need not be able to end the recall. A lot crosses warehouses and companies. The report shows only what the reader
    may see of deliveries, and says when that is not everything.
 
 ## Alternatives

@@ -35,7 +35,7 @@ const manager = person("recall-manager")
 /** Reads recalls and stock, but no sales documents. */
 
 const keeper = person("recall-keeper")
-/** May manage recalls, but not hold stock. */
+/** May open recalls, but not hold stock. */
 
 const clerk = person("recall-clerk")
 
@@ -82,7 +82,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...granted(keeper, [InventoryCapabilities.stockRead, QualityCapabilities.recallRead]),
           ...granted(clerk, [
             InventoryCapabilities.stockRead,
-            QualityCapabilities.recallManage,
+            QualityCapabilities.recallOpen,
             QualityCapabilities.recallRead,
           ]),
         ]
@@ -232,7 +232,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             lots: [first],
           } as const
 
-          // ---- The right to manage a recall does not hold stock.
+          // ---- The right to open a recall does not hold stock.
           assert.strictEqual(
             yield* refusal(recalls.open({ ...opening, principal: clerk })),
             "AuthorizationDenied",

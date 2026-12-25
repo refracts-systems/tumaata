@@ -160,7 +160,7 @@ export const makeRecallService = Effect.gen(function* () {
   const open = Effect.fn("RecallService.open")(function* (
     input: Schema.Codec.Encoded<typeof OpenRecallInput>,
   ) {
-    const decoded = yield* authorized(OpenRecallInput, QualityCapabilities.recallManage)(input)
+    const decoded = yield* authorized(OpenRecallInput, QualityCapabilities.recallOpen)(input)
     const { principal, tenantId, legalEntityId, recallId, origin, reason, lots } = decoded
 
     return yield* database.withTransaction(
@@ -207,7 +207,7 @@ export const makeRecallService = Effect.gen(function* () {
   const addLots = Effect.fn("RecallService.addLots")(function* (
     input: Schema.Codec.Encoded<typeof AddRecallLotsInput>,
   ) {
-    const decoded = yield* authorized(AddRecallLotsInput, QualityCapabilities.recallManage)(input)
+    const decoded = yield* authorized(AddRecallLotsInput, QualityCapabilities.recallOpen)(input)
     const { tenantId, recallId, lots, reason } = decoded
 
     return yield* database.withTransaction(
@@ -366,7 +366,7 @@ export const makeRecallService = Effect.gen(function* () {
   ) {
     const decoded = yield* authorized(
       RecordRecallContactInput,
-      QualityCapabilities.recallManage,
+      QualityCapabilities.recallContact,
     )(input)
 
     const { principal, tenantId, recallId, contactId, answers = [] } = decoded
@@ -427,7 +427,7 @@ export const makeRecallService = Effect.gen(function* () {
   const close = Effect.fn("RecallService.close")(function* (
     input: Schema.Codec.Encoded<typeof CloseRecallInput>,
   ) {
-    const decoded = yield* authorized(CloseRecallInput, QualityCapabilities.recallManage)(input)
+    const decoded = yield* authorized(CloseRecallInput, QualityCapabilities.recallClose)(input)
     const { principal, tenantId, recallId, note } = decoded
 
     return yield* database.withTransaction(

@@ -22,7 +22,8 @@ inspections and rules needs `quality.inspection.read`. Opening, deciding, and co
 `quality.inspection.perform` and, for the stock, `inventory.stock_condition.inspect`. The last three can be
 limited to a warehouse, and the list shows only what the caller reaches. The record of a supplier covers
 every warehouse, so it needs the reading grant for the tenant. The role template
-`quality_inspector` has them. `quality.recall.read` and `quality.recall.manage` are for the tenant. `quality.inspection.release` is for the second function: an approval step can
+`quality_inspector` has them. `quality.recall.read`, `quality.recall.open`,
+`quality.recall.contact`, and `quality.recall.close` are for the tenant. `quality.inspection.release` is for the second function: an approval step can
 ask for it, as the template `quality_manager` has.
 
 ### `QC-ARR-1` Goods to inspect arrive in inspection
