@@ -8,7 +8,8 @@
 - Compatible with: ADR-0036, ADR-0109, ADR-0122, ADR-0144
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0175 (decision 3: the closed settings; decision 4: what an issued document records)
+- Amended by: ADR-0175 (decision 3: the closed settings; decision 4: what an issued document records), ADR-0235
+  (decision 3: a layout may name a form template)
 - Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**

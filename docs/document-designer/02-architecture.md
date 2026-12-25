@@ -4,6 +4,11 @@
 - Status: rancangan untuk disetujui. Belum ada kode, migrasi, atau ADR yang dibuat.
 - Label: **semua butir rancangan adalah ASUMSI (usulan)** kecuali ditandai **TERVERIFIKASI** (fakta repo) atau **BELUM DIKETAHUI**.
 
+> **Diputuskan di [ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)
+> (2026-12-25).** Designer adalah halaman web, bukan aplikasi desktop, karena engine berjalan sebagai WASM di
+> browser dan pratinjau tidak perlu server. Layout cetak menyebut versi template yang terbit. Login
+> native, `tumaata://`, installer, dan pratinjau lewat server di bawah ini tidak lagi berlaku.
+
 ## 1. Keputusan yang sudah Anda tetapkan
 
 1. Template Designer berdampingan dengan print-layouts, lewat ADR baru yang mengamendemen ADR-0173.

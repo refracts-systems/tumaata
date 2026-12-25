@@ -1,0 +1,30 @@
+[package]
+name = "tumaata-document-engine"
+version = "1.0.0"
+edition = "2024"
+publish = false
+license = "Apache-2.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+barcoders = { version = "=2.0.0", default-features = false }
+comemo = "0.5.1"
+datamatrix = { version = "=0.3.2", default-features = false }
+qrcode = { version = "=0.14.1", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+typst = { version = "=0.15.1", default-features = false }
+typst-layout = "=0.15.1"
+typst-library = "=0.15.1"
+typst-pdf = "=0.15.1"
+typst-svg = "=0.15.1"
+typst-syntax = "=0.15.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -20,3 +20,6 @@ apps/web/src/shared/contracts/generated/
 
 # Alchemy local state and bundles (the phase 0 pool test)
 .alchemy/
+
+# Rust build output of the document engine; its module is committed
+/framework/platform/document-engine/crate/target/

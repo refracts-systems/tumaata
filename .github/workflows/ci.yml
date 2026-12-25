@@ -154,6 +154,39 @@ jobs:
       - name: Tests
         run: pnpm exec varlock run -- vitest run ${{ matrix.args }}
 
+  # Only a change of the engine's source or of its committed module builds it again (ADR-0235).
+  document-engine:
+    runs-on: ubuntu-latest
+    env:
+      ENGINE: framework/platform/document-engine
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Look for a change of the engine
+        id: change
+        env:
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet "$BASE_SHA" HEAD -- "$ENGINE/crate" "$ENGINE/engine.json" "$ENGINE/engine.wasm.gz" tooling/document-engine.ts; then
+            echo "engine=same" >> "$GITHUB_OUTPUT"
+          else
+            echo "engine=changed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        if: steps.change.outputs.engine == 'changed'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build the engine and compare
+        if: steps.change.outputs.engine == 'changed'
+        run: node tooling/document-engine.ts --check
+
   nix:
     runs-on: ubuntu-latest
     steps:
