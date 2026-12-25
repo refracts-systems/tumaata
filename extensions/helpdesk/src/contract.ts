@@ -11,6 +11,7 @@ import {
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
 import type { ServiceAgreements } from "./agreement-contract.ts"
+import type { TicketTime } from "./time-contract.ts"
 import type {
   HandoverAlreadyDecided,
   HandoverNotFound,
@@ -412,7 +413,7 @@ export const GetIncidentInput = Schema.Struct({ ...ScopedInput, incidentId: Uuid
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
-export interface HelpdeskService extends ServiceAgreements {
+export interface HelpdeskService extends ServiceAgreements, TicketTime {
   readonly createTicket: (
     input: Schema.Codec.Encoded<typeof CreateTicketInput>,
   ) => Effect.Effect<Ticket, TicketCustomerRefused | TicketSubjectRefused | CommonFailure>

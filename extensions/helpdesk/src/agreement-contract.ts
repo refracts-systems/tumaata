@@ -1,4 +1,4 @@
-import type * as Effect from "effect/Effect"
+import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import { PublishedHours } from "../../../erp/modules/situations/mod.ts"
@@ -21,6 +21,15 @@ import type {
 
 const Scope = { principal: Principal, tenantId: Uuid }
 
+/** Working time that the price of an agreement includes (ADR-0232). */
+export const ServiceAllowance = Schema.Struct({
+  minutes: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_000_000 })),
+  /** Each month anew, without what an earlier month left, or once for the whole agreement. */
+  per: Schema.Literals(["month", "agreement"]),
+})
+
+export type ServiceAllowance = Schema.Schema.Type<typeof ServiceAllowance>
+
 const terms = {
   legalEntityId: Uuid,
   customerId: Uuid,
@@ -32,6 +41,10 @@ const terms = {
   /** Hours of its own, such as day and night; null for those of the legal entity. */
   hours: Schema.NullOr(PublishedHours),
   targets: ServiceTargets.check(Schema.isMinLength(1)),
+  /** Null or left out when the agreement says nothing about working time. */
+  allowance: Schema.NullOr(ServiceAllowance).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+  ),
 }
 
 /** What a legal entity promised one customer for a period (ADR-0198 decision 5). */

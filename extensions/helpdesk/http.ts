@@ -17,11 +17,13 @@ import {
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
 import {
+  AgreementUse,
   Handover,
   HandoverStatus,
   HandoverTicket,
   HelpdeskService,
   Incident,
+  RecordTimePayload,
   ServiceAgreement,
   ServiceReportLine,
   ServiceTarget,
@@ -33,6 +35,8 @@ import {
   TicketMessage,
   TicketPriority,
   TicketTier,
+  TimeEntry,
+  WithdrawTimeInput,
 } from "./mod.ts"
 
 const limit = Schema.NumberFromString.pipe(
@@ -288,6 +292,41 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("agreementUse", "/helpdesk/service-agreements/:id/use", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      query: { on: CalendarDate },
+      success: AgreementUse,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("listTicketTime", "/helpdesk/tickets/:id/time", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(TimeEntry),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("recordTicketTime", "/helpdesk/tickets/:id/time", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: RecordTimePayload,
+      success: TimeEntry,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("withdrawTicketTime", "/helpdesk/time/:id/withdraw", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({ reason: WithdrawTimeInput.fields.reason }),
+      success: TimeEntry,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("listHandovers", "/helpdesk/handovers", {
       query: { status: Schema.optionalKey(HandoverStatus), limit: Schema.optionalKey(limit) },
       headers: TenantHeaders,
@@ -376,6 +415,8 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   TicketNotFound: "not_found",
   TicketSubjectRefused: "conflict",
   TicketTierInvalid: "conflict",
+  TimeEntryNotFound: "not_found",
+  TimeEntryRefused: "conflict",
 })
 
 export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpdesk", (handlers) =>
@@ -714,6 +755,61 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
               tenantId: headers["x-tenant-id"],
               legalEntityId: params.id,
               ...query,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "agreementUse",
+        Effect.fn("Http.Helpdesk.agreementUse")(function* ({ headers, params, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.agreementUse({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              agreementId: params.id,
+              ...query,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listTicketTime",
+        Effect.fn("Http.Helpdesk.listTicketTime")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listTime({ principal, tenantId: headers["x-tenant-id"], ticketId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "recordTicketTime",
+        Effect.fn("Http.Helpdesk.recordTicketTime")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.recordTime({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "withdrawTicketTime",
+        Effect.fn("Http.Helpdesk.withdrawTicketTime")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.withdrawTime({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              entryId: params.id,
+              ...payload,
             }),
           )
         }),
