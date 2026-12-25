@@ -123,7 +123,8 @@ ahead of tumaata today.
 | Level | Content |
 | --- | --- |
 | First | Reviewed reminder run, check before each message, preference per kind, dated targets, names by the start of a word |
-| Then | Levels with fees, automatic runs, targets per branch or team, saved searches that can be shared |
+| Then | Automatic runs, once reviewed runs have a history; targets per branch, once documents name one; saved searches that can be shared, once the data grid has filters worth keeping. Today a list has one or two |
+| Not needed | Fees for reminders: a fee is a line on the next order or invoice (ADR-0231), and whether one may be charged is a matter of the contract and the country |
 | Later | WhatsApp and a customer portal as channels, a suggested target from history, spelling tolerance |
 | Kept open by | Separate content, recipient, moment, and channel; targets as versions |
 
