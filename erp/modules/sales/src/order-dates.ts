@@ -9,7 +9,7 @@ import {
   orderLines,
   orders,
 } from "../../../../db/schema/sales.ts"
-import { Database } from "../../../../framework/foundation/mod.ts"
+import { Database, latestDay, planDays } from "../../../../framework/foundation/mod.ts"
 import {
   AuthorizationService,
   reachingCommand,
@@ -42,9 +42,6 @@ const isCurrent = sql`${orderLineDates.version} = (
     and newest.order_line_id = ${orderLineDates.orderLineId}
     and newest.kind = ${orderLineDates.kind}
 )`
-
-const latest = (history: Line["history"], kind: "requested" | "promised") =>
-  history.findLast((date) => date.kind === kind)?.dueOn ?? null
 
 /** The days a customer asked for and the days that were promised, per order line (SAL-DATE-1). */
 export const makeOrderDates = Effect.gen(function* () {
@@ -95,8 +92,8 @@ export const makeOrderDates = Effect.gen(function* () {
 
         return {
           ...line,
-          requestedOn: latest(history, "requested"),
-          promisedOn: latest(history, "promised"),
+          requestedOn: latestDay(history, "requested"),
+          promisedOn: latestDay(history, "promised"),
           history,
         }
       })
@@ -141,12 +138,15 @@ export const makeOrderDates = Effect.gen(function* () {
         }
 
         const named = yield* linesOf(decoded, yield* readDates(tenantId, orderId))
-        const changed = named.filter(({ history }) => latest(history, kind) !== dueOn)
-        const dated = changed.find(({ history }) => latest(history, kind) !== null)
+        const { changed, unexplained } = planDays(named, decoded)
 
-        if (dated !== undefined && reason === undefined) {
+        if (unexplained !== undefined) {
           return yield* Effect.fail(
-            new OrderDateReasonRequired({ tenantId, orderId, orderLineId: dated.orderLineId }),
+            new OrderDateReasonRequired({
+              tenantId,
+              orderId,
+              orderLineId: unexplained.orderLineId,
+            }),
           )
         }
 
@@ -154,11 +154,11 @@ export const makeOrderDates = Effect.gen(function* () {
           yield* database.query(
             (db) =>
               db.insert(orderLineDates).values(
-                changed.map(({ orderLineId, history }) => ({
+                changed.map(({ line, version }) => ({
                   tenantId,
-                  orderLineId,
+                  orderLineId: line.orderLineId,
                   kind,
-                  version: history.filter((date) => date.kind === kind).length + 1,
+                  version,
                   dueOn,
                   reason: reason ?? null,
                   recordedBy: decoded.principal.userAccountId,

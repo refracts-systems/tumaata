@@ -151,6 +151,7 @@ export {
 
 export {
   procurementSchema,
+  purchaseOrderLineDates,
   purchaseOrderLines,
   purchaseOrders,
   purchaseOrderStatus,

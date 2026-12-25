@@ -341,6 +341,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["bill_mismatch", "ran", 1],
               ["approval_waiting", "ran", 1],
               ["payment_promise_broken", "denied", 0],
+              ["arrival_late", "ran", 0],
               ["delivery_difference", "ran", 0],
               ["return_waiting", "ran", 0],
               ["delivery_late", "ran", 0],
@@ -354,7 +355,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const again = yield* detect("2026-12-10T09:00:00.000")
           assert.deepStrictEqual(
             again.outcomes.map((outcome) => outcome.opened),
-            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
           )
 
           const situationsNow = yield* open()
@@ -651,6 +652,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["bill_mismatch", 0],
               ["approval_waiting", 0],
               ["payment_promise_broken", 0],
+              ["arrival_late", 0],
               ["delivery_difference", 0],
               ["return_waiting", 0],
               ["delivery_late", 0],

@@ -139,6 +139,18 @@ needs Party relationship-read authority and Accounting's legal-entity read (`PRC
 A read waits for the replica to reach the caller's position and fails closed when the wait fails
 ([ADR-0039](../../../docs/decisions/0039-select-postgresql-wait-for-for-replica-read-your-writes.md)).
 
+### `PRC-DATE-1` The day we asked for and the day a supplier promised are kept apart
+
+`recordPurchaseDate` (`procurement.purchase_order_date.record`) records for the lines of a draft or confirmed
+order the day we ask for (`requested`) or the day the supplier promised (`promised`). Another day of the same kind
+needs a reason, else it fails with `PurchaseDateReasonRequired`; naming the same day again records nothing. Every
+day stays, with who recorded it; PostgreSQL refuses to change one.
+
+Goods are expected on the last promised day, or as long as there is none on the last day we asked for. A confirmed
+order is late when that day has passed and part of a line has not been received. What went back to the supplier is
+not received again. `listDueArrivals` names the orders by day, and Situations tells who recorded it (`arrival_late`).
+Why: [ADR-0221](../../../docs/decisions/0221-keep-the-promised-day-of-an-order-line.md).
+
 ### `PRC-RCPT-1` Receiving is atomic with Inventory and idempotent
 
 A confirmed order is received in one transaction with the Inventory movement; a retry returns the

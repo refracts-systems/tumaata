@@ -1,12 +1,12 @@
 import * as Effect from "effect/Effect"
 
-import { daysBetween } from "../../../framework/foundation/mod.ts"
+import { addDays, daysBetween } from "../../../framework/foundation/mod.ts"
 import { SalesCapabilities, SalesDocumentService } from "../../modules/sales/mod.ts"
 import {
   contributeSituations,
   deliveryDifferenceSeverity,
   type Finding,
-  lateDeliverySeverity,
+  lateOrderSeverity,
   returnSeverity,
   type SituationScope,
 } from "../../modules/situations/mod.ts"
@@ -73,17 +73,21 @@ const makeSalesSituations = Effect.map(SalesDocumentService, (sales) => {
       type: "delivery_late" as const,
       read: ({ principal, tenantId, legalEntityId }: SituationScope<string>, at: Date) => {
         const today = at.toISOString().slice(0, 10)
-        const until = new Date(at.getTime() - DAY).toISOString().slice(0, 10)
 
         return Effect.map(
-          sales.listDueDeliveries({ principal, tenantId, legalEntityId, until }),
+          sales.listDueDeliveries({
+            principal,
+            tenantId,
+            legalEntityId,
+            until: addDays(today, -1),
+          }),
           (late) =>
             new Map(
               late.map(({ orderId, promisedOn, promisedBy }): [string, Finding] => [
                 orderId,
                 {
                   subjectType: "sales.order",
-                  severity: lateDeliverySeverity(daysBetween(promisedOn, today)),
+                  severity: lateOrderSeverity(daysBetween(promisedOn, today)),
                   notify: SalesCapabilities.deliveryRecord,
                   // Whoever promised the day owes the customer the delivery or another day.
                   tell: [promisedBy],

@@ -1,6 +1,7 @@
 export const ProcurementCapabilities = {
   supplierAccountCreate: "procurement.supplier_account.create",
   purchaseOrderCreate: "procurement.purchase_order.create",
+  purchaseOrderDateRecord: "procurement.purchase_order_date.record",
   purchaseOrderConfirm: "procurement.purchase_order.confirm",
   purchaseOrderRead: "procurement.purchase_order.read",
   purchaseOrderCancel: "procurement.purchase_order.cancel",
