@@ -69,14 +69,14 @@ export interface ResolvedDocument {
   readonly sections: ReadonlyArray<object>
 }
 
-const isData = (value: DocumentValue): value is DocumentData =>
+const isData = (value: DocumentValue | undefined): value is DocumentData =>
   Predicate.isObject(value) && !Array.isArray(value)
 
 /** The value a path names, seen from the innermost item that has its first name. */
-const valueAt = (place: Place, path: string): DocumentValue => {
+const valueAt = (place: Place, path: string): DocumentValue | undefined => {
   const [first, ...rest] = path.split(".")
   const depth = place.fields.findIndex((fields) => fields.some((field) => field.name === first))
-  let found: DocumentValue = place.data[depth]?.[first!]
+  let found: DocumentValue | undefined = place.data[depth]?.[first!]
 
   for (const name of rest) found = isData(found) ? found[name] : undefined
 
@@ -465,9 +465,15 @@ const resolveSection = (section: Section, place: Place, context: Context) => ({
   children: resolveNodes(section.children, place, context, section.id),
 })
 
+const partyLanguage = (contract: DocumentContract, data: DocumentData): DocumentLanguage => {
+  const place: Place = { fields: [contract.fields], data: [data] }
+
+  return contract.language !== undefined && textAt(place, contract.language) === "en" ? "en" : "id"
+}
+
 export interface ResolveOptions {
   /** The status its owner prints across every page, such as DRAFT. A template cannot remove it. */
-  readonly mark?: string
+  readonly mark?: LocalizedText
 }
 
 export const resolveTemplate = (
@@ -477,8 +483,7 @@ export const resolveTemplate = (
   options: ResolveOptions = {},
 ): ResolvedDocument => {
   const place: Place = { fields: [contract.fields], data: [data] }
-  const partyLanguage = textAt(place, contract.language) === "en" ? "en" : "id"
-  const language = template.language === "party" ? partyLanguage : template.language
+  const language = template.language === "party" ? partyLanguage(contract, data) : template.language
 
   const context: Context = {
     language,
@@ -491,7 +496,7 @@ export const resolveTemplate = (
     title: textAt(place, contract.title),
     author: textAt(place, contract.author),
     language,
-    mark: options.mark ?? null,
+    mark: options.mark === undefined ? null : localized(options.mark, context),
     sections: template.sections
       .filter((section) => prints(place, section.when))
       .map((section) => resolveSection(section, place, context)),

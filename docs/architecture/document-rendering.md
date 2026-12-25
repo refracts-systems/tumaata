@@ -704,7 +704,8 @@ the logo, the legal entity's address block, and the document language are not im
 [ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md) makes the second exception:
 `framework/modules/document-templates` may persist form templates, their published versions, and their
 images. The browser lays them out with `framework/platform/document-engine`. No server process renders
-one until the gates pass.
+one until the gates pass. `billing.customer_invoice` and `procurement.purchase_order` release their fields,
+and a printed document carries the resolved form its layout names.
 
 Billing captures a version 2 snapshot for customer invoices from priced Sales orders during posting.
 [Billing's issuance rule](../../erp/modules/billing/RULES.md#bil-issue-1-a-priced-order-invoice-has-an-immutable-issuance-snapshot)

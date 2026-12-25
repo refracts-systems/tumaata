@@ -125,7 +125,9 @@ import {
   SettlementExceedsOpenAmount,
 } from "./errors.ts"
 import { makeBillingDocumentLoader } from "./document-store.ts"
+import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import { InvoiceDocumentPayload, InvoiceDocumentSnapshot } from "./document.ts"
+import { customerInvoiceData } from "./invoice-form.ts"
 import { BillingInvoiceLayout } from "./print-layout.ts"
 import {
   PrintLayoutNotFound,
@@ -306,6 +308,7 @@ export const makeBillingService = Effect.gen(function* () {
   const approvals = yield* ApprovalService
   const messaging = yield* MessagingService
   const invoiceLayout = yield* BillingInvoiceLayout
+  const templates = yield* DocumentTemplateService
   const loadDocument = yield* makeBillingDocumentLoader
 
   const existing = (tenantId: string, invoiceId: string) =>
@@ -1561,6 +1564,25 @@ export const makeBillingService = Effect.gen(function* () {
           .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
   })
 
+  /** The issued facts in the form the layout names; an invoice from before snapshots has none. */
+  const printedForm = Effect.fnUntraced(function* (
+    layout: PrintedDocument["layout"],
+    snapshot: typeof InvoiceDocumentSnapshot.Type | null,
+  ) {
+    const versionId = layout?.settings.formVersionId
+
+    if (versionId == null || snapshot === null) return null
+
+    return yield* templates.print({
+      tenantId: snapshot.tenantId,
+      documentType: "billing.customer_invoice",
+      versionId,
+      data: customerInvoiceData(snapshot.payload),
+      identity: snapshot.source.id,
+      issuedAt: snapshot.capturedAt,
+    })
+  })
+
   const getPrintedDocument = Effect.fn("BillingService.getPrintedDocument")(function* (
     input: Schema.Codec.Encoded<typeof PrintBillingDocumentInput>,
   ) {
@@ -1603,6 +1625,7 @@ export const makeBillingService = Effect.gen(function* () {
     return {
       document,
       layout,
+      form: yield* printedForm(layout, snapshot),
       issuance:
         snapshot === null || terms === undefined
           ? null

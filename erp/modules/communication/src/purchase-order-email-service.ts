@@ -126,7 +126,10 @@ export const makePurchaseOrderEmailService = Effect.gen(function* () {
       return yield* Effect.fail(new PurchaseOrderNotSendable({ purchaseOrderId }))
     }
 
-    const printed = yield* orders.printPurchaseOrder(order)
+    const printed = yield* orders.printPurchaseOrder(order).pipe(
+      // Only a layout chosen for one print can be refused, and none is chosen here.
+      Effect.catchTags({ PrintLayoutNotFound: Effect.die, PrintLayoutRefused: Effect.die }),
+    )
 
     if (printed.source !== "snapshot") {
       return yield* Effect.fail(new PurchaseOrderNotSendable({ purchaseOrderId }))

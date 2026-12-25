@@ -153,3 +153,10 @@ export {
   RegisteredPlaceNotFound,
   RegisteredPlaceNumberTaken,
 } from "./src/errors.ts"
+
+export {
+  addressData,
+  addressField,
+  identifiersData,
+  identifiersField,
+} from "./src/document-form.ts"

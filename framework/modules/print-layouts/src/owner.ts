@@ -68,14 +68,17 @@ export interface OwnerPrintLayoutOptions<E> {
     tenantId: string,
     legalEntityId: string,
   ) => Effect.Effect<unknown, E>
-  /** Fails with the owner's error when the customer of a rule does not exist for the principal. */
-  readonly partyExists: (
+  /**
+   * Fails with the owner's error when the customer of a rule does not exist for the principal. Only
+   * an owner that releases the rule needs it.
+   */
+  readonly partyExists?: (
     principal: Principal,
     tenantId: string,
     partyId: string,
   ) => Effect.Effect<unknown, E>
-  /** Fails with the owner's error when the group of a rule does not exist for the principal. */
-  readonly customerGroupExists: (
+  /** The same for the group of a rule. */
+  readonly customerGroupExists?: (
     principal: Principal,
     tenantId: string,
     customerGroupId: string,
@@ -109,11 +112,13 @@ const makeOwnerPrintLayout = <E>(options: OwnerPrintLayoutOptions<E>) =>
       principal: Principal,
       tenantId: string,
       rule: PrintLayoutRule | undefined,
-    ) => {
-      if (rule?.kind === "customer") return options.partyExists(principal, tenantId, rule.partyId)
+    ): Effect.Effect<unknown, E> => {
+      if (rule?.kind === "customer") {
+        return options.partyExists?.(principal, tenantId, rule.partyId) ?? Effect.void
+      }
 
       return rule?.kind === "customer_group"
-        ? options.customerGroupExists(principal, tenantId, rule.customerGroupId)
+        ? (options.customerGroupExists?.(principal, tenantId, rule.customerGroupId) ?? Effect.void)
         : Effect.void
     }
 

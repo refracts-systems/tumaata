@@ -238,6 +238,10 @@ export const checkTemplate = (
     report("contract", "", `${template.contract.type}@${template.contract.version}`)
   }
 
+  if (template.language === "party" && contract.language === undefined) {
+    report("unknown_field", "", "language")
+  }
+
   for (const section of template.sections) checkSection(section, [contract.fields])
 
   if (nodes > maxTemplateNodes) report("too_many_nodes", "", String(nodes))

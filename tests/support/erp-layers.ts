@@ -19,6 +19,10 @@ import {
   customFieldReferencesOf,
   CustomFieldsLive,
 } from "../../framework/modules/custom-fields/mod.ts"
+import {
+  documentTemplatePointsOf,
+  DocumentTemplatesLive,
+} from "../../framework/modules/document-templates/mod.ts"
 import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { makePostgresDatabase } from "../../framework/platform/mod.ts"
 import {
@@ -81,7 +85,12 @@ import {
   ProductFieldsLive,
   ProductLive,
 } from "../../erp/modules/product/mod.ts"
-import { ProcurementLive, PurchaseDocumentsLive } from "../../erp/modules/procurement/mod.ts"
+import {
+  ProcurementLive,
+  ProcurementModule,
+  PurchaseDocumentsLive,
+  PurchaseOrderLayoutLive,
+} from "../../erp/modules/procurement/mod.ts"
 import {
   InventoryGrantWarehousesLive,
   InventoryLive,
@@ -233,9 +242,32 @@ export const erpChainLayers = (
   const migrationSignOffs = MigrationSignOffLive.pipe(Layer.provide(Layer.merge(platform, ledger)))
   const exchangeRates = ExchangeRatesLive.pipe(Layer.provide(platform))
 
+  const documentModules = [BillingModule, ProcurementModule]
+
+  const printLayoutPoints = printLayoutPointsOf(
+    documentModules.flatMap((manifest) =>
+      (manifest.extensionPoints ?? []).flatMap((point) =>
+        point.kind === "print-layout" ? [point] : [],
+      ),
+    ),
+  )
+
+  const printLayouts = PrintLayoutsLive.pipe(
+    Layer.provide(Layer.merge(platform, printLayoutPoints)),
+  )
+
+  const documentTemplates = DocumentTemplatesLive.pipe(
+    Layer.provide(Layer.merge(platform, documentTemplatePointsOf(documentModules))),
+  )
+
+  const orderLayout = PurchaseOrderLayoutLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party)),
+  )
+
   const procurement = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        orderLayout,
         platform,
         party,
         inventory,
@@ -252,6 +284,8 @@ export const erpChainLayers = (
   const purchasing = PurchaseDocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        orderLayout,
+        documentTemplates,
         platform,
         approvals,
         numbering,
@@ -266,14 +300,6 @@ export const erpChainLayers = (
     ),
   )
 
-  const printLayoutPoints = printLayoutPointsOf(
-    (BillingModule.extensionPoints ?? []).filter((point) => point.kind === "print-layout"),
-  )
-
-  const printLayouts = PrintLayoutsLive.pipe(
-    Layer.provide(Layer.merge(platform, printLayoutPoints)),
-  )
-
   const customerGroups = CustomerGroupsLive.pipe(Layer.provide(platform))
 
   const invoiceLayout = BillingInvoiceLayoutLive.pipe(
@@ -283,6 +309,7 @@ export const erpChainLayers = (
   const billing = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        documentTemplates,
         invoiceLayout,
         platform,
         ledger,
@@ -483,5 +510,7 @@ export const erpChainLayers = (
     printLayouts,
     customerGroups,
     invoiceLayout,
+    orderLayout,
+    documentTemplates,
   )
 }

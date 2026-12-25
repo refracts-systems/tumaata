@@ -39,6 +39,7 @@ import { PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
+import { PurchaseOrderLayout } from "./print-layout.ts"
 import { PurchaseApprovalSubject } from "./documents-contract.ts"
 import {
   CancelPurchaseOrderInput,
@@ -157,6 +158,7 @@ export const makeProcurementService = Effect.gen(function* () {
   const tax = yield* TaxService
   const messaging = yield* MessagingService
   const numbering = yield* NumberingService
+  const orderLayout = yield* PurchaseOrderLayout
   const approvalsOption = yield* Effect.serviceOption(ApprovalService)
   const clock = yield* Clock.Clock
   const now = () => new Date(clock.currentTimeMillisUnsafe())
@@ -268,6 +270,7 @@ export const makeProcurementService = Effect.gen(function* () {
 
       return {
         documentLanguage,
+        supplierId: counterparty.id,
         issuer: { name: issuer.name, ...identity!.issuer },
         supplier: { name: counterparty.name, ...identity!.counterparty },
       }
@@ -822,7 +825,11 @@ export const makeProcurementService = Effect.gen(function* () {
               const estimate = yield* estimateOrderTax(tax, scope, documentDate, completed)
               yield* recordLineTax(decoded.tenantId, row.id, completed, estimate.byLine)
 
-              const parties = yield* orderParties(scope, legalEntityId, row.supplierRelationshipId)
+              const { supplierId, ...parties } = yield* orderParties(
+                scope,
+                legalEntityId,
+                row.supplierRelationshipId,
+              )
 
               // The number belongs to the legal entity recorded on the draft (ADR-0095, ADR-0188), the
               // same one the receipt takes; it is allocated in this transaction and returned on a retry.
@@ -860,12 +867,24 @@ export const makeProcurementService = Effect.gen(function* () {
                 }),
               )
 
+              // The order keeps the layout it was confirmed with, so a reprint is the same.
+              const printLayoutVersionId = yield* orderLayout
+                .resolvedVersionId({
+                  tenantId: decoded.tenantId,
+                  legalEntityId,
+                  partyId: supplierId,
+                  customerGroupId: null,
+                  language: parties.documentLanguage,
+                })
+                .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
+
               yield* database.query(
                 (db) =>
                   db
                     .update(purchaseOrders)
                     .set({
                       status: "confirmed",
+                      printLayoutVersionId,
                       confirmationIdempotencyKey: normalizedIdempotencyKey,
                       number: order.number,
                       taxTotal: order.taxTotal,

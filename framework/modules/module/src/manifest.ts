@@ -1,3 +1,9 @@
+import {
+  checkTemplate,
+  type DocumentContract,
+  type FormTemplate,
+  type LocalizedText,
+} from "../../../foundation/document-template/mod.ts"
 import type { ActionCatalogEntry, EventCatalogEntry } from "./catalog.ts"
 
 /**
@@ -22,17 +28,39 @@ export interface ModuleManifest {
   readonly http: ReadonlyArray<string>
   /** Web route paths that render this module's workspace. */
   readonly pages: ReadonlyArray<string>
-  /** Extension points this module releases on its own documents (ADR-0094, ADR-0109, ADR-0173, ADR-0176). */
+  /** Extension points this module releases on its own documents (ADR-0094, ADR-0109, ADR-0173, ADR-0176, ADR-0235). */
   readonly extensionPoints?: ReadonlyArray<ExtensionPoint>
 }
 
-export type ExtensionPoint = CustomFieldsPoint | PrintLayoutPoint | ReferencePoint
+export type ExtensionPoint =
+  | CustomFieldsPoint
+  | DocumentTemplatePoint
+  | PrintLayoutPoint
+  | ReferencePoint
 
 /** A document type, owned by the module, that custom fields may name (ADR-0176). */
 export interface ReferencePoint {
   readonly kind: "reference"
   /** `<module>.<document>`, for example `party.party`. */
   readonly documentType: string
+}
+
+/** A document type, owned by the module, whose printed form a tenant may design (ADR-0235). */
+export interface DocumentTemplatePoint {
+  readonly kind: "document-template"
+  /** `<module>.<document>`, for example `billing.customer_invoice`. */
+  readonly documentType: string
+  /** The fields a template may use, with invented documents to design against. */
+  readonly contract: DocumentContract
+  /** Templates a new one can start from. */
+  readonly starters: ReadonlyArray<{
+    readonly name: LocalizedText
+    readonly template: FormTemplate
+  }>
+  /** The module's own capabilities: reading the document, and designing and publishing its form. */
+  readonly read: string
+  readonly design: string
+  readonly publish: string
 }
 
 /** A document type, owned by the module, that accepts tenant-defined custom fields. */
@@ -160,7 +188,8 @@ const printLayoutFailures = (name: string, point: PrintLayoutPoint) => {
   ]
 }
 
-const extensionPointFailures = ({ name, extensionPoints = [] }: ModuleManifest) => {
+const extensionPointFailures = (manifest: ModuleManifest) => {
+  const { name, extensionPoints = [] } = manifest
   const seen = new Set<string>()
 
   return extensionPoints.flatMap((point) => {
@@ -174,8 +203,37 @@ const extensionPointFailures = ({ name, extensionPoints = [] }: ModuleManifest) 
         : [`${name} releases ${point.kind} for ${point.documentType}, which it does not own`]),
       ...(repeated ? [`${name} releases ${key} twice`] : []),
       ...(point.kind === "print-layout" ? printLayoutFailures(name, point) : []),
+      ...(point.kind === "document-template" ? templateFailures(manifest, point) : []),
     ]
   })
+}
+
+const templateFailures = (
+  { name, capabilities }: ModuleManifest,
+  { documentType, contract, starters, ...gates }: DocumentTemplatePoint,
+) => {
+  const declared = new Set(Object.values(capabilities))
+
+  return [
+    ...(contract.type === documentType
+      ? []
+      : [`${name} releases templates for ${documentType} with the fields of ${contract.type}`]),
+    ...(starters.length === 0
+      ? [`${name} releases templates for ${documentType} without one to start from`]
+      : []),
+    ...[gates.read, gates.design, gates.publish].flatMap((capability) =>
+      declared.has(capability)
+        ? []
+        : [`${name} gates templates for ${documentType} with undeclared ${capability}`],
+    ),
+    ...starters.flatMap((starter) =>
+      checkTemplate(contract, starter.template, new Set()).map(
+        (problem) =>
+          `${name} template ${JSON.stringify(starter.name.id)} for ${documentType}: ` +
+          `${problem.kind} ${problem.node} ${problem.detail}`,
+      ),
+    ),
+  ]
 }
 
 const consumptionFailures = ({ name, dependsOn, consumes }: ModuleManifest, modules: Modules) =>

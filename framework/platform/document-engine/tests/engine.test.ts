@@ -11,6 +11,7 @@ import {
 import {
   type DocumentData,
   type FormTemplate,
+  type LocalizedText,
   resolveTemplate,
   type Section,
   type TemplateNode,
@@ -29,7 +30,7 @@ beforeAll(async () => {
   engine = await startTestEngine()
 })
 
-const request = (template: FormTemplate, data: DocumentData, mark?: string) => ({
+const request = (template: FormTemplate, data: DocumentData, mark?: LocalizedText) => ({
   document: resolveTemplate(orderContract, template, data, mark === undefined ? {} : { mark }),
   identity: "order-1",
   issuedAt: "2026-12-25T03:00:00.000Z",
@@ -214,7 +215,7 @@ describe("document engine", () => {
   })
 
   it("prints the status mark of the owner on every page", () => {
-    const pages = textOf(engine.pdf(request(orderTemplate, orderOf(60), "DRAF")))
+    const pages = textOf(engine.pdf(request(orderTemplate, orderOf(60), { id: "DRAF" })))
     assert.isTrue(pages.every((page) => page.includes("DRAF")))
   })
 })

@@ -25,12 +25,9 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
-  PrintLayout,
-  PrintLayoutName,
-  PrintLayoutRule,
-  PrintLayoutSettings,
-  PrintLayoutVersion,
-  ReleasedPrintOptions,
+  printLayoutEndpoints,
+  PrintLayoutErrorPolicy,
+  printLayoutOperations,
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   ApplyCreditInput,
@@ -74,68 +71,7 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: PrintedDocument,
     error: ApiErrors,
   }).middleware(BearerAuth),
-  HttpApiEndpoint.get("getInvoicePrintLayout", "/billing/print-layouts/customer-invoice", {
-    headers: TenantHeaders,
-    query: { legalEntityId: Uuid },
-    success: Schema.Struct({
-      released: ReleasedPrintOptions,
-      active: Schema.NullOr(PrintLayoutVersion),
-      layouts: Schema.Array(PrintLayout),
-    }),
-    error: ApiErrors,
-  }).middleware(BearerAuth),
-  HttpApiEndpoint.post(
-    "createInvoicePrintLayout",
-    "/billing/print-layouts/customer-invoice/named",
-    {
-      headers: TenantHeaders,
-      payload: Schema.Struct({
-        legalEntityId: Uuid,
-        name: PrintLayoutName,
-        rule: PrintLayoutRule,
-        settings: PrintLayoutSettings,
-      }),
-      success: PrintLayout.pipe(HttpApiSchema.status(201)),
-      error: ApiErrors,
-    },
-  ).middleware(BearerAuth),
-  HttpApiEndpoint.put(
-    "updateInvoicePrintLayout",
-    "/billing/print-layouts/customer-invoice/named/:id",
-    {
-      params: { id: Uuid },
-      headers: TenantHeaders,
-      payload: Schema.Struct({
-        legalEntityId: Uuid,
-        name: PrintLayoutName,
-        rule: Schema.optionalKey(PrintLayoutRule),
-      }),
-      success: PrintLayout,
-      error: ApiErrors,
-    },
-  ).middleware(BearerAuth),
-  HttpApiEndpoint.delete(
-    "removeInvoicePrintLayout",
-    "/billing/print-layouts/customer-invoice/named/:id",
-    {
-      params: { id: Uuid },
-      headers: TenantHeaders,
-      query: { legalEntityId: Uuid },
-      error: ApiErrors,
-    },
-  ).middleware(BearerAuth),
-  HttpApiEndpoint.post("saveInvoicePrintLayout", "/billing/print-layouts/customer-invoice", {
-    headers: TenantHeaders,
-    payload: Schema.Struct({
-      legalEntityId: Uuid,
-      /** Without it the default layout is saved. */
-      layoutId: Schema.optionalKey(Uuid),
-      expectedVersion: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-      settings: PrintLayoutSettings,
-    }),
-    success: PrintLayoutVersion.pipe(HttpApiSchema.status(201)),
-    error: ApiErrors,
-  }).middleware(BearerAuth),
+  ...printLayoutEndpoints("Invoice", "/billing/print-layouts/customer-invoice"),
   HttpApiEndpoint.get("listOpenItems", "/billing/open-items", {
     headers: TenantHeaders,
     query: {
@@ -292,11 +228,7 @@ export const BillingHttpErrors = apiErrorMapping({
   NothingToInvoice: "conflict",
   PartyRelationshipNotFound: "not_found",
   PostingRuleNotFound: "conflict",
-  PrintLayoutDocumentTypeNotReleased: "conflict",
-  PrintLayoutNotFound: "not_found",
-  PrintLayoutOptionNotReleased: "conflict",
-  PrintLayoutRefused: "conflict",
-  PrintLayoutVersionConflict: "conflict",
+  ...PrintLayoutErrorPolicy,
   ProductNotFound: "not_found",
   PurchaseOrderInvalidState: "conflict",
   PurchaseOrderNotFound: "not_found",
@@ -397,7 +329,7 @@ export const BillingArtifactEvaluationHttpHandlers = HttpApiBuilder.group(
 export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing", (handlers) =>
   Effect.gen(function* () {
     const billing = yield* BillingService
-    const invoiceLayout = yield* BillingInvoiceLayout
+    const layouts = printLayoutOperations(yield* BillingInvoiceLayout)
     const opening = yield* BillingOpeningService
 
     return handlers
@@ -450,69 +382,20 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
           )
         }),
       )
-      .handle(
-        "getInvoicePrintLayout",
-        Effect.fn("Http.Billing.getInvoicePrintLayout")(function* ({ headers, query }) {
-          const principal = yield* CurrentPrincipal
-
-          return yield* BillingHttpErrors.apiEffect(
-            invoiceLayout.getLayout({ principal, tenantId: headers["x-tenant-id"], ...query }),
-          )
-        }),
+      .handle("getInvoicePrintLayout", (request) =>
+        BillingHttpErrors.apiEffect(layouts.get(request)),
       )
-      .handle(
-        "createInvoicePrintLayout",
-        Effect.fn("Http.Billing.createInvoicePrintLayout")(function* ({ headers, payload }) {
-          const principal = yield* CurrentPrincipal
-
-          return yield* BillingHttpErrors.apiEffect(
-            invoiceLayout.createLayout({ principal, tenantId: headers["x-tenant-id"], ...payload }),
-          )
-        }),
+      .handle("createInvoicePrintLayout", (request) =>
+        BillingHttpErrors.apiEffect(layouts.create(request)),
       )
-      .handle(
-        "updateInvoicePrintLayout",
-        Effect.fn("Http.Billing.updateInvoicePrintLayout")(function* ({
-          headers,
-          params,
-          payload,
-        }) {
-          const principal = yield* CurrentPrincipal
-
-          return yield* BillingHttpErrors.apiEffect(
-            invoiceLayout.updateLayout({
-              principal,
-              tenantId: headers["x-tenant-id"],
-              layoutId: params.id,
-              ...payload,
-            }),
-          )
-        }),
+      .handle("updateInvoicePrintLayout", (request) =>
+        BillingHttpErrors.apiEffect(layouts.update(request)),
       )
-      .handle(
-        "removeInvoicePrintLayout",
-        Effect.fn("Http.Billing.removeInvoicePrintLayout")(function* ({ headers, params, query }) {
-          const principal = yield* CurrentPrincipal
-
-          return yield* BillingHttpErrors.apiEffect(
-            invoiceLayout.removeLayout({
-              principal,
-              tenantId: headers["x-tenant-id"],
-              layoutId: params.id,
-              ...query,
-            }),
-          )
-        }),
+      .handle("removeInvoicePrintLayout", (request) =>
+        BillingHttpErrors.apiEffect(layouts.remove(request)),
       )
-      .handle(
-        "saveInvoicePrintLayout",
-        Effect.fn("Http.Billing.saveInvoicePrintLayout")(function* ({ headers, payload }) {
-          const principal = yield* CurrentPrincipal
-
-          return yield* BillingHttpErrors.apiEffect(
-            invoiceLayout.saveLayout({ principal, tenantId: headers["x-tenant-id"], ...payload }),
-          )
-        }),
+      .handle("saveInvoicePrintLayout", (request) =>
+        BillingHttpErrors.apiEffect(layouts.save(request)),
       )
       .handle(
         "listOpenItems",

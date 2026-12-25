@@ -49,6 +49,7 @@ import {
   CurrentRuntimeConfiguration,
   TumaataApi,
 } from "./api.ts"
+import { DocumentTemplateHandlers } from "./document-templates.ts"
 
 // Transport policy for the framework routes composed here; each ERP module maps its own failures
 // in its http.ts (ADR-0094).
@@ -1572,5 +1573,6 @@ export const ApiHandlers = Layer.mergeAll(
   TeamHandlers,
   MembershipManagerHandlers,
   ApprovalHandlers,
+  DocumentTemplateHandlers,
   ...ErpHttpHandlers,
 )

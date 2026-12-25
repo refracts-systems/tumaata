@@ -7,5 +7,7 @@ export const BillingCapabilities = {
   settlementApply: "billing.settlement.apply",
   importedArtifactImport: "billing.imported_artifact.import",
   openingItemLoad: "billing.opening_item.load",
+  documentTemplateDesign: "billing.document_template.design",
+  documentTemplatePublish: "billing.document_template.publish",
   printLayoutConfigure: "billing.print_layout.configure",
 } as const

@@ -68,6 +68,13 @@ export { externalSubjectMappings, identitySchema, userAccounts } from "./identit
 export { printLayoutsSchema, printLayouts, printLayoutVersions } from "./print-layouts.ts"
 
 export {
+  documentTemplateImages,
+  documentTemplates,
+  documentTemplatesSchema,
+  documentTemplateVersions,
+} from "./document-templates.ts"
+
+export {
   externalConnectorGovernance,
   externalConnectorStatus,
   externalDeliveryState,

@@ -14,6 +14,7 @@ import {
 
 import { tenants } from "./auth.ts"
 import { createdAt, id, type JsonObject, updatedAt } from "./common.ts"
+import { documentTemplateVersions } from "./document-templates.ts"
 
 export const printLayoutsSchema = pgSchema("print_layouts")
 
@@ -103,6 +104,10 @@ export const printLayoutVersions = printLayoutsSchema.table(
     layoutId: uuid("layout_id").notNull(),
     version: integer("version").notNull(),
     settings: jsonb("settings").$type<JsonObject>().notNull(),
+    /** The published form template the settings name (ADR-0235), read from them. */
+    formVersionId: uuid("form_version_id").generatedAlwaysAs(
+      sql`(settings ->> 'formVersionId')::uuid`,
+    ),
     /** The user account that saved the version. */
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
@@ -141,6 +146,15 @@ export const printLayoutVersions = printLayoutsSchema.table(
         printLayouts.id,
       ],
       name: "print_layout_versions_layout_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.documentType, table.formVersionId],
+      foreignColumns: [
+        documentTemplateVersions.tenantId,
+        documentTemplateVersions.documentType,
+        documentTemplateVersions.id,
+      ],
+      name: "print_layout_versions_form_fkey",
     }),
   ],
 )

@@ -17,6 +17,7 @@ import {
   InventoryService,
   type InventoryService as InventoryServiceContract,
 } from "../../modules/inventory/mod.ts"
+import { noOrderLayout } from "../../../tests/support/no-order-layout.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import {
   ProcurementService,
@@ -158,6 +159,7 @@ it.layer(TestHttpServices)("procurement API consistency headers", (it) => {
         Layer.provide(Layer.succeed(PostgresReadYourWrites, readYourWrites)),
         Layer.provide(Layer.succeed(ProcurementService, makeProcurementStub(observedTokens))),
         Layer.provide(Layer.succeed(PurchaseDocumentService, purchaseDocuments)),
+        Layer.provide(noOrderLayout),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Procurement"]).pipe(

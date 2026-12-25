@@ -1,64 +1,88 @@
-import type { LocalizedText } from "./template.ts"
+import * as Schema from "effect/Schema"
+
+import { LocalizedText } from "./template.ts"
+
+const FieldName = Schema.String.check(Schema.isPattern(/^[a-z][A-Za-z0-9]*$/))
+
+/** `money` and `number` are exact decimal strings; `date` is `YYYY-MM-DD`, with or without a time. */
+export const ScalarType = Schema.Literals(["text", "code", "number", "money", "date"])
+
+export type ScalarType = typeof ScalarType.Type
+
+const FieldBase = {
+  name: FieldName,
+  label: LocalizedText,
+  /** The document may have no value for it. */
+  optional: Schema.optionalKey(Schema.Literal(true)),
+}
+
+const ValueField = Schema.Struct({
+  ...FieldBase,
+  type: ScalarType,
+  /** What a code can be, for a condition. */
+  values: Schema.optionalKey(Schema.Array(Schema.String)),
+})
+
+const ParentField = Schema.Struct({ ...FieldBase, type: Schema.Literals(["group", "list"]) })
 
 /**
  * The fields a document type releases to its templates, by name and meaning. The owner of the
  * document declares them; a template that names another field is refused.
  */
 export type DocumentField =
-  | {
-      readonly name: string
-      readonly label: LocalizedText
-      readonly type: ScalarType
-      /** The document may have no value for it. */
-      readonly optional?: true
-      /** What a code can be, for a condition. */
-      readonly values?: ReadonlyArray<string>
-    }
-  | {
-      readonly name: string
-      readonly label: LocalizedText
-      readonly type: "group" | "list"
-      readonly optional?: true
-      readonly fields: ReadonlyArray<DocumentField>
-    }
+  | typeof ValueField.Type
+  | (typeof ParentField.Type & { readonly fields: ReadonlyArray<DocumentField> })
 
-/** `money` and `number` are exact decimal strings; `date` is `YYYY-MM-DD`, with or without a time. */
-export type ScalarType = "text" | "code" | "number" | "money" | "date"
+export const DocumentField: Schema.Codec<DocumentField> = Schema.Union([
+  ValueField,
+  Schema.Struct({
+    ...ParentField.fields,
+    fields: Schema.Array(Schema.suspend((): Schema.Codec<DocumentField> => DocumentField)),
+  }),
+])
 
-export type ScalarField = Extract<DocumentField, { readonly type: ScalarType }>
-
-export interface DocumentSample {
-  readonly name: string
-  readonly label: LocalizedText
-  readonly data: DocumentData
-}
-
-export type DocumentValue =
-  | string
-  | number
-  | null
-  | undefined
-  | DocumentData
-  | ReadonlyArray<DocumentData>
+export type DocumentValue = string | number | null | DocumentData | ReadonlyArray<DocumentData>
 
 export interface DocumentData {
   readonly [name: string]: DocumentValue
 }
 
-export interface DocumentContract {
+const DocumentValue: Schema.Codec<DocumentValue> = Schema.Union([
+  Schema.String,
+  Schema.Finite,
+  Schema.Null,
+  Schema.Array(Schema.suspend((): Schema.Codec<DocumentData> => DocumentData)),
+  Schema.suspend((): Schema.Codec<DocumentData> => DocumentData),
+])
+
+export const DocumentData: Schema.Codec<DocumentData> = Schema.Record(Schema.String, DocumentValue)
+
+export const DocumentSample = Schema.Struct({
+  name: FieldName,
+  label: LocalizedText,
+  data: DocumentData,
+})
+
+export type DocumentSample = typeof DocumentSample.Type
+
+export const DocumentContract = Schema.Struct({
   /** `<module>.<document>`, for example `billing.customer_invoice`. */
-  readonly type: string
-  readonly version: number
-  readonly label: LocalizedText
-  readonly fields: ReadonlyArray<DocumentField>
-  /** Text fields the engine reads: the title, currency, issue time, and party language. */
-  readonly title: string
-  readonly author: string
-  readonly currency: string
-  readonly language: string
+  type: Schema.String,
+  version: Schema.Int,
+  label: LocalizedText,
+  fields: Schema.Array(DocumentField),
+  /** The fields the PDF names as its title and author. */
+  title: Schema.String,
+  author: Schema.String,
+  /** The field with the currency of every amount. */
+  currency: Schema.String,
+  /** The field with the language of the other party, when the document records one. */
+  language: Schema.optionalKey(Schema.String),
   /** Invented documents that cover short, long, and extreme content. Never a tenant's data. */
-  readonly samples: ReadonlyArray<DocumentSample>
-}
+  samples: Schema.Array(DocumentSample),
+})
+
+export type DocumentContract = typeof DocumentContract.Type
 
 /** The fields visible at a place: the innermost list item first, the document last. */
 export type FieldScope = ReadonlyArray<ReadonlyArray<DocumentField>>

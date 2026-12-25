@@ -91,6 +91,26 @@ layout selects nothing, and the invoices issued with it still print with it.
 Reading a layout needs `billing.document.read`; both reading and saving also look up the legal
 entity through Party, so the caller needs `party.read` too.
 
+### `BIL-FORM-1` A customer invoice can print in a form the tenant designed
+
+Billing releases the fields of `billing.customer_invoice` to form templates (ADR-0235), with invented
+invoices to design against and a standard form to start from. `billing.document_template.design` reads and
+changes drafts and adds images, and `billing.document_template.publish` publishes and archives.
+
+- A draft may be incomplete. Publishing checks it against the released fields and the images of the tenant,
+  and makes an immutable version of the revision that was named; a save or publication from an older
+  revision is refused.
+- A print layout names a published version of this tenant and document type, or none. The layout an invoice
+  recorded decides its form, so a reprint uses the same version ([`BIL-PRINT-1`](#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with)).
+- The form is filled from the issuance snapshot, never from current records. An invoice without a snapshot
+  prints with the browser sheet.
+- An archived template leaves the list; the versions that layouts name keep printing.
+
+Why: [ADR-0235](../../../docs/decisions/0235-design-documents-with-one-wasm-layout-engine.md).
+Enforced by: `framework/modules/document-templates/src/service.ts`; the
+`print_layout_versions_form_fkey` key; the `template_versions_immutable_trigger` trigger;
+`tests/document-templates.postgres.test.ts` and `tests/print-layout.postgres.test.ts`.
+
 ### `BIL-SET-1` A settlement never takes more than the open amount
 
 `applySettlement` (`billing.settlement.apply`) lowers a document's open amount by the settled amount
