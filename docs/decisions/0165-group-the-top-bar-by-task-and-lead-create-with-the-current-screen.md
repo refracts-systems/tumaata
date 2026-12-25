@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-06
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (point 1, each top-bar item is its own white surface)
 - Compatible with: ADR-0158, ADR-0161, ADR-0162
 - Supersedes: None
@@ -78,3 +79,9 @@ session.
 - What shortens first at narrow widths is not yet drawn. The expected rule is that the entity name
   truncates before the period, the period and a closed state never truncate, and the full scope is
   in the tooltip; it is decided with the 1280px and 390px drawings.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

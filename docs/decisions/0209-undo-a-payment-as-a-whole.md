@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `5f8c4f4e` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0102 (a posted payment can be reversed), ADR-0116 (a reversed payment also matches the line that took
   the money back)

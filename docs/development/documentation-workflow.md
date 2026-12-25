@@ -61,4 +61,11 @@ decision stays stable while it is built.
   is missing.
 - Keep it short: current behavior belongs in the owner document, which the section links, and tasks
   belong in the roadmap.
+- The `Implemented in` header names the commits that built it, each with its day, such as
+  `` `0329cc77` (2026-08-25) ``. A commit cannot name itself, so a later change fills it in; the index shows a
+  missing one as an empty cell.
+- An ADR that amends another, or supersedes a part of it, adds itself to that ADR's `Amended by` header
+  in the same change, with what it changes. The codegen test rejects an active ADR whose header does
+  not name an active ADR that amends it.
+- When nothing of an ADR applies any more, its status becomes `Superseded` and it moves to the archive.
 - Nothing else in an accepted ADR changes this way. A different decision needs a new ADR.

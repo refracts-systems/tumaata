@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Partial
+- Implemented in: `98e2e16a` (2026-11-25)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0087 (decision 9: PostgreSQL 19 took SQL/PGQ back)
 
 > **Related documents**
 >
@@ -38,3 +41,11 @@ PostgreSQL 20. Until then, read-oriented multi-edge traversal uses relational
 joins; the Party related-party path projection keeps its contract
 (`party.related_party_paths`) while the property-graph DDL is postponed. The
 `ltree` part of this decision is unaffected.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] `ltree` for the tree of organization units
+- [ ] SQL/PGQ: built in `3557a6d7` and removed in `d6843f99`, because PostgreSQL 19 took the feature back. Related parties
+  are read with joins. It can return when PostgreSQL has it again

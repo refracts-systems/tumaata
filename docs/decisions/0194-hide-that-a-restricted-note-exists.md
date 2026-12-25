@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `0348e9d7` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0134 (decision 4 and owner decision 4: the note indicator)
 - Compatible with: ADR-0037

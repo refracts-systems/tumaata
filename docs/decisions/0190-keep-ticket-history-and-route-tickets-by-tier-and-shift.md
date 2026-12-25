@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `81681175` (2026-12-24), `83a440e8` (2026-12-24), `fb1b86ea` (2026-12-24), `bbea07ed` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0132 (decision 2: what a ticket records; decision 3: where the priority comes from)
 - Compatible with: ADR-0037, ADR-0091, ADR-0136, ADR-0187

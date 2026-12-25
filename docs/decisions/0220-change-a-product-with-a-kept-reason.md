@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `155ace1f` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0097 (a product had an `active` flag that nothing could set and nothing read)
 - Compatible with: ADR-0035, ADR-0123, ADR-0176, ADR-0217, ADR-0219

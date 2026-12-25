@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-06
+- Implementation: Partial
+- Implemented in: `9cad744a` (2026-09-06), `8ac8cf40` (2026-11-29), `da162fe7` (2026-12-24)
 - Amends: ADR-0015, ADR-0037, ADR-0038 only by clarifying projection and communication boundaries
 - Compatible with: ADR-0034, ADR-0036, ADR-0046, ADR-0051, ADR-0068
 - Supersedes: None
@@ -246,3 +248,12 @@ is activated, the implementation must demonstrate:
 
 Until those gates pass, the repository keeps the contract plus memory-only vertical slice and does
 not promise production email delivery.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Intents, recipients, versioned content, immutable artifacts, attempts, and SMTP for e-mail
+- [ ] Delivery events from a provider (delivered, bounced): waits for a provider that reports them
+- [ ] One activity timeline over the records of the modules
+- [ ] Channels other than e-mail

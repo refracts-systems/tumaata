@@ -2,10 +2,15 @@
 
 - Status: Accepted
 - Date: 2026-11-19
+- Implementation: Implemented
+- Implemented in: `0ee4542c` (2026-11-19)
 - Amends: ADR-0102 (bank statements no longer stay out of Settlement)
 - Compatible with: ADR-0016, ADR-0042, ADR-0051, ADR-0098, ADR-0111
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0183 (decisions 1 and 2: a bank statement may also be semicolon CSV or XLSX), ADR-0184 (decisions 1
+  and 2: other formats, balances, and repeated lines), ADR-0209 (a reversed payment also matches the line that took
+  the money back)
 
 > **Related documents**
 >

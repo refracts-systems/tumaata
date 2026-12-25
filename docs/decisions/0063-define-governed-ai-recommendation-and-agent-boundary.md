@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-30
+- Implementation: Implemented (the boundary; no provider is active, as decided)
+- Implemented in: `bcda48dd` (2026-08-30), `59573e10` (2026-09-05)
 - Amends: None
 - Compatible with: ADR-0018, ADR-0020, and ADR-0043
 - Supersedes: None

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `bd7253ec` (2026-08-07)
 - Date: 2026-08-06
 - Supersedes: None
 - Superseded by: None

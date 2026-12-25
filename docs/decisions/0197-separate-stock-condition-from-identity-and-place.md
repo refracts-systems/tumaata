@@ -2,12 +2,14 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `393504a6` (2026-12-24), `8c18e4cc` (2026-12-24)
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0100, ADR-0131, ADR-0137, ADR-0140, ADR-0195
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0219 (whose rule an item follows)
+- Amended by: ADR-0219 (whose rule an item follows), ADR-0203 (sampling plans, supplier quality levels, and skipped
+  inspections were left out)
 - Changes: `erp/modules/inventory/RULES.md`
 
 > **Related documents**

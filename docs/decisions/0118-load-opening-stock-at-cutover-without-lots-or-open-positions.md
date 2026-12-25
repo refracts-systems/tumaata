@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-11-19
+- Implementation: Implemented
+- Implemented in: `91bc6543` (2026-11-19)
 - Amends: ADR-0100 (point 4, how opening stock is received)
 - Compatible with: ADR-0015, ADR-0096, ADR-0101
 - Supersedes: None
-- Amended by: ADR-0121 (point 2, the load posts a journal against migration clearing)
+- Amended by: ADR-0121 (point 2, the load posts a journal against migration clearing), ADR-0131 (point 5, lot and
+  expiry under source authority)
 - Superseded by: None
 
 > **Related documents**

@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-11
 - Implementation: Partial
+- Implemented in: `1369ecf7` (2026-12-23), `a1c56290` (2026-12-24)
 - Amends: ADR-0109 (decision 3: the closed kinds; consequences: values are not filtered)
 - Compatible with: ADR-0015, ADR-0091, ADR-0094, ADR-0173, ADR-0175
 - Supersedes: None

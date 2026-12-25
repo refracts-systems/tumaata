@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Partial
+- Implemented in: `720a884d` (2026-12-24)
 - Date: 2026-12-20
 - Amends: ADR-0144 (decision 7 and its approach: who owns interface text and how it is identified)
 - Compatible with: ADR-0016, ADR-0109, ADR-0173, ADR-0176, ADR-0178

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `a55ed32e` (2026-12-24), `25c108e0` (2026-12-25)
 - Date: 2026-12-24
 - Amends: ADR-0111 (decision 3: a person uploads the file, so there is no adapter and no job)
 - Compatible with: ADR-0016, ADR-0119, ADR-0136, ADR-0172, ADR-0200, ADR-0205

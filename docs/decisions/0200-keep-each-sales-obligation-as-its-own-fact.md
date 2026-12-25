@@ -2,12 +2,14 @@
 
 - Status: Accepted
 - Implementation: Partial
+- Implemented in: `25749825` (2026-12-24), `47bf3847` (2026-12-24), `25c108e0` (2026-12-25)
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0100, ADR-0101, ADR-0119, ADR-0125, ADR-0195, ADR-0197
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0221 (an order line keeps its requested and promised day), ADR-0222 (the rest of a delivered order can be let go)
+- Amended by: ADR-0221 (an order line keeps its requested and promised day), ADR-0222 (the rest of a delivered order
+  can be let go), ADR-0214 (decision 5: how an order states its discount), ADR-0231 (how work is invoiced in stages)
 - Changes: `erp/modules/sales/RULES.md`, `erp/modules/billing/RULES.md`, `erp/modules/settlement/RULES.md`
 
 > **Related documents**

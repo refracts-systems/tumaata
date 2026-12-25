@@ -2,10 +2,14 @@
 
 - Status: Accepted
 - Date: 2026-10-20
+- Implementation: Implemented
+- Implemented in: `67d767a4` (2026-10-20)
 - Amends: None
 - Compatible with: ADR-0006, ADR-0031, ADR-0091
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0125 (what "covers the amount it was granted for" means), ADR-0128 (its consequence that multi-step
+  chains and delegation stay out)
 
 > **Related documents**
 >

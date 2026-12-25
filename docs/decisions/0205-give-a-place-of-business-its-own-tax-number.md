@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `67349ce9` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0028 (the free-text tax registration of a branch is a note only)
 - Compatible with: ADR-0016, ADR-0111, ADR-0172, ADR-0199

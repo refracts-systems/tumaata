@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `ca523ba5` (2026-12-24), `d0975cd3` (2026-12-24), `cacbd8dc` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0132 (the due time of a ticket in whole working days)
 - Compatible with: ADR-0126, ADR-0129, ADR-0162, ADR-0190

@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-27
+- Implementation: Partial
+- Implemented in: `74ef2a4c` (2026-09-19)
 - Amends: ADR-0030 only for the authentication/session provider boundary
 - Compatible with: ADR-0014, ADR-0021, ADR-0006, ADR-0019
 - Supersedes: None
@@ -195,3 +197,10 @@ This decision is validated when the implementation can prove:
 - [`../architecture/api.md`](../architecture/api.md)
 - [`../architecture/authorization.md`](../architecture/authorization.md)
 - [`./0030-user-account-lifecycle-and-tenant-membership.md`](./0030-user-account-lifecycle-and-tenant-membership.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] People sign in through OIDC, mapped by issuer and subject
+- [ ] Separate service, process, and delegated principals: a principal is a user account today

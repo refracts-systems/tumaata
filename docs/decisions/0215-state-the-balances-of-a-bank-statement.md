@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `b4c113ee` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0184 (decision 5: a CSV or XLSX file could have no balances)
 - Compatible with: ADR-0116, ADR-0193

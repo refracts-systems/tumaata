@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `aedb1729` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0197 (an inspection rule belonged to one item only)
 - Compatible with: ADR-0097, ADR-0136, ADR-0203

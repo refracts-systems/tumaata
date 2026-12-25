@@ -2,8 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-11-25
+- Implementation: Implemented
+- Implemented in: `2ba38801` (2026-11-25)
 - Amends: ADR-0118 (point 5, lot and expiry under source authority)
-- Amended by: ADR-0196 (point 1, a used item can start tracking with an identity assignment), ADR-0217 (point 2, a lot has more facts and a differing one is refused)
+- Amended by: ADR-0196 (point 1, a used item can start tracking with an identity assignment), ADR-0217 (point 2, a lot
+  has more facts and a differing one is refused), ADR-0137 (point 8, transfers, counts, and adjustments of a tracked
+  item are refused), ADR-0140 (point 8, reservations hold a quantity and expiry is not enforced), ADR-0210 (a lot can
+  be followed), ADR-0213 (decision 8: stock was not picked by expiry)
 - Compatible with: ADR-0015, ADR-0100, ADR-0101, ADR-0104, ADR-0118
 - Supersedes: None
 - Superseded by: None

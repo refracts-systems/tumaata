@@ -5,7 +5,7 @@
 > **Baseline:** `origin/main` at `5641e86`; registry and upstream checked on 2026-11-19.
 > **Owners:** [`../architecture/frontend.md`](../architecture/frontend.md),
 > [`../architecture/design-system.md`](../architecture/design-system.md), and
-> [ADR-0074](../decisions/0074-switch-to-kobalte-for-solid2-accessible-primitives.md).
+> [ADR-0074](../decisions/archive/0074-switch-to-kobalte-for-solid2-accessible-primitives.md).
 
 ## Implementation status
 

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `4033fab3` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0217 (decision 1: a lot had three facts), ADR-0213 (which lots are passed over)
 - Compatible with: ADR-0140, ADR-0195, ADR-0197, ADR-0199

@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-08
+- Implementation: Implemented
+- Implemented in: `72bed336` (2026-08-08), `8adaf7e5` (2026-08-08), `fe762641` (2026-08-08)
 - Supersedes: None
 - Superseded by: None
 

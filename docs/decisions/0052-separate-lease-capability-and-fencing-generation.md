@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-08-25
+- Implementation: Implemented
+- Implemented in: `0329cc77` (2026-08-25)
 - Amends: None
 - Compatible with: ADR-0051 (adopt UUIDv7 for persistent identities)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0053 (how generations count per job)
 
 > **Related documents**
 >

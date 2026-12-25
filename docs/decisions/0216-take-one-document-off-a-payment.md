@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `6508c3c1` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0209 (decision 2: only a whole payment could be undone)
 - Compatible with: ADR-0102, ADR-0200, ADR-0208

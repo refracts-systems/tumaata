@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: None
 - Compatible with: ADR-0077, ADR-0142, ADR-0158
 - Supersedes: None
-- Amended by: ADR-0165 (point 1, the top bar has two surfaces grouped by task), ADR-0168 (where
-  the spine shows and how it holds many flows)
+- Amended by: ADR-0165 (point 1, the top bar has two surfaces grouped by task), ADR-0168 (where the spine shows and
+  how it holds many flows), ADR-0161 (what the spine may list), ADR-0162 (decision 1, the entity in the top bar),
+  ADR-0163 (decision 2, the tab row)
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`
 
@@ -43,3 +45,9 @@ a row of open-document tabs under the top bar. Shell structure needs an ADR (ADR
 - `apps/web/src/app/shell.tsx` must change to match; until then the application differs from the
   mockups in shell structure, and that difference is a defect to fix, not a value to keep.
 - Loading states keep the shell real and draw skeletons only inside `main` (ADR-0160).
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

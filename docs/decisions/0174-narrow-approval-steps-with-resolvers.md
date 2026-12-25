@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-11
 - Implementation: Partial
+- Implemented in: `ca7ae368` (2026-12-24), `46aaed62` (2026-12-24), `8f059195` (2026-12-24)
 - Amends: ADR-0128 (decision 3: who may decide a step)
 - Compatible with: ADR-0006, ADR-0030, ADR-0103, ADR-0170, ADR-0171
 - Supersedes: None

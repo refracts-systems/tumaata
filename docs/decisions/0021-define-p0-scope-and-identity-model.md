@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-04
+- Implementation: Implemented
+- Implemented in: `6f787c77` (2026-08-04), `1a42a830` (2026-08-05)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0130 (its deferral of group structures)
 
 > **Related documents**
 >

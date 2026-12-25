@@ -1,18 +1,20 @@
 # ADR-0074: Use Kobalte for Solid 2 Accessible Primitives
 
-- Status: Accepted
+- Status: Superseded
 - Date: 2026-09-05
+- Implementation: Implemented (removed in `a51130b0`)
+- Implemented in: `b6db2aa6` (2026-09-05)
 - Amends: ADR-0010 only for the accessible primitive selection
 - Supersedes: ADR-0056 only for the accessible primitive selection
 - Compatible with: ADR-0009, ADR-0057, ADR-0072
-- Superseded by: ADR-0142 for the accessible primitive source, on cutover
+- Superseded by: ADR-0142 (ui-sdk replaced Kobalte in `a51130b0`)
 
 > **Related documents**
 >
-> - ADR index: [`./README.md`](./README.md)
-> - Decision map: [`./decision-map.md`](./decision-map.md)
-> - Frontend architecture: [`../architecture/frontend.md`](../architecture/frontend.md)
-> - Design-system architecture: [`../architecture/design-system.md`](../architecture/design-system.md)
+> - ADR index: [`./README.md`](../README.md)
+> - Decision map: [`./decision-map.md`](../decision-map.md)
+> - Frontend architecture: [`../architecture/frontend.md`](../../architecture/frontend.md)
+> - Design-system architecture: [`../architecture/design-system.md`](../../architecture/design-system.md)
 
 ## Context
 
@@ -101,6 +103,6 @@ The exact pinned dependency and peer warning remain part of the review record.
 
 ## Related documents
 
-- [`../architecture/frontend.md`](../architecture/frontend.md)
-- [`../architecture/design-system.md`](../architecture/design-system.md)
-- [`./0056-adopt-tumaata-semantic-frontend-design-system.md`](./archive/0056-adopt-tumaata-semantic-frontend-design-system.md)
+- [`../architecture/frontend.md`](../../architecture/frontend.md)
+- [`../architecture/design-system.md`](../../architecture/design-system.md)
+- [`./0056-adopt-tumaata-semantic-frontend-design-system.md`](../0056-adopt-tumaata-semantic-frontend-design-system.md)

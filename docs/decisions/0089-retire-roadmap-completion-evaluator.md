@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-10-19
+- Implementation: Implemented
+- Implemented in: `48877c5d` (2026-10-19)
 - Amends: None
 - Compatible with: ADR-0061 (executable evidence principle)
 - Supersedes: ADR-0061's mechanical aggregator (`roadmap:measure`) only
@@ -12,7 +14,7 @@
 > - ADR index: [`./README.md`](./README.md)
 > - Repository rules: [`../../AGENTS.md`](../../AGENTS.md)
 > - Roadmap index: [`../roadmap/README.md`](../roadmap/README.md)
-> - ADR-0061: [`./0061-correct-roadmap-gate-granularity.md`](./0061-correct-roadmap-gate-granularity.md)
+> - ADR-0061: [`./archive/0061-correct-roadmap-gate-granularity.md`](./archive/0061-correct-roadmap-gate-granularity.md)
 
 ## Context
 

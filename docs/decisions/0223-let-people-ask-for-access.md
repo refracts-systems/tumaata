@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `371d0b6f` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0199 (how a grant starts)
 - Compatible with: ADR-0170, ADR-0187, ADR-0202, ADR-0218

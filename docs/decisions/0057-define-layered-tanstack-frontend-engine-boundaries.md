@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-08-26
+- Implementation: Partial
+- Implemented in: `80278e59` (2026-09-12), `f750ee87` (2026-09-12)
 - Amends: ADR-0010 only by clarifying frontend engine roles and adoption scope
 - Compatible with: ADR-0009, ADR-0010, ADR-0048, ADR-0049, ADR-0056
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0085 (the public frontend contracts)
 
 > **Related documents**
 >
@@ -209,3 +212,11 @@ Activation requires:
 - [`./0010-use-vite-solidjs-spa.md`](./0010-use-vite-solidjs-spa.md)
 - [`./0048-define-effect-application-architecture-and-frontend-state-ownership.md`](./0048-define-effect-application-architecture-and-frontend-state-ownership.md)
 - [`./0056-adopt-tumaata-semantic-frontend-design-system.md`](./archive/0056-adopt-tumaata-semantic-frontend-design-system.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Query behind a tenant policy, and our own table and virtual list
+- [ ] TanStack Table, Virtual, Form, and Pacer: never installed. Our own components do the work, so each waits for a screen
+  that they cannot serve

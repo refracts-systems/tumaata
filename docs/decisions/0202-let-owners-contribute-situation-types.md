@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `aed4adce` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0129 (decisions 1 and 2: Situations read three modules itself, and every situation had a legal entity)
 - Compatible with: ADR-0133, ADR-0141, ADR-0180, ADR-0187, ADR-0198, ADR-0199
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0211 (decision 6: two more types and their thresholds), ADR-0212 (decision 6: one more type)
 - Changes: `docs/architecture/authorization.md`, `extensions/helpdesk/RULES.md`
 
 > **Related documents**

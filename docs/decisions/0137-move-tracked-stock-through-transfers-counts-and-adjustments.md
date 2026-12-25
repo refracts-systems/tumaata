@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-26
+- Implementation: Implemented
+- Implemented in: `5a8a5fe3` (2026-11-26), `bcf546cc` (2026-11-29), `619e86c4` (2026-11-29)
 - Amends: ADR-0131 (point 8, transfers, counts, and adjustments of a tracked item are refused)
 - Compatible with: ADR-0100, ADR-0101, ADR-0131
 - Supersedes: None

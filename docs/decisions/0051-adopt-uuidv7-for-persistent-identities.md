@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-08-25
+- Implementation: Implemented
+- Implemented in: `4ef0b24e` (2026-08-25)
 - Amends: None
 - Compatible with: ADR-0014 (separate internal and external identifiers)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0087 (the `uuid` package makes the identifiers)
 
 > **Related documents**
 >

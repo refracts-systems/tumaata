@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-05
+- Implementation: Implemented
+- Implemented in: `5196acd7` (2026-09-06)
 - Amends: ADR-0056 for iconography direction and implementation
 - Compatible with: ADR-0069, ADR-0074, ADR-0076
 - Supersedes: None

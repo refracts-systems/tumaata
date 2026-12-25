@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-12
+- Implementation: Implemented
+- Implemented in: `c58f66ab` (2026-08-12)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0097 (item identity moves out of Inventory), ADR-0100 (valuation), ADR-0131 (lots and serials)
 
 > **Related documents**
 >

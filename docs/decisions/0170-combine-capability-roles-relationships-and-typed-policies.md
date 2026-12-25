@@ -3,9 +3,12 @@
 - Status: Accepted
 - Date: 2026-12-11
 - Implementation: Partial
+- Implemented in: `39ddbb07` (2026-12-23)
 - Compatible with: ADR-0006, ADR-0031, ADR-0059, ADR-0091, ADR-0128, ADR-0169
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0185 (decision 4: an exception for a sole administrator), ADR-0187 (decision 1: which grants carry a
+  scope, and which scopes exist first)
 - Changes: `docs/architecture/authorization.md`
 
 > **Related documents**

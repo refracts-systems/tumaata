@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-08-30
+- Implementation: Implemented
+- Implemented in: `98968718` (2026-08-30)
 - Amends: Architecture enforcement tooling only
 - Compatible with: ADR-0015, ADR-0046, ADR-0048, ADR-0050, ADR-0061
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0073 (the custom checkers)
 
 > **Related documents**
 >

@@ -2,12 +2,14 @@
 
 - Status: Accepted
 - Implementation: Partial
+- Implemented in: `01613ca3` (2026-12-23), `ea5a907b` (2026-12-24)
 - Date: 2026-12-23
 - Amends: ADR-0033 (the PgQue activation gate), ADR-0038 (PgQue is inactive), ADR-0141 (decision 1:
   what starts an escalation e-mail)
 - Compatible with: ADR-0003, ADR-0004, ADR-0091, ADR-0093, ADR-0124
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0189 (decision 11: the purchase order e-mail does not start from an event)
 - Changes: `docs/architecture/pgque-messaging.md`, `docs/architecture/durable-execution.md`,
   `docs/operations/database-roles.md`
 

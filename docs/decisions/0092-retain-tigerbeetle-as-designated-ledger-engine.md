@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-10-19
+- Implementation: Implemented (kept inactive, as decided)
+- Implemented in: `59e859e9` (2026-10-19)
 - Amends: ADR-0091 (TigerBeetle is retained as the designated future engine instead of being removed
   without a successor; PostgreSQL remains the only active financial authority)
 - Compatible with: ADR-0003, ADR-0015, ADR-0042, ADR-0051

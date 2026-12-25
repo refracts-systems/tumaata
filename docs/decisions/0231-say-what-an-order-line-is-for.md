@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `75e9c966` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0200 (how work is invoiced in stages)
 - Compatible with: ADR-0154, ADR-0188, ADR-0207, ADR-0221

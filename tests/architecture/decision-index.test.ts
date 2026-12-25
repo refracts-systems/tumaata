@@ -19,6 +19,9 @@ const record = (id: string, extra: Partial<DecisionRecord> = {}): DecisionRecord
   changes: "None",
   implementation: undefined,
   hasImplementationSection: false,
+  commits: undefined,
+  amends: [],
+  amendedBy: [],
   ...extra,
 })
 
@@ -26,7 +29,15 @@ describe("ADR index", () => {
   it("reads the title, the first word of the status, and a wrapped Changes header", () => {
     const parsed = parseDecision(
       "archive/0124-pick-one-owner.md",
-      adr("0124", "- Changes: `AGENTS.md`,\n  `docs/README.md`\n"),
+      adr(
+        "0124",
+        [
+          "- Implemented in: `0123abcd` (2026-11-21)",
+          "- Amends: ADR-0100 (what ADR-0099 left open), ADR-0101",
+          "- Superseded by: ADR-0130 for one part only",
+          "- Changes: `AGENTS.md`,\n  `docs/README.md`\n",
+        ].join("\n"),
+      ),
     )
 
     assert.deepStrictEqual(parsed, {
@@ -37,6 +48,9 @@ describe("ADR index", () => {
       changes: "`AGENTS.md`, `docs/README.md`",
       implementation: undefined,
       hasImplementationSection: false,
+      commits: "`0123abcd` (2026-11-21)",
+      amends: ["0100", "0101"],
+      amendedBy: ["0130"],
     })
   })
 
@@ -55,11 +69,18 @@ describe("ADR index", () => {
 
     const rendered = renderDecisionIndex(readme, [
       record("0001", { title: "A | B" }),
-      record("0002", { implementation: "Partial (pilot only)" }),
+      record("0002", {
+        implementation: "Partial (pilot only)",
+        commits: "`0123abcd` (2026-11-21)",
+        amendedBy: ["0003", "0004"],
+      }),
     ])
 
-    assert.include(rendered, "| [`0001`](./0001-a.md) | A \\| B | Accepted |  |")
-    assert.include(rendered, "| [`0002`](./0002-a.md) | A | Accepted | Partial |")
+    assert.include(rendered, "| [`0001`](./0001-a.md) | A \\| B | Accepted |  |  |  |")
+    assert.include(
+      rendered,
+      "| [`0002`](./0002-a.md) | A | Accepted | Partial | `0123abcd` (2026-11-21) | 0003, 0004 |",
+    )
     assert.notInclude(rendered, "stale")
     assert.isTrue(rendered.startsWith("intro\n") && rendered.endsWith("outro"))
   })
@@ -77,6 +98,24 @@ describe("ADR index", () => {
       assert.deepStrictEqual(failures, [
         "docs/decisions/0124-a.md has no Changes header",
         "docs/decisions/0125-a.md names docs/missing.md in Changes, which does not exist",
+      ])
+    }),
+  )
+
+  it.effect("requires an amended ADR to name what amends it, and commits with their day", () =>
+    Effect.gen(function* () {
+      const failures = yield* Effect.promise(() =>
+        decisionFailures([
+          record("0124", { amendedBy: ["0126"] }),
+          record("0125", { path: "archive/0125-a.md", amends: ["0124"] }),
+          record("0126", { amends: ["0124", "0125"] }),
+          record("0127", { amends: ["0124"], commits: "0123abcd" }),
+        ]),
+      )
+
+      assert.deepStrictEqual(failures, [
+        "docs/decisions/0124-a.md does not name ADR-0127, which amends it, in Amended by",
+        "docs/decisions/0127-a.md needs an Implemented in header of `commit` (YYYY-MM-DD), separated by commas",
       ])
     }),
   )

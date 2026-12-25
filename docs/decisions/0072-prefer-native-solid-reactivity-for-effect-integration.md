@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-09-04
+- Implementation: Implemented
+- Implemented in: `c596818d` (2026-09-04), `ac92cb91` (2026-09-12)
 - Amends: ADR-0048 only by defining the Solid 2 and Effect integration boundary
 - Compatible with: ADR-0009, ADR-0010, ADR-0057
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0086 (where the bridge lives)
 
 > **Related documents**
 >

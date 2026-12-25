@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-10-20
+- Implementation: Implemented
+- Implemented in: `67d767a4` (2026-10-20)
 - Amends: ADR-0035, ADR-0036 (which excluded valuation)
 - Compatible with: ADR-0047, ADR-0096, ADR-0097
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0117 (point 4: opening stock), ADR-0118 (point 4, how opening stock is received)
 
 > **Related documents**
 >

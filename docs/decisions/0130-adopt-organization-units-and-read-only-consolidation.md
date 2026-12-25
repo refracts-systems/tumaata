@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-11-25
+- Implementation: Implemented
+- Implemented in: `98e2e16a` (2026-11-25)
 - Amends: ADR-0021 (its deferral of group structures)
 - Compatible with: ADR-0005, ADR-0006, ADR-0042, ADR-0091, ADR-0128
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0139 (point 5, elimination deferred)
 - Changes: None
 
 > **Related documents**

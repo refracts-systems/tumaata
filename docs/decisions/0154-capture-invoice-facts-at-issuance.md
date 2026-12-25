@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-03
+- Implementation: Implemented
+- Implemented in: `64298da1` (2026-12-04)
 - Amends: ADR-0102 (due dates for invoices with issued snapshots)
 - Compatible with: ADR-0099, ADR-0102, ADR-0110, ADR-0122
 - Supersedes: None

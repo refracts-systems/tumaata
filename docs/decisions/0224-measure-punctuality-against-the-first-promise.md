@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `4dc3b651` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0221 (a figure for punctual deliveries)
 - Compatible with: ADR-0123, ADR-0200, ADR-0222

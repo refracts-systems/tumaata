@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-06
+- Implementation: Partial
+- Implemented in: `e0df5d24` (2026-12-06), `d404b405` (2026-12-24)
 - Amends: None
 - Compatible with: ADR-0027, ADR-0091, ADR-0164, ADR-0166
 - Supersedes: None
@@ -55,3 +57,11 @@ Hyperdrive is the selected PostgreSQL connection path for Workers. The published
 lists known PostgreSQL versions through 18.x at the time of this decision. Verify the actual
 PostgreSQL 19 connection and transaction behavior as part of the Workers release gates.
 [Hyperdrive database support](https://developers.cloudflare.com/hyperdrive/reference/supported-databases-and-features/)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] A benchmark of search providers, and search by name in PostgreSQL
+- [ ] Full-text search in documents: there is no module for internal documents yet (ADR-0166)
+- [ ] Typesense: waits for a measured need

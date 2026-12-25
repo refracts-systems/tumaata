@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `071f0749` (2026-12-23)
 - Date: 2026-12-23
 - Amends: ADR-0115 (decision 2: the uploaded file may be XLSX; decision 3: how a file is read),
   ADR-0116 (decisions 1 and 2: a bank statement may also be semicolon CSV or XLSX)

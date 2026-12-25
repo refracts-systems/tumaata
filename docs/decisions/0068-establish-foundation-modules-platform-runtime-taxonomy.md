@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-09-01
+- Implementation: Implemented
+- Implemented in: `392cbbba` (2026-09-01), `d60c804c` (2026-10-19)
 - Amends: None
 - Compatible with: ADR-0001, ADR-0046, ADR-0048, ADR-0067
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0091 (the layers are framework, erp, and extensions)
 
 > **Related documents**
 >

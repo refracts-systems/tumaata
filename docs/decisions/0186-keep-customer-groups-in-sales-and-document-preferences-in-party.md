@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Partial (the send channel is recorded, and nothing sends by it yet)
+- Implemented in: `f6ef3a72` (2026-12-24)
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0099, ADR-0123, ADR-0173, ADR-0175

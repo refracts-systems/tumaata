@@ -2,11 +2,14 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Implementation: Implemented
+- Implemented in: `fb2de60a` (2026-12-04), `fd008b19` (2026-12-04), `4346b28f` (2026-12-04)
 - Amends: ADR-0152 (the design system has no fixed name)
 - Compatible with: ADR-0077, ADR-0113, ADR-0142
 - Supersedes: ADR-0056 (what ADR-0074 and ADR-0142 left), ADR-0076, ADR-0078, ADR-0090, ADR-0112,
   ADR-0127, ADR-0143, ADR-0146, ADR-0157
 - Superseded by: None
+- Amended by: ADR-0160 (the motion floor and a looping skeleton shimmer)
 - Changes: `AGENTS.md`, `apps/web/AGENTS.md`, `docs/architecture/design-system.md`,
   `docs/architecture/frontend.md`, `docs/design/DESIGN.md`, `docs/design/tumaata/README.md`,
   `docs/documentation-boundaries.md`

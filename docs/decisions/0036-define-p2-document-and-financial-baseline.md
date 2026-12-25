@@ -2,8 +2,12 @@
 
 - Status: Accepted
 - Date: 2026-08-12
+- Implementation: Implemented
+- Implemented in: `a0a17af4` (2026-08-12)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0046 (the business surface of an owner), ADR-0100 (which excluded valuation), ADR-0102 (Settlement
+  owns payments and allocation)
 
 > **Related documents**
 >

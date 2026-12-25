@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `41b5eb2a` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0129 (an owner stays until somebody assigns another)
 - Compatible with: ADR-0030, ADR-0174, ADR-0198, ADR-0199, ADR-0223

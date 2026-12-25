@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-10-25
+- Implementation: Partial (rendering and sending invoices run only in evaluation)
+- Implemented in: `a6e43318` (2026-11-20), `64298da1` (2026-12-04), `98130da8` (2026-12-03)
 - Amends: None
 - Compatible with: ADR-0082, ADR-0091, ADR-0102
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0150 (event type name)
 
 > **Related documents**
 >
@@ -67,3 +70,12 @@ to be the invoice on file, and an auditor expects the same bytes years later.
 - **Render inside the posting transaction:** rejected; renderer time and failures would block money
   movements.
 - **Let Billing call an email provider:** rejected by ADR-0082.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Frozen facts, rendering, storage, review, and sending of an invoice, in evaluation code and tests
+- [ ] The same in production: the gates of `document-rendering.md` and items 2 to 15 of the invoice list in the
+  [roadmap](../roadmap/README.md) are open. Until then an invoice is printed from the browser and sent by hand
+- [ ] Automatic sending as a tenant setting (decision 6)

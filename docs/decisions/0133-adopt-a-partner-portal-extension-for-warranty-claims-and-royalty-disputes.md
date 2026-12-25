@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-25
+- Implementation: Not built
 - Amends: None
 - Compatible with: ADR-0006, ADR-0021, ADR-0029, ADR-0058, ADR-0091, ADR-0131, ADR-0132
 - Supersedes: None
@@ -103,3 +104,9 @@ The decision is accepted, and building waits for the identity adapter.
   indistinguishable refusal.
 - A submission creates exactly one ticket and one portal record, even when repeated with the same key.
 - An external principal holding no portal capability is denied everywhere; none holds an ERP one.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The partner portal. It waits for sign-in of people outside the company (ADR-0169)

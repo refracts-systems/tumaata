@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-10-24
+- Implementation: Implemented
+- Implemented in: `073b71cc` (2026-10-24)
 - Amends: None
 - Compatible with: ADR-0091, ADR-0094, ADR-0101, ADR-0102, ADR-0104
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0210 (Documents also reads by lot, not only by document)
 
 > **Related documents**
 >

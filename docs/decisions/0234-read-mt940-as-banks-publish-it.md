@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `03de5678` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0184 (decision 1: MT940 no longer waits for a masked sample; decision 8: parts of a statement;
   decision 9: no package)

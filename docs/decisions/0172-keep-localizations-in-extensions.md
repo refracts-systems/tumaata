@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Implemented
+- Implemented in: `7d553463` (2026-12-11)
 - Amends: ADR-0111 (the module moves from `erp/modules/localization_id` to `extensions/localization_id`)
 - Compatible with: ADR-0016, ADR-0091, ADR-0136
 - Supersedes: None

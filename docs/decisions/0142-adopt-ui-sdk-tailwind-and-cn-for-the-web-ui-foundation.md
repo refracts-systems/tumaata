@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Implementation: Implemented
+- Implemented in: `04a60485` (2026-11-29), `39e9a8ab` (2026-11-29), `1002d089` (2026-11-29), `a51130b0` (2026-11-29)
 - Amends: ADR-0127, ADR-0076, ADR-0078 (where tokens, text styles, and motion are expressed; their
   values and rules stand)
 - Compatible with: ADR-0056, ADR-0075, ADR-0113

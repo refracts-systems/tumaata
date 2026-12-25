@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `8824f927` (2026-12-17)
 - Date: 2026-11-29
 - Amends: ADR-0131 (point 8, reservations hold a quantity and expiry is not enforced)
 - Compatible with: ADR-0101, ADR-0137

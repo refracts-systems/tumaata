@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `2217bee1` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0202 (decision 6: two more types and their thresholds)
 - Compatible with: ADR-0129, ADR-0180, ADR-0195, ADR-0200

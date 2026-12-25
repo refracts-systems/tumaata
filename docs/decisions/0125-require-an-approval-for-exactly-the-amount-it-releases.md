@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-22
+- Implementation: Implemented (a test only, as decided)
+- Implemented in: `82566a2f` (2026-11-22)
 - Amends: ADR-0103 (what "covers the amount it was granted for" means)
 - Compatible with: ADR-0103
 - Supersedes: None

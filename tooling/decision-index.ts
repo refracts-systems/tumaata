@@ -13,6 +13,9 @@ const firstWithChanges = 123
 /** How far an ADR is built, apart from its status; a detail may follow in parentheses. */
 const implementationHeader = /^(Not built|Partial|Implemented)(?: \(.+\))?$/
 
+/** Commits that built an ADR, each with its day. */
+const commitsHeader = /^`[0-9a-f]{8}` \(\d{4}-\d\d-\d\d\)(?:, `[0-9a-f]{8}` \(\d{4}-\d\d-\d\d\))*$/
+
 export type DecisionRecord = {
   readonly id: string
   /** Path relative to docs/decisions. */
@@ -23,6 +26,12 @@ export type DecisionRecord = {
   /** The Implementation header as written; undefined when progress was never recorded. */
   readonly implementation: string | undefined
   readonly hasImplementationSection: boolean
+  /** The Implemented in header: the commits that built the ADR. */
+  readonly commits: string | undefined
+  /** The ADRs this one amends or partly supersedes, by number. */
+  readonly amends: ReadonlyArray<string>
+  /** The ADRs its own header names as amending or superseding it. */
+  readonly amendedBy: ReadonlyArray<string>
 }
 
 const header = (text: string, key: string) =>
@@ -30,6 +39,13 @@ const header = (text: string, key: string) =>
     .match(new RegExp(`^- ${key}:[ \\t]*(.*(?:\\n {2,}\\S.*)*)`, "m"))?.[1]
     ?.replace(/\s+/g, " ")
     .trim()
+
+/** The ADR numbers of the headers, apart from those mentioned in a remark in parentheses. */
+const decisionIds = (text: string, ...keys: ReadonlyArray<string>) => {
+  const named = keys.map((key) => (header(text, key) ?? "").replace(/\([^)]*\)/g, "")).join(" ")
+
+  return [...new Set([...named.matchAll(/ADR-(\d{4})/g)].map((match) => match[1]!))].toSorted()
+}
 
 export const parseDecision = (path: string, text: string): DecisionRecord => {
   const id = path.match(/(?:^|\/)(\d{4})-[^/]+\.md$/)?.[1]
@@ -50,6 +66,9 @@ export const parseDecision = (path: string, text: string): DecisionRecord => {
     changes: header(text, "Changes"),
     implementation: header(text, "Implementation"),
     hasImplementationSection: /^## Implementation status$/m.test(text),
+    commits: header(text, "Implemented in"),
+    amends: decisionIds(text, "Amends", "Supersedes"),
+    amendedBy: decisionIds(text, "Amended by", "Superseded by"),
   }
 }
 
@@ -85,6 +104,24 @@ const implementationFailure = (record: DecisionRecord) => {
     : "needs an Implementation header of Not built, Partial, or Implemented"
 }
 
+const isArchived = ({ path }: DecisionRecord) => path.startsWith("archive/")
+
+/** Active ADRs that change this one without its header saying so; a reader would take it as current. */
+const missingAmenders = (record: DecisionRecord, records: readonly DecisionRecord[]) =>
+  isArchived(record)
+    ? []
+    : records.filter(
+        (other) =>
+          !isArchived(other) &&
+          other.amends.includes(record.id) &&
+          !record.amendedBy.includes(other.id),
+      )
+
+const commitsFailure = ({ commits }: DecisionRecord) =>
+  commits === undefined || commitsHeader.test(commits)
+    ? undefined
+    : "needs an Implemented in header of `commit` (YYYY-MM-DD), separated by commas"
+
 export const decisionFailures = async (records: readonly DecisionRecord[]) => {
   const failures: string[] = []
 
@@ -93,6 +130,14 @@ export const decisionFailures = async (records: readonly DecisionRecord[]) => {
     const implementation = implementationFailure(record)
 
     if (implementation !== undefined) failures.push(`${where} ${implementation}`)
+
+    const commits = commitsFailure(record)
+
+    if (commits !== undefined) failures.push(`${where} ${commits}`)
+
+    for (const { id } of missingAmenders(record, records)) {
+      failures.push(`${where} does not name ADR-${id}, which amends it, in Amended by`)
+    }
 
     if (Number(record.id) < firstWithChanges) continue
 
@@ -133,11 +178,11 @@ export const renderDecisionIndex = (readme: string, records: readonly DecisionRe
   if (from < 0 || to < from) throw new Error(`${decisionIndexTarget} lacks the ADR index markers`)
 
   const rows = [
-    "| ADR | Decision | Status | Implementation |",
-    "| --- | --- | --- | --- |",
+    "| ADR | Decision | Status | Implementation | Implemented in | Amended by |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...records.map(
-      ({ id, path, title, status, implementation }) =>
-        `| [\`${id}\`](./${path}) | ${cell(title)} | ${status} | ${implementation?.match(implementationHeader)?.[1] ?? ""} |`,
+      ({ id, path, title, status, implementation, commits, amendedBy }) =>
+        `| [\`${id}\`](./${path}) | ${cell(title)} | ${status} | ${implementation?.match(implementationHeader)?.[1] ?? ""} | ${commits ?? ""} | ${amendedBy.join(", ")} |`,
     ),
   ]
 

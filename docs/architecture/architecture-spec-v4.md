@@ -58,7 +58,7 @@
 >   [`../decisions/0022-update-effect-v4-to-beta-103.md`](../decisions/archive/0022-update-effect-v4-to-beta-103.md)
 > - Package-manager migration (current): [`../decisions/0087-adopt-node-lts-and-pnpm-toolchain.md`](../decisions/0087-adopt-node-lts-and-pnpm-toolchain.md)
 > - Deno package dependency resolution (historical):
->   [`../decisions/0050-use-package-json-for-deno-dependency-resolution.md`](../decisions/0050-use-package-json-for-deno-dependency-resolution.md)
+>   [`../decisions/archive/0050-use-package-json-for-deno-dependency-resolution.md`](../decisions/archive/0050-use-package-json-for-deno-dependency-resolution.md)
 > - Dependency ownership by application boundary:
 >   [`../decisions/0075-partition-dependency-ownership-by-application-boundary.md`](../decisions/0075-partition-dependency-ownership-by-application-boundary.md)
 > - UUIDv7 persistent identities:

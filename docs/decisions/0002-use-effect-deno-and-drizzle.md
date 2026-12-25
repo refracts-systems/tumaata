@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Implemented (Deno left with ADR-0087)
+- Implemented in: `17569347` (2026-08-01)
 - Supersedes: None
 - Superseded by: ADR-0087 for the Deno runtime and toolchain only
+- Amended by: ADR-0012 (migrations and the HTTP adapter)
 
 > **Related documents**
 >

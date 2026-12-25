@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `fda83238` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0104 (a valued purchase order takes every type of product), ADR-0096 (a posting rule can name a
   product)

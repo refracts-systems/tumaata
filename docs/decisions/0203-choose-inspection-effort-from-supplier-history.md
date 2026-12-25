@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `56e0800d` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0197 (sampling plans, supplier quality levels, and skipped inspections were left out)
 - Compatible with: ADR-0100, ADR-0136, ADR-0187, ADR-0195

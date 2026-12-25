@@ -2,8 +2,10 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Implemented
+- Implemented in: `17569347` (2026-08-01)
 - Supersedes: None
-- Superseded by: ADR-0040 (financial-ledger authority scope)
+- Superseded by: None (ADR-0040 had moved the financial ledger to TigerBeetle; ADR-0091 withdrew that)
 
 > **Related documents**
 >

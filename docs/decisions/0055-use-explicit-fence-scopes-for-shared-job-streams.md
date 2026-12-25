@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-25
+- Implementation: Implemented
+- Implemented in: `0329cc77` (2026-08-25)
 - Amends: ADR-0053 (clarify per-job lease-generation invariants)
 - Compatible with: ADR-0054 (keep fencing and idempotency identities orthogonal)
 - Supersedes: None

@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-11-29
+- Implementation: Not built
 - Amends: None
 - Compatible with: ADR-0006, ADR-0063, ADR-0129, ADR-0144
 - Supersedes: None
@@ -98,3 +99,9 @@ has no suggestion block; and using the action changes nothing until the owning c
 
 - [ADR-0063](./0063-define-governed-ai-recommendation-and-agent-boundary.md)
 - [ADR-0129](./0129-adopt-situations-escalation-and-follow.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] Proposed only. ADR-0178 suggests by fixed rules, with no model

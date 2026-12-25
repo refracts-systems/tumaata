@@ -2,10 +2,12 @@
 
 - Status: Accepted
 - Date: 2026-12-05
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (what the spine may list)
 - Compatible with: ADR-0158, ADR-0160
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0162 (the example in decision 6)
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`
 
 > **Related documents**
@@ -67,3 +69,9 @@ The maintainer chose to keep the flow spine and to place everything else by how 
   find a paid invoice that still owes a refund, last month's approvals, and the reason the group
   report cannot be issued. If one core role repeatedly starts most of its work from the same
   register, a mixed spine is reconsidered.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

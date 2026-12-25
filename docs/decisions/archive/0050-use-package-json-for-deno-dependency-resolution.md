@@ -1,16 +1,18 @@
 # ADR-0050: Use package.json for Deno dependency resolution
 
-- Status: Accepted
+- Status: Superseded
 - Date: 2026-08-25
+- Implementation: Implemented (replaced by the pnpm workspace in `fe2170c6`)
+- Implemented in: `988cef39` (2026-08-25)
 - Amends: ADR-0017 dependency-resolution mechanism
 - Compatible with: ADR-0017 native Effect Deno adapter
 - Supersedes: ADR-0022
-- Superseded by: ADR-0075 for dependency-manifest ownership; ADR-0087 for Deno resolution
+- Superseded by: ADR-0075 (dependency manifests), ADR-0087 (Node.js and pnpm resolve them)
 
 > **Related documents**
 >
-> - ADR index: [`./README.md`](./README.md)
-> - Canonical architecture: [`../architecture/architecture-spec-v4.md`](../architecture/architecture-spec-v4.md)
+> - ADR index: [`./README.md`](../README.md)
+> - Canonical architecture: [`../architecture/architecture-spec-v4.md`](../../architecture/architecture-spec-v4.md)
 >
 ## Context
 
@@ -61,6 +63,6 @@ Keep `deno.json` responsible for runtime, compiler, task, formatting, and lint c
 
 ## Related Documents
 
-- [`../architecture/architecture-spec-v4.md`](../architecture/architecture-spec-v4.md)
-- [`./0017-use-effect-platform-deno.md`](./archive/0017-use-effect-platform-deno.md)
-- [`./0022-update-effect-v4-to-beta-103.md`](./archive/0022-update-effect-v4-to-beta-103.md)
+- [`../architecture/architecture-spec-v4.md`](../../architecture/architecture-spec-v4.md)
+- [`./0017-use-effect-platform-deno.md`](../0017-use-effect-platform-deno.md)
+- [`./0022-update-effect-v4-to-beta-103.md`](../0022-update-effect-v4-to-beta-103.md)

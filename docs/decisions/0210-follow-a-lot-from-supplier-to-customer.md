@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `eb685db9` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0107 (Documents also reads by lot, not only by document), ADR-0131 (a lot can be followed)
 - Compatible with: ADR-0147, ADR-0185, ADR-0196, ADR-0197, ADR-0199, ADR-0200

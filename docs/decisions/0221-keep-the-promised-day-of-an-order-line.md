@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `8a453192` (2026-12-24), `c3d889ec` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0200 (a sales obligation had quantities and money, and no day)
 - Compatible with: ADR-0125, ADR-0202, ADR-0211, ADR-0212

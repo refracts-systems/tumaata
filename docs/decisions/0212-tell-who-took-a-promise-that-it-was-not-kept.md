@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `14b38d20` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0201 (what follows a promise to pay), ADR-0202 (decision 6: one more type)
 - Compatible with: ADR-0129, ADR-0180, ADR-0211

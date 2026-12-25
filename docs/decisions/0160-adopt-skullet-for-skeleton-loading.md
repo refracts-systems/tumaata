@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Implementation: Not built (`skullet` is not installed)
 - Amends: ADR-0113 (Boneyard is no longer a target), ADR-0158 (the motion floor and a looping
   skeleton shimmer)
 - Compatible with: ADR-0057, ADR-0072, ADR-0075, ADR-0142, ADR-0159
 - Supersedes: ADR-0080
 - Superseded by: None
+- Amended by: ADR-0163 (decision 6, where shapes are kept)
 - Changes: `docs/architecture/skeleton.md`, `docs/architecture/design-system.md`,
   `docs/documentation-boundaries.md`, `docs/design/DESIGN.md`
 
@@ -58,3 +60,9 @@ Svelte peers are optional. It has no Solid adapter. The design canvas uses it on
 - The skeleton matches the current layout by construction, including wrapped text.
 - The Boneyard proposal in `docs/proposals/boneyard-js-solid/` is superseded and kept as a record.
 - A pre-1.0 dependency can change its API; the adapter keeps that change in one file.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The `Skeleton` boundary and its use. It belongs to the new screens
