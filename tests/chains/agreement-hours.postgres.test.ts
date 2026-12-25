@@ -4,6 +4,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 
 import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
+import { SituationsCapabilities, SituationsService } from "../../erp/modules/situations/mod.ts"
 import { runExtensionMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { HelpdeskCapabilities, HelpdeskService } from "../../extensions/helpdesk/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
@@ -22,7 +23,7 @@ const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
 
 it.effect.skipIf(databaseUrl === undefined)(
-  "[HD-TIME-1] counts the time worked for a customer against what the agreement includes",
+  "[HD-TIME-1] [HD-TIME-2] counts the time worked for a customer against what the agreement includes",
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
@@ -34,6 +35,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           ...grantsFor(lead.userAccountId, tenantId, [
             ...Object.values(HelpdeskCapabilities),
             ...Object.values(PartyCapabilities),
+            ...Object.values(SituationsCapabilities),
           ]),
           ...grantsFor(agent.userAccountId, tenantId, [
             HelpdeskCapabilities.ticketRead,
@@ -45,6 +47,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* Effect.gen(function* () {
           const helpdesk = yield* HelpdeskService
           const party = yield* PartyService
+          const situations = yield* SituationsService
           const scope = { principal: lead, tenantId }
           const entity = { ...scope, legalEntityId }
 
@@ -235,6 +238,24 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["ServiceAgreementPeriodInvalid", "ServiceAgreementNotFound"],
           )
 
+          // ---- People are told at four fifths, and again when it is used up; a new month ends it.
+          const told = Effect.fnUntraced(function* (on: string) {
+            yield* situations.detect({ ...entity, at: `${on}T10:00:00.000Z` })
+            const open = yield* situations.list({ ...scope, status: "open" })
+
+            return open.flatMap(({ type, subjectId, severity }) =>
+              type === "allowance_used" ? [[subjectId, severity]] : [],
+            )
+          })
+
+          assert.deepStrictEqual(yield* told("2024-01-31"), [])
+          assert.deepStrictEqual(yield* told("2024-02-20"), [[first.id, "medium"]])
+          assert.deepStrictEqual(yield* told("2024-02-29"), [[first.id, "high"]])
+          assert.deepStrictEqual(yield* told("2024-03-01"), [])
+          yield* record(printer.id, "2024-04-03", 40)
+          assert.deepStrictEqual(yield* told("2024-04-02"), [])
+          assert.deepStrictEqual(yield* told("2024-04-03"), [[second.id, "medium"]])
+
           // ---- A mistake is withdrawn by who made it or by the lead, and stays readable.
           const withdraw = (id: string, principal = agent) =>
             helpdesk.withdrawTime({ principal, tenantId, entryId: id, reason: "Salah tiket" })
@@ -257,7 +278,8 @@ it.effect.skipIf(databaseUrl === undefined)(
             ["ah-agent", "Salah tiket"],
           )
           assert.deepStrictEqual(yield* withdraw(april.id, lead), withdrawn)
-          assert.deepStrictEqual((yield* totals(second.id, "2024-05-01"))[2], 20)
+          assert.deepStrictEqual((yield* totals(second.id, "2024-05-01"))[2], 60)
+          assert.deepStrictEqual(yield* told("2024-04-04"), [])
           assert.strictEqual(
             (yield* helpdesk.listTime({ ...scope, ticketId: server.id })).length,
             5,

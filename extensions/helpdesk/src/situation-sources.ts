@@ -2,12 +2,14 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
+  allowanceSeverity,
   contributeSituations,
   type Found,
   type SituationScope,
   type SituationSource,
+  WorkingCalendar,
 } from "../../../erp/modules/situations/mod.ts"
-import { Database, Uuid } from "../../../framework/foundation/mod.ts"
+import { calendarDateIn, Database, Uuid } from "../../../framework/foundation/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
@@ -15,6 +17,7 @@ import {
 } from "../../../framework/modules/authorization/mod.ts"
 import { HelpdeskCapabilities } from "./capabilities.ts"
 import { runningClocks } from "./clocks.ts"
+import { usedAllowances } from "./ticket-time.ts"
 import type { ClockMetric } from "./contract.ts"
 
 const ScopeInput = Schema.Struct({ principal: Principal, tenantId: Uuid, legalEntityId: Uuid })
@@ -33,6 +36,7 @@ const makeTicketSituations = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const authorized = legalEntityCommand(authorization)
   const database = yield* Database
+  const calendar = yield* WorkingCalendar
 
   const read = (metric: ClockMetric) =>
     Effect.fnUntraced(function* (scope: SituationScope<string>, at: Date) {
@@ -62,13 +66,42 @@ const makeTicketSituations = Effect.gen(function* () {
       ) satisfies Found
     })
 
+  const allowances = Effect.fnUntraced(function* (scope: SituationScope<string>, at: Date) {
+    const entity = yield* authorized(ScopeInput, HelpdeskCapabilities.ticketRead)(scope)
+    const { timeZone } = yield* calendar.hoursOf(entity)
+    const used = yield* usedAllowances(database, entity, calendarDateIn(timeZone, at.getTime())!)
+
+    return new Map(
+      used.flatMap(({ agreementId, usedMinutes, included }) => {
+        const severity = allowanceSeverity(usedMinutes, included)
+
+        return severity === undefined
+          ? []
+          : [
+              [
+                agreementId,
+                {
+                  subjectType: "helpdesk.service_agreement",
+                  severity,
+                  notify: HelpdeskCapabilities.serviceAgreementConfigure,
+                },
+              ],
+            ]
+      }),
+    ) satisfies Found
+  })
+
   const sources: ReadonlyArray<SituationSource> = [
     { type: "ticket_response_deadline", read: read("first_response") },
     { type: "ticket_resolution_deadline", read: read("resolution") },
+    { type: "allowance_used", read: allowances },
   ]
 
   return sources
 })
 
-/** Tickets whose promise is half used or more, for the person who works on them. */
+/**
+ * Tickets whose promise is half used or more, for the person who works on them, and agreements whose
+ * included time is nearly used.
+ */
 export const TicketSituationSourcesLive = contributeSituations(makeTicketSituations)

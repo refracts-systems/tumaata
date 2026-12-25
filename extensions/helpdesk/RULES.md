@@ -107,6 +107,13 @@ month it uses. A month is cut to the days of the agreement and leaves nothing to
 to be free for the customer is counted apart, and a withdrawn entry not at all. Nothing is refused when no
 time remains (ADR-0232).
 
+### `HD-TIME-2` People are told before the included time is used up
+
+The situation `allowance_used` is open for an agreement in force whose customer used four fifths of the
+included time, and high once all of it is used. It tells whoever holds
+`helpdesk.service_agreement.configure`, and ends when a new month starts, a correction takes time away, or
+another agreement follows (ADR-0233).
+
 ### `HD-PRI-1` Impact and urgency give the priority
 
 A ticket created with an impact and an urgency (high, medium, or low) takes its priority from the two,

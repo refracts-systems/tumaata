@@ -55,8 +55,8 @@ waits for a named user, but must stay possible. "Kept open by" is what the first
 | Level | Content |
 | --- | --- |
 | First | Two clocks, pause with evidence, working hours with time zone, thresholds, reopening, the list of segments on the ticket |
-| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`); time worked on tickets, counted against what an agreement includes (ADR-0232) |
-| Then | A forecast of what will be late today, a notice when most of the included time is used |
+| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`); time worked on tickets, counted against what an agreement includes (ADR-0232), with a warning before it is used up (ADR-0233) |
+| Not needed | A forecast of what will be late today: the due time of a ticket already counts working hours, days off, and pauses, and the queue is sorted by it |
 | Later | Agreements with suppliers and between teams, several calendars for work handed between time zones, credits owed for a missed promise |
 | Kept open by | Storing the calendar version, the target's source, and segments instead of one due time |
 

@@ -79,6 +79,18 @@ export const SituationTypeWords = {
     definition:
       "A warehouse holds usable units of a lot that soon expires or has to be tested again, or whose day has passed. Selling, testing, blocking, or removing them ends it.",
   },
+  allowance_used: {
+    id: "Jatah jam kontrak hampir habis",
+    en: "Included time nearly used",
+    definition:
+      "The time worked for a customer reached four fifths of what their service agreement includes, or passed it. The next month, a new agreement, or a correction of the time ends it.",
+  },
+  recall_quiet: {
+    id: "Penarikan barang tidak bergerak",
+    en: "Recall without news",
+    definition:
+      "Nobody recorded a contact with a customer about an open recall for a week. A recorded contact or closing the recall ends it.",
+  },
   duty_exception_ending: {
     id: "Pengecualian tugas berakhir",
     en: "Duty exception ending",

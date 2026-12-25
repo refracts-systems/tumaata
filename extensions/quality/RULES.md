@@ -102,6 +102,14 @@ needs no release.
 Once approved, `complete` changes the stock. A decision that was refused stays as it is, and the inspector
 decides again with a new decision, which asks for a release of its own.
 
+### `QC-RECALL-2` An open recall without news is told
+
+When nothing was recorded about an open recall for seven days, counted from its last contact or else its
+opening, the situation `recall_quiet` tells whoever may record contacts for the legal entity. It is high after fourteen days. A recorded
+contact, or closing the recall, ends it. See
+[ADR-0233](../../docs/decisions/0233-tell-of-used-time-and-quiet-recalls.md). Enforced by:
+`src/situation-source.ts`; `tests/chains/lot-recall.postgres.test.ts`.
+
 ### `QC-RECALL-1` A recall counts what movements and customers say
 
 A recall names its reason, who asked for it, and one or more lots. Opening it, or adding a lot, blocks each
