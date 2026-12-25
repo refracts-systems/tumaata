@@ -4,7 +4,7 @@ import * as Schema from "effect/Schema"
 import { dropAt, handlesOf, nodeAt, resized, snap } from "./geometry.ts"
 import { heldParts, moving, nothing, sizing } from "./gesture.ts"
 import { record, redo, startHistory, undo } from "./history.ts"
-import { makeMaster, makeObject, makeSection, nodeForField, objectKinds } from "./library.ts"
+import { makeMaster, makeObject, makeSection, nodeForField, objectShelves } from "./library.ts"
 import {
   alignNodes,
   arrangeGroup,
@@ -82,7 +82,7 @@ const placeOf = (template: FormTemplate, id: string) => {
 describe("the designer's edits", () => {
   it("adds every kind of object into every part, and the server would accept each", () => {
     for (const part of everyPart) {
-      for (const kind of objectKinds) {
+      for (const kind of objectShelves.flatMap(({ objects }) => [...objects])) {
         const spot = spotAfter(orderTemplate, parts, part.id)
         const lists = parts.get(spot.container)?.lists ?? []
         const made = makeObject(kind, { contract: orderContract, template: orderTemplate, lists })

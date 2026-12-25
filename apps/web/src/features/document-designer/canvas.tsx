@@ -4,7 +4,9 @@ import type { RenderPreview } from "../../../../../framework/platform/document-e
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
 import { Button } from "../../ui/primitives/button.tsx"
 import { VisuallyHidden } from "../../ui/primitives/visually-hidden.tsx"
+import { enclosed } from "./arrange.ts"
 import {
+  type Boxes,
   boxOf,
   contentArea,
   type Guide,
@@ -13,8 +15,11 @@ import {
   nodeAt,
   pageSections,
   resized,
+  sidesOf,
 } from "./geometry.ts"
 import {
+  banding,
+  type Banding,
   dropping,
   type Gesture,
   heldParts,
@@ -29,6 +34,7 @@ import {
   sizing,
 } from "./gesture.ts"
 import { useSpeech } from "./language.ts"
+import { masterOf, masterOn } from "./masters.ts"
 import {
   isPlaced,
   moveNode,
@@ -40,6 +46,8 @@ import {
   shiftPart,
   siblings,
 } from "./model.ts"
+import { useKindName } from "./names.ts"
+import { Rulers, rulerSize } from "./rulers.tsx"
 import { useDesigner } from "./state.ts"
 
 /** Pixels in a millimetre at 100%. */
@@ -79,6 +87,14 @@ const createPointer = (scale: () => number) => {
   const [hovered, setHovered] = createSignal<string | undefined>(undefined)
   const [gesture, setGesture] = createSignal<Gesture | null>(null)
   const [intent, setIntent] = createSignal<Intent | null>(null)
+  const onMasters = () => designer.view.desk() === "masters"
+
+  /** The boxes of the parts this desk works on: the content, or what repeats on its pages. */
+  const boxes = createMemo((): Boxes => {
+    const standing = designer.onMasters()
+
+    return designer.boxes().filter((box) => standing.has(box.node) === onMasters())
+  })
 
   const sections = createMemo(() =>
     pageSections(designer.boxes(), designer.parts(), pages().length),
@@ -91,6 +107,18 @@ const createPointer = (scale: () => number) => {
     return id === undefined || height === undefined
       ? undefined
       : contentArea(designer.parts().get(id), height)
+  }
+
+  /** The master page that takes what is put on a page. */
+  const masterAt = (page: number) => {
+    const section = designer.template().sections.find(({ id }) => id === sections()[page - 1])
+    const preferred = masterOf(designer.parts(), designer.selection()[0])
+    const master = section && masterOn(section, sections(), page, preferred)
+
+    if (master === undefined) return undefined
+    const { width, height } = pages()[page - 1]!
+
+    return { id: master.id, count: master.children.length, sheet: { x: 0, y: 0, width, height } }
   }
 
   const pointOn = (page: number, event: MouseEvent): Point => {
@@ -115,15 +143,17 @@ const createPointer = (scale: () => number) => {
   }
 
   const scene = (): Scene => ({
-    boxes: designer.boxes(),
+    boxes: boxes(),
     parts: designer.parts(),
     sections: sections(),
     areaOf,
+    ...(onMasters() ? { masterAt } : undefined),
   })
 
-  const chooseSection = (page: number) => {
-    const section = sections()[page - 1]
-    designer.select(section === undefined ? [] : [section])
+  /** The page itself: its master page, or the section whose content it shows. */
+  const choosePage = (page: number) => {
+    const id = onMasters() ? masterAt(page)?.id : sections()[page - 1]
+    designer.select(id === undefined ? [] : [id])
   }
 
   const hold = (page: number, under: string, start: Point) => {
@@ -137,9 +167,9 @@ const createPointer = (scale: () => number) => {
   const press = (page: number, event: PointerEvent) => {
     if (event.button !== 0) return
     const start = pointOn(page, event)
-    const under = nodeAt(designer.boxes(), designer.parts(), page, start)
+    const under = nodeAt(boxes(), designer.parts(), page, start)
 
-    if (under === undefined) chooseSection(page)
+    if (under === undefined) setGesture({ kind: "band", page, start })
     else if (event.shiftKey) designer.toggle(under)
     else hold(page, under, start)
   }
@@ -150,21 +180,28 @@ const createPointer = (scale: () => number) => {
     return {
       point: pointOn(page, event),
       over: { page: over, point: pointOn(over, event) },
-      free: event.altKey,
+      free: event.altKey || !designer.view.snaps(),
     }
+  }
+
+  const intended = (now: Gesture, pull: Pull) => {
+    if (now.kind === "band") return banding(now, pull)
+
+    return now.kind === "move" ? moving(scene(), now, pull) : sizing(now, pull)
   }
 
   const move = (page: number, event: PointerEvent) => {
     const now = gesture()
+    designer.view.setCursor({ page, ...pointOn(page, event) })
 
     if (now === null) {
-      setHovered(nodeAt(designer.boxes(), designer.parts(), page, pointOn(page, event)))
+      setHovered(nodeAt(boxes(), designer.parts(), page, pointOn(page, event)))
 
       return
     }
 
     const pull = pullOf(now.page, event)
-    setIntent(now.kind === "move" ? moving(scene(), now, pull) : sizing(now, pull))
+    setIntent(intended(now, pull))
   }
 
   const finishMove = (now: Moving, { drop, by }: Intent) => {
@@ -183,11 +220,27 @@ const createPointer = (scale: () => number) => {
   const finishSize = (now: Sizing, { rect }: Intent) => {
     const node = rect === undefined ? undefined : resized(now.part, rect, now.handle)
 
-    if (node !== undefined) designer.change((template) => replaceNode(template, node))
+    if (rect === undefined || node === undefined) return
+    // A near side moves the start of the node with it.
+    const by = { x: rect.x - now.rect.x, y: rect.y - now.rect.y }
+
+    designer.change((template) =>
+      now.part.value.at === undefined
+        ? replaceNode(template, node)
+        : nudge(replaceNode(template, node), [node.id], () => by),
+    )
   }
 
-  const finish = (now: Gesture, meant: Intent) =>
-    now.kind === "move" ? finishMove(now, meant) : finishSize(now, meant)
+  const finishBand = (now: Banding, { rect }: Intent) => {
+    if (rect === undefined) choosePage(now.page)
+    else designer.select(enclosed(boxes(), designer.parts(), now.page, rect))
+  }
+
+  const finish = (now: Gesture, meant: Intent) => {
+    if (now.kind === "band") finishBand(now, meant)
+    else if (now.kind === "move") finishMove(now, meant)
+    else finishSize(now, meant)
+  }
 
   const release = () => {
     const now = gesture()
@@ -200,14 +253,25 @@ const createPointer = (scale: () => number) => {
   return {
     pages,
     sheets,
+    boxes,
+    onMasters,
     hovered,
-    intent,
+    /** What the gesture would do on a page, or nothing while there is none there. */
+    intentOn: (page: number) => {
+      const now = intent()
+
+      return now?.page === page ? now : undefined
+    },
+    isBanding: () => gesture()?.kind === "band",
     areaOf,
     press,
     move,
     release,
     abandon,
-    leave: () => setHovered(undefined),
+    leave: () => {
+      setHovered(undefined)
+      designer.view.setCursor(null)
+    },
     size: (page: number, part: NodePart, handle: Handle, rect: Rect, event: PointerEvent) =>
       setGesture({ kind: "size", page, start: pointOn(page, event), part, handle, rect }),
     dragOver: (page: number, event: DragEvent) => {
@@ -229,16 +293,30 @@ const createPointer = (scale: () => number) => {
 type Pointer = ReturnType<typeof createPointer>
 
 const handleStyles: Record<Handle, string> = {
-  right: styles.handleRight,
-  bottom: styles.handleBottom,
-  corner: styles.handleCorner,
+  left: styles.handleAcross,
+  right: styles.handleAcross,
+  top: styles.handleDown,
+  bottom: styles.handleDown,
+  corner: styles.handleFalling,
+  top_left: styles.handleFalling,
+  top_right: styles.handleRising,
+  bottom_left: styles.handleRising,
 }
 
-const handlePoint: Record<Handle, (rect: Rect) => Point> = {
-  right: (rect) => ({ x: rect.x + rect.width, y: rect.y + rect.height / 2 }),
-  bottom: (rect) => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height }),
-  corner: (rect) => ({ x: rect.x + rect.width, y: rect.y + rect.height }),
+const middle = (start: number, size: number, near: boolean, along: boolean) =>
+  along ? start + (near ? 0 : size) : start + size / 2
+
+const handlePoint = (handle: Handle, rect: Rect): Point => {
+  const { left, top, wide, high } = sidesOf(handle)
+
+  return {
+    x: middle(rect.x, rect.width, left, wide),
+    y: middle(rect.y, rect.height, top, high),
+  }
 }
+
+const roundedSize = ({ width, height }: Rect) =>
+  [width, height].map((value) => Math.round(value * 10) / 10).join(" × ")
 
 /** The frame around a chosen node, where it is or where it would go, with its handles. */
 function Chosen(props: {
@@ -248,18 +326,24 @@ function Chosen(props: {
   readonly pointer: Pointer
 }) {
   const designer = useDesigner()
-  const box = () => boxOf(designer.boxes(), props.id, props.page)
-
-  const intent = () => {
-    const now = props.pointer.intent()
-
-    return now?.page === props.page ? now : nothing(props.page)
-  }
+  const kind = useKindName()
+  const box = () => boxOf(props.pointer.boxes(), props.id, props.page)
+  const intent = () => props.pointer.intentOn(props.page) ?? nothing(props.page)
 
   const rect = () => {
     const now = box()
 
-    return now === undefined ? undefined : (intent().rect ?? shifted(now, intent().by))
+    if (now === undefined) return undefined
+    const { rect: sized, by } = intent()
+
+    return sized === undefined || props.pointer.isBanding() ? shifted(now, by) : sized
+  }
+
+  /** The size is said only while it changes: at rest it would cover what lies below. */
+  const isPulled = () => {
+    const { rect: sized, by } = intent()
+
+    return !props.pointer.isBanding() && (sized !== undefined || by.x !== 0 || by.y !== 0)
   }
 
   const part = () => {
@@ -272,7 +356,14 @@ function Chosen(props: {
     <Show when={rect()}>
       {(place) => (
         <>
-          <div class={styles.outlineChosen} style={placeAt(place(), props.scale)} />
+          <div class={styles.outlineChosen} style={placeAt(place(), props.scale)}>
+            <Show when={designer.selected()}>
+              {(only) => <span class={styles.chosenName}>{kind(only())}</span>}
+            </Show>
+            <Show when={isPulled()}>
+              <span class={styles.chosenSize}>{roundedSize(place())} mm</span>
+            </Show>
+          </div>
           <Show when={part()}>
             {(node) => (
               <For each={handlesOf(node())}>
@@ -281,8 +372,8 @@ function Chosen(props: {
                     class={[styles.handle, handleStyles[handle]]}
                     data-handle={handle}
                     style={{
-                      left: `${handlePoint[handle](place()).x * props.scale - 6}px`,
-                      top: `${handlePoint[handle](place()).y * props.scale - 6}px`,
+                      left: `${handlePoint(handle, place()).x * props.scale - 5}px`,
+                      top: `${handlePoint(handle, place()).y * props.scale - 5}px`,
                     }}
                     onPointerDown={(event) => {
                       event.stopPropagation()
@@ -305,12 +396,82 @@ const guideRect = (guide: Guide, page: Page): Rect =>
     ? { x: guide.at, y: 0, width: 0, height: page.height }
     : { x: 0, y: guide.at, width: page.width, height: 0 }
 
-function Overlay(props: {
+const outlinePath = (boxes: Boxes, scale: number) =>
+  boxes
+    .map(({ x, y, width, height }) => {
+      const across = Math.round(width * scale)
+
+      return `M${Math.round(x * scale) + 0.5} ${Math.round(y * scale) + 0.5}h${across}v${Math.round(height * scale)}h${-across}z`
+    })
+    .join("")
+
+interface SheetProps {
   readonly page: Page
   readonly number: number
   readonly scale: number
   readonly pointer: Pointer
-}) {
+}
+
+/** Where every part of the page begins and ends, also one that prints nothing by itself. */
+function Edges(props: SheetProps) {
+  const designer = useDesigner()
+
+  const paths = createMemo(() => {
+    const here = props.pointer.boxes().filter((box) => box.page === props.number)
+
+    const isGroup = (id: string) => {
+      const part = designer.parts().get(id)
+
+      return part?.kind === "node" && part.value.kind === "group"
+    }
+
+    return {
+      groups: outlinePath(
+        here.filter((box) => isGroup(box.node)),
+        props.scale,
+      ),
+      parts: outlinePath(
+        here.filter((box) => !isGroup(box.node)),
+        props.scale,
+      ),
+    }
+  })
+
+  return (
+    <svg class={styles.edges} aria-hidden="true">
+      <path class={styles.edgeGroup} d={paths().groups} />
+      <path class={styles.edgePart} d={paths().parts} />
+    </svg>
+  )
+}
+
+/** What lies under the chosen parts: the grid, the content laid back, the margins, the edges. */
+function Underlay(props: SheetProps) {
+  const { view } = useDesigner()
+  const area = () => props.pointer.areaOf(props.number)
+
+  return (
+    <>
+      <Show when={props.pointer.onMasters() && area()}>
+        {(place) => <div class={styles.veil} style={placeAt(place(), props.scale)} />}
+      </Show>
+      <Show when={view.grid()}>
+        <div
+          class={styles.dots}
+          style={{ "--grid": `${Number(view.gridSize()) * props.scale}px` }}
+        />
+      </Show>
+      <Show when={area()}>
+        {(place) => <div class={styles.margin} style={placeAt(place(), props.scale)} />}
+      </Show>
+      <Show when={view.edges()}>
+        <Edges {...props} />
+      </Show>
+    </>
+  )
+}
+
+function Overlay(props: SheetProps) {
   const designer = useDesigner()
 
   const hovered = () => {
@@ -318,20 +479,15 @@ function Overlay(props: {
 
     return id === undefined || designer.selection().includes(id)
       ? undefined
-      : boxOf(designer.boxes(), id, props.number)
+      : boxOf(props.pointer.boxes(), id, props.number)
   }
 
-  const intent = () => {
-    const now = props.pointer.intent()
-
-    return now?.page === props.number ? now : undefined
-  }
+  const intent = () => props.pointer.intentOn(props.number)
+  const band = () => (props.pointer.isBanding() ? intent()?.rect : undefined)
 
   return (
     <>
-      <Show when={props.pointer.areaOf(props.number)}>
-        {(area) => <div class={styles.margin} style={placeAt(area(), props.scale)} />}
-      </Show>
+      <Underlay {...props} />
       <Show when={hovered()}>
         {(box) => <div class={styles.outlineHover} style={placeAt(box(), props.scale)} />}
       </Show>
@@ -346,23 +502,36 @@ function Overlay(props: {
       <Show when={intent()?.drop}>
         {(drop) => <div class={styles.dropLine} style={placeAt(drop().mark, props.scale)} />}
       </Show>
+      <Show when={band()}>
+        {(area) => <div class={styles.band} style={placeAt(area(), props.scale)} />}
+      </Show>
     </>
   )
 }
 
-function Sheet(props: {
-  readonly page: Page
-  readonly number: number
-  readonly scale: number
-  readonly pointer: Pointer
-}) {
+function Sheet(props: SheetProps) {
+  const designer = useDesigner()
   const { t } = useSpeech()
 
+  const chosen = () => boxOf(props.pointer.boxes(), designer.selection()[0] ?? "", props.number)
+
+  const cursor = () => {
+    const now = designer.view.cursor()
+
+    return now?.page === props.number ? now : undefined
+  }
+
   return (
-    <li>
-      <p class={styles.pageLabel}>
-        {t("page")} {props.number}
-      </p>
+    <li class={designer.view.rulers() ? styles.ruled : styles.unruled}>
+      <Show when={designer.view.rulers()}>
+        <Rulers
+          width={props.page.width}
+          height={props.page.height}
+          scale={props.scale}
+          chosen={chosen()}
+          cursor={cursor()}
+        />
+      </Show>
       <div
         class={styles.sheet}
         style={{
@@ -392,6 +561,9 @@ function Sheet(props: {
           <Overlay {...props} />
         </div>
       </div>
+      <p class={styles.pageLabel}>
+        {t("page")} {props.number}
+      </p>
     </li>
   )
 }
@@ -449,19 +621,30 @@ const createWidth = () => {
   }
 }
 
-export function Canvas(props: { readonly zoom: number | "fit" }) {
+/** What stands beside the page inside the desk: the ruler, or the space around the page. */
+const besidePage = (rulers: boolean) => (rulers ? rulerSize + 16 : 32)
+
+export function Canvas() {
   const designer = useDesigner()
   const { t } = useSpeech()
   const desk = createWidth()
   const arrows = createArrows()
   const widest = () => Math.max(1, ...pointer.pages().map((page) => page.width))
 
-  const scale = () =>
-    props.zoom === "fit"
-      ? Math.min(pixels * 1.5, Math.max(pixels / 4, desk.width() / widest()))
-      : props.zoom * pixels
+  const scale = () => {
+    const zoom = designer.view.zoom()
+
+    if (zoom !== "fit") return Number(zoom) * pixels
+    const room = desk.width() - besidePage(designer.view.rulers())
+
+    return Math.min(pixels * 1.5, Math.max(pixels / 4, room / widest()))
+  }
 
   const pointer = createPointer(scale)
+
+  createEffect(scale, (now) => {
+    designer.view.setScale(now / pixels)
+  })
 
   return (
     <div
@@ -493,7 +676,7 @@ export function Canvas(props: { readonly zoom: number | "fit" }) {
             </p>
           }
         >
-          <ol class={[styles.tree, styles.pageList]}>
+          <ol class={styles.pageList}>
             <For each={pointer.pages()} keyed={false}>
               {(page, index) => (
                 <Sheet page={page()} number={index + 1} scale={scale()} pointer={pointer} />

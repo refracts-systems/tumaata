@@ -155,4 +155,9 @@ a letter case, or an easing shape.
 | Skip link, one `main`, keyboard reach, no horizontal scroll at 390px, forced colors, 200% zoom | `apps/web/src/ui/accessibility.test.ts`, `tests/frontend/shell.test.ts` |
 | Stylesheet at most 50,000 bytes, JavaScript chunk at most 200,000 bytes                    | `apps/web/src/ui/accessibility.test.ts`                 |
 
+The workbench of the form designer is the one exception to the 44px floor: its controls are at least
+28px tall for a mouse and 44px for a finger. It also has its own look, `theme/workbench.css`
+([ADR-0236](../decisions/0236-give-the-form-designer-a-full-workbench.md)). No other screen uses the
+compact size or that look.
+
 Check a visual change in the browser in light, dark, and at 390px width.

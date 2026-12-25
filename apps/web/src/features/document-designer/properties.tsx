@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web"
 import { For, Match, Show, Switch } from "solid-js"
 import {
   type FormTemplate,
@@ -12,8 +13,8 @@ import {
   type TemplateNode,
 } from "../../../../../framework/foundation/document-template/mod.ts"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
-import { typography } from "../../ui/foundations/typography.ts"
 import { Button } from "../../ui/primitives/button.tsx"
+import { DockTabs } from "../../ui/primitives/dock-tabs.tsx"
 import { BoxEditor, ConditionEditor, StrokeEditor } from "./box-properties.tsx"
 import { fieldOptions, formatKey, formatOf, optionsFrom } from "./choices.ts"
 import {
@@ -21,6 +22,7 @@ import {
   ChoiceField,
   ColorField,
   EditableList,
+  FieldLayout,
   LocalizedField,
   NumberField,
   Pair,
@@ -29,12 +31,10 @@ import {
 } from "./controls.tsx"
 import { ImageProperties } from "./image-properties.tsx"
 import { useSpeech } from "./language.ts"
-import { hasText } from "./library.ts"
 import {
-  alignments,
-  alignNodes,
   isList,
   isPlaced,
+  placedAt,
   type NodeKind,
   type NodeOf,
   type NodePart,
@@ -42,12 +42,18 @@ import {
   replaceMaster,
   replaceNode,
   replaceSection,
-  siblings,
 } from "./model.ts"
 import { useDesigner } from "./state.ts"
 import { TableEditor, WidthEditor } from "./table-properties.tsx"
-import { BoundField, RunsEditor, TextStyleEditor, useStyleOptions } from "./text-properties.tsx"
-import { alignmentWords, masterWords } from "./words.ts"
+import {
+  BoundField,
+  LetterFields,
+  ParagraphFields,
+  RunsEditor,
+  TextStyleEditor,
+  useStyleOptions,
+} from "./text-properties.tsx"
+import { masterWords } from "./words.ts"
 
 const sides = ["top", "right", "bottom", "left"] as const
 
@@ -103,7 +109,7 @@ function NamedStyles(props: {
         )}
       </EditableList>
       <Show when={props.template.styles.length < 40}>
-        <Button size="sm" onClick={add}>
+        <Button size="compact" onClick={add}>
           {t("addStyle")}
         </Button>
       </Show>
@@ -133,12 +139,6 @@ function FormProperties() {
             },
           ]}
           onChange={(language) => set({ ...designer.template(), language })}
-        />
-      </PropertyGroup>
-      <PropertyGroup closed title={t("baseText")}>
-        <TextStyleEditor
-          value={designer.template().text}
-          onChange={(text, tag) => set(put(designer.template(), "text", text), tag)}
         />
       </PropertyGroup>
       <NamedStyles template={designer.template()} onChange={set} />
@@ -212,47 +212,38 @@ function PaperEditor(props: {
   )
 }
 
-function SectionProperties(props: { readonly section: Section }) {
+const useSetSection = () => {
   const designer = useDesigner()
-  const { t } = useSpeech()
 
-  const set = (section: Section, tag?: string) =>
+  return (section: Section, tag?: string) =>
     designer.change(
       (template) => replaceSection(template, section),
       tag === undefined ? undefined : `${section.id}:${tag}`,
     )
+}
+
+function SectionProperties(props: { readonly section: Section }) {
+  const { t } = useSpeech()
+  const set = useSetSection()
 
   return (
-    <>
-      <PropertyGroup title={t("sectionName")}>
-        <TextField
-          label={t("name")}
-          maxLength={60}
-          value={props.section.name}
-          onChange={(name) => {
-            if (name.trim() !== "") set({ ...props.section, name }, "name")
-          }}
-        />
-        <NumberField
-          label={t("gap")}
-          min={0}
-          max={100}
-          value={props.section.gap ?? 0}
-          onChange={(gap) => set(put(props.section, "gap", gap === 0 ? undefined : gap))}
-        />
-      </PropertyGroup>
-      <PaperEditor
-        paper={props.section.paper}
-        onChange={(paper) => set({ ...props.section, paper })}
+    <PropertyGroup title={t("sectionName")}>
+      <TextField
+        label={t("name")}
+        maxLength={60}
+        value={props.section.name}
+        onChange={(name) => {
+          if (name.trim() !== "") set({ ...props.section, name }, "name")
+        }}
       />
-      <PropertyGroup closed title={t("condition")}>
-        <ConditionEditor
-          condition={props.section.when}
-          choices={designer.choices(null)}
-          onChange={(when, tag) => set(put(props.section, "when", when), tag)}
-        />
-      </PropertyGroup>
-    </>
+      <NumberField
+        label={t("gap")}
+        min={0}
+        max={100}
+        value={props.section.gap ?? 0}
+        onChange={(gap) => set(put(props.section, "gap", gap === 0 ? undefined : gap))}
+      />
+    </PropertyGroup>
   )
 }
 
@@ -411,20 +402,11 @@ function PlaceGroup(props: NodeEditorProps & { readonly part: NodePart }) {
 
   return (
     <PropertyGroup title={t("place")}>
-      <TextField
-        label={t("name")}
-        maxLength={60}
-        value={props.node.name}
-        placeholder={props.node.id}
-        onChange={(name) =>
-          props.onChange(put(props.node, "name", name.trim() === "" ? undefined : name), "name")
-        }
-      />
       <Show when={isPlaced(props.part.within) && props.node.at}>
         {(at) => (
           <PlacementEditor
             at={at()}
-            onChange={(next) => props.onChange({ ...props.node, at: next })}
+            onChange={(next) => props.onChange(placedAt(props.node, next))}
           />
         )}
       </Show>
@@ -624,32 +606,36 @@ const layoutWords = {
   positioned: { id: "Berposisi", en: "Positioned" },
 } as const
 
-/** What each arrangement needs to know beside its children. */
-function GroupMeasures(props: NodeEditorProps<GroupNode>) {
+/** The height of a frame that flows. One at a fixed place has it with its place. */
+function FrameHeight(props: NodeEditorProps<GroupNode>) {
+  const { t } = useSpeech()
+
+  return (
+    <Show when={props.node.at?.height === undefined}>
+      <NumberField
+        label={t("height")}
+        min={1}
+        max={420}
+        value={props.node.high ?? 0}
+        onChange={(high) => props.onChange({ ...props.node, high: high ?? 20 })}
+      />
+    </Show>
+  )
+}
+
+/** The space between children that follow each other, and the columns they fill. */
+function FlowMeasures(props: NodeEditorProps<GroupNode>) {
   const { t } = useSpeech()
 
   return (
     <>
-      <Show
-        when={props.node.layout === "positioned"}
-        fallback={
-          <NumberField
-            label={t("gap")}
-            min={0}
-            max={100}
-            value={props.node.gap ?? 0}
-            onChange={(gap) => props.onChange(put(props.node, "gap", gap === 0 ? undefined : gap))}
-          />
-        }
-      >
-        <NumberField
-          label={t("height")}
-          min={1}
-          max={420}
-          value={props.node.high ?? 0}
-          onChange={(high) => props.onChange({ ...props.node, high: high ?? 20 })}
-        />
-      </Show>
+      <NumberField
+        label={t("gap")}
+        min={0}
+        max={100}
+        value={props.node.gap ?? 0}
+        onChange={(gap) => props.onChange(put(props.node, "gap", gap === 0 ? undefined : gap))}
+      />
       <Show when={props.node.layout === "columns"}>
         <NumberField
           label={t("columnCount")}
@@ -671,14 +657,16 @@ function GroupProperties(props: NodeEditorProps<GroupNode>) {
   const lists = () => designer.choices(props.node.id).filter(isList)
 
   return (
-    <PropertyGroup title={t("group")}>
+    <PropertyGroup title={t("groupTitle")}>
       <ChoiceField
         label={t("groupLayout")}
         value={props.node.layout}
         options={optionsFrom(layoutWords, say)}
         onChange={(layout) => designer.arrange(props.node.id, layout)}
       />
-      <GroupMeasures {...props} />
+      <Show when={props.node.layout === "positioned"} fallback={<FlowMeasures {...props} />}>
+        <FrameHeight {...props} />
+      </Show>
       <ChoiceField
         label={t("repeat")}
         value={props.node.repeat ?? ""}
@@ -690,7 +678,7 @@ function GroupProperties(props: NodeEditorProps<GroupNode>) {
           props.onChange(put(props.node, "repeat", list === "" ? undefined : list))
         }
       />
-      <Button size="sm" onClick={() => designer.ungroup(props.node.id)}>
+      <Button size="compact" onClick={() => designer.ungroup(props.node.id)}>
         {t("ungroup")}
       </Button>
     </PropertyGroup>
@@ -759,131 +747,274 @@ function ContentGroup(props: NodeEditorProps) {
   )
 }
 
-function NodeProperties(props: { readonly part: NodePart }) {
+const useSetNode = () => {
   const designer = useDesigner()
-  const { t } = useSpeech()
-  const styleOptions = useStyleOptions()
 
-  const set = (node: TemplateNode, tag?: string) =>
+  return (node: TemplateNode, tag?: string) =>
     designer.change(
       (template) => replaceNode(template, node),
       tag === undefined ? undefined : `${node.id}:${tag}`,
     )
+}
+
+function NodeProperties(props: { readonly node: TemplateNode }) {
+  const { t } = useSpeech()
+  const set = useSetNode()
 
   return (
     <>
-      <ContentGroup node={props.part.value} onChange={set} />
-      <Show when={props.part.value.kind !== "page_break"}>
-        <PlaceGroup part={props.part} node={props.part.value} onChange={set} />
-      </Show>
-      <Show when={hasText(props.part.value.kind)}>
-        <PropertyGroup closed title={t("text")}>
-          <ChoiceField
-            label={t("style")}
-            value={props.part.value.style ?? ""}
-            options={styleOptions()}
-            onChange={(style) =>
-              set(put(props.part.value, "style", style === "" ? undefined : style))
-            }
-          />
-          <TextStyleEditor
-            value={props.part.value.text}
-            onChange={(text, tag) => set(put(props.part.value, "text", text), tag)}
-          />
-        </PropertyGroup>
-      </Show>
-      <Show when={props.part.value.kind !== "page_break" && props.part.value.kind !== "space"}>
-        <PropertyGroup closed title={t("box")}>
-          <BoxEditor
-            box={props.part.value.box}
-            onChange={(box, tag) => set(put(props.part.value, "box", box), tag)}
-          />
-        </PropertyGroup>
-      </Show>
-      <PropertyGroup closed title={t("condition")}>
-        <ConditionEditor
-          condition={props.part.value.when}
-          choices={designer.choices(props.part.id)}
-          onChange={(when, tag) => set(put(props.part.value, "when", when), tag)}
+      <PropertyGroup title={t("identity")}>
+        <TextField
+          label={t("name")}
+          maxLength={60}
+          value={props.node.name}
+          placeholder={props.node.id}
+          onChange={(name) =>
+            set(put(props.node, "name", name.trim() === "" ? undefined : name), "name")
+          }
+        />
+        <CheckField
+          label={t("hide")}
+          checked={props.node.hidden === true}
+          onChange={(checked) => set(put(props.node, "hidden", on(checked)))}
         />
       </PropertyGroup>
+      <ContentGroup node={props.node} onChange={set} />
     </>
   )
 }
 
-/** What can be done with several parts at once. */
-function SeveralProperties() {
+function Nothing(props: { readonly word: "nothingHere" | "severalNote" }) {
+  const { t } = useSpeech()
+
+  return <p class={styles.note}>{t(props.word)}</p>
+}
+
+/** What is chosen, told apart by kind so that each tab can say what it has for it. */
+const useChosen = () => {
   const designer = useDesigner()
-  const { t, say } = useSpeech()
-  const together = () => siblings(designer.parts(), designer.selection())
-  const placed = () => together().length > 1 && together().every((part) => isPlaced(part.within))
+
+  return {
+    several: () => designer.selection().length > 1,
+    section: () => {
+      const part = designer.selected()
+
+      return part?.kind === "section" ? part.value : undefined
+    },
+    master: () => {
+      const part = designer.selected()
+
+      return part?.kind === "master" ? part.value : undefined
+    },
+    node: () => {
+      const part = designer.selected()
+
+      return part?.kind === "node" ? part : undefined
+    },
+  }
+}
+
+function ContentTab() {
+  const { several, section, master, node } = useChosen()
 
   return (
-    <PropertyGroup title={`${designer.selection().length} ${t("chosen")}`}>
-      <Show when={placed()}>
-        <div class={styles.actions} role="group" aria-label={t("align")}>
-          <For each={alignments}>
-            {(alignment) => (
-              <Button
-                size="sm"
-                onClick={() =>
-                  designer.change((template) =>
-                    alignNodes(template, designer.selection(), alignment, designer.rects()),
-                  )
-                }
-              >
-                {say(alignmentWords[alignment])}
-              </Button>
-            )}
-          </For>
-        </div>
-      </Show>
-      <Show when={together().length > 1}>
-        <Button size="sm" onClick={() => designer.group()}>
-          {t("group")}
-        </Button>
-      </Show>
-    </PropertyGroup>
+    <Switch fallback={<FormProperties />}>
+      <Match when={several()}>
+        <Nothing word="severalNote" />
+      </Match>
+      <Match when={section()}>{(value) => <SectionProperties section={value()} />}</Match>
+      <Match when={master()}>{(value) => <MasterProperties master={value()} />}</Match>
+      <Match when={node()}>{(part) => <NodeProperties node={part().value} />}</Match>
+    </Switch>
   )
 }
 
-export function PropertiesPanel() {
-  const designer = useDesigner()
-  const { t } = useSpeech()
+function PlaceTab() {
+  const { section, node } = useChosen()
+  const setSection = useSetSection()
+  const set = useSetNode()
+  const placed = () => (node()?.value.kind === "page_break" ? undefined : node())
 
-  const section = () => {
-    const part = designer.selected()
+  return (
+    <Switch fallback={<Nothing word="nothingHere" />}>
+      <Match when={section()}>
+        {(value) => (
+          <PaperEditor
+            paper={value().paper}
+            onChange={(paper) => setSection({ ...value(), paper })}
+          />
+        )}
+      </Match>
+      <Match when={placed()}>
+        {(part) => <PlaceGroup part={part()} node={part().value} onChange={set} />}
+      </Match>
+    </Switch>
+  )
+}
 
-    return part?.kind === "section" ? part.value : undefined
-  }
+const boxless = new Set<NodeKind>(["page_break", "space"])
 
-  const master = () => {
-    const part = designer.selected()
+function BoxTab() {
+  const { node } = useChosen()
+  const set = useSetNode()
 
-    return part?.kind === "master" ? part.value : undefined
-  }
+  const boxed = () => {
+    const value = node()?.value
 
-  const node = () => {
-    const part = designer.selected()
-
-    return part?.kind === "node" ? part : undefined
+    return value === undefined || boxless.has(value.kind) ? undefined : value
   }
 
   return (
-    <aside class={[styles.panel, styles.panelEnd]} aria-labelledby="designer-properties">
-      <h2 id="designer-properties" class={typography.sectionTitle}>
+    <Show when={boxed()} fallback={<Nothing word="nothingHere" />}>
+      {(value) => (
+        <BoxEditor box={value().box} onChange={(box, tag) => set(put(value(), "box", box), tag)} />
+      )}
+    </Show>
+  )
+}
+
+function ConditionTab() {
+  const designer = useDesigner()
+  const { section, node } = useChosen()
+  const setSection = useSetSection()
+  const set = useSetNode()
+
+  return (
+    <Switch fallback={<Nothing word="nothingHere" />}>
+      <Match when={section()}>
+        {(value) => (
+          <ConditionEditor
+            condition={value().when}
+            choices={designer.choices(null)}
+            onChange={(when, tag) => setSection(put(value(), "when", when), tag)}
+          />
+        )}
+      </Match>
+      <Match when={node()}>
+        {(part) => (
+          <ConditionEditor
+            condition={part().value.when}
+            choices={designer.choices(part().id)}
+            onChange={(when, tag) => set(put(part().value, "when", when), tag)}
+          />
+        )}
+      </Match>
+    </Switch>
+  )
+}
+
+/** Fields of one tab. Someone who may only look sees them, and cannot change them. */
+function Fields(props: { readonly children: JSX.Element }) {
+  const designer = useDesigner()
+
+  return (
+    <fieldset class={styles.fields} disabled={!designer.mayDesign}>
+      <FieldLayout value="row">{props.children}</FieldLayout>
+    </fieldset>
+  )
+}
+
+/** The letters of the chosen parts, or those every part of the form starts from. */
+function LetterTab(props: { readonly paragraph?: boolean }) {
+  const designer = useDesigner()
+  const { t } = useSpeech()
+  const styleOptions = useStyleOptions()
+  const nothing = () => designer.selection().length === 0
+  const first = () => designer.lettered()[0]?.value
+  const value = () => (nothing() ? designer.template().text : first()?.text)
+
+  return (
+    <Show when={nothing() || first()} fallback={<p class={styles.note}>{t("noLetters")}</p>}>
+      <Show when={!nothing()} fallback={<p class={styles.note}>{t("formLetters")}</p>}>
+        <ChoiceField
+          label={t("style")}
+          value={first()?.style ?? ""}
+          options={styleOptions()}
+          onChange={(style) => designer.follow(style === "" ? undefined : style)}
+        />
+      </Show>
+      <Show
+        when={props.paragraph}
+        fallback={<LetterFields value={value()} set={designer.restyle} />}
+      >
+        <ParagraphFields value={value()} set={designer.restyle} />
+      </Show>
+    </Show>
+  )
+}
+
+export function PropertiesDock() {
+  const { t } = useSpeech()
+
+  return (
+    <>
+      <h2 id="designer-properties" class={styles.dockTitle}>
         {t("properties")}
       </h2>
-      <fieldset class={styles.fields} disabled={!designer.mayDesign}>
-        <Switch fallback={<FormProperties />}>
-          <Match when={designer.selection().length > 1}>
-            <SeveralProperties />
-          </Match>
-          <Match when={section()}>{(value) => <SectionProperties section={value()} />}</Match>
-          <Match when={master()}>{(value) => <MasterProperties master={value()} />}</Match>
-          <Match when={node()}>{(part) => <NodeProperties part={part()} />}</Match>
-        </Switch>
-      </fieldset>
-    </aside>
+      <DockTabs
+        label={t("letters")}
+        items={[
+          {
+            value: "letters",
+            label: t("letters"),
+            content: () => (
+              <Fields>
+                <LetterTab />
+              </Fields>
+            ),
+          },
+          {
+            value: "paragraph",
+            label: t("paragraph"),
+            content: () => (
+              <Fields>
+                <LetterTab paragraph />
+              </Fields>
+            ),
+          },
+        ]}
+      />
+      <DockTabs
+        label={t("properties")}
+        items={[
+          {
+            value: "content",
+            label: t("partContent"),
+            content: () => (
+              <Fields>
+                <ContentTab />
+              </Fields>
+            ),
+          },
+          {
+            value: "place",
+            label: t("partPlace"),
+            content: () => (
+              <Fields>
+                <PlaceTab />
+              </Fields>
+            ),
+          },
+          {
+            value: "box",
+            label: t("partBox"),
+            content: () => (
+              <Fields>
+                <BoxTab />
+              </Fields>
+            ),
+          },
+          {
+            value: "condition",
+            label: t("partCondition"),
+            content: () => (
+              <Fields>
+                <ConditionTab />
+              </Fields>
+            ),
+          },
+        ]}
+      />
+    </>
   )
 }

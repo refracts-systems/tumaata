@@ -22,6 +22,7 @@ export const jobFor = (
   template: FormTemplate,
   sample: string,
   images: ReadonlyMap<string, Uint8Array>,
+  names = false,
 ): RenderJob => {
   const known = mapNodes(template, (node) =>
     node.kind === "image" && node.image !== undefined && !images.has(node.image)
@@ -33,7 +34,7 @@ export const jobFor = (
 
   return {
     request: {
-      document: resolveTemplate(contract, known, data),
+      document: resolveTemplate(contract, known, data, { names }),
       identity: `${contract.type}/${sample}`,
       // A preview belongs to no issued document, so its time is always the same.
       issuedAt: "2026-01-01T00:00:00.000Z",
@@ -51,6 +52,9 @@ export interface PreviewEvents {
   readonly onFailed: () => void
 }
 
+/** Field names in place of values say nothing about what would print, so they are only shown. */
+type Use = "show" | "check" | "both"
+
 const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, time))
 
 /**
@@ -60,15 +64,19 @@ const pause = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
 export const createPreviewLoop = (engine: EngineClient, events: PreviewEvents) => {
   let current = 0
 
-  const draw = async (sample: string, job: RenderJob, shown: boolean) => {
+  const report = (sample: string, use: Use, problems: RenderPreview["problems"]) => {
+    if (use !== "show") events.onProblems(sample, problems)
+  }
+
+  const draw = async (sample: string, job: RenderJob, use: Use) => {
     try {
       const preview = await engine.preview(job)
 
-      if (shown) events.onPreview(sample, preview)
-      events.onProblems(sample, preview.problems)
+      if (use !== "check") events.onPreview(sample, preview)
+      report(sample, use, preview.problems)
     } catch (error) {
       if (!(error instanceof PrintRefused)) throw error
-      events.onProblems(sample, error.problems)
+      report(sample, use, error.problems)
     }
   }
 
@@ -77,6 +85,7 @@ export const createPreviewLoop = (engine: EngineClient, events: PreviewEvents) =
     shown: string,
     samples: ReadonlyArray<string>,
     job: (sample: string) => RenderJob,
+    named: RenderJob | undefined,
   ) => {
     /** Waits, then does the work unless a newer request came in the meantime. */
     const after = async (time: number, work: () => Promise<void> | void) => {
@@ -85,11 +94,11 @@ export const createPreviewLoop = (engine: EngineClient, events: PreviewEvents) =
       if (turn === current) await work()
     }
 
-    await after(60, () => draw(shown, job(shown), true))
+    await after(60, () => draw(shown, named ?? job(shown), named === undefined ? "both" : "show"))
     let time = 400
 
-    for (const sample of samples.filter((one) => one !== shown)) {
-      await after(time, () => draw(sample, job(sample), false))
+    for (const sample of samples.filter((one) => named !== undefined || one !== shown)) {
+      await after(time, () => draw(sample, job(sample), "check"))
       time = 0
     }
 
@@ -101,9 +110,10 @@ export const createPreviewLoop = (engine: EngineClient, events: PreviewEvents) =
       shown: string,
       samples: ReadonlyArray<string>,
       job: (sample: string) => RenderJob,
+      named?: RenderJob,
     ) => {
       current += 1
-      run(current, shown, samples, job).catch(events.onFailed)
+      run(current, shown, samples, job, named).catch(events.onFailed)
     },
     stop: () => {
       current += 1

@@ -15,6 +15,7 @@
 @custom-variant focus-visible (&:is(:focus-visible, [data-focus-visible]));
 @custom-variant disabled (&:is(:disabled, [disabled], [data-disabled], [aria-disabled="true"]));
 @custom-variant selected (&:is([aria-selected="true"], [data-selected]));
+@custom-variant aria-pressed-true (&[aria-pressed="true"]);
 @custom-variant data-open-true (&[data-open="true"]);
 
 /* Breakpoints are for screens: a printed page keeps the narrow layout. */
@@ -459,7 +460,33 @@
 
 /* The form designer: panels beside a page, each of which scrolls on its own. */
 @utility grid-cols-designer {
-  grid-template-columns: 18rem minmax(0, 1fr) 22rem;
+  grid-template-columns: 16.5rem minmax(0, 1fr) 19rem;
+}
+@utility grid-rows-library {
+  grid-template-rows: minmax(0, 5fr) minmax(0, 6fr);
+}
+@utility grid-rows-properties {
+  grid-template-rows: minmax(0, 4fr) minmax(0, 7fr);
+}
+/* The rulers beside a page: they stay in view while the page scrolls under them. */
+@utility grid-cols-ruled {
+  grid-template-columns: 1.25rem max-content;
+}
+@utility type-ruler {
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+@utility grid-dots {
+  background-image: radial-gradient(circle, var(--rt-mark-grid) 0.7px, transparent 1px);
+  background-size: var(--grid) var(--grid);
+  background-position: calc(var(--grid) / -2) calc(var(--grid) / -2);
+}
+/* A label and its control on one line, as in a table of properties. */
+@utility grid-cols-property {
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+@utility grid-cols-report {
+  grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
 }
 @utility grid-cols-tree-row {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -473,7 +500,7 @@
   user-select: none;
 }
 @utility indent-tree {
-  padding-inline-start: calc(var(--depth, 0) * 0.875rem + 0.5rem);
+  padding-inline-start: calc(var(--depth, 0) * 0.875rem);
 }
 /* A dialog that shows a page of paper. */
 @utility max-w-page {

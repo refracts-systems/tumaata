@@ -57,3 +57,13 @@ export const redo = <Value>(history: History<Value>): History<Value> =>
         future: history.future.slice(1),
         last: null,
       }
+
+/** Goes to the form as it was after this many steps. The later steps can be redone. */
+export const goTo = <Value>(history: History<Value>, step: number): History<Value> => {
+  const all = [...history.past, history.present, ...history.future]
+  const present = all[step]
+
+  return present === undefined || step === history.past.length
+    ? history
+    : { past: all.slice(0, step), present, future: all.slice(step + 1), last: null }
+}

@@ -1,4 +1,13 @@
-import { type Boxes, boxOf, type Drop, dropAt, type Guide, type Handle, snap } from "./geometry.ts"
+import {
+  type Boxes,
+  boxOf,
+  type Drop,
+  dropAt,
+  type Guide,
+  type Handle,
+  sidesOf,
+  snap,
+} from "./geometry.ts"
 import { isInside, isPlaced, type NodePart, type Parts, type Point, type Rect } from "./model.ts"
 
 /** What a press, a drag, and letting go mean on the pages, apart from the browser's events. */
@@ -24,7 +33,14 @@ export interface Sizing {
   readonly rect: Rect
 }
 
-export type Gesture = Moving | Sizing
+/** Drawing an area on an empty part of a page, to choose what lies in it. */
+export interface Banding {
+  readonly kind: "band"
+  readonly page: number
+  readonly start: Point
+}
+
+export type Gesture = Moving | Sizing | Banding
 
 /** What a gesture would do if the pointer were let go now. */
 export interface Intent {
@@ -41,6 +57,14 @@ export interface Scene {
   readonly parts: Parts
   readonly sections: ReadonlyArray<string | undefined>
   readonly areaOf: (page: number) => Rect | undefined
+  /** The master page a person works on there, which takes what is dropped anywhere on the page. */
+  readonly masterAt?: (page: number) => MasterSpot | undefined
+}
+
+export interface MasterSpot {
+  readonly id: string
+  readonly count: number
+  readonly sheet: Rect
 }
 
 /** Where the pointer is now. */
@@ -83,20 +107,30 @@ export const heldParts = (
 }
 
 export const dropping = (
-  { boxes, parts, sections, areaOf }: Scene,
+  { boxes, parts, sections, areaOf, masterAt }: Scene,
   page: number,
   point: Point,
   moved?: NodePart,
-) =>
-  dropAt({
-    boxes,
-    parts,
-    page,
-    point,
-    section: sections[page - 1],
-    area: areaOf(page),
-    ...(moved === undefined ? undefined : { moved }),
-  })
+): Drop | undefined => {
+  if (masterAt === undefined) {
+    return dropAt({
+      boxes,
+      parts,
+      page,
+      point,
+      section: sections[page - 1],
+      area: areaOf(page),
+      ...(moved === undefined ? undefined : { moved }),
+    })
+  }
+
+  const master = masterAt(page)
+  const at = { x: Math.round(point.x), y: Math.round(point.y) }
+
+  return master === undefined
+    ? undefined
+    : { spot: { container: master.id, index: master.count, point: at }, mark: master.sheet }
+}
 
 /** Several nodes that flow have no one place to go. */
 const flowing = (scene: Scene, now: Moving, { over }: Pull): Intent => {
@@ -145,17 +179,43 @@ export const moving = (scene: Scene, now: Moving, pull: Pull): Intent => {
     : flowing(scene, now, pull)
 }
 
+/** The far side stays where it is while the near side follows the pointer. */
+const stretched = (start: number, size: number, by: number, grid: number, near: boolean) => {
+  const next = Math.max(1, Math.round((size + (near ? -by : by)) / grid) * grid)
+
+  return { start: near ? start + size - next : start, size: next }
+}
+
 export const sizing = (now: Sizing, { point, free }: Pull): Intent => {
   const grid = free ? 0.1 : 1
-  const pulled = (size: number, by: number) => Math.max(1, Math.round((size + by) / grid) * grid)
   const { rect, start, handle } = now
+  const { left, top, wide, high } = sidesOf(handle)
+  const across = stretched(rect.x, rect.width, wide ? point.x - start.x : 0, grid, left)
+  const down = stretched(rect.y, rect.height, high ? point.y - start.y : 0, grid, top)
 
   return {
     ...nothing(now.page),
     rect: {
       ...rect,
-      width: handle === "bottom" ? rect.width : pulled(rect.width, point.x - start.x),
-      height: handle === "right" ? rect.height : pulled(rect.height, point.y - start.y),
+      ...(wide ? { x: across.start, width: across.size } : undefined),
+      ...(high ? { y: down.start, height: down.size } : undefined),
+    },
+  }
+}
+
+/** The area between the press and the pointer, or nothing while it is still a click. */
+export const banding = (now: Banding, { point }: Pull): Intent => {
+  const by = { x: point.x - now.start.x, y: point.y - now.start.y }
+
+  if (Math.hypot(by.x, by.y) < dragStart) return nothing(now.page)
+
+  return {
+    ...nothing(now.page),
+    rect: {
+      x: Math.min(point.x, now.start.x),
+      y: Math.min(point.y, now.start.y),
+      width: Math.abs(by.x),
+      height: Math.abs(by.y),
     },
   }
 }

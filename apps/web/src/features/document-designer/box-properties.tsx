@@ -263,7 +263,7 @@ export function ConditionEditor(props: {
       <Show when={tests().length < 4 && props.choices.find(isValue)}>
         {(first) => (
           <Button
-            size="sm"
+            size="compact"
             onClick={() => change([...tests(), { field: first().path, is: "present" }])}
           >
             {t("addCondition")}

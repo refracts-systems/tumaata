@@ -6,6 +6,8 @@
 > **Diputuskan di [ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)
 > (2026-12-25).** Tahap 1 sampai 3 selesai. Tahap 5 dan 7 selesai sebagai penyimpanan template dan halaman web
 > `/document-designer`, tanpa aplikasi desktop. Tahap 6 tetap menunggu gate ADR-0122 dan tahap 8 menunggu sampel XDP.
+> Meja kerja designer yang lengkap (menu, alat, penggaris, halaman induk, blok, laporan) diputuskan di
+> [ADR-0236](../decisions/0236-give-the-form-designer-a-full-workbench.md).
 
 ## Urutan
 

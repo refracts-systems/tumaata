@@ -135,6 +135,28 @@ describe("form template", () => {
     )
   })
 
+  it("never prints a node that is kept back, nor what stands in it", () => {
+    const inner = { id: "t", kind: "text" as const, runs: [{ text: { id: "Isi" } }] }
+    const group = { id: "g", kind: "group" as const, layout: "flow" as const, children: [inner] }
+    assert.deepStrictEqual(only({ ...inner, hidden: true }), [])
+    assert.deepStrictEqual(only({ ...group, hidden: true }), [])
+    assert.strictEqual(only({ ...group, hidden: false }).length, 1)
+  })
+
+  it("prints the names of its fields when asked to, and the words as they are", () => {
+    const node: TemplateNode = {
+      id: "t",
+      kind: "text",
+      runs: [{ text: { id: "Nomor " } }, { field: "number" }],
+    }
+
+    const named = resolveTemplate(orderContract, withNode(node), orderOf(1), { names: true })
+
+    assert.deepStrictEqual(Schema.decodeUnknownSync(ResolvedNodes)(named.sections[0]).children, [
+      { runs: [{ text: "Nomor " }, { text: "{Teks}" }] },
+    ])
+  })
+
   it("keeps the text of a tenant as text", () => {
     const attack = '#panic("x") $ \\ [*b*] <l> {number}'
     const [node] = only({ id: "t", kind: "text", runs: [{ text: { id: attack } }] })

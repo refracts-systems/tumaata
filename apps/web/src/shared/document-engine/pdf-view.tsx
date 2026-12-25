@@ -12,6 +12,8 @@ export function PdfView(props: {
   readonly fileName: string
   /** What to say when this browser shows no PDF in a page. */
   readonly noViewer: string
+  /** Takes the room there is, instead of the height of a page in a dialog. */
+  readonly fill?: boolean
 }) {
   const [url, setUrl] = createSignal<string | undefined>(undefined)
 
@@ -30,7 +32,11 @@ export function PdfView(props: {
       {(href) => (
         <>
           <Show when={navigator.pdfViewerEnabled} fallback={<p>{props.noViewer}</p>}>
-            <iframe class={styles.pdf} src={href()} title={props.title} />
+            <iframe
+              class={props.fill ? styles.pdfFill : styles.pdf}
+              src={href()}
+              title={props.title}
+            />
           </Show>
           <a href={href()} download={props.fileName}>
             {props.download}

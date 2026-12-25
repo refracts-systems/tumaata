@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import { createUniqueId, For, Show, untrack } from "solid-js"
+import { createContext, createUniqueId, For, Show, untrack, useContext } from "solid-js"
 import { Icon } from "../../ui/icons/index.ts"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
 import { Button } from "../../ui/primitives/button.tsx"
@@ -9,6 +9,16 @@ import { Select, type SelectOption } from "../../ui/primitives/select.tsx"
 import { useSpeech } from "./language.ts"
 
 /** The inputs of the property panel. Each says its new value and holds none of its own. */
+
+/** How labels stand in the dense panels of the workbench. A dialog has none and stays roomy. */
+export const FieldLayout = createContext<"row" | "stack" | null>(null)
+
+/** What the inputs of one field need to be as dense as their panel. */
+const useDensity = () => {
+  const layout = useContext(FieldLayout)
+
+  return { compact: layout !== null, layout: layout ?? undefined }
+}
 
 export function PropertyGroup(props: {
   readonly title: string
@@ -23,8 +33,15 @@ export function PropertyGroup(props: {
   )
 }
 
+/** Two fields beside each other. Their labels stand above them, because a row has no room. */
 export function Pair(props: { readonly children: JSX.Element }) {
-  return <div class={styles.pair}>{props.children}</div>
+  const { compact } = useDensity()
+
+  return (
+    <div class={styles.pair}>
+      <FieldLayout value={compact ? "stack" : null}>{props.children}</FieldLayout>
+    </div>
+  )
 }
 
 export function TextField(props: {
@@ -34,11 +51,14 @@ export function TextField(props: {
   readonly maxLength?: number
   readonly onChange: (value: string) => void
 }) {
+  const { compact, layout } = useDensity()
+
   return (
-    <FormField label={props.label}>
+    <FormField label={props.label} compact={layout}>
       {(control) => (
         <Input
           {...control}
+          compact={compact}
           value={props.value ?? ""}
           placeholder={props.placeholder}
           maxlength={props.maxLength ?? 4000}
@@ -75,11 +95,14 @@ const typed = (text: string, props: NumberFieldProps) => {
 }
 
 export function NumberField(props: NumberFieldProps) {
+  const { compact, layout } = useDensity()
+
   return (
-    <FormField label={props.label}>
+    <FormField label={props.label} compact={layout}>
       {(control) => (
         <Input
           {...control}
+          compact={compact}
           inputmode="decimal"
           value={shown(props.value)}
           placeholder={props.placeholder}
@@ -108,11 +131,14 @@ export function ChoiceField<Value extends string>(props: {
     if (option !== undefined) props.onChange(option.value)
   }
 
+  const { compact, layout } = useDensity()
+
   return (
-    <FormField label={props.label}>
+    <FormField label={props.label} compact={layout}>
       {(control) => (
         <Select
           {...control}
+          compact={compact}
           value={props.value}
           options={props.options}
           onChange={(event) => choose(event.currentTarget.value)}
@@ -149,6 +175,7 @@ export function ColorField(props: {
   readonly onChange: (value: string | undefined) => void
 }) {
   const id = createUniqueId()
+  const { layout } = useDensity()
 
   return (
     <div class={styles.fields}>
@@ -163,7 +190,7 @@ export function ColorField(props: {
       </Show>
       <Show when={props.value}>
         {(value) => (
-          <FormField id={id} label={props.label}>
+          <FormField id={id} label={props.label} compact={layout}>
             {(control) => (
               <input
                 {...control}
@@ -227,7 +254,7 @@ export function ListItem(props: {
         <span class={styles.itemActions}>
           <Button
             iconOnly
-            size="sm"
+            size="compact"
             variant="ghost"
             disabled={props.index === 0}
             aria-label={`${t("moveUp")}: ${label()}`}
@@ -237,7 +264,7 @@ export function ListItem(props: {
           </Button>
           <Button
             iconOnly
-            size="sm"
+            size="compact"
             variant="ghost"
             disabled={props.index === props.count - 1}
             aria-label={`${t("moveDown")}: ${label()}`}
@@ -249,7 +276,7 @@ export function ListItem(props: {
             {(remove) => (
               <Button
                 iconOnly
-                size="sm"
+                size="compact"
                 variant="ghost"
                 aria-label={`${t("remove")}: ${label()}`}
                 onClick={() => remove()()}
@@ -283,7 +310,7 @@ export function EditableList<Item>(props: {
   readonly children: (item: () => Item, change: (item: Item, tag?: string) => void) => JSX.Element
 }) {
   return (
-    <ul class={[styles.tree, styles.fields]}>
+    <ul class={[styles.list, styles.fields]}>
       <For each={props.items} keyed={false}>
         {(item, index) => (
           <ListItem
