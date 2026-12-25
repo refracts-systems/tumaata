@@ -2,26 +2,26 @@
    is set on the document while that page is open, so its menus and dialogs have it too. The names
    are those of tokens.css; the mockup gives the values. */
 :root[data-look="workbench"] {
-  --rt-canvas: #f3f3f5;
-  --rt-content: #ffffff;
-  --rt-contentSubtle: #f7f7f9;
-  --rt-contentHover: #ececef;
-  --rt-contentActive: #e8eeeb;
-  --rt-text: #1c1c1e;
-  --rt-muted: #4a4a52;
-  --rt-boundary: #e4e4e8;
-  --rt-boundaryControl: #d6d6db;
-  --rt-boundaryStrong: #85858d;
-  --rt-action: #1c1c1e;
-  --rt-actionHover: #3a3a40;
-  --rt-onAction: #ffffff;
-  --rt-accent: #3e574f;
-  --rt-accentSubtle: #e3ece8;
-  --rt-link: #3e574f;
-  --rt-focusRing: #3e574f;
+  --rt-canvas: #F3F3F5;
+  --rt-content: #FFFFFF;
+  --rt-contentSubtle: #F7F7F9;
+  --rt-contentHover: #ECECEF;
+  --rt-contentActive: #E8EEEB;
+  --rt-text: #1C1C1E;
+  --rt-muted: #4A4A52;
+  --rt-boundary: #E4E4E8;
+  --rt-boundaryControl: #D6D6DB;
+  --rt-boundaryStrong: #85858D;
+  --rt-action: #1C1C1E;
+  --rt-actionHover: #3A3A40;
+  --rt-onAction: #FFFFFF;
+  --rt-accent: #3E574F;
+  --rt-accentSubtle: #E3ECE8;
+  --rt-link: #3E574F;
+  --rt-focusRing: #3E574F;
   --rt-focusHalo: rgba(62, 87, 79, 0.28);
-  --rt-icon-muted: #4a4a52;
-  --rt-frame: #d6d6db;
+  --rt-icon-muted: #4A4A52;
+  --rt-frame: #D6D6DB;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-heading: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius-item: 6px;
@@ -33,34 +33,34 @@
 
 :root[data-look="workbench"][data-theme="dark"] {
   --rt-canvas: #141416;
-  --rt-content: #1e1e21;
-  --rt-contentSubtle: #26262a;
-  --rt-contentHover: #2c2c31;
-  --rt-contentActive: #24302c;
-  --rt-text: #f3f3f5;
-  --rt-muted: #c8c8cf;
-  --rt-boundary: #34343a;
-  --rt-boundaryControl: #4a4a52;
-  --rt-boundaryStrong: #7c7c86;
-  --rt-action: #f3f3f5;
-  --rt-actionHover: #dcdce1;
-  --rt-onAction: #1c1c1e;
-  --rt-accent: #9cc2b4;
-  --rt-accentSubtle: #2b3a35;
-  --rt-link: #9cc2b4;
-  --rt-focusRing: #9cc2b4;
+  --rt-content: #1E1E21;
+  --rt-contentSubtle: #26262A;
+  --rt-contentHover: #2C2C31;
+  --rt-contentActive: #24302C;
+  --rt-text: #F3F3F5;
+  --rt-muted: #C8C8CF;
+  --rt-boundary: #34343A;
+  --rt-boundaryControl: #4A4A52;
+  --rt-boundaryStrong: #7C7C86;
+  --rt-action: #F3F3F5;
+  --rt-actionHover: #DCDCE1;
+  --rt-onAction: #1C1C1E;
+  --rt-accent: #9CC2B4;
+  --rt-accentSubtle: #2B3A35;
+  --rt-link: #9CC2B4;
+  --rt-focusRing: #9CC2B4;
   --rt-focusHalo: rgba(156, 194, 180, 0.4);
-  --rt-icon-muted: #c8c8cf;
-  --rt-frame: #34343a;
+  --rt-icon-muted: #C8C8CF;
+  --rt-frame: #34343A;
 }
 
 /* Marks on the page. Paper is white in both themes, so these stay the same. */
 :root {
-  --rt-mark-chosen: #1f6fb2;
-  --rt-mark-part: #d98a3d;
-  --rt-mark-group: #8a93c9;
-  --rt-mark-guide: #c2347b;
-  --rt-mark-margin: #9a6bb0;
-  --rt-mark-grid: #8f8f9a;
-  --rt-mark-on: #ffffff;
+  --rt-mark-chosen: #1F6FB2;
+  --rt-mark-part: #D98A3D;
+  --rt-mark-group: #8A93C9;
+  --rt-mark-guide: #C2347B;
+  --rt-mark-margin: #9A6BB0;
+  --rt-mark-grid: #8F8F9A;
+  --rt-mark-on: #FFFFFF;
 }
