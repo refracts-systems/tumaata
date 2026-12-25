@@ -109,6 +109,7 @@ import { makeAdvanceHold, makeAdvanceRequests } from "./advances.ts"
 import { makeOrderDates } from "./order-dates.ts"
 import { makeDeliveryPunctuality } from "./punctuality.ts"
 import { closedUnits, closeRestOf } from "./order-rest.ts"
+import { makeCustomerObligations } from "./customer-obligations.ts"
 import { makeInvoicingOperations } from "./invoicing.ts"
 import { makeReturnOperations } from "./returns.ts"
 import type { MayUseEntity } from "./store.ts"
@@ -1497,6 +1498,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     ...(yield* makeOrderDates),
     ...(yield* makeDeliveryPunctuality),
     ...(yield* makeInvoicingOperations),
+    ...(yield* makeCustomerObligations),
     assignCustomerPriceList,
     draftQuotation,
     getQuotation,

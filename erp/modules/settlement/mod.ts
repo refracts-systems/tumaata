@@ -9,6 +9,7 @@ export {
   OrderAdvances,
   OrderAdvancesLive,
   OrderAdvancesService,
+  summarizeAdvances,
 } from "./src/order-advances-service.ts"
 
 export type { OrderAdvancesService as OrderAdvancesServiceContract } from "./src/order-advances-service.ts"

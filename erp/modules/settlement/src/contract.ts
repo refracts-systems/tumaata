@@ -351,6 +351,8 @@ export const ListPaymentsInput = Schema.Struct({
   purpose: Schema.optionalKey(PaymentPurpose),
   /** Only advances for this order. */
   sourceId: Schema.optionalKey(Uuid),
+  /** Only payments of which something is left. */
+  unused: Schema.optionalKey(Schema.Boolean),
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 

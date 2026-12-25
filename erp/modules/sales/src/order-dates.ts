@@ -31,7 +31,7 @@ import { holdOrder, requireReadableOrder } from "./order-scope.ts"
 type Line = OrderDates["lines"][number]
 
 /** What is still to be delivered of a line: what was ordered and not let go, and what is delivered again. */
-const openUnits = sql<string>`(${orderLines.quantity} + ${settledFor(orderLines, "replace")} - ${closedUnits} - coalesce((
+export const openUnits = sql<string>`(${orderLines.quantity} + ${settledFor(orderLines, "replace")} - ${closedUnits} - coalesce((
   select sum(${deliveryLines.quantity}) from ${deliveryLines}
   where ${deliveryLines.tenantId} = ${orderLines.tenantId}
     and ${deliveryLines.orderLineId} = ${orderLines.id}
