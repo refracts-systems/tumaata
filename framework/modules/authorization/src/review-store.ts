@@ -15,6 +15,7 @@ import {
   tenantMemberships,
 } from "../../../../db/schema/authorization.ts"
 import type { DatabaseService } from "../../../foundation/mod.ts"
+import { readUses } from "./capability-use.ts"
 import { readHeldPairs } from "./duty-conflicts.ts"
 import {
   currentDay,
@@ -192,12 +193,14 @@ export const readReviewItems = Effect.fnUntraced(function* (
   )
 
   const conflicts = yield* readConflicts(database, tenantId)
+  const uses = yield* readUses(database, tenantId)
 
   return rows.map(({ item, closed, due, ...source }): AccessReviewItem => {
     const given = answers.get(item.id) ?? []
     const direct = { source: "direct", sourceName: null } as const
     const role = { source: "role", sourceName: source.roleName } as const
     const team = { source: "team", sourceName: source.teamName } as const
+    const lastDay = (capability: string) => uses.lastDay(item.userAccountId, capability)
 
     return {
       id: item.id,
@@ -208,6 +211,13 @@ export const readReviewItems = Effect.fnUntraced(function* (
       warehouseId: source.warehouseId,
       validTo: source.grantTo ?? source.teamTo,
       capabilities: item.capabilities,
+      lastUsedOn:
+        item.capabilities
+          .flatMap((id) => lastDay(id) ?? [])
+          .toSorted()
+          .at(-1) ?? null,
+      unused: item.capabilities.filter((id) => lastDay(id) === null),
+      usesKnownSince: uses.knownSince,
       conflicts: conflicts(item),
       reviewerId: item.reviewerId,
       state: reviewItemState(given, { closed, due }),

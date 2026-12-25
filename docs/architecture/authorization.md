@@ -197,6 +197,9 @@ contract, failure mapping, invariant tests, and activation gate before productio
     anything after the last day. Nobody answers about themselves.
   - `remove` ends that one access at once, except where nobody would be left who can give access. No answer
     changes nothing and shows as `not_reviewed`, never as kept.
+  - An item shows the last day anything it gives was used, what was not used at all, and since when uses are
+    known ([ADR-0225](../decisions/0225-show-when-access-was-last-used.md)). The first and the last day are kept
+    per person and capability, and nothing else about the use. Emergency access does not count.
   - `PUT /access-policy` sets the months between two reviews, 3 by default. The list says when the next one
     is due; nothing opens it by itself.
 - A decision names the team its grant came through. When a person holds a capability in several ways,
