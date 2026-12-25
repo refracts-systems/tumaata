@@ -7,23 +7,31 @@ import * as Schema from "effect/Schema"
 
 import {
   DocumentContract,
-  FormTemplate,
+  FormDraft,
+  FormEdit,
+  FormFrame,
 } from "../../../framework/foundation/document-template/mod.ts"
 import {
   DocumentTemplate,
   DocumentTemplateImage,
   DocumentTemplateName,
+  DocumentTemplateEditRefused,
+  DocumentTemplateInvalid,
   DocumentTemplateService,
   DocumentTemplateSummary,
   DocumentTemplateVersion,
+  DraftProblem,
+  DraftSchemas,
   TemplateDocument,
   TemplateDocumentType,
   TemplateImageName,
   TemplateStarter,
 } from "../../../framework/modules/document-templates/mod.ts"
 import {
+  ApiConflict,
   ApiErrors,
   apiErrorMapping,
+  type ApiFailure,
   BaseApiErrorPolicy,
   BearerAuth,
   CurrentPrincipal,
@@ -51,6 +59,7 @@ export const DocumentTemplatesGroup = HttpApiGroup.make("DocumentTemplates").add
     headers: TenantHeaders,
     success: Schema.Struct({
       contract: DocumentContract,
+      frame: FormFrame,
       starters: Schema.Array(TemplateStarter),
     }),
     error: ApiErrors,
@@ -64,7 +73,7 @@ export const DocumentTemplatesGroup = HttpApiGroup.make("DocumentTemplates").add
   HttpApiEndpoint.post("createDocumentTemplate", `${root}/:documentType/templates`, {
     params: DocumentParams,
     headers: TenantHeaders,
-    payload: Schema.Struct({ name: DocumentTemplateName, draft: FormTemplate }),
+    payload: Schema.Struct({ name: DocumentTemplateName, draft: FormDraft }),
     success: DocumentTemplate.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
@@ -80,9 +89,42 @@ export const DocumentTemplatesGroup = HttpApiGroup.make("DocumentTemplates").add
     payload: Schema.Struct({
       expectedRevision: DocumentTemplateSummary.fields.revision,
       name: DocumentTemplateName,
-      draft: FormTemplate,
+      draft: FormDraft,
     }),
     success: DocumentTemplate,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("developDocumentTemplate", `${root}/:documentType/templates/:id/advanced`, {
+    params: TemplateParams,
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      expectedRevision: DocumentTemplateSummary.fields.revision,
+      name: DocumentTemplateName,
+    }),
+    success: DocumentTemplate.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("editDocumentTemplate", `${root}/:documentType/templates/:id/edits`, {
+    params: TemplateParams,
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      expectedRevision: DocumentTemplateSummary.fields.revision,
+      edits: Schema.Array(FormEdit).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+    }),
+    success: Schema.Struct({ template: DocumentTemplate, problems: Schema.Array(DraftProblem) }),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getTemplateSchemas", `${root}/:documentType/schema`, {
+    params: DocumentParams,
+    headers: TenantHeaders,
+    success: DraftSchemas,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("checkTemplateDraft", `${root}/:documentType/check`, {
+    params: DocumentParams,
+    headers: TenantHeaders,
+    payload: Schema.Struct({ draft: Schema.Json }),
+    success: Schema.Struct({ problems: Schema.Array(DraftProblem) }),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.delete("archiveDocumentTemplate", `${root}/:documentType/templates/:id`, {
@@ -124,16 +166,43 @@ export const DocumentTemplatesGroup = HttpApiGroup.make("DocumentTemplates").add
   }).middleware(BearerAuth),
 )
 
-const { apiEffect } = apiErrorMapping({
+const policy = {
   ...BaseApiErrorPolicy,
+  DocumentTemplateEditRefused: "conflict",
   DocumentTemplateImageNotFound: "not_found",
   DocumentTemplateImageRefused: "conflict",
   DocumentTemplateInvalid: "conflict",
+  DocumentTemplateLevelFixed: "conflict",
   DocumentTemplateNameTaken: "conflict",
   DocumentTemplateNotFound: "not_found",
   DocumentTemplateRevisionConflict: "conflict",
   DocumentTemplateTypeNotReleased: "not_found",
-})
+} as const
+
+const { toApiError } = apiErrorMapping(policy)
+
+type Failure =
+  | DocumentTemplateEditRefused
+  | DocumentTemplateInvalid
+  | ApiFailure<Omit<typeof policy, "DocumentTemplateEditRefused" | "DocumentTemplateInvalid">>
+
+/** A refused form says what is wrong and in which part, so that its writer can mend it. */
+const apiError = (error: Failure) => {
+  if (error instanceof DocumentTemplateInvalid) {
+    return new ApiConflict({ code: error._tag, problems: error.problems })
+  }
+
+  if (error instanceof DocumentTemplateEditRefused) {
+    const { kind, node, detail } = error
+
+    return new ApiConflict({ code: error._tag, problems: [{ kind, node, detail }] })
+  }
+
+  return toApiError(error)
+}
+
+const apiEffect = <A, E extends Failure, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.mapError(effect, apiError)
 
 interface Request {
   readonly headers: { readonly "x-tenant-id": string }
@@ -187,6 +256,28 @@ export const DocumentTemplateHandlers = HttpApiBuilder.group(
         .handle("saveDocumentTemplate", (request) =>
           templateOf(request).pipe(
             Effect.flatMap((template) => templates.saveDraft({ ...template, ...request.payload })),
+            apiEffect,
+          ),
+        )
+        .handle("developDocumentTemplate", (request) =>
+          templateOf(request).pipe(
+            Effect.flatMap((template) => templates.develop({ ...template, ...request.payload })),
+            apiEffect,
+          ),
+        )
+        .handle("editDocumentTemplate", (request) =>
+          templateOf(request).pipe(
+            Effect.flatMap((template) => templates.editDraft({ ...template, ...request.payload })),
+            apiEffect,
+          ),
+        )
+        .handle("getTemplateSchemas", (request) =>
+          scopeOf(request).pipe(Effect.flatMap(templates.schemas), apiEffect),
+        )
+        .handle("checkTemplateDraft", (request) =>
+          scopeOf(request).pipe(
+            Effect.flatMap((scope) => templates.check({ ...scope, ...request.payload })),
+            Effect.map((problems) => ({ problems })),
             apiEffect,
           ),
         )

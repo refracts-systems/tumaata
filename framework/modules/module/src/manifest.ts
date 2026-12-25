@@ -1,6 +1,7 @@
 import {
   checkTemplate,
   type DocumentContract,
+  type FormFrame,
   type FormTemplate,
   type LocalizedText,
 } from "../../../foundation/document-template/mod.ts"
@@ -52,6 +53,8 @@ export interface DocumentTemplatePoint {
   readonly documentType: string
   /** The fields a template may use, with invented documents to design against. */
   readonly contract: DocumentContract
+  /** Where the document's fields stand in a simple form (ADR-0237). */
+  readonly frame: FormFrame
   /** Templates a new one can start from. */
   readonly starters: ReadonlyArray<{
     readonly name: LocalizedText

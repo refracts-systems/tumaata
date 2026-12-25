@@ -8,7 +8,7 @@ import {
   type Rect,
   replaceNode,
   siblings,
-  withOrder,
+  editChildren,
 } from "./model.ts"
 
 /** What one command does to several placed nodes: the same size, and what lies over what. */
@@ -64,7 +64,7 @@ export const restack = (
   if (first?.parent === undefined || first.parent === null) return template
   const moved = new Set(ids)
 
-  return withOrder(template, first.parent, (nodes) => {
+  return editChildren(template, first.parent, (nodes) => {
     const others = nodes.filter((node) => !moved.has(node.id))
     const start = layerStart[layer](first.index, others.length)
 

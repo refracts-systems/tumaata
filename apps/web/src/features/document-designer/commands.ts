@@ -36,6 +36,7 @@ export interface Filing {
   readonly publish: () => void
   readonly importFile: () => void
   readonly exportFile: () => void
+  readonly source: () => void
   readonly leave: () => void
   readonly nameBlock: () => void
 }
@@ -343,6 +344,7 @@ const createFileCommands = (designer: Designer, { t }: Speech, filing: Filing) =
     run: filing.importFile,
   }),
   exportFile: (): Command => ({ label: t("exportFile"), run: filing.exportFile }),
+  source: (): Command => ({ label: t("formSource"), run: filing.source }),
   previewPdf: (): Command => ({ label: t("previewPdf"), run: () => designer.open("pdf") }),
   leave: (): Command => ({ label: t("backToList"), run: filing.leave }),
 })

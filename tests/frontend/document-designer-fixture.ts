@@ -4,8 +4,12 @@ import { ErpModules } from "../../erp/runtime/modules.gen.ts"
 import {
   type DocumentData,
   familiesOf,
-  type FormTemplate,
+  type FormDraft,
+  levelOf,
   resolveTemplate,
+  type SimpleForm,
+  startingForm,
+  templateOfSimple,
 } from "../../framework/foundation/document-template/mod.ts"
 import { conflictBody, connectToTenant, fulfillJson, mockRoutes } from "./browser.ts"
 
@@ -44,12 +48,12 @@ export const printedForm = (type: string, change: DocumentData = {}) => {
   }
 }
 
-const { contract, starters } = releasedForm(documentType)
+const { contract, frame, starters } = releasedForm(documentType)
 
 interface Saved {
   readonly expectedRevision: number
   readonly name: string
-  readonly draft: FormTemplate
+  readonly draft: FormDraft
 }
 
 /** A tenant with one form, and a server that keeps what is saved. */
@@ -64,6 +68,8 @@ export const serveForms = async (page: Page) => {
     revision: 1 + saves.length,
     updatedBy: "tester",
     updatedAt: "2026-12-25T03:00:00.000Z",
+    level: levelOf(saves.at(-1)?.draft ?? starters[0]!.template),
+    origin: null,
     published: null,
   })
 
@@ -79,7 +85,7 @@ export const serveForms = async (page: Page) => {
       fulfillJson(route, 200, [
         { documentType, label: contract.label, mayDesign: true, mayPublish: true },
       ]),
-    [`GET ${root}/fields`]: (route) => fulfillJson(route, 200, { contract, starters }),
+    [`GET ${root}/fields`]: (route) => fulfillJson(route, 200, { contract, frame, starters }),
     [`GET ${root}/templates`]: (route) => fulfillJson(route, 200, [summary()]),
     [`GET ${root}/templates/${templateId}`]: (route) => fulfillJson(route, 200, stored()),
     [`GET ${root}/images`]: (route) => fulfillJson(route, 200, []),
@@ -128,11 +134,76 @@ export const serveForms = async (page: Page) => {
   return { saves, layouts, server }
 }
 
-export const openForm = async (page: Page, url: string) => {
+export const openForm = async (page: Page, url: string, name = "Faktur kami") => {
   await connectToTenant(page, url, "design-session", tenantId, "User accounts")
   await page.getByRole("link", { name: "tumaata home" }).click()
   await page.getByRole("link", { name: /^Form design/ }).click()
-  await page.getByRole("button", { name: "Buka Faktur kami" }).click()
+  await page.getByRole("button", { name: `Buka ${name}` }).click()
   await page.locator("[data-page='1']").waitFor({ timeout: 30_000 })
   await page.getByText("Semua contoh tercetak utuh.").waitFor({ timeout: 60_000 })
 }
+
+const simpleId = "01900000-0000-7000-8000-000000000050"
+const advancedId = "01900000-0000-7000-8000-000000000051"
+
+/** A tenant with one simple form, from which an advanced one can be made. */
+export const serveSimpleForm = async (page: Page) => {
+  const saves: Array<Omit<Saved, "draft"> & { readonly draft: SimpleForm }> = []
+  const made: string[] = []
+  const now = () => saves.at(-1)?.draft ?? startingForm(contract, frame)
+  const common = { updatedBy: "tester", updatedAt: "2026-12-25T03:00:00.000Z", published: null }
+
+  const simple = () => ({
+    ...common,
+    id: simpleId,
+    name: "Faktur toko",
+    revision: 1 + saves.length,
+    level: "simple",
+    origin: null,
+  })
+
+  const advanced = () =>
+    made.map((name) => ({
+      ...common,
+      id: advancedId,
+      name,
+      revision: 1,
+      level: "advanced",
+      origin: { id: simpleId, name: "Faktur toko", revision: 1 + saves.length },
+    }))
+
+  const skeleton = () => ({
+    ...advanced()[0],
+    draft: templateOfSimple({ contract, frame, form: now() }),
+    versions: [],
+  })
+
+  await mockRoutes(page, {
+    "GET /user-accounts": (route) => fulfillJson(route, 200, []),
+    "GET /document-templates": (route) =>
+      fulfillJson(route, 200, [
+        { documentType, label: contract.label, mayDesign: true, mayPublish: true },
+      ]),
+    [`GET ${root}/fields`]: (route) => fulfillJson(route, 200, { contract, frame, starters }),
+    [`GET ${root}/templates`]: (route) => fulfillJson(route, 200, [...advanced(), simple()]),
+    [`GET ${root}/templates/${simpleId}`]: (route) =>
+      fulfillJson(route, 200, { ...simple(), draft: now(), versions: [] }),
+    [`GET ${root}/templates/${advancedId}`]: (route) => fulfillJson(route, 200, skeleton()),
+    [`GET ${root}/images`]: (route) => fulfillJson(route, 200, []),
+    [`PUT ${root}/templates/${simpleId}`]: (route) => {
+      saves.push(route.request().postDataJSON())
+
+      return fulfillJson(route, 200, { ...simple(), draft: now(), versions: [] })
+    },
+    [`POST ${root}/templates/${simpleId}/advanced`]: (route) => {
+      made.push(route.request().postDataJSON().name)
+
+      return fulfillJson(route, 201, skeleton())
+    },
+  })
+
+  return { saves, made }
+}
+
+/** Opens the form a link names, as a program does that was given its address. */
+export const simpleAddress = `/document-designer?type=${documentType}&form=${simpleId}`

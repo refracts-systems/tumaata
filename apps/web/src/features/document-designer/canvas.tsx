@@ -1,8 +1,5 @@
-import type { JSX } from "@solidjs/web"
-import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
-import type { RenderPreview } from "../../../../../framework/platform/document-engine/mod.ts"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
-import { Button } from "../../ui/primitives/button.tsx"
 import { VisuallyHidden } from "../../ui/primitives/visually-hidden.tsx"
 import { enclosed } from "./arrange.ts"
 import {
@@ -48,36 +45,8 @@ import {
 } from "./model.ts"
 import { useKindName } from "./names.ts"
 import { Rulers, rulerSize } from "./rulers.tsx"
+import { createWidth, DrawnPages, type Page, PageImage, pixels, placeAt } from "./sheet.tsx"
 import { useDesigner } from "./state.ts"
-
-/** Pixels in a millimetre at 100%. */
-const pixels = 96 / 25.4
-
-type Page = RenderPreview["pages"][number]
-
-const placeAt = (rect: Rect, scale: number): JSX.CSSProperties => ({
-  left: `${rect.x * scale}px`,
-  top: `${rect.y * scale}px`,
-  width: `${rect.width * scale}px`,
-  height: `${rect.height * scale}px`,
-})
-
-/** The page as an image, so nothing in it can run or clash with the application. */
-function PageImage(props: { readonly svg: string }) {
-  const [url, setUrl] = createSignal<string | undefined>(undefined)
-
-  createEffect(
-    () => props.svg,
-    (svg) => {
-      const next = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }))
-      setUrl(next)
-
-      return () => URL.revokeObjectURL(next)
-    },
-  )
-
-  return <img class={styles.sheetImage} src={url()} alt="" draggable="false" />
-}
 
 /** Follows the pointer over the pages: hover, choose, move, size, and drop. */
 const createPointer = (scale: () => number) => {
@@ -600,27 +569,6 @@ const createArrows = () => {
   }
 }
 
-/** The width of the desk, which "fit width" follows. */
-const createWidth = () => {
-  const [width, setWidth] = createSignal(800)
-  let element: HTMLElement | undefined
-
-  onSettled(() => {
-    if (element === undefined) return undefined
-    const observer = new ResizeObserver(([entry]) => setWidth(entry?.contentRect.width ?? 800))
-    observer.observe(element)
-
-    return () => observer.disconnect()
-  })
-
-  return {
-    width,
-    ref: (next: HTMLElement) => {
-      element = next
-    },
-  }
-}
-
 /** What stands beside the page inside the desk: the ruler, or the space around the page. */
 const besidePage = (rulers: boolean) => (rulers ? rulerSize + 16 : 32)
 
@@ -659,32 +607,15 @@ export function Canvas() {
       <div id="designer-shortcuts">
         <VisuallyHidden>{t("shortcuts")}</VisuallyHidden>
       </div>
-      <Show
-        when={designer.pages.status() !== "failed"}
-        fallback={
-          <div role="alert" class={styles.waiting}>
-            <p>{t("engineFailed")}</p>
-            <Button onClick={() => designer.pages.retry()}>{t("retry")}</Button>
-          </div>
-        }
-      >
-        <Show
-          when={pointer.pages().length > 0}
-          fallback={
-            <p role="status" class={styles.waiting}>
-              {t("loadingEngine")}
-            </p>
-          }
-        >
-          <ol class={styles.pageList}>
-            <For each={pointer.pages()} keyed={false}>
-              {(page, index) => (
-                <Sheet page={page()} number={index + 1} scale={scale()} pointer={pointer} />
-              )}
-            </For>
-          </ol>
-        </Show>
-      </Show>
+      <DrawnPages pages={designer.pages}>
+        <ol class={styles.pageList}>
+          <For each={pointer.pages()} keyed={false}>
+            {(page, index) => (
+              <Sheet page={page()} number={index + 1} scale={scale()} pointer={pointer} />
+            )}
+          </For>
+        </ol>
+      </DrawnPages>
     </div>
   )
 }

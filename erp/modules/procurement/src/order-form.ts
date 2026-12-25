@@ -1,8 +1,8 @@
 import {
-  amountFormat,
   type DocumentContract,
   type DocumentData,
   type DocumentField,
+  type FormFrame,
   type LocalizedText,
   standardTemplate,
   sumDecimals,
@@ -229,68 +229,53 @@ export const purchaseOrderContract: DocumentContract = {
   ],
 }
 
-const column = (field: "position" | "productCode" | "quantity" | "unit", value: number) => ({
-  header: labels[field],
-  width: { unit: "mm", value } as const,
-  runs: [{ field }],
-})
+/** Where the parts of an order stand (ADR-0237). */
+const purchaseOrderFrame: FormFrame = {
+  title: { id: "PESANAN PEMBELIAN", en: "PURCHASE ORDER" },
+  language: "party",
+  sender: "issuer.name",
+  receiver: {
+    label: { id: "Kepada", en: "To" },
+    name: "supplier.name",
+    address: "supplier.address.text",
+  },
+  facts: [{ field: "date" }, { field: "currency" }],
+  lines: {
+    list: "lines",
+    note: "description",
+    carry: "netAmount",
+    columns: [
+      { field: "position", width: 10 },
+      { field: "productCode", width: 20 },
+      { field: "productName", width: null },
+      { field: "quantity", width: 18 },
+      { field: "unit", width: 18 },
+      { field: "unitPrice", width: 30 },
+      { field: "netAmount", width: 30 },
+      { field: "taxRate", width: 18, spare: true },
+      { field: "taxAmount", width: 28, spare: true },
+    ],
+  },
+  totals: ["total", "taxTotal", "grandTotal"],
+  inWords: "grandTotal",
+  signatures: [
+    { role: { id: "Dipesan oleh", en: "Ordered by" }, party: "sender" },
+    { role: { id: "Diterima oleh", en: "Accepted by" }, party: "receiver" },
+  ],
+}
 
 export const purchaseOrderTemplates: DocumentTemplatePoint = {
   kind: "document-template",
   documentType: "procurement.purchase_order",
   contract: purchaseOrderContract,
+  frame: purchaseOrderFrame,
   read: ProcurementCapabilities.purchaseOrderRead,
   design: ProcurementCapabilities.documentTemplateDesign,
   publish: ProcurementCapabilities.documentTemplatePublish,
   starters: [
     {
       name: { id: "Pesanan standar", en: "Standard order" },
-      template: standardTemplate({
-        contract: purchaseOrderContract,
-        language: "party",
-        title: { id: "PESANAN PEMBELIAN", en: "PURCHASE ORDER" },
-        sender: "issuer.name",
-        receiver: {
-          label: { id: "Kepada", en: "To" },
-          name: "supplier.name",
-          address: "supplier.address.text",
-        },
-        facts: [
-          { field: "date", label: labels.date },
-          { field: "currency", label: { id: "Mata uang", en: "Currency" } },
-        ],
-        lines: {
-          list: "lines",
-          carry: "netAmount",
-          note: "description",
-          columns: [
-            { ...column("position", 10), text: { align: "end" } },
-            column("productCode", 20),
-            {
-              header: labels.productName,
-              width: { unit: "share", value: 1 },
-              runs: [{ field: "productName" }],
-            },
-            { ...column("quantity", 18), text: { align: "end" } },
-            column("unit", 18),
-            ...(["unitPrice", "netAmount"] as const).map((field) => ({
-              header: labels[field],
-              width: { unit: "mm" as const, value: 30 },
-              runs: [{ field, format: amountFormat }],
-              text: { align: "end" as const },
-            })),
-          ],
-        },
-        totals: (["total", "taxTotal", "grandTotal"] as const).map((field) => ({
-          field,
-          label: labels[field],
-        })),
-        inWords: "grandTotal",
-        signatures: [
-          { role: { id: "Dipesan oleh", en: "Ordered by" }, signer: "issuer.name" },
-          { role: { id: "Diterima oleh", en: "Accepted by" }, signer: "supplier.name" },
-        ],
-      }),
+      template: standardTemplate(purchaseOrderContract, purchaseOrderFrame),
     },
   ],
 }

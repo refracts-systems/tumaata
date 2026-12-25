@@ -19,6 +19,8 @@ import {
 /** Why a template cannot be published, and which part of it says so. */
 export interface TemplateProblem {
   readonly kind:
+    /** It is no form at all: a value is missing or of another type. */
+    | "malformed"
     | "contract"
     | "unknown_field"
     | "not_a_list"
@@ -31,6 +33,8 @@ export interface TemplateProblem {
     | "placement"
     | "too_deep"
     | "too_many_nodes"
+    /** The columns of a simple form need more room than its paper has. */
+    | "too_narrow"
   /** The node, column, section, or style. */
   readonly node: string
   readonly detail: string

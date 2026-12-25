@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto"
 import { and, asc, desc, eq, isNull } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
+import * as Result from "effect/Result"
 import * as Schema from "effect/Schema"
 
 import {
@@ -10,11 +12,17 @@ import {
   documentTemplateVersions,
 } from "../../../../db/schema/document-templates.ts"
 import {
-  checkTemplate,
+  applyEdits,
+  checkDraft,
+  draftSchemas,
   familiesOf,
-  FormTemplate,
+  FormDraft,
   imagesOf,
+  isSimple,
+  levelOf,
+  readDraft,
   resolveTemplate,
+  templateOfSimple,
 } from "../../../foundation/document-template/mod.ts"
 import { Database, isDatabaseConstraint } from "../../../foundation/mod.ts"
 import type { Principal } from "../../auth/mod.ts"
@@ -29,15 +37,19 @@ import {
 import type { ModuleManifest } from "../../module/mod.ts"
 import {
   AddTemplateImageInput,
+  CheckDraftInput,
   CreateTemplateInput,
+  DevelopTemplateInput,
   DocumentTemplate,
   DocumentTemplatePoints,
   DocumentTemplateService,
   DocumentTemplateSummary,
   DocumentTemplateVersion,
+  EditTemplateDraftInput,
   PrintedForm,
   type PrintFormInput,
   PublishTemplateInput,
+  type ReleasedTemplates,
   SaveTemplateDraftInput,
   TemplateImageInput,
   TemplateInput,
@@ -46,9 +58,11 @@ import {
   TemplateVersionInput,
 } from "./contract.ts"
 import {
+  DocumentTemplateEditRefused,
   DocumentTemplateImageNotFound,
   DocumentTemplateImageRefused,
   DocumentTemplateInvalid,
+  DocumentTemplateLevelFixed,
   DocumentTemplateNameTaken,
   DocumentTemplateNotFound,
   DocumentTemplateRevisionConflict,
@@ -88,14 +102,32 @@ const publishedOf = (row: VersionRow) => ({
   publishedAt: row.publishedAt.toISOString(),
 })
 
-const summaryOf = (row: TemplateRow, newest: VersionRow | null | undefined) => ({
+/** An advanced form names the simple one it started from, also after that one was archived. */
+const originOf = (row: TemplateRow, name: string | null | undefined) =>
+  row.originId === null || name == null
+    ? null
+    : { id: row.originId, name, revision: row.originRevision }
+
+const summaryOf = (
+  row: TemplateRow,
+  newest: VersionRow | null | undefined,
+  originName: string | null | undefined,
+) => ({
   id: row.id,
   name: row.name,
   revision: row.revision,
+  level: row.level,
+  origin: originOf(row, originName),
   updatedBy: row.updatedBy,
   updatedAt: row.updatedAt.toISOString(),
   published: newest == null ? null : publishedOf(newest),
 })
+
+/** The template a draft prints with. */
+const builtFrom = ({ contract, frame }: ReleasedTemplates, draft: FormDraft) =>
+  isSimple(draft) ? templateOfSimple({ contract, frame, form: draft }) : draft
+
+const origins = alias(documentTemplates, "origins")
 
 /** What the header of an image refuses, or its size and kind. */
 const acceptedImage = (content: Uint8Array) => {
@@ -182,9 +214,22 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
 
   const detail = Effect.fnUntraced(function* (scope: Scope, row: TemplateRow) {
     const versions = yield* versionsOf(scope, row.id)
+    const { originId } = row
+
+    const [origin] =
+      originId === null
+        ? []
+        : yield* database.query(
+            (db) =>
+              db
+                .select({ name: origins.name })
+                .from(origins)
+                .where(and(eq(origins.tenantId, scope.tenantId), eq(origins.id, originId))),
+            "document_templates.origin.get",
+          )
 
     return yield* Schema.decodeUnknownEffect(DocumentTemplate)({
-      ...summaryOf(row, versions[0]),
+      ...summaryOf(row, versions[0], origin?.name),
       draft: row.draft,
       versions: versions.map(publishedOf),
     })
@@ -204,7 +249,7 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
   ) {
     const { point } = yield* authorized(TemplateScopeInput, "design", input)
 
-    return { contract: point.contract, starters: point.starters }
+    return { contract: point.contract, frame: point.frame, starters: point.starters }
   })
 
   const list = Effect.fn("DocumentTemplateService.list")(function* (
@@ -218,8 +263,16 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
           .selectDistinctOn([documentTemplates.id], {
             template: documentTemplates,
             version: documentTemplateVersions,
+            originName: origins.name,
           })
           .from(documentTemplates)
+          .leftJoin(
+            origins,
+            and(
+              eq(origins.tenantId, documentTemplates.tenantId),
+              eq(origins.id, documentTemplates.originId),
+            ),
+          )
           .leftJoin(
             documentTemplateVersions,
             and(
@@ -233,7 +286,7 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
     )
 
     return yield* Schema.decodeUnknownEffect(Schema.Array(DocumentTemplateSummary))(
-      rows.map((row) => summaryOf(row.template, row.version)),
+      rows.map((row) => summaryOf(row.template, row.version, row.originName)),
     )
   })
 
@@ -245,24 +298,70 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
     return yield* detail(scope, yield* load(scope, named.templateId))
   })
 
-  const create = Effect.fn("DocumentTemplateService.create")(function* (
-    input: Schema.Codec.Encoded<typeof CreateTemplateInput>,
+  const insert = Effect.fnUntraced(function* (
+    scope: Scope,
+    values: Omit<typeof documentTemplates.$inferInsert, "tenantId" | "documentType" | "revision">,
   ) {
-    const { scope, actor, input: named } = yield* authorized(CreateTemplateInput, "design", input)
-    const { name, draft } = named
-
     const [row] = yield* database
       .query(
         (db) =>
           db
             .insert(documentTemplates)
-            .values({ ...scope, name, draft, revision: 1, updatedBy: actor })
+            .values({ ...values, ...scope, revision: 1 })
             .returning(),
         "document_templates.template.create",
       )
-      .pipe(Effect.mapError(nameTaken(scope, name)))
+      .pipe(Effect.mapError(nameTaken(scope, values.name)))
 
     return yield* detail(scope, row!)
+  })
+
+  const create = Effect.fn("DocumentTemplateService.create")(function* (
+    input: Schema.Codec.Encoded<typeof CreateTemplateInput>,
+  ) {
+    const { scope, actor, input: named } = yield* authorized(CreateTemplateInput, "design", input)
+
+    return yield* insert(scope, { name: named.name, draft: named.draft, updatedBy: actor })
+  })
+
+  const revisionConflict = (scope: Scope, templateId: string, expectedRevision: number) =>
+    new DocumentTemplateRevisionConflict({ tenantId: scope.tenantId, templateId, expectedRevision })
+
+  const develop = Effect.fn("DocumentTemplateService.develop")(function* (
+    input: Schema.Codec.Encoded<typeof DevelopTemplateInput>,
+  ) {
+    const {
+      scope,
+      actor,
+      point,
+      input: named,
+    } = yield* authorized(DevelopTemplateInput, "design", input)
+
+    const { templateId, expectedRevision, name } = named
+    const row = yield* load(scope, templateId)
+    const form = yield* Schema.decodeUnknownEffect(FormDraft)(row.draft)
+
+    if (!isSimple(form)) {
+      return yield* Effect.fail(
+        new DocumentTemplateLevelFixed({
+          tenantId: scope.tenantId,
+          templateId,
+          level: "advanced",
+        }),
+      )
+    }
+
+    if (row.revision !== expectedRevision) {
+      return yield* Effect.fail(revisionConflict(scope, templateId, expectedRevision))
+    }
+
+    return yield* insert(scope, {
+      name,
+      draft: templateOfSimple({ contract: point.contract, frame: point.frame, form }),
+      updatedBy: actor,
+      originId: templateId,
+      originRevision: expectedRevision,
+    })
   })
 
   const saveDraft = Effect.fn("DocumentTemplateService.saveDraft")(function* (
@@ -293,6 +392,7 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
                 inScope(scope),
                 eq(documentTemplates.id, templateId),
                 eq(documentTemplates.revision, expectedRevision),
+                eq(documentTemplates.level, levelOf(draft)),
               ),
             )
             .returning(),
@@ -302,14 +402,12 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
 
     if (row === undefined) {
       // Fails first when there is no such template at all.
-      yield* load(scope, templateId)
+      const { level } = yield* load(scope, templateId)
 
       return yield* Effect.fail(
-        new DocumentTemplateRevisionConflict({
-          tenantId: scope.tenantId,
-          templateId,
-          expectedRevision,
-        }),
+        level === levelOf(draft)
+          ? revisionConflict(scope, templateId, expectedRevision)
+          : new DocumentTemplateLevelFixed({ tenantId: scope.tenantId, templateId, level }),
       )
     }
 
@@ -336,6 +434,71 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
           .orderBy(desc(documentTemplateImages.createdAt)),
       "document_templates.image.list",
     )
+
+  const problemsOf = (scope: Scope, point: ReleasedTemplates, draft: FormDraft) =>
+    Effect.map(imageNames(scope), (images) =>
+      checkDraft(point, draft, new Set(images.map(({ name }) => name))),
+    )
+
+  const schemas = Effect.fn("DocumentTemplateService.schemas")(function* (
+    input: Schema.Codec.Encoded<typeof TemplateScopeInput>,
+  ) {
+    const { point } = yield* authorized(TemplateScopeInput, "design", input)
+
+    return draftSchemas(point)
+  })
+
+  const check = Effect.fn("DocumentTemplateService.check")(function* (
+    input: Schema.Codec.Encoded<typeof CheckDraftInput>,
+  ) {
+    const { scope, point, input: named } = yield* authorized(CheckDraftInput, "design", input)
+    const draft = readDraft(named.draft)
+
+    return Result.isFailure(draft)
+      ? [draft.failure]
+      : yield* problemsOf(scope, point, draft.success)
+  })
+
+  const editDraft = Effect.fn("DocumentTemplateService.editDraft")(function* (
+    input: Schema.Codec.Encoded<typeof EditTemplateDraftInput>,
+  ) {
+    const {
+      scope,
+      point,
+      input: named,
+    } = yield* authorized(EditTemplateDraftInput, "design", input)
+
+    const { principal, templateId, expectedRevision, edits } = named
+    const row = yield* load(scope, templateId)
+
+    if (row.revision !== expectedRevision) {
+      return yield* Effect.fail(revisionConflict(scope, templateId, expectedRevision))
+    }
+
+    const edited = applyEdits(yield* Schema.decodeUnknownEffect(FormDraft)(row.draft), edits)
+
+    if (Result.isFailure(edited)) {
+      return yield* Effect.fail(
+        new DocumentTemplateEditRefused({
+          tenantId: scope.tenantId,
+          templateId,
+          ...edited.failure,
+        }),
+      )
+    }
+
+    // The save asks for the same revision again, so a change made meanwhile is not lost.
+    const template = yield* saveDraft({
+      ...scope,
+      principal,
+      templateId,
+      expectedRevision,
+      name: row.name,
+      draft: edited.success,
+    })
+
+    return { template, problems: yield* problemsOf(scope, point, edited.success) }
+  })
 
   const publish = Effect.fn("DocumentTemplateService.publish")(function* (
     input: Schema.Codec.Encoded<typeof PublishTemplateInput>,
@@ -365,23 +528,11 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
         if (row === undefined) return yield* Effect.fail(notFound(scope, templateId))
 
         if (row.revision !== expectedRevision) {
-          return yield* Effect.fail(
-            new DocumentTemplateRevisionConflict({
-              tenantId: scope.tenantId,
-              templateId,
-              expectedRevision,
-            }),
-          )
+          return yield* Effect.fail(revisionConflict(scope, templateId, expectedRevision))
         }
 
-        const draft = yield* Schema.decodeUnknownEffect(FormTemplate)(row.draft)
-        const images = yield* imageNames(scope)
-
-        const problems = checkTemplate(
-          point.contract,
-          draft,
-          new Set(images.map((image) => image.name)),
-        )
+        const draft = yield* Schema.decodeUnknownEffect(FormDraft)(row.draft)
+        const problems = yield* problemsOf(scope, point, draft)
 
         if (problems.length > 0) {
           return yield* Effect.fail(
@@ -399,7 +550,7 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
                 ...scope,
                 templateId,
                 version: (newest?.version ?? 0) + 1,
-                content: row.draft,
+                content: builtFrom(point, draft),
                 publishedBy: actor,
               })
               .returning(),
@@ -607,7 +758,11 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
     list,
     get,
     create,
+    develop,
     saveDraft,
+    schemas,
+    check,
+    editDraft,
     publish,
     archive,
     version,

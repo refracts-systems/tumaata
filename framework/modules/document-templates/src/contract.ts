@@ -6,17 +6,24 @@ import type { DatabaseFailure } from "../../../foundation/mod.ts"
 import {
   type DocumentContract,
   type DocumentData,
+  FormDraft,
+  FormEdit,
+  type FormFrame,
+  formLevels,
   FormTemplate,
   LocalizedText,
+  type TemplateProblem,
   TextStyle,
 } from "../../../foundation/document-template/mod.ts"
 import { Principal } from "../../auth/mod.ts"
 import type { AuthorizationDenied, CapabilityType } from "../../authorization/mod.ts"
 import type { DocumentTemplatePoint } from "../../module/mod.ts"
 import type {
+  DocumentTemplateEditRefused,
   DocumentTemplateImageNotFound,
   DocumentTemplateImageRefused,
   DocumentTemplateInvalid,
+  DocumentTemplateLevelFixed,
   DocumentTemplateNameTaken,
   DocumentTemplateNotFound,
   DocumentTemplateRevisionConflict,
@@ -51,6 +58,12 @@ export const DocumentTemplateSummary = Schema.Struct({
   id: Uuid,
   name: DocumentTemplateName,
   revision: Revision,
+  /** It never changes (ADR-0237). */
+  level: Schema.Literals(formLevels),
+  /** The simple form an advanced one started from, as it was then. */
+  origin: Schema.NullOr(
+    Schema.Struct({ id: Uuid, name: DocumentTemplateName, revision: Revision }),
+  ),
   updatedBy: Schema.String,
   updatedAt: Schema.String,
   /** The newest version, or null before the first is published. */
@@ -61,7 +74,7 @@ export type DocumentTemplateSummary = typeof DocumentTemplateSummary.Type
 
 export const DocumentTemplate = Schema.Struct({
   ...DocumentTemplateSummary.fields,
-  draft: FormTemplate,
+  draft: FormDraft,
   /** Every version, the newest first. */
   versions: Schema.Array(PublishedVersion),
 })
@@ -98,6 +111,20 @@ export const TemplateDocument = Schema.Struct({
 
 export type TemplateDocument = typeof TemplateDocument.Type
 
+/** Why a form cannot be published: the id of the part, the kind of mistake, and what it is about. */
+export const DraftProblem = Schema.Struct({
+  kind: Schema.String,
+  node: Schema.String,
+  detail: Schema.String,
+})
+
+/** The JSON Schema documents of a form of each level and of an edit (ADR-0238). */
+export const DraftSchemas = Schema.Struct({
+  simple: Schema.Record(Schema.String, Schema.Json),
+  advanced: Schema.Record(Schema.String, Schema.Json),
+  edit: Schema.Record(Schema.String, Schema.Json),
+})
+
 /** A template a new one can start from. */
 export const TemplateStarter = Schema.Struct({ name: LocalizedText, template: FormTemplate })
 
@@ -132,7 +159,15 @@ export const TemplateVersionInput = Schema.Struct({ ...Scope, versionId: Uuid })
 export const CreateTemplateInput = Schema.Struct({
   ...Scope,
   name: DocumentTemplateName,
-  draft: FormTemplate,
+  draft: FormDraft,
+})
+
+/** Makes an advanced form from a simple one, which stays as it is. */
+export const DevelopTemplateInput = Schema.Struct({
+  ...Template,
+  /** The revision of the simple form that the person saw. */
+  expectedRevision: Revision,
+  name: DocumentTemplateName,
 })
 
 export const SaveTemplateDraftInput = Schema.Struct({
@@ -140,8 +175,19 @@ export const SaveTemplateDraftInput = Schema.Struct({
   /** The revision the change was made from. */
   expectedRevision: Revision,
   name: DocumentTemplateName,
-  draft: FormTemplate,
+  draft: FormDraft,
 })
+
+/** Changes parts of a draft by their ids. All edits are applied, or none. */
+export const EditTemplateDraftInput = Schema.Struct({
+  ...Template,
+  /** The revision the edits were made for. */
+  expectedRevision: Revision,
+  edits: Schema.Array(FormEdit).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
+})
+
+/** A draft of any shape, to be checked and not kept. */
+export const CheckDraftInput = Schema.Struct({ ...Scope, draft: Schema.Json })
 
 export const PublishTemplateInput = Schema.Struct({
   ...Template,
@@ -190,6 +236,7 @@ export interface DocumentTemplateService {
   readonly fields: (input: Input<typeof TemplateScopeInput>) => Effect.Effect<
     {
       readonly contract: DocumentContract
+      readonly frame: FormFrame
       readonly starters: ReadonlyArray<TemplateStarter>
     },
     OwnerFailure
@@ -204,12 +251,47 @@ export interface DocumentTemplateService {
   readonly create: (
     input: Input<typeof CreateTemplateInput>,
   ) => Effect.Effect<DocumentTemplate, DocumentTemplateNameTaken | OwnerFailure>
+  /**
+   * The only way from one level to the other: a new advanced form whose template is what the simple
+   * one builds. Neither follows the other afterwards.
+   */
+  readonly develop: (
+    input: Input<typeof DevelopTemplateInput>,
+  ) => Effect.Effect<
+    DocumentTemplate,
+    | DocumentTemplateNotFound
+    | DocumentTemplateLevelFixed
+    | DocumentTemplateNameTaken
+    | DocumentTemplateRevisionConflict
+    | OwnerFailure
+  >
   readonly saveDraft: (
     input: Input<typeof SaveTemplateDraftInput>,
   ) => Effect.Effect<
     DocumentTemplate,
     | DocumentTemplateNotFound
+    | DocumentTemplateLevelFixed
     | DocumentTemplateNameTaken
+    | DocumentTemplateRevisionConflict
+    | OwnerFailure
+  >
+  /** The shapes a draft and an edit may have, for a program that writes them. */
+  readonly schemas: (
+    input: Input<typeof TemplateScopeInput>,
+  ) => Effect.Effect<typeof DraftSchemas.Type, OwnerFailure>
+  /** Every reason a draft could not be published. It keeps nothing. */
+  readonly check: (
+    input: Input<typeof CheckDraftInput>,
+  ) => Effect.Effect<ReadonlyArray<TemplateProblem>, OwnerFailure>
+  /** Applies edits to the draft and says what still keeps it from being published. */
+  readonly editDraft: (
+    input: Input<typeof EditTemplateDraftInput>,
+  ) => Effect.Effect<
+    { readonly template: DocumentTemplate; readonly problems: ReadonlyArray<TemplateProblem> },
+    | DocumentTemplateNotFound
+    | DocumentTemplateEditRefused
+    | DocumentTemplateNameTaken
+    | DocumentTemplateLevelFixed
     | DocumentTemplateRevisionConflict
     | OwnerFailure
   >

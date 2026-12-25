@@ -49,6 +49,12 @@ export class ApiConflict extends Schema.TaggedError<ApiConflict>()(
         }),
       ),
     ),
+    /** What is wrong with a form and in which part, with `DocumentTemplateInvalid` and its like. */
+    problems: Schema.optionalKey(
+      Schema.Array(
+        Schema.Struct({ kind: Schema.String, node: Schema.String, detail: Schema.String }),
+      ),
+    ),
   },
   { httpApiStatus: 409 },
 ) {}

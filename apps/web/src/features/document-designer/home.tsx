@@ -1,10 +1,6 @@
 import { useQueryClient } from "@tanstack/solid-query"
 import type { JSX } from "@solidjs/web"
-import * as Effect from "effect/Effect"
-import * as Schema from "effect/Schema"
 import { createSignal, Errored, For, Loading, Show, useContext } from "solid-js"
-import { FormTemplate } from "../../../../../framework/foundation/document-template/mod.ts"
-import { RequestFailure } from "../../shared/api.ts"
 import { ApiRuntime, runRequest } from "../../shared/runtime.ts"
 import { serverQueryKey } from "../../shared/server-query.ts"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
@@ -12,20 +8,11 @@ import { layout } from "../../ui/foundations/layout.ts"
 import { typography } from "../../ui/foundations/typography.ts"
 import { Button } from "../../ui/primitives/button.tsx"
 import { Dialog, DialogCloseButton } from "../../ui/primitives/dialog.tsx"
-import { FormField } from "../../ui/primitives/form-field.tsx"
 import { VisuallyHidden } from "../../ui/primitives/visually-hidden.tsx"
-import { ChoiceField, TextField } from "./controls.tsx"
 import { useSpeech } from "./language.ts"
+import { NewForm } from "./new-form.tsx"
 import { createDocumentsQuery, createFieldsQuery, createTemplatesQuery } from "./queries.ts"
-import {
-  archiveTemplate,
-  createTemplate,
-  type StoredTemplate,
-  type TemplateDocument,
-  type TemplateFields,
-  type TemplateSummary,
-} from "./service.ts"
-import type { WordName } from "./words.ts"
+import { archiveTemplate, type TemplateDocument, type TemplateSummary } from "./service.ts"
 
 /** The forms of each document type: open one, start one, or take one off the list. */
 
@@ -98,6 +85,16 @@ function FormRow(props: FormsProps & { readonly form: TemplateSummary }) {
     <tr>
       <th scope="row">{props.form.name}</th>
       <td>
+        {t(props.form.level)}
+        <Show when={props.form.origin}>
+          {(origin) => (
+            <span class={layout.mutedLine}>
+              {t("skeleton")} {origin().name}, {t("revision").toLowerCase()} {origin().revision}
+            </span>
+          )}
+        </Show>
+      </td>
+      <td>
         {props.form.published === null
           ? t("notPublished")
           : `${t("version")} ${props.form.published.version}`}
@@ -139,106 +136,7 @@ function FormRow(props: FormsProps & { readonly form: TemplateSummary }) {
   )
 }
 
-const readForm = (file: File, documentType: string) =>
-  Effect.tryPromise(() => file.text()).pipe(
-    Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(FormTemplate))),
-    Effect.filterOrFail(
-      (template) => template.contract.type === documentType,
-      () => "another document type",
-    ),
-  )
-
-const createFailure = (error: Error | undefined): WordName =>
-  error instanceof RequestFailure && error.code === "DocumentTemplateNameTaken"
-    ? "nameTaken"
-    : "notSaved"
-
-function NewForm(props: {
-  readonly documentType: string
-  readonly fields: TemplateFields
-  readonly onCreated: (form: StoredTemplate) => void
-}) {
-  const scope = useContext(ApiRuntime)
-  const { t, say } = useSpeech()
-  const [name, setName] = createSignal("")
-  const [starter, setStarter] = createSignal("0")
-  const [file, setFile] = createSignal<File | undefined>(undefined)
-  const [message, setMessage] = createSignal<WordName | null>(null)
-  const [busy, setBusy] = createSignal(false)
-
-  const draft = async () => {
-    const chosen = file()
-
-    return chosen === undefined
-      ? props.fields.starters[Number(starter())]?.template
-      : Effect.runPromise(readForm(chosen, props.documentType)).catch(() => undefined)
-  }
-
-  const create = async () => {
-    setBusy(true)
-    setMessage(null)
-
-    try {
-      const template = await draft()
-
-      if (template === undefined) setMessage("importFailed")
-      else {
-        props.onCreated(
-          await runRequest(
-            scope,
-            createTemplate({
-              documentType: props.documentType,
-              name: name().trim(),
-              draft: template,
-            }),
-          ),
-        )
-      }
-    } catch (error) {
-      setMessage(createFailure(error instanceof Error ? error : undefined))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog trigger={<span>{t("newForm")}</span>} triggerVariant="primary" title={t("newForm")}>
-      <TextField label={t("formName")} maxLength={80} value={name()} onChange={setName} />
-      <ChoiceField
-        label={t("startFrom")}
-        value={starter()}
-        options={props.fields.starters.map((one, index) => ({
-          value: String(index),
-          label: say(one.name),
-        }))}
-        onChange={setStarter}
-      />
-      <FormField label={t("importFile")}>
-        {(control) => (
-          <input
-            {...control}
-            type="file"
-            accept="application/json,.json"
-            onChange={(event) => setFile(event.currentTarget.files?.[0])}
-          />
-        )}
-      </FormField>
-      <Show when={message()}>{(word) => <p role="alert">{t(word())}</p>}</Show>
-      <div>
-        <Button
-          variant="primary"
-          loading={busy()}
-          disabled={name().trim() === ""}
-          onClick={() => void create()}
-        >
-          {t("create")}
-        </Button>
-      </div>
-    </Dialog>
-  )
-}
-
-function CreateForm(props: FormsProps) {
+function CreateForm(props: FormsProps & { readonly forms: ReadonlyArray<TemplateSummary> }) {
   const scope = useContext(ApiRuntime)
   const forget = useForget(() => props.document.documentType)
   const documentType = props.document.documentType
@@ -250,6 +148,7 @@ function CreateForm(props: FormsProps) {
         <NewForm
           documentType={documentType}
           fields={data()}
+          forms={props.forms}
           onCreated={(form) => {
             void forget()
             props.onOpen(documentType, form.id)
@@ -258,6 +157,17 @@ function CreateForm(props: FormsProps) {
       )}
     </Show>
   )
+}
+
+/** Each simple form, with the advanced ones that started from it right below it. */
+const inFamilies = (forms: ReadonlyArray<TemplateSummary>) => {
+  const listed = new Set(forms.map(({ id }) => id))
+  const isChild = ({ origin }: TemplateSummary) => origin !== null && listed.has(origin.id)
+
+  return forms
+    .filter((form) => !isChild(form))
+    .toSorted((one, other) => Number(one.level === "advanced") - Number(other.level === "advanced"))
+    .flatMap((form) => [form, ...forms.filter(({ origin }) => origin?.id === form.id)])
 }
 
 function DocumentForms(props: FormsProps) {
@@ -273,7 +183,7 @@ function DocumentForms(props: FormsProps) {
           {say(props.document.label)}
         </h2>
         <Show when={props.document.mayDesign}>
-          <CreateForm {...props} />
+          <CreateForm {...props} forms={forms.data ?? []} />
         </Show>
       </div>
       <Show
@@ -285,6 +195,7 @@ function DocumentForms(props: FormsProps) {
             <thead>
               <tr>
                 <th scope="col">{t("formName")}</th>
+                <th scope="col">{t("level")}</th>
                 <th scope="col">{t("published")}</th>
                 <th scope="col" class={styles.spare}>
                   {t("changed")}
@@ -295,7 +206,7 @@ function DocumentForms(props: FormsProps) {
               </tr>
             </thead>
             <tbody>
-              <For each={forms.data} keyed={(form) => form.id}>
+              <For each={inFamilies(forms.data ?? [])} keyed={(form) => form.id}>
                 {(form) => <FormRow {...props} form={form()} />}
               </For>
             </tbody>

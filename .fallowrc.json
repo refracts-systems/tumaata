@@ -127,6 +127,7 @@
         "name": "apps-web-ui-public",
         "patterns": [
           "apps/web/src/ui/foundations/form-designer.ts",
+          "apps/web/src/ui/foundations/simple-form.ts",
           "apps/web/src/ui/foundations/layout.ts",
           "apps/web/src/ui/foundations/typography.ts",
           "apps/web/src/ui/foundations/format.ts",
@@ -138,6 +139,7 @@
           "apps/web/src/ui/primitives/dock-tabs.tsx",
           "apps/web/src/ui/primitives/menu-bar.tsx",
           "apps/web/src/ui/primitives/tool-bar.tsx",
+          "apps/web/src/ui/primitives/text-area.tsx",
           "apps/web/src/ui/workbench.ts",
           "apps/web/src/ui/primitives/form-field.tsx",
           "apps/web/src/ui/primitives/input.tsx",
