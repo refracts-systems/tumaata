@@ -254,6 +254,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0221`](./0221-keep-the-promised-day-of-an-order-line.md)                                            | Keep the Promised Day of an Order Line                                                           | Accepted   | Implemented    |
 | [`0222`](./0222-let-go-of-the-rest-of-an-order.md)                                                    | Let Go of the Rest of an Order                                                                   | Accepted   | Implemented    |
 | [`0223`](./0223-let-people-ask-for-access.md)                                                         | Let People Ask for Access                                                                        | Accepted   | Implemented    |
+| [`0224`](./0224-measure-punctuality-against-the-first-promise.md)                                     | Measure Punctuality Against the First Promise                                                    | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

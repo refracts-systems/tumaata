@@ -214,6 +214,8 @@ export const purchaseReceipts = procurementSchema.table(
     // ADR-0095 GR/ number, issued when the receipt is recorded; null on receipts recorded before it.
     number: text("number"),
     receivedAt: timestamp("received_at", { withTimezone: true }).defaultNow().notNull(),
+    // The day the goods came in, as whoever recorded it said (ADR-0224); null on receipts from before.
+    receivedOn: date("received_on", { mode: "string" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

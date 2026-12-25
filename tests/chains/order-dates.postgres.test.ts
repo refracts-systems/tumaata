@@ -29,7 +29,7 @@ const reader = person("reader")
 const refusal = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, { onSuccess: () => null, onFailure: ({ _tag }) => _tag })
 
-// [SAL-DATE-1] [SAL-REST-1] ADR-0221, ADR-0222: the day a customer asked for, the day that was promised, and an order that is late.
+// [SAL-DATE-1] [SAL-REST-1] ADR-0221, ADR-0222, ADR-0224: the day a customer asked for, the day that was promised, and an order that is late.
 it.effect.skipIf(databaseUrl === undefined)(
   "keeps every promised day of an order and tells when one has passed",
   () =>
@@ -289,7 +289,40 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* refusal(documents.closeOrderRest({ ...rest, ...onUntouched })),
             "OrderNothingDelivered",
           )
+          yield* documents.recordOrderDate({ ...promise, ...onUntouched, dueOn: "2026-12-14" })
           assert.strictEqual((yield* sales.cancelConfirmedOrder(onUntouched)).status, "cancelled")
+
+          // ---- [SAL-DATE-2] Every line is held against its first day, its last day, and the day asked for.
+          const december = { legalEntityId, from: "2026-12-01", to: "2026-12-31" }
+
+          const { customers, total } = yield* documents.deliveryPunctuality({
+            ...reading,
+            ...december,
+          })
+
+          assert.deepStrictEqual(total, {
+            lines: 2,
+            onFirstDay: 0,
+            onLastDay: 1,
+            incomplete: 0,
+            asked: 2,
+            onAskedDay: 0,
+            cancelled: 1,
+          })
+          assert.deepStrictEqual(customers, [
+            { customerId: customer.id, customerName: "PT Pembeli", ...total },
+          ])
+          assert.strictEqual(
+            (yield* documents.deliveryPunctuality({ ...reading, ...december, from: "2026-12-15" }))
+              .total.lines,
+            0,
+          )
+          assert.strictEqual(
+            yield* refusal(
+              documents.deliveryPunctuality({ ...reading, ...december, from: "2025-12-01" }),
+            ),
+            "SchemaError",
+          )
 
           const refusedBy = (statement: string) =>
             Effect.promise(() =>

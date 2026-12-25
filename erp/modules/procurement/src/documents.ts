@@ -72,6 +72,7 @@ import {
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { makeFindReferences } from "./references.ts"
 import { makePurchaseDates } from "./order-dates.ts"
+import { makeArrivalPunctuality } from "./punctuality.ts"
 import { closedUnits, closeRestOf, restOf } from "./order-rest.ts"
 import { estimateOrderTax, loadOrderableProducts, loadOrderProducts } from "./order-facts.ts"
 import {
@@ -938,6 +939,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           warehouseId: decoded.warehouseId,
           idempotencyKey: `valued:${receiptId}`,
           number,
+          receivedOn: decoded.receiptDate,
         })
         await tx.insert(purchaseReceiptLines).values(
           lines.map(({ line, quantity, unitOfMeasure }) => ({
@@ -1302,6 +1304,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     closePurchaseRest,
     ...(yield* makePipeline),
     ...(yield* makePurchaseDates),
+    ...(yield* makeArrivalPunctuality),
     findByNumber,
     findReferences: yield* makeFindReferences,
     printPurchaseOrder: yield* makePrintPurchaseOrder,

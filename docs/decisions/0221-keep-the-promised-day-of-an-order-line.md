@@ -7,7 +7,7 @@
 - Compatible with: ADR-0125, ADR-0202, ADR-0211, ADR-0212
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0222 (letting go of the rest ends a late order)
+- Amended by: ADR-0222 (letting go of the rest ends a late order), ADR-0224 (a figure for punctual deliveries)
 - Changes: `erp/modules/sales/RULES.md`, `erp/modules/procurement/RULES.md`, `docs/proposals/depth-foundations.md`
 
 > **Related documents**
@@ -58,7 +58,7 @@ deliveries that reads only the last date measures against whatever somebody type
 - "What has to leave today" and "who is waiting" are one list, `GET /sales/due-deliveries`, with another day as input.
 - Today is the date in UTC, as in the other situations.
 - Orders from before this decision have no days and are not late.
-- A figure for punctual deliveries can be computed against the first promise. It is not built.
+- A figure for punctual deliveries can be computed against the first promise (ADR-0224).
 - The printed purchase order does not name the day yet.
 - An order whose rest will never come stays late until somebody lets go of the rest (ADR-0222).
 
