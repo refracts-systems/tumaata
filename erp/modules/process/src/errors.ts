@@ -111,3 +111,12 @@ export class ProcessJobCorrupt extends Schema.TaggedError<ProcessJobCorrupt>()(
     jobId: Uuid,
   },
 ) {}
+
+/**
+ * The order was confirmed with a stock reservation and its revenue (ADR-0033). It is fulfilled as a
+ * whole; a delivery and its invoice would post the revenue a second time.
+ */
+export class OrderRevenueAlreadyPosted extends Schema.TaggedError<OrderRevenueAlreadyPosted>()(
+  "OrderRevenueAlreadyPosted",
+  { tenantId: Uuid, orderId: Uuid },
+) {}
