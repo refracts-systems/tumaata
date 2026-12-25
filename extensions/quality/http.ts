@@ -16,15 +16,24 @@ import {
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
 import {
+  AddRecallLotsInput,
   AppliedInspectionRule,
   CategoryInspectionRule,
   CategoryRuleInput,
+  CloseRecallInput,
   DecideInspectionInput,
   Inspection,
   InspectionRule,
   InspectionStatus,
   OpenInspectionInput,
+  OpenRecallInput,
   QualityService,
+  Recall,
+  RecallContact,
+  RecallDetail,
+  RecallService,
+  RecallStatus,
+  RecordRecallContactInput,
   SetCategoryRuleInput,
   SetInspectionRuleInput,
   SupplierQuality,
@@ -172,6 +181,78 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
       error: ApiErrors,
     }).middleware(BearerAuth),
   )
+  .add(
+    HttpApiEndpoint.get("listRecalls", "/quality/recalls", {
+      headers: TenantHeaders,
+      query: { status: Schema.optionalKey(RecallStatus), limit: Schema.optionalKey(limit) },
+      success: Schema.Array(Recall),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.get("getRecall", "/quality/recalls/:id", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: RecallDetail,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("openRecall", "/quality/recalls", {
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        recallId: OpenRecallInput.fields.recallId,
+        legalEntityId: OpenRecallInput.fields.legalEntityId,
+        origin: OpenRecallInput.fields.origin,
+        reference: OpenRecallInput.fields.reference,
+        reason: OpenRecallInput.fields.reason,
+        lots: OpenRecallInput.fields.lots,
+      }),
+      success: Recall,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("addRecallLots", "/quality/recalls/:id/lots", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        reason: AddRecallLotsInput.fields.reason,
+        lots: AddRecallLotsInput.fields.lots,
+      }),
+      success: Recall,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("recordRecallContact", "/quality/recalls/:id/contacts", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        contactId: RecordRecallContactInput.fields.contactId,
+        partyId: RecordRecallContactInput.fields.partyId,
+        kind: RecordRecallContactInput.fields.kind,
+        method: RecordRecallContactInput.fields.method,
+        person: RecordRecallContactInput.fields.person,
+        happenedOn: RecordRecallContactInput.fields.happenedOn,
+        note: RecordRecallContactInput.fields.note,
+        answers: RecordRecallContactInput.fields.answers,
+      }),
+      success: RecallContact,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("closeRecall", "/quality/recalls/:id/close", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: Schema.Struct({
+        note: CloseRecallInput.fields.note,
+      }),
+      success: RecallDetail,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
 
 const QualityHttpApi = moduleApi(QualityHttpGroup)
 
@@ -186,6 +267,10 @@ export const QualityHttpErrors = apiErrorMapping({
   InspectionSupplierRefused: "conflict",
   InventoryReferenceNotFound: "not_found",
   LotOnHold: "conflict",
+  RecallClosed: "conflict",
+  RecallContactRefused: "conflict",
+  RecallNotFound: "not_found",
+  RecallStillOpen: "conflict",
   SecondReleaseNotConfigured: "conflict",
   StockConditionChangeConflict: "conflict",
   StockConditionReasonUnknown: "conflict",
@@ -198,6 +283,7 @@ export const QualityHttpErrors = apiErrorMapping({
 export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality", (handlers) =>
   Effect.gen(function* () {
     const quality = yield* QualityService
+    const recalls = yield* RecallService
 
     /** The tenant of the request with the person who makes it. */
     const scoped = (headers: { readonly "x-tenant-id": string }) =>
@@ -310,6 +396,54 @@ export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality
         Effect.fn("Http.Quality.completeInspection")(function* ({ headers, params }) {
           return yield* QualityHttpErrors.apiEffect(
             quality.complete({ ...(yield* scoped(headers)), inspectionId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "listRecalls",
+        Effect.fn("Http.Quality.listRecalls")(function* ({ headers, query }) {
+          return yield* QualityHttpErrors.apiEffect(
+            recalls.list({ ...(yield* scoped(headers)), ...query }),
+          )
+        }),
+      )
+      .handle(
+        "getRecall",
+        Effect.fn("Http.Quality.getRecall")(function* ({ headers, params }) {
+          return yield* QualityHttpErrors.apiEffect(
+            recalls.get({ ...(yield* scoped(headers)), recallId: params.id }),
+          )
+        }),
+      )
+      .handle(
+        "openRecall",
+        Effect.fn("Http.Quality.openRecall")(function* ({ headers, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            recalls.open({ ...(yield* scoped(headers)), ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "addRecallLots",
+        Effect.fn("Http.Quality.addRecallLots")(function* ({ headers, params, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            recalls.addLots({ ...(yield* scoped(headers)), recallId: params.id, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "recordRecallContact",
+        Effect.fn("Http.Quality.recordRecallContact")(function* ({ headers, params, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            recalls.recordContact({ ...(yield* scoped(headers)), recallId: params.id, ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "closeRecall",
+        Effect.fn("Http.Quality.closeRecall")(function* ({ headers, params, payload }) {
+          return yield* QualityHttpErrors.apiEffect(
+            recalls.close({ ...(yield* scoped(headers)), recallId: params.id, ...payload }),
           )
         }),
       )

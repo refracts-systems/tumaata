@@ -261,3 +261,142 @@ export const skippedArrivals = qualitySchema.table(
     check("skipped_arrivals_quantity_check", sql`${table.quantity} > 0`),
   ],
 )
+
+/** Who asked for a recall: the company itself, the supplier of the goods, or an authority. */
+export const recallOrigin = qualitySchema.enum("recall_origin", [
+  "company",
+  "supplier",
+  "authority",
+])
+
+export const recallContactKind = qualitySchema.enum("recall_contact_kind", [
+  /** The customer was told. */
+  "notified",
+  /** The customer said what became of the goods. */
+  "answered",
+])
+
+export const recallContactMethod = qualitySchema.enum("recall_contact_method", [
+  "email",
+  "phone",
+  "letter",
+  "visit",
+  "message",
+])
+
+/** Goods taken back from the market (ADR-0230). Who has them is read from their movements, not kept here. */
+export const recalls = qualitySchema.table(
+  "recalls",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    /** The company that answers for the recall; its lots can be with every company of the tenant. */
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    number: text("number").notNull(),
+    origin: recallOrigin("origin").notNull(),
+    /** What the supplier or the authority calls it. */
+    reference: text("reference"),
+    reason: text("reason").notNull(),
+    openedBy: text("opened_by").notNull(),
+    openedAt: timestamp("opened_at", { withTimezone: true }).defaultNow().notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by"),
+    /** Why it ended although something was still open; null when nothing was. */
+    closingNote: text("closing_note"),
+    /** Its report when it was closed, which later movements do not change. */
+    closingReport: jsonb("closing_report"),
+  },
+  (table) => [
+    unique("recalls_tenant_id_id_key").on(table.tenantId, table.id),
+    unique("recalls_number_key").on(table.tenantId, table.legalEntityId, table.number),
+    index("recalls_open_idx").on(table.tenantId, table.openedAt),
+    check("recalls_reason_check", sql`${table.reason} ~ '\\S'`),
+    check("recalls_reference_check", sql`${table.reference} ~ '\\S'`),
+    check(
+      "recalls_closed_check",
+      sql`num_nonnulls(${table.closedAt}, ${table.closedBy}, ${table.closingReport}) in (0, 3) and
+      (${table.closingNote} is null or (${table.closedAt} is not null and ${table.closingNote} ~ '\\S'))`,
+    ),
+  ],
+)
+
+export const recallLots = qualitySchema.table(
+  "recall_lots",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    recallId: uuid("recall_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    lot: text("lot").notNull(),
+    addedBy: text("added_by").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.recallId, table.itemId, table.lot] }),
+    index("recall_lots_lot_idx").on(table.tenantId, table.itemId, table.lot),
+    foreignKey({
+      columns: [table.tenantId, table.recallId],
+      foreignColumns: [recalls.tenantId, recalls.id],
+      name: "recall_lots_recall_fkey",
+    }),
+  ],
+)
+
+/** Each time a customer was told or answered. Nothing is changed: a new answer is a new row. */
+export const recallContacts = qualitySchema.table(
+  "recall_contacts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    recallId: uuid("recall_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    kind: recallContactKind("kind").notNull(),
+    method: recallContactMethod("method").notNull(),
+    /** Whom we reached. */
+    person: text("person").notNull(),
+    happenedOn: date("happened_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    recordedBy: text("recorded_by").notNull(),
+    recordedAt: timestamp("recorded_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    unique("recall_contacts_recall_key").on(table.tenantId, table.recallId, table.id),
+    index("recall_contacts_party_idx").on(table.tenantId, table.recallId, table.partyId),
+    check("recall_contacts_person_check", sql`${table.person} ~ '\\S'`),
+    check("recall_contacts_note_check", sql`${table.note} ~ '\\S'`),
+    foreignKey({
+      columns: [table.tenantId, table.recallId],
+      foreignColumns: [recalls.tenantId, recalls.id],
+      name: "recall_contacts_recall_fkey",
+    }),
+  ],
+)
+
+/** What a customer said about one lot, on the day of the contact. */
+export const recallAnswers = qualitySchema.table(
+  "recall_answers",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    recallId: uuid("recall_id").notNull(),
+    contactId: uuid("contact_id").notNull(),
+    itemId: uuid("item_id").notNull(),
+    lot: text("lot").notNull(),
+    /** Units they still had. */
+    held: bigint("held", { mode: "string" }).notNull(),
+    /** Units that cannot come back: used, sold on, or destroyed. */
+    gone: bigint("gone", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.contactId, table.itemId, table.lot] }),
+    check("recall_answers_units_check", sql`${table.held} >= 0 and ${table.gone} >= 0`),
+    foreignKey({
+      columns: [table.tenantId, table.recallId, table.contactId],
+      foreignColumns: [recallContacts.tenantId, recallContacts.recallId, recallContacts.id],
+      name: "recall_answers_contact_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.recallId, table.itemId, table.lot],
+      foreignColumns: [recallLots.tenantId, recallLots.recallId, recallLots.itemId, recallLots.lot],
+      name: "recall_answers_lot_fkey",
+    }),
+  ],
+)

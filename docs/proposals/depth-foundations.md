@@ -72,7 +72,7 @@ The first version is behind it on contracts. Its own strength is the evidence fo
 | --- | --- |
 | First | Identity for stock on hand, three conditions, release by quality, block a lot everywhere |
 | Built since | Trace from a lot to its supplier, its remaining stock, and its customers (ADR-0210); first expired first out as a proposal a person can change (ADR-0213); supplier lot number, production date, and corrections with a reason (ADR-0217); a date after which a lot is tested again before it leaves (ADR-0226); a warning for a warehouse whose stock is near its last day (ADR-0227) |
-| Then | A recall as a record, with who was called and what came back |
+| Built | A recall as a record, with who was called and what came back (ADR-0230) |
 | Built | Sampling plans, results per characteristic, and a level per supplier and item that tightens or relaxes inspections ([ADR-0203](../decisions/0203-choose-inspection-effort-from-supplier-history.md)); one rule for a product category ([ADR-0219](../decisions/0219-keep-an-inspection-rule-for-a-category.md)) |
 | Later | Split and merge a lot with its ancestry, bins, handling units, stock owned by someone else, attributes and grade of a lot, cost per lot |
 | Kept open by | Conditions that are no place, a trace that reads movements with their source, and lot ancestry as its own relation |
@@ -134,7 +134,7 @@ This list is about depth in the areas above. Whole modules are in the
 
 | Gap | Why it matters | Where it goes |
 | --- | --- | --- |
-| No record of a recall | The trace names the customers, and nothing keeps who was told and what came back | After a pilot that sells goods with lots |
+| A customer who does not answer a recall raises no situation | Somebody has to look at the recall to see who is silent | A situation type, once a pilot says after how many days |
 
 ## Order
 
@@ -148,7 +148,7 @@ each other.
 4. **Monthly invoice and down payment** (0200), after a tax adviser confirmed the Indonesian documents.
 5. **Warehouse grants, access reviews, and role templates** (0199); **reminder runs** (0201), which need
    the e-mail provider the owner chooses; **name search** (0201).
-6. The "Then" rows, starting with a recall as a record, and service contracts.
+6. The "Then" rows. A recall as a record is built (ADR-0230).
 
 A foundation counts as done when its first user is built, the database enforces its rules, and one
 "Then" row was added without changing a table's meaning. That last test shows whether it really is

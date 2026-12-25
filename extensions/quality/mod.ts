@@ -37,10 +37,34 @@ export {
   InspectionNotFound,
   InspectionReleaseRequired,
   InspectionSupplierRefused,
+  RecallClosed,
+  RecallContactRefused,
+  RecallNotFound,
+  RecallStillOpen,
   SecondReleaseNotConfigured,
 } from "./src/errors.ts"
 
-export { makeQualityService, QualityLive, QualityStockPortsLive } from "./src/layers.ts"
+export {
+  makeQualityService,
+  QualityLive,
+  QualityStockPortsLive,
+  RecallsLive,
+} from "./src/layers.ts"
+
+export {
+  AddRecallLotsInput,
+  CloseRecallInput,
+  ListRecallsInput,
+  OpenRecallInput,
+  Recall,
+  RecallContact,
+  RecallDetail,
+  RecallInput,
+  RecallReport,
+  RecallService,
+  RecallStatus,
+  RecordRecallContactInput,
+} from "./src/recall-contract.ts"
 
 export { InspectionLevel, SamplingPlan, SupplierLevels } from "./src/sampling.ts"
 

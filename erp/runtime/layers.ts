@@ -139,6 +139,7 @@ import {
   InspectionReleaseSubject,
   QualityLive,
   QualityStockPortsLive,
+  RecallsLive,
 } from "../../extensions/quality/mod.ts"
 import {
   NoSituationSourcesLive,
@@ -595,6 +596,18 @@ export const serviceLayers = (
     ),
   )
 
+  const RecallServiceLive = RecallsLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        NumberingServiceLive,
+        StockConditionServiceLive,
+        DocumentsServiceLive,
+        CustomFieldReferencesLive,
+      ),
+    ),
+  )
+
   const IdentityAssignmentServiceLive = IdentityAssignmentsLive.pipe(
     Layer.provide(BusinessRequirements),
   )
@@ -829,6 +842,7 @@ export const serviceLayers = (
     GovernanceServiceLive,
     HelpdeskServiceLive,
     QualityServiceLive,
+    RecallServiceLive,
     InsightsServiceLive,
     OrgUnitServiceLive,
     RegisteredPlaceServiceLive,

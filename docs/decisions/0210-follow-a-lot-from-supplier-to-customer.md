@@ -7,6 +7,7 @@
 - Compatible with: ADR-0147, ADR-0185, ADR-0196, ADR-0197, ADR-0199, ADR-0200
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0230 (a recall is a record)
 - Changes: `erp/modules/inventory/RULES.md`, `docs/proposals/depth-foundations.md`
 
 > **Related documents**

@@ -22,7 +22,7 @@ inspections and rules needs `quality.inspection.read`. Opening, deciding, and co
 `quality.inspection.perform` and, for the stock, `inventory.stock_condition.inspect`. The last three can be
 limited to a warehouse, and the list shows only what the caller reaches. The record of a supplier covers
 every warehouse, so it needs the reading grant for the tenant. The role template
-`quality_inspector` has them. `quality.inspection.release` is for the second function: an approval step can
+`quality_inspector` has them. `quality.recall.read` and `quality.recall.manage` are for the tenant. `quality.inspection.release` is for the second function: an approval step can
 ask for it, as the template `quality_manager` has.
 
 ### `QC-ARR-1` Goods to inspect arrive in inspection
@@ -100,3 +100,19 @@ needs no release.
 
 Once approved, `complete` changes the stock. A decision that was refused stays as it is, and the inspector
 decides again with a new decision, which asks for a release of its own.
+
+### `QC-RECALL-1` A recall counts what movements and customers say
+
+A recall names its reason, who asked for it, and one or more lots. Opening it, or adding a lot, blocks each
+lot everywhere, with the caller's own right to hold stock. Who received a lot, how much, and how much came
+back are read from the movements of the lot (ADR-0210), never typed in.
+
+Each time a customer is told or answers leaves a `recall_contacts` row, which is never edited or removed.
+An answer says per lot how much the customer still has and how much cannot come back; the last one counts.
+What is still expected from a customer is what was delivered, less what came back and what is gone.
+
+Closing fails with `RecallStillOpen` when units are still expected or the trace does not name everybody,
+unless a note says why it ends. The report is kept as it was at that moment. The lots stay blocked: a
+person releases them, or writes them off. See
+[ADR-0230](../../docs/decisions/0230-keep-a-recall-as-a-record.md). Enforced by: `src/recall-service.ts`,
+`src/recall-report.ts`; `tests/chains/lot-recall.postgres.test.ts`.
