@@ -18,6 +18,8 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  CustomerPosition,
+  CustomerPositionInput,
   DocumentChain,
   DocumentReference,
   DocumentsService,
@@ -76,6 +78,19 @@ export const DocumentsHttpGroup = HttpApiGroup.make("Documents")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("customerPosition", "/documents/customers/:id/position", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      query: {
+        legalEntityId: Uuid,
+        /** Today when omitted. */
+        asOf: Schema.optionalKey(CustomerPositionInput.fields.asOf),
+      },
+      success: CustomerPosition,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("documentPipeline", "/documents/pipeline", {
       headers: TenantHeaders,
       query: { legalEntityId: Uuid },
@@ -116,6 +131,7 @@ const DocumentsHttpApi = moduleApi(DocumentsHttpGroup)
 export const DocumentsHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
   DocumentNotFound: "not_found",
+  CustomerNotFound: "not_found",
 })
 
 export const DocumentsHttpHandlers = HttpApiBuilder.group(
@@ -192,6 +208,22 @@ export const DocumentsHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 at: { side: "payable", stage: params.stage },
                 ...query,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "customerPosition",
+          Effect.fn("Http.Documents.customerPosition")(function* ({ headers, params, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* DocumentsHttpErrors.apiEffect(
+              documents.customerPosition({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                customerId: params.id,
+                legalEntityId: query.legalEntityId,
+                asOf: query.asOf ?? new Date().toISOString().slice(0, 10),
               }),
             )
           }),

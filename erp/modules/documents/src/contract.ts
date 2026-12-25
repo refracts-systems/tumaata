@@ -1,10 +1,12 @@
 import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
+import * as Struct from "effect/Struct"
 
 import {
   CalendarDate,
   type DatabaseFailure,
+  FinancialMajorAmount,
   type ReplicaConsistencyFailure,
   TrimmedText,
   Uuid,
@@ -12,6 +14,9 @@ import {
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
+import { OpenItem } from "../../billing/mod.ts"
+import { type CustomerNotFound, CustomerObligations, LineObligation } from "../../sales/mod.ts"
+import { PaymentPurpose } from "../../settlement/mod.ts"
 import type { DocumentNotFound } from "./errors.ts"
 
 /** The documents a chain can start from. A billing document may be any invoice, credit note, or bill. */
@@ -341,6 +346,81 @@ export const Lookup = Schema.Struct({ candidates: Schema.Array(LookupCandidate) 
 
 export type Lookup = Schema.Schema.Type<typeof Lookup>
 
+export const CustomerPositionInput = Schema.Struct({
+  principal: Principal,
+  tenantId: Uuid,
+  legalEntityId: Uuid,
+  customerId: Uuid,
+  /** The day on which money is due or overdue. */
+  asOf: CalendarDate,
+})
+
+/** An amount that can be on either side. */
+const Balance = Schema.String
+
+/** Everything a customer and a legal entity still owe each other (ADR-0228). Amounts of orders are before tax. */
+export const CustomerPosition = Schema.Struct({
+  customerId: Uuid,
+  partyId: Schema.NullOr(Uuid),
+  legalEntityId: Uuid,
+  asOf: CalendarDate,
+  /** The legal entity's own currency: of the money, and of an order without another one. */
+  currency: Schema.NullOr(Schema.String),
+  /** The orders for which somebody still has to do something, the oldest first. */
+  orders: Schema.Array(
+    Schema.Struct({
+      orderId: Uuid,
+      number: Schema.NullOr(Schema.String),
+      currency: Schema.NullOr(Schema.String),
+      toDeliver: FinancialMajorAmount,
+      /** Delivered, and charged only after the customer proves it. */
+      toProve: FinancialMajorAmount,
+      /** Charged and not invoiced; null when the caller may not read invoices. */
+      toInvoice: Schema.NullOr(FinancialMajorAmount),
+      /** Invoiced and not charged any more, such as after a return. */
+      toCredit: Schema.NullOr(FinancialMajorAmount),
+      /** Money asked before the invoice; null without a request, or when the caller may not read payments. */
+      advances: Schema.NullOr(
+        Schema.Struct({
+          requested: FinancialMajorAmount,
+          waiting: FinancialMajorAmount,
+          dueOn: Schema.NullOr(CalendarDate),
+        }),
+      ),
+      lines: Schema.Array(LineObligation.mapFields(Struct.omit(["chargeable"]))),
+    }),
+  ),
+  /** Returns that wait for a decision or for goods. */
+  returns: CustomerObligations.fields.returns,
+  /** Null when the caller may not read invoices and payments, or the customer is no party yet. */
+  money: Schema.NullOr(
+    Schema.Struct({
+      notDue: Balance,
+      overdue: Balance,
+      /** Credit notes and payments that settle nothing yet, below zero. */
+      unapplied: Balance,
+      /** Advances that no invoice has used, below zero. */
+      advances: Balance,
+      /** What the customer owes after all that; below zero is owed to the customer. */
+      balance: Balance,
+      documents: Schema.Array(OpenItem.mapFields(Struct.omit(["partyId"]))),
+      unused: Schema.Array(
+        Schema.Struct({
+          paymentId: Uuid,
+          number: Schema.String,
+          purpose: PaymentPurpose,
+          paymentDate: CalendarDate,
+          left: FinancialMajorAmount,
+          /** The order an advance is for. */
+          orderId: Schema.NullOr(Uuid),
+        }),
+      ),
+    }),
+  ),
+})
+
+export type CustomerPosition = Schema.Schema.Type<typeof CustomerPosition>
+
 export type CommonFailure =
   | AuthorizationDenied
   | DatabaseFailure
@@ -375,6 +455,10 @@ export interface DocumentsService {
   readonly references: (
     input: Schema.Codec.Encoded<typeof ReferencesInput>,
   ) => Effect.Effect<ReadonlyArray<DocumentReference>, CommonFailure>
+  /** What a customer and a legal entity still owe each other, in goods and in money. */
+  readonly customerPosition: (
+    input: Schema.Codec.Encoded<typeof CustomerPositionInput>,
+  ) => Effect.Effect<CustomerPosition, CustomerNotFound | CommonFailure>
   /** Counts and the oldest document date per stage for one legal entity, read once per owner. */
   readonly pipeline: (
     input: Schema.Codec.Encoded<typeof PipelineInput>,

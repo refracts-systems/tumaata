@@ -178,6 +178,8 @@ export {
   SalesOrderHasDeliveries,
 } from "./src/errors.ts"
 
+export { CustomerObligations, LineObligation } from "./src/customer-obligations-contract.ts"
+
 export { DeliveredWork, InvoicingTerms } from "./src/invoicing-contract.ts"
 
 export { AdvanceRequest, RequestAdvanceInput } from "./src/advances-contract.ts"

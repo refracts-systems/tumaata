@@ -904,37 +904,7 @@ export const makeReturnOperations = Effect.gen(function* () {
     yield* require(legalEntityId)
 
     return yield* database.transaction(async (tx) => {
-      const waiting = await tx
-        .select({
-          returnId: customerReturns.id,
-          number: customerReturns.number,
-          orderId: customerReturns.orderId,
-          requestedOn: customerReturns.requestedOn,
-          status: customerReturns.status,
-        })
-        .from(customerReturns)
-        .where(
-          and(
-            eq(customerReturns.tenantId, tenantId),
-            eq(customerReturns.legalEntityId, legalEntityId),
-            inArray(customerReturns.status, ["requested", "accepted"]),
-            sql`(${customerReturns.status} = 'requested' or exists (
-              select 1 from ${customerReturnLines}
-              where ${customerReturnLines.tenantId} = ${customerReturns.tenantId}
-                and ${customerReturnLines.returnId} = ${customerReturns.id}
-                and ${customerReturnLines.goodsBack}
-                and ${customerReturnLines.quantity} > coalesce((
-                  select sum(${customerReturnReceiptLines.quantity})
-                  from ${customerReturnReceiptLines}
-                  where ${customerReturnReceiptLines.tenantId} = ${customerReturnLines.tenantId}
-                    and ${customerReturnReceiptLines.returnId} = ${customerReturnLines.returnId}
-                    and ${customerReturnReceiptLines.orderLineId} = ${customerReturnLines.orderLineId}
-                ), 0)
-            ))`,
-          ),
-        )
-        // Not cut: a detector resolves what is not in the list (ADR-0211).
-        .orderBy(asc(customerReturns.requestedOn), asc(customerReturns.id))
+      const waiting = await openReturns(tx, tenantId, legalEntityId)
 
       const missed = await tx
         .selectDistinct({ orderId: deliveryProofs.orderId })
@@ -989,10 +959,7 @@ export const makeReturnOperations = Effect.gen(function* () {
 
           return unresolved > 0n ? [{ ...delivery, unresolved: unresolved.toString() }] : []
         }),
-        returns: waiting.map(({ status, ...row }) => ({
-          ...row,
-          waitsFor: status === "requested" ? ("decision" as const) : ("goods" as const),
-        })),
+        returns: waiting,
       } satisfies OpenReturnWork
     }, "sales.customer_return.open_work")
   })
@@ -1009,6 +976,52 @@ export const makeReturnOperations = Effect.gen(function* () {
     listOpenReturnWork,
   } satisfies ReturnOperations
 })
+
+/** The returns that wait for a decision or for goods, of these orders or of a legal entity, the oldest first. */
+export const openReturns = async (
+  tx: DrizzleTransaction,
+  tenantId: string,
+  legalEntityId: string,
+  orderIds?: ReadonlyArray<string>,
+): Promise<OpenReturnWork["returns"]> => {
+  const waiting = await tx
+    .select({
+      returnId: customerReturns.id,
+      number: customerReturns.number,
+      orderId: customerReturns.orderId,
+      requestedOn: customerReturns.requestedOn,
+      status: customerReturns.status,
+    })
+    .from(customerReturns)
+    .where(
+      and(
+        eq(customerReturns.tenantId, tenantId),
+        eq(customerReturns.legalEntityId, legalEntityId),
+        orderIds === undefined ? undefined : inArray(customerReturns.orderId, [...orderIds]),
+        inArray(customerReturns.status, ["requested", "accepted"]),
+        sql`(${customerReturns.status} = 'requested' or exists (
+          select 1 from ${customerReturnLines}
+          where ${customerReturnLines.tenantId} = ${customerReturns.tenantId}
+            and ${customerReturnLines.returnId} = ${customerReturns.id}
+            and ${customerReturnLines.goodsBack}
+            and ${customerReturnLines.quantity} > coalesce((
+              select sum(${customerReturnReceiptLines.quantity})
+              from ${customerReturnReceiptLines}
+              where ${customerReturnReceiptLines.tenantId} = ${customerReturnLines.tenantId}
+                and ${customerReturnReceiptLines.returnId} = ${customerReturnLines.returnId}
+                and ${customerReturnReceiptLines.orderLineId} = ${customerReturnLines.orderLineId}
+            ), 0)
+        ))`,
+      ),
+    )
+    // Not cut: a detector resolves what is not in the list (ADR-0211).
+    .orderBy(asc(customerReturns.requestedOn), asc(customerReturns.id))
+
+  return waiting.map(({ status, ...row }) => ({
+    ...row,
+    waitsFor: status === "requested" ? ("decision" as const) : ("goods" as const),
+  }))
+}
 
 const provenDeliveries = (tx: DrizzleTransaction, tenantId: string, orderIds: string[]) =>
   tx

@@ -27,7 +27,8 @@ import { OrderAdvancesReceived } from "./order-advances.ts"
 import { holdOrder, requireReadableOrder } from "./order-scope.ts"
 import { major, minor } from "./quotation.ts"
 
-const requestOf = (row: typeof orderAdvanceRequests.$inferSelect): AdvanceRequest => ({
+/** One request as its owner shows it. */
+export const requestOf = (row: typeof orderAdvanceRequests.$inferSelect): AdvanceRequest => ({
   id: row.id,
   tenantId: row.tenantId,
   orderId: row.orderId,

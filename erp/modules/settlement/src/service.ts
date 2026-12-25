@@ -1311,6 +1311,7 @@ export const makeSettlementService = Effect.gen(function* () {
             ...(decoded.partyId === undefined ? [] : [eq(payments.partyId, decoded.partyId)]),
             ...(decoded.purpose === undefined ? [] : [eq(payments.purpose, decoded.purpose)]),
             ...(decoded.sourceId === undefined ? [] : [eq(payments.sourceId, decoded.sourceId)]),
+            ...(decoded.unused === true ? [gt(payments.unallocatedAmount, "0")] : []),
             ...(decoded.invoiceId === undefined
               ? []
               : [

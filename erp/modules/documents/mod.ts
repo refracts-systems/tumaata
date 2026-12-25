@@ -1,5 +1,7 @@
 export {
   ChainInput,
+  CustomerPosition,
+  CustomerPositionInput,
   DocumentChain,
   DocumentNode,
   DocumentNodeType,

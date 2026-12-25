@@ -265,6 +265,15 @@ order when it is confirmed. The cadence, set with it, says whether Billing propo
 deliveries of the customer (`BIL-MONTH-1`); it is not copied, so a change applies to what is not invoiced yet.
 Why: [ADR-0200](../../../docs/decisions/0200-keep-each-sales-obligation-as-its-own-fact.md).
 
+### `SAL-OBL-2` A customer's obligations are those of every confirmed order
+
+`listCustomerObligations` (`sales.order.read`) names each confirmed order of a customer of one legal entity with, per
+line, the units to deliver and until when, delivered units that wait for a proof on the basis `proof`, units missing in a proof without a
+decision, and what is `chargeable` (`SAL-OBL-1`). With them come the advances that were asked and not withdrawn, and
+the returns that wait. A customer of another legal entity is not found. Documents joins it with what Billing invoiced and
+what Settlement holds (`GET /documents/customers/:id/position`).
+Why: [ADR-0228](../../../docs/decisions/0228-show-where-a-customer-stands.md).
+
 ### `SAL-POD-1` A delivery has one proof, which never changes it
 
 `recordDeliveryProof` (`sales.delivery_proof.record`, limited like a delivery) records the day, who received
