@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-15
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0165 (points 1 and 2, the two top-bar surfaces and the 20px rule)
 - Compatible with: ADR-0158, ADR-0159, ADR-0162, ADR-0168
 - Supersedes: None
@@ -74,3 +75,9 @@ Two boards on page 0 of the design canvas, drawn on 15 December 2026, compare th
 - `apps/web/src/app/shell.tsx` already differs from ADR-0159; the shell built to close that
   difference uses this frame.
 - The 1280px and 390px rule left open by ADR-0165 is settled by point 5.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

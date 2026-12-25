@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Partial (repeated lines, balances, and MT940)
+- Implemented in: `bd188a69` (2026-12-23), `b4c113ee` (2026-12-24), `03de5678` (2026-12-25)
 - Date: 2026-12-23
 - Amends: ADR-0116 (decisions 1 and 2: other formats, balances, and repeated lines)
 - Compatible with: ADR-0013, ADR-0091, ADR-0183

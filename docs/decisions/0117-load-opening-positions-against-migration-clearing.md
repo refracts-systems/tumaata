@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-19
 - Implementation: Implemented
+- Implemented in: `5043d690` (2026-11-19)
 - Amends: ADR-0096 (adds a posting role, a capability, and the opening journal), ADR-0100 (point 4: opening stock)
 - Compatible with: ADR-0015, ADR-0091, ADR-0095
 - Supersedes: None

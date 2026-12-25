@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `af637e80` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0111 (decision 3: withholding settles a bill, and Billing holds no withheld amounts), ADR-0102 (a
   settlement can be released by its source)

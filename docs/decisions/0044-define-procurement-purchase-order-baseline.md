@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-22
+- Implementation: Implemented
+- Implemented in: `8487d969` (2026-08-22)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0047 (receipts), ADR-0104 (prices, taxes, and valued receipts)
 
 > **Related documents**
 >

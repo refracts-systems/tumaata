@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-25
+- Implementation: Not built
 - Amends: None
 - Compatible with: ADR-0091, ADR-0095, ADR-0100, ADR-0128, ADR-0131
 - Supersedes: None
@@ -100,3 +101,9 @@ The scope and order are accepted; no implementation is authorized.
 
 - Each release has an accepted ADR where it adds a posting role or changes a contract, and its own
   tests for every rule it adds.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] Projects, bills of materials, and work orders. Each waits for a pilot that asks for it (decision 5)

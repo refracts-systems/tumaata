@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-10-19
+- Implementation: Implemented (ADR-0123 decided where documents live instead of decision 9)
+- Implemented in: `c10594c9` (2026-10-19), `d60c804c` (2026-10-19)
 - Amends: ADR-0018 (the process engine is deferred until the core ERP loops run), ADR-0027 (search
   is PostgreSQL behind a small framework port; provider replaceability is withdrawn), ADR-0041
   (PostgreSQL is the only financial authority), ADR-0059 (the native PostgreSQL relationship engine
@@ -11,9 +13,9 @@
 - Supersedes: ADR-0007, ADR-0008, ADR-0020, ADR-0023, ADR-0025, ADR-0026, ADR-0034, ADR-0040,
   ADR-0043, ADR-0060, ADR-0064, ADR-0065, ADR-0070, ADR-0081, ADR-0083, ADR-0084
 - Superseded by: None
-- Amended by: ADR-0092 (TigerBeetle is retained as the designated future ledger engine), ADR-0093
-  (workload isolation, the Stateful Entity Runtime, and the analytic plane are retained as target
-  designs)
+- Amended by: ADR-0092 (TigerBeetle is retained as the designated future ledger engine), ADR-0093 (workload isolation,
+  the Stateful Entity Runtime, and the analytic plane are retained as target designs), ADR-0123 (where documents
+  live), ADR-0124 (point 6, for the sagas and policies of the phases this ADR activates)
 
 > **Related documents**
 >

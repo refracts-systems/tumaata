@@ -3,11 +3,13 @@
 - Status: Accepted
 - Implementation: Partial (role grants; reads; commands of the modules; approvals; KPIs,
   consolidated reads, and situations)
+- Implemented in: `a538fe63` (2026-12-24), `46cc6012` (2026-12-24), `360fb2fd` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 1: which grants carry a scope, and which scopes exist first)
 - Compatible with: ADR-0006, ADR-0021, ADR-0128, ADR-0130, ADR-0162, ADR-0171, ADR-0185
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0199 (decision 1, a grant covers the tenant or one legal entity)
 - Changes: `docs/architecture/authorization.md`
 
 > **Related documents**

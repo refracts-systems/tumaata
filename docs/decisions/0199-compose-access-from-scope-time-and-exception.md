@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Partial
+- Implemented in: `688c8a56` (2026-12-24), `4d5293a7` (2026-12-24), `b604cbd7` (2026-12-24), `965f24b0` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0187 (decision 1, a grant covers the tenant or one legal entity); ADR-0191 (decision 2, no blocking)
 - Compatible with: ADR-0169, ADR-0170, ADR-0171, ADR-0185

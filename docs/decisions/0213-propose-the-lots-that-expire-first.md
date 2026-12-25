@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `bd94634e` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0131 (decision 8: stock was not picked by expiry)
 - Compatible with: ADR-0140, ADR-0197, ADR-0199, ADR-0210

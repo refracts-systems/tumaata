@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-07
+- Implementation: Implemented
+- Implemented in: `362764f8` (2026-08-07)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0058 (the boundary of the sign-in provider)
 
 > **Related documents**
 >

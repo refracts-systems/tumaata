@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Implementation: Implemented
+- Implemented in: `8ac8cf40` (2026-11-29)
 - Amends: None
 - Compatible with: ADR-0083, ADR-0091
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0148 (durability limited to the attempt log)
 - Changes: `docs/architecture/communication.md`
 
 > **Related documents**

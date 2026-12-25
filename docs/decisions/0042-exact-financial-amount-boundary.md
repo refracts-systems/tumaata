@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-19
+- Implementation: Implemented
+- Implemented in: `7e69ef0c` (2026-08-19)
 - Owners: Accounting and Sales
 - Related: [ADR-0040](./archive/0040-adopt-tigerbeetle-financial-ledger.md), [financial ledger architecture](../architecture/financial-ledger.md)
 

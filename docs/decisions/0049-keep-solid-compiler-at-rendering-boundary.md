@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-23
+- Implementation: Implemented
+- Implemented in: `b7bb2030` (2026-09-05)
 - Amends: None
 - Compatible with: ADR-0009, ADR-0010, ADR-0024, ADR-0048
 - Supersedes: None

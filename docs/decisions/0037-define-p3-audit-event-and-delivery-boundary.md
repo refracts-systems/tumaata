@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-12
+- Implementation: Implemented
+- Implemented in: `e7c7d009` (2026-08-12), `a7d18bf0` (2026-08-12), `7ec4fad2` (2026-08-13)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0082 (communication records), ADR-0182 (PgQue is active)
 
 > **Related documents**
 >

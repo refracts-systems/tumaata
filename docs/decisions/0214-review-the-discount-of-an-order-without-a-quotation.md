@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `8dbbfa9d` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0200 (decision 5: how an order states its discount)
 - Compatible with: ADR-0095, ADR-0108, ADR-0125, ADR-0181, ADR-0195

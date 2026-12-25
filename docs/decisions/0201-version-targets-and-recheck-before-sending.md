@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Implementation: Partial
+- Implemented in: `168f4cbe` (2026-12-24), `df311c55` (2026-12-24)
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0130, ADR-0139, ADR-0141, ADR-0155, ADR-0189, ADR-0194
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0204 (a route starts a reminder run), ADR-0212 (what follows a promise to pay)
 - Changes: `docs/architecture/communication.md`, `docs/architecture/search-architecture.md`
 
 > **Related documents**

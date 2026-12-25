@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-12-06
+- Implementation: Partial
+- Implemented in: `d3f0e665` (2026-08-19), `74ef2a4c` (2026-09-19)
 - Amends: None
 - Compatible with: ADR-0041, ADR-0091, ADR-0124
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0166 (decision 3, custody of original internal-document files on Cloudflare)
 - Changes: `README.md`, `docs/deployment/README.md`, `docs/roadmap/production.md`
 
 > **Related documents**
@@ -137,3 +140,11 @@ assume a Node.js process, so they need work to run there.
 - [`../architecture/financial-ledger.md`](../architecture/financial-ledger.md)
 - [`../architecture/state-and-consistency.md`](../architecture/state-and-consistency.md)
 - [`./0124-adopt-alchemy-domain-in-phases.md`](./0124-adopt-alchemy-domain-in-phases.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] The Docker target with Compose
+- [ ] Its production gates P0 to P2 in the [production track](../roadmap/production.md)
+- [ ] The Cloudflare Workers target (decisions 4 to 7)

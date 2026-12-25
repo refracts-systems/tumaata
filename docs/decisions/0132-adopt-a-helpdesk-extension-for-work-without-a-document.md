@@ -2,11 +2,14 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `494098a0` (2026-11-25)
 - Date: 2026-11-25
 - Amends: None
 - Compatible with: ADR-0004, ADR-0006, ADR-0091, ADR-0094, ADR-0095, ADR-0129
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0190 (decision 2: what a ticket records; decision 3: where the priority comes from), ADR-0198 (the
+  due time of a ticket in whole working days)
 - Changes: None
 
 > **Related documents**

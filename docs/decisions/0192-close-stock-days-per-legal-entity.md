@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `423312bd` (2026-12-24)
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0021, ADR-0100, ADR-0117, ADR-0140, ADR-0187

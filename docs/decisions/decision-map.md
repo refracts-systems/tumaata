@@ -233,7 +233,7 @@ portions of ADR-0050; ADR-0075 retains dependency ownership by application bound
 | [ADR-0067](./0067-separate-logical-database-and-physical-data-placement.md) | Current PostgreSQL topology boundary | Logical database contract hides physical placement; sharding and routing remain evidence-gated |
 | [ADR-0068](./0068-establish-foundation-modules-platform-runtime-taxonomy.md) | Current repository taxonomy | Foundation, modules, platform, and runtime have explicit dependency direction |
 | [ADR-0073](./0073-simplify-repository-enforcement-tooling.md) | Current enforcement tooling | Fallow and ast-grep own generic checks; one architecture checker owns path-sensitive boundaries |
-| [ADR-0074](./0074-switch-to-kobalte-for-solid2-accessible-primitives.md) | Primitive source superseded by ADR-0142 | Native HTML remains the default and fallback; ui-sdk replaces Kobalte behind tumaata-owned UI contracts |
+| [ADR-0074](./archive/0074-switch-to-kobalte-for-solid2-accessible-primitives.md) | Superseded | ADR-0142 replaces Kobalte with ui-sdk; native HTML stays the default |
 | [ADR-0075](./0075-partition-dependency-ownership-by-application-boundary.md) | Current dependency ownership | Repository-wide dependencies stay at root; web-only dependencies and exact pins belong to `apps/web/package.json` |
 | [ADR-0076](./archive/0076-adopt-tumaata-typography-system.md) | Superseded | ADR-0158 makes the maintainer and the mockups the design authority |
 | [ADR-0077](./0077-adopt-tumaata-iconography-system.md) | Current iconography direction | Semantic icon API and registry; ADR-0090 amends the global-navigation treatment |

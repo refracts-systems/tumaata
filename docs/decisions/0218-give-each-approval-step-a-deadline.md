@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `3e746b29` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0129 (decision 2: an approval was late two working days after the request, whatever its step)
 - Compatible with: ADR-0128, ADR-0174, ADR-0187, ADR-0195, ADR-0198, ADR-0202

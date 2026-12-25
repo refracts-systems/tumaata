@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-18
+- Implementation: Implemented (the deployment profile; the choice of a financial authority was withdrawn)
+- Implemented in: `d3f0e665` (2026-08-19)
 - Supersedes: None
 - Superseded by: ADR-0091 (PostgreSQL is the only financial authority)
 

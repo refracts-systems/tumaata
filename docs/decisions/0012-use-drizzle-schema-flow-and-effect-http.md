@@ -2,8 +2,10 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Implemented
+- Implemented in: `17569347` (2026-08-01)
 - Supersedes: The migration and HTTP-adapter portions of ADR-0002
-- Superseded by: ADR-0017 for the HTTP runtime adapter
+- Superseded by: ADR-0087 for the HTTP runtime adapter
 
 > **Related documents**
 >

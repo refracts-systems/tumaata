@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `bfed83a3` (2026-12-25)
 - Date: 2026-12-24
 - Amends: ADR-0200 (what a line still owes could only end by delivering it), ADR-0221 (a late order without an end)
 - Compatible with: ADR-0100, ADR-0101, ADR-0104, ADR-0108

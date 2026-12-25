@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-03
+- Implementation: Partial (the engine is deferred by ADR-0091)
+- Implemented in: `e7c7d009` (2026-08-12), `0c8d6d59` (2026-08-30), `bcda48dd` (2026-08-30)
 - Supersedes: None
 - Superseded by: ADR-0091 (process engine deferred)
+- Amended by: ADR-0079 (drag and drop)
 
 > **Related documents**
 >
@@ -247,3 +250,11 @@ The decision is validated when:
 - [`../architecture/pgque-messaging.md`](../architecture/pgque-messaging.md)
 - [`../architecture/plugin-architecture.md`](../architecture/plugin-architecture.md)
 - [`../development/testing.md`](../development/testing.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Typed action and event catalogs, release checks, and a first designer
+- [ ] The engine that runs definitions, with waits, timers, tasks, and compensation: deferred by ADR-0091 until a pilot
+  needs it

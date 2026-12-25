@@ -2,11 +2,15 @@
 
 - Status: Accepted
 - Date: 2026-10-19
+- Implementation: Implemented (kept inactive, as decided)
+- Implemented in: `5466fbf9` (2026-10-19)
 - Amends: ADR-0091 (these three subsystems are retained as inactive target designs instead of being
   deleted; the current implementation it selected is unchanged)
 - Compatible with: ADR-0003, ADR-0015, ADR-0092
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0124 (decision 4, for the Alchemy Domain runtime on Effect Cluster: the owner's risk acceptance
+  replaces a named workload and measurement)
 
 > **Related documents**
 >

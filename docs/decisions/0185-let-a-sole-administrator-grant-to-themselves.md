@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `c2640cff` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0170 (decision 4: an exception for a sole administrator)
 - Compatible with: ADR-0006, ADR-0169, ADR-0171

@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `eafe6138` (2026-12-24)
 - Date: 2026-12-24
 - Amends: None
 - Compatible with: ADR-0128, ADR-0170, ADR-0171, ADR-0187
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0199 (decision 2, no blocking)
 - Changes: docs/architecture/authorization.md
 
 > **Related documents**

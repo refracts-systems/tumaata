@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-21
+- Implementation: Implemented (all phases accepted; the tables stay the authority)
+- Implemented in: `66632935` (2026-11-21), `e73778e6` (2026-11-22), `dea5c5c0` (2026-11-22)
 - Amends: ADR-0091 (point 6, for the sagas and policies of the phases this ADR activates),
   ADR-0093 (decision 4, for the Alchemy Domain runtime on Effect Cluster: the owner's risk
   acceptance replaces a named workload and measurement)

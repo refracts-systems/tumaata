@@ -2,10 +2,14 @@
 
 - Status: Accepted
 - Date: 2026-10-20
+- Implementation: Implemented
+- Implemented in: `67d767a4` (2026-10-20)
 - Amends: None
 - Compatible with: ADR-0042, ADR-0091, ADR-0092, ADR-0095
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0117 (adds a posting role, a capability, and the opening journal), ADR-0207 (a posting rule can name
+  a product)
 
 > **Related documents**
 >

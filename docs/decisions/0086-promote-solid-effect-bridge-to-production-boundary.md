@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-12
+- Implementation: Implemented
+- Implemented in: `ac92cb91` (2026-09-12)
 - Amends: ADR-0072 only by promoting its implementation boundary
 - Compatible with: ADR-0057, ADR-0085
 - Supersedes: None

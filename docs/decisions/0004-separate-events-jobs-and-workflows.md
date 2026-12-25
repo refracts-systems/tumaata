@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Partial
+- Implemented in: `a7d18bf0` (2026-08-12), `01613ca3` (2026-12-23)
 - Supersedes: None
 - Superseded by: None
 
@@ -30,3 +32,10 @@ task. Consumers and workflow steps must be idempotent.
 
 Test retries, duplicate delivery, crash recovery, timeout behavior, and
 dead-letter handling.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Committed events through the outbox and PgQue, and leased jobs in a table
+- [ ] `pg_durable` for checkpointed workflows: not approved, and nothing needs it yet

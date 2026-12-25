@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Partial
+- Implemented in: `b7bb2030` (2026-09-05)
 - Supersedes: The earlier assumption that SolidStart should be the default frontend foundation
 - Superseded by: None
+- Amended by: ADR-0057 (roles of the frontend engines), ADR-0142 (ui-sdk is the primitive source)
 
 > **Related documents**
 >
@@ -119,3 +122,10 @@ URL-intensive workflows, provided router types do not become domain contracts.
 - Shared API and route boundaries do not use a parallel canonical validator.
 - Router-specific types do not leak into public domain contracts.
 - SSR or SolidStart adoption requires a new or superseding ADR.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] The single-page application, its router, Query, and shared Effect schemas
+- [ ] TanStack Table, Virtual, and Form: not installed. The tables, lists, and forms are our own components (ADR-0085)

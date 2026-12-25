@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Implemented
+- Implemented in: `95e4f39e` (2026-09-11), `39ddbb07` (2026-12-23), `688c8a56` (2026-12-24)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0059 (relationship checks)
 
 > **Related documents**
 >

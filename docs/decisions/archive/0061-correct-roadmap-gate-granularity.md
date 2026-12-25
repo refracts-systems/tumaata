@@ -1,18 +1,21 @@
 # ADR-0061: Require Executable Evidence for Roadmap Gate Completion
 
-- Status: Accepted
+- Status: Superseded
 - Date: 2026-08-27
+- Implementation: Implemented (retired in `48877c5d`)
+- Implemented in: `9e3d7c33` (2026-08-27)
 - Amends: None
 - Compatible with: ADR-0018, ADR-0019, ADR-0020
 - Supersedes: None
-- Superseded by: ADR-0089 (mechanical aggregator only)
+- Superseded by: ADR-0089 (the evaluator is retired; its decision 2 keeps the rule that a gate needs executable
+  evidence)
 
 > **Related documents**
 >
-> - Roadmap index: [`../roadmap/README.md`](../roadmap/README.md)
-> - Domain maturity: [`../roadmap/domain-maturity.md`](../roadmap/domain-maturity.md)
-> - Process Studio: [`../roadmap/process-studio.md`](../roadmap/process-studio.md)
-> - External integration surface: [`../roadmap/integration-surface.md`](../roadmap/integration-surface.md)
+> - Roadmap index: [`../roadmap/README.md`](../../roadmap/README.md)
+> - Domain maturity: [`../roadmap/domain-maturity.md`](../../roadmap/domain-maturity.md)
+> - Process Studio: [`../roadmap/process-studio.md`](../../roadmap/process-studio.md)
+> - External integration surface: [`../roadmap/integration-surface.md`](../../roadmap/integration-surface.md)
 > - Roadmap completion prompt: `.auto/prompt-roadmap-completion.md` (no longer in the repository)
 
 ## Context
@@ -99,7 +102,7 @@ The roadmap-completion benchmark is valid when:
 
 ## Related Documents
 
-- [`../roadmap/README.md`](../roadmap/README.md)
-- [`../roadmap/process-studio.md`](../roadmap/process-studio.md)
-- [`../roadmap/integration-surface.md`](../roadmap/integration-surface.md)
+- [`../roadmap/README.md`](../../roadmap/README.md)
+- [`../roadmap/process-studio.md`](../../roadmap/process-studio.md)
+- [`../roadmap/integration-surface.md`](../../roadmap/integration-surface.md)
 - `.auto/prompt-roadmap-completion.md` (no longer in the repository)

@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Implementation: Partial
+- Implemented in: `accbedca` (2026-12-19), `4a168020` (2026-12-19), `da162fe7` (2026-12-24)
 - Date: 2026-11-29
 - Amends: ADR-0129 (escalation notifies in the application only)
 - Compatible with: ADR-0083, ADR-0138
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0182 (decision 1: what starts an escalation e-mail), ADR-0204 (decision 4: names the first provider)
 - Changes: `docs/architecture/communication.md`
 
 > **Related documents**

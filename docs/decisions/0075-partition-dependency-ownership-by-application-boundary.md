@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-05
+- Implementation: Implemented
+- Implemented in: `5f7fdb15` (2026-09-06)
 - Amends: ADR-0050 for dependency-manifest ownership
 - Compatible with: ADR-0010, ADR-0057, ADR-0072, ADR-0074
 - Supersedes: ADR-0050 for dependency-manifest ownership only
@@ -120,5 +122,5 @@ The migration is valid only when all of the following pass:
 
 - [`../architecture/architecture-spec-v4.md`](../architecture/architecture-spec-v4.md)
 - [`../architecture/frontend.md`](../architecture/frontend.md)
-- [`./0050-use-package-json-for-deno-dependency-resolution.md`](./0050-use-package-json-for-deno-dependency-resolution.md)
+- [`./archive/0050-use-package-json-for-deno-dependency-resolution.md`](./archive/0050-use-package-json-for-deno-dependency-resolution.md)
 - [`./0072-prefer-native-solid-reactivity-for-effect-integration.md`](./0072-prefer-native-solid-reactivity-for-effect-integration.md)

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `100c4e7e` (2026-12-25)
 - Date: 2026-12-25
 - Amends: ADR-0210 (a recall record waited for a pilot)
 - Compatible with: ADR-0196, ADR-0197, ADR-0200

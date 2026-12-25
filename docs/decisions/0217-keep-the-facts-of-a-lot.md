@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `7e3790ce` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0131 (decision 2: a lot had only an expiry date, and a second one was ignored)
 - Compatible with: ADR-0140, ADR-0196, ADR-0210, ADR-0213

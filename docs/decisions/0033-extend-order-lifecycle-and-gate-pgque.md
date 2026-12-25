@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-09
+- Implementation: Implemented
+- Implemented in: `1a294cb2` (2026-08-10), `f5589fee` (2026-08-13)
 - Supersedes: ADR-0032
 - Superseded by: ADR-0038 (durable-delivery ownership only)
+- Amended by: ADR-0102 (priced orders post revenue when they are invoiced), ADR-0182 (the PgQue activation gate)
 
 > **Related documents**
 >

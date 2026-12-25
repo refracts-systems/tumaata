@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (decision 1, the entity in the top bar), ADR-0161 (the example in decision 6)
 - Compatible with: ADR-0158, ADR-0160
 - Supersedes: None
@@ -90,3 +91,9 @@ the screen rules and asked that the backend parts stay a proposal.
   measured ones.
 - If people repeatedly lose track of which scope a tab shows, one scope per session is
   reconsidered.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

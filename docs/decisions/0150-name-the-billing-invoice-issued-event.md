@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-02
+- Implementation: Implemented
+- Implemented in: `98130da8` (2026-12-03)
 - Amends: ADR-0110 (event type name)
 - Compatible with: ADR-0082, ADR-0122, ADR-0148
 - Supersedes: None

@@ -2,10 +2,15 @@
 
 - Status: Accepted
 - Date: 2026-10-20
+- Implementation: Implemented
+- Implemented in: `67d767a4` (2026-10-20)
 - Amends: None
 - Compatible with: ADR-0042, ADR-0091, ADR-0095, ADR-0096, ADR-0098
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0116 (bank statements no longer stay out of Settlement), ADR-0154 (due dates for invoices with
+  issued snapshots), ADR-0208 (a settlement can be released by its source), ADR-0209 (a posted payment can be
+  reversed)
 
 > **Related documents**
 >

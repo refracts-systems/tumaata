@@ -2,12 +2,15 @@
 
 - Status: Accepted
 - Date: 2026-11-10
+- Implementation: Implemented
+- Implemented in: `6956be60` (2026-11-10)
 - Amends: ADR-0074 (where Kobalte behavior evidence lives), ADR-0079 (pinned dependency, probe, and
   regression test), ADR-0080 (installed development dependency and core probe)
 - Compatible with: ADR-0056, ADR-0089, ADR-0112
 - Supersedes: ADR-0079's rule that the compatibility probe and regression test remain as evidence
   for the blocked state, and the installed-dependency statements of ADR-0079 and ADR-0080, only
 - Superseded by: None
+- Amended by: ADR-0160 (Boneyard is no longer a target)
 
 > **Related documents**
 >

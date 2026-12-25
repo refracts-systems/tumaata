@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Implementation: Partial
+- Implemented in: `74ef2a4c` (2026-09-19)
 - Amends: ADR-0058 (the recommended adapter and the transitional local profile)
 - Compatible with: ADR-0030, ADR-0164, ADR-0167
 - Supersedes: None
@@ -191,3 +193,15 @@ only.
   edge, its Node.js or Workers runtime, and its PostgreSQL build, and records any hop that cannot yet
   negotiate it.
 - Before a managed customer is onboarded, Tumaata records which issuer the tenant uses and why.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Sign-in and token checks through an OIDC provider
+- [ ] Removal of the `transitional-local` profile, which is still the default of the entry Compose file (decision 3)
+- [ ] ZITADEL beside the application in the Docker deployment (decision 1)
+- [ ] Emergency issuer and accounts (decision 8)
+- [ ] A fresh, strong sign-in for sensitive actions (decision 9)
+- [ ] ML-DSA signatures and an algorithm list per issuer (decision 11)
+- [ ] SCIM, when a named customer requires it (decision 6)

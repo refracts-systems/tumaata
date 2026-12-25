@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-11
 - Implementation: Partial
+- Implemented in: `90489e0b` (2026-12-23), `f6ef3a72` (2026-12-24)
 - Amends: ADR-0173 (decision 3: the closed settings; decision 4: what an issued document records)
 - Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0155, ADR-0172
 - Supersedes: None

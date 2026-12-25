@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-11-04
+- Implementation: Partial
+- Implemented in: `a6e43318` (2026-11-20)
 - Amends: None
 - Compatible with: ADR-0091, ADR-0102, ADR-0110
 - Supersedes: None
@@ -68,3 +70,10 @@ Use real PostgreSQL integration tests for rollback, concurrent claims, stale-wri
 idempotent replay, unknown-outcome reconciliation and tenant isolation. Benchmark renderer and
 command workloads with documented resource limits on the intended deployment profile. Review the
 migration graph, failure behavior, operational runbook and all eight gate results before activation.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] The render job, the stored artifact, fencing, and the worker for evaluation
+- [ ] Storage, retention, backup, monitoring, and recovery reviewed for production (decision 5)

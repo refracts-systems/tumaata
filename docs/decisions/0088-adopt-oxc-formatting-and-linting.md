@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-10-18
+- Implementation: Implemented
+- Implemented in: `da1657a4` (2026-10-18)
 - Amends: None
 - Compatible with: ADR-0087 (Node.js LTS and pnpm toolchain)
 - Supersedes: ADR-0087's formatting and linting selection only

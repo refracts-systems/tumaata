@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Implemented
+- Implemented in: `d60c804c` (2026-10-19)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0046 (the business surface of an owner), ADR-0082 (communication records)
 
 > **Related documents**
 >

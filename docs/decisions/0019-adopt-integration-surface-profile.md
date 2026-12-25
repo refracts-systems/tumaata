@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-03
+- Implementation: Partial
+- Implemented in: `aa82d050` (2026-08-27), `d97ebae6` (2026-08-27), `1314b417` (2026-08-30)
 - Supersedes: None
 - Superseded by: None
 
@@ -211,3 +213,10 @@ The decision is validated when:
 - [`../architecture/plugin-architecture.md`](../architecture/plugin-architecture.md)
 - [`../architecture/pgque-messaging.md`](../architecture/pgque-messaging.md)
 - [`../roadmap/README.md`](../roadmap/README.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Contracts for OpenAPI and CloudEvents, retries, unknown outcomes, and webhook duplicates
+- [ ] A connector that a tenant uses, with its OAuth sign-in. It waits for the first named connector

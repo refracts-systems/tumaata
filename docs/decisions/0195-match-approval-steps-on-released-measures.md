@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented (measures and the discount of a quotation)
+- Implemented in: `a3799882` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0128 (decision 1, the amount range; decision 2, one decision per step)
 - Compatible with: ADR-0103, ADR-0125, ADR-0174, ADR-0187

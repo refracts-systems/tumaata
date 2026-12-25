@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-05
+- Implementation: Implemented
+- Implemented in: `59573e10` (2026-09-05)
 - Supersedes: ADR-0062 (custom-checker selection only)
 
 > **Related documents**

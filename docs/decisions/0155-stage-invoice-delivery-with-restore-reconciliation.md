@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Implementation: Partial
+- Implemented in: `d7cda8fb` (2026-12-04)
 - Amends: ADR-0148 (staging evidence), ADR-0149 (attempt correlation)
 - Compatible with: ADR-0110, ADR-0122, ADR-0153, ADR-0154
 - Supersedes: None
@@ -38,3 +40,10 @@
 Demonstrate operator access, relay lookup after a lost response, and restore to a point before
 an attempt with a relay-visible `Message-ID`. Verify recovery timing, independent evidence and the
 absence of a second submission. These staging decisions do not activate invoice email in production.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] A stored `Message-ID` for each attempt (decision 3)
+- [ ] The staging deployment, a real relay, the evidence, and the restore exercise (decisions 1, 2, 4, and 5)

@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-11-25
+- Implementation: Implemented
+- Implemented in: `6bc01ad0` (2026-11-25)
 - Amends: ADR-0103 (its consequence that multi-step chains and delegation stay out)
 - Compatible with: ADR-0004, ADR-0006, ADR-0103, ADR-0125
 - Supersedes: None
-- Amended by: ADR-0174 (a step may name a resolver that narrows who may decide it)
+- Amended by: ADR-0174 (a step may name a resolver that narrows who may decide it), ADR-0195 (decision 1, the amount
+  range; decision 2, one decision per step)
 - Superseded by: None
 - Changes: None
 

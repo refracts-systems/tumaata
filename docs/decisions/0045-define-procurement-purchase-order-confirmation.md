@@ -2,8 +2,11 @@
 
 - Status: Accepted
 - Date: 2026-08-22
+- Implementation: Implemented
+- Implemented in: `3be354a8` (2026-08-22)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0047 (receipts, and no cancellation after one), ADR-0104 (release with an approval)
 
 > **Related documents**
 >

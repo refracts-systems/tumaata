@@ -2,11 +2,15 @@
 
 - Status: Accepted
 - Date: 2026-11-25
+- Implementation: Implemented
+- Implemented in: `485d5807` (2026-11-25)
 - Amends: None
 - Compatible with: ADR-0004, ADR-0006, ADR-0126, ADR-0128
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0218 (decision 2: when an approval is late), ADR-0229 (an owner who can no longer own it)
+- Amended by: ADR-0218 (decision 2: when an approval is late), ADR-0229 (an owner who can no longer own it), ADR-0141
+  (escalation notifies in the application only), ADR-0202 (decisions 1 and 2: Situations read three modules itself,
+  and every situation had a legal entity)
 - Changes: None
 
 > **Related documents**

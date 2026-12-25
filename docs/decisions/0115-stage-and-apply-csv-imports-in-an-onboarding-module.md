@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Implementation: Implemented (with products, prices, addresses, payment terms, and open items as further object kinds)
+- Implemented in: `9ea7c5a0` (2026-11-19)
 - Date: 2026-11-19
 - Amends: None
 - Compatible with: ADR-0014, ADR-0015, ADR-0051, ADR-0091, ADR-0094
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0183 (decision 2: the uploaded file may be XLSX; decision 3: how a file is read)
 
 > **Related documents**
 >

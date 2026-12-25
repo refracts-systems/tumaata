@@ -2,7 +2,10 @@
 
 - Status: Accepted
 - Date: 2026-08-06
+- Implementation: Implemented
+- Implemented in: `7e6f2197` (2026-08-06)
 - Supersedes: none
+- Amended by: ADR-0205 (the free-text tax registration of a branch is a note only)
 - Related: [ADR-0021](./0021-define-p0-scope-and-identity-model.md)
 
 ## Context

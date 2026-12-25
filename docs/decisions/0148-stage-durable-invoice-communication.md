@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-12-01
+- Implementation: Partial (in evaluation only)
+- Implemented in: `98130da8` (2026-12-03), `d7cda8fb` (2026-12-04)
 - Amends: ADR-0138 (durability limited to the attempt log)
 - Compatible with: ADR-0082, ADR-0110, ADR-0122
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0155 (staging evidence)
 - Changes: `docs/architecture/communication.md`, `docs/architecture/durable-execution.md`
 
 > **Related documents**
@@ -93,3 +96,10 @@ required atomic operation; a lease token or an in-memory lock is not a substitut
 - End-to-end tests use the same stored Billing artifact for preview and send, and prove invoice
   posting remains independent of transport failure. Retention, backup, security, bounded workload,
   manual recovery, and the relevant renderer and Communication gates are reviewed separately.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Stored intents, reviewed artifacts, fenced attempts, and recovery, in evaluation code and tests
+- [ ] Use in production: retention, recovery, and the rendering gates are open (decisions 6 and 7)

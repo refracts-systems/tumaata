@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-10-25
+- Implementation: Implemented
+- Implemented in: `5eca25d2` (2026-10-25)
 - Amends: None
 - Compatible with: ADR-0015, ADR-0091, ADR-0094
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0176 (decision 3: the closed kinds; consequences: values are not filtered)
 
 > **Related documents**
 >

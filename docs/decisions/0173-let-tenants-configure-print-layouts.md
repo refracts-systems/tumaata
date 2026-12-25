@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-12-11
+- Implementation: Partial
+- Implemented in: `e4ddf3c9` (2026-12-11)
 - Amends: None
 - Compatible with: ADR-0036, ADR-0109, ADR-0122, ADR-0144
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0175 (decision 3: the closed settings; decision 4: what an issued document records)
 - Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**
@@ -108,3 +111,11 @@ Two facts shape the decision:
 - A test prints an issued invoice, changes the layout, and prints it again with the same result.
 - A layout naming a field its owner did not release is refused on save.
 - A user without the owner's configure capability cannot change a layout.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Layouts of the customer invoice: header and footer, fields, columns, paper size, and versions
+- [ ] The logo, the address block, and the document language as settings (decision 3)
+- [ ] The purchase order as the second document with layouts (decision 1)

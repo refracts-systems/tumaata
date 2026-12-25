@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-06
+- Implementation: Not built (there is no module for internal documents)
 - Amends: ADR-0164 (decision 3, custody of original internal-document files on Cloudflare)
 - Compatible with: ADR-0036, ADR-0091, ADR-0103, ADR-0128
 - Supersedes: None
@@ -64,3 +65,9 @@ published API. Run the same document-level checks against a live R2 bucket befor
 real files. Each target needs its own restore rehearsal, including missing originals and previously
 purged versions. [Pilot evidence](../proposals/internal-documents.md#feasibility-tests) ·
 [Deployment targets](../deployment/README.md#deployment-targets)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The module, its storage adapter for SeaweedFS and R2, and its reviews

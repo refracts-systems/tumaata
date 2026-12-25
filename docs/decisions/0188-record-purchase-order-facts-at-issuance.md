@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented (what an order prints; no renderer or screen uses it yet)
+- Implemented in: `527616f2` (2026-12-24), `104764aa` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0104 (decision 1: what a priced purchase order records, and when it takes its legal entity)
 - Compatible with: ADR-0095, ADR-0103, ADR-0125, ADR-0154, ADR-0173, ADR-0186, ADR-0187

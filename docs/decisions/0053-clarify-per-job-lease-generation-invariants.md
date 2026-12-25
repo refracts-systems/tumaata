@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-08-25
+- Implementation: Implemented
+- Implemented in: `0329cc77` (2026-08-25)
 - Amends: ADR-0052 (separate lease capability from fencing generation)
 - Compatible with: ADR-0051 (adopt UUIDv7 for persistent identities)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0054 (fencing is not idempotency), ADR-0055 (fence scopes)
 
 > **Related documents**
 >

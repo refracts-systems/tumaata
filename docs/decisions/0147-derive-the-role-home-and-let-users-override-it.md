@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Implementation: Not built (the home has one fixed layout)
 - Amends: None
 - Compatible with: ADR-0006, ADR-0129, ADR-0144
 - Supersedes: None
@@ -68,3 +69,9 @@ server would otherwise deny.
 
 - [ADR-0006](./0006-use-capability-based-authorization.md)
 - [ADR-0129](./0129-adopt-situations-escalation-and-follow.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] A home that follows what a person may do, and the changes a person makes to it. It belongs to the new screens

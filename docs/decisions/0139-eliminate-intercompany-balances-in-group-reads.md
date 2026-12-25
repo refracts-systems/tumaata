@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `ae1c780d` (2026-12-19)
 - Date: 2026-11-29
 - Amends: ADR-0130 (point 5, elimination deferred)
 - Compatible with: ADR-0042, ADR-0091

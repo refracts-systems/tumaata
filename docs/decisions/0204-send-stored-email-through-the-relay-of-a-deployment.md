@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `da162fe7` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0141 (decision 4: names the first provider), ADR-0189 (decision 7: a route sends), ADR-0201
   (a route starts a reminder run)

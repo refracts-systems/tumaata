@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-11-29
+- Implementation: Partial
+- Implemented in: `69d95d7a` (2026-12-19), `720a884d` (2026-12-24)
 - Amends: None
 - Compatible with: ADR-0016, ADR-0111, ADR-0142
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0180 (decision 7 and its approach: who owns interface text and how it is identified)
 - Changes: `docs/architecture/frontend.md`, `docs/documentation-boundaries.md`
 
 > **Related documents**
@@ -117,3 +120,12 @@ Chunk budgets of 200,000 bytes still hold.
 
 - [ADR-0016](./0016-isolate-jurisdiction-localization.md)
 - [ADR-0111](./0111-sequence-localization-id-on-public-contracts.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] The words of situations in both languages
+- [ ] All other screens: they are in English only
+- [ ] A language per user, with the default of the tenant (decision 2)
+- [ ] The language of an outgoing document on an invoice. The purchase order e-mail has it (ADR-0189)

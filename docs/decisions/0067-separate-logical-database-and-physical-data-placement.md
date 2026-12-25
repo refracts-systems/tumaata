@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-31
+- Implementation: Implemented (one placement; no sharding, as decided)
+- Implemented in: `8085994f` (2026-09-01), `6febbda9` (2026-09-01)
 - Amends: None
 - Compatible with: ADR-0034, ADR-0039, ADR-0040, ADR-0043
 - Supersedes: None

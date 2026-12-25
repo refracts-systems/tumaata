@@ -2,11 +2,13 @@
 
 - Status: Accepted
 - Implementation: Partial (no screen)
+- Implemented in: `8d2e302a` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0182 (decision 11: the purchase order e-mail does not start from an event)
 - Compatible with: ADR-0082, ADR-0110, ADR-0138, ADR-0148, ADR-0186, ADR-0187, ADR-0188
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0204 (decision 7: a route sends)
 - Changes: `docs/architecture/communication.md`
 
 > **Related documents**

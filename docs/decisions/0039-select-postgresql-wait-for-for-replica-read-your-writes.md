@@ -5,6 +5,7 @@
 - Supersedes: None
 - Superseded by: None
 - Implementation: Partial (route-scoped procurement pilot behind opt-in configuration)
+- Implemented in: `6febbda9` (2026-09-01), `8085994f` (2026-09-01)
 - Production activation: Gated on PostgreSQL 19 GA and route-scoped validation
 
 > **Related documents**

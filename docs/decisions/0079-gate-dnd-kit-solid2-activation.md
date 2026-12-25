@@ -2,10 +2,12 @@
 
 - Status: Accepted
 - Date: 2026-09-06
+- Implementation: Not built (drag and drop waits for a screen that needs it)
 - Amends: ADR-0018 and the frontend interaction boundary
 - Compatible with: ADR-0074 and ADR-0078
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0113 (no probe and no installed dependency)
 
 > **Related documents**
 >
@@ -81,3 +83,9 @@ post-drop continuity, and the domain as the sole authority over persisted result
 - [`../architecture/design-system.md`](../architecture/design-system.md)
 - [`./0018-adopt-typed-process-studio.md`](./0018-adopt-typed-process-studio.md)
 - [`./0078-adopt-tumaata-motion-system.md`](./archive/0078-adopt-tumaata-motion-system.md)
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The adapter in `ui/dnd` and its checks. `tooling/architecture.ts` refuses a direct import until then

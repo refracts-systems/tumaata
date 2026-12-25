@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-06
+- Implementation: Partial
+- Implemented in: `d404b405` (2026-12-24)
 - Supersedes: None
 - Superseded by: ADR-0091 (provider replaceability withdrawn)
 
@@ -219,3 +221,10 @@ Before enabling PostgreSQL-native BM25, vector, hybrid, or external search in pr
 
 A new ADR is required before making a specific non-core search product mandatory or before treating
 an external search system as anything other than a rebuildable projection.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [x] Search by the start of the words of a name, in PostgreSQL
+- [ ] Ranked, cross-module, and semantic search: each waits for a measured need

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Implementation: Implemented
+- Implemented in: `8392c4a5` (2026-12-24)
 - Date: 2026-12-24
 - Amends: ADR-0131 (decision 1, the mode changes only while the item has no stock and no movement)
 - Compatible with: ADR-0100, ADR-0137, ADR-0140, ADR-0192

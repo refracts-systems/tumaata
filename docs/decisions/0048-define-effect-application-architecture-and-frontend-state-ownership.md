@@ -2,10 +2,13 @@
 
 - Status: Accepted
 - Date: 2026-08-23
+- Implementation: Implemented
+- Implemented in: `b7bb2030` (2026-09-05)
 - Amends: None
 - Compatible with: ADR-0009, ADR-0010, ADR-0024
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0072 (Solid 2 and Effect together)
 
 > **Related documents**
 >

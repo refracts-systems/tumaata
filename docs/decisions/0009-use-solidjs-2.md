@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-08-01
+- Implementation: Implemented
+- Implemented in: `b7bb2030` (2026-09-05)
 - Supersedes: The earlier React frontend selection
 - Superseded by: None
 

@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-04
+- Implementation: Implemented
+- Implemented in: `a05e839a` (2026-12-04)
 - Amends: ADR-0114 (the Solid Query pin)
 - Compatible with: ADR-0072, ADR-0142
 - Supersedes: None

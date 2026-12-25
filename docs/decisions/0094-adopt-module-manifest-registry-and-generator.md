@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-10-19
+- Implementation: Implemented
+- Implemented in: `b374769e` (2026-10-19), `a1482577` (2026-10-19)
 - Amends: ADR-0046 (the generator scaffolds a module's structure, never its business decisions)
 - Compatible with: ADR-0015, ADR-0066, ADR-0068, ADR-0091
 - Supersedes: None

@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-11
 - Implementation: Partial
+- Implemented in: `cb307c2d` (2026-12-23)
 - Amends: ADR-0169 (a mapped directory group may also add a team membership)
 - Compatible with: ADR-0006, ADR-0030, ADR-0059, ADR-0128, ADR-0170
 - Supersedes: None

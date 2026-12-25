@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-05
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (decision 2, the tab row), ADR-0160 (decision 6, where shapes are kept)
 - Compatible with: ADR-0158, ADR-0161, ADR-0162
 - Supersedes: None
@@ -73,3 +74,9 @@ storage, drafts, and the test plan stay proposals.
   each other's changes are open in the proposal; nothing there is a current rule.
 - The fold point, the soft limit of 12 tabs, and the 120ms delay are starting values for testing.
 - `apps/web/src/app/shell.tsx` still differs from ADR-0159, and this widens the same difference.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

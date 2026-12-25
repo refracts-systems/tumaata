@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-10
+- Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (where the spine shows and how it holds many flows)
 - Compatible with: ADR-0158, ADR-0161, ADR-0163
 - Supersedes: None
@@ -61,3 +62,9 @@ E4 draws the short name in flow settings.
   the process engine, which stays deferred.
 - `apps/web/src/app/shell.tsx` does not render the spine yet, so this is a difference to close with
   the rest of ADR-0159.
+
+## Implementation status
+
+Compared with the code on 2026-12-25.
+
+- [ ] The shell of the application still has the earlier top bar. It belongs to the new screens

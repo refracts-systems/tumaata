@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-12
+- Implementation: Implemented
+- Implemented in: `f750ee87` (2026-09-12), `80278e59` (2026-09-12)
 - Amends: ADR-0057 only for the public frontend contract boundary
 - Compatible with: ADR-0056, ADR-0072, ADR-0074, ADR-0075, ADR-0076, ADR-0077, ADR-0078
 - Supersedes: None
