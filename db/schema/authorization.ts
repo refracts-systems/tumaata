@@ -365,6 +365,30 @@ export const roleGrants = authorizationSchema.table(
   ],
 )
 
+/**
+ * The first and the last day (UTC) a person used a capability that they hold in an ordinary way
+ * (ADR-0225). It says nothing about when, how often, or on what.
+ */
+export const capabilityUses = authorizationSchema.table(
+  "capability_uses",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    capability: text("capability").notNull(),
+    firstUsedOn: date("first_used_on", { mode: "string" }).notNull(),
+    lastUsedOn: date("last_used_on", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.userAccountId, table.capability] }),
+    check("capability_uses_days_check", sql`${table.lastUsedOn} >= ${table.firstUsedOn}`),
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "capability_uses_member_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 /** What a person did with emergency access: a capability that only the emergency grant gave them. */
 export const emergencyUses = authorizationSchema.table(
   "emergency_uses",

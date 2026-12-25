@@ -41,6 +41,7 @@ export {
   accessRequestAnswer,
   accessRequests,
   accessReviews,
+  capabilityUses,
   dutyExceptions,
   dutyRules,
   emergencyReviews,

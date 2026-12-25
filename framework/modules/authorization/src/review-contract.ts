@@ -63,6 +63,15 @@ export const AccessReviewItem = Schema.Struct({
   validTo: Schema.NullOr(CalendarDate),
   /** What it gave when the review was opened. */
   capabilities: Schema.Array(Schema.String),
+  /**
+   * The last day (UTC) the person used anything it gives; null when they did not since `usesKnownSince`.
+   * Somebody who has the same capability in two ways used both (ADR-0225).
+   */
+  lastUsedOn: Schema.NullOr(CalendarDate),
+  /** What it gives that the person did not use since then. */
+  unused: Schema.Array(Schema.String),
+  /** The day from which uses are known for this tenant; null while there are none. */
+  usesKnownSince: Schema.NullOr(CalendarDate),
   /** The duty rules it takes part in breaking now, and whether an exception covers each. */
   conflicts: Schema.Array(Schema.Struct({ ruleId: Uuid, open: Schema.Boolean })),
   /** The person's manager then; null when an administrator answers. */

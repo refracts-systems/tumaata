@@ -16,6 +16,7 @@ import {
   omitUndefined,
 } from "../../../foundation/mod.ts"
 import { AuthorizationCapabilities, isKnownCapability } from "./capabilities.ts"
+import { recordUse, usedToday } from "./capability-use.ts"
 import {
   AddTenantMembershipInput,
   CapabilityHoldersInput,
@@ -145,6 +146,7 @@ const readReach = Effect.fnUntraced(function* (
         warehouseId: held.warehouseId,
         emergency: held.emergency,
         roleGrantId: held.roleGrantId,
+        used: usedToday(decoded),
       })
       .from(held)
       .innerJoin(tenantMemberships, active)
@@ -160,6 +162,8 @@ const readReach = Effect.fnUntraced(function* (
   if (grants.length === 0) {
     return yield* Effect.fail(new AuthorizationDenied({ tenantId, capability }))
   }
+
+  if (grants.some(({ emergency, used }) => !emergency && !used)) yield* recordUse(database, decoded)
 
   const reach = placesOf(grants)
 
@@ -229,6 +233,7 @@ export const makePostgresAuthorizationService = (
                 emergency: held.emergency,
                 legalEntityId: held.legalEntityId,
                 warehouseId: held.warehouseId,
+                used: usedToday(decoded),
               })
               .from(held)
               .innerJoin(tenantMemberships, active)
@@ -264,6 +269,8 @@ export const makePostgresAuthorizationService = (
 
         if (emergencyGrantId !== undefined) {
           yield* recordEmergencyUse(database, decoded, [emergencyGrantId])
+        } else if (!found.used) {
+          yield* recordUse(database, decoded)
         }
 
         return {
