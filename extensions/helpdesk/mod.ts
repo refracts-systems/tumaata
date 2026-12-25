@@ -45,6 +45,7 @@ export {
 export {
   EndAgreementInput,
   ServiceAgreement,
+  ServiceAllowance,
   ServiceReportInput,
   ServiceReportLine,
   SignAgreementInput,
@@ -69,7 +70,18 @@ export {
   TicketNotFound,
   TicketSubjectRefused,
   TicketTierInvalid,
+  TimeEntryNotFound,
+  TimeEntryRefused,
 } from "./src/errors.ts"
+
+export {
+  AgreementUse,
+  AgreementUseInput,
+  RecordTimeInput,
+  RecordTimePayload,
+  TimeEntry,
+  WithdrawTimeInput,
+} from "./src/time-contract.ts"
 
 export { HelpdeskLive, makeHelpdeskService } from "./src/layers.ts"
 

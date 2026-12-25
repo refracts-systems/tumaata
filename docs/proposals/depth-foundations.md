@@ -55,8 +55,8 @@ waits for a named user, but must stay possible. "Kept open by" is what the first
 | Level | Content |
 | --- | --- |
 | First | Two clocks, pause with evidence, working hours with time zone, thresholds, reopening, the list of segments on the ticket |
-| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`) |
-| Then | Hours used against a contract, a forecast of what will be late today |
+| Built since | Agreements that promise one customer more, with their own targets and hours, and a report of kept and broken promises per customer (`HD-AGR-1`); time worked on tickets, counted against what an agreement includes (ADR-0232) |
+| Then | A forecast of what will be late today, a notice when most of the included time is used |
 | Later | Agreements with suppliers and between teams, several calendars for work handed between time zones, credits owed for a missed promise |
 | Kept open by | Storing the calendar version, the target's source, and segments instead of one due time |
 
@@ -114,7 +114,7 @@ ahead of tumaata today.
 | --- | --- |
 | First | Proof of delivery, return with an outcome per line, discount review, monthly invoice, down payment |
 | Built since | The requested and the promised day of an order line, every change with its reason, and a notice when the day has passed (ADR-0221); letting go of the rest of an order (ADR-0222); how often a promise is kept, by us and by suppliers (ADR-0224); everything a customer and we still owe each other (ADR-0228); invoicing by stage, as lines that say which stage they are (ADR-0231) |
-| Then | A restocking fee |
+| Not needed | A restocking fee of its own: the return is credited in full, and the fee is an order line that says so (ADR-0231), set off against the credit (`BIL-CREDIT-2`) |
 | Later | Blanket orders, consignment, rental deposits, rebates, revenue recognized over time |
 | Kept open by | Facts per line that are sums of documents, and tax documents left to the localization |
 

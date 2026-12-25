@@ -247,6 +247,8 @@ export const serviceTargets = helpdeskSchema.table(
   ],
 )
 
+export const allowancePeriod = helpdeskSchema.enum("allowance_period", ["month", "agreement"])
+
 /**
  * What a legal entity promised one customer for a period (ADR-0198 decision 5). The terms are never
  * edited; only its last day can be made earlier, once. The migration refuses two that overlap.
@@ -263,6 +265,9 @@ export const serviceAgreements = helpdeskSchema.table(
     endsOn: date("ends_on", { mode: "string" }),
     /** Hours of its own; null for those of the legal entity. */
     hours: jsonb("hours"),
+    /** Working time that the price includes, each month or once; null when it says nothing (ADR-0232). */
+    allowanceMinutes: integer("allowance_minutes"),
+    allowancePer: allowancePeriod("allowance_per"),
     signedBy: text("signed_by").notNull(),
     endedBy: text("ended_by"),
     endReason: text("end_reason"),
@@ -270,6 +275,11 @@ export const serviceAgreements = helpdeskSchema.table(
   },
   (table) => [
     unique("service_agreements_tenant_id_id_key").on(table.tenantId, table.id),
+    check(
+      "service_agreements_allowance_check",
+      sql`(${table.allowanceMinutes} is null) = (${table.allowancePer} is null) and
+      (${table.allowanceMinutes} is null or ${table.allowanceMinutes} > 0)`,
+    ),
     check("service_agreements_reference_check", sql`${table.reference} ~ '[^[:space:]]'`),
     check("service_agreements_period_check", sql`${table.endsOn} >= ${table.startsOn}`),
     check(
@@ -467,6 +477,45 @@ export const shiftHandoverTickets = helpdeskSchema.table(
       columns: [table.tenantId, table.ticketId],
       foreignColumns: [tickets.tenantId, tickets.id],
       name: "shift_handover_tickets_ticket_fkey",
+    }),
+  ],
+)
+
+/**
+ * Time one person worked on a ticket (ADR-0232). The database lets a row be withdrawn once and refuses
+ * every other change.
+ */
+export const timeEntries = helpdeskSchema.table(
+  "time_entries",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    ticketId: uuid("ticket_id").notNull(),
+    worker: text("worker").notNull(),
+    workedOn: date("worked_on", { mode: "string" }).notNull(),
+    minutes: integer("minutes").notNull(),
+    note: text("note").notNull(),
+    /** Why the customer does not use up time for it; null when they do. */
+    freeBecause: text("free_because"),
+    createdAt: createdAt(),
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    withdrawnBy: text("withdrawn_by"),
+    withdrawnBecause: text("withdrawn_because"),
+  },
+  (table) => [
+    index("time_entries_ticket_idx").on(table.tenantId, table.ticketId, table.workedOn),
+    check("time_entries_minutes_check", sql`${table.minutes} between 1 and 1440`),
+    check("time_entries_note_check", sql`${table.note} ~ '[^[:space:]]'`),
+    check("time_entries_free_check", sql`${table.freeBecause} ~ '[^[:space:]]'`),
+    check(
+      "time_entries_withdrawn_check",
+      sql`num_nonnulls(${table.withdrawnAt}, ${table.withdrawnBy}, ${table.withdrawnBecause}) in (0, 3) and
+      (${table.withdrawnBecause} is null or ${table.withdrawnBecause} ~ '[^[:space:]]')`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.ticketId],
+      foreignColumns: [tickets.tenantId, tickets.id],
+      name: "time_entries_ticket_fkey",
     }),
   ],
 )

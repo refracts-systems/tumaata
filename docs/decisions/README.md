@@ -262,6 +262,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0229`](./0229-give-work-back-when-its-owner-cannot-do-it.md)                                        | Give Work Back When Its Owner Cannot Do It                                                       | Accepted   | Implemented    |
 | [`0230`](./0230-keep-a-recall-as-a-record.md)                                                         | Keep a Recall as a Record                                                                        | Accepted   | Implemented    |
 | [`0231`](./0231-say-what-an-order-line-is-for.md)                                                     | Say What an Order Line Is For                                                                    | Accepted   | Implemented    |
+| [`0232`](./0232-count-time-worked-against-an-agreement.md)                                            | Count Time Worked Against an Agreement                                                           | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

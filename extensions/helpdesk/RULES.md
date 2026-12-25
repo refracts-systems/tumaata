@@ -92,6 +92,21 @@ ends changes no clock.
 `serviceReport` (`helpdesk.ticket.read`) counts the clocks that ended in a period, for a legal entity or one
 customer: promised, kept, and breached by metric and priority, and those without a promise.
 
+### `HD-TIME-1` Time worked is recorded on the ticket and counts against the agreement
+
+Whoever holds `helpdesk.ticket.resolve` records their own time on a ticket: a day that has come in the time
+zone of the entity (`TimeEntryRefused`), 1 to 1440 minutes, and what was done. The caller gives the id, so a
+repeated request records it once. An entry is never edited. Its author withdraws it with a reason, as does
+whoever holds `helpdesk.ticket.assign`; for others it reads as `TimeEntryNotFound`. The database holds this.
+The requester of a ticket does not read its time.
+
+An agreement (`HD-AGR-1`) can include a number of minutes, for each month or for all of it. `agreementUse`
+(`helpdesk.ticket.read`) gives, for the period a day is in, the time worked on the tickets of the customer,
+by ticket, and what remains, which goes below zero. The day of the work decides which agreement and which
+month it uses. A month is cut to the days of the agreement and leaves nothing to the next. Time with a reason
+to be free for the customer is counted apart, and a withdrawn entry not at all. Nothing is refused when no
+time remains (ADR-0232).
+
 ### `HD-PRI-1` Impact and urgency give the priority
 
 A ticket created with an impact and an urgency (high, medium, or low) takes its priority from the two,

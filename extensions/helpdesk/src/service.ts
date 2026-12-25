@@ -64,6 +64,7 @@ import {
 } from "./errors.ts"
 import { makeHandovers } from "./handover.ts"
 import { makeTicketHistory, type TicketRow } from "./history.ts"
+import { makeTicketTime } from "./ticket-time.ts"
 
 const unresolved = ["open", "in_progress", "waiting"] as const
 
@@ -140,6 +141,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const history = makeTicketHistory(database)
   const { databaseNow, record } = history
   const handovers = makeHandovers(database, authorization, history)
+  const time = makeTicketTime(database, authorization, calendar, history)
 
   const toTicket = (row: TicketRow, now: Date): Ticket => ({
     id: row.id,
@@ -1169,6 +1171,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     setTargets,
     ...handovers,
     ...agreements,
+    ...time,
     resolve,
     close,
     reopen,

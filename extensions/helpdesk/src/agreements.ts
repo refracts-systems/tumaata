@@ -37,6 +37,15 @@ import {
 
 type Row = typeof serviceAgreements.$inferSelect
 
+/** The database keeps both or neither. */
+export const allowanceOf = ({
+  allowanceMinutes,
+  allowancePer,
+}: Pick<Row, "allowanceMinutes" | "allowancePer">) =>
+  allowanceMinutes === null || allowancePer === null
+    ? null
+    : { minutes: allowanceMinutes, per: allowancePer }
+
 /** Refuses a customer that has no active relationship with the legal entity. */
 export const requireCustomer = Effect.fnUntraced(function* (
   customers: ReferenceTarget,
@@ -106,6 +115,7 @@ export const makeServiceAgreements = (
           endsOn: row.endsOn,
           hours,
           targets: targets.get(row.id) ?? [],
+          allowance: allowanceOf(row),
           signedBy: row.signedBy,
           signedAt: row.createdAt.toISOString(),
           endedBy: row.endedBy,
@@ -118,7 +128,7 @@ export const makeServiceAgreements = (
   const signAgreement = Effect.fn("HelpdeskService.signAgreement")(function* (
     input: Schema.Codec.Encoded<typeof SignAgreementInput>,
   ) {
-    const { principal, targets, ...terms } = yield* inLegalEntity(
+    const { principal, targets, allowance, ...terms } = yield* inLegalEntity(
       SignAgreementInput,
       HelpdeskCapabilities.serviceAgreementConfigure,
     )(input)
@@ -134,7 +144,13 @@ export const makeServiceAgreements = (
             (db) =>
               db
                 .insert(serviceAgreements)
-                .values({ id, ...terms, signedBy: principal.userAccountId })
+                .values({
+                  id,
+                  ...terms,
+                  allowanceMinutes: allowance?.minutes ?? null,
+                  allowancePer: allowance?.per ?? null,
+                  signedBy: principal.userAccountId,
+                })
                 .returning(),
             "helpdesk.agreement.sign",
           )

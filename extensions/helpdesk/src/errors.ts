@@ -112,3 +112,16 @@ export class HandoverTicketRefused extends Schema.TaggedError<HandoverTicketRefu
   "HandoverTicketRefused",
   { tenantId: Uuid, ticketIds: Schema.Array(Uuid) },
 ) {}
+
+/** Unknown, or of a ticket or a person that the caller may not correct. */
+export class TimeEntryNotFound extends Schema.TaggedError<TimeEntryNotFound>()(
+  "TimeEntryNotFound",
+  { tenantId: Uuid, entryId: Uuid },
+) {}
+
+/** Work that has not happened yet, or an id that names other work. */
+export class TimeEntryRefused extends Schema.TaggedError<TimeEntryRefused>()("TimeEntryRefused", {
+  tenantId: Uuid,
+  entryId: Uuid,
+  reason: Schema.Literals(["future", "id_in_use"]),
+}) {}
