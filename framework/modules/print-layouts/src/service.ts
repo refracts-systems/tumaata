@@ -249,11 +249,15 @@ export const makePrintLayoutService = Effect.gen(function* () {
         "print_layouts.version.create",
       )
       .pipe(
-        Effect.mapError((error) =>
-          isDatabaseConstraint(error, "print_layout_versions_version_key")
+        Effect.mapError((error) => {
+          if (isDatabaseConstraint(error, "print_layout_versions_form_fkey", "23503")) {
+            return refused(scope, "form_not_published")
+          }
+
+          return isDatabaseConstraint(error, "print_layout_versions_version_key")
             ? new PrintLayoutVersionConflict({ ...scope, expectedVersion: values.version - 1 })
-            : error,
-        ),
+            : error
+        }),
       )
 
   const insertLayout = (values: typeof printLayouts.$inferInsert) =>

@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
+import { noOrderLayout } from "../../../../tests/support/no-order-layout.ts"
 import { partial } from "../../../../tests/support/partial.ts"
 
 import {
@@ -229,6 +230,7 @@ const makeProcurementPostgresTestLayer = (
         party,
         inventory,
         makeNumberingTestLayer(),
+        noOrderLayout,
         Layer.succeed(Database, primary),
         Layer.succeed(PostgresReadYourWrites, readYourWrites),
       ),

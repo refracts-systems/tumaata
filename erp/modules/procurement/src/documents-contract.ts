@@ -19,6 +19,7 @@ import type {
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import { PrintedForm } from "../../../../framework/modules/document-templates/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import type {
   AccountingLegalEntityNotFound,
@@ -38,6 +39,10 @@ import type {
   ValuedStockMovement,
 } from "../../inventory/mod.ts"
 import { StockIdentity, UnusableCondition } from "../../inventory/mod.ts"
+import type {
+  PrintLayoutNotFound,
+  PrintLayoutRefused,
+} from "../../../../framework/modules/print-layouts/mod.ts"
 import type { PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { ProductInactive, ProductNotFound } from "../../product/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
@@ -237,7 +242,7 @@ export type UnrecordedOrderFact = Schema.Schema.Type<typeof UnrecordedOrderFact>
  * `unofficial` copy made from current data because the order kept no snapshot. Only `snapshot` is
  * official. A cancelled order prints what it said, marked by its `status`.
  */
-export const PrintedPurchaseOrder = Schema.Struct({
+const PurchaseOrderFacts = Schema.Struct({
   source: Schema.Literals(["snapshot", "draft", "unofficial"]),
   purchaseOrderId: Uuid,
   status: PurchaseOrderStatus,
@@ -273,6 +278,14 @@ export const PrintedPurchaseOrder = Schema.Struct({
       taxAmount: Schema.NullOr(FinancialMajorAmount),
     }),
   ),
+})
+
+export type PurchaseOrderFacts = Schema.Schema.Type<typeof PurchaseOrderFacts>
+
+/** The facts, and the form its print layout names for them, or null for a layout without one. */
+export const PrintedPurchaseOrder = Schema.Struct({
+  ...PurchaseOrderFacts.fields,
+  form: Schema.NullOr(PrintedForm),
 })
 
 export type PrintedPurchaseOrder = Schema.Schema.Type<typeof PrintedPurchaseOrder>
@@ -371,6 +384,12 @@ export const ReleasePurchaseOrderInput = Schema.Struct({
 })
 
 export const PurchaseOrderQueryInput = Schema.Struct({ ...ScopedInput, purchaseOrderId: Uuid })
+
+export const PrintPurchaseOrderInput = Schema.Struct({
+  ...PurchaseOrderQueryInput.fields,
+  /** A layout to choose when printing (ADR-0175); without it the order's own. */
+  layoutId: Schema.optionalKey(Uuid),
+})
 
 export const ReceiveValuedInput = Schema.Struct({
   ...ScopedInput,
@@ -530,9 +549,11 @@ export interface PurchaseDocumentService extends PurchaseDateOperations {
    * who made it.
    */
   readonly printPurchaseOrder: (
-    input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
+    input: Schema.Codec.Encoded<typeof PrintPurchaseOrderInput>,
   ) => Effect.Effect<
     PrintedPurchaseOrder,
+    | PrintLayoutNotFound
+    | PrintLayoutRefused
     | ProcurementErrors.PurchaseOrderNotFound
     | TaxCodeNotFound
     | ReplicaConsistencyFailure

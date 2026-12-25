@@ -49,6 +49,10 @@ import {
   customFieldReferencesOf,
   CustomFieldsLive,
 } from "../../framework/modules/custom-fields/mod.ts"
+import {
+  documentTemplatePointsOf,
+  DocumentTemplatesLive,
+} from "../../framework/modules/document-templates/mod.ts"
 import { PrintLayoutsLive, printLayoutPointsOf } from "../../framework/modules/print-layouts/mod.ts"
 import { ErpModules } from "./modules.gen.ts"
 import {
@@ -69,6 +73,7 @@ import {
   ProcurementLive,
   PurchaseApprovalSubject,
   PurchaseDocumentsLive,
+  PurchaseOrderLayoutLive,
 } from "../modules/procurement/mod.ts"
 import {
   SalesCustomerFieldsLive,
@@ -388,9 +393,39 @@ export const serviceLayers = (
 
   const TaxServiceLive = TaxLive.pipe(Layer.provide(BusinessRequirements))
 
+  // The document types whose modules released a print layout in their manifests (ADR-0173).
+  const PrintLayoutPointsLive = printLayoutPointsOf(
+    ErpModules.flatMap((manifest) =>
+      (manifest.extensionPoints ?? []).flatMap((point) =>
+        point.kind === "print-layout" ? [point] : [],
+      ),
+    ),
+  )
+
+  const PrintLayoutServiceLive = PrintLayoutsLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, PrintLayoutPointsLive)),
+  )
+
+  // The document types whose modules released their fields to form templates (ADR-0235).
+  const DocumentTemplateServiceLive = DocumentTemplatesLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, documentTemplatePointsOf(ErpModules))),
+  )
+
+  const PurchaseOrderLayoutServiceLive = PurchaseOrderLayoutLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        PrintLayoutServiceLive,
+        PrintLayoutPointsLive,
+        PartyLive,
+      ),
+    ),
+  )
+
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        PurchaseOrderLayoutServiceLive,
         BusinessRequirements,
         PartyLive,
         InventoryLive,
@@ -441,19 +476,6 @@ export const serviceLayers = (
     ),
   )
 
-  // The document types whose modules released a print layout in their manifests (ADR-0173).
-  const PrintLayoutPointsLive = printLayoutPointsOf(
-    ErpModules.flatMap((manifest) =>
-      (manifest.extensionPoints ?? []).flatMap((point) =>
-        point.kind === "print-layout" ? [point] : [],
-      ),
-    ),
-  )
-
-  const PrintLayoutServiceLive = PrintLayoutsLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, PrintLayoutPointsLive)),
-  )
-
   const CustomerGroupServiceLive = CustomerGroupsLive.pipe(Layer.provide(BusinessRequirements))
 
   const BillingInvoiceLayoutServiceLive = BillingInvoiceLayoutLive.pipe(
@@ -492,6 +514,8 @@ export const serviceLayers = (
   const PurchaseDocumentServiceLive = PurchaseDocumentsLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        PurchaseOrderLayoutServiceLive,
+        DocumentTemplateServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
         NumberingServiceLive,
@@ -509,6 +533,7 @@ export const serviceLayers = (
   const BillingServiceLive = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
+        DocumentTemplateServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
         PurchaseDocumentServiceLive,
@@ -835,6 +860,8 @@ export const serviceLayers = (
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,
+    PurchaseOrderLayoutServiceLive,
+    DocumentTemplateServiceLive,
     SettlementServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,

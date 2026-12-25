@@ -8,6 +8,7 @@ import {
   runMigrations,
   WebCryptoLive,
 } from "../../../../framework/platform/mod.ts"
+import { noOrderLayout } from "../../../../tests/support/no-order-layout.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { makeAuthService } from "../../../../framework/modules/auth/mod.ts"
 import {
@@ -125,6 +126,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               Layer.succeed(AuthorizationService, authorization),
               Layer.succeed(PartyService, party),
               Layer.succeed(MessagingService, messaging),
+              noOrderLayout,
               NumberingLive.pipe(Layer.provide(Layer.succeed(Database, database))),
               rupiahBaseCurrency,
               untaxedPieces,
@@ -1016,6 +1018,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               requirements,
               Layer.succeed(PartyService, party),
               Layer.succeed(MessagingService, messaging),
+              noOrderLayout,
               NumberingLive.pipe(Layer.provide(requirements)),
               rupiahBaseCurrency,
               untaxedPieces,

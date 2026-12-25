@@ -9,16 +9,21 @@ import {
   supplierAccounts,
 } from "../../../../db/schema/procurement.ts"
 import { Database, DatabaseFailure } from "../../../../framework/foundation/mod.ts"
+import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import { PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
 import { ProcurementService, type PurchaseOrder } from "./contract.ts"
 import { PurchaseOrderDocumentSnapshot, type DocumentParty } from "./document.ts"
 import {
+  PrintPurchaseOrderInput,
   type PrintedPurchaseOrder,
-  PurchaseOrderQueryInput,
+  type PurchaseOrderFacts,
+  type PurchaseOrderQueryInput,
   type UnrecordedOrderFact,
 } from "./documents-contract.ts"
+import { purchaseOrderData, purchaseOrderMark } from "./order-form.ts"
+import { PurchaseOrderLayout } from "./print-layout.ts"
 import { estimateOrderTax, type LineTax } from "./order-facts.ts"
 
 type Query = Schema.Schema.Type<typeof PurchaseOrderQueryInput>
@@ -34,7 +39,7 @@ const shownTo = (legalEntityId: string | null, party: DocumentParty): DocumentPa
 /** What the order never recorded, so that its print can say so (ADR-0188 decision 14). */
 const unrecordedFacts = (
   order: Pick<
-    PrintedPurchaseOrder,
+    PurchaseOrderFacts,
     "status" | "number" | "currency" | "issuer" | "taxTotal" | "lines"
   >,
 ): ReadonlyArray<UnrecordedOrderFact> => {
@@ -58,6 +63,8 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
   const party = yield* PartyService
   const products = yield* ProductService
   const tax = yield* TaxService
+  const layouts = yield* PurchaseOrderLayout
+  const templates = yield* DocumentTemplateService
 
   const loadRecord = Effect.fnUntraced(function* (query: Query) {
     const [record] = yield* database.query(
@@ -67,6 +74,7 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
             status: purchaseOrders.status,
             legalEntityId: purchaseOrders.legalEntityId,
             snapshot: purchaseOrders.issuedSnapshot,
+            printLayoutVersionId: purchaseOrders.printLayoutVersionId,
             relationshipId: supplierAccounts.supplierRelationshipId,
           })
           .from(purchaseOrders)
@@ -113,7 +121,7 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
       issuer: shownTo(legalEntityId, payload.issuer),
       supplier: shownTo(legalEntityId, payload.supplier),
       notRecorded: [],
-    } satisfies PrintedPurchaseOrder
+    } satisfies PurchaseOrderFacts
   })
 
   const currentParties = Effect.fnUntraced(
@@ -215,13 +223,93 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
       })),
     }
 
-    return { ...printed, notRecorded: unrecordedFacts(printed) } satisfies PrintedPurchaseOrder
+    return { ...printed, notRecorded: unrecordedFacts(printed) } satisfies PurchaseOrderFacts
+  })
+
+  type PrintQuery = Schema.Schema.Type<typeof PrintPurchaseOrderInput>
+
+  type Stored = Effect.Success<ReturnType<typeof loadRecord>>
+
+  /** The layout that applies now, for an order that recorded none. */
+  const currentLayout = Effect.fnUntraced(function* (
+    query: PrintQuery,
+    legalEntityId: string,
+    relationshipId: string,
+    printed: PurchaseOrderFacts,
+  ) {
+    const { principal, tenantId } = query
+
+    const { partyId } = yield* party
+      .getRelationship({ principal, tenantId, relationshipId })
+      .pipe(Effect.catchTag("PartyRelationshipNotFound", (error) => Effect.die(error)))
+
+    return yield* layouts.resolvedVersionId({
+      tenantId,
+      legalEntityId,
+      partyId,
+      customerGroupId: null,
+      language: printed.documentLanguage,
+    })
+  })
+
+  /** The layout to print with: the chosen one, the recorded one, or for a draft what applies now. */
+  const layoutOf = Effect.fnUntraced(function* (
+    query: PrintQuery,
+    { legalEntityId, relationshipId, printLayoutVersionId }: Stored,
+    printed: PurchaseOrderFacts,
+  ) {
+    const { principal, tenantId, layoutId } = query
+
+    // An order from before it recorded its legal entity has no layouts to choose from.
+    if (legalEntityId === null) return null
+
+    if (layoutId !== undefined) {
+      return yield* layouts.chosenVersion({
+        tenantId,
+        legalEntityId,
+        layoutId,
+        issuedAt: printed.asOf,
+      })
+    }
+
+    const versionId =
+      printed.source === "snapshot"
+        ? printLayoutVersionId
+        : yield* currentLayout(query, legalEntityId, relationshipId, printed)
+
+    return versionId === null
+      ? null
+      : yield* layouts.layoutVersion({ principal, tenantId, versionId })
+  })
+
+  const withForm = Effect.fnUntraced(function* (
+    query: PrintQuery,
+    record: Stored,
+    printed: PurchaseOrderFacts,
+  ) {
+    const layout = yield* layoutOf(query, record, printed)
+    const versionId = layout?.settings.formVersionId
+
+    if (versionId == null) return { ...printed, form: null } satisfies PrintedPurchaseOrder
+    const mark = purchaseOrderMark(printed)
+
+    const form = yield* templates.print({
+      tenantId: query.tenantId,
+      documentType: "procurement.purchase_order",
+      versionId,
+      data: purchaseOrderData(printed),
+      identity: printed.purchaseOrderId,
+      issuedAt: printed.asOf,
+      ...(mark === undefined ? undefined : { mark }),
+    })
+
+    return { ...printed, form } satisfies PrintedPurchaseOrder
   })
 
   return Effect.fn("PurchaseDocumentService.printPurchaseOrder")(function* (
-    input: Schema.Codec.Encoded<typeof PurchaseOrderQueryInput>,
+    input: Schema.Codec.Encoded<typeof PrintPurchaseOrderInput>,
   ) {
-    const query = yield* Schema.decodeUnknownEffect(PurchaseOrderQueryInput)(input)
+    const query = yield* Schema.decodeUnknownEffect(PrintPurchaseOrderInput)(input)
 
     // Refuses a reader who may not read the order, or its legal entity.
     const order = yield* procurement
@@ -231,7 +319,9 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
 
     const record = yield* loadRecord(query)
 
-    if (record.snapshot !== null) return yield* fromSnapshot(record.status, record.snapshot)
+    if (record.snapshot !== null) {
+      return yield* withForm(query, record, yield* fromSnapshot(record.status, record.snapshot))
+    }
 
     const printed = yield* fromCurrentData(query, order, record)
 
@@ -248,6 +338,6 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
       )
     }
 
-    return printed
+    return yield* withForm(query, record, printed)
   })
 })

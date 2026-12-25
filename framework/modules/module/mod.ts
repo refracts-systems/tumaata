@@ -26,4 +26,4 @@ export type {
 
 export { defineModule, validateModuleRegistry } from "./src/manifest.ts"
 
-export type { ModuleManifest } from "./src/manifest.ts"
+export type { DocumentTemplatePoint, ModuleManifest } from "./src/manifest.ts"

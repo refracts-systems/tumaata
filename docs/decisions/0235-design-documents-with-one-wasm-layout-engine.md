@@ -140,7 +140,8 @@ preview needs no server, so the reason for a desktop application is gone.
 Compared with the code on 2026-12-25.
 
 - [x] The engine, its program, and the template format (decisions 1 to 6 and 12)
-- [ ] The contract of the customer invoice and the purchase order (decision 7)
-- [ ] Stored templates, publishing, and layouts that name one (decisions 9 and 10)
-- [ ] Printing with a template (decision 11)
+- [x] The contract of the customer invoice and the purchase order (decision 7)
+- [x] Stored templates, publishing, and layouts that name one (decisions 9 and 10)
+- [ ] Printing with a template (decision 11): the API answers with the resolved form; the browser does not
+  draw it yet
 - [ ] The designer (decisions 13 and 14)

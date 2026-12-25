@@ -37,6 +37,11 @@ export const PrintLayoutSettings = Schema.Struct({
   /** The line columns that appear, in order. */
   columns: Schema.Array(PrintLayoutOption).check(Schema.isMinLength(1), Schema.isMaxLength(40)),
   paperSize: PaperSize,
+  /**
+   * A published form template (ADR-0235). With one, the template decides the whole page and the
+   * settings above are what a sheet without it shows.
+   */
+  formVersionId: Schema.optionalKey(Schema.NullOr(Uuid)),
 })
 
 export type PrintLayoutSettings = Schema.Schema.Type<typeof PrintLayoutSettings>
@@ -201,6 +206,7 @@ export interface PrintLayoutService {
     | NotReleased
     | PrintLayoutNotFound
     | PrintLayoutOptionNotReleased
+    | PrintLayoutRefused
     | PrintLayoutVersionConflict
     | CommonFailure
   >

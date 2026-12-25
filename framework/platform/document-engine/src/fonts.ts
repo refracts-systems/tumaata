@@ -1,10 +1,4 @@
-import type {
-  FormTemplate,
-  TemplateNode,
-  TextStyle,
-} from "../../../foundation/document-template/mod.ts"
-
-type Family = TextStyle["font"]
+import type { FontFamily } from "../../../foundation/document-template/mod.ts"
 
 /** The files of each family a template can use, in `@expo-google-fonts`. All are SIL OFL 1.1. */
 export const fontFiles = {
@@ -24,29 +18,4 @@ export const fontFiles = {
     "noto-sans-mono/400Regular/NotoSansMono_400Regular.ttf",
     "noto-sans-mono/700Bold/NotoSansMono_700Bold.ttf",
   ],
-} as const satisfies Record<Family, ReadonlyArray<string>>
-
-const fontsOfNode = (node: TemplateNode): ReadonlyArray<Family | undefined> => [
-  node.text?.font,
-  ...(node.kind === "field" ? [node.labelText?.font] : []),
-  ...(node.kind === "table"
-    ? [node.header?.text?.font, ...node.columns.map((column) => column.text?.font)]
-    : []),
-  ...(node.kind === "group" ? node.children.flatMap(fontsOfNode) : []),
-]
-
-/** The families a template needs. Sans always is one: it prints the status mark. */
-export const familiesOf = (template: FormTemplate): ReadonlySet<Family> => {
-  const nodes = template.sections.flatMap((section) => [
-    ...section.children,
-    ...section.masters.flatMap((master) => master.children),
-  ])
-
-  const named = [
-    template.text?.font,
-    ...template.styles.map((style) => style.text.font),
-    ...nodes.flatMap(fontsOfNode),
-  ]
-
-  return new Set<Family>(["sans", ...named.filter((family) => family !== undefined)])
-}
+} as const satisfies Record<FontFamily, ReadonlyArray<string>>

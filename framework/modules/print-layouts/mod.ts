@@ -36,6 +36,8 @@ export {
   PrintLayoutVersionConflict,
 } from "./src/errors.ts"
 
+export { printLayoutEndpoints, PrintLayoutErrorPolicy, printLayoutOperations } from "./src/http.ts"
+
 export type { OwnerPrintLayout } from "./src/owner.ts"
 
 export {

@@ -145,3 +145,5 @@ export {
 } from "./src/order-dates-contract.ts"
 
 export { PurchaseDocumentsLive } from "./src/documents.ts"
+
+export { PurchaseOrderLayout, PurchaseOrderLayoutLive } from "./src/print-layout.ts"

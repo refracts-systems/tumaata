@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 import * as TestClock from "effect/testing/TestClock"
 import type { Sql } from "postgres"
 
+import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture, seedLegalEntity } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
@@ -17,6 +18,7 @@ import {
   ProcurementCapabilities,
   ProcurementService,
   PurchaseDocumentService,
+  PurchaseOrderLayout,
   PurchaseOrderDocumentSnapshot,
 } from "../mod.ts"
 
@@ -466,6 +468,110 @@ it.effect.skipIf(databaseUrl === undefined)(
             ]),
           ),
         )
+      }),
+    ),
+  { timeout: 180_000 },
+)
+
+// [PRC-FORM-1]
+it.effect.skipIf(databaseUrl === undefined)(
+  "an order prints in the form of the layout it was confirmed with, marked when it is not official",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const other = yield* Effect.promise(() => seedLegalEntity(client, tenantId, "PT Lain"))
+
+        yield* Effect.gen(function* () {
+          const procurement = yield* ProcurementService
+          const documents = yield* PurchaseDocumentService
+          const templates = yield* DocumentTemplateService
+          const layouts = yield* PurchaseOrderLayout
+          const scope = { principal: buyer, tenantId }
+          const document = { ...scope, documentType: "procurement.purchase_order" }
+
+          yield* TestClock.setTime(Date.UTC(2026, 11, 24, 3))
+
+          const { create } = yield* orderFixture(client, {
+            tenantId,
+            legalEntityId,
+            otherEntityId: other.legalEntityId,
+          })
+
+          const { id: purchaseOrderId } = yield* create
+
+          const print = documents
+            .printPurchaseOrder({ ...scope, purchaseOrderId })
+            .pipe(Effect.map(({ form }) => form))
+
+          assert.isNull(yield* print)
+          const { starters } = yield* templates.fields(document)
+
+          const template = yield* templates.create({
+            ...document,
+            name: "Pesanan",
+            draft: starters[0]!.template,
+          })
+
+          const publish = templates.publish({
+            ...document,
+            templateId: template.id,
+            expectedRevision: 1,
+          })
+
+          const layoutWith = (formVersionId: string, expectedVersion: number) =>
+            layouts.saveLayout({
+              ...scope,
+              legalEntityId,
+              expectedVersion,
+              settings: {
+                headerText: null,
+                footerText: null,
+                fields: [],
+                columns: ["product_name"],
+                paperSize: "A4",
+                formVersionId,
+              },
+            })
+
+          const first = yield* publish
+          yield* layoutWith(first.id, 0)
+
+          const Marked = Schema.Struct({ mark: Schema.NullOr(Schema.String) })
+
+          const printed = Effect.fnUntraced(function* () {
+            const form = yield* print
+            const { mark } = yield* Schema.decodeUnknownEffect(Marked)(form?.document)
+
+            return [form?.versionId, mark]
+          })
+
+          // The supplier reads English, and so does the mark.
+          assert.deepStrictEqual(yield* printed(), [first.id, "DRAFT"])
+
+          yield* procurement.confirmPurchaseOrder({
+            ...scope,
+            purchaseOrderId,
+            idempotencyKey: "form-confirm",
+          })
+
+          // A newer layout is for the next order; this one keeps the version it was confirmed with.
+          const second = yield* publish
+          yield* layoutWith(second.id, 1)
+          assert.deepStrictEqual(yield* printed(), [first.id, null])
+          assert.strictEqual(
+            yield* refused(
+              client,
+              `update procurement.purchase_orders set print_layout_version_id = null
+               where id = '${purchaseOrderId}'`,
+            ),
+            "purchase_order_confirmed_immutable",
+          )
+
+          yield* procurement.cancelPurchaseOrder({ ...scope, purchaseOrderId })
+          assert.deepStrictEqual(yield* printed(), [first.id, "CANCELLED"])
+        }).pipe(Effect.provide(erpChainLayers(client, grantsFor(tenantId))))
       }),
     ),
   { timeout: 180_000 },

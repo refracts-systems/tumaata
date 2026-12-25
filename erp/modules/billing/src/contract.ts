@@ -2,6 +2,7 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
+import { PrintedForm } from "../../../../framework/modules/document-templates/mod.ts"
 import {
   CalendarDate,
   type DatabaseFailure,
@@ -303,6 +304,8 @@ export const PrintBillingDocumentInput = Schema.Struct({
 export const PrintedDocument = Schema.Struct({
   document: BillingDocument,
   layout: Schema.NullOr(PrintLayoutVersion),
+  /** The document in the form its layout names (ADR-0235); without one the browser sheet prints. */
+  form: Schema.NullOr(PrintedForm),
   issuance: Schema.NullOr(
     Schema.Struct({
       dueDate: CalendarDate,

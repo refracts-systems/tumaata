@@ -274,6 +274,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
               document: invoice,
               layout: layoutVersion,
               issuance: { dueDate: "2026-11-23", paymentTerms: "Net 30", billingAddress: null },
+              form: null,
             }),
         })
 

@@ -1,5 +1,6 @@
 import { defineModule } from "../../../framework/modules/module/mod.ts"
 import { BillingCapabilities } from "./src/capabilities.ts"
+import { customerInvoiceTemplates } from "./src/invoice-form.ts"
 import { BillingInvoiceIssuedEvent } from "./src/events.ts"
 
 export const BillingModule = defineModule({
@@ -21,5 +22,6 @@ export const BillingModule = defineModule({
       columns: ["description", "quantity", "unit_price", "net_amount", "tax_amount"],
       rules: ["customer", "customer_group", "party_language", "when_printing"],
     },
+    customerInvoiceTemplates,
   ],
 })

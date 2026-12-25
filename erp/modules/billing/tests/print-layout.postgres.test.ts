@@ -4,6 +4,7 @@ import * as Result from "effect/Result"
 
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import {
   PrintLayoutOptionNotReleased,
   PrintLayoutRefused,
@@ -22,7 +23,12 @@ import {
   SalesService,
 } from "../../sales/mod.ts"
 import { TaxCapabilities } from "../../tax/mod.ts"
-import { BillingCapabilities, BillingInvoiceLayout, BillingService } from "../mod.ts"
+import {
+  BillingCapabilities,
+  BillingInvoiceLayout,
+  BillingService,
+  PrintedDocument,
+} from "../mod.ts"
 import { addFixtureBillingAddress, seedErpFixture } from "../../../../tests/support/erp-fixture.ts"
 import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
@@ -31,6 +37,12 @@ import { postgresCode, postgresConstraint } from "../../../../tests/support/post
 const databaseUrl = process.env["DATABASE_URL"]
 const admin = { userAccountId: "layout-admin", sessionId: "layout-admin-session" }
 const clerk = { userAccountId: "layout-clerk", sessionId: "layout-clerk-session" }
+
+type Form = (typeof PrintedDocument.Type)["form"]
+
+const formFacts = (form: Form) => [form?.versionId, form?.identity, form?.fonts, form?.images]
+
+const printedWords = (form: Form) => JSON.stringify(form?.document)
 
 const settings = {
   headerText: "Thank you for your business",
@@ -235,6 +247,40 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* billing.getPrintedDocument({ ...scope, invoiceId: next.id })).layout?.id,
             second.id,
           )
+
+          // An invoice whose layout names a form carries its issued facts in that form (ADR-0235).
+          assert.isNull(printedBefore.form)
+          const templates = yield* DocumentTemplateService
+          const document = { ...scope, documentType: "billing.customer_invoice" }
+          const { starters } = yield* templates.fields(document)
+
+          const template = yield* templates.create({
+            ...document,
+            name: "Faktur",
+            draft: starters[0]!.template,
+          })
+
+          const published = yield* templates.publish({
+            ...document,
+            templateId: template.id,
+            expectedRevision: 1,
+          })
+
+          const withForm = yield* layouts.createLayout({
+            ...scope,
+            legalEntityId,
+            name: "Formulir",
+            rule: { kind: "customer", partyId: buyer.id },
+            settings: { ...settings, formVersionId: published.id },
+          })
+
+          const designed = yield* invoiceAnOrder("2026-10-07")
+          const { form } = yield* billing.getPrintedDocument({ ...scope, invoiceId: designed.id })
+
+          assert.deepStrictEqual(formFacts(form), [published.id, designed.id, ["sans"], []])
+          assert.include(printedWords(form), designed.number)
+          assert.include(printedWords(form), "Dua puluh rupiah")
+          yield* layouts.removeLayout({ ...scope, legalEntityId, layoutId: withForm.id })
 
           // A layout may name only what Billing released.
           const unreleased = yield* Effect.flip(

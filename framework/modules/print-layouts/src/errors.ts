@@ -45,6 +45,7 @@ export class PrintLayoutNotFound extends Schema.TaggedError<PrintLayoutNotFound>
  * - `rule_not_released`: the owner does not select layouts by this kind of rule;
  * - `default_fixed`: the default keeps its rule and cannot be removed;
  * - `not_chosen_when_printing`: the layout is selected by its rule, not by hand;
+ * - `form_not_published`: the form template it names is not a published one of this document type;
  * - `not_active_at_issue`: the document was issued before the layout existed.
  */
 export class PrintLayoutRefused extends Schema.TaggedError<PrintLayoutRefused>()(
@@ -60,6 +61,7 @@ export class PrintLayoutRefused extends Schema.TaggedError<PrintLayoutRefused>()
       "rule_not_released",
       "default_fixed",
       "not_chosen_when_printing",
+      "form_not_published",
       "not_active_at_issue",
     ]),
   },

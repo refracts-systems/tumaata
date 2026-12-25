@@ -218,6 +218,24 @@ Why: [ADR-0188](../../../docs/decisions/0188-record-purchase-order-facts-at-issu
 Enforced by: `src/print.ts`; the `purchase_order_unofficial_prints_mutation_trigger` trigger;
 `tests/order-snapshot.postgres.test.ts`.
 
+### `PRC-FORM-1` A purchase order prints in the form of the layout it was confirmed with
+
+Procurement releases print layouts and form templates for `procurement.purchase_order` (ADR-0173,
+ADR-0235). `procurement.print_layout.configure` saves layouts, and `procurement.document_template.design`
+and `procurement.document_template.publish` gate the templates, as
+[Billing does](../billing/RULES.md#bil-form-1-a-customer-invoice-can-print-in-a-form-the-tenant-designed).
+A layout is the default, for one supplier language, or chosen when printing.
+
+- Confirmation records the layout version that applies, and PostgreSQL keeps it. A later layout is for later
+  orders. A draft and an unofficial copy use the layout that applies when they print.
+- The form is marked over every page when it is not the official document: `DRAFT`, `CANCELLED`, or
+  `UNOFFICIAL`, in the language of the form. A template cannot remove the mark.
+- Without a layout, or with one that names no form, the print has the facts and no form.
+
+Why: [ADR-0235](../../../docs/decisions/0235-design-documents-with-one-wasm-layout-engine.md).
+Enforced by: `src/print.ts`, `src/postgres.ts`, `src/order-form.ts`; the
+`procurement.protect_purchase_order_mutation` trigger function; `tests/order-snapshot.postgres.test.ts`.
+
 ### `PRC-READ-2` Purchase documents are read in their own legal entity
 
 `procurement.purchase_order.read` and `procurement.supplier_price.read` can be given for one legal entity

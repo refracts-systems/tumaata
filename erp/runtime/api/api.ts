@@ -85,6 +85,7 @@ import {
 } from "../../../framework/modules/identity/mod.ts"
 import type { TumaataRuntimeConfiguration } from "../config.ts"
 import { ErpHttpGroups } from "../modules.gen.ts"
+import { DocumentTemplatesGroup } from "./document-templates.ts"
 
 export {
   ApiConflict,
@@ -762,6 +763,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     Teams,
     MembershipManagers,
     Approvals,
+    DocumentTemplatesGroup,
     ...ErpHttpGroups,
   )
   .annotate(OpenApi.Title, "tumaata API")

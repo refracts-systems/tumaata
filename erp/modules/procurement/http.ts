@@ -30,6 +30,11 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  printLayoutEndpoints,
+  PrintLayoutErrorPolicy,
+  printLayoutOperations,
+} from "../../../framework/modules/print-layouts/mod.ts"
+import {
   GoodsReceipt,
   DraftedPurchaseOrder,
   PrintedPurchaseOrder,
@@ -37,6 +42,7 @@ import {
   ProcurementService,
   PurchaseCurrency,
   PurchaseDocumentService,
+  PurchaseOrderLayout,
   ReturnToSupplierInput,
   ArrivalPunctuality,
   DueArrival,
@@ -249,9 +255,11 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
   HttpApiEndpoint.post("printPurchaseOrder", "/procurement/purchase-orders/:id/print", {
     params: { id: Uuid },
     headers: tenantHeaders,
+    query: { layoutId: Schema.optionalKey(Uuid) },
     success: PrintedPurchaseOrder,
     error: errors,
   }).middleware(BearerAuth),
+  ...printLayoutEndpoints("PurchaseOrder", "/procurement/print-layouts/purchase-order"),
   HttpApiEndpoint.post("receiveValued", "/procurement/purchase-orders/:id/valued-receipts", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -282,7 +290,9 @@ const ProcurementHttpApi = moduleApi(ProcurementHttpGroup)
 
 export const ProcurementHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
+  ...PrintLayoutErrorPolicy,
   InventoryReferenceNotFound: "not_found",
+  LegalEntityNotFound: "not_found",
   PartyRelationshipNotFound: "not_found",
   ProductInactive: "conflict",
   PurchaseDateReasonRequired: "conflict",
@@ -340,6 +350,7 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
     Effect.gen(function* () {
       const procurement = yield* ProcurementService
       const documents = yield* PurchaseDocumentService
+      const layouts = printLayoutOperations(yield* PurchaseOrderLayout)
       const readYourWrites = yield* Effect.serviceOption(PostgresReadYourWrites)
 
       return handlers
@@ -665,7 +676,7 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
         )
         .handle(
           "printPurchaseOrder",
-          Effect.fn("Http.Procurement.printPurchaseOrder")(function* ({ headers, params }) {
+          Effect.fn("Http.Procurement.printPurchaseOrder")(function* ({ headers, params, query }) {
             const principal = yield* CurrentPrincipal
 
             return yield* coreApiEffect(
@@ -673,10 +684,22 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 purchaseOrderId: params.id,
+                ...query,
               }),
             )
           }),
         )
+        .handle("getPurchaseOrderPrintLayout", (request) => coreApiEffect(layouts.get(request)))
+        .handle("createPurchaseOrderPrintLayout", (request) =>
+          coreApiEffect(layouts.create(request)),
+        )
+        .handle("updatePurchaseOrderPrintLayout", (request) =>
+          coreApiEffect(layouts.update(request)),
+        )
+        .handle("removePurchaseOrderPrintLayout", (request) =>
+          coreApiEffect(layouts.remove(request)),
+        )
+        .handle("savePurchaseOrderPrintLayout", (request) => coreApiEffect(layouts.save(request)))
         .handle(
           "receiveValued",
           Effect.fn("Http.Procurement.receiveValued")(function* ({ headers, params, payload }) {
