@@ -11,6 +11,8 @@ export interface TaxInvoiceFacts {
   /** Money came in for one of its orders before the invoice. */
   readonly advanceReceived: boolean
   readonly credited: boolean
+  /** The days of the deliveries that a joined invoice names; empty for an invoice of one order. */
+  readonly deliveredOn: ReadonlyArray<string>
   readonly lines: ReadonlyArray<{
     readonly name: string
     readonly quantity: string
@@ -151,11 +153,18 @@ const identifyBuyer = ({
   })
 }
 
+const monthOf = (day: string) => day.slice(0, 7)
+
+/** A joined tax invoice covers one calendar month and is made within it (PER-11/PJ/2025, article 32). */
+const isWithinMonth = ({ date, deliveredOn }: TaxInvoiceFacts) =>
+  deliveredOn.every((day) => monthOf(day) === monthOf(date))
+
 /** What keeps the document out of a file whatever is recorded about its buyer. */
 const documentProblems = (facts: TaxInvoiceFacts): ReadonlyArray<TaxInvoiceProblem> => [
   ...(facts.fromPreviousSystem ? ["from-previous-system" as const] : []),
   ...(facts.advanceReceived ? ["advance-received" as const] : []),
   ...(facts.credited ? ["credited" as const] : []),
+  ...(isWithinMonth(facts) ? [] : ["delivered-in-another-month" as const]),
   ...(facts.sellerPlace === null ? ["seller-place-not-valid" as const] : []),
 ]
 

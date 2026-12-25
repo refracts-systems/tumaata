@@ -73,3 +73,8 @@ filled in with a guess that the authority accepts and the buyer cannot use.
 The rules are in `extensions/localization_id/RULES.md` (`LID-*`). Tests: `extensions/localization_id/tests/tax-invoices.test.ts`
 compares the file with the template, and `tests/chains/tax-invoices.postgres.test.ts` runs from a delivered
 order to a cancelled tax invoice. There is no screen.
+
+Joined invoices, 2026-12-25: article 32 of PER-11/PJ/2025 allows one tax invoice for the deliveries to one buyer within
+one calendar month, made at the latest at its end. An invoice that joins deliveries of another month therefore stays out
+of a file (`LID-FILE-1`). Advances stay manual, and not only for lack of advice: the import file has no field for them.
+How to enter them is in [coretax-tax-invoices.md](../operations/coretax-tax-invoices.md).

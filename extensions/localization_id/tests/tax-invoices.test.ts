@@ -11,6 +11,7 @@ const facts: TaxInvoiceFacts = {
   fromPreviousSystem: false,
   advanceReceived: false,
   credited: false,
+  deliveredOn: [],
   lines: [
     {
       name: "Baut <M8> & mur",
@@ -147,6 +148,8 @@ describe("Indonesian tax invoices", () => {
         { ...facts, fromPreviousSystem: true, advanceReceived: true, credited: true },
         ["from-previous-system", "advance-received", "credited"],
       ],
+      [{ ...facts, deliveredOn: ["2026-12-01", "2026-12-20"] }, []],
+      [{ ...facts, deliveredOn: ["2026-11-30", "2026-12-20"] }, ["delivered-in-another-month"]],
       [{ ...facts, sellerPlace: null }, ["seller-place-not-valid"]],
     ]
 

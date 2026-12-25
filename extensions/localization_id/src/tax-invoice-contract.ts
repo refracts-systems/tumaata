@@ -26,6 +26,7 @@ export const TaxInvoiceProblem = Schema.Literals([
   "from-previous-system",
   "advance-received",
   "credited",
+  "delivered-in-another-month",
   "untaxed-line",
   "rate-not-supported",
   "mixed-rates",
