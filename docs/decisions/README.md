@@ -264,6 +264,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0231`](./0231-say-what-an-order-line-is-for.md)                                                     | Say What an Order Line Is For                                                                    | Accepted   | Implemented    |
 | [`0232`](./0232-count-time-worked-against-an-agreement.md)                                            | Count Time Worked Against an Agreement                                                           | Accepted   | Implemented    |
 | [`0233`](./0233-tell-of-used-time-and-quiet-recalls.md)                                               | Tell of Used Time and Quiet Recalls                                                              | Accepted   | Implemented    |
+| [`0234`](./0234-read-mt940-as-banks-publish-it.md)                                                    | Read MT940 as Banks Publish It                                                                   | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

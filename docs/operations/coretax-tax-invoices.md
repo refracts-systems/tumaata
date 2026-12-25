@@ -33,3 +33,22 @@ field in Coretax with the invoice before you import more.
 
 Enter these in Coretax yourself: `advance-received`, `credited`, `from-previous-system`, `rate-not-supported`,
 `untaxed-line`, and `mixed-rates`. The system does not make tax invoices for them.
+
+### Money received before the invoice
+
+The import file has no field for an advance or for the final invoice. The tax authority's help desk
+[said in 2025](https://x.com/kring_pajak/status/1972872122671509613) that these are typed in. We read that answer only
+in a search result. Its [guide](https://pajak.go.id/id/coretaxpedia/faktur-pajak-uang-muka-dan-pelunasan) says how:
+
+1. **The first advance:** tick "Uang Muka" and enter all lines of the order at their full price, with 11/12 of it as
+   "DPP Nilai Lain" where the rate is 11 percent. Below the lines, enter the amount received.
+2. **Each later advance:** tick "Uang Muka" and enter the number of the **first** tax invoice.
+3. **The final invoice:** tick "Pelunasan" and enter the number of the first tax invoice. Coretax fills in the rest.
+
+A tax invoice for an advance is due when the money comes in, also before anything is delivered.
+
+### One invoice for a month
+
+One tax invoice may cover the deliveries to one buyer within one calendar month, and is made at the latest at the
+end of that month ([PER-11/PJ/2025](https://ortax.org/ketentuan-terbaru-dalam-membuat-faktur-pajak-gabungan)). So date
+a joined invoice in the month of its deliveries. The system does not check this yet.

@@ -472,6 +472,18 @@ export const makeGeneralLedgerServiceFromStore = <R>(
       return signed(activity.reduce((sum, row) => sum + minor(row.debit) - minor(row.credit), 0n))
     })
 
+    const baseCurrency = Effect.fn("GeneralLedgerService.baseCurrency")(function* ({
+      tenantId,
+      legalEntityId,
+    }: Parameters<GeneralLedgerService["baseCurrency"]>[0]) {
+      const currency = yield* store.lockBaseCurrency(tenantId, legalEntityId)
+
+      return (
+        currency ??
+        (yield* Effect.fail(new AccountingLegalEntityNotFound({ tenantId, legalEntityId })))
+      )
+    })
+
     const postOpeningJournal = Effect.fn("GeneralLedgerService.postOpeningJournal")(function* (
       input: Schema.Codec.Encoded<typeof PostOpeningJournalInput>,
     ) {
@@ -593,5 +605,6 @@ export const makeGeneralLedgerServiceFromStore = <R>(
       generalLedger,
       roleBalance,
       accountBalance,
+      baseCurrency,
     } satisfies GeneralLedgerService
   })

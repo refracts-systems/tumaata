@@ -95,6 +95,19 @@ beside the ledger balance of that day, and how many statements have no balances.
 [ADR-0215](../../../docs/decisions/0215-state-the-balances-of-a-bank-statement.md).
 Enforced by: `src/bank-balances.ts`; `tests/chains/bank-balances.postgres.test.ts`.
 
+### `SET-BANK-6` A file of the bank names the account it is for
+
+`importBankFile` (`settlement.bank_statement.import`) reads MT940. The number of the bank account must be recorded
+first (`settlement.bank_account.configure`). The file is refused (`BankFileRefused`) without a recorded number, or
+when it names another account, several accounts, or a currency that is not the base currency. Spaces, dots, dashes, and a BIC before
+the number make no difference. An error never repeats a number. A number is never changed or deleted; the
+newest counts.
+
+Nothing in a file is guessed: an amount without a decimal comma, more than two decimals, and a missing part of a
+long statement refuse it. The statements of a file are stored together or not at all, each with its balances
+(`SET-BANK-5`), and from there every rule for a statement holds. It covers the days from its first line to its
+closing balance. Why: [ADR-0234](../../../docs/decisions/0234-read-mt940-as-banks-publish-it.md).
+
 ### `SET-WHT-1` A receipt may record withholding, allocated in the same command
 
 The payment amount is the cash plus the withheld part. The journal debits the bank with the cash and

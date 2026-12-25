@@ -7,6 +7,7 @@ import {
   type DatabaseFailure,
   FinancialMajorAmount,
   Uuid,
+  InstantString,
   TrimmedText,
   SignedAmount,
   XlsxFile,
@@ -569,6 +570,46 @@ export const ImportBankStatementInput = Schema.Struct({
   }),
 )
 
+/** The number of an account as a bank writes it, with or without spaces, dots, and dashes. */
+export const RecordBankAccountNumberInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  bankAccountId: Uuid,
+  number: TrimmedText(64),
+})
+
+export const BankAccountScopeInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  bankAccountId: Uuid,
+})
+
+export const BankAccountNumbers = Schema.Struct({
+  bankAccountId: Uuid,
+  /** The newest first; that one counts (SET-BANK-6). */
+  numbers: Schema.Array(
+    Schema.Struct({ number: Schema.String, recordedBy: Schema.String, recordedAt: InstantString }),
+  ),
+})
+
+export type BankAccountNumbers = Schema.Schema.Type<typeof BankAccountNumbers>
+
+export const BankFileFormat = Schema.Literals(["mt940"])
+
+export const ImportBankFileInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  bankAccountId: Uuid,
+  sourceName: TrimmedText(256),
+  format: BankFileFormat,
+  content: Schema.String.check(Schema.isMaxLength(2_000_000)),
+})
+
+/** A file of a bank can hold several statements of one account, stored together or not at all. */
+export const BankFile = Schema.Struct({ statements: Schema.Array(BankStatement) })
+
+export type BankFile = Schema.Schema.Type<typeof BankFile>
+
 export const MatchBankLineInput = Schema.Struct({
   ...ScopedInput,
   /** Client-chosen id that makes a retried command return the recorded match. */
@@ -764,6 +805,31 @@ export interface SettlementService {
     input: Schema.Codec.Encoded<typeof ImportBankStatementInput>,
   ) => Effect.Effect<
     BankStatement,
+    | SettlementErrors.InvalidBankStatement
+    | SettlementErrors.BankStatementUnbalanced
+    | AccountNotFound
+    | AccountingLegalEntityNotFound
+    | CommonFailure
+  >
+  /** Records the number that files of the bank must name; the same number again records nothing. */
+  readonly recordBankAccountNumber: (
+    input: Schema.Codec.Encoded<typeof RecordBankAccountNumberInput>,
+  ) => Effect.Effect<
+    BankAccountNumbers,
+    | AccountNotFound
+    | AccountingLegalEntityNotFound
+    | SettlementErrors.InvalidBankAccountNumber
+    | CommonFailure
+  >
+  readonly listBankAccountNumbers: (
+    input: Schema.Codec.Encoded<typeof BankAccountScopeInput>,
+  ) => Effect.Effect<BankAccountNumbers, CommonFailure>
+  /** Imports a file in a format of the bank (SET-BANK-6). */
+  readonly importBankFile: (
+    input: Schema.Codec.Encoded<typeof ImportBankFileInput>,
+  ) => Effect.Effect<
+    BankFile,
+    | SettlementErrors.BankFileRefused
     | SettlementErrors.InvalidBankStatement
     | SettlementErrors.BankStatementUnbalanced
     | AccountNotFound

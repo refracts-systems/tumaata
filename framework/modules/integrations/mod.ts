@@ -186,3 +186,7 @@ export {
 } from "./src/smtp-email.ts"
 
 export type { SmtpRelayConfiguration } from "./src/smtp-email.ts"
+
+export { BankFileUnreadable, readMt940 } from "./src/mt940.ts"
+
+export type { BankFileStatement } from "./src/mt940.ts"

@@ -1,13 +1,14 @@
 # ADR-0184: Import Bank Statement Formats and Find Repeated Lines
 
 - Status: Accepted
-- Implementation: Partial (repeated lines and balances)
+- Implementation: Partial (repeated lines, balances, and MT940)
 - Date: 2026-12-23
 - Amends: ADR-0116 (decisions 1 and 2: other formats, balances, and repeated lines)
 - Compatible with: ADR-0013, ADR-0091, ADR-0183
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0215 (decision 5, a person may state the balances of any file)
+- Amended by: ADR-0215 (decision 5, a person may state the balances of any file), ADR-0234 (decisions 1, 8, and 9,
+  MT940 is read as banks publish it)
 - Changes: `erp/modules/settlement/RULES.md`
 
 > **Related documents**
@@ -166,8 +167,8 @@ Partly built as of 2026-12-23, compared with the code on that date. Current beha
 - [ ] The same in the bank reconciliation screen, which does not show suspected lines yet (decision 3)
 - [x] Opening and closing balances (decision 5), stated by the person who imports the file
       ([ADR-0215](./0215-state-the-balances-of-a-bank-statement.md)); a bank format will bring its own
-- [ ] MT940 adapter, with the recorded account number and currency check (decisions 6 to 9); the owner must
-      supply the first bank and a masked sample
+- [x] MT940 adapter, with the recorded account number and currency check (decisions 6 to 9,
+      [ADR-0234](./0234-read-mt940-as-banks-publish-it.md)); no file of a user's bank was read yet
 - [ ] CAMT.053 adapter, once a user's bank offers it (decisions 6, 7, and 9)
 - [ ] Settings per bank account, each when a named user needs it (decision 11)
 
@@ -177,12 +178,12 @@ between. Such a file can hold the same transaction as a new line, which then cou
 Known limit: a bank account in a foreign currency. Decision 7 refuses its MT940 or CAMT.053 file. A CSV or
 XLSX file names no currency, so today such a file is accepted and its amounts are taken as base currency.
 Settlement stores no currency on payments, lines, or matches, and multi-currency posting is open (D6 in the
-[parity plan](../proposals/erp-module-parity-plan.md)). No solution is decided. Review this before MT940 is
-built, or when the first pilot user has such an account.
+[parity plan](../proposals/erp-module-parity-plan.md)). No solution is decided. Review this
+when the first pilot user has such an account.
 
 Open question: files that are not UTF-8, such as GBK or GB18030 from a Chinese bank or a Chinese Windows.
 No encoding but UTF-8 is supported, and text that was not UTF-8 is refused (`SET-BANK-1`). XLSX names its own encoding and is not affected. We found no bank document
-that states the encoding of an MT940 file. Review this before MT940 is built, with a sample. The proposal to
+that states the encoding of an MT940 file. Review this with the first sample. The proposal to
 discuss is a setting per bank account beside those of decision 11, never a guess from the bytes.
 
 ## Related Documents

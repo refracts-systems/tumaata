@@ -469,6 +469,11 @@ export interface GeneralLedgerService {
     readonly accountId: string
     readonly asOf: string
   }) => Effect.Effect<string, DatabaseFailure>
+  /** The base currency of a legal entity, for a module that already authorized its caller. */
+  readonly baseCurrency: (legalEntity: {
+    readonly tenantId: string
+    readonly legalEntityId: string
+  }) => Effect.Effect<string, AccountingErrors.AccountingLegalEntityNotFound | DatabaseFailure>
 }
 
 export const GeneralLedgerService = Context.Service<GeneralLedgerService>(

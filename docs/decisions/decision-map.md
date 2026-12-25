@@ -38,7 +38,8 @@ ADR-0115 places CSV import staging, the source identity map, and per-record appl
 owner commands in the ERP `onboarding` module. ADR-0183 has csv-parse and
 read-excel-file read the files, each workbook in its own process.
 ADR-0184 amends ADR-0116: repeated bank lines are suspected for a person to decide, statements may carry
-balances, and MT940, then CAMT.053, come through adapters. Only the repeated lines are built.
+balances, and MT940, then CAMT.053, come through adapters. ADR-0234 builds
+MT940 from what banks publish; CAMT.053 waits for a bank that offers it.
 ADR-0118 amends ADR-0100 point 4: opening stock loads through its own Inventory command at the source
 value, with an approved revaluation to moving average, and posts no journal until Accounting offers
 a migration clearing role.
