@@ -1,28 +1,15 @@
-import {
-  createContext,
-  createEffect,
-  createMemo,
-  createSignal,
-  onSettled,
-  useContext,
-} from "solid-js"
+import { createContext, createMemo, createSignal, onSettled, useContext } from "solid-js"
 
 import {
   checkTemplate,
   childrenOf,
   type FormTemplate,
   type GroupNode,
-  imagesOf,
   type LocalizedText,
   type TemplateNode,
-  type TemplateProblem,
   type TextStyleChange,
 } from "../../../../../framework/foundation/document-template/mod.ts"
-import type {
-  RenderPreview,
-  RenderProblem,
-} from "../../../../../framework/platform/document-engine/mod.ts"
-import { type EngineClient, openEngine } from "../../shared/document-engine/client.ts"
+import { openEngine } from "../../shared/document-engine/client.ts"
 import { type Alike, type Layer, restack, sizeAlike } from "./arrange.ts"
 import { besideOriginal, type Clip, clipOf, withStylesOf } from "./clip.ts"
 import type { Boxes } from "./geometry.ts"
@@ -54,18 +41,10 @@ import {
   canStand,
   withinOf,
 } from "./model.ts"
-import { createPreviewLoop, jobFor } from "./preview.ts"
-import type { StoredTemplate, TemplateFields, TemplateImage } from "./service.ts"
+import { createImages, createPages, type ImageSource, problemsOf } from "./pages.ts"
+import { jobFor } from "./preview.ts"
+import type { StoredTemplate, TemplateFields } from "./service.ts"
 import { createView, type Desk } from "./view.ts"
-
-/** A reason a document would not print whole, and the part to look at. */
-export interface Problem {
-  readonly kind: TemplateProblem["kind"] | RenderProblem["kind"]
-  readonly node: string | null
-  readonly detail: string
-  /** The sample that shows it, when only a document does. */
-  readonly sample?: string
-}
 
 /** What was copied. It outlives one form, so a part can go from one form to another. */
 export interface Clipboard {
@@ -73,13 +52,12 @@ export interface Clipboard {
   readonly keep: (clip: Clip) => void
 }
 
-export interface DesignerInput {
+export interface DesignerInput extends ImageSource {
   readonly clipboard: Clipboard
   readonly fields: TemplateFields
   readonly stored: StoredTemplate
-  readonly images: ReadonlyArray<TemplateImage>
+  readonly template: FormTemplate
   readonly mayDesign: boolean
-  readonly loadImage: (name: string) => Promise<Uint8Array>
 }
 
 /** An object of the library, a field of the document, or a block of some form. */
@@ -89,114 +67,6 @@ export type LibraryItem =
   | { readonly kind: "field"; readonly path: string }
 
 type Change = (template: FormTemplate) => FormTemplate
-
-/** The images the engine can draw: the bytes of every image the template places. */
-const createImages = (input: DesignerInput, template: () => FormTemplate) => {
-  const [list, setList] = createSignal(input.images)
-  const [bytes, setBytes] = createSignal<ReadonlyMap<string, Uint8Array>>(new Map())
-  const asked = new Set<string>()
-
-  const keep = (name: string, content: Uint8Array) => {
-    setBytes((known) => new Map([...known, [name, content]]))
-  }
-
-  createEffect(
-    () => imagesOf(template()),
-    (names) => {
-      for (const name of names) {
-        if (asked.has(name)) continue
-        asked.add(name)
-        // An image that cannot be read stays empty, and the check of the template names it.
-        void input.loadImage(name).then(
-          (content) => keep(name, content),
-          () => asked.delete(name),
-        )
-      }
-    },
-  )
-
-  return {
-    list,
-    bytes,
-    add: (image: TemplateImage, content: Uint8Array) => {
-      asked.add(image.name)
-      keep(image.name, content)
-      setList((known) => [...known.filter((one) => one.name !== image.name), image])
-    },
-  }
-}
-
-type Status = "loading" | "ready" | "failed"
-
-/** The pages of the chosen sample and the problems of every sample. */
-const createPages = (
-  input: DesignerInput,
-  engine: EngineClient,
-  template: () => FormTemplate,
-  images: () => ReadonlyMap<string, Uint8Array>,
-  names: () => boolean,
-) => {
-  const { contract } = input.fields
-  const samples = contract.samples.map((sample) => sample.name)
-  const [sample, setSample] = createSignal(samples[0] ?? "")
-  const [preview, setPreview] = createSignal<RenderPreview | null>(null)
-  const [status, setStatus] = createSignal<Status>("loading")
-  const [checked, setChecked] = createSignal(false)
-  const [attempt, setAttempt] = createSignal(0)
-
-  const [found, setFound] = createSignal<ReadonlyMap<string, ReadonlyArray<RenderProblem>>>(
-    new Map(),
-  )
-
-  const loop = createPreviewLoop(engine, {
-    onPreview: (_, next) => {
-      setPreview(next)
-      setStatus("ready")
-    },
-    onProblems: (name, problems) => {
-      setStatus("ready")
-      setFound((known) => new Map([...known, [name, problems]]))
-    },
-    onChecked: () => setChecked(true),
-    onFailed: () => setStatus("failed"),
-  })
-
-  createEffect(
-    () => ({
-      shown: sample(),
-      now: template(),
-      bytes: images(),
-      named: names(),
-      again: attempt(),
-    }),
-    ({ shown, now, bytes, named }) => {
-      setChecked(false)
-
-      loop.request(
-        shown,
-        samples,
-        (name) => jobFor(contract, now, name, bytes),
-        named ? jobFor(contract, now, shown, bytes, true) : undefined,
-      )
-    },
-  )
-
-  onSettled(() => loop.stop)
-
-  return {
-    sample,
-    setSample,
-    preview,
-    status,
-    checked,
-    found,
-    retry: () => {
-      setStatus("loading")
-      setAttempt((count) => count + 1)
-    },
-    job: () => jobFor(contract, template(), sample(), images()),
-  }
-}
 
 const nodesAmong = (parts: ReturnType<typeof partsOf>, ids: ReadonlyArray<string>) =>
   ids.flatMap((id): ReadonlyArray<NodePart> => {
@@ -217,7 +87,7 @@ export const createDesigner = (input: DesignerInput) => {
   const engine = openEngine()
   onSettled(() => engine.close)
 
-  const [history, setHistory] = createSignal(startHistory(input.stored.draft))
+  const [history, setHistory] = createSignal(startHistory(input.template))
   const [chosen, setChosen] = createSignal<ReadonlyArray<string>>([])
   const [dragged, setDragged] = createSignal<LibraryItem | null>(null)
   const template = createMemo(() => history().present)
@@ -225,7 +95,10 @@ export const createDesigner = (input: DesignerInput) => {
   const onMasters = createMemo(() => partsOnMasters(parts()))
   const view = createView()
   const images = createImages(input, template)
-  const pages = createPages(input, engine, template, images.bytes, view.names)
+
+  const pages = createPages(contract, engine, template, images.bytes, (sample, bytes) =>
+    view.names() ? jobFor(contract, template(), sample, bytes, true) : undefined,
+  )
 
   /** The chosen parts that are still there. */
   const selection = createMemo(() => chosen().filter((id) => parts().has(id)))
@@ -325,16 +198,10 @@ export const createDesigner = (input: DesignerInput) => {
     lists: listsIn(parts(), spot.container),
   })
 
-  const problems = createMemo((): ReadonlyArray<Problem> => {
+  const problems = createMemo(() => {
     const names = new Set(images.list().map((image) => image.name))
 
-    const found: ReadonlyArray<Problem> = [
-      ...checkTemplate(contract, template(), names),
-      ...[...pages.found()].flatMap(([sample, list]) => list.map((one) => ({ ...one, sample }))),
-    ]
-
-    // What repeats on every page has its problem on every page, and is said once.
-    return [...new Map(found.map((problem) => [JSON.stringify(problem), problem])).values()]
+    return problemsOf(checkTemplate(contract, template(), names), pages.found())
   })
 
   return {
@@ -352,6 +219,7 @@ export const createDesigner = (input: DesignerInput) => {
     selected: () => (selection().length === 1 ? parts().get(selection()[0]!) : undefined),
     view,
     formId: input.stored.id,
+    origin: input.stored.origin,
     starters: input.fields.starters,
     onMasters,
     select: choose,

@@ -121,6 +121,7 @@ function TreeRow(props: {
       aria-level={props.part.depth + 1}
       aria-selected={flag(chosen())}
       aria-expanded={props.isParent ? flag(!props.folds.closed(props.part.id)) : undefined}
+      aria-description={props.part.id}
       data-part={props.part.id}
       tabindex={chosen() ? "0" : "-1"}
       draggable={flag(designer.mayDesign && props.part.kind === "node")}

@@ -1,7 +1,9 @@
-import { createEffect, createSignal, For, onSettled, Show, useContext } from "solid-js"
+import { createSignal, For, onSettled, Show, useContext } from "solid-js"
 import * as Schema from "effect/Schema"
-import { FormTemplate } from "../../../../../framework/foundation/document-template/mod.ts"
-import { RequestFailure } from "../../shared/api.ts"
+import {
+  FormTemplate,
+  isSimple,
+} from "../../../../../framework/foundation/document-template/mod.ts"
 import { getTemplateImage } from "../../shared/document-engine/printed-form.ts"
 import { ApiRuntime, runRequest } from "../../shared/runtime.ts"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
@@ -9,123 +11,28 @@ import { Button } from "../../ui/primitives/button.tsx"
 import { Dialog, DialogCloseButton } from "../../ui/primitives/dialog.tsx"
 import { Input } from "../../ui/primitives/input.tsx"
 import { VisuallyHidden } from "../../ui/primitives/visually-hidden.tsx"
+import "../../ui/workbench.ts"
 import { type Commands, createCommands, pressed } from "./commands.ts"
 import { TextField } from "./controls.tsx"
 import { Desk } from "./desk.tsx"
+import { type AskedProps, LeaveDialog, PublishDialog, StorageStatus } from "./dialogs.tsx"
 import { useSpeech } from "./language.ts"
 import { LibraryDock } from "./library-dock.tsx"
 import { Menus } from "./menus.tsx"
 import { PropertiesDock } from "./properties.tsx"
 import { ReportsDock } from "./reports-dock.tsx"
-import { publishTemplate, saveTemplate, type StoredTemplate } from "./service.ts"
-import {
-  createDesigner,
-  DesignerContext,
-  type Designer,
-  type DesignerInput,
-  useDesigner,
-} from "./state.ts"
+import { createDesigner, DesignerContext, type DesignerInput, useDesigner } from "./state.ts"
+import { SourceDialog } from "./source-dialog.tsx"
 import { StatusBar } from "./status-bar.tsx"
+import { createStorage, guardChanges, type Storage } from "./storage.ts"
 import { StructureDock } from "./structure-dock.tsx"
 import { ToolRows } from "./toolbars.tsx"
 import { UseFormDialog } from "./use-form.tsx"
 import { type Pane, panes } from "./view.ts"
-import type { WordName } from "./words.ts"
 
 export interface OpenForm extends Omit<DesignerInput, "loadImage"> {
   readonly mayPublish: boolean
 }
-
-const failures = new Map<string, WordName>([
-  ["DocumentTemplateRevisionConflict", "conflict"],
-  ["DocumentTemplateNameTaken", "nameTaken"],
-  ["DocumentTemplateInvalid", "invalid"],
-  ["forbidden", "forbidden"],
-])
-
-const failureWord = (error: Error): WordName => {
-  if (!(error instanceof RequestFailure)) return "notSaved"
-
-  return failures.get(error.code ?? error.kind) ?? "notSaved"
-}
-
-/** Saving and publishing: the server keeps a draft with a revision, and versions that never change. */
-const createStorage = (designer: Designer, stored: StoredTemplate) => {
-  const scope = useContext(ApiRuntime)
-  const [kept, setKept] = createSignal(stored)
-  const [name, setName] = createSignal(stored.name)
-  const [busy, setBusy] = createSignal(false)
-  const [message, setMessage] = createSignal<WordName | null>(null)
-  const [published, setPublished] = createSignal(stored.published)
-  const documentType = designer.contract.type
-  // The draft came as another object, so the first change is one the person made.
-  const [savedDraft, setSavedDraft] = createSignal(stored.draft)
-  const dirty = () => designer.template() !== savedDraft() || name() !== kept().name
-
-  const attempt = async (work: () => Promise<void>) => {
-    if (busy()) return
-    setBusy(true)
-    setMessage(null)
-
-    try {
-      await work()
-    } catch (error) {
-      setMessage(error instanceof Error ? failureWord(error) : "notSaved")
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const write = async () => {
-    const draft = designer.template()
-
-    const next = await runRequest(
-      scope,
-      saveTemplate({
-        documentType,
-        id: kept().id,
-        expectedRevision: kept().revision,
-        name: name().trim(),
-        draft,
-      }),
-    )
-
-    setKept(next)
-    setSavedDraft(draft)
-
-    return next.revision
-  }
-
-  return {
-    name,
-    setName,
-    kept,
-    busy,
-    message,
-    published,
-    dirty,
-    maySave: () => dirty() && !busy() && name().trim() !== "",
-    documentType,
-    save: () =>
-      attempt(async () => {
-        await write()
-      }),
-    publish: () =>
-      attempt(async () => {
-        const expectedRevision = dirty() ? await write() : kept().revision
-
-        const version = await runRequest(
-          scope,
-          publishTemplate({ documentType, id: kept().id, expectedRevision }),
-        )
-
-        setPublished(version)
-        setMessage("publishDone")
-      }),
-  }
-}
-
-type Storage = ReturnType<typeof createStorage>
 
 const download = (name: string, content: string) => {
   const url = URL.createObjectURL(new Blob([content], { type: "application/json" }))
@@ -184,63 +91,7 @@ function FilePicker(props: { readonly onReady: (choose: () => void) => void }) {
 }
 
 /** The questions a command asks before it goes on. One is open at a time. */
-type Question = "publish" | "leave" | "block"
-
-interface AskedProps {
-  readonly open: boolean
-  readonly onOpenChange: (open: boolean) => void
-}
-
-function PublishDialog(props: AskedProps & { readonly storage: Storage }) {
-  const designer = useDesigner()
-  const { t } = useSpeech()
-
-  const reason = () => {
-    if (designer.problems().length > 0) return t("publishBlocked")
-
-    return designer.pages.checked() ? undefined : t("publishChecking")
-  }
-
-  return (
-    <Dialog
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      title={t("publishAsk")}
-      description={reason() ?? t("publishNote")}
-      footer={
-        <>
-          <DialogCloseButton label={t("cancel")} />
-          <Show when={reason() === undefined}>
-            <DialogCloseButton
-              label={t("publish")}
-              variant="primary"
-              onClick={() => void props.storage.publish()}
-            />
-          </Show>
-        </>
-      }
-    />
-  )
-}
-
-function LeaveDialog(props: AskedProps & { readonly onLeave: () => void }) {
-  const { t } = useSpeech()
-
-  return (
-    <Dialog
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      title={t("leaveAsk")}
-      description={t("leaveNote")}
-      footer={
-        <>
-          <DialogCloseButton label={t("cancel")} />
-          <DialogCloseButton label={t("leave")} variant="danger" onClick={props.onLeave} />
-        </>
-      }
-    />
-  )
-}
+type Question = "publish" | "leave" | "block" | "source"
 
 function BlockDialog(props: AskedProps) {
   const designer = useDesigner()
@@ -274,24 +125,17 @@ function BlockDialog(props: AskedProps) {
   )
 }
 
-function StorageStatus(props: { readonly storage: Storage }) {
+/** The simple form this one took its skeleton from. It does not lead back there. */
+function Origin() {
+  const { origin } = useDesigner()
   const { t } = useSpeech()
-  const designer = useDesigner()
-
-  const status = () => {
-    if (!designer.mayDesign) return t("viewOnly")
-
-    if (props.storage.busy()) return t("saving")
-
-    return props.storage.dirty() ? t("unsaved") : t("saved")
-  }
 
   return (
-    <p class={styles.barStatus} role="status">
-      {t("revision")} {props.storage.kept().revision} · {status()} ·{" "}
-      {props.storage.published() === null
-        ? t("notPublished")
-        : `${t("version")} ${props.storage.published()?.version}`}
+    <p class={styles.barStatus}>
+      <strong>{t("advanced")}</strong>
+      {origin === null
+        ? null
+        : ` · ${t("skeleton")} ${origin.name}, ${t("revision").toLowerCase()} ${origin.revision}`}
     </p>
   )
 }
@@ -318,7 +162,8 @@ function TopBar(props: {
       </div>
       <Menus commands={props.commands} />
       <span class={styles.barSpace} />
-      <StorageStatus storage={props.storage} />
+      <Origin />
+      <StorageStatus storage={props.storage} mayDesign={designer.mayDesign} />
       <Button
         variant="ghost"
         size="compact"
@@ -410,16 +255,6 @@ function Workbench(props: { readonly name: string }) {
   )
 }
 
-/** Asks before a form with changes is lost with the page. */
-const guardChanges = (dirty: () => boolean) =>
-  createEffect(dirty, (now) => {
-    if (!now) return undefined
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    globalThis.addEventListener("beforeunload", warn)
-
-    return () => globalThis.removeEventListener("beforeunload", warn)
-  })
-
 export function DesignerScreen(props: { readonly form: OpenForm; readonly onLeave: () => void }) {
   const scope = useContext(ApiRuntime)
   const speech = useSpeech()
@@ -430,7 +265,13 @@ export function DesignerScreen(props: { readonly form: OpenForm; readonly onLeav
     loadImage: (name) => runRequest(scope, getTemplateImage(form.fields.contract.type, name)),
   })
 
-  const storage = createStorage(designer, form.stored)
+  const storage = createStorage({
+    documentType: form.fields.contract.type,
+    stored: form.stored,
+    start: form.template,
+    draft: designer.template,
+  })
+
   const [question, setQuestion] = createSignal<Question | null>(null)
   let chooseFile = () => {}
 
@@ -442,6 +283,7 @@ export function DesignerScreen(props: { readonly form: OpenForm; readonly onLeav
     importFile: () => chooseFile(),
     exportFile: () =>
       download(`${storage.name()}.json`, JSON.stringify(designer.template(), undefined, 2)),
+    source: () => setQuestion("source"),
     leave: () => (storage.dirty() ? setQuestion("leave") : onLeave()),
     nameBlock: () => setQuestion("block"),
   })
@@ -452,6 +294,15 @@ export function DesignerScreen(props: { readonly form: OpenForm; readonly onLeav
   })
 
   guardChanges(storage.dirty)
+
+  // The workbench has a look of its own (ADR-0236), also for its menus and dialogs.
+  onSettled(() => {
+    document.documentElement.dataset["look"] = "workbench"
+
+    return () => {
+      delete document.documentElement.dataset["look"]
+    }
+  })
 
   onSettled(() => {
     const press = (event: KeyboardEvent) => {
@@ -487,9 +338,22 @@ export function DesignerScreen(props: { readonly form: OpenForm; readonly onLeav
       <PaneSwitch />
       <Workbench name={storage.name()} />
       <StatusBar />
-      <PublishDialog {...asked("publish")} storage={storage} />
+      <PublishDialog
+        {...asked("publish")}
+        storage={storage}
+        blocked={designer.problems().length > 0}
+        checked={designer.pages.checked()}
+      />
       <LeaveDialog {...asked("leave")} onLeave={onLeave} />
       <BlockDialog {...asked("block")} />
+      <SourceDialog
+        {...asked("source")}
+        draft={designer.template()}
+        mayDesign={designer.mayDesign}
+        onApply={(draft) => {
+          if (!isSimple(draft)) designer.change(() => draft)
+        }}
+      />
     </DesignerContext>
   )
 }

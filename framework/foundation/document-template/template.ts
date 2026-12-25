@@ -11,8 +11,8 @@ const bounded = (minimum: number, maximum: number) =>
 const Name = Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(60))
 
 /** Lengths are millimetres. No page is larger than A3 is long. */
-const Length = bounded(0, 420)
-const Position = bounded(-420, 420)
+const Length = bounded(0, 420).annotate({ description: "Millimetres" })
+const Position = bounded(-420, 420).annotate({ description: "Millimetres" })
 
 export const Color = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/))
 
@@ -21,7 +21,10 @@ export const NodeId = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9_-]{
 /** A field by its released names, such as `supplier.name`; inside a list, a field of its item. */
 export const FieldPath = Schema.String.check(
   Schema.isPattern(/^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*){0,5}$/),
-)
+).annotate({
+  description:
+    "A field the document type released, such as supplier.name; inside a list, a field of its item",
+})
 
 /** Fixed words in Indonesian, and in English when the template prints in both languages. */
 export const LocalizedText = Schema.Struct({

@@ -1,5 +1,8 @@
 import { createMemo, createSignal, For, Show, useContext } from "solid-js"
-import type { FormTemplate } from "../../../../../framework/foundation/document-template/mod.ts"
+import {
+  type FormTemplate,
+  isSimple,
+} from "../../../../../framework/foundation/document-template/mod.ts"
 import { ApiRuntime, runRequest } from "../../shared/runtime.ts"
 import { formDesigner as styles } from "../../ui/foundations/form-designer.ts"
 import { Icon, type IconName } from "../../ui/icons/index.ts"
@@ -197,7 +200,7 @@ function OtherForm(props: { readonly form: TemplateSummary }) {
     setFailed(false)
 
     runRequest(scope, getTemplate(designer.contract.type, props.form.id)).then(
-      (stored) => setTemplate(stored.draft),
+      ({ draft }) => (isSimple(draft) ? setFailed(true) : setTemplate(draft)),
       () => setFailed(true),
     )
   }
@@ -224,7 +227,10 @@ function OtherForms() {
   const scope = useContext(ApiRuntime)
   const designer = useDesigner()
   const forms = createTemplatesQuery(scope, designer.contract.type)
-  const others = () => (forms.data ?? []).filter((form) => form.id !== designer.formId)
+
+  // A simple form has no parts to take, only settings.
+  const others = () =>
+    (forms.data ?? []).filter((form) => form.level === "advanced" && form.id !== designer.formId)
 
   return <For each={others()}>{(form) => <OtherForm form={form} />}</For>
 }

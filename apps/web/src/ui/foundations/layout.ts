@@ -87,6 +87,8 @@ export const layout = {
   detailValue: cn("m-0 min-w-0 wrap-anywhere type-body"),
   code: cn("font-mono text-xs tabular-nums"),
   muted: cn("text-muted"),
+  /** A second, quieter line in a cell. */
+  mutedLine: cn("block text-muted type-helper"),
   numeric: cn("text-end tabular-nums figure-face"),
   // Tenant text on a printed document keeps the line breaks it was typed with.
   printText: cn("whitespace-pre-line"),

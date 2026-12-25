@@ -7,6 +7,8 @@ import {
   legalEntityId,
   openForm,
   serveForms,
+  serveSimpleForm,
+  simpleAddress,
   tenantId,
   versionId,
 } from "./document-designer-fixture.ts"
@@ -219,6 +221,101 @@ it.effect(
         await openTab("Bingkai")
         await openTab("Pratinjau PDF")
         await page.getByRole("link", { name: "Unduh PDF" }).waitFor()
+        assert.deepStrictEqual(await violations(page), [])
+      })
+
+      assert.deepStrictEqual(errors, [])
+    }),
+  { timeout: 120_000 },
+)
+
+it.effect(
+  "sets a simple form on its page, and goes on to an advanced one that does not lead back",
+  () =>
+    Effect.gen(function* () {
+      const { page, url, errors } = yield* builtApp
+
+      yield* Effect.promise(async () => {
+        const { saves, made } = await serveSimpleForm(page)
+        await mockLocalAuth(page, "design-session", tenantId)
+        await page.goto(new URL(simpleAddress, url).href)
+        await checked(page)
+        assert.deepStrictEqual(await violations(page), [])
+
+        // A block is set where it stands, and its place in the order follows the arrow keys.
+        const title = page.getByRole("button", { name: "Judul dokumen", exact: true })
+        await title.click()
+        const tools = page.getByRole("group", { name: "Judul dokumen", exact: true })
+        await tools.getByRole("textbox").first().fill("TAGIHAN")
+        await page.keyboard.press("Escape")
+        assert.isTrue(await title.evaluate((button) => button === document.activeElement))
+
+        const columns = () =>
+          page
+            .locator("button[data-part^='columns.']")
+            .evaluateAll((all) => all.map((one) => one.getAttribute("data-part")))
+
+        const [first, second] = await columns()
+        await page.locator(`button[data-part='${second}']`).focus()
+        await page.keyboard.press("ArrowLeft")
+        await page.waitForFunction(
+          (part) =>
+            document.querySelector("button[data-part^='columns.']")?.getAttribute("data-part") ===
+            part,
+          second,
+        )
+        assert.deepStrictEqual((await columns()).slice(0, 2), [second, first])
+
+        // The whole form as text: a wrong one says why, and a right one can be undone.
+        await page.getByRole("button", { name: "Isi formulir (JSON)" }).click()
+        const source = await openedDialog(page, "Isi formulir (JSON)")
+        const text = source.getByRole("textbox")
+        const form = JSON.parse(await text.inputValue())
+        assert.strictEqual(form.title.id, "TAGIHAN")
+        await text.fill(JSON.stringify({ ...form, words: "ya" }))
+        await source.getByRole("button", { name: "Terapkan" }).click()
+        assert.include(await source.getByRole("alert").innerText(), "words")
+        assert.deepStrictEqual(await violations(page), [])
+        await text.fill(JSON.stringify({ ...form, look: { ...form.look, style: "band" } }))
+        await source.getByRole("button", { name: "Terapkan" }).click()
+        await source.waitFor({ state: "detached" })
+        await checked(page)
+
+        // Going on saves first, then opens a new form on the workbench.
+        await page.getByRole("button", { name: "Lanjutkan ke versi lengkap" }).click()
+        const develop = await openedDialog(page, "Buat versi lengkap dari formulir ini?")
+        await develop.getByRole("textbox").fill("Faktur toko rinci")
+        await develop.getByRole("button", { name: "Buat versi lengkap" }).click()
+        await page.getByRole("tree", { name: "Struktur" }).waitFor()
+        assert.deepStrictEqual(made, ["Faktur toko rinci"])
+        assert.strictEqual(saves[0]!.draft.title.id, "TAGIHAN")
+        assert.strictEqual(saves[0]!.draft.look.style, "band")
+        await page.getByText("Kerangka dari Faktur toko, revisi 2").waitFor()
+        await page.getByRole("treeitem", { name: /^TAGIHAN/ }).waitFor()
+        assert.strictEqual(await page.getByText("Sederhana", { exact: true }).count(), 0)
+        await checked(page)
+
+        // The list keeps the simple form, with the advanced one below it.
+        await page.getByRole("menuitem", { name: "Berkas" }).click()
+        await page.getByRole("menuitem", { name: "Semua formulir" }).click()
+        await page.getByRole("button", { name: "Buka Faktur toko rinci" }).waitFor()
+        const rows = await page.getByRole("rowheader").allInnerTexts()
+        assert.deepStrictEqual(rows, ["Faktur toko", "Faktur toko rinci"])
+        assert.deepStrictEqual(await violations(page), [])
+
+        // In the dark, on a phone, and in English.
+        await page.getByRole("button", { name: "Buka Faktur toko", exact: true }).click()
+        await checked(page)
+        await page.evaluate(() => {
+          document.documentElement.dataset["theme"] = "dark"
+        })
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.getByRole("button", { name: "English" }).click()
+        await page.getByRole("button", { name: "Document title", exact: true }).click()
+        await entranceFinished(page)
+        assert.isTrue(
+          await page.evaluate(() => document.documentElement.scrollWidth <= globalThis.innerWidth),
+        )
         assert.deepStrictEqual(await violations(page), [])
       })
 

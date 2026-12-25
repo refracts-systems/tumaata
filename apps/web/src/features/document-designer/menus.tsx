@@ -13,7 +13,7 @@ export function Menus(props: { readonly commands: Commands }) {
       label: t("file"),
       groups: () => [
         [file.save(), file.publish()],
-        [file.previewPdf(), file.importFile(), file.exportFile()],
+        [file.previewPdf(), file.importFile(), file.exportFile(), file.source()],
         [file.leave()],
       ],
     },

@@ -6,6 +6,7 @@ import { Button } from "../../ui/primitives/button.tsx"
 import { FormField } from "../../ui/primitives/form-field.tsx"
 import { Input } from "../../ui/primitives/input.tsx"
 import { Select, type SelectOption } from "../../ui/primitives/select.tsx"
+import { TextArea } from "../../ui/primitives/text-area.tsx"
 import { useSpeech } from "./language.ts"
 
 /** The inputs of the property panel. Each says its new value and holds none of its own. */
@@ -62,6 +63,32 @@ export function TextField(props: {
           value={props.value ?? ""}
           placeholder={props.placeholder}
           maxlength={props.maxLength ?? 4000}
+          onInput={(event) => props.onChange(event.currentTarget.value)}
+        />
+      )}
+    </FormField>
+  )
+}
+
+/** Words over several lines. The page keeps the line breaks. */
+export function AreaField(props: {
+  readonly label: string
+  readonly value: string | undefined
+  readonly maxLength?: number
+  readonly rows?: number
+  /** For text a program reads too: every letter has the same width. */
+  readonly code?: boolean
+  readonly onChange: (value: string) => void
+}) {
+  return (
+    <FormField label={props.label}>
+      {(control) => (
+        <TextArea
+          {...control}
+          code={props.code === true}
+          rows={props.rows ?? 4}
+          value={props.value ?? ""}
+          maxlength={props.maxLength}
           onInput={(event) => props.onChange(event.currentTarget.value)}
         />
       )}

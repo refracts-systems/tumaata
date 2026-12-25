@@ -19,7 +19,10 @@ import { createdAt, id, type JsonObject, updatedAt } from "./common.ts"
 
 export const documentTemplatesSchema = pgSchema("document_templates")
 
-/** A form template of one document type and its draft (ADR-0235). What prints is a version. */
+/**
+ * A form of one document type and its draft (ADR-0235). What prints is a version. The draft of a simple
+ * form holds settings, that of an advanced form a template, and a form keeps its level (ADR-0237).
+ */
 export const documentTemplates = documentTemplatesSchema.table(
   "templates",
   {
@@ -28,6 +31,12 @@ export const documentTemplates = documentTemplatesSchema.table(
     documentType: text("document_type").notNull(),
     name: text("name").notNull(),
     draft: jsonb("draft").$type<JsonObject>().notNull(),
+    level: text("level", { enum: ["simple", "advanced"] })
+      .notNull()
+      .generatedAlwaysAs(sql`case when draft ? 'simple' then 'simple' else 'advanced' end`),
+    /** The simple form an advanced one took its skeleton from, and the revision it had then. */
+    originId: uuid("origin_id"),
+    originRevision: integer("origin_revision"),
     /** Counts the saves of the draft, so that a save from an older copy is refused. */
     revision: integer("revision").notNull(),
     updatedBy: text("updated_by").notNull(),
@@ -52,6 +61,16 @@ export const documentTemplates = documentTemplatesSchema.table(
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
       name: "document_templates_tenant_id_fkey",
+    }),
+    check(
+      "document_templates_origin_check",
+      sql`(${table.originId} is null) = (${table.originRevision} is null)
+        and (${table.originId} is null or ${table.level} = 'advanced')`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.documentType, table.originId],
+      foreignColumns: [table.tenantId, table.documentType, table.id],
+      name: "document_templates_origin_fkey",
     }),
   ],
 )

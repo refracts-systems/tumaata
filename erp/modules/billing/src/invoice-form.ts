@@ -1,7 +1,7 @@
 import {
-  amountFormat,
   type DocumentContract,
   type DocumentData,
+  type FormFrame,
   type LocalizedText,
   standardTemplate,
   sumDecimals,
@@ -169,71 +169,51 @@ export const customerInvoiceContract: DocumentContract = {
   ],
 }
 
-const amount = { width: { unit: "mm", value: 28 }, text: { align: "end" } } as const
+/** Where the parts of an invoice stand (ADR-0237). */
+const customerInvoiceFrame: FormFrame = {
+  title: { id: "FAKTUR", en: "INVOICE" },
+  language: "id",
+  sender: "issuer.name",
+  receiver: {
+    label: { id: "Ditagihkan kepada", en: "Bill to" },
+    name: "customer.name",
+    address: "customer.address.text",
+  },
+  facts: [
+    { field: "invoiceDate" },
+    { field: "dueDate" },
+    { field: "paymentTerms" },
+    { field: "currency", spare: true },
+  ],
+  lines: {
+    list: "lines",
+    carry: "netAmount",
+    columns: [
+      { field: "position", width: 10 },
+      { field: "description", width: null },
+      { field: "quantity", width: 18 },
+      { field: "unitPrice", width: 28 },
+      { field: "netAmount", width: 28 },
+      { field: "taxAmount", width: 28 },
+    ],
+  },
+  totals: ["subtotal", "taxTotal", "total"],
+  inWords: "total",
+  signatures: [{ role: { id: "Hormat kami", en: "Sincerely" }, party: "sender" }],
+}
 
 export const customerInvoiceTemplates: DocumentTemplatePoint = {
   kind: "document-template",
   documentType: "billing.customer_invoice",
   contract: customerInvoiceContract,
+  frame: customerInvoiceFrame,
   read: BillingCapabilities.documentRead,
   design: BillingCapabilities.documentTemplateDesign,
   publish: BillingCapabilities.documentTemplatePublish,
   starters: [
     {
       name: { id: "Faktur standar", en: "Standard invoice" },
-      template: standardTemplate({
-        contract: customerInvoiceContract,
-        language: "id",
-        title: { id: "FAKTUR", en: "INVOICE" },
-        sender: "issuer.name",
-        receiver: {
-          label: { id: "Ditagihkan kepada", en: "Bill to" },
-          name: "customer.name",
-          address: "customer.address.text",
-        },
-        facts: [
-          { field: "invoiceDate", label: labels.invoiceDate },
-          ...(["dueDate", "paymentTerms"] as const).map((field) => ({
-            field,
-            label: labels[field],
-            when: { match: "all" as const, tests: [{ field, is: "present" as const }] },
-          })),
-        ],
-        lines: {
-          list: "lines",
-          carry: "netAmount",
-          columns: [
-            {
-              header: labels.position,
-              width: { unit: "mm", value: 10 },
-              runs: [{ field: "position" }],
-              text: { align: "end" },
-            },
-            {
-              header: labels.description,
-              width: { unit: "share", value: 1 },
-              runs: [{ field: "description" }],
-            },
-            {
-              header: labels.quantity,
-              width: { unit: "mm", value: 18 },
-              runs: [{ field: "quantity" }],
-              text: { align: "end" },
-            },
-            ...(["unitPrice", "netAmount", "taxAmount"] as const).map((field) => ({
-              ...amount,
-              header: labels[field],
-              runs: [{ field, format: amountFormat }],
-            })),
-          ],
-        },
-        totals: (["subtotal", "taxTotal", "total"] as const).map((field) => ({
-          field,
-          label: labels[field],
-        })),
-        inWords: "total",
-        signatures: [{ role: { id: "Hormat kami", en: "Sincerely" }, signer: "issuer.name" }],
-      }),
+      template: standardTemplate(customerInvoiceContract, customerInvoiceFrame),
     },
   ],
 }

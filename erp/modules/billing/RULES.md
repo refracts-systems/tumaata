@@ -111,6 +111,31 @@ Enforced by: `framework/modules/document-templates/src/service.ts`; the
 `print_layout_versions_form_fkey` key; the `template_versions_immutable_trigger` trigger;
 `tests/document-templates.postgres.test.ts` and `tests/print-layout.postgres.test.ts`.
 
+### `BIL-FORM-2` A form is simple or advanced for good
+
+A form's level is fixed when it is made (ADR-0237). A simple form holds closed settings of the frame that
+Billing releases, and an advanced form holds a whole template.
+
+- A save with a draft of the other level is refused, by the service and by the database.
+- `develop` makes a new advanced form from what a simple form builds, and records the simple form and its
+  revision. The simple form stays, and neither follows the other. There is no way back.
+- Publishing a simple form is refused while its columns do not fit its paper. The version holds the
+  template the settings built, so printing does not know the level.
+
+Why: [ADR-0237](../../../docs/decisions/0237-keep-simple-and-advanced-forms-apart.md).
+Enforced by: `framework/modules/document-templates/src/service.ts`; the
+`document_templates_level_fixed` trigger; `tests/form-levels.postgres.test.ts`.
+
+### `BIL-FORM-3` A program writes a form under the rights of its user
+
+A program that works for a person reads the shape of a form, checks a draft, and edits parts by their ids
+(ADR-0238), all with `billing.document_template.design`. Every edit of one request is applied, or none.
+Publishing stays with `billing.document_template.publish`, so a program without it only leaves drafts.
+
+Why: [ADR-0238](../../../docs/decisions/0238-let-programs-write-forms-by-their-parts.md).
+Enforced by: `framework/foundation/document-template/edit.ts`,
+`framework/modules/document-templates/src/service.ts`; `tests/form-levels.postgres.test.ts`.
+
 ### `BIL-SET-1` A settlement never takes more than the open amount
 
 `applySettlement` (`billing.settlement.apply`) lowers a document's open amount by the settled amount

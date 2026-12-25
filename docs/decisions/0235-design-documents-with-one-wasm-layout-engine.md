@@ -10,7 +10,7 @@
 - Compatible with: ADR-0036, ADR-0109, ADR-0122, ADR-0144, ADR-0154, ADR-0186, ADR-0188
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0236
+- Amended by: ADR-0236, ADR-0237 (decisions 9 and 13: simple and advanced forms)
 - Changes: `docs/architecture/document-rendering.md`, `docs/document-designer/02-architecture.md`,
   `docs/document-designer/03-engine-decision.md`, `docs/document-designer/05-roadmap.md`
 

@@ -3,6 +3,9 @@ import * as Schema from "effect/Schema"
 
 import {
   DocumentContract,
+  FormDraft,
+  FormFrame,
+  formLevels,
   FormTemplate,
   LocalizedText,
 } from "../../../../../framework/foundation/document-template/mod.ts"
@@ -48,6 +51,8 @@ const TemplateSummary = Schema.Struct({
   id: Uuid,
   name: TemplateName,
   revision: Schema.Int,
+  level: Schema.Literals(formLevels),
+  origin: Schema.NullOr(Schema.Struct({ id: Uuid, name: Schema.String, revision: Schema.Int })),
   updatedBy: Schema.String,
   updatedAt: Schema.String,
   published: Schema.NullOr(PublishedVersion),
@@ -57,7 +62,7 @@ export type TemplateSummary = typeof TemplateSummary.Type
 
 const StoredTemplate = Schema.Struct({
   ...TemplateSummary.fields,
-  draft: FormTemplate,
+  draft: FormDraft,
   versions: Schema.Array(PublishedVersion),
 })
 
@@ -65,6 +70,7 @@ export type StoredTemplate = typeof StoredTemplate.Type
 
 const TemplateFields = Schema.Struct({
   contract: DocumentContract,
+  frame: FormFrame,
   starters: Schema.Array(Schema.Struct({ name: LocalizedText, template: FormTemplate })),
 })
 
@@ -112,11 +118,23 @@ export const getTemplate = (documentType: string, id: string) =>
 export const createTemplate = (input: {
   readonly documentType: string
   readonly name: string
-  readonly draft: FormTemplate
+  readonly draft: FormDraft
 }) =>
   change(StoredTemplate, typePath(input.documentType, "templates"), "POST", {
     name: input.name,
     draft: input.draft,
+  })
+
+/** Makes an advanced form that starts from what a simple one builds (ADR-0237). */
+export const developTemplate = (input: {
+  readonly documentType: string
+  readonly id: string
+  readonly expectedRevision: number
+  readonly name: string
+}) =>
+  change(StoredTemplate, typePath(input.documentType, `templates/${input.id}/advanced`), "POST", {
+    expectedRevision: input.expectedRevision,
+    name: input.name,
   })
 
 export const saveTemplate = (input: {
@@ -124,7 +142,7 @@ export const saveTemplate = (input: {
   readonly id: string
   readonly expectedRevision: number
   readonly name: string
-  readonly draft: FormTemplate
+  readonly draft: FormDraft
 }) =>
   change(StoredTemplate, typePath(input.documentType, `templates/${input.id}`), "PUT", {
     expectedRevision: input.expectedRevision,

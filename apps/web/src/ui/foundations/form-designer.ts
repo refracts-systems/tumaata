@@ -163,6 +163,8 @@ export const formDesigner = {
   ),
 
   home: cn("w-full max-w-320 mx-auto px-4 md:px-7 py-6 flex flex-col gap-6"),
+  /** Why a pasted form was refused, line by line. */
+  refusal: cn("whitespace-pre-wrap max-h-40 overflow-auto text-sm"),
   pdf: cn("w-full h-pdf border border-boundary"),
   pdfFill: cn("w-full grow min-h-120 lg:min-h-0 border border-boundary"),
 } as const

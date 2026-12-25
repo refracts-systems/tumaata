@@ -1,4 +1,5 @@
 import type { DocumentContract, DocumentData } from "../data-contract.ts"
+import type { FormFrame } from "../simple.ts"
 import type { FormTemplate, Stroke } from "../template.ts"
 
 const line = (index: number): DocumentData => ({
@@ -253,4 +254,28 @@ export const orderTemplate: FormTemplate = {
       ],
     },
   ],
+}
+
+/** Where the owner of the order puts its fields on a simple form. */
+export const orderFrame: FormFrame = {
+  title: { id: "PESANAN", en: "ORDER" },
+  language: "id",
+  sender: "issuer.name",
+  receiver: { label: { id: "Kepada" }, name: "supplier.name", address: "supplier.city" },
+  facts: [{ field: "date" }, { field: "currency", spare: true }],
+  lines: {
+    list: "lines",
+    note: "note",
+    carry: "amount",
+    columns: [
+      { field: "number", width: 10 },
+      { field: "name", width: null },
+      { field: "price", width: 28 },
+      { field: "amount", width: 28 },
+      { field: "category", width: 24, spare: true },
+    ],
+  },
+  totals: ["total"],
+  inWords: "total",
+  signatures: [{ role: { id: "Hormat kami" }, party: "sender" }],
 }
