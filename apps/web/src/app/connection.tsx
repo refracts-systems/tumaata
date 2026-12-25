@@ -7,9 +7,8 @@ import { surface } from "../ui/recipes/surface.ts"
 import {
   AuthClientFailure,
   beginOidcLogin,
-  devLogin,
   getAuthConfiguration,
-  getAuthSession,
+  startLocalSession,
 } from "./auth-client.ts"
 import { SessionContext } from "./session.ts"
 
@@ -35,17 +34,15 @@ export function Connection() {
     setMessage("")
 
     try {
-      const login = await devLogin()
-      const authenticated = await getAuthSession(login.token)
-      const tenant = authenticated.activeTenant ?? authenticated.memberships[0]
+      const started = await startLocalSession()
 
-      if (tenant === undefined) {
+      if (started === null) {
         setMessage("Your account has no active tenant membership.")
 
         return
       }
 
-      session.replace({ token: login.token, tenantId: tenant.tenantId }, authenticated)
+      session.replace(started.session, started.details)
       navigate("/")
     } catch (error) {
       setMessage(

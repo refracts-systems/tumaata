@@ -70,7 +70,7 @@ const request = async (path: string, init?: RequestInit): Promise<Response> => {
 export const getAuthConfiguration = async () =>
   decodeJson(AuthConfiguration, await request(authRoutes.config))
 
-export const devLogin = async () =>
+const devLogin = async () =>
   decodeJson(AuthLoginResult, await request(authRoutes.devLogin, { method: "POST" }))
 
 export const getAuthSession = async (token: string, tenantId?: string) =>
@@ -83,6 +83,15 @@ export const getAuthSession = async (token: string, tenantId?: string) =>
       },
     }),
   )
+
+/** Signs in the account of the local profile. Null when it belongs to no active tenant. */
+export const startLocalSession = async () => {
+  const { token } = await devLogin()
+  const details = await getAuthSession(token)
+  const tenant = details.activeTenant ?? details.memberships[0]
+
+  return tenant === undefined ? null : { session: { token, tenantId: tenant.tenantId }, details }
+}
 
 export const logout = async (token: string) => {
   await request(authRoutes.logout, {

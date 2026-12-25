@@ -24,7 +24,9 @@ configuration, and warehouse. Optional `TUMAATA_BOOTSTRAP_EXTERNAL_ISSUER` and
 cannot create ERP authority by itself.
 
 ADR-0169 removes the `transitional-local` profile. The code, `.env.schema`, and the entry Compose
-profile still carry it until the entry profile runs ZITADEL; no deployment model selects it.
+profile still carry it until the entry profile runs ZITADEL; no deployment model selects it. While it
+lasts, `/document-designer` starts the local session by itself, without a sign-in screen. Under
+`oidc` that page asks for a sign-in like every other.
 
 ## OIDC configuration
 
