@@ -228,6 +228,7 @@ export {
 } from "./billing.ts"
 
 export {
+  bankAccountNumbers,
   bankAccounts,
   bankLineMatches,
   bankLineRepeatDecisions,

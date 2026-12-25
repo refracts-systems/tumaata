@@ -5,7 +5,6 @@ import * as Schema from "effect/Schema"
 
 import {
   bankLineMatches,
-  bankLineRepeats,
   bankStatementLines,
   bankStatements,
   partyPaymentTerms,
@@ -37,27 +36,12 @@ import {
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
-import {
-  AccountingLegalEntityNotFound,
-  AccountNotFound,
-  GeneralLedgerService,
-} from "../../accounting/mod.ts"
+import { GeneralLedgerService } from "../../accounting/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
 import { makeAllocationRelease, releaseOfAllocation } from "./allocation-releases.ts"
-import { balanceColumns, balancesOf, makeBankBalances, requireBalanced } from "./bank-balances.ts"
-import {
-  bankStatementChecksum,
-  bankStatementFromRows,
-  maxBankStatementRows,
-  parseBankStatement,
-} from "./bank-statement.ts"
-import {
-  countsAsNew,
-  findRepeatedLines,
-  lockBankAccount,
-  makeBankRepeats,
-  storedLines,
-} from "./bank-repeats.ts"
+import { makeBankBalances } from "./bank-balances.ts"
+import { makeBankImports } from "./bank-imports.ts"
+import { countsAsNew, makeBankRepeats } from "./bank-repeats.ts"
 import { makeCashDays } from "./cash-days.ts"
 import { SettlementCapabilities } from "./capabilities.ts"
 import {
@@ -72,7 +56,6 @@ import {
   ListPaymentTermsInput,
   BankReconciliationInput,
   CreatePaymentTermInput,
-  ImportBankStatementInput,
   ListPaymentsInput,
   FindReferencesInput,
   NumberLookupInput,
@@ -99,7 +82,6 @@ import {
   SettlementIdInUse,
   BankMatchMismatch,
   BankMatchNotFound,
-  InvalidBankStatement,
   InvalidWithholding,
   PaymentAlreadyAllocated,
   PaymentNotFound,
@@ -506,6 +488,8 @@ export const makeSettlementService = Effect.gen(function* () {
   const spreadsheets = yield* SpreadsheetReader
   const bankRepeats = makeBankRepeats(database, authorization)
   const bankBalances = makeBankBalances(database, ledger)
+
+  const bankImports = makeBankImports(database, authorization, ledger, spreadsheets, bankRepeats)
 
   /** The capability for the payment's direction, in the legal entity it was recorded in. */
   const authorizePayment = (
@@ -1586,165 +1570,6 @@ export const makeSettlementService = Effect.gen(function* () {
     }
   })
 
-  /** The CSV text of the statement file. The input schema requires exactly one format. */
-  const bankStatementText = Effect.fn("SettlementService.bankStatementText")(function* ({
-    content = "",
-    xlsx,
-  }: Schema.Schema.Type<typeof ImportBankStatementInput>) {
-    if (xlsx === undefined) return content
-
-    const rows = yield* spreadsheets.readFirstSheet(xlsx, maxBankStatementRows).pipe(
-      Effect.mapError(
-        ({ reason }) =>
-          new InvalidBankStatement({
-            row: 1,
-            reason:
-              reason === "unreadable" ? "the workbook cannot be read" : "the workbook is too large",
-          }),
-      ),
-    )
-
-    return yield* bankStatementFromRows(rows)
-  })
-
-  const importBankStatement = Effect.fn("SettlementService.importBankStatement")(function* (
-    input: Schema.Codec.Encoded<typeof ImportBankStatementInput>,
-  ) {
-    const decoded = yield* ofEntity(
-      ImportBankStatementInput,
-      SettlementCapabilities.bankStatementImport,
-    )(input)
-
-    const content = yield* bankStatementText(decoded)
-    const { tenantId, legalEntityId, bankAccountId, balances } = decoded
-    const lines = yield* parseBankStatement(content, balances)
-    yield* requireBalanced(tenantId, balances, lines)
-    const checksum = yield* bankStatementChecksum(content, balances)
-
-    const scope = { tenantId, legalEntityId, bankAccountId }
-
-    const statement = yield* database
-      .transaction(async (tx) => {
-        await lockBankAccount(tx, scope)
-
-        const inserted = await tx
-          .insert(bankStatements)
-          .values({
-            tenantId,
-            legalEntityId,
-            bankAccountId,
-            sourceName: decoded.sourceName,
-            checksum,
-            ...balanceColumns(balances),
-            importedBy: decoded.principal.userAccountId,
-          })
-          .onConflictDoNothing({
-            target: [
-              bankStatements.tenantId,
-              bankStatements.legalEntityId,
-              bankStatements.bankAccountId,
-              bankStatements.checksum,
-            ],
-          })
-          .returning()
-
-        const created = inserted[0]
-
-        if (created !== undefined) {
-          if (lines.length === 0) return { header: created, lineCount: 0 }
-
-          const earlier = await storedLines(
-            tx,
-            scope,
-            lines.map((line) => line.bookingDate),
-          )
-
-          const added = await tx
-            .insert(bankStatementLines)
-            .values(
-              lines.map((line) => ({
-                tenantId,
-                statementId: created.id,
-                lineNumber: line.lineNumber,
-                bookingDate: line.bookingDate,
-                description: line.description,
-                reference: line.reference,
-                amount: line.amount,
-              })),
-            )
-            .returning()
-
-          const repeats = findRepeatedLines(
-            earlier,
-            added.toSorted((left, right) => left.lineNumber - right.lineNumber),
-          )
-
-          if (repeats.length > 0) {
-            await tx.insert(bankLineRepeats).values(
-              repeats.map((repeat) => ({
-                tenantId,
-                lineId: repeat.line.id,
-                earlierLineId: repeat.earlier.id,
-              })),
-            )
-          }
-
-          return { header: created, lineCount: lines.length }
-        }
-
-        // The same content was imported before: return that statement.
-        const [existing] = await tx
-          .select()
-          .from(bankStatements)
-          .where(
-            and(
-              eq(bankStatements.tenantId, tenantId),
-              eq(bankStatements.legalEntityId, legalEntityId),
-              eq(bankStatements.bankAccountId, bankAccountId),
-              eq(bankStatements.checksum, checksum),
-            ),
-          )
-
-        const [total] = await tx
-          .select({ lineCount: count() })
-          .from(bankStatementLines)
-          .where(
-            and(
-              eq(bankStatementLines.tenantId, tenantId),
-              eq(bankStatementLines.statementId, existing!.id),
-            ),
-          )
-
-        return { header: existing!, lineCount: total!.lineCount }
-      }, "settlement.bank_statement.import")
-      .pipe(
-        Effect.map(({ header, lineCount }) => ({
-          id: header.id,
-          tenantId: header.tenantId,
-          legalEntityId: header.legalEntityId,
-          bankAccountId: header.bankAccountId,
-          sourceName: header.sourceName,
-          checksum: header.checksum,
-          balances: balancesOf(header),
-          lineCount,
-        })),
-        Effect.mapError((error) =>
-          isDatabaseConstraint(error, "bank_accounts_account_fkey", "23503")
-            ? new AccountNotFound({ tenantId })
-            : isDatabaseConstraint(error, "bank_accounts_legal_entity_fkey", "23503")
-              ? new AccountingLegalEntityNotFound({ tenantId, legalEntityId })
-              : error,
-        ),
-      )
-
-    const suspectedCount = yield* bankRepeats.countSuspected({
-      tenantId,
-      statementId: statement.id,
-    })
-
-    return { ...statement, suspectedCount }
-  })
-
   const matchOf = (row: typeof bankLineMatches.$inferSelect): BankLineMatch => ({
     id: row.id,
     tenantId: row.tenantId,
@@ -2218,7 +2043,7 @@ export const makeSettlementService = Effect.gen(function* () {
     aging,
     listOverdue,
     customerStatement,
-    importBankStatement,
+    ...bankImports,
     matchBankLine,
     reverseBankMatch,
     bankReconciliation,

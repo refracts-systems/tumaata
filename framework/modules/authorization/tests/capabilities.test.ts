@@ -145,6 +145,7 @@ describe("capability naming contract", () => {
         "settlement.refund.pay",
         "settlement.payment.reverse",
         "settlement.report.read",
+        "settlement.bank_account.configure",
         "settlement.cash_drawer.configure",
         "settlement.cash_day.count",
         "settlement.cash_day.approve",

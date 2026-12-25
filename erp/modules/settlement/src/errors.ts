@@ -79,6 +79,22 @@ export class BankStatementUnbalanced extends Schema.TaggedError<BankStatementUnb
   { tenantId: Uuid, closing: SignedAmount, computed: SignedAmount },
 ) {}
 
+export class InvalidBankAccountNumber extends Schema.TaggedError<InvalidBankAccountNumber>()(
+  "InvalidBankAccountNumber",
+  { tenantId: Uuid },
+) {}
+
+/** A file of the bank is not for this account; nothing is imported. It never says which numbers. */
+export class BankFileRefused extends Schema.TaggedError<BankFileRefused>()("BankFileRefused", {
+  tenantId: Uuid,
+  reason: Schema.Literals([
+    "no-account-number",
+    "another-account",
+    "several-accounts",
+    "another-currency",
+  ]),
+}) {}
+
 export class BankLineNotFound extends Schema.TaggedError<BankLineNotFound>()("BankLineNotFound", {
   tenantId: Uuid,
   lineId: Uuid,

@@ -31,6 +31,9 @@ import {
   BankReconciliation,
   BankRepeatDecision,
   BankRepeatDecisions,
+  BankAccountNumbers,
+  BankFile,
+  BankFileFormat,
   BankStatement,
   BankStatementBalances,
   CashClose,
@@ -289,6 +292,34 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     success: BankStatement.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("importBankFile", "/settlement/bank-files", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      bankAccountId: Uuid,
+      sourceName: Schema.String,
+      format: BankFileFormat,
+      content: Schema.String,
+    }),
+    success: BankFile.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listBankAccountNumbers", "/settlement/bank-account-numbers", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid, bankAccountId: Uuid },
+    success: BankAccountNumbers,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("recordBankAccountNumber", "/settlement/bank-account-numbers", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      legalEntityId: Uuid,
+      bankAccountId: Uuid,
+      number: Schema.String,
+    }),
+    success: BankAccountNumbers.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("matchBankLine", "/settlement/bank-matches", {
     headers: TenantHeaders,
     payload: Schema.Struct({
@@ -389,6 +420,8 @@ export const SettlementHttpErrors = apiErrorMapping({
   BankMatchNotFound: "not_found",
   BankStatementNotFound: "not_found",
   BankStatementUnbalanced: "invalid_request",
+  BankFileRefused: "conflict",
+  InvalidBankAccountNumber: "invalid_request",
   BillingDocumentNotFound: "not_found",
   FinancialEngineActivated: "conflict",
   InvalidBankStatement: "invalid_request",
@@ -782,6 +815,48 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
 
             return yield* SettlementHttpErrors.apiEffect(
               settlement.importBankStatement({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "importBankFile",
+          Effect.fn("Http.Settlement.importBankFile")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.importBankFile({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listBankAccountNumbers",
+          Effect.fn("Http.Settlement.listBankAccountNumbers")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.listBankAccountNumbers({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...query,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "recordBankAccountNumber",
+          Effect.fn("Http.Settlement.recordBankAccountNumber")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.recordBankAccountNumber({
                 principal,
                 tenantId: headers["x-tenant-id"],
                 ...payload,

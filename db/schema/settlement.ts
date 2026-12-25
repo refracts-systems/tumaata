@@ -497,6 +497,41 @@ export const bankAccounts = settlementSchema.table(
 )
 
 /**
+ * The number that the bank gives to an account. A file of the bank is taken only when it names this
+ * number. The newest row counts, and none changes (ADR-0234).
+ */
+export const bankAccountNumbers = settlementSchema.table(
+  "bank_account_numbers",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    bankAccountId: uuid("bank_account_id").notNull(),
+    number: text("number").notNull(),
+    recordedBy: text("recorded_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId, table.bankAccountId],
+      foreignColumns: [
+        bankAccounts.tenantId,
+        bankAccounts.legalEntityId,
+        bankAccounts.bankAccountId,
+      ],
+      name: "bank_account_numbers_bank_account_fkey",
+    }),
+    index("bank_account_numbers_bank_account_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.bankAccountId,
+      table.id,
+    ),
+    check("bank_account_numbers_number_check", sql`${table.number} ~ '^[0-9A-Z]{5,34}$'`),
+  ],
+)
+
+/**
  * A line the import suspects to repeat a line of an earlier statement. It stays suspected until a
  * person decides; the line itself never changes (ADR-0184).
  */

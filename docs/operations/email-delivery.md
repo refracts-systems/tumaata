@@ -51,6 +51,24 @@ pnpm run email-worker
 One process serves one tenant, and several may run for the same tenant. It logs `e-mail worker started`
 after it signed in to the relay and finished a first pass.
 
+## Try it without a real relay
+
+[Mailpit](https://mailpit.axllent.org) is a mail server for tests. It takes every message and delivers none, and shows
+them on a page. The worker demands TLS and a sign-in, so give Mailpit both. The certificate of the tests is for
+`localhost` only; never use it anywhere else.
+
+```sh
+echo 'test:test-only' > /tmp/mailpit-users
+cert=framework/modules/integrations/tests/fixtures
+mailpit --smtp 127.0.0.1:1587 --listen 127.0.0.1:8025 --smtp-auth-file /tmp/mailpit-users \
+  --smtp-tls-cert $cert/smtp-test-cert.pem --smtp-tls-key $cert/smtp-test-key.pem \
+  --smtp-require-starttls --enable-chaos
+```
+
+Then start the worker with `NODE_EXTRA_CA_CERTS=$cert/smtp-test-cert.pem`, host `localhost`, port `1587`, and
+`starttls`. Read the messages at `http://127.0.0.1:8025`. With `--enable-chaos` the page can make it refuse a sign-in, a
+sender, or a recipient.
+
 ## Watch
 
 | Log line | Meaning | What to do |
