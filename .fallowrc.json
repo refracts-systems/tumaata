@@ -40,6 +40,9 @@
     "tooling/oxlint/anti-slop/**"
   ],
   "ignoreDependencies": [
+    "@expo-google-fonts/noto-sans",
+    "@expo-google-fonts/noto-sans-mono",
+    "@expo-google-fonts/noto-serif",
     "@axe-core/playwright",
     "@effect/vitest",
     "@effect/platform-node",

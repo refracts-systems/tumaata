@@ -28,6 +28,8 @@
 >   [`../decisions/0091-adopt-framework-and-flagship-erp.md`](../decisions/0091-adopt-framework-and-flagship-erp.md)
 > - Staged invoice rendering:
 >   [`../decisions/0122-stage-invoice-rendering-before-activation.md`](../decisions/0122-stage-invoice-rendering-before-activation.md)
+> - Form templates and their layout engine:
+>   [`../decisions/0235-design-documents-with-one-wasm-layout-engine.md`](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)
 > - State and consistency: [`./state-and-consistency.md`](./state-and-consistency.md)
 > - External integration surface: [`./integration-architecture.md`](./integration-architecture.md)
 > - Financial ledger: [`./financial-ledger.md`](./financial-ledger.md)
@@ -80,6 +82,8 @@ catch-all generic document domain.
 | Issued-state transition and legal/business snapshot     | Owning domain                                                                                                                                                                                                                                                                                                                                                           |
 | Document context and AST contracts                      | tumaata document-rendering capability, after owner contracts exist                                                                                                                                                                                                                                                                                                      |
 | Print layouts and their immutable versions              | `framework/modules/print-layouts` (the documents capability's first persisted state; it joins `framework/documents` when that is created), per tenant, legal entity, and document type; the document's owner releases the layout point in its manifest and gates changes with its own capability ([ADR-0173](../decisions/0173-let-tenants-configure-print-layouts.md)) |
+| Form templates, their versions, and their images        | `framework/modules/document-templates`, per tenant and document type; the owner releases the fields and gates designing and publishing ([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md))                                                                                                                                                  |
+| Layout engine of form templates                         | `framework/platform/document-engine`, one WebAssembly module for the designer, the browser print, and later the render worker                                                                                                                                                                                                                                           |
 | Render job admission, retry, fencing, and orchestration | Runtime plus `framework/foundation/jobs`                                                                                                                                                                                                                                                                                                                                |
 | Concrete renderer adapters                              | `framework/platform/` or approved runtime adapters                                                                                                                                                                                                                                                                                                                      |
 | Artifact bytes and retention                            | Storage adapter and deployment profile                                                                                                                                                                                                                                                                                                                                  |
@@ -227,6 +231,7 @@ Renderer selection is capability-based, not library-based.
 | Capability family      | Proposed backend     | Intended use                                                        | Status                                                     |
 | ---------------------- | -------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `native-transactional` | `pdfnative`          | Invoice-like, order, receipt, voucher, and other bounded ERP output | Proposed default; requires benchmark and dependency review |
+| `form-template`        | Typst in our own WebAssembly module | Documents that a tenant designs, printed in the browser | Accepted ([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)); not run by the server |
 | `publishing`           | Typst                | Annual, audit, legal, regulatory, and long-form reports             | Proposed; separate publishing profile                      |
 | `static-html`          | WeasyPrint           | HTML/CSS compatibility without browser semantics                    | Proposed compatibility path                                |
 | `browser-html`         | Puppeteer + Chromium | JavaScript, dynamic DOM, canvas, browser-specific templates         | Proposed exception path                                    |
@@ -304,6 +309,12 @@ renderer_version
 asset_versions
 render_fingerprint
 ```
+
+A template a tenant designs is a form template
+([ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)). A print layout names one
+of its published versions, so the order above and the rules of
+[ADR-0175](../decisions/0175-choose-among-print-layouts-by-closed-rules.md) choose the template too. A
+document type without one prints with the browser sheet.
 
 Templates are declarative. They may bind to approved context fields and use the safe node/style DSL,
 but they may not execute arbitrary tenant code.
@@ -689,6 +700,11 @@ or production PDF route. When the renderer is activated, it takes the recorded l
 part of its input and fingerprint. The first released document type is `billing.customer_invoice`
 ([`BIL-PRINT-1`](../../erp/modules/billing/RULES.md#bil-print-1-a-customer-invoice-prints-with-the-layout-it-was-issued-with));
 the logo, the legal entity's address block, and the document language are not implemented yet.
+
+[ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md) makes the second exception:
+`framework/modules/document-templates` may persist form templates, their published versions, and their
+images. The browser lays them out with `framework/platform/document-engine`. No server process renders
+one until the gates pass.
 
 Billing captures a version 2 snapshot for customer invoices from priced Sales orders during posting.
 [Billing's issuance rule](../../erp/modules/billing/RULES.md#bil-issue-1-a-priced-order-invoice-has-an-immutable-issuance-snapshot)

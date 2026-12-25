@@ -3,6 +3,10 @@
 - Tanggal: 2026-12-24. Basis: `main` `f95e14e6`.
 - Label: **TERVERIFIKASI** = dibaca di sumber resmi atau kode; **ASUMSI** = penilaian saya; **BELUM DIKETAHUI** = perlu diuji.
 
+> **Diputuskan di [ADR-0235](../decisions/0235-design-documents-with-one-wasm-layout-engine.md)
+> (2026-12-25).** Engine: Typst 0.15.1, dibangun dari crate resminya menjadi satu modul WASM milik kita, tanpa
+> `typst.ts`. Isi halaman ini tetap sebagai bukti perbandingannya.
+
 ## 1. Rekomendasi
 
 **Jangan putuskan di atas kertas. Jalankan spike kecil dengan urutan pdfnative → Typst, dengan fixture dan kriteria yang sama. Jangan membangun engine Odin.** (ASUMSI)

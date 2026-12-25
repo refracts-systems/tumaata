@@ -8,6 +8,7 @@
 - Compatible with: ADR-0109, ADR-0122, ADR-0144, ADR-0155, ADR-0172
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0235 (decision 9: the form designer)
 - Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**
@@ -277,4 +278,4 @@ Partially implemented as of 2026-12-24. The current rule is
       version active at issue, and one made after the issue is refused (decision 3)
 - [ ] The further settings, conditions, stamps, QR codes, channels, and the fit check: each waits
       until the browser sheet applies it (decisions 4 to 8)
-- [ ] The form designer, which needs its own ADR (decision 9)
+- [ ] The form designer: [ADR-0235](./0235-design-documents-with-one-wasm-layout-engine.md) decides it (decision 9)

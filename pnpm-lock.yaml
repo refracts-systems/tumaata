@@ -186,6 +186,15 @@ importers:
       '@effect/sql-pg':
         specifier: 4.1.4
         version: 4.1.4(effect@4.1.4)
+      '@expo-google-fonts/noto-sans':
+        specifier: 0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/noto-sans-mono':
+        specifier: 0.4.2
+        version: 0.4.2
+      '@expo-google-fonts/noto-serif':
+        specifier: 0.4.2
+        version: 0.4.2
       alchemy:
         specifier: 2.0.0-beta.87
         version: 2.0.0-beta.87(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.3.0))(effect@4.1.4)(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(ws@8.23.0)
@@ -1105,6 +1114,15 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@expo-google-fonts/noto-sans-mono@0.4.2':
+    resolution: {integrity: sha512-Am5TeZeLlqPiDbWH71OprS/LZTuWwvpZ0cEObA9I3/FO2uhZEHgbp+fm/3aDPbEiMNr7xN8YpUAnuyBGuEeHoQ==}
+
+  '@expo-google-fonts/noto-sans@0.4.2':
+    resolution: {integrity: sha512-zYD8G2ijWLxqmquoQgghNh/x9p0yxWwArD0oxO1oXY1qx5vOd4t0Kbhnu/Cx8RTy08OgA8RtxuULZFaXwVPnPw==}
+
+  '@expo-google-fonts/noto-serif@0.4.2':
+    resolution: {integrity: sha512-1xvAYegrtpCuPPunSyhvhV9FHWEzCWjikEoUJkvHt+WWvt+h7lKr+vkXNpqwFQM4W3KjXOccfLd5s04xLMjjDQ==}
+
   '@fallow-cli/darwin-arm64@3.20.0':
     resolution: {integrity: sha512-vGQKlYU9BgnaQlmw5yF2Oe2dgylpOAVL93Ds+MEjxF7pvhdJDmg7ZjqF5fRikk8KIhm6PWkMNNamz4BKytzJOQ==}
     cpu: [arm64]
@@ -1977,10 +1995,10 @@ packages:
     peerDependencies:
       solid-js: ^2.0.0
 
-  '@storybook/builder-vite@11.0.0-rc.3':
-    resolution: {integrity: sha512-8zRgJwvUe6fVc/kYtkozwhWXUYg1Xk9HwK6+CwbIdT431cbgZYcDYFu758/mgPFeHGnyrGFQaCZMijOeM1Edbg==}
+  '@storybook/builder-vite@11.2.0-alpha.1':
+    resolution: {integrity: sha512-aN2b+J2shFi+mYgXMjvzrqdG9kMhE7fctG70gugA3dt/9T6uKVC4UeHb/tGfeUhP3qkFAktk6MhMjK7VzXxn0w==}
     peerDependencies:
-      storybook: ^11.0.0-rc.3
+      storybook: ^11.2.0-alpha.1
       vite: ^6.3.0 || ^7.0.0 || ^8.0.0
 
   '@storybook/global@5.0.0':
@@ -3998,6 +4016,12 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
+  '@expo-google-fonts/noto-sans-mono@0.4.2': {}
+
+  '@expo-google-fonts/noto-sans@0.4.2': {}
+
+  '@expo-google-fonts/noto-serif@0.4.2': {}
+
   '@fallow-cli/darwin-arm64@3.20.0':
     optional: true
 
@@ -4490,7 +4514,7 @@ snapshots:
       seroval-plugins: 1.8.0(seroval@1.8.1)
       solid-js: 2.0.0
 
-  '@storybook/builder-vite@11.0.0-rc.3(storybook@11.0.0-alpha.0(prettier@3.2.5)(react@19.3.1))(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))':
+  '@storybook/builder-vite@11.2.0-alpha.1(storybook@11.0.0-alpha.0(prettier@3.2.5)(react@19.3.1))(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
       storybook: 11.0.0-alpha.0(prettier@3.2.5)(react@19.3.1)
       vite: 8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
@@ -5546,7 +5570,7 @@ snapshots:
 
   storybook-solidjs-vite@11.0.0-next-20260903183420(@solidjs/web@2.0.0(solid-js@2.0.0))(solid-js@2.0.0)(storybook@11.0.0-alpha.0(prettier@3.2.5)(react@19.3.1))(typescript@6.0.3)(vite-plugin-solid@2.11.14(@testing-library/jest-dom@6.9.1)(solid-js@2.0.0)(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)):
     dependencies:
-      '@storybook/builder-vite': 11.0.0-rc.3(storybook@11.0.0-alpha.0(prettier@3.2.5)(react@19.3.1))(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@storybook/builder-vite': 11.2.0-alpha.1(storybook@11.0.0-alpha.0(prettier@3.2.5)(react@19.3.1))(vite@8.2.2(@types/node@24.19.2)(esbuild@0.28.0)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@storybook/global': 5.0.0
       '@typescript/typescript6': 6.0.2
       '@volar/language-core': 2.4.28

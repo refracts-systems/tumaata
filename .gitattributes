@@ -3,3 +3,6 @@
 
 # Vendored references keep their upstream bytes.
 vendor/** -text
+
+# The built document engine (ADR-0235).
+*.wasm.gz binary
