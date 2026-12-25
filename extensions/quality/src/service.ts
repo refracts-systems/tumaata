@@ -45,7 +45,7 @@ import { makeRuleStore } from "./rules.ts"
 import { levelOf } from "./sampling.ts"
 import { INSPECTION_TYPE, makeInspectionStore } from "./store.ts"
 import { makeSupplierRecords } from "./supplier-records.ts"
-import { accepted, type Decide, factsOf, judge, type Judged } from "./verdict.ts"
+import { accepted, acceptedLots, type Decide, factsOf, judge, type Judged } from "./verdict.ts"
 
 export const makeQualityService = Effect.gen(function* () {
   const database = yield* Database
@@ -331,6 +331,7 @@ export const makeQualityService = Effect.gen(function* () {
     decision: InspectionDecision,
   ) {
     const { warehouseId, itemId } = inspection
+    const source = { type: INSPECTION_TYPE, id: inspection.id }
 
     for (const { outcome, quantity, ...part } of decision.parts) {
       yield* conditions.change({
@@ -343,9 +344,24 @@ export const makeQualityService = Effect.gen(function* () {
         from: "inspection",
         to: outcome === "accept" ? "available" : "blocked",
         reason: part.reason ?? `Accepted by ${inspection.number}`,
-        source: { type: INSPECTION_TYPE, id: inspection.id },
+        source,
         ...omitNullish({ identity: part.identity, reasonCode: part.reasonCode }),
       })
+    }
+
+    // What was tested is a sample of the lot, so the outcome holds for the lot wherever it is.
+    if (decision.retestOn !== null) {
+      for (const code of acceptedLots(decision.parts)) {
+        yield* conditions.renewLot({
+          principal,
+          tenantId,
+          itemId,
+          code,
+          retestOn: decision.retestOn,
+          reason: `Tested by ${inspection.number}`,
+          source,
+        })
+      }
     }
 
     yield* database.query(
@@ -377,7 +393,7 @@ export const makeQualityService = Effect.gen(function* () {
   /** Records a decision with its parts and gives the inspection as it is then. */
   const record = Effect.fnUntraced(function* (decided: Decide, { results, passed }: Judged) {
     const { principal, tenantId, inspectionId, checkedQuantity, parts } = decided
-    const { defectiveQuantity, note } = decided
+    const { defectiveQuantity, note, retestOn } = decided
     const id = uuidv7()
 
     yield* database.transaction(async (tx) => {
@@ -388,7 +404,7 @@ export const makeQualityService = Effect.gen(function* () {
         checkedQuantity,
         passed,
         results,
-        ...omitUndefined({ defectiveQuantity, note }),
+        ...omitUndefined({ defectiveQuantity, note, retestOn }),
         decidedBy: principal.userAccountId,
         decidedAt: new Date(),
       })

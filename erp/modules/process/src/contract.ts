@@ -23,6 +23,7 @@ import {
   StockUnavailable,
   TrackedIdentityRequired,
   type LotExpired,
+  type LotRetestDue,
   type StockDayClosed,
   type TrackedIdentityInvalid,
   type TrackedIdentityUnavailable,
@@ -386,6 +387,7 @@ type OrderConfirmationFailure =
   | StockReservationLegalEntityMismatch
   | StockUnavailable
   | LotExpired
+  | LotRetestDue
   | StockDayClosed
   | TrackedIdentityInvalid
   | TrackedIdentityRequired
@@ -417,6 +419,7 @@ type OrderLifecycleFailure =
   | StockReservationNotFound
   | StockUnavailable
   | LotExpired
+  | LotRetestDue
   | StockDayClosed
   | TrackedIdentityInvalid
   | TrackedIdentityRequired

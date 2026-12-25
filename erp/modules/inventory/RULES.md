@@ -300,6 +300,18 @@ lots finds a lot by the supplier's number, as a recall names it, and the trace s
 [ADR-0217](../../../docs/decisions/0217-keep-the-facts-of-a-lot.md). Enforced by: `src/lot-facts.ts`;
 `inventory.require_lot_correction`; `tests/lot-facts.postgres.test.ts`.
 
+### `INV-TRK-11` A lot that has to be tested again does not leave before that
+
+A lot can name the last day it may leave without the next test (`retestOn`), which lies between its production
+and its expiry. After that day a delivery, a reservation, and a fulfilment that names the lot fail with
+`LotRetestDue`, checked where `INV-TRK-6` checks the expiry, and a proposal (`INV-TRK-9`) passes it over. An
+expired lot fails with `LotExpired` whether it was tested or not.
+
+`renewLot` (`inventory.lot.renew`, a tenant-wide grant) moves the day forward, never back, and keeps what it
+was with a reason and, when a document tested the lot, that document. `GET /inventory/lots?retestBy=` lists the
+lots to test. Why: [ADR-0226](../../../docs/decisions/0226-test-a-lot-again-before-it-leaves.md). Enforced by:
+`src/lot-facts.ts`; `src/tracking.ts`; `tests/lot-facts.postgres.test.ts`.
+
 ### `INV-RET-1` Goods of a customer come back at the cost they left with
 
 `receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the

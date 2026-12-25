@@ -50,7 +50,6 @@ import {
 } from "./opening-stock-rules.ts"
 import {
   InventoryReferenceNotFound,
-  LotExpired,
   OpeningStockAlreadyLoaded,
   OpeningStockConflict,
   OpeningStockInTransitNotCarried,
@@ -93,7 +92,7 @@ import {
   availabilityProblem,
   balanceChange,
   balanceOf,
-  expiredLot,
+  outdatedLot,
   firstBalance,
   quantitiesOf,
   countDifference,
@@ -1197,6 +1196,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
       businessDate,
       expiry,
       itemId,
+      retestBy,
       supplierLot,
       warehouseId,
       tenantId,
@@ -1263,6 +1263,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
               within(warehouses),
               gt(lotBalances.onHand, "0"),
               itemId === undefined ? undefined : eq(lots.itemId, itemId),
+              retestBy === undefined ? undefined : lte(lots.retestOn, retestBy),
               supplierLot === undefined ? undefined : eq(lots.supplierLot, supplierLot),
               warehouseId === undefined ? undefined : eq(lotBalances.warehouseId, warehouseId),
               inExpiry,
@@ -1313,36 +1314,20 @@ export const makeStockKeepingService = Effect.gen(function* () {
 
     const deliveredOn = decoded.deliveredOn
 
-    // A delivery refuses a lot that expired before its date, before anything is written
-    // (ADR-0140). A lot's expiry is fixed when the lot is first received.
+    // A delivery refuses a lot that expired or had to be tested again before its date, before
+    // anything is written (ADR-0140, ADR-0226).
     if (deliveredOn !== undefined) {
-      const expired = yield* database.transaction(async (tx) => {
-        for (const line of decoded.lines) {
-          const lot = await expiredLot(
-            tx,
-            decoded.tenantId,
-            line.itemId,
-            line.identity,
-            deliveredOn,
-          )
+      const outdated = yield* database.transaction(async (tx) => {
+        for (const { itemId, identity } of decoded.lines) {
+          const failure = await outdatedLot(tx, decoded.tenantId, itemId, identity, deliveredOn)
 
-          if (lot !== undefined) return { itemId: line.itemId, lot }
+          if (failure !== undefined) return failure
         }
 
         return undefined
-      }, "inventory.lot.expiry")
+      }, "inventory.lot.outdated")
 
-      if (expired !== undefined) {
-        return yield* Effect.fail(
-          new LotExpired({
-            tenantId: decoded.tenantId,
-            itemId: expired.itemId,
-            lot: expired.lot.code,
-            expiryDate: expired.lot.expiryDate,
-            businessDate: deliveredOn,
-          }),
-        )
-      }
+      if (outdated !== undefined) return yield* Effect.fail(outdated)
     }
 
     return yield* move({

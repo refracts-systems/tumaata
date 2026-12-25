@@ -213,6 +213,7 @@ const stockConditions = Layer.succeed(
 
         return { legalEntityId, change: conditionChange, reservationIds: [reservationId] }
       }),
+    renewLot: () => Effect.die("not renewed here"),
     holdLot: (input) =>
       Effect.sync(() => {
         conditionCalls.push(input)

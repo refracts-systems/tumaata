@@ -15,6 +15,7 @@ import {
   type TrackedIdentityUnavailable,
 } from "../../../erp/modules/inventory/mod.ts"
 import {
+  CalendarDate,
   type DatabaseFailure,
   InstantString,
   NonNegativeQuantity,
@@ -168,6 +169,8 @@ export const DecideInspectionInput = Schema.Struct({
   parts: Schema.Array(Part).check(Schema.isMinLength(1), Schema.isMaxLength(50)),
   /** Required when goods are accepted although a characteristic or the sample failed. */
   note: Schema.optionalKey(Reason),
+  /** The last day the accepted lots may leave without the next test (ADR-0226). */
+  retestOn: Schema.optionalKey(CalendarDate),
 })
 
 export const InspectionInput = Schema.Struct({ ...ScopedInput, inspectionId: Uuid })
@@ -189,6 +192,8 @@ export const InspectionDecision = Schema.Struct({
   passed: Schema.Boolean,
   results: Schema.Array(InspectionResult),
   note: Schema.NullOr(Schema.String),
+  /** The last day the accepted lots may leave without the next test, when the decision names one. */
+  retestOn: Schema.NullOr(CalendarDate),
   parts: Schema.Array(
     Schema.Struct({
       outcome: PartOutcome,

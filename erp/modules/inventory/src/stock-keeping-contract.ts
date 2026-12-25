@@ -25,6 +25,7 @@ import { revaluationApproved } from "./opening-stock-rules.ts"
 import type {
   InventoryReferenceNotFound,
   LotExpired,
+  LotRetestDue,
   StockDayClosed,
   OpeningStockAlreadyLoaded,
   OpeningStockConflict,
@@ -125,6 +126,8 @@ export const ListLotsInput = Schema.Struct({
   itemId: Schema.optionalKey(Uuid),
   warehouseId: Schema.optionalKey(Uuid),
   expiry: Schema.optionalKey(LotExpiryFilter),
+  /** Lots that have to be tested again on this day or earlier. */
+  retestBy: Schema.optionalKey(CalendarDate),
   /** Lots that a supplier calls so, as a recall names them. */
   supplierLot: Schema.optionalKey(TrackingCode),
   businessDate: Schema.optionalKey(CalendarDate),
@@ -141,6 +144,8 @@ export const ListLotsInput = Schema.Struct({
 export const LotFacts = Schema.Struct({
   expiryDate: Schema.NullOr(CalendarDate),
   producedOn: Schema.NullOr(CalendarDate),
+  /** The last day it may leave without being tested again (ADR-0226). */
+  retestOn: Schema.NullOr(CalendarDate),
   /** What the supplier calls the lot, when the code is not theirs. */
   supplierLot: Schema.NullOr(TrackingCode),
 })
@@ -158,6 +163,8 @@ const LotCorrections = Schema.Array(
   Schema.Struct({
     before: LotFacts,
     reason: Schema.String,
+    /** The document that tested the lot, or null when a person wrote the change. */
+    source: Schema.NullOr(StockSource),
     correctedBy: Schema.String,
     correctedAt: Schema.String,
   }),
@@ -170,6 +177,18 @@ export const CorrectedLot = Schema.Struct({
   ...LotFacts.fields,
   /** What the lot was recorded with before each correction, the oldest first. */
   corrections: LotCorrections,
+})
+
+/** A lot that was tested again and is good until another day (ADR-0226). */
+export const RenewLotInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Uuid,
+  code: TrackingCode,
+  /** The last day it may leave without the next test. */
+  retestOn: CalendarDate,
+  reason: TrimmedText(500),
+  /** The document that tested it. */
+  source: Schema.optionalKey(StockSource),
 })
 
 export type CorrectedLot = Schema.Schema.Type<typeof CorrectedLot>
@@ -227,16 +246,18 @@ export const LotProposal = Schema.Struct({
         Schema.Struct({
           code: TrackingCode,
           expiryDate: Schema.NullOr(CalendarDate),
+          retestOn: Schema.NullOr(CalendarDate),
           quantity: PositiveQuantity,
         }),
       ),
       /** What the lots do not cover; null for an item without lots. */
       short: Schema.NullOr(NonNegativeQuantity),
-      /** Free lots that expire too early. */
+      /** Free lots that expire too early, or that have to be tested again before they leave. */
       passedOver: Schema.Array(
         Schema.Struct({
           code: TrackingCode,
           expiryDate: Schema.NullOr(CalendarDate),
+          retestOn: Schema.NullOr(CalendarDate),
           free: PositiveQuantity,
         }),
       ),
@@ -588,7 +609,7 @@ export interface StockKeepingService {
   ) => Effect.Effect<ValuedStockMovement, MovementFailure>
   readonly issueValued: (
     input: Schema.Codec.Encoded<typeof IssueValuedStockInput>,
-  ) => Effect.Effect<ValuedStockMovement, MovementFailure | LotExpired>
+  ) => Effect.Effect<ValuedStockMovement, MovementFailure | LotExpired | LotRetestDue>
   /**
    * Receives goods back from the document that issued them. They wait in `inspection`, their cost is
    * the one they were issued with, and lots and serials must be those that were issued.

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, lt, ne, or, sql } from "drizzle-orm"
 
 import {
   items,
@@ -10,6 +10,8 @@ import {
 } from "../../../../db/schema/inventory.ts"
 import { type DrizzleTransaction, omitUndefined } from "../../../../framework/foundation/mod.ts"
 import {
+  LotExpired,
+  LotRetestDue,
   TrackedIdentityInvalid,
   TrackedIdentityRequired,
   TrackedIdentityUnavailable,
@@ -505,12 +507,13 @@ export const namedOnHand = async (
   return [...Map.groupBy(held, (lot) => lot.warehouseId)].map(([warehouseId, found]) => ({
     warehouseId,
     identity: {
-      lots: found.map(({ code, quantity, expiryDate, producedOn, supplierLot }) => ({
+      lots: found.map(({ code, quantity, expiryDate, producedOn, retestOn, supplierLot }) => ({
         code,
         quantity,
         ...omitUndefined({
           expiry: expiryDate ?? undefined,
           producedOn: producedOn ?? undefined,
+          retestOn: retestOn ?? undefined,
           supplierLot: supplierLot ?? undefined,
         }),
       })),
@@ -626,34 +629,45 @@ export const recordedIdentityKeys = async (
   return new Map([...keys].map(([itemId, found]) => [itemId, found.toSorted().join("|")]))
 }
 
-/** A lot named, and the expiry that makes it undeliverable on the business date. */
-export type ExpiredLot = { readonly code: string; readonly expiryDate: string }
-
 /**
- * The first named lot whose expiry date is before the business date (ADR-0140). The expiry date
- * itself is still in date, and a lot without an expiry never expires.
+ * Why the lots named may not leave on the business date, for the first of them: it expired before that
+ * date (ADR-0140), or had to be tested again before it (ADR-0226). On either date itself it still may,
+ * and a lot without a date has none to miss.
  */
-export const expiredLot = async (
+export const outdatedLot = async (
   tx: DrizzleTransaction,
   tenantId: string,
   itemId: string,
   identity: StockIdentity | undefined,
   businessDate: string,
-): Promise<ExpiredLot | undefined> => {
+): Promise<LotExpired | LotRetestDue | undefined> => {
   const codes = (identity?.lots ?? []).map((lot) => lot.code)
 
   if (codes.length === 0) return undefined
 
-  const rows = await tx
-    .select({ code: lots.code, expiryDate: lots.expiryDate })
+  const [lot] = await tx
+    .select({ code: lots.code, expiryDate: lots.expiryDate, retestOn: lots.retestOn })
     .from(lots)
-    .where(and(eq(lots.tenantId, tenantId), eq(lots.itemId, itemId), inArray(lots.code, codes)))
+    .where(
+      and(
+        eq(lots.tenantId, tenantId),
+        eq(lots.itemId, itemId),
+        inArray(lots.code, codes),
+        or(lt(lots.expiryDate, businessDate), lt(lots.retestOn, businessDate)),
+      ),
+    )
+    .orderBy(asc(lots.code))
+    .limit(1)
 
-  const expired = rows
-    .filter((row) => row.expiryDate !== null && row.expiryDate < businessDate)
-    .toSorted((left, right) => left.code.localeCompare(right.code))[0]
+  if (lot === undefined) return undefined
 
-  return expired === undefined ? undefined : { code: expired.code, expiryDate: expired.expiryDate! }
+  const { code, expiryDate, retestOn } = lot
+  const named = { tenantId, itemId, lot: code, businessDate }
+
+  // A test does not help a lot that expired, so that is said first.
+  return expiryDate !== null && expiryDate < businessDate
+    ? new LotExpired({ ...named, expiryDate })
+    : new LotRetestDue({ ...named, retestOn: retestOn! })
 }
 
 type Held = {

@@ -15,6 +15,7 @@ import type {
   InventoryWarehouseLegalEntityMismatch,
   ItemAlreadyExists,
   LotExpired,
+  LotRetestDue,
   StockDayClosed,
   StockCorrectionIdempotencyConflict,
   StockReservationIdempotencyConflict,
@@ -447,6 +448,7 @@ export interface InventoryService {
   ) => Effect.Effect<
     StockReservation,
     | LotExpired
+    | LotRetestDue
     | StockReservationIdempotencyConflict
     | StockReservationLegalEntityMismatch
     | StockUnavailable
@@ -467,6 +469,7 @@ export interface InventoryService {
     StockReservation,
     | StockDayClosed
     | LotExpired
+    | LotRetestDue
     | StockReservationInvalidState
     | StockReservationNotFound
     | StockUnavailable

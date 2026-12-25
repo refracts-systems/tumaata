@@ -25,6 +25,8 @@ export const InventoryCapabilities = {
   identityClear: "inventory.stock_identity.clear",
   /** Changes the expiry and other facts of a lot, in every warehouse. */
   lotCorrect: "inventory.lot.correct",
+  /** Lets a lot that was tested again leave until another day, in every warehouse. */
+  lotRenew: "inventory.lot.renew",
   stockDayClose: "inventory.stock_day.close",
   stockDayReopen: "inventory.stock_day.reopen",
   openingStockLoad: "inventory.opening_stock.load",

@@ -15,6 +15,7 @@ import { type LotProposal, ProposeLotsInput } from "./stock-keeping-contract.ts"
 interface FreeLot {
   readonly code: string
   readonly expiryDate: string | null
+  readonly retestOn: string | null
   readonly free: string
 }
 
@@ -25,16 +26,25 @@ const nothing = { lots: [], short: null, passedOver: [] }
 
 /**
  * Takes from the lots in the order given until the quantity is covered. A lot that expires before
- * the last day it has to be good for is passed over and named, so a person can decide otherwise.
+ * the last day it has to be good for, or has to be tested again before the goods leave, is passed over
+ * and named, so a person can decide otherwise.
  */
-export const takeLots = (quantity: string, inOrder: ReadonlyArray<FreeLot>, goodUntil: string) => {
+export const takeLots = (
+  quantity: string,
+  inOrder: ReadonlyArray<FreeLot>,
+  { on, goodUntil }: { readonly on: string; readonly goodUntil: string },
+) => {
   let open = BigInt(quantity)
   const taken: Array<ProposedLot> = []
   const passedOver: Array<FreeLot> = []
 
+  const before = (date: string | null, day: string) => date !== null && date < day
+
   for (const lot of inOrder) {
-    if (lot.expiryDate !== null && lot.expiryDate < goodUntil) {
-      passedOver.push({ code: lot.code, expiryDate: lot.expiryDate, free: lot.free })
+    const { code, expiryDate, retestOn } = lot
+
+    if (before(expiryDate, goodUntil) || before(retestOn, on)) {
+      passedOver.push({ code, expiryDate, retestOn, free: lot.free })
       continue
     }
 
@@ -42,7 +52,7 @@ export const takeLots = (quantity: string, inOrder: ReadonlyArray<FreeLot>, good
 
     const free = BigInt(lot.free)
     const units = free < open ? free : open
-    taken.push({ code: lot.code, expiryDate: lot.expiryDate, quantity: units.toString() })
+    taken.push({ code, expiryDate, retestOn, quantity: units.toString() })
     open -= units
   }
 
@@ -99,7 +109,13 @@ export const makeLotProposal = (database: DatabaseService, authorization: Author
     const rows = yield* database.query(
       (db) =>
         db
-          .select({ itemId: lots.itemId, code: lots.code, expiryDate: lots.expiryDate, free })
+          .select({
+            itemId: lots.itemId,
+            code: lots.code,
+            expiryDate: lots.expiryDate,
+            retestOn: lots.retestOn,
+            free,
+          })
           .from(lotBalances)
           .innerJoin(
             lots,
@@ -129,7 +145,7 @@ export const makeLotProposal = (database: DatabaseService, authorization: Author
         quantity,
         tracking: tracking.get(itemId)!,
         ...(tracking.get(itemId) === "lot"
-          ? takeLots(quantity, byItem.get(itemId) ?? [], goodUntil)
+          ? takeLots(quantity, byItem.get(itemId) ?? [], { on, goodUntil })
           : nothing),
       })),
     } satisfies LotProposal
