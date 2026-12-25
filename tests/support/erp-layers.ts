@@ -96,6 +96,7 @@ import { IdentityMembershipAccessLive } from "../../erp/runtime/adapters/identit
 import { PaymentPromiseLive } from "../../erp/modules/communication/mod.ts"
 import { PaymentPromiseSituationSourceLive } from "../../erp/runtime/adapters/payment-promise-situation-source.ts"
 import { PurchaseSituationSourceLive } from "../../erp/runtime/adapters/purchase-situation-source.ts"
+import { StockSituationSourceLive } from "../../erp/runtime/adapters/stock-situation-source.ts"
 import { SalesSituationSourcesLive } from "../../erp/runtime/adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "../../erp/runtime/adapters/payee-account-situation-source.ts"
 import { AccessSituationSourcesLive } from "../../erp/runtime/adapters/access-situation-sources.ts"
@@ -355,6 +356,7 @@ export const erpChainLayers = (
     Layer.provide(PayeeAccountSituationSourceLive),
     Layer.provide(SalesSituationSourcesLive),
     Layer.provide(PurchaseSituationSourceLive),
+    Layer.provide(StockSituationSourceLive),
     Layer.provide(PaymentPromiseSituationSourceLive),
     Layer.provide(AccessSituationSourcesLive),
     Layer.provide(NoSituationSourcesLive),
@@ -368,6 +370,7 @@ export const erpChainLayers = (
         paymentPromises,
         sales,
         purchasing,
+        stock,
       ),
     ),
   )

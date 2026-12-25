@@ -257,6 +257,7 @@ recorded it, not that nothing is built. The rule is in
 | [`0224`](./0224-measure-punctuality-against-the-first-promise.md)                                     | Measure Punctuality Against the First Promise                                                    | Accepted   | Implemented    |
 | [`0225`](./0225-show-when-access-was-last-used.md)                                                    | Show When Access Was Last Used                                                                   | Accepted   | Implemented    |
 | [`0226`](./0226-test-a-lot-again-before-it-leaves.md)                                                 | Test a Lot Again Before It Leaves                                                                | Accepted   | Implemented    |
+| [`0227`](./0227-tell-of-stock-near-its-last-day.md)                                                   | Tell of Stock Near Its Last Day                                                                  | Accepted   | Implemented    |
 
 <!-- adr-index:end -->
 

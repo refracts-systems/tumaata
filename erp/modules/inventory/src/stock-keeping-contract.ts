@@ -220,6 +220,33 @@ export const LotStockPage = Schema.Struct({ lots: Schema.Array(LotStock), more: 
 
 export type LotStockPage = Schema.Schema.Type<typeof LotStockPage>
 
+export const LotsNearDateInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  on: CalendarDate,
+})
+
+/** Usable units of a lot in one warehouse that soon may not leave, or already may not (ADR-0227). */
+export const LotNearDate = Schema.Struct({
+  warehouseId: Uuid,
+  warehouseName: Schema.String,
+  lotId: Uuid,
+  code: Schema.String,
+  itemId: Uuid,
+  itemName: Schema.String,
+  unitOfMeasure: Schema.String,
+  /** On hand, and neither in inspection nor blocked. */
+  quantity: PositiveQuantity,
+  /** Which of its dates stops the lot first. */
+  reason: Schema.Literals(["expiry", "retest"]),
+  /** The last day on which it may leave. */
+  stopsOn: CalendarDate,
+  /** Days until then; below zero when that day has passed. */
+  daysLeft: Schema.Int,
+})
+
+export type LotNearDate = Schema.Schema.Type<typeof LotNearDate>
+
 export const ProposeLotsInput = Schema.Struct({
   ...ScopedInput,
   warehouseId: Uuid,
@@ -589,6 +616,10 @@ export interface StockKeepingService {
   readonly listLots: (
     input: Schema.Codec.Encoded<typeof ListLotsInput>,
   ) => Effect.Effect<LotStockPage, CommonFailure>
+  /** Usable stock of a legal entity whose lots are near their date or past it, the first date first. */
+  readonly lotsNearDate: (
+    input: Schema.Codec.Encoded<typeof LotsNearDateInput>,
+  ) => Effect.Effect<ReadonlyArray<LotNearDate>, CommonFailure>
   /** Corrects the facts of a lot for every warehouse; the same facts again record nothing new. */
   readonly correctLot: (
     input: Schema.Codec.Encoded<typeof CorrectLotInput>,

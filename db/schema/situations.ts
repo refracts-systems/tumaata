@@ -136,12 +136,12 @@ export const situations = situationsSchema.table(
       .where(sql`${table.resolvedAt} is null and ${table.escalationDueAt} is not null`),
     check(
       "situations_type_check",
-      sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late') and ${table.legalEntityId} is not null) or
+      sql`(${table.type} in ('receivable_overdue', 'bill_mismatch', 'approval_waiting', 'ticket_response_deadline', 'ticket_resolution_deadline', 'payee_account_unconfirmed', 'delivery_difference', 'return_waiting', 'payment_promise_broken', 'delivery_late', 'arrival_late', 'lot_date_near') and ${table.legalEntityId} is not null) or
       (${table.type} in ('duty_exception_ending', 'access_review_due', 'access_review_unanswered', 'access_request_waiting') and ${table.legalEntityId} is null)`,
     ),
     check(
       "situations_flow_check",
-      sql`${table.flow} in ('order_to_cash', 'procure_to_pay', 'service', 'access')`,
+      sql`${table.flow} in ('order_to_cash', 'procure_to_pay', 'service', 'access', 'stock')`,
     ),
     check("situations_escalation_level_check", sql`${table.escalationLevel} between 0 and 2`),
     check(

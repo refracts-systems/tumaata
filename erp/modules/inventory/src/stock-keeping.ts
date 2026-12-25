@@ -38,6 +38,7 @@ import {
 import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
+import { makeLotsNearDate } from "./lots-near-date.ts"
 import { makeLotProposal } from "./lot-proposal.ts"
 import { factsOfLot, makeCorrectLot } from "./lot-facts.ts"
 import { makeLotTrace } from "./lot-trace.ts"
@@ -1778,6 +1779,7 @@ export const makeStockKeepingService = Effect.gen(function* () {
     proposeLots: makeLotProposal(database, authorization),
     traceLot: makeLotTrace(database, authorization),
     correctLot: makeCorrectLot(database, authorization),
+    lotsNearDate: makeLotsNearDate(database, authorization),
     receiveValued,
     issueValued,
     receiveReturned,

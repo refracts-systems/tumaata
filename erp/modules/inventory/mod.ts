@@ -125,6 +125,7 @@ export {
   CorrectedLot,
   CorrectLotInput,
   RenewLotInput,
+  LotNearDate,
   LotFacts,
   LotExpiryFilter,
   LotStock,

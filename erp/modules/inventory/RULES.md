@@ -312,6 +312,16 @@ was with a reason and, when a document tested the lot, that document. `GET /inve
 lots to test. Why: [ADR-0226](../../../docs/decisions/0226-test-a-lot-again-before-it-leaves.md). Enforced by:
 `src/lot-facts.ts`; `src/tracking.ts`; `tests/lot-facts.postgres.test.ts`.
 
+### `INV-TRK-12` Usable stock near its last day is told of
+
+`lotsNearDate` (`inventory.stock.read`, `GET /inventory/lots-near-date`) names the units of a legal entity whose lot is
+near the day after which it may not leave, or past it: the retest date, or else the expiry. Near is within 30
+days, but never before the last third of the time from production, or else from when the lot was first recorded.
+Units in inspection or blocked are left out. Situations opens one `lot_date_near` per warehouse, high once a lot is
+past its day, and it ends when no such units are left. Why:
+[ADR-0227](../../../docs/decisions/0227-tell-of-stock-near-its-last-day.md). Enforced by: `src/lots-near-date.ts`;
+`tests/chains/lots-near-date.postgres.test.ts`.
+
 ### `INV-RET-1` Goods of a customer come back at the cost they left with
 
 `receiveReturned` (`inventory.stock.receive`) takes goods back from the document that issued them, in the
