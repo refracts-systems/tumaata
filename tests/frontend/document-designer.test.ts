@@ -2,8 +2,14 @@ import AxeBuilder from "@axe-core/playwright"
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import type { Page } from "playwright"
-import { builtApp, entranceFinished, openedDialog } from "./browser.ts"
-import { legalEntityId, openForm, serveForms, versionId } from "./document-designer-fixture.ts"
+import { builtApp, entranceFinished, fulfillJson, mockLocalAuth, openedDialog } from "./browser.ts"
+import {
+  legalEntityId,
+  openForm,
+  serveForms,
+  tenantId,
+  versionId,
+} from "./document-designer-fixture.ts"
 
 /** A point on the first page, in millimetres. */
 const onPage = async (page: Page, x: number, y: number) => {
@@ -138,4 +144,41 @@ it.effect(
       assert.deepStrictEqual(errors, [])
     }),
   { timeout: 120_000 },
+)
+
+it.effect("opens at its own address without a sign-in screen under the local profile only", () =>
+  Effect.gen(function* () {
+    const { page, url, errors } = yield* builtApp
+
+    yield* Effect.promise(async () => {
+      await serveForms(page)
+      await mockLocalAuth(page, "design-session", tenantId)
+      const address = new URL("/document-designer", url).href
+      const form = page.getByRole("button", { name: "Buka Faktur kami" })
+
+      await page.goto(address)
+      await form.waitFor()
+      await page.reload()
+      await form.waitFor()
+      assert.strictEqual(await page.getByRole("link", { name: "Sign in" }).count(), 0)
+
+      // An identity provider decides who somebody is, so nothing starts by itself.
+      await page.route("**/api/auth/config", (route) =>
+        fulfillJson(route, 200, {
+          profile: "oidc",
+          issuerUrl: "https://identity.example.test",
+          clientId: "tumaata",
+          authorizationEndpoint: "https://identity.example.test/authorize",
+          tokenEndpoint: "https://identity.example.test/token",
+          redirectUri: "https://erp.example.test/auth/callback",
+          scopes: ["openid"],
+        }),
+      )
+      await page.reload()
+      await page.getByRole("link", { name: "Sign in" }).waitFor()
+      assert.strictEqual(await form.count(), 0)
+    })
+
+    assert.deepStrictEqual(errors, [])
+  }),
 )

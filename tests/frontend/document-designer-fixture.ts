@@ -9,7 +9,7 @@ import {
 } from "../../framework/foundation/document-template/mod.ts"
 import { conflictBody, connectToTenant, fulfillJson, mockRoutes } from "./browser.ts"
 
-const tenantId = "01900000-0000-7000-8000-000000000010"
+export const tenantId = "01900000-0000-7000-8000-000000000010"
 export const legalEntityId = "01900000-0000-7000-8000-000000000020"
 const templateId = "01900000-0000-7000-8000-000000000040"
 export const versionId = "01900000-0000-7000-8000-000000000041"
