@@ -8,6 +8,7 @@ import {
   DutyRuleService,
   EmergencySignInService,
   SignInHistoryService,
+  UpkeepService,
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   contributeSituations,
@@ -54,6 +55,7 @@ const makeAccessSituations = Effect.gen(function* () {
   const requests = yield* AccessRequestService
   const emergencies = yield* EmergencySignInService
   const signIns = yield* SignInHistoryService
+  const upkeep = yield* UpkeepService
 
   const exceptions = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
     const conflicts = yield* duties.conflicts(scope)
@@ -182,6 +184,24 @@ const makeAccessSituations = Effect.gen(function* () {
     ]) satisfies Found
   })
 
+  /** A flaw or an old secret is told until the daily check finds it gone. */
+  const care = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
+    const { checks } = yield* upkeep.read(scope, at)
+
+    return new Map(
+      checks
+        .filter(({ state, stale }) => state !== "fine" || stale)
+        .map(({ id, state }) => [
+          id,
+          {
+            subjectType: "authorization.upkeep_check",
+            severity: state === "now" ? "high" : "medium",
+            notify: AuthorizationCapabilities.upkeepRead,
+          },
+        ]),
+    ) satisfies Found
+  })
+
   const sources: ReadonlyArray<SituationSource> = [
     { type: "duty_exception_ending", read: exceptions },
     { type: "access_review_due", read: due },
@@ -189,6 +209,7 @@ const makeAccessSituations = Effect.gen(function* () {
     { type: "access_request_waiting", read: asked },
     { type: "emergency_sign_in", read: signedIn },
     { type: "sign_in_failures", read: failures },
+    { type: "upkeep_due", read: care },
   ]
 
   return sources
@@ -197,7 +218,7 @@ const makeAccessSituations = Effect.gen(function* () {
 /**
  * What access asks of people (ADR-0199): an exception whose end nobody handled, a review that is due or
  * unanswered, a request that waits (ADR-0223), an emergency sign-in that nobody looked back at
- * (ADR-0239), and many failed sign-ins (ADR-0242). Authorization is a framework module and knows no
- * Situations, so the application reads it.
+ * (ADR-0239), many failed sign-ins (ADR-0242), and the upkeep of the sign-in system (ADR-0243).
+ * Authorization is a framework module and knows no Situations, so the application reads it.
  */
 export const AccessSituationSourcesLive = contributeSituations(makeAccessSituations)

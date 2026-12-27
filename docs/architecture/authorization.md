@@ -183,7 +183,9 @@ contract, failure mapping, invariant tests, and activation gate before productio
 - `authorization.sign_in_rules.configure` changes how everybody signs in
   ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)), and
   `authorization.sign_in_history.read` reads when members signed in or failed to, and is told of many failures at once
-  ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)).
+  ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)). `authorization.upkeep.read` reads whether the sign-in
+  system has a known flaw and which secrets are due, and is told of both
+  ([ADR-0243](../decisions/0243-watch-the-sign-in-system-and-its-secrets.md)).
 - A role can be copied from a template that tumaata ships
   (`framework/modules/authorization/src/role-templates.ts`, `GET /role-templates`). The copy belongs to the
   tenant and remembers the template and its version. `GET /roles/{id}/template` shows what a newer version

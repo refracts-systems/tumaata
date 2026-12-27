@@ -2,11 +2,11 @@
  * Prepares ZITADEL for the entry profile (ADR-0169). `prepare` runs before ZITADEL and writes its
  * secrets once. `configure` runs after it, registers tumaata, and writes the settings the API reads.
  * `password` prints the administrator's first password, and `unlock [e-mail]` opens a locked account
- * (ADR-0241). With `TUMAATA_IDENTITY_ROLE=emergency` it does this for the emergency issuer, which only
+ * (ADR-0241). `rotate` replaces every key (ADR-0243). With `TUMAATA_IDENTITY_ROLE=emergency` it does this for the emergency issuer, which only
  * lets people in with a security key and has no `unlock`.
  */
-import { createSign, generateKeyPairSync, randomBytes } from "node:crypto"
-import { access, readFile, rename, rm, writeFile } from "node:fs/promises"
+import { createSign, generateKeyPairSync, type KeyObject, randomBytes } from "node:crypto"
+import { access, readFile, rename, rm, stat, writeFile } from "node:fs/promises"
 import * as Schema from "effect/Schema"
 
 const secretsDirectory = "/identity/secrets"
@@ -22,6 +22,7 @@ const historyDirectory = "/identity/history"
 
 const isEmergency = process.env["TUMAATA_IDENTITY_ROLE"] === "emergency"
 const settingsFile = `/identity/settings/${isEmergency ? "emergency" : "oidc"}.env`
+const datesFile = `/identity/settings/${isEmergency ? "emergency-" : ""}secret-dates.env`
 const stepsFile = `${secretsDirectory}/steps.yaml`
 const setupTokenFile = `${secretsDirectory}/setup.pat`
 const operatorKeyFile = `${secretsDirectory}/operator.key`
@@ -44,46 +45,88 @@ const required = (name: string) => {
 }
 
 /** A crash halfway must not leave a file that the next start takes for complete. */
-const writeOnce = async (path: string, content: string, mode: number) => {
-  if (await exists(path)) return
+const write = async (path: string, content: string, mode: number) => {
   await writeFile(`${path}.partial`, content, { mode })
   await rename(`${path}.partial`, path)
 }
 
-/** Writes a key pair once; ZITADEL's configuration says what the holder of the private half may do. */
-const writeKeyPair = async (
-  publicFile: string,
-  privateFile: string,
-  format: (privateKey: Buffer) => string,
-) => {
-  if (await exists(privateFile)) return
-
-  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
-    modulusLength: 3072,
-    publicKeyEncoding: { type: "spki", format: "pem" },
-    privateKeyEncoding: { type: "pkcs8", format: "der" },
-  })
-
-  // The private half goes last: without it the next start makes a new pair.
-  await writeFile(publicFile, publicKey, { mode: 0o600 })
-  await writeOnce(privateFile, format(privateKey), 0o600)
+const writeOnce = async (path: string, content: string, mode: number) => {
+  if (!(await exists(path))) await write(path, content, mode)
 }
 
-/** What each key is for: ADR-0241 and ADR-0242. */
-const writeKeys = async () => {
-  await writeKeyPair(
-    `${secretsDirectory}/sign-in-rules.pub`,
-    `${apiDirectory}/rules.env`,
-    (key) => `TUMAATA_ZITADEL_RULES_KEY=${key.toString("base64")}\n`,
+type KeyPair = {
+  /** The name in the list of dates, and in `docs/operations/secrets.md`. */
+  readonly name: string
+  readonly publicFile: string
+  readonly privateFile: string
+  readonly format: (privateKey: KeyObject) => string
+}
+
+const derBase64 = (key: KeyObject) =>
+  key.export({ type: "pkcs8", format: "der" }).toString("base64")
+
+const signInPagesKey: KeyPair = {
+  name: "login-client",
+  publicFile: `${secretsDirectory}/login-client.pub`,
+  privateFile: `${loginDirectory}/login-client.key`,
+  format: (key) => key.export({ type: "pkcs8", format: "pem" }).toString(),
+}
+
+/** What each key is for: ADR-0241, ADR-0242, and ADR-0243. The emergency issuer has only the first. */
+const keyPairs: ReadonlyArray<KeyPair> = isEmergency
+  ? [signInPagesKey]
+  : [
+      signInPagesKey,
+      {
+        name: "sign-in-rules",
+        publicFile: `${secretsDirectory}/sign-in-rules.pub`,
+        privateFile: `${apiDirectory}/rules.env`,
+        format: (key) => `TUMAATA_ZITADEL_RULES_KEY=${derBase64(key)}\n`,
+      },
+      {
+        name: "sign-in-history",
+        publicFile: `${secretsDirectory}/sign-in-history.pub`,
+        privateFile: `${historyDirectory}/history.env`,
+        format: (key) => `TUMAATA_ZITADEL_HISTORY_KEY=${derBase64(key)}\n`,
+      },
+      {
+        name: "operator",
+        publicFile: `${secretsDirectory}/operator.pub`,
+        privateFile: operatorKeyFile,
+        format: derBase64,
+      },
+    ]
+
+/** ZITADEL's configuration says what the holder of the private half may do. */
+const writeKeyPair = async ({ publicFile, privateFile, format }: KeyPair) => {
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 3072 })
+
+  // The private half goes last: without it the next start makes a new pair.
+  await write(publicFile, publicKey.export({ type: "spki", format: "pem" }).toString(), 0o600)
+  await write(privateFile, format(privateKey), 0o600)
+}
+
+const cookieFile = `${loginDirectory}/.env`
+const cookieSetting = "ZITADEL_SESSION_COOKIE_SECRET="
+const newCookieSecret = () => randomBytes(32).toString("base64url")
+
+/** When each secret was made, for the process that reminds people to replace it (ADR-0243). */
+const writeDates = async () => {
+  const files = [
+    ...keyPairs.map(({ name, privateFile }) => [name, privateFile] as const),
+    ["login-cookie", cookieFile] as const,
+  ]
+
+  const dates = await Promise.all(
+    files.map(async ([name, path]) => {
+      const { mtime } = await stat(path)
+
+      return `${isEmergency ? "emergency-" : ""}${name}=${mtime.toISOString().slice(0, 10)}`
+    }),
   )
-  await writeKeyPair(
-    `${secretsDirectory}/sign-in-history.pub`,
-    `${historyDirectory}/history.env`,
-    (key) => `TUMAATA_ZITADEL_HISTORY_KEY=${key.toString("base64")}\n`,
-  )
-  await writeKeyPair(`${secretsDirectory}/operator.pub`, operatorKeyFile, (key) =>
-    key.toString("base64"),
-  )
+
+  const setting = isEmergency ? "TUMAATA_EMERGENCY_SECRET_DATES" : "TUMAATA_IDENTITY_SECRET_DATES"
+  await write(datesFile, `${setting}="${dates.join(" ")}"\n`, 0o644)
 }
 
 const prepare = async () => {
@@ -96,7 +139,6 @@ const prepare = async () => {
     FirstInstance: {
       InstanceName: instanceName,
       PatPath: setupTokenFile,
-      LoginClientPatPath: `${loginDirectory}/login-client.pat`,
       Org: {
         Name: projectName,
         Human: {
@@ -111,23 +153,34 @@ const prepare = async () => {
           Machine: { Username: "tumaata-setup", Name: "tumaata setup" },
           Pat: { ExpirationDate: nextYear },
         },
-        LoginClient: {
-          Machine: { Username: "login-client", Name: "Login client" },
-          Pat: { ExpirationDate: "2099-01-01T00:00:00Z" },
-        },
       },
     },
   }
 
   await writeOnce(`${secretsDirectory}/masterkey`, randomBytes(16).toString("hex"), 0o600)
-  await writeOnce(
-    `${loginDirectory}/.env`,
-    `ZITADEL_SESSION_COOKIE_SECRET=${randomBytes(32).toString("base64url")}\n`,
-    0o600,
-  )
+  await writeOnce(cookieFile, `${cookieSetting}${newCookieSecret()}\n`, 0o600)
   await writeOnce(stepsFile, JSON.stringify(steps), 0o600)
 
-  if (!isEmergency) await writeKeys()
+  for (const pair of keyPairs) {
+    if (!(await exists(pair.privateFile))) await writeKeyPair(pair)
+  }
+
+  await writeDates()
+}
+
+/** Replaces every key at once. The old ones work until ZITADEL and those who use them restart. */
+const rotate = async () => {
+  for (const pair of keyPairs) await writeKeyPair(pair)
+
+  // The sign-in pages sign with the first and still accept the second, so nobody has to sign in again.
+  const [current] = (await readFile(cookieFile, "utf8"))
+    .trim()
+    .replace(cookieSetting, "")
+    .split(",")
+
+  await write(cookieFile, `${cookieSetting}${newCookieSecret()},${current}\n`, 0o600)
+  await writeDates()
+  console.log("new keys are written; restart ZITADEL and the services that use it")
 }
 
 const Discovery = Schema.Struct({
@@ -353,16 +406,17 @@ const unlock = async () => {
   console.log(`${email} can sign in again`)
 }
 
-const commands = { prepare, configure, password, unlock }
+const commands = { prepare, configure, password, unlock, rotate }
 const command = process.argv[2]
 
 if (
   command !== "prepare" &&
   command !== "configure" &&
   command !== "password" &&
-  command !== "unlock"
+  command !== "unlock" &&
+  command !== "rotate"
 ) {
-  throw new Error("usage: entry-identity.ts prepare|configure|password|unlock [e-mail]")
+  throw new Error("usage: entry-identity.ts prepare|configure|password|rotate|unlock [e-mail]")
 }
 
 await commands[command]()

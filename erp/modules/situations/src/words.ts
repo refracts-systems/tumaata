@@ -126,6 +126,12 @@ export const SituationTypeWords = {
     definition:
       "Within ten minutes of the last day, twenty sign-ins of members failed. It ends by itself a day later.",
   },
+  upkeep_due: {
+    id: "Sistem login atau secret perlu diurus",
+    en: "Sign-in system or secret needs care",
+    definition:
+      "The version of the sign-in system has a known flaw, a secret is close to a year old, or the daily check of both stopped.",
+  },
 } as const satisfies Readonly<Record<SituationType, Word>>
 
 /** How soon a situation needs somebody. A ticket has a priority, which is another scale. */

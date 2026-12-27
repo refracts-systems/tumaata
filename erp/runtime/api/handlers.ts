@@ -28,6 +28,7 @@ import {
   EmergencyAccessService,
   EmergencySignInService,
   SignInHistoryService,
+  UpkeepService,
   SignInRulesService,
   AccessRequestService,
   MemberWorkService,
@@ -1164,6 +1165,21 @@ export const SignInHistoryHandlers = HttpApiBuilder.group(TumaataApi, "SignInHis
   }),
 )
 
+export const UpkeepHandlers = HttpApiBuilder.group(TumaataApi, "Upkeep", (handlers) =>
+  Effect.gen(function* () {
+    const upkeep = yield* UpkeepService
+
+    return handlers.handle(
+      "getUpkeep",
+      Effect.fn("Http.Upkeep.getUpkeep")(function* ({ headers }) {
+        const principal = yield* CurrentPrincipal
+
+        return yield* coreApiEffect(upkeep.read({ principal, tenantId: headers["x-tenant-id"] }))
+      }),
+    )
+  }),
+)
+
 export const EmergencySignInHandlers = HttpApiBuilder.group(
   TumaataApi,
   "EmergencySignIn",
@@ -1803,6 +1819,7 @@ export const ApiHandlers = Layer.mergeAll(
   EmergencySignInHandlers,
   SignInRulesHandlers,
   SignInHistoryHandlers,
+  UpkeepHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
   MemberWorkHandlers,

@@ -73,8 +73,23 @@ Before other people use ZITADEL:
   [e-mailed link](https://github.com/zitadel/zitadel/security/advisories/GHSA-96c5-qgp8-vc5r) or an
   [external provider](https://github.com/zitadel/zitadel/security/advisories/GHSA-p245-g2qx-8h8p). Upgrade the
   `zitadel` and `zitadel-login` images together. Dependabot looks on every weekday and opens a pull request in this
-  repository for a new version. A deployment that already runs is not told; its operator follows the advisories.
+  repository for a new version. A deployment that already runs finds out by itself, once a day
+  ([Upkeep](../../docs/operations/authentication.md#upkeep-of-the-sign-in-system)).
+- write the day on which you made the database password in `TUMAATA_SECRET_DATES`, such as `database=2026-12-27`; and
 - read [which secrets there are](../../docs/operations/secrets.md), what each may do, and how to replace it.
+
+### New keys
+
+This replaces every key between ZITADEL and tumaata. Do it once a year, and at once when somebody who could read them
+leaves. Sign-in is away for some seconds, and people who are signed in stay so:
+
+```sh
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm --no-deps identity-secrets node tooling/entry-identity.ts rotate
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml restart zitadel zitadel-login api sign-in-history upkeep
+```
+
+With `emergency.compose.yaml`, do the same with `emergency-secrets`, and restart `emergency-zitadel`,
+`emergency-zitadel-login`, and `upkeep`.
 
 ### A locked account
 

@@ -58,6 +58,8 @@ export {
   teamMemberships,
   teams,
   tenantMemberships,
+  upkeepChecks,
+  upkeepState,
 } from "./authorization.ts"
 
 export { createdAt, id, money, updatedAt, uuidv7 } from "./common.ts"

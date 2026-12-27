@@ -13,6 +13,7 @@
     "situations-worker": "varlock run -- tsx erp/runtime/worker/situations-jobs-main.ts",
     "email-worker": "varlock run -- tsx erp/runtime/worker/email-main.ts",
     "sign-in-history": "varlock run -- tsx erp/runtime/worker/sign-in-history-main.ts",
+    "upkeep": "varlock run -- tsx erp/runtime/worker/upkeep-main.ts",
     "auth:bootstrap": "varlock run -- tsx erp/runtime/auth/bootstrap.ts",
     "p0:backfill": "varlock run -- tsx erp/runtime/migrator/p0-backfill.ts",
     "migrate": "varlock run -- tsx erp/runtime/migrator/mod.ts",

@@ -58,6 +58,7 @@ import {
   ReviewEmergencyAccessPayload,
   ReviewEmergencySignInPayload,
   ListSignInEventsInput,
+  Upkeep,
   SignInEvent,
   SignInRules,
   CreateTeamPayload,
@@ -694,6 +695,14 @@ const SignInHistoryGroup = HttpApiGroup.make("SignInHistory").add(
   }).middleware(BearerAuth),
 )
 
+const UpkeepGroup = HttpApiGroup.make("Upkeep").add(
+  HttpApiEndpoint.get("getUpkeep", "/upkeep", {
+    headers: tenantHeaders,
+    success: Upkeep,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const MembershipManagers = HttpApiGroup.make("MembershipManagers").add(
   HttpApiEndpoint.get("listManagers", "/membership-managers", {
     headers: tenantHeaders,
@@ -899,6 +908,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     EmergencySignInGroup,
     SignInRulesGroup,
     SignInHistoryGroup,
+    UpkeepGroup,
     AccessReviewsGroup,
     AccessRequestsGroup,
     RoleTemplatesGroup,

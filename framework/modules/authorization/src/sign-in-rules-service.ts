@@ -1,15 +1,16 @@
-import { desc, eq, ne, sql } from "drizzle-orm"
+import { desc, eq, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Option from "effect/Option"
 import type * as Schema from "effect/Schema"
 
-import { signInRuleChanges, tenantMemberships } from "../../../../db/schema/authorization.ts"
+import { signInRuleChanges } from "../../../../db/schema/authorization.ts"
 import { Database } from "../../../foundation/mod.ts"
 import { SignInRulesProvider } from "../../auth/mod.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
 import { SignInRulesFixed } from "./errors.ts"
+import { hasOtherTenants } from "./other-tenants.ts"
 import { scopedCommand } from "./scoped-command.ts"
 import {
   ChangeSignInRulesInput,
@@ -26,18 +27,7 @@ export const makeSignInRulesService = Effect.gen(function* () {
   const capability = AuthorizationCapabilities.signInRulesConfigure
 
   /** The provider has one set of rules, so a tenant may change them only while it is the only one. */
-  const isShared = (tenantId: string) =>
-    database
-      .query(
-        (db) =>
-          db
-            .select({ tenantId: tenantMemberships.tenantId })
-            .from(tenantMemberships)
-            .where(ne(tenantMemberships.tenantId, tenantId))
-            .limit(1),
-        "authorization.sign_in_rules.shared",
-      )
-      .pipe(Effect.map((others) => others.length > 0))
+  const isShared = (tenantId: string) => hasOtherTenants(database, tenantId)
 
   const readRules = Effect.fnUntraced(function* (tenantId: string) {
     const [last] = yield* database.query(

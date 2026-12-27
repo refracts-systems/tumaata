@@ -29,6 +29,7 @@ export const TenantSituationTypes = [
   "access_request_waiting",
   "emergency_sign_in",
   "sign_in_failures",
+  "upkeep_due",
 ] as const
 
 export const SituationTypes = [...LegalEntitySituationTypes, ...TenantSituationTypes] as const
@@ -170,6 +171,8 @@ export const NextSteps = {
   emergency_sign_in: null,
   // Nor does the one for the history (ADR-0242).
   sign_in_failures: null,
+  // The operator acts outside tumaata (ADR-0243).
+  upkeep_due: null,
 } as const satisfies Record<SituationType, NextStepRule | null>
 
 /**
@@ -298,6 +301,7 @@ const flows = {
   access_request_waiting: "access",
   emergency_sign_in: "access",
   sign_in_failures: "access",
+  upkeep_due: "access",
 } as const satisfies Record<SituationType, BusinessFlow | null>
 
 /** The flow of an approval: what Sales asks for is Order-to-Cash; the rest is about goods and bills bought. */

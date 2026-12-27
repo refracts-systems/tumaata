@@ -92,11 +92,31 @@ services:
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXPASSWORDATTEMPTS: 10
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXOTPATTEMPTS: 10
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_SHOULDSHOWLOCKOUTFAILURE: "false"
-      # Three keys, each for one thing. The API may change these rules, but no user, client, or provider. The copy of
-      # the sign-in history may read events (ADR-0242). The operator, who holds the master key as well, may unlock an
-      # account.
-      ZITADEL_SYSTEMAPIUSERS: '[{"tumaata-sign-in-rules":{"Path":"/identity/secrets/sign-in-rules.pub","Memberships":[{"MemberType":"System","Roles":["SIGN_IN_RULES"]}]}},{"tumaata-sign-in-history":{"Path":"/identity/secrets/sign-in-history.pub","Memberships":[{"MemberType":"System","Roles":["SIGN_IN_HISTORY"]}]}},{"tumaata-operator":{"Path":"/identity/secrets/operator.pub","Memberships":[{"MemberType":"System","Roles":["UNLOCK_USERS"]}]}}]'
-      ZITADEL_SYSTEMAUTHZ_ROLEPERMISSIONMAPPINGS: '[{"Role":"SIGN_IN_RULES","Permissions":["iam.policy.read","iam.policy.write"]},{"Role":"SIGN_IN_HISTORY","Permissions":["events.read"]},{"Role":"UNLOCK_USERS","Permissions":["user.read","user.write"]}]'
+      # Four keys, each for one thing. The API may change the sign-in rules, but no user, client, or provider. The copy
+      # of the sign-in history may read events (ADR-0242). The operator, who holds the master key as well, may unlock an
+      # account. The sign-in pages may do what ZITADEL's own role IAM_LOGIN_CLIENT may.
+      ZITADEL_SYSTEMAPIUSERS: >-
+        [
+          {"tumaata-sign-in-rules": {"Path": "/identity/secrets/sign-in-rules.pub", "Memberships": [{"MemberType": "System", "Roles": ["SIGN_IN_RULES"]}]}},
+          {"tumaata-sign-in-history": {"Path": "/identity/secrets/sign-in-history.pub", "Memberships": [{"MemberType": "System", "Roles": ["SIGN_IN_HISTORY"]}]}},
+          {"tumaata-operator": {"Path": "/identity/secrets/operator.pub", "Memberships": [{"MemberType": "System", "Roles": ["UNLOCK_USERS"]}]}},
+          {"login-client": {"Path": "/identity/secrets/login-client.pub", "Memberships": [{"MemberType": "System", "Roles": ["SIGN_IN_PAGES"]}]}}
+        ]
+      ZITADEL_SYSTEMAUTHZ_ROLEPERMISSIONMAPPINGS: >-
+        [
+          {"Role": "SIGN_IN_RULES", "Permissions": ["iam.policy.read", "iam.policy.write"]},
+          {"Role": "SIGN_IN_HISTORY", "Permissions": ["events.read"]},
+          {"Role": "UNLOCK_USERS", "Permissions": ["user.read", "user.write"]},
+          {"Role": "SIGN_IN_PAGES", "Permissions": [
+            "iam.read", "iam.policy.read", "iam.member.read", "iam.member.write", "iam.idp.read",
+            "iam.feature.read", "iam.restrictions.read", "org.read", "org.member.read", "org.member.write",
+            "org.idp.read", "org.feature.read", "user.read", "user.write", "user.grant.read", "user.grant.write",
+            "user.membership.read", "user.credential.write", "user.passkey.write", "user.feature.read",
+            "policy.read", "project.read", "project.member.read", "project.member.write", "project.role.read",
+            "project.app.read", "project.grant.read", "project.grant.member.read", "project.grant.member.write",
+            "session.read", "session.write", "session.link", "session.delete", "userschema.read"
+          ]}
+        ]
       ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://localhost:8085/ui/v2/login/
@@ -124,7 +144,9 @@ services:
       HOSTNAME: 0.0.0.0
       ZITADEL_API_URL: http://zitadel:8080
       NEXT_PUBLIC_BASE_PATH: /ui/v2/login
-      ZITADEL_SERVICE_USER_TOKEN_FILE: /.env-file/login-client.pat
+      # The pages sign their own short tokens with this key, as `login-client`.
+      ZITADEL_LOGINCLIENT_KEYFILE: /.env-file/login-client.key
+      AUDIENCE: http://localhost:8085
       CUSTOM_REQUEST_HEADERS: Host:localhost,X-Forwarded-Proto:http
       # Otherwise the pages keep the old sign-in rules for 15 minutes, and for one sign-in more after that.
       API_CACHE_ENABLED: "false"
@@ -217,6 +239,29 @@ services:
       migrate:
         condition: service_completed_successfully
       identity-setup:
+        condition: service_completed_successfully
+
+  # Says once a day whether ZITADEL has a known flaw or a secret is nearly a year old (ADR-0243).
+  upkeep:
+    image: node:24-slim
+    working_dir: /app
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
+      # The same as the image of `zitadel`; Dependabot changes both.
+      TUMAATA_ZITADEL_IMAGE: ghcr.io/zitadel/zitadel:v4.23.2
+      TUMAATA_ZITADEL_ADVISORIES: ${TUMAATA_ZITADEL_ADVISORIES:-on}
+      TUMAATA_SECRET_DATES: ${TUMAATA_SECRET_DATES:-}
+      TUMAATA_EMAIL_SENDING: ${TUMAATA_EMAIL_SENDING:-false}
+    volumes:
+      - ../..:/app
+      - tumaata-entry-identity-settings:/identity/settings:ro
+    # The second file is there only with emergency.compose.yaml.
+    command: ["sh", "-c", "set -a && for file in /identity/settings/*secret-dates.env; do . $$file; done && exec node --run upkeep"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      identity-secrets:
         condition: service_completed_successfully
 
   # Run by hand, once: it creates the first tenant and gives the administrator every capability in it.
