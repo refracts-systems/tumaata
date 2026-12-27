@@ -4,9 +4,20 @@ import * as Effect from "effect/Effect"
 import postgres from "postgres"
 
 import { isMain } from "../../../tooling/entrypoint.ts"
-import { zitadelSignInReader } from "../authentication/zitadel.ts"
+import { zitadelAccountLocks, zitadelSignInReader } from "../authentication/zitadel.ts"
 import { readRuntimeConfiguration, type TumaataRuntimeConfiguration } from "../config.ts"
-import { collectSignInsOnce, signInHistoryLayers, signInHistoryStart } from "./sign-in-history.ts"
+import {
+  collectSignInsOnce,
+  guardAccountsOnce,
+  signInHistoryLayers,
+  signInHistoryStart,
+} from "./sign-in-history.ts"
+
+/** A pause of a minute should end after a minute, and the API waits for a sign-in to be copied. */
+const passMs = 2_000
+
+/** So many events are remembered as read; more than that, and the last minutes are read again. */
+const rememberedEvents = 50_000
 
 /** Copies the sign-ins of the provider at an interval; one failed pass is reported and the next still runs. */
 const startSignInHistory = (
@@ -14,7 +25,7 @@ const startSignInHistory = (
   issuer: { readonly issuerUrl: string; readonly clientId: string },
   key: string,
   configuration: TumaataRuntimeConfiguration,
-  intervalMs = 60_000,
+  intervalMs = passMs,
 ) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -22,12 +33,16 @@ const startSignInHistory = (
       yield* Effect.addFinalizer(() => Effect.promise(() => client.end()))
 
       const readSignIns = zitadelSignInReader(issuer, key)
+      const locks = zitadelAccountLocks(issuer.issuerUrl, key)
+      const seen = new Set<string>()
 
       yield* Effect.gen(function* () {
         let since = yield* signInHistoryStart
 
         while (true) {
-          since = yield* collectSignInsOnce(issuer.issuerUrl, readSignIns, since).pipe(
+          if (seen.size > rememberedEvents) seen.clear()
+          since = yield* collectSignInsOnce(issuer.issuerUrl, readSignIns, since, seen).pipe(
+            Effect.tap(() => guardAccountsOnce(locks, new Date())),
             Effect.catch((error) =>
               Effect.as(Effect.logError("sign-in history pass failed", error._tag), since),
             ),
@@ -39,8 +54,9 @@ const startSignInHistory = (
   )
 
 /**
- * Runs the copy of the sign-in history as its own process (ADR-0242). It alone has the key that reads
- * the events of ZITADEL: they hold password hashes, so the API does not get it.
+ * Runs the copy of the sign-in history as its own process (ADR-0242), which also pauses and opens
+ * accounts (ADR-0244). It alone has the key that reads the events of ZITADEL and changes its users: they
+ * hold password hashes, so the API does not get it.
  */
 if (isMain(import.meta.url)) {
   const url = process.env["DATABASE_URL"]

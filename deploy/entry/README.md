@@ -93,10 +93,11 @@ With `emergency.compose.yaml`, do the same with `emergency-secrets`, and restart
 
 ### A locked account
 
-Ten wrong passwords lock an account, also when a stranger typed them
-([ADR-0241](../../docs/decisions/0241-let-administrators-set-the-sign-in-rules.md)). Give two people the
-administrator role in ZITADEL, so that one can unlock the other in the console. When nobody can sign in, the operator
-unlocks an account; without an address it is the first administrator's:
+Ten wrong passwords pause an account for a minute, later ones for longer, and the thirty-fifth locks it, also when a
+stranger typed them ([ADR-0244](../../docs/decisions/0244-choose-who-needs-a-second-factor-and-pause-accounts.md)). Give
+two people `authorization.sign_in_lock.open`, so that one can
+[open the account](../../docs/operations/authentication.md#sign-in-rules) of the other. When nobody can sign in, the
+operator unlocks an account; without an address it is the first administrator's:
 
 ```sh
 pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm --no-deps identity-setup node tooling/entry-identity.ts unlock admin@example.test

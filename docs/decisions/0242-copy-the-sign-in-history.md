@@ -5,6 +5,7 @@
 - Date: 2026-12-27
 - Compatible with: ADR-0169, ADR-0199, ADR-0202, ADR-0241
 - Supersedes: None
+- Amended by: ADR-0244 (it reads every two seconds, and its key locks and opens accounts)
 - Superseded by: None
 - Changes: `docs/architecture/authorization.md`, `docs/operations/authentication.md`, `docs/operations/secrets.md`
 

@@ -10,6 +10,7 @@ import {
   UserAccountNotFound,
   UserAccountService,
 } from "../../identity/mod.ts"
+import { omitUndefined } from "../../../foundation/mod.ts"
 import {
   AuthService,
   CreateTenantInput,
@@ -233,6 +234,7 @@ export const makeAuthService = Effect.gen(function* () {
       sessionId,
       externalIssuer: external.issuer,
       externalSubject: external.subject,
+      ...omitUndefined({ signInId: external.signInId }),
     } satisfies Schema.Schema.Type<typeof Principal>
   })
 

@@ -62,16 +62,40 @@ the provider require a second factor from everybody.
 
 ## Sign-in rules
 
-`GET /sign-in-rules` shows whether everybody needs a second factor, after how many failed attempts an account is
-locked, and how long a session lasts. `PUT /sign-in-rules` changes the first two, with
-`{"secondFactorRequired": true, "maxFailedAttempts": 10}`; `null` attempts never lock. Both need
-`authorization.sign_in_rules.configure` ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)).
+`GET /sign-in-rules` shows who needs a second factor, how many failed attempts pause and lock an account, and how long a
+session lasts. `PUT /sign-in-rules` changes the first two. Both need `authorization.sign_in_rules.configure`
+([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md),
+[ADR-0244](../decisions/0244-choose-who-needs-a-second-factor-and-pause-accounts.md)).
+
+```json
+{
+  "secondFactor": {
+    "requiredFor": "some",
+    "teamIds": [],
+    "roleIds": [],
+    "trustedNetworks": ["203.0.113.0/24"]
+  },
+  "failedAttempts": { "pauseAfter": 10, "lockAfter": 35 }
+}
+```
+
+- **`requiredFor`** is `nobody`, `some`, or `everyone`. With `some`, the chosen teams and roles need a second factor
+  everywhere, and with trusted networks so does anybody who signs in from outside them. Others get 403
+  `second_factor_required` with `setUpUrl`, where they add one; then they sign in again.
+- **`failedAttempts`** pauses an account for 1, 5, 15, 30, and then 60 minutes: at `pauseAfter` failures and after every five
+  more. At `lockAfter` it stays locked. `null` never pauses or locks.
 
 This needs `TUMAATA_ZITADEL_RULES_KEY`, which the entry profile makes by itself. Without it the customer keeps the
 rules in their own provider. Do not give the API a broader account in ZITADEL.
 
-- **A locked account** stays locked until somebody opens it: an administrator in ZITADEL's console, or the operator
-  with [`unlock`](../../deploy/entry/README.md#a-locked-account).
+- **A locked account:** `GET /sign-in-locks` lists the paused and locked ones, and `POST /sign-in-locks/{userAccountId}/open`
+  opens one within seconds. Both need `authorization.sign_in_lock.open`. Ask the owner first whether the failures were
+  theirs. The operator has [`unlock`](../../deploy/entry/README.md#a-locked-account) for when nobody can sign in.
+- **`some` and the pauses need the `sign-in-history` process.** While it is stopped, paused accounts stay closed and new
+  sign-ins of people who need a second factor get 503. The API logs `a sign-in was not copied from the identity provider`.
+- **Trusted networks need a reverse proxy that sets `X-Forwarded-For` itself.** Try it before trusting one: sign in with a
+  false `X-Forwarded-For` and look at `ip_address` in `"authorization".sign_in_sessions`.
+- **Before going over to the customer's own provider,** set `requiredFor` to `nobody`.
 - **The length of a session** is changed in ZITADEL's console: the check lifetimes under the login policy, and the
   access and ID token lifetimes under the OIDC settings. Keep them equal.
 - **A ZITADEL set up earlier** keeps its old values. Set these in its console: a lock after ten attempts, unknown user
@@ -81,10 +105,10 @@ rules in their own provider. Do not give the API a broader account in ZITADEL.
 
 ## Sign-in history
 
-`pnpm run sign-in-history` copies sign-ins, wrong passwords, wrong second factors, locks, and unlocks from ZITADEL once a
-minute ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)). It needs `DATABASE_URL`, the `TUMAATA_OIDC_*` values,
-and `TUMAATA_ZITADEL_HISTORY_KEY`. The entry profile starts it. Give the key to this process only: it can read password
-hashes. One process serves every tenant.
+`pnpm run sign-in-history` copies sign-ins, wrong passwords, wrong second factors, locks, and unlocks from ZITADEL every
+two seconds ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)). It needs `DATABASE_URL`, the `TUMAATA_OIDC_*` values,
+and `TUMAATA_ZITADEL_HISTORY_KEY`. The entry profile starts it. It also ends the pauses of accounts and makes
+the later locks. Give the key to this process only: it can read password hashes and change every user. One process serves every tenant.
 
 `GET /sign-ins` lists the newest first, 100 at a time. `userAccountId` and `kind` limit it, and `after` takes the last ID
 of the page before. It needs `authorization.sign_in_history.read`. Give that to the service account of the situations
@@ -99,7 +123,8 @@ reads what was missed.
 `pnpm run upkeep` checks once a day ([ADR-0243](../decisions/0243-watch-the-sign-in-system-and-its-secrets.md)):
 
 - **ZITADEL:** whether [its security notices](https://github.com/zitadel/zitadel/security/advisories) name a version newer
-  than the one in `TUMAATA_ZITADEL_IMAGE`. The process needs to reach `api.github.com`. Set
+  than the one in `TUMAATA_ZITADEL_IMAGE`. A `high` or `critical` one is told the same day, and the others on the first
+  day of the next month. The process needs to reach `api.github.com`. Set
   `TUMAATA_ZITADEL_ADVISORIES=off` where it may not, and follow the notices yourself.
 - **Secrets:** whether one is nearly a year old. The entry profile writes down when it made its keys. Write down the
   others in `TUMAATA_SECRET_DATES`, such as `database=2026-12-27 smtp=2026-12-27`.

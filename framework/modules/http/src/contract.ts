@@ -32,6 +32,17 @@ export class ApiStepUpRequired extends Schema.TaggedError<ApiStepUpRequired>()(
   { httpApiStatus: 403 },
 ) {}
 
+/** The tenant asks this person for a second factor, and they signed in without one (ADR-0244). */
+export class ApiSecondFactorRequired extends Schema.TaggedError<ApiSecondFactorRequired>()(
+  "ApiSecondFactorRequired",
+  {
+    code: Schema.Literal("second_factor_required"),
+    /** Where the person adds one; the client adds `loginName`. Then they sign in again. */
+    setUpUrl: Schema.String,
+  },
+  { httpApiStatus: 403 },
+) {}
+
 /** Marks an endpoint that needs a fresh sign-in with a second factor: `.annotate(NeedsStepUp, true)`. */
 export const NeedsStepUp = Context.Reference<boolean>("tumaata/Http/NeedsStepUp", {
   defaultValue: () => false,
@@ -83,7 +94,7 @@ export class BearerAuth extends HttpApiMiddleware.Service<
     provides: CurrentPrincipal
   }
 >()("tumaata/Http/BearerAuth", {
-  error: [ApiUnauthorized, ApiStepUpRequired, ApiServiceUnavailable],
+  error: [ApiUnauthorized, ApiStepUpRequired, ApiSecondFactorRequired, ApiServiceUnavailable],
   security: { bearer: HttpApiSecurity.bearer },
 }) {}
 

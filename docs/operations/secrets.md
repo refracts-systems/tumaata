@@ -28,7 +28,7 @@ and again as urgent after it. The name in the first column is the one it uses.
 | `database`        | `DATABASE_URL`                | API, workers, migrations | Everything its database role may do                   |
 | `smtp`            | `TUMAATA_SMTP_PASSWORD`       | E-mail worker            | Send e-mail as the company                            |
 | `sign-in-rules`   | `TUMAATA_ZITADEL_RULES_KEY`   | API                      | Read and change ZITADEL's policies; no user           |
-| `sign-in-history` | `TUMAATA_ZITADEL_HISTORY_KEY` | `sign-in-history`        | Read every event of ZITADEL, password hashes included |
+| `sign-in-history` | `TUMAATA_ZITADEL_HISTORY_KEY` | `sign-in-history`        | Read every event of ZITADEL, password hashes included, and change every user |
 
 With a replica, the API also has `POSTGRES_REPLICA_URL`, to read it, and `TUMAATA_POSTGRES_CONSISTENCY_SECRET`, to sign the
 marks that say how new a read must be. Add `replica` and `consistency` to `TUMAATA_SECRET_DATES` to be reminded of them.

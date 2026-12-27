@@ -93,8 +93,9 @@ services:
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXOTPATTEMPTS: 10
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_SHOULDSHOWLOCKOUTFAILURE: "false"
       # Four keys, each for one thing. The API may change the sign-in rules, but no user, client, or provider. The copy
-      # of the sign-in history may read events (ADR-0242). The operator, who holds the master key as well, may unlock an
-      # account. The sign-in pages may do what ZITADEL's own role IAM_LOGIN_CLIENT may.
+      # of the sign-in history may read events (ADR-0242), and lock and open accounts (ADR-0244). The operator, who holds
+      # the master key as well, may unlock an account. The sign-in pages may do what ZITADEL's own role IAM_LOGIN_CLIENT
+      # may.
       ZITADEL_SYSTEMAPIUSERS: >-
         [
           {"tumaata-sign-in-rules": {"Path": "/identity/secrets/sign-in-rules.pub", "Memberships": [{"MemberType": "System", "Roles": ["SIGN_IN_RULES"]}]}},
@@ -105,7 +106,7 @@ services:
       ZITADEL_SYSTEMAUTHZ_ROLEPERMISSIONMAPPINGS: >-
         [
           {"Role": "SIGN_IN_RULES", "Permissions": ["iam.policy.read", "iam.policy.write"]},
-          {"Role": "SIGN_IN_HISTORY", "Permissions": ["events.read"]},
+          {"Role": "SIGN_IN_HISTORY", "Permissions": ["events.read", "user.read", "user.write"]},
           {"Role": "UNLOCK_USERS", "Permissions": ["user.read", "user.write"]},
           {"Role": "SIGN_IN_PAGES", "Permissions": [
             "iam.read", "iam.policy.read", "iam.member.read", "iam.member.write", "iam.idp.read",
@@ -222,6 +223,7 @@ services:
         condition: service_completed_successfully
 
   # Copies who signed in, or failed to, into tumaata. Its key can read password hashes, so no other service has it.
+  # It also ends the pauses of accounts (ADR-0244), so paused people wait while it is stopped.
   sign-in-history:
     image: node:24-slim
     working_dir: /app

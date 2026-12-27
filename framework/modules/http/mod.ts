@@ -4,6 +4,7 @@ export {
   ApiForbidden,
   ApiNotFound,
   ApiServiceUnavailable,
+  ApiSecondFactorRequired,
   ApiStepUpRequired,
   ApiUnauthorized,
   BaseApiErrorPolicy,

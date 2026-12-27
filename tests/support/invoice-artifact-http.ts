@@ -5,6 +5,7 @@ import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
 import * as HttpApiTest from "effect/http-api/HttpApiTest"
 
 import { StepUpNotRequired, AuthService } from "../../framework/modules/auth/mod.ts"
+import { SecondFactorNotRequired } from "../../framework/modules/authorization/mod.ts"
 import { BearerAuth } from "../../framework/modules/http/mod.ts"
 import {
   BillingArtifactEvaluationHttpApi,
@@ -23,6 +24,7 @@ export const verifyInvoiceArtifactHttp = (input: {
   Effect.gen(function* () {
     const bearer = BearerAuthLive.pipe(
       Layer.provide(StepUpNotRequired),
+      Layer.provide(SecondFactorNotRequired),
       Layer.provide(Layer.succeed(AuthService, input.auth)),
     )
 

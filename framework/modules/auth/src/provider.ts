@@ -9,6 +9,8 @@ export const ExternalIdentity = Schema.Struct({
   issuer: NonBlankString,
   subject: NonBlankString,
   issuedAt: Schema.Int.check(Schema.isGreaterThan(0)),
+  /** The provider's name for this sign-in, when its tokens carry one (ADR-0244). */
+  signInId: Schema.optionalKey(NonBlankString),
   /** Set when the emergency issuer signed it, with whether the normal provider answers now (ADR-0239). */
   emergency: Schema.optionalKey(Schema.Struct({ providerAvailable: Schema.Boolean })),
 })

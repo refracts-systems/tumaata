@@ -146,6 +146,37 @@ export class SignInRulesFixed extends Schema.TaggedError<SignInRulesFixed>()("Si
   reason: Schema.Literals(["own_provider", "shared_with_other_tenants", "emergency_session"]),
 }) {}
 
+/** The rules name something that does not exist or decides nothing (ADR-0244). */
+export class SignInRulesInvalid extends Schema.TaggedError<SignInRulesInvalid>()(
+  "SignInRulesInvalid",
+  {
+    tenantId: Schema.String,
+    reason: Schema.Literals([
+      "team_not_found",
+      "role_not_found",
+      "network_invalid",
+      "nobody_chosen",
+      "sign_ins_not_copied",
+    ]),
+  },
+) {}
+
+/** This person signed in without a second factor, and the tenant asks one of them (ADR-0244). */
+export class SecondFactorRequired extends Schema.TaggedError<SecondFactorRequired>()(
+  "SecondFactorRequired",
+  {
+    tenantId: Schema.String,
+    issuerUrl: Schema.String,
+    providerSessionId: Schema.String,
+  },
+) {}
+
+/** The account is not locked, or it is not one of this tenant (ADR-0244). */
+export class SignInLockNotFound extends Schema.TaggedError<SignInLockNotFound>()(
+  "SignInLockNotFound",
+  { tenantId: Schema.String, userAccountId: Schema.String },
+) {}
+
 /** A tenant looks at its access in one review at a time (ADR-0199). */
 export class AccessReviewRefused extends Schema.TaggedError<AccessReviewRefused>()(
   "AccessReviewRefused",

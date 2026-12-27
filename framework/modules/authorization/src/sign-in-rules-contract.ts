@@ -2,19 +2,45 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { type DatabaseFailure, InstantString, Uuid } from "../../../foundation/mod.ts"
+import { type DatabaseFailure, InstantString, TrimmedText, Uuid } from "../../../foundation/mod.ts"
 import { type ExternalProviderUnavailable, Principal } from "../../auth/mod.ts"
-import type { AuthorizationDenied, SignInRulesFixed } from "./errors.ts"
+import type { AuthorizationDenied, SignInRulesFixed, SignInRulesInvalid } from "./errors.ts"
 
 export const SignInRulesScopeInput = Schema.Struct({ principal: Principal, tenantId: Uuid })
 
+const chosen = <S extends Schema.Constraint>(schema: S) =>
+  Schema.Array(schema).check(Schema.isMaxLength(100))
+
+const SecondFactorRule = Schema.Struct({
+  /** `some` asks the people of the teams and roles, and everybody outside the trusted networks. */
+  requiredFor: Schema.Literals(["nobody", "some", "everyone"]),
+  teamIds: chosen(Uuid),
+  roleIds: chosen(Uuid),
+  /** In the form `203.0.113.0/24`; empty when the network does not matter. */
+  trustedNetworks: chosen(TrimmedText(50)),
+})
+
 /** Fewer locks people out for typing mistakes; more leaves room to guess. */
-const MaxFailedAttempts = Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 100 }))
+const Attempts = Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 100 }))
+
+const FailedAttemptsRule = Schema.Struct({
+  /** Failures in a row before the first pause. Every five more bring a longer one. */
+  pauseAfter: Attempts,
+  /** Failures in a row before the account stays locked until somebody opens it. */
+  lockAfter: Attempts,
+}).check(
+  Schema.makeFilter(({ pauseAfter, lockAfter }) => lockAfter >= pauseAfter, {
+    message: "the lock must not come before the first pause",
+  }),
+)
+
+/** What holds until an administrator changes it (ADR-0244). */
+export const defaultFailedAttempts = { pauseAfter: 10, lockAfter: 35 } as const
 
 export const ChangeSignInRulesPayload = Schema.Struct({
-  secondFactorRequired: Schema.Boolean,
-  /** Null never locks an account. */
-  maxFailedAttempts: Schema.NullOr(MaxFailedAttempts),
+  secondFactor: SecondFactorRule,
+  /** Null never pauses or locks an account. */
+  failedAttempts: Schema.NullOr(FailedAttemptsRule),
 })
 
 export const ChangeSignInRulesInput = Schema.Struct({
@@ -31,8 +57,8 @@ export const SignInRules = Schema.Struct({
   /** Null when they are kept in the customer's own provider. */
   rules: Schema.NullOr(
     Schema.Struct({
-      secondFactorRequired: Schema.Boolean,
-      maxFailedAttempts: Schema.NullOr(Schema.Int),
+      secondFactor: SecondFactorRule,
+      failedAttempts: Schema.NullOr(FailedAttemptsRule),
       sessionHours: Schema.Finite,
     }),
   ),
@@ -55,7 +81,7 @@ export interface SignInRulesService {
   ) => Effect.Effect<SignInRules, CommonFailure>
   readonly change: (
     input: Schema.Codec.Encoded<typeof ChangeSignInRulesInput>,
-  ) => Effect.Effect<SignInRules, SignInRulesFixed | CommonFailure>
+  ) => Effect.Effect<SignInRules, SignInRulesFixed | SignInRulesInvalid | CommonFailure>
 }
 
 export const SignInRulesService = Context.Service<SignInRulesService>("tumaata/SignInRulesService")

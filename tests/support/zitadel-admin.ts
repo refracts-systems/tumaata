@@ -23,6 +23,7 @@ export type ZitadelEvent = {
   readonly sequence: string
   readonly creationDate: string
   readonly type: { readonly type: string }
+  readonly editor?: { readonly userId: string }
   readonly payload?: Schema.Json
 }
 
@@ -56,6 +57,9 @@ export const publishZitadelAdmin = Effect.fnUntraced(function* (issuerUrl: strin
   /** What happened in ZITADEL, the oldest first; every kind, as its search would find them. */
   const events: Array<ZitadelEvent> = []
 
+  /** The accounts that were asked to be locked or opened, in order. */
+  const asked: Array<string> = []
+
   let down = false
 
   const isSigned = async (authorization: string | null) => {
@@ -67,6 +71,14 @@ export const publishZitadelAdmin = Effect.fnUntraced(function* (issuerUrl: strin
       Buffer.from(signature ?? "", "base64url"),
       new TextEncoder().encode(`${header}.${payload}`),
     )
+  }
+
+  const changeUser = async (request: Request) => {
+    asked.push(
+      `${request.url.split("/").at(-1)} ${String(decodePolicy(await request.text())["userId"])}`,
+    )
+
+    return Response.json({})
   }
 
   const answer = async (request: Request) => {
@@ -83,6 +95,8 @@ export const publishZitadelAdmin = Effect.fnUntraced(function* (issuerUrl: strin
           .slice(0, limit),
       })
     }
+
+    if (request.url.includes("UserService/")) return changeUser(request)
 
     const name = request.url.endsWith("/lockout") ? "lockout" : "login"
 
@@ -108,7 +122,8 @@ export const publishZitadelAdmin = Effect.fnUntraced(function* (issuerUrl: strin
       const originalFetch = globalThis.fetch
       // SAFETY: the fake takes an address and options, the only way the API calls fetch.
       globalThis.fetch = ((address: string, options?: RequestInit) =>
-        address.startsWith(`${issuerUrl}/admin/v1/`)
+        address.startsWith(`${issuerUrl}/admin/v1/`) ||
+        address.startsWith(`${issuerUrl}/zitadel.user.v2.`)
           ? answer(new Request(address, options))
           : originalFetch(address, options)) as typeof fetch
 
@@ -121,6 +136,7 @@ export const publishZitadelAdmin = Effect.fnUntraced(function* (issuerUrl: strin
     key: Buffer.from(exported).toString("base64"),
     policies,
     events,
+    asked,
     setDown: (value: boolean) => (down = value),
   }
 })

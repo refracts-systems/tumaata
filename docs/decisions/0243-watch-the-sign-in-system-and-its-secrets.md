@@ -5,6 +5,7 @@
 - Date: 2026-12-27
 - Compatible with: ADR-0169, ADR-0202, ADR-0241, ADR-0242
 - Supersedes: None
+- Amended by: ADR-0244 (ordinary notices are told once a month)
 - Superseded by: None
 - Changes: `docs/operations/secrets.md`, `docs/operations/authentication.md`, `docs/architecture/authorization.md`,
   `deploy/entry/README.md`

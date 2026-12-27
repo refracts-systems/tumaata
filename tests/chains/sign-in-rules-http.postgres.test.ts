@@ -11,6 +11,7 @@ import { makeApiRoutes } from "../../erp/runtime/api/mod.ts"
 import type { TumaataRuntimeConfiguration } from "../../erp/runtime/config.ts"
 import { omitUndefined } from "../../framework/foundation/mod.ts"
 import { AuthorizationCapabilities } from "../../framework/modules/authorization/mod.ts"
+import { ApiSecondFactorRequired } from "../../framework/modules/http/mod.ts"
 import { accessFixture } from "../support/access-fixture.ts"
 import { issuerAt, publishIssuer } from "../support/oidc-issuer.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
@@ -23,6 +24,14 @@ const issuer = issuerAt("login.example.test")
 const HttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
+
+const rules = (
+  requiredFor: string,
+  chosen: Partial<Record<"teamIds" | "roleIds" | "trustedNetworks", ReadonlyArray<string>>> = {},
+) => ({
+  secondFactor: { requiredFor, teamIds: [], roleIds: [], trustedNetworks: [], ...chosen },
+  failedAttempts: { pauseAfter: 10, lockAfter: 35 },
+})
 
 const SignInRulesBody = Schema.Struct({
   fixedBecause: Schema.NullOr(Schema.String),
@@ -103,14 +112,14 @@ it.live.skipIf(databaseUrl === undefined)(
 
         const before = {
           fixedBecause: null,
-          rules: { secondFactorRequired: false, maxFailedAttempts: 10, sessionHours: 8 },
+          rules: { ...rules("nobody"), sessionHours: 8 },
           lastChange: null,
         }
 
         assert.deepStrictEqual(yield* bodyOf(yield* send(beside, "admin")), before)
 
         // ---- On, and what the change does not name stays as it was in ZITADEL.
-        const on = { secondFactorRequired: true, maxFailedAttempts: 10 }
+        const on = rules("everyone")
         const changed = yield* bodyOf(yield* send(beside, "admin", on))
         assert.deepStrictEqual(changed, {
           fixedBecause: null,
@@ -124,7 +133,7 @@ it.live.skipIf(databaseUrl === undefined)(
         })
 
         // ---- Off again, and no lock at all.
-        const off = { secondFactorRequired: false, maxFailedAttempts: null }
+        const off = { ...rules("nobody"), failedAttempts: null }
         const open = yield* bodyOf(yield* send(beside, "admin", off))
         assert.deepStrictEqual(open.rules, { ...off, sessionHours: 8 })
         assert.strictEqual((yield* send(beside, "admin", off)).status, 200)
@@ -134,7 +143,27 @@ it.live.skipIf(databaseUrl === undefined)(
           Effect.map(send(beside, sub, body), ({ status }) => status)
 
         assert.strictEqual(yield* statusOf(on, "helper"), 403)
-        assert.notStrictEqual(yield* statusOf({ ...on, maxFailedAttempts: 1 }), 200)
+
+        for (const failedAttempts of [
+          { pauseAfter: 1, lockAfter: 35 },
+          { pauseAfter: 10, lockAfter: 9 },
+        ]) {
+          assert.notStrictEqual(yield* statusOf({ ...on, failedAttempts }), 200)
+        }
+
+        // ---- A rule for some people names somebody, and only what exists.
+        for (const chosen of [
+          {},
+          { teamIds: [tenantId] },
+          { roleIds: [tenantId] },
+          { trustedNetworks: ["203.0.113.9/24"] },
+        ]) {
+          assert.strictEqual(yield* statusOf(rules("some", chosen)), 409)
+        }
+
+        // ---- Nobody turns it on while sign-ins are not copied: it would shut them out themselves.
+        const some = rules("some", { trustedNetworks: ["203.0.113.0/24"] })
+        assert.strictEqual(yield* statusOf(some), 409)
 
         // ---- A change that ZITADEL did not take is not in the record.
         const changes = Effect.promise(
@@ -162,6 +191,150 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.strictEqual(shared.fixedBecause, "shared_with_other_tenants")
         assert.strictEqual(yield* statusOf(on), 409)
         assert.strictEqual(zitadel.policies.login["forceMfa"], undefined)
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+// ADR-0244.
+it.live.skipIf(databaseUrl === undefined)(
+  "asks a second factor of chosen teams, roles, and places",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        const { tenantId, people, allow, as, teams, roles } = yield* accessFixture(client, [
+          "admin",
+          "cashier",
+          "helper",
+        ])
+
+        const admin = as(people.admin)
+        yield* allow(people.admin, Object.values(AuthorizationCapabilities))
+
+        const signToken = yield* publishIssuer(issuer)
+        const zitadel = yield* publishZitadelAdmin(issuer.issuerUrl)
+
+        const { handler } = yield* Effect.acquireRelease(
+          Effect.sync(() =>
+            HttpRouter.toWebHandler(
+              makeApiRoutes(client, {
+                deploymentProfile: "entry",
+                authentication: { profile: "oidc", ...issuer, zitadelRulesKey: zitadel.key },
+              }).pipe(Layer.provide(HttpServices)),
+              { disableLogger: true },
+            ),
+          ),
+          ({ dispose }) => Effect.promise(dispose),
+        )
+
+        /** Somebody signs in at an address, as the copy of the provider's events records it. */
+        let signIns = 0
+
+        const signIn = Effect.fnUntraced(function* (
+          sub: keyof typeof people,
+          address: string,
+          secondFactor = false,
+        ) {
+          const id = `V2_${(signIns += 1)}`
+          yield* Effect.promise(async () => {
+            await client`insert into identity.external_subject_mappings
+              (issuer, subject, user_account_id)
+              values (${issuer.issuerUrl}, ${sub}, ${people[sub]}) on conflict do nothing`
+            await client`insert into "authorization".sign_in_sessions
+              (id, provider_session_id, second_factor, ip_address, signed_in_at)
+              values (${id}, 'session', ${secondFactor}, ${address}, now())`
+          })
+
+          return yield* signToken({ sub, jti: `${id}-at_1` })
+        })
+
+        const send = (path: string, token: string, options?: RequestInit) =>
+          Effect.promise(() =>
+            handler(
+              new Request(`http://localhost/${path}`, {
+                ...options,
+                headers: {
+                  authorization: `Bearer ${token}`,
+                  "x-tenant-id": tenantId,
+                  "content-type": "application/json",
+                },
+              }),
+            ),
+          )
+
+        const statusOfRules = (body: ReturnType<typeof rules>) =>
+          Effect.map(
+            send("sign-in-rules", adminToken, { method: "PUT", body: JSON.stringify(body) }),
+            ({ status }) => status,
+          )
+
+        const answer = (token: string) =>
+          Effect.gen(function* () {
+            const response = yield* send("access-requests/roles", token)
+            const body = yield* Effect.promise(() => response.text())
+
+            return body.includes("second_factor_required") ? "second factor" : response.status
+          })
+
+        const [office, home] = ["203.0.113.7", "198.51.100.7"] as const
+        const adminToken = yield* signIn("admin", home, true)
+
+        const choose = (chosen: Parameters<typeof rules>[1]) =>
+          Effect.map(statusOfRules(rules("some", chosen)), (status) =>
+            assert.strictEqual(status, 200),
+          )
+
+        const team = yield* teams.create({ ...admin, name: "Kas", owner: people.admin })
+        yield* teams.addMember({ ...admin, teamId: team.id, userAccountId: people.cashier })
+        const role = yield* roles.create({ ...admin, name: "Kasir", capabilities: [] })
+
+        const cashier = yield* signIn("cashier", office)
+        const helper = yield* signIn("helper", office)
+        const allowed = yield* answer(cashier)
+
+        // ---- A team: its members, wherever they are.
+        yield* choose({ teamIds: [team.id] })
+        assert.strictEqual(yield* answer(cashier), "second factor")
+        assert.strictEqual(yield* answer(helper), allowed)
+        assert.strictEqual(yield* answer(yield* signIn("cashier", office, true)), allowed)
+
+        const refused = yield* send("access-requests/roles", cashier)
+        assert.strictEqual(refused.status, 403)
+
+        const { setUpUrl } = yield* Effect.promise(() => refused.json()).pipe(
+          Effect.flatMap(Schema.decodeUnknownEffect(ApiSecondFactorRequired)),
+        )
+
+        assert.strictEqual(
+          setUpUrl,
+          `${issuer.issuerUrl}/ui/v2/login/mfa/set?sessionId=session&force=true&checkAfter=true`,
+        )
+
+        // ---- A role: whoever holds it now, also through a team.
+        yield* choose({ roleIds: [role.id] })
+        assert.strictEqual(yield* answer(cashier), allowed)
+        yield* roles.grant({
+          ...admin,
+          roleId: role.id,
+          teamId: team.id,
+          reason: "Jabatan",
+        })
+        assert.strictEqual(yield* answer(cashier), "second factor")
+
+        // ---- The office: anybody who signed in from elsewhere.
+        yield* choose({ trustedNetworks: ["203.0.113.0/24", "2001:db8::/32"] })
+        assert.strictEqual(yield* answer(cashier), allowed)
+        assert.strictEqual(yield* answer(yield* signIn("helper", home)), "second factor")
+        assert.strictEqual(yield* answer(yield* signIn("helper", home, true)), allowed)
+        assert.strictEqual(yield* answer(yield* signIn("helper", "2001:db8::7")), allowed)
+
+        // ---- A sign-in that was not copied is not taken for one with a second factor.
+        assert.strictEqual(yield* answer(yield* signToken({ sub: "helper" })), 503)
+
+        // ---- Off again: nobody is asked, and the choice stays for the next time.
+        const off = rules("nobody", { trustedNetworks: ["203.0.113.0/24"] })
+        assert.strictEqual(yield* statusOfRules(off), 200)
+        assert.strictEqual(yield* answer(yield* signIn("helper", home)), allowed)
       }),
     ),
   { timeout: 120_000 },

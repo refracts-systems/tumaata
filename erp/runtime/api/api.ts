@@ -60,6 +60,7 @@ import {
   ListSignInEventsInput,
   Upkeep,
   SignInEvent,
+  SignInLock,
   SignInRules,
   CreateTeamPayload,
   DirectCapabilityGrant,
@@ -682,6 +683,22 @@ const SignInRulesGroup = HttpApiGroup.make("SignInRules").add(
     .annotate(NeedsStepUp, true),
 )
 
+const SignInLocksGroup = HttpApiGroup.make("SignInLocks").add(
+  HttpApiEndpoint.get("listSignInLocks", "/sign-in-locks", {
+    headers: tenantHeaders,
+    success: Schema.Array(SignInLock),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("openSignInLock", "/sign-in-locks/:userAccountId/open", {
+    params: { userAccountId: Uuid },
+    headers: tenantHeaders,
+    success: Schema.Void,
+    error: errors,
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
+)
+
 const SignInHistoryGroup = HttpApiGroup.make("SignInHistory").add(
   HttpApiEndpoint.get("listSignIns", "/sign-ins", {
     headers: tenantHeaders,
@@ -907,6 +924,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     EmergencyAccessGroup,
     EmergencySignInGroup,
     SignInRulesGroup,
+    SignInLocksGroup,
     SignInHistoryGroup,
     UpkeepGroup,
     AccessReviewsGroup,

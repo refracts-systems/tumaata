@@ -15,7 +15,10 @@ import {
   AuthService,
   InvalidSessionToken,
 } from "../../../framework/modules/auth/mod.ts"
-import { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationDenied,
+  SecondFactorNotRequired,
+} from "../../../framework/modules/authorization/mod.ts"
 import { BearerAuth } from "../../../framework/modules/http/mod.ts"
 import { partial } from "../../../tests/support/partial.ts"
 import {
@@ -46,6 +49,7 @@ const principal = { userAccountId: "invoice-user", sessionId: "invoice-session" 
 
 const bearer = BearerAuthLive.pipe(
   Layer.provide(StepUpNotRequired),
+  Layer.provide(SecondFactorNotRequired),
   Layer.provide(
     Layer.succeed(
       AuthService,
