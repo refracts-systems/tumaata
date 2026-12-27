@@ -62,9 +62,9 @@ services:
     volumes:
       - tumaata-entry-identity-postgres:/var/lib/postgresql/data
 
-  # Versions before 4.22.1 let an organization administrator take over the instance.
+  # Versions before 4.23.2 have known account takeovers. Upgrade both ZITADEL images together.
   zitadel:
-    image: ghcr.io/zitadel/zitadel:v4.22.1
+    image: ghcr.io/zitadel/zitadel:v4.23.2
     # The secrets belong to root, as in ZITADEL's own Compose file.
     user: "0"
     command:
@@ -99,7 +99,7 @@ services:
         condition: service_healthy
 
   zitadel-login:
-    image: ghcr.io/zitadel/zitadel-login:v4.22.1
+    image: ghcr.io/zitadel/zitadel-login:v4.23.2
     user: "0"
     environment:
       # The image listens on IPv6 by default, which fails on a Docker host without it.
