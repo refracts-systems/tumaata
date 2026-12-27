@@ -31,7 +31,7 @@ The primary visual reference for the web application
     without the frame because its page still stands alone. Sign-in has two boards:
     `E17-masuk-dan-login-ulang` (what a person sees: sign-in, a failed sign-in, the second factor, a fresh
     sign-in before a sensitive action, the end of a session, and an outage) and `E18-keamanan-login` (what an
-    administrator sees in settings: sign-in rules, sign-in history, and integration secrets). E17 also
+    administrator sees in settings: sign-in rules, emergency access, sign-in history, and integration secrets). E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
