@@ -7,9 +7,13 @@ import {
   type SignInRulesChange,
   type SignInRulesProviderContract,
 } from "../../../framework/modules/auth/mod.ts"
+import type { SignInEventKind } from "../../../framework/modules/authorization/mod.ts"
 
 /** The name ZITADEL's configuration gives the holder of the key; it may read and change policies only. */
 const rulesUser = "tumaata-sign-in-rules"
+
+/** The same for the key that reads events only (ADR-0242). */
+const historyUser = "tumaata-sign-in-history"
 
 /** ZITADEL refuses a token that is older than an hour; a minute is enough for one request. */
 const tokenSeconds = 60
@@ -49,7 +53,7 @@ const signToken = async (issuerUrl: string, user: string, key: string) => {
 }
 
 /** One request to ZITADEL as a user that its configuration names; any failure is an outage. */
-export const zitadelRequest = <S extends Schema.ConstraintDecoder<unknown, never>>(
+const zitadelRequest = <S extends Schema.ConstraintDecoder<unknown, never>>(
   { issuerUrl, user, key }: { readonly issuerUrl: string; user: string; readonly key: string },
   schema: S,
   path: string,
@@ -169,3 +173,99 @@ export const makeZitadelSignInRules = (
     }),
   }
 }
+
+/** Only these are asked for: other events hold more than a history needs, such as password hashes. */
+const eventKinds = new Map<string, SignInEventKind>([
+  ["oidc_session.added", "signed_in"],
+  ["user.human.password.check.failed", "password_failed"],
+  ["user.human.mfa.otp.check.failed", "second_factor_failed"],
+  ["user.human.mfa.otp.sms.check.failed", "second_factor_failed"],
+  ["user.human.mfa.otp.email.check.failed", "second_factor_failed"],
+  ["user.human.mfa.u2f.token.check.failed", "second_factor_failed"],
+  ["user.human.mfa.recoverycode.check.failed", "second_factor_failed"],
+  ["user.human.passwordless.token.check.failed", "second_factor_failed"],
+  ["user.locked", "locked"],
+  ["user.unlocked", "unlocked"],
+])
+
+const Events = Schema.Struct({
+  events: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        aggregate: Schema.Struct({ id: Schema.String }),
+        sequence: Schema.String,
+        creationDate: Schema.String,
+        type: Schema.Struct({ type: Schema.String }),
+        payload: Schema.optionalKey(
+          Schema.Struct({
+            userID: Schema.optionalKey(Schema.String),
+            clientID: Schema.optionalKey(Schema.String),
+          }),
+        ),
+      }),
+    ),
+  ),
+})
+
+/** The most that ZITADEL gives at once. */
+const eventsAtOnce = 1_000
+
+export type ZitadelSignIn = {
+  readonly eventId: string
+  readonly subject: string
+  readonly kind: SignInEventKind
+  readonly occurredAt: Date
+}
+
+/** Reads who signed in to tumaata, or failed to sign in, after an instant; the oldest first. */
+export const zitadelSignInReader =
+  (issuer: { readonly issuerUrl: string; readonly clientId: string }, key: string) =>
+  (after: Date) =>
+    zitadelRequest(
+      { issuerUrl: issuer.issuerUrl, user: historyUser, key },
+      Events,
+      "/admin/v1/events/_search",
+      {
+        method: "POST",
+        json: {
+          asc: true,
+          limit: eventsAtOnce,
+          from: after.toISOString(),
+          eventTypes: [...eventKinds.keys()],
+        },
+      },
+    ).pipe(
+      Effect.map(({ events = [] }) => {
+        const last = events.at(-1)
+
+        const signIns = events.flatMap(
+          ({ aggregate, sequence, creationDate, type, payload }): ReadonlyArray<ZitadelSignIn> => {
+            const kind = eventKinds.get(type.type)
+            const subject = kind === "signed_in" ? payload?.userID : aggregate.id
+
+            // A sign-in to ZITADEL's own console is not one to tumaata.
+            const elsewhere = kind === "signed_in" && payload?.clientID !== issuer.clientId
+
+            return kind === undefined || subject === undefined || elsewhere
+              ? []
+              : [
+                  {
+                    eventId: `${aggregate.id}:${sequence}`,
+                    subject,
+                    kind,
+                    occurredAt: new Date(creationDate),
+                  },
+                ]
+          },
+        )
+
+        return {
+          signIns,
+          /** Where the next page starts; undefined after the last one. */
+          next:
+            last === undefined || events.length < eventsAtOnce
+              ? undefined
+              : new Date(last.creationDate),
+        }
+      }),
+    )

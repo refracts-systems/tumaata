@@ -17,6 +17,9 @@ const loginDirectory = "/identity/login"
 /** The API reads this folder; ZITADEL gets only the public half of the key. */
 const apiDirectory = "/identity/api"
 
+/** Only the copy of the sign-in history reads this folder. */
+const historyDirectory = "/identity/history"
+
 const isEmergency = process.env["TUMAATA_IDENTITY_ROLE"] === "emergency"
 const settingsFile = `/identity/settings/${isEmergency ? "emergency" : "oidc"}.env`
 const stepsFile = `${secretsDirectory}/steps.yaml`
@@ -66,12 +69,17 @@ const writeKeyPair = async (
   await writeOnce(privateFile, format(privateKey), 0o600)
 }
 
-/** The API may change the sign-in rules, and the operator may unlock an account (ADR-0241). */
+/** What each key is for: ADR-0241 and ADR-0242. */
 const writeKeys = async () => {
   await writeKeyPair(
     `${secretsDirectory}/sign-in-rules.pub`,
     `${apiDirectory}/rules.env`,
     (key) => `TUMAATA_ZITADEL_RULES_KEY=${key.toString("base64")}\n`,
+  )
+  await writeKeyPair(
+    `${secretsDirectory}/sign-in-history.pub`,
+    `${historyDirectory}/history.env`,
+    (key) => `TUMAATA_ZITADEL_HISTORY_KEY=${key.toString("base64")}\n`,
   )
   await writeKeyPair(`${secretsDirectory}/operator.pub`, operatorKeyFile, (key) =>
     key.toString("base64"),

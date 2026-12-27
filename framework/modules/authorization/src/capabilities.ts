@@ -222,6 +222,7 @@ export const CapabilityIds = [
   "authorization.emergency_sign_in.configure",
   "authorization.emergency_sign_in.review",
   "authorization.sign_in_rules.configure",
+  "authorization.sign_in_history.read",
   "authorization.access_policy.configure",
   "authorization.access_review.open",
   "authorization.access_review.decide",
@@ -930,6 +931,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "sign_in_rules",
     "configure",
   ),
+  definition("authorization.sign_in_history.read", "authorization", "sign_in_history", "read"),
   definition(
     "authorization.access_policy.configure",
     "authorization",
@@ -982,6 +984,7 @@ export const AuthorizationCapabilities = {
   emergencySignInConfigure: "authorization.emergency_sign_in.configure",
   emergencySignInReview: "authorization.emergency_sign_in.review",
   signInRulesConfigure: "authorization.sign_in_rules.configure",
+  signInHistoryRead: "authorization.sign_in_history.read",
   accessPolicyConfigure: "authorization.access_policy.configure",
   accessReviewOpen: "authorization.access_review.open",
   accessReviewDecide: "authorization.access_review.decide",

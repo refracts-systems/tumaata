@@ -1,0 +1,25 @@
+# Opens a pull request when a new version of ZITADEL comes out, because a flaw in it lets people in
+# (deploy/entry/README.md). Everything else is upgraded by hand.
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /deploy/entry
+    schedule:
+      interval: daily
+      time: "08:00"
+      timezone: Asia/Jakarta
+    allow:
+      - dependency-name: zitadel/*
+    # The server and its sign-in pages go up together.
+    groups:
+      zitadel:
+        patterns:
+          - zitadel/*
+    # A fix should not wait the three days that GitHub waits by default.
+    cooldown:
+      exclude:
+        - zitadel/*
+    assignees:
+      - rickyraz
+    commit-message:
+      prefix: "build(deps)"

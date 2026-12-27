@@ -46,6 +46,7 @@ services:
       - tumaata-entry-identity-login:/identity/login
       - tumaata-entry-identity-settings:/identity/settings
       - tumaata-entry-identity-api:/identity/api
+      - tumaata-entry-identity-history:/identity/history
     command: ["node", "tooling/entry-identity.ts", "prepare"]
 
   # ZITADEL keeps its own server, so its version and its upgrades do not depend on tumaata's.
@@ -91,10 +92,11 @@ services:
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXPASSWORDATTEMPTS: 10
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXOTPATTEMPTS: 10
       ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_SHOULDSHOWLOCKOUTFAILURE: "false"
-      # The API may change these rules, and nothing else: not a user, a client, or a provider. Only the operator,
-      # who holds the master key as well, may unlock an account.
-      ZITADEL_SYSTEMAPIUSERS: '[{"tumaata-sign-in-rules":{"Path":"/identity/secrets/sign-in-rules.pub","Memberships":[{"MemberType":"System","Roles":["SIGN_IN_RULES"]}]}},{"tumaata-operator":{"Path":"/identity/secrets/operator.pub","Memberships":[{"MemberType":"System","Roles":["UNLOCK_USERS"]}]}}]'
-      ZITADEL_SYSTEMAUTHZ_ROLEPERMISSIONMAPPINGS: '[{"Role":"SIGN_IN_RULES","Permissions":["iam.policy.read","iam.policy.write"]},{"Role":"UNLOCK_USERS","Permissions":["user.read","user.write"]}]'
+      # Three keys, each for one thing. The API may change these rules, but no user, client, or provider. The copy of
+      # the sign-in history may read events (ADR-0242). The operator, who holds the master key as well, may unlock an
+      # account.
+      ZITADEL_SYSTEMAPIUSERS: '[{"tumaata-sign-in-rules":{"Path":"/identity/secrets/sign-in-rules.pub","Memberships":[{"MemberType":"System","Roles":["SIGN_IN_RULES"]}]}},{"tumaata-sign-in-history":{"Path":"/identity/secrets/sign-in-history.pub","Memberships":[{"MemberType":"System","Roles":["SIGN_IN_HISTORY"]}]}},{"tumaata-operator":{"Path":"/identity/secrets/operator.pub","Memberships":[{"MemberType":"System","Roles":["UNLOCK_USERS"]}]}}]'
+      ZITADEL_SYSTEMAUTHZ_ROLEPERMISSIONMAPPINGS: '[{"Role":"SIGN_IN_RULES","Permissions":["iam.policy.read","iam.policy.write"]},{"Role":"SIGN_IN_HISTORY","Permissions":["events.read"]},{"Role":"UNLOCK_USERS","Permissions":["user.read","user.write"]}]'
       ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://localhost:8085/ui/v2/login/
@@ -197,6 +199,26 @@ services:
       identity-setup:
         condition: service_completed_successfully
 
+  # Copies who signed in, or failed to, into tumaata. Its key can read password hashes, so no other service has it.
+  sign-in-history:
+    image: node:24-slim
+    working_dir: /app
+    network_mode: service:identity
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
+      TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
+    volumes:
+      - ../..:/app
+      - tumaata-entry-identity-settings:/identity/settings:ro
+      - tumaata-entry-identity-history:/identity/history:ro
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && . /identity/history/history.env && exec node --run sign-in-history"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      identity-setup:
+        condition: service_completed_successfully
+
   # Run by hand, once: it creates the first tenant and gives the administrator every capability in it.
   bootstrap:
     image: node:24-slim
@@ -258,6 +280,7 @@ configs:
 volumes:
   tumaata-entry-postgres:
   tumaata-entry-identity-api:
+  tumaata-entry-identity-history:
   tumaata-entry-identity-postgres:
   tumaata-entry-identity-secrets:
   tumaata-entry-identity-login:

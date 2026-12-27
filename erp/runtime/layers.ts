@@ -15,6 +15,7 @@ import {
   EmergencyAccessLive as EmergencyAccessServiceLayer,
   EmergencyAdmissionLive,
   EmergencySignInLive as EmergencySignInServiceLayer,
+  SignInHistoryLive as SignInHistoryServiceLayer,
   SignInRulesLive as SignInRulesServiceLayer,
   AccessRequestsLive as AccessRequestsServiceLayer,
   MemberWorkLive as MemberWorkServiceLayer,
@@ -214,6 +215,8 @@ export const serviceLayers = (
   const EmergencySignInLive = EmergencySignInServiceLayer.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, IdentityProviderLive)),
   )
+
+  const SignInHistoryLive = SignInHistoryServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
   const SignInRulesLive = SignInRulesServiceLayer.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, IdentityProviderLive)),
@@ -712,6 +715,7 @@ export const serviceLayers = (
               AccessReviewsLive,
               AccessRequestsLive,
               EmergencySignInLive,
+              SignInHistoryLive,
               PayeeAccountCheckServiceLive,
               PaymentPromiseServiceLive,
               SalesDocumentServiceLive,
@@ -919,6 +923,7 @@ export const serviceLayers = (
     EmergencyAccessLive,
     EmergencySignInLive,
     SignInRulesLive,
+    SignInHistoryLive,
     IdentityProviderLive,
     StepUpServiceLive,
     AccessReviewsLive,

@@ -119,5 +119,6 @@
 - [`./operations/database-roles.md`](./operations/database-roles.md)
 - [`./operations/event-delivery.md`](./operations/event-delivery.md)
 - [`./operations/email-delivery.md`](./operations/email-delivery.md)
+- [`./operations/secrets.md`](./operations/secrets.md)
 - [`./operations/postgresql-19.md`](./operations/postgresql-19.md)
 - [`./product/vision.md`](./product/vision.md)

@@ -14,7 +14,7 @@ import { AuthorizationCapabilities } from "../../framework/modules/authorization
 import { accessFixture } from "../support/access-fixture.ts"
 import { issuerAt, publishIssuer } from "../support/oidc-issuer.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
-import { publishZitadelPolicies } from "../support/zitadel-policies.ts"
+import { publishZitadelAdmin } from "../support/zitadel-admin.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -52,7 +52,7 @@ it.live.skipIf(databaseUrl === undefined)(
         }
 
         const signToken = yield* publishIssuer(issuer)
-        const zitadel = yield* publishZitadelPolicies(issuer.issuerUrl)
+        const zitadel = yield* publishZitadelAdmin(issuer.issuerUrl)
 
         const serve = (zitadelRulesKey?: string) => {
           const configuration: TumaataRuntimeConfiguration = {

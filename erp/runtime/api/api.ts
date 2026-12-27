@@ -57,6 +57,8 @@ import {
   OpenEmergencyWindowPayload,
   ReviewEmergencyAccessPayload,
   ReviewEmergencySignInPayload,
+  ListSignInEventsInput,
+  SignInEvent,
   SignInRules,
   CreateTeamPayload,
   DirectCapabilityGrant,
@@ -679,6 +681,19 @@ const SignInRulesGroup = HttpApiGroup.make("SignInRules").add(
     .annotate(NeedsStepUp, true),
 )
 
+const SignInHistoryGroup = HttpApiGroup.make("SignInHistory").add(
+  HttpApiEndpoint.get("listSignIns", "/sign-ins", {
+    headers: tenantHeaders,
+    query: {
+      userAccountId: ListSignInEventsInput.fields.userAccountId,
+      kind: ListSignInEventsInput.fields.kind,
+      after: ListSignInEventsInput.fields.after,
+    },
+    success: Schema.Array(SignInEvent),
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const MembershipManagers = HttpApiGroup.make("MembershipManagers").add(
   HttpApiEndpoint.get("listManagers", "/membership-managers", {
     headers: tenantHeaders,
@@ -883,6 +898,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     EmergencyAccessGroup,
     EmergencySignInGroup,
     SignInRulesGroup,
+    SignInHistoryGroup,
     AccessReviewsGroup,
     AccessRequestsGroup,
     RoleTemplatesGroup,
