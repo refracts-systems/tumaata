@@ -16,6 +16,7 @@
 > - Identity provider and step-up: [`./0169-select-the-identity-provider-by-deployment-model.md`](./0169-select-the-identity-provider-by-deployment-model.md)
 > - Emergency sign-in: [`./0239-admit-emergency-accounts-per-tenant.md`](./0239-admit-emergency-accounts-per-tenant.md)
 > - Current rules: [`../architecture/identity-and-principals.md`](../architecture/identity-and-principals.md)
+> - Mockups: `E17-masuk-dan-login-ulang` and `E18-keamanan-login` in [`../design/tumaata/README.md`](../design/tumaata/README.md)
 
 ## Context
 
