@@ -15,6 +15,7 @@ import {
   EmergencyAccessLive as EmergencyAccessServiceLayer,
   EmergencyAdmissionLive,
   EmergencySignInLive as EmergencySignInServiceLayer,
+  SignInRulesLive as SignInRulesServiceLayer,
   AccessRequestsLive as AccessRequestsServiceLayer,
   MemberWorkLive as MemberWorkServiceLayer,
   AccessReviewsLive as AccessReviewsServiceLayer,
@@ -211,6 +212,10 @@ export const serviceLayers = (
   const IdentityProviderLive = identityProviderLayer(configuration)
 
   const EmergencySignInLive = EmergencySignInServiceLayer.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, IdentityProviderLive)),
+  )
+
+  const SignInRulesLive = SignInRulesServiceLayer.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, IdentityProviderLive)),
   )
 
@@ -913,6 +918,7 @@ export const serviceLayers = (
     DutyRulesLive,
     EmergencyAccessLive,
     EmergencySignInLive,
+    SignInRulesLive,
     IdentityProviderLive,
     StepUpServiceLive,
     AccessReviewsLive,

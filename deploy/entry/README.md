@@ -74,6 +74,20 @@ Before other people use ZITADEL:
   [external provider](https://github.com/zitadel/zitadel/security/advisories/GHSA-p245-g2qx-8h8p). Upgrade the
   `zitadel` and `zitadel-login` images together.
 
+### A locked account
+
+Ten wrong passwords lock an account, also when a stranger typed them
+([ADR-0241](../../docs/decisions/0241-let-administrators-set-the-sign-in-rules.md)). Give two people the
+administrator role in ZITADEL, so that one can unlock the other in the console. When nobody can sign in, the operator
+unlocks an account; without an address it is the first administrator's:
+
+```sh
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm --no-deps identity-setup node tooling/entry-identity.ts unlock admin@example.test
+```
+
+The key for this, `operator.key` in the `tumaata-entry-identity-secrets` volume, can change any user in ZITADEL. The
+API never sees it.
+
 ## Emergency sign-in
 
 `emergency.compose.yaml` adds a second ZITADEL at `http://emergency.localhost:8086` for the time the first one is

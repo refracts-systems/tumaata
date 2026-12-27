@@ -1,10 +1,11 @@
 /**
  * Prepares ZITADEL for the entry profile (ADR-0169). `prepare` runs before ZITADEL and writes its
  * secrets once. `configure` runs after it, registers tumaata, and writes the settings the API reads.
- * `password` prints the administrator's first password. With `TUMAATA_IDENTITY_ROLE=emergency` it does
- * this for the emergency issuer, which only lets people in with a security key.
+ * `password` prints the administrator's first password, and `unlock [e-mail]` opens a locked account
+ * (ADR-0241). With `TUMAATA_IDENTITY_ROLE=emergency` it does this for the emergency issuer, which only
+ * lets people in with a security key and has no `unlock`.
  */
-import { randomBytes } from "node:crypto"
+import { createSign, generateKeyPairSync, randomBytes } from "node:crypto"
 import { access, readFile, rename, rm, writeFile } from "node:fs/promises"
 import * as Schema from "effect/Schema"
 
@@ -12,10 +13,15 @@ const secretsDirectory = "/identity/secrets"
 
 /** The login pages read this folder and see no other secret. */
 const loginDirectory = "/identity/login"
+
+/** The API reads this folder; ZITADEL gets only the public half of the key. */
+const apiDirectory = "/identity/api"
+
 const isEmergency = process.env["TUMAATA_IDENTITY_ROLE"] === "emergency"
 const settingsFile = `/identity/settings/${isEmergency ? "emergency" : "oidc"}.env`
 const stepsFile = `${secretsDirectory}/steps.yaml`
 const setupTokenFile = `${secretsDirectory}/setup.pat`
+const operatorKeyFile = `${secretsDirectory}/operator.key`
 const projectName = "tumaata"
 const prefix = isEmergency ? "TUMAATA_EMERGENCY_OIDC" : "TUMAATA_OIDC"
 const instanceName = isEmergency ? "tumaata emergency" : projectName
@@ -39,6 +45,37 @@ const writeOnce = async (path: string, content: string, mode: number) => {
   if (await exists(path)) return
   await writeFile(`${path}.partial`, content, { mode })
   await rename(`${path}.partial`, path)
+}
+
+/** Writes a key pair once; ZITADEL's configuration says what the holder of the private half may do. */
+const writeKeyPair = async (
+  publicFile: string,
+  privateFile: string,
+  format: (privateKey: Buffer) => string,
+) => {
+  if (await exists(privateFile)) return
+
+  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
+    modulusLength: 3072,
+    publicKeyEncoding: { type: "spki", format: "pem" },
+    privateKeyEncoding: { type: "pkcs8", format: "der" },
+  })
+
+  // The private half goes last: without it the next start makes a new pair.
+  await writeFile(publicFile, publicKey, { mode: 0o600 })
+  await writeOnce(privateFile, format(privateKey), 0o600)
+}
+
+/** The API may change the sign-in rules, and the operator may unlock an account (ADR-0241). */
+const writeKeys = async () => {
+  await writeKeyPair(
+    `${secretsDirectory}/sign-in-rules.pub`,
+    `${apiDirectory}/rules.env`,
+    (key) => `TUMAATA_ZITADEL_RULES_KEY=${key.toString("base64")}\n`,
+  )
+  await writeKeyPair(`${secretsDirectory}/operator.pub`, operatorKeyFile, (key) =>
+    key.toString("base64"),
+  )
 }
 
 const prepare = async () => {
@@ -81,6 +118,8 @@ const prepare = async () => {
     0o600,
   )
   await writeOnce(stepsFile, JSON.stringify(steps), 0o600)
+
+  if (!isEmergency) await writeKeys()
 }
 
 const Discovery = Schema.Struct({
@@ -135,16 +174,16 @@ const requestAs =
     return Schema.decodeUnknownSync(Schema.fromJsonString(schema))(await answer(path, response))
   }
 
-const findAdministrator = async (request: Request, email: string) => {
+const findUser = async (request: Request, email: string) => {
   const found = await request(Users, "/zitadel.user.v2.UserService/ListUsers", {
     queries: [{ emailQuery: { emailAddress: email, method: "TEXT_QUERY_METHOD_EQUALS" } }],
   })
 
-  const administrator = found.result?.[0]
+  const user = found.result?.[0]
 
-  if (administrator === undefined) throw new Error(`ZITADEL has no user with the e-mail ${email}`)
+  if (user === undefined) throw new Error(`ZITADEL has no user with the e-mail ${email}`)
 
-  return administrator.userId
+  return user.userId
 }
 
 const findOrCreateProject = async (request: Request) => {
@@ -222,7 +261,7 @@ const register = async (issuer: string, request: Request) => {
   const discovery = await request(Discovery, "/.well-known/openid-configuration")
 
   if (discovery.issuer !== issuer) throw new Error(`ZITADEL names itself ${discovery.issuer}`)
-  const administratorId = await findAdministrator(request, email)
+  const administratorId = await findUser(request, email)
   const projectId = await findOrCreateProject(request)
   const clientId = await createApplication(request, projectId, redirectUri)
 
@@ -279,11 +318,43 @@ const password = async () => {
   console.log(steps.FirstInstance.Org.Human.Password)
 }
 
-const commands = { prepare, configure, password }
+const base64UrlJson = (value: Schema.Json) =>
+  Buffer.from(JSON.stringify(value)).toString("base64url")
+
+/** The way back in when the only administrator is locked out. */
+const unlock = async () => {
+  const issuer = required("TUMAATA_OIDC_ISSUER_URL")
+  const email = process.argv[3] ?? required("TUMAATA_BOOTSTRAP_EMAIL")
+  const user = "tumaata-operator"
+  const issuedAt = Math.floor(Date.now() / 1_000)
+
+  const claims = { iss: user, sub: user, aud: issuer, iat: issuedAt, exp: issuedAt + 60 }
+  const signed = `${base64UrlJson({ alg: "RS256", typ: "JWT" })}.${base64UrlJson(claims)}`
+
+  const signature = createSign("RSA-SHA256")
+    .update(signed)
+    .sign({
+      key: Buffer.from(await readFile(operatorKeyFile, "utf8"), "base64"),
+      type: "pkcs8",
+      format: "der",
+    })
+
+  const request = requestAs(issuer, `${signed}.${signature.toString("base64url")}`)
+  const userId = await findUser(request, email)
+  await request(Schema.Struct({}), "/zitadel.user.v2.UserService/UnlockUser", { userId })
+  console.log(`${email} can sign in again`)
+}
+
+const commands = { prepare, configure, password, unlock }
 const command = process.argv[2]
 
-if (command !== "prepare" && command !== "configure" && command !== "password") {
-  throw new Error("usage: entry-identity.ts prepare|configure|password")
+if (
+  command !== "prepare" &&
+  command !== "configure" &&
+  command !== "password" &&
+  command !== "unlock"
+) {
+  throw new Error("usage: entry-identity.ts prepare|configure|password|unlock [e-mail]")
 }
 
 await commands[command]()

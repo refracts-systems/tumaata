@@ -27,6 +27,7 @@ import {
   DutyRuleService,
   EmergencyAccessService,
   EmergencySignInService,
+  SignInRulesService,
   AccessRequestService,
   MemberWorkService,
   AccessReviewService,
@@ -105,6 +106,8 @@ const coreApiErrorPolicy = {
   EmergencyTooLong: "conflict",
   EmergencySignInNotFound: "not_found",
   EmergencySignInRefused: "conflict",
+  ExternalProviderUnavailable: "service_unavailable",
+  SignInRulesFixed: "conflict",
   DutyRuleExists: "conflict",
   DutyRuleInvalid: "conflict",
   DutyRuleNotFound: "not_found",
@@ -1115,6 +1118,34 @@ export const EmergencyAccessHandlers = HttpApiBuilder.group(
     }),
 )
 
+export const SignInRulesHandlers = HttpApiBuilder.group(TumaataApi, "SignInRules", (handlers) =>
+  Effect.gen(function* () {
+    const signInRules = yield* SignInRulesService
+
+    return handlers
+      .handle(
+        "getSignInRules",
+        Effect.fn("Http.SignInRules.getSignInRules")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            signInRules.read({ principal, tenantId: headers["x-tenant-id"] }),
+          )
+        }),
+      )
+      .handle(
+        "changeSignInRules",
+        Effect.fn("Http.SignInRules.changeSignInRules")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            signInRules.change({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+  }),
+)
+
 export const EmergencySignInHandlers = HttpApiBuilder.group(
   TumaataApi,
   "EmergencySignIn",
@@ -1752,6 +1783,7 @@ export const ApiHandlers = Layer.mergeAll(
   DutyRuleHandlers,
   EmergencyAccessHandlers,
   EmergencySignInHandlers,
+  SignInRulesHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
   MemberWorkHandlers,

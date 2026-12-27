@@ -1,5 +1,6 @@
 import { assert, describe, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as Exit from "effect/Exit"
 
 import { parseRuntimeConfiguration } from "./config.ts"
 
@@ -178,18 +179,18 @@ describe("runtime configuration", () => {
   )
 })
 
+const issuer = (prefix: string, host: string) => ({
+  [`${prefix}_ISSUER_URL`]: `https://${host}`,
+  [`${prefix}_AUDIENCE`]: "tumaata-api",
+  [`${prefix}_CLIENT_ID`]: "tumaata-web",
+  [`${prefix}_AUTHORIZATION_ENDPOINT`]: `https://${host}/authorize`,
+  [`${prefix}_TOKEN_ENDPOINT`]: `https://${host}/token`,
+  [`${prefix}_JWKS_URI`]: `https://${host}/jwks`,
+  [`${prefix}_REDIRECT_URI`]: "https://app.example.test/auth/callback",
+})
+
 it.effect("trusts an emergency issuer only as a second issuer with every setting of its own", () =>
   Effect.gen(function* () {
-    const issuer = (prefix: string, host: string) => ({
-      [`${prefix}_ISSUER_URL`]: `https://${host}`,
-      [`${prefix}_AUDIENCE`]: "tumaata-api",
-      [`${prefix}_CLIENT_ID`]: "tumaata-web",
-      [`${prefix}_AUTHORIZATION_ENDPOINT`]: `https://${host}/authorize`,
-      [`${prefix}_TOKEN_ENDPOINT`]: `https://${host}/token`,
-      [`${prefix}_JWKS_URI`]: `https://${host}/jwks`,
-      [`${prefix}_REDIRECT_URI`]: "https://app.example.test/auth/callback",
-    })
-
     const read = (emergency: Readonly<Record<string, string>>) => {
       const values = {
         TUMAATA_AUTH_PROFILE: "oidc",
@@ -218,5 +219,25 @@ it.effect("trusts an emergency issuer only as a second issuer with every setting
       ],
       ["missing_oidc_configuration", "invalid_oidc_configuration"],
     )
+  }),
+)
+
+it.effect("takes the key for the sign-in rules only as base64", () =>
+  Effect.gen(function* () {
+    const read = (key: string) =>
+      parseRuntimeConfiguration(
+        environment({
+          TUMAATA_AUTH_PROFILE: "oidc",
+          ...issuer("TUMAATA_OIDC", "login.example.test"),
+          TUMAATA_ZITADEL_RULES_KEY: key,
+        }),
+      )
+
+    const { authentication } = yield* read("c2VjcmV0")
+    assert.strictEqual(
+      authentication.profile === "oidc" ? authentication.zitadelRulesKey : undefined,
+      "c2VjcmV0",
+    )
+    assert.isTrue(Exit.isFailure(yield* Effect.exit(read("-----BEGIN PRIVATE KEY-----"))))
   }),
 )

@@ -554,6 +554,30 @@ export const emergencySignIns = authorizationSchema.table(
   ],
 )
 
+/**
+ * Who changed the sign-in rules from tumaata, and to what. The rules themselves are the identity
+ * provider's, which knows only that tumaata changed them (ADR-0241).
+ */
+export const signInRuleChanges = authorizationSchema.table(
+  "sign_in_rule_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    secondFactorRequired: boolean("second_factor_required").notNull(),
+    maxFailedAttempts: integer("max_failed_attempts"),
+    changedBy: text("changed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("sign_in_rule_changes_tenant_idx").on(table.tenantId, table.id),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "sign_in_rule_changes_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 export const accessRequestAnswer = authorizationSchema.enum("access_request_answer", [
   "granted",
   "declined",

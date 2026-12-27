@@ -52,6 +52,7 @@ export {
   roleCapabilities,
   roleGrants,
   roles,
+  signInRuleChanges,
   teamMemberships,
   teams,
   tenantMemberships,

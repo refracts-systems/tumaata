@@ -60,6 +60,25 @@ pays, changes a bank account, opens or closes a period, reverses, or changes acc
 web application can ask for that sign-in, or nobody can do these things from the screens. Before turning it on, have
 the provider require a second factor from everybody.
 
+## Sign-in rules
+
+`GET /sign-in-rules` shows whether everybody needs a second factor, after how many failed attempts an account is
+locked, and how long a session lasts. `PUT /sign-in-rules` changes the first two, with
+`{"secondFactorRequired": true, "maxFailedAttempts": 10}`; `null` attempts never lock. Both need
+`authorization.sign_in_rules.configure` ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)).
+
+This needs `TUMAATA_ZITADEL_RULES_KEY`, which the entry profile makes by itself. Without it the customer keeps the
+rules in their own provider. Do not give the API a broader account in ZITADEL.
+
+- **A locked account** stays locked until somebody opens it: an administrator in ZITADEL's console, or the operator
+  with [`unlock`](../../deploy/entry/README.md#a-locked-account).
+- **The length of a session** is changed in ZITADEL's console: the check lifetimes under the login policy, and the
+  access and ID token lifetimes under the OIDC settings. Keep them equal.
+- **A ZITADEL set up earlier** keeps its old values. Set these in its console: a lock after ten attempts, unknown user
+  names ignored, and eight hours for the lifetimes above.
+- **When a change seems to do nothing,** look for a login policy on the organization, which goes first, and for
+  `API_CACHE_ENABLED=false` on the sign-in pages.
+
 ## Emergency sign-in
 
 [ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md) lets a few named people in while the
