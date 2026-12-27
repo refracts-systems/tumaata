@@ -48,6 +48,7 @@ import {
   ChangeSignInRulesPayload,
   DesignateEmergencyAccountPayload,
   EmergencyAccess,
+  EmergencyAction,
   EmergencyAccount,
   EmergencySignIn,
   EmergencySignInSetup,
@@ -579,6 +580,13 @@ const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
   })
     .middleware(BearerAuth)
     .annotate(NeedsStepUp, true),
+  HttpApiEndpoint.get("listEmergencyActions", "/emergency-access/:id/actions", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    query: { after: Schema.optionalKey(Uuid) },
+    success: Schema.Array(EmergencyAction),
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("reviewEmergencyAccess", "/emergency-access/:id/review", {
     params: { id: Uuid },
     headers: tenantHeaders,

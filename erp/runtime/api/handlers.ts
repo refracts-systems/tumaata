@@ -8,7 +8,7 @@ import * as Option from "effect/Option"
 import * as Redacted from "effect/Redacted"
 import * as Schema from "effect/Schema"
 
-import { DatabaseFailure, Uuid } from "../../../framework/foundation/mod.ts"
+import { DatabaseFailure, Uuid, uuidv7 } from "../../../framework/foundation/mod.ts"
 import { ApprovalService } from "../../../framework/modules/approvals/mod.ts"
 import {
   AuthService,
@@ -26,6 +26,7 @@ import {
   DutyConflictOpen,
   DutyRuleService,
   EmergencyAccessService,
+  CurrentAction,
   EmergencySignInService,
   SignInHistoryService,
   UpkeepService,
@@ -347,6 +348,13 @@ const toBearerError = (error: { readonly _tag: string }) =>
         ? new ApiServiceUnavailable({ code: "service_unavailable" })
         : new ApiUnauthorized({ code: "unauthorized" })
 
+/** What the record of emergency access says about this request (ADR-0245). */
+const currentAction = Effect.map(HttpServerRequest.HttpServerRequest, ({ method, url }) => ({
+  requestId: uuidv7(),
+  method,
+  path: new URL(url, "http://localhost").pathname,
+}))
+
 export const BearerAuthLive = Layer.effect(
   BearerAuth,
   Effect.gen(function* () {
@@ -368,12 +376,14 @@ export const BearerAuthLive = Layer.effect(
 
     return {
       bearer: (effect, { credential, endpoint }) =>
-        Effect.provideServiceEffect(
-          effect,
-          CurrentPrincipal,
-          admit(Redacted.value(credential), Context.get(endpoint.annotations, NeedsStepUp)).pipe(
-            Effect.mapError(toBearerError),
+        effect.pipe(
+          Effect.provideServiceEffect(
+            CurrentPrincipal,
+            admit(Redacted.value(credential), Context.get(endpoint.annotations, NeedsStepUp)).pipe(
+              Effect.mapError(toBearerError),
+            ),
           ),
+          Effect.provideServiceEffect(CurrentAction, currentAction),
         ),
     }
   }),
@@ -1094,6 +1104,25 @@ export const EmergencyAccessHandlers = HttpApiBuilder.group(
 
             return yield* coreApiEffect(
               emergencies.give({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "listEmergencyActions",
+          Effect.fn("Http.EmergencyAccess.listEmergencyActions")(function* ({
+            headers,
+            params,
+            query,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.actions({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                grantId: params.id,
+                ...query,
+              }),
             )
           }),
         )

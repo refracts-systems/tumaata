@@ -315,6 +315,7 @@ export class AccessRequestRefused extends Schema.TaggedError<AccessRequestRefuse
       "already_answered",
       "own_request",
       "longer_than_asked",
+      "hours_or_last_day",
     ]),
   },
 ) {}

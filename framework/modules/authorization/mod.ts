@@ -153,6 +153,7 @@ export {
   AccessPolicy,
   EmergencyAccess,
   EmergencyAccessService,
+  EmergencyAction,
   GiveEmergencyAccessPayload,
   ReviewEmergencyAccessPayload,
 } from "./src/emergency-contract.ts"
@@ -207,6 +208,8 @@ export {
 } from "./src/template-contract.ts"
 
 export { makeRoleTemplateService, RoleTemplatesLive } from "./src/template-service.ts"
+
+export { CurrentAction } from "./src/current-action.ts"
 
 export { EmergencyAccessLive, makeEmergencyAccessService } from "./src/emergency-service.ts"
 

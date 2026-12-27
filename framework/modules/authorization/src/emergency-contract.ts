@@ -26,7 +26,8 @@ const ScopedInput = { principal: Principal, tenantId: Uuid }
 
 export const defaultAccessPolicy = { emergencyHours: 4, reviewMonths: 3 }
 
-const EmergencyHours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 72 }))
+/** Whole hours; the database refuses more as well. */
+export const EmergencyHours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 72 }))
 
 /** A capability that only the emergency grant gave, and when it was used. */
 export const EmergencyUse = Schema.Struct({
@@ -34,6 +35,19 @@ export const EmergencyUse = Schema.Struct({
   firstUsedAt: InstantString,
   lastUsedAt: InstantString,
 })
+
+/** A request that used such a capability: what the person did, and to which record. */
+export const EmergencyAction = Schema.Struct({
+  id: Uuid,
+  capability: Schema.String,
+  /** The same for each capability that one request used. */
+  requestId: Uuid,
+  method: Schema.String,
+  path: Schema.String,
+  at: InstantString,
+})
+
+export type EmergencyAction = Schema.Schema.Type<typeof EmergencyAction>
 
 export const EmergencyReview = Schema.Struct({
   justified: Schema.Boolean,
@@ -95,6 +109,14 @@ export const ListEmergencyAccessInput = Schema.Struct({
   limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
 })
 
+export const EmergencyActionsInput = Schema.Struct({
+  ...ScopedInput,
+  grantId: Uuid,
+  /** The last ID of the page before. */
+  after: Schema.optionalKey(Uuid),
+  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 500 }))),
+})
+
 export const AccessPolicyInput = Schema.Struct(ScopedInput)
 
 export const SetAccessPolicyInput = Schema.Struct({ ...ScopedInput, ...AccessPolicy.fields })
@@ -127,6 +149,10 @@ export interface EmergencyAccessService {
   readonly list: (
     input: Schema.Codec.Encoded<typeof ListEmergencyAccessInput>,
   ) => Effect.Effect<ReadonlyArray<EmergencyAccess>, CommonFailure>
+  /** What was done with one of them, the oldest first. Needs the review capability. */
+  readonly actions: (
+    input: Schema.Codec.Encoded<typeof EmergencyActionsInput>,
+  ) => Effect.Effect<ReadonlyArray<EmergencyAction>, RoleGrantNotFound | CommonFailure>
   readonly review: (
     input: Schema.Codec.Encoded<typeof ReviewEmergencyAccessInput>,
   ) => Effect.Effect<EmergencyAccess, EmergencyReviewRefused | RoleGrantNotFound | CommonFailure>

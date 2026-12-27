@@ -114,6 +114,16 @@ export const SituationTypeWords = {
     en: "Access request waiting",
     definition: "Somebody asked for a role, and nobody has granted or declined it yet.",
   },
+  emergency_access_asked: {
+    id: "Akses darurat diminta",
+    en: "Emergency access asked for",
+    definition: "Somebody asked for emergency access, and nobody has given or declined it yet.",
+  },
+  emergency_access_ended: {
+    id: "Akses darurat perlu ditinjau",
+    en: "Emergency access to look back at",
+    definition: "Emergency access ended, and nobody else has looked back at it yet.",
+  },
   emergency_sign_in: {
     id: "Login darurat dipakai",
     en: "Emergency sign-in used",

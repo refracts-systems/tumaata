@@ -6,6 +6,7 @@ import {
   AuthorizationCapabilities,
   type DutyConflict,
   DutyRuleService,
+  EmergencyAccessService,
   EmergencySignInService,
   SignInHistoryService,
   UpkeepService,
@@ -53,6 +54,7 @@ const makeAccessSituations = Effect.gen(function* () {
   const duties = yield* DutyRuleService
   const reviews = yield* AccessReviewService
   const requests = yield* AccessRequestService
+  const emergencyAccess = yield* EmergencyAccessService
   const emergencies = yield* EmergencySignInService
   const signIns = yield* SignInHistoryService
   const upkeep = yield* UpkeepService
@@ -140,12 +142,46 @@ const makeAccessSituations = Effect.gen(function* () {
     const late = dayAfter(at, -lateRequestDays)
 
     return new Map(
-      (yield* requests.waiting(scope)).map(({ id, askedAt }) => [
-        id,
+      (yield* requests.waiting(scope))
+        .filter(({ emergencyHours }) => emergencyHours === null)
+        .map(({ id, askedAt }) => [
+          id,
+          {
+            subjectType: "authorization.access_request",
+            severity: askedAt.slice(0, 10) <= late ? "high" : "medium",
+            notify: AuthorizationCapabilities.roleAssign,
+          },
+        ]),
+    ) satisfies Found
+  })
+
+  const askedInEmergency = Effect.fnUntraced(function* (scope: SituationScope<null>) {
+    return new Map(
+      (yield* requests.waiting(scope))
+        .filter(({ emergencyHours }) => emergencyHours !== null)
+        .map(({ id }) => [
+          id,
+          {
+            subjectType: "authorization.access_request",
+            severity: "high",
+            notify: AuthorizationCapabilities.emergencyGrant,
+          },
+        ]),
+    ) satisfies Found
+  })
+
+  /** Whoever looks back is told when it ended, and again when nobody did after some days. */
+  const endedAccess = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
+    const ended = yield* emergencyAccess.list({ ...scope, toReview: true, limit: 200 })
+    const late = dayAfter(at, -lateRequestDays)
+
+    return new Map(
+      ended.map(({ grant }) => [
+        grant.id,
         {
-          subjectType: "authorization.access_request",
-          severity: askedAt.slice(0, 10) <= late ? "high" : "medium",
-          notify: AuthorizationCapabilities.roleAssign,
+          subjectType: "authorization.emergency_access",
+          severity: grant.grantedAt.slice(0, 10) <= late ? "high" : "medium",
+          notify: AuthorizationCapabilities.emergencyReview,
         },
       ]),
     ) satisfies Found
@@ -207,6 +243,8 @@ const makeAccessSituations = Effect.gen(function* () {
     { type: "access_review_due", read: due },
     { type: "access_review_unanswered", read: unanswered },
     { type: "access_request_waiting", read: asked },
+    { type: "emergency_access_asked", read: askedInEmergency },
+    { type: "emergency_access_ended", read: endedAccess },
     { type: "emergency_sign_in", read: signedIn },
     { type: "sign_in_failures", read: failures },
     { type: "upkeep_due", read: care },
@@ -217,7 +255,8 @@ const makeAccessSituations = Effect.gen(function* () {
 
 /**
  * What access asks of people (ADR-0199): an exception whose end nobody handled, a review that is due or
- * unanswered, a request that waits (ADR-0223), an emergency sign-in that nobody looked back at
+ * unanswered, a request that waits (ADR-0223), emergency access asked for or not looked back at
+ * (ADR-0245), an emergency sign-in that nobody looked back at
  * (ADR-0239), many failed sign-ins (ADR-0242), and the upkeep of the sign-in system (ADR-0243).
  * Authorization is a framework module and knows no Situations, so the application reads it.
  */

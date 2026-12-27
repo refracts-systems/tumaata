@@ -27,6 +27,8 @@ export const TenantSituationTypes = [
   "access_review_due",
   "access_review_unanswered",
   "access_request_waiting",
+  "emergency_access_asked",
+  "emergency_access_ended",
   "emergency_sign_in",
   "sign_in_failures",
   "upkeep_due",
@@ -167,6 +169,9 @@ export const NextSteps = {
     readCapability: "authorization.role.assign",
     messageCode: "situations.next_step.open_access_requests",
   },
+  // Emergency access has no screen yet (ADR-0245).
+  emergency_access_asked: null,
+  emergency_access_ended: null,
   // The screen for the look back at it does not exist yet (ADR-0239).
   emergency_sign_in: null,
   // Nor does the one for the history (ADR-0242).
@@ -299,6 +304,8 @@ const flows = {
   access_review_due: "access",
   access_review_unanswered: "access",
   access_request_waiting: "access",
+  emergency_access_asked: "access",
+  emergency_access_ended: "access",
   emergency_sign_in: "access",
   sign_in_failures: "access",
   upkeep_due: "access",

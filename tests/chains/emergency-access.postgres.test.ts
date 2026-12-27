@@ -4,8 +4,12 @@ import * as Effect from "effect/Effect"
 import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
 import { accessFixture } from "../support/access-fixture.ts"
+import { omitUndefined, uuidv7 } from "../../framework/foundation/mod.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
-import { AuthorizationCapabilities } from "../../framework/modules/authorization/mod.ts"
+import {
+  AuthorizationCapabilities,
+  CurrentAction,
+} from "../../framework/modules/authorization/mod.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -23,7 +27,7 @@ it.effect.skipIf(databaseUrl === undefined)(
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
         const { authorization, emergencies, duties, roles, tenantId, people, allow, as, access } =
-          yield* accessFixture(client, ["admin", "helper", "auditor"])
+          yield* accessFixture(client, ["admin", "helper", "auditor", "stranger"])
 
         const admin = as(people.admin)
         yield* allow(people.admin, Object.values(AuthorizationCapabilities))
@@ -76,9 +80,43 @@ it.effect.skipIf(databaseUrl === undefined)(
             .authorize({ ...as(people.helper), capability })
             .pipe(Effect.map(({ emergencyGrantId }) => emergencyGrantId ?? null))
 
+        /** The same inside one request, as the API runs it. */
+        const inRequest = (requestId: string, method: string, path: string) =>
+          viaEmergency(pay).pipe(Effect.provideService(CurrentAction, { requestId, method, path }))
+
         assert.isNull(yield* viaEmergency(bank))
         assert.strictEqual(yield* viaEmergency(pay), grant.id)
         assert.strictEqual(yield* viaEmergency(pay), grant.id)
+
+        // ---- Each request is kept once, however often it asks, with what it was and on what.
+        const [first, second] = [uuidv7(), uuidv7()]
+        yield* inRequest(first, "GET", "/payments")
+        yield* inRequest(first, "GET", "/payments")
+        yield* inRequest(second, "POST", `/payments/${first}/void`)
+
+        const actions = (after?: string) =>
+          emergencies.actions({
+            ...as(people.auditor),
+            grantId: grant.id,
+            ...omitUndefined({ after }),
+          })
+
+        const done = yield* actions()
+        assert.deepStrictEqual(
+          done.map(({ capability, method, path }) => [capability, method, path]),
+          [
+            [pay, "GET", "/payments"],
+            [pay, "POST", `/payments/${first}/void`],
+          ],
+        )
+        assert.lengthOf(yield* actions(done[0]!.id), 1)
+        assert.deepStrictEqual(
+          [
+            yield* refusal(emergencies.actions({ ...as(people.auditor), grantId: tenantId })),
+            yield* refusal(emergencies.actions({ ...as(people.stranger), grantId: grant.id })),
+          ],
+          ["RoleGrantNotFound", "AuthorizationDenied"],
+        )
 
         const listed = emergencies.list(as(people.auditor))
         const toReview = emergencies.list({ ...as(people.auditor), toReview: true })

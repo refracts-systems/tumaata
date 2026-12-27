@@ -1,16 +1,17 @@
-import { and, asc, desc, eq, inArray, isNull, not, type SQL, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, not, type SQL, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import type * as Schema from "effect/Schema"
 
 import {
   accessPolicies,
+  emergencyActions,
   emergencyReviews,
   emergencyUses,
   roleGrants,
 } from "../../../../db/schema/authorization.ts"
 import { Database } from "../../../foundation/mod.ts"
-import { readAccessPolicy } from "./access-policy.ts"
+import { readAccessPolicy, requireAllowedHours } from "./access-policy.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
 import { roleGrantInForce } from "./effective-grants.ts"
@@ -18,12 +19,13 @@ import {
   AccessPolicyInput,
   type EmergencyAccess,
   EmergencyAccessService,
+  EmergencyActionsInput,
   GiveEmergencyAccessInput,
   ListEmergencyAccessInput,
   ReviewEmergencyAccessInput,
   SetAccessPolicyInput,
 } from "./emergency-contract.ts"
-import { EmergencyReviewRefused, EmergencyTooLong, RoleGrantNotFound } from "./errors.ts"
+import { EmergencyReviewRefused, RoleGrantNotFound } from "./errors.ts"
 import { makeRoleGrants } from "./role-grants.ts"
 import { scopedCommand } from "./scoped-command.ts"
 
@@ -104,12 +106,7 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
     )(input)
 
     const { hours, ...asked } = decoded
-    const { tenantId } = asked
-    const { emergencyHours: allowedHours } = yield* readAccessPolicy(database, tenantId)
-
-    if (hours > allowedHours) {
-      return yield* Effect.fail(new EmergencyTooLong({ tenantId, allowedHours }))
-    }
+    yield* requireAllowedHours(database, asked.tenantId, hours)
 
     const grant = yield* grants.give({ ...asked, emergencyHours: hours })
 
@@ -129,6 +126,45 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
       toReview === true ? and(isNull(emergencyReviews.grantId), not(roleGrantInForce!)) : undefined,
       limit ?? 100,
     )
+  })
+
+  const actions = Effect.fn("EmergencyAccessService.actions")(function* (
+    input: Schema.Codec.Encoded<typeof EmergencyActionsInput>,
+  ) {
+    const { tenantId, grantId, after, limit } = yield* authorized(
+      EmergencyActionsInput,
+      AuthorizationCapabilities.emergencyReview,
+    )(input)
+
+    const [found] = yield* read(tenantId, eq(roleGrants.id, grantId))
+
+    if (found === undefined) return yield* Effect.fail(new RoleGrantNotFound({ tenantId, grantId }))
+
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .select({
+            id: emergencyActions.id,
+            capability: emergencyActions.capability,
+            requestId: emergencyActions.requestId,
+            method: emergencyActions.method,
+            path: emergencyActions.path,
+            at: emergencyActions.createdAt,
+          })
+          .from(emergencyActions)
+          .where(
+            and(
+              eq(emergencyActions.tenantId, tenantId),
+              eq(emergencyActions.grantId, grantId),
+              after === undefined ? undefined : gt(emergencyActions.id, after),
+            ),
+          )
+          .orderBy(asc(emergencyActions.id))
+          .limit(limit ?? 200),
+      "authorization.emergency_access.actions",
+    )
+
+    return rows.map(({ at, ...action }) => ({ ...action, at: at.toISOString() }))
   })
 
   const review = Effect.fn("EmergencyAccessService.review")(function* (
@@ -199,7 +235,7 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
     return policy
   })
 
-  return { give, list, review, policy, setPolicy } satisfies EmergencyAccessService
+  return { give, list, actions, review, policy, setPolicy } satisfies EmergencyAccessService
 })
 
 export const EmergencyAccessLive = Layer.effect(EmergencyAccessService, makeEmergencyAccessService)

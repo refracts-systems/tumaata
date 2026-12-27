@@ -6,6 +6,7 @@
 - Date: 2026-12-25
 - Amends: ADR-0199 (how a grant starts)
 - Compatible with: ADR-0170, ADR-0187, ADR-0202, ADR-0218
+- Amended by: ADR-0245 (a request can ask for emergency access)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/authorization.md`, `docs/proposals/depth-foundations.md`

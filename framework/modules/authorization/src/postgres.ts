@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import {
+  emergencyActions,
   emergencyUses,
   memberships,
   teamMemberships,
@@ -33,6 +34,7 @@ import {
   TenantMembership,
   TenantMembershipInput,
 } from "./contract.ts"
+import { CurrentAction } from "./current-action.ts"
 import {
   AuthorizationDenied,
   CapabilityAlreadyGranted,
@@ -110,23 +112,42 @@ const sizeOf = (reach: WarehouseReach) =>
     ? Number.POSITIVE_INFINITY
     : reach.legalEntityIds.length + reach.warehouses.length
 
-/** Keeps that a capability was used that only emergency access gave, for its review (ADR-0199). */
+/**
+ * Keeps that a capability was used that only emergency access gave, and in which request, for its
+ * review (ADR-0199, ADR-0245).
+ */
 const recordEmergencyUse = (
   database: DatabaseService,
   { tenantId, capability }: { readonly tenantId: string; readonly capability: string },
   grantIds: ReadonlyArray<string>,
 ) =>
-  database.query(
-    (db) =>
-      db
-        .insert(emergencyUses)
-        .values(grantIds.map((grantId) => ({ tenantId, grantId, capability })))
-        .onConflictDoUpdate({
-          target: [emergencyUses.tenantId, emergencyUses.grantId, emergencyUses.capability],
-          set: { lastUsedAt: sql`now()` },
-        }),
-    "authorization.emergency_access.use",
-  )
+  Effect.gen(function* () {
+    const uses = grantIds.map((grantId) => ({ tenantId, grantId, capability }))
+    const action = yield* CurrentAction
+
+    yield* database.query(
+      (db) =>
+        db
+          .insert(emergencyUses)
+          .values(uses)
+          .onConflictDoUpdate({
+            target: [emergencyUses.tenantId, emergencyUses.grantId, emergencyUses.capability],
+            set: { lastUsedAt: sql`now()` },
+          }),
+      "authorization.emergency_access.use",
+    )
+
+    if (action === null) return
+
+    yield* database.query(
+      (db) =>
+        db
+          .insert(emergencyActions)
+          .values(uses.map((use) => ({ ...use, ...action })))
+          .onConflictDoNothing(),
+      "authorization.emergency_access.action",
+    )
+  })
 
 /** Where a person holds a capability through the grants that count; nowhere is a refusal. */
 const readReach = Effect.fnUntraced(function* (
