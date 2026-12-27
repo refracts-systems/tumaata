@@ -68,8 +68,11 @@ Before other people use ZITADEL:
 - replace the example password of `identity-postgres`;
 - back up `identity-postgres` together with the master key, because one cannot be restored without
   the other; and
-- follow ZITADEL's security advisories. 4.22.1 is the oldest version to run: earlier 4.x versions let
-  an organization administrator take over the whole instance.
+- follow [ZITADEL's security advisories](https://github.com/zitadel/zitadel/security/advisories). 4.23.2 is the
+  oldest version to run: earlier 4.x versions let somebody take over an account through an
+  [e-mailed link](https://github.com/zitadel/zitadel/security/advisories/GHSA-96c5-qgp8-vc5r) or an
+  [external provider](https://github.com/zitadel/zitadel/security/advisories/GHSA-p245-g2qx-8h8p). Upgrade the
+  `zitadel` and `zitadel-login` images together.
 
 ## Emergency sign-in
 
