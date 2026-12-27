@@ -25,6 +25,18 @@ export class ApiForbidden extends Schema.TaggedError<ApiForbidden>()(
   { httpApiStatus: 403 },
 ) {}
 
+/** Allowed, but only after a fresh sign-in with a second factor (ADR-0240); the client may repeat it then. */
+export class ApiStepUpRequired extends Schema.TaggedError<ApiStepUpRequired>()(
+  "ApiStepUpRequired",
+  { code: Schema.Literal("step_up_required") },
+  { httpApiStatus: 403 },
+) {}
+
+/** Marks an endpoint that needs a fresh sign-in with a second factor: `.annotate(NeedsStepUp, true)`. */
+export const NeedsStepUp = Context.Reference<boolean>("tumaata/Http/NeedsStepUp", {
+  defaultValue: () => false,
+})
+
 export class ApiNotFound extends Schema.TaggedError<ApiNotFound>()(
   "ApiNotFound",
   { code: Schema.String },
@@ -71,7 +83,7 @@ export class BearerAuth extends HttpApiMiddleware.Service<
     provides: CurrentPrincipal
   }
 >()("tumaata/Http/BearerAuth", {
-  error: [ApiUnauthorized, ApiServiceUnavailable],
+  error: [ApiUnauthorized, ApiStepUpRequired, ApiServiceUnavailable],
   security: { bearer: HttpApiSecurity.bearer },
 }) {}
 

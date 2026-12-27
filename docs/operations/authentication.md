@@ -49,9 +49,16 @@ other value. ML-DSA needs a runtime whose Web Crypto offers it, such as Node.js 
 The adapter accepts JWT access tokens and validates issuer, audience, expiry, `nbf`, `iat`,
 signature, and the issuer+subject mapping. It rejects RSA keys under 2048 bits and opaque access
 tokens. After it reads the issuer's keys it waits ten seconds before an unknown key ID makes it read
-them again. The step-up checks of
-[ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) are not built yet. Invalid assertions, provider
+them again. Invalid assertions, provider
 unavailability, disabled accounts, and ambiguous mappings fail closed.
+
+## A fresh sign-in for sensitive actions
+
+`TUMAATA_STEP_UP=required` makes the API ask for a sign-in of the last five minutes with a second factor before it
+pays, changes a bank account, opens or closes a period, reverses, or changes access
+([ADR-0240](../decisions/0240-prove-a-fresh-sign-in-with-the-id-token.md)). It is `off` by default. Leave it off until the
+web application can ask for that sign-in, or nobody can do these things from the screens. Before turning it on, have
+the provider require a second factor from everybody.
 
 ## Emergency sign-in
 

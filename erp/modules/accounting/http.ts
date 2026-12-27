@@ -11,6 +11,7 @@ import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
+  NeedsStepUp,
   BoundedArray,
   CurrencyCode,
   CurrentPrincipal,
@@ -253,14 +254,18 @@ export const AccountingHttpGroup = HttpApiGroup.make("Accounting").add(
     }),
     success: CreatedAccountingPeriod,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("closePeriod", "/accounting/periods/:id/close", {
     params: { id: Uuid },
     headers: tenantHeaders,
     payload: Schema.Struct({ legalEntityId: Uuid }),
     success: AccountingPeriod,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("rebuildFinancialProjections", "/accounting/financial-projections/rebuild", {
     headers: tenantHeaders,
     payload: Schema.Struct({ legalEntityId: Uuid }),
@@ -325,7 +330,9 @@ export const AccountingHttpGroup = HttpApiGroup.make("Accounting").add(
       success: CreatedFinancialOperation,
       error: errors,
     },
-  ).middleware(BearerAuth),
+  )
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("listChart", "/accounting/chart", {
     headers: tenantHeaders,
     success: BoundedArray(LedgerAccount),

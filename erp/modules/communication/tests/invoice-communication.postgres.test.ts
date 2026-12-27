@@ -63,7 +63,11 @@ import {
   runInvoiceEvaluationOnce,
 } from "../../../runtime/worker/invoice-evaluation.ts"
 import { makeIsolatedInvoiceEvaluationRenderer } from "../../../runtime/worker/invoice-render-isolated.ts"
-import { AuthService, makeAuthService } from "../../../../framework/modules/auth/mod.ts"
+import {
+  StepUpNotRequired,
+  AuthService,
+  makeAuthService,
+} from "../../../../framework/modules/auth/mod.ts"
 import { BearerAuth } from "../../../../framework/modules/http/mod.ts"
 import { BearerAuthLive } from "../../../runtime/api/handlers.ts"
 import { verifyInvoiceArtifactHttp } from "../../../../tests/support/invoice-artifact-http.ts"
@@ -1791,6 +1795,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                   )
 
                   const bearer = BearerAuthLive.pipe(
+                    Layer.provide(StepUpNotRequired),
                     Layer.provide(Layer.succeed(AuthService, realAuth)),
                   )
 

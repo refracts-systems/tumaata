@@ -8,27 +8,13 @@ import * as Path from "effect/Path"
 import * as Schema from "effect/Schema"
 
 import { makeApiRoutes } from "../../erp/runtime/api/mod.ts"
-import type {
-  OidcIssuerConfiguration,
-  TumaataRuntimeConfiguration,
-} from "../../erp/runtime/config.ts"
+import type { TumaataRuntimeConfiguration } from "../../erp/runtime/config.ts"
 import { AuthorizationCapabilities } from "../../framework/modules/authorization/mod.ts"
 import { accessFixture } from "../support/access-fixture.ts"
+import { issuerAt, publishIssuer } from "../support/oidc-issuer.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
-
-const issuerAt = (host: string): OidcIssuerConfiguration => ({
-  issuerUrl: `https://${host}`,
-  audience: "tumaata-api",
-  clientId: "tumaata-web",
-  authorizationEndpoint: `https://${host}/authorize`,
-  tokenEndpoint: `https://${host}/token`,
-  jwksUri: `https://${host}/jwks`,
-  redirectUri: "https://app.example.test/auth/callback",
-  scopes: ["openid"],
-  algorithms: ["ES256"],
-})
 
 const normal = issuerAt("login.example.test")
 const emergency = issuerAt("emergency.example.test")
@@ -41,58 +27,6 @@ const configuration: TumaataRuntimeConfiguration = {
 const HttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(
   Layer.provideMerge(FileSystem.layerNoop({})),
 )
-
-const base64Url = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64url")
-
-const encode = (value: Schema.Json) => base64Url(new TextEncoder().encode(JSON.stringify(value)))
-
-const ecdsa = { name: "ECDSA", hash: "SHA-256" }
-
-/** The emergency issuer answers with its key; the normal one is down. */
-const emergencyIssuerOnly = Effect.gen(function* () {
-  const keys = yield* Effect.promise(() =>
-    crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]),
-  )
-
-  const jwk = yield* Effect.promise(() => crypto.subtle.exportKey("jwk", keys.publicKey))
-
-  yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      const originalFetch = globalThis.fetch
-      // SAFETY: the fake answers like fetch for the only two addresses the API reads.
-      globalThis.fetch = ((address: string) =>
-        Promise.resolve(
-          address === emergency.jwksUri
-            ? new Response(JSON.stringify({ keys: [{ ...jwk, kid: "key" }] }))
-            : new Response("", { status: 503 }),
-        )) as typeof fetch
-
-      return originalFetch
-    }),
-    (originalFetch) => Effect.sync(() => (globalThis.fetch = originalFetch)),
-  )
-
-  return (subject: string) =>
-    Effect.promise(async () => {
-      const iat = Math.floor(Date.now() / 1_000)
-
-      const signed = `${encode({ alg: "ES256", kid: "key" })}.${encode({
-        iss: emergency.issuerUrl,
-        aud: emergency.audience,
-        sub: subject,
-        iat,
-        exp: iat + 300,
-      })}`
-
-      const signature = await crypto.subtle.sign(
-        ecdsa,
-        keys.privateKey,
-        new TextEncoder().encode(signed),
-      )
-
-      return `${signed}.${base64Url(new Uint8Array(signature))}`
-    })
-})
 
 const SessionBody = Schema.Struct({
   memberships: Schema.Array(Schema.Struct({ tenantId: Schema.String })),
@@ -126,8 +60,8 @@ it.live.skipIf(databaseUrl === undefined)(
           capability: AuthorizationCapabilities.roleRead,
         })
 
-        const signToken = yield* emergencyIssuerOnly
-        const authorizationHeader = `Bearer ${yield* signToken("key-1")}`
+        const signToken = yield* publishIssuer(emergency)
+        const authorizationHeader = `Bearer ${yield* signToken({ sub: "key-1" })}`
 
         const { handler } = yield* Effect.acquireRelease(
           Effect.sync(() =>

@@ -8,7 +8,7 @@ import {
   GeneralLedgerLive,
 } from "../modules/accounting/mod.ts"
 import type { FinancialVerificationSignerService } from "../modules/accounting/mod.ts"
-import { AuthLive as AuthServiceLayer } from "../../framework/modules/auth/mod.ts"
+import { AuthLive as AuthServiceLayer, StepUpLive } from "../../framework/modules/auth/mod.ts"
 import {
   AuthorizationLive as AuthorizationServiceLayer,
   DutyRulesLive as DutyRulesServiceLayer,
@@ -243,6 +243,10 @@ export const serviceLayers = (
         EmergencyAdmissionLive.pipe(Layer.provide(DatabaseLive)),
       ),
     ),
+  )
+
+  const StepUpServiceLive = StepUpLive.pipe(
+    Layer.provide(Layer.merge(PlatformLive, IdentityProviderLive)),
   )
 
   const PartyLive = PartyServiceLayer.pipe(
@@ -910,6 +914,7 @@ export const serviceLayers = (
     EmergencyAccessLive,
     EmergencySignInLive,
     IdentityProviderLive,
+    StepUpServiceLive,
     AccessReviewsLive,
     AccessRequestsLive,
     MemberWorkServiceLive,

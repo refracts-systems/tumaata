@@ -27,6 +27,8 @@ export {
   InvalidSessionToken,
   SessionUserAccountDisabled,
   SessionUserAccountNotFound,
+  StepUpProofRejected,
+  StepUpRequired,
   TenantAlreadyExists,
   TenantTimeZoneUnknown,
 } from "./src/errors.ts"
@@ -34,3 +36,13 @@ export {
 export { AuthLive, makeAuthTestLayer } from "./src/layers.ts"
 
 export { makeAuthService } from "./src/service.ts"
+
+export {
+  makeStepUpService,
+  type SignInProof,
+  SignInProofReader,
+  type SignInProofReader as SignInProofReaderContract,
+  StepUpLive,
+  StepUpNotRequired,
+  StepUpService,
+} from "./src/step-up.ts"

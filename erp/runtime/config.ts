@@ -72,6 +72,8 @@ export type TumaataRuntimeConfiguration = Readonly<{
   readonly postgresReadYourWrites?: PostgresReadYourWritesRuntimeConfiguration
   /** An e-mail worker runs, so requests to send are taken (ADR-0204). */
   readonly emailSending?: boolean
+  /** Sensitive actions ask for a fresh sign-in with a second factor (ADR-0240). */
+  readonly stepUpRequired?: boolean
 }>
 
 export class RuntimeConfigurationFailure extends Schema.TaggedError<RuntimeConfigurationFailure>()(
@@ -125,6 +127,7 @@ const RawRuntimeConfiguration = Schema.Struct({
   authenticationProfile: Schema.optionalKey(AuthenticationProfile),
   transitionalUserAccountId: Schema.optionalKey(NonEmptyString),
   transitionalUserAccountEmail: Schema.optionalKey(NonEmptyString),
+  stepUp: Schema.Literals(["off", "required"]),
   oidc: RawOidcIssuer,
   emergencyOidc: RawOidcIssuer,
   postgresReadYourWrites: Schema.optionalKey(
@@ -299,6 +302,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
   Effect.gen(function* () {
     const raw = {
       deploymentProfile: environment.get("TUMAATA_DEPLOYMENT_PROFILE") ?? "entry",
+      stepUp: environment.get("TUMAATA_STEP_UP") ?? "off",
       oidc: readOidcIssuer(environment, "TUMAATA_OIDC"),
       emergencyOidc: readOidcIssuer(environment, "TUMAATA_EMERGENCY_OIDC"),
       ...withoutUndefined({
@@ -337,6 +341,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
       deploymentProfile: decoded.deploymentProfile,
       authentication,
       emailSending: environment.get("TUMAATA_EMAIL_SENDING") === "true",
+      stepUpRequired: decoded.stepUp === "required",
       ...omitUndefined({ postgresReadYourWrites }),
     } satisfies TumaataRuntimeConfiguration
   })
