@@ -1,0 +1,125 @@
+# Adds the emergency issuer of ADR-0169 decision 8: a second ZITADEL that shares nothing with the first.
+# Use it together with compose.yaml. In production it runs on another host, or it fails with the first.
+services:
+  # The emergency issuer has its own host name, because browsers share cookies between ports.
+  identity:
+    ports:
+      - "127.0.0.1:8086:8086"
+    extra_hosts:
+      - "emergency.localhost:127.0.0.1"
+
+  emergency-secrets:
+    extends:
+      file: compose.yaml
+      service: identity-secrets
+    environment: &emergency-environment
+      TUMAATA_IDENTITY_ROLE: emergency
+      TUMAATA_OIDC_ISSUER_URL: http://emergency.localhost:8086
+    volumes: &emergency-volumes
+      - tumaata-entry-emergency-secrets:/identity/secrets
+      - tumaata-entry-emergency-login:/identity/login
+
+  emergency-postgres:
+    extends:
+      file: compose.yaml
+      service: identity-postgres
+    volumes:
+      - tumaata-entry-emergency-postgres:/var/lib/postgresql/data
+
+  emergency-zitadel:
+    extends:
+      file: compose.yaml
+      service: zitadel
+    environment:
+      ZITADEL_EXTERNALDOMAIN: emergency.localhost
+      ZITADEL_EXTERNALPORT: 8086
+      ZITADEL_DATABASE_POSTGRES_DSN: postgresql://postgres:postgres@emergency-postgres:5432/zitadel?sslmode=disable
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWEXTERNALIDP: "false"
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA: "true"
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://emergency.localhost:8086/ui/v2/login/
+      ZITADEL_OIDC_DEFAULTLOGINURLV2: http://emergency.localhost:8086/ui/v2/login/login?authRequest=
+      ZITADEL_OIDC_DEFAULTLOGOUTURLV2: http://emergency.localhost:8086/ui/v2/login/logout?post_logout_redirect=
+    volumes: *emergency-volumes
+    depends_on: !override
+      emergency-secrets:
+        condition: service_completed_successfully
+      emergency-postgres:
+        condition: service_healthy
+
+  emergency-zitadel-login:
+    extends:
+      file: compose.yaml
+      service: zitadel-login
+    environment:
+      ZITADEL_API_URL: http://emergency-zitadel:8080
+      CUSTOM_REQUEST_HEADERS: Host:emergency.localhost,X-Forwarded-Proto:http
+    volumes:
+      - tumaata-entry-emergency-login:/.env-file:ro
+    depends_on: !override
+      emergency-zitadel:
+        condition: service_healthy
+
+  # Listens beside `identity`, so that this issuer also has one address for the browser and the API.
+  emergency-identity:
+    image: traefik:v3.7.7
+    network_mode: service:identity
+    command:
+      - --entrypoints.web.address=:8086
+      - --providers.file.filename=/etc/traefik/routes.yaml
+      - --ping=true
+      - --ping.entrypoint=web
+    configs:
+      - source: emergency-routes
+        target: /etc/traefik/routes.yaml
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping=true", "--ping.entrypoint=web", "--entrypoints.web.address=:8086"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      emergency-zitadel:
+        condition: service_healthy
+      emergency-zitadel-login:
+        condition: service_healthy
+
+  emergency-setup:
+    extends:
+      file: compose.yaml
+      service: identity-setup
+    environment: *emergency-environment
+    volumes: *emergency-volumes
+    depends_on: !override
+      emergency-identity:
+        condition: service_healthy
+
+  api:
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && . /identity/settings/emergency.env && exec node --run start"]
+    depends_on:
+      emergency-setup:
+        condition: service_completed_successfully
+
+configs:
+  emergency-routes:
+    content: |
+      http:
+        routers:
+          zitadel:
+            rule: Host(`emergency.localhost`)
+            service: zitadel
+          login:
+            rule: Host(`emergency.localhost`) && PathPrefix(`/ui/v2/login`)
+            service: login
+        services:
+          zitadel:
+            loadBalancer:
+              servers:
+                - url: h2c://emergency-zitadel:8080
+          login:
+            loadBalancer:
+              servers:
+                - url: http://emergency-zitadel-login:3000
+
+volumes:
+  tumaata-entry-emergency-postgres:
+  tumaata-entry-emergency-secrets:
+  tumaata-entry-emergency-login:

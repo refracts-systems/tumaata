@@ -260,6 +260,18 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* requests.decline({ ...admin, requestId: request.id, note: "Tidak perlu" })
           yield* daysOn(4)
           assert.deepStrictEqual(yield* requested, [])
+
+          // ---- An emergency sign-in is told to whoever looks back at it and to its person (ADR-0239).
+          yield* Effect.promise(
+            () =>
+              client`insert into "authorization".emergency_sign_ins
+                (tenant_id, emergency_account_id, user_account_id, token_hash)
+                values (${tenantId}, ${tenantId}, ${people.owner}, 'token')`,
+          )
+          yield* daysOn(5)
+          const used = ["emergency_sign_in", "opened", "high"]
+          assert.deepStrictEqual((yield* told(people.admin)).at(-1), used)
+          assert.deepStrictEqual((yield* told(people.owner)).at(-1), used)
         }).pipe(Effect.provide(erpChainLayers(client, [], authorization)))
       }),
     ),

@@ -177,3 +177,46 @@ describe("runtime configuration", () => {
     }),
   )
 })
+
+it.effect("trusts an emergency issuer only as a second issuer with every setting of its own", () =>
+  Effect.gen(function* () {
+    const issuer = (prefix: string, host: string) => ({
+      [`${prefix}_ISSUER_URL`]: `https://${host}`,
+      [`${prefix}_AUDIENCE`]: "tumaata-api",
+      [`${prefix}_CLIENT_ID`]: "tumaata-web",
+      [`${prefix}_AUTHORIZATION_ENDPOINT`]: `https://${host}/authorize`,
+      [`${prefix}_TOKEN_ENDPOINT`]: `https://${host}/token`,
+      [`${prefix}_JWKS_URI`]: `https://${host}/jwks`,
+      [`${prefix}_REDIRECT_URI`]: "https://app.example.test/auth/callback",
+    })
+
+    const read = (emergency: Readonly<Record<string, string>>) => {
+      const values = {
+        TUMAATA_AUTH_PROFILE: "oidc",
+        ...issuer("TUMAATA_OIDC", "login.example.test"),
+        ...emergency,
+      }
+
+      return parseRuntimeConfiguration(environment(values)).pipe(
+        Effect.map(({ authentication }) =>
+          authentication.profile === "oidc" ? authentication.emergency?.issuerUrl : undefined,
+        ),
+      )
+    }
+
+    const second = issuer("TUMAATA_EMERGENCY_OIDC", "emergency.example.test")
+
+    assert.isUndefined(yield* read({}))
+    assert.strictEqual(yield* read(second), "https://emergency.example.test")
+
+    const { TUMAATA_EMERGENCY_OIDC_JWKS_URI: _, ...incomplete } = second
+    const sameIssuer = issuer("TUMAATA_EMERGENCY_OIDC", "login.example.test")
+    assert.deepStrictEqual(
+      [
+        (yield* read(incomplete).pipe(Effect.flip)).reason,
+        (yield* read(sameIssuer).pipe(Effect.flip)).reason,
+      ],
+      ["missing_oidc_configuration", "invalid_oidc_configuration"],
+    )
+  }),
+)

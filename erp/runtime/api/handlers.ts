@@ -1,10 +1,13 @@
 import type { CapabilityType } from "../../../framework/modules/authorization/mod.ts"
 import * as Effect from "effect/Effect"
+import * as HttpServerRequest from "effect/http/HttpServerRequest"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
 import * as Layer from "effect/Layer"
+import * as Option from "effect/Option"
 import * as Redacted from "effect/Redacted"
+import * as Schema from "effect/Schema"
 
-import { DatabaseFailure } from "../../../framework/foundation/mod.ts"
+import { DatabaseFailure, Uuid } from "../../../framework/foundation/mod.ts"
 import { ApprovalService } from "../../../framework/modules/approvals/mod.ts"
 import {
   AuthService,
@@ -19,6 +22,7 @@ import {
   DutyConflictOpen,
   DutyRuleService,
   EmergencyAccessService,
+  EmergencySignInService,
   AccessRequestService,
   MemberWorkService,
   AccessReviewService,
@@ -38,6 +42,8 @@ import {
   MembershipManagerService,
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
+import { IdentityProviderStatus } from "../authentication/oidc.ts"
+import type { OidcAuthenticationConfiguration, OidcIssuerConfiguration } from "../config.ts"
 import { ErpHttpHandlers } from "../modules.gen.ts"
 import {
   ApiConflict,
@@ -91,6 +97,8 @@ const coreApiErrorPolicy = {
   DutyExceptionOwnerInvalid: "conflict",
   EmergencyReviewRefused: "conflict",
   EmergencyTooLong: "conflict",
+  EmergencySignInNotFound: "not_found",
+  EmergencySignInRefused: "conflict",
   DutyRuleExists: "conflict",
   DutyRuleInvalid: "conflict",
   DutyRuleNotFound: "not_found",
@@ -131,27 +139,36 @@ export const toCoreApiError = (error: CoreApiFailure) =>
 const coreApiEffect = <A, E extends CoreApiFailure, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(Effect.mapError(toCoreApiError))
 
+const toOidcAuthConfiguration = (issuer: OidcIssuerConfiguration) => ({
+  profile: "oidc" as const,
+  issuerUrl: issuer.issuerUrl,
+  clientId: issuer.clientId,
+  authorizationEndpoint: issuer.authorizationEndpoint,
+  tokenEndpoint: issuer.tokenEndpoint,
+  redirectUri: issuer.redirectUri,
+  scopes: issuer.scopes,
+})
+
 const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication", (handlers) =>
   Effect.gen(function* () {
     const auth = yield* AuthService
     const userAccounts = yield* UserAccountService
     const authorization = yield* AuthorizationService
     const configuration = yield* CurrentRuntimeConfiguration
+    const status = yield* Effect.serviceOption(IdentityProviderStatus)
+
+    /** Where to sign in now: at the emergency issuer only while the normal one does not answer. */
+    const signInIssuer = ({ emergency, ...normal }: OidcAuthenticationConfiguration) =>
+      emergency === undefined || Option.isNone(status)
+        ? Effect.succeed(normal)
+        : Effect.map(status.value.available, (available) => (available ? normal : emergency))
 
     return handlers
       .handle("config", () => {
         const authentication = configuration.authentication
 
         if (authentication?.profile === "oidc") {
-          return Effect.succeed({
-            profile: "oidc" as const,
-            issuerUrl: authentication.issuerUrl,
-            clientId: authentication.clientId,
-            authorizationEndpoint: authentication.authorizationEndpoint,
-            tokenEndpoint: authentication.tokenEndpoint,
-            redirectUri: authentication.redirectUri,
-            scopes: authentication.scopes,
-          })
+          return Effect.map(signInIssuer(authentication), toOidcAuthConfiguration)
         }
 
         if (authentication?.profile === "transitional-local") {
@@ -198,9 +215,13 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
           const principal = yield* CurrentPrincipal
           const userAccount = yield* userAccounts.getById(principal.userAccountId)
 
-          const memberships = yield* authorization.listAccessibleTenants({
+          const accessible = yield* authorization.listAccessibleTenants({
             userAccountId: principal.userAccountId,
           })
+
+          const memberships = accessible.filter(
+            ({ tenantId }) => principal.tenantIds?.includes(tenantId) ?? true,
+          )
 
           const requestedTenantId = request.headers["x-tenant-id"]
 
@@ -265,6 +286,12 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
   }),
 )
 
+const decodeTenantHeader = Schema.decodeUnknownEffect(Uuid)
+
+/** The tenant a request names, if any; a value that is no id is refused before anybody is let in. */
+const tenantOf = (header: string | undefined) =>
+  header === undefined ? Effect.succeed(undefined) : decodeTenantHeader(header)
+
 export const BearerAuthLive = Layer.effect(
   BearerAuth,
   Effect.gen(function* () {
@@ -275,15 +302,17 @@ export const BearerAuthLive = Layer.effect(
         Effect.provideServiceEffect(
           effect,
           CurrentPrincipal,
-          auth
-            .authenticate(Redacted.value(options.credential))
-            .pipe(
-              Effect.mapError((error) =>
-                error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
-                  ? new ApiServiceUnavailable({ code: "service_unavailable" })
-                  : new ApiUnauthorized({ code: "unauthorized" }),
-              ),
+          HttpServerRequest.HttpServerRequest.pipe(
+            Effect.flatMap(({ headers }) => tenantOf(headers["x-tenant-id"])),
+            Effect.flatMap((tenantId) =>
+              auth.authenticate(Redacted.value(options.credential), tenantId),
             ),
+            Effect.mapError((error) =>
+              error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
+                ? new ApiServiceUnavailable({ code: "service_unavailable" })
+                : new ApiUnauthorized({ code: "unauthorized" }),
+            ),
+          ),
         ),
     }
   }),
@@ -1049,6 +1078,125 @@ export const EmergencyAccessHandlers = HttpApiBuilder.group(
     }),
 )
 
+export const EmergencySignInHandlers = HttpApiBuilder.group(
+  TumaataApi,
+  "EmergencySignIn",
+  (handlers) =>
+    Effect.gen(function* () {
+      const emergencies = yield* EmergencySignInService
+
+      return handlers
+        .handle(
+          "getEmergencySignInSetup",
+          Effect.fn("Http.EmergencySignIn.getEmergencySignInSetup")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.setup({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "designateEmergencyAccount",
+          Effect.fn("Http.EmergencySignIn.designateEmergencyAccount")(function* ({
+            headers,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.designate({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "endEmergencyAccount",
+          Effect.fn("Http.EmergencySignIn.endEmergencyAccount")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.end({ principal, tenantId: headers["x-tenant-id"], id: params.id }),
+            )
+          }),
+        )
+        .handle(
+          "getOwnEmergencyAccount",
+          Effect.fn("Http.EmergencySignIn.getOwnEmergencyAccount")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.own({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "acceptEmergencyAccount",
+          Effect.fn("Http.EmergencySignIn.acceptEmergencyAccount")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.accept({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "openEmergencyWindow",
+          Effect.fn("Http.EmergencySignIn.openEmergencyWindow")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.openWindow({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+            )
+          }),
+        )
+        .handle(
+          "closeEmergencyWindow",
+          Effect.fn("Http.EmergencySignIn.closeEmergencyWindow")(function* ({ headers }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.closeWindow({ principal, tenantId: headers["x-tenant-id"] }),
+            )
+          }),
+        )
+        .handle(
+          "listEmergencySignIns",
+          Effect.fn("Http.EmergencySignIn.listEmergencySignIns")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+            const { toReview, ...page } = query
+
+            return yield* coreApiEffect(
+              emergencies.list({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                toReview: toReview === "true",
+                ...page,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "reviewEmergencySignIn",
+          Effect.fn("Http.EmergencySignIn.reviewEmergencySignIn")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              emergencies.review({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                id: params.id,
+                ...payload,
+              }),
+            )
+          }),
+        )
+    }),
+)
+
 export const RoleHandlers = HttpApiBuilder.group(TumaataApi, "Roles", (handlers) =>
   Effect.gen(function* () {
     const roles = yield* RoleService
@@ -1566,6 +1714,7 @@ export const ApiHandlers = Layer.mergeAll(
   RoleHandlers,
   DutyRuleHandlers,
   EmergencyAccessHandlers,
+  EmergencySignInHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
   MemberWorkHandlers,

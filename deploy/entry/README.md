@@ -71,6 +71,24 @@ Before other people use ZITADEL:
 - follow ZITADEL's security advisories. 4.22.1 is the oldest version to run: earlier 4.x versions let
   an organization administrator take over the whole instance.
 
+## Emergency sign-in
+
+`emergency.compose.yaml` adds a second ZITADEL at `http://emergency.localhost:8086` for the time the first one is
+down ([ADR-0239](../../docs/decisions/0239-admit-emergency-accounts-per-tenant.md)). It has its own database, keys,
+and administrator, and it only lets people in with a security key or passkey. Name both files in every command:
+
+```sh
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml -f deploy/entry/emergency.compose.yaml up
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml -f deploy/entry/emergency.compose.yaml run --rm --no-deps emergency-secrets node tooling/entry-identity.ts password
+```
+
+Add the emergency accounts in its console at `http://emergency.localhost:8086/ui/console`. The ID of a user there is
+the `subject` that tumaata asks for; [Emergency sign-in](../../docs/operations/authentication.md#emergency-sign-in)
+has the next steps. To see it work, stop the first one with `docker compose -p tumaata-entry stop zitadel`.
+
+On one host both fail together. In production, run the second one somewhere else and set the
+`TUMAATA_EMERGENCY_OIDC_*` values yourself.
+
 ## Upgrading a stack created under the former name
 
 [ADR-0153](../../docs/decisions/0153-rename-the-runtime-identifiers-to-tumaata.md) renamed the

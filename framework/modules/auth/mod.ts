@@ -1,6 +1,8 @@
 export {
   AuthService,
   CreateTenantInput,
+  EmergencyAdmission,
+  EmergencyIssuer,
   ExternalIdentity,
   IdentityProvider,
   IssueSessionInput,

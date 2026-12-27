@@ -176,6 +176,10 @@ contract, failure mapping, invariant tests, and activation gate before productio
   A decision that nothing else would have allowed names the emergency grant and is kept as a use of it.
   After it ended, someone else with `authorization.emergency_access.review` says once whether it was
   justified (`POST /emergency-access/{id}/review`).
+- Emergency sign-in ([ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md)) is a way to sign in
+  while the identity provider is down, and grants nothing. `authorization.emergency_sign_in.configure`
+  designates accounts and opens a window; `authorization.emergency_sign_in.review` reads the sign-ins, is told
+  of each one, and says once whether it was justified. Nobody designates themselves or reviews their own.
 - A role can be copied from a template that tumaata ships
   (`framework/modules/authorization/src/role-templates.ts`, `GET /role-templates`). The copy belongs to the
   tenant and remembers the template and its version. `GET /roles/{id}/template` shows what a newer version

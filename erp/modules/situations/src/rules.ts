@@ -27,6 +27,7 @@ export const TenantSituationTypes = [
   "access_review_due",
   "access_review_unanswered",
   "access_request_waiting",
+  "emergency_sign_in",
 ] as const
 
 export const SituationTypes = [...LegalEntitySituationTypes, ...TenantSituationTypes] as const
@@ -164,6 +165,8 @@ export const NextSteps = {
     readCapability: "authorization.role.assign",
     messageCode: "situations.next_step.open_access_requests",
   },
+  // The screen for the look back at it does not exist yet (ADR-0239).
+  emergency_sign_in: null,
 } as const satisfies Record<SituationType, NextStepRule | null>
 
 /**
@@ -290,6 +293,7 @@ const flows = {
   access_review_due: "access",
   access_review_unanswered: "access",
   access_request_waiting: "access",
+  emergency_sign_in: "access",
 } as const satisfies Record<SituationType, BusinessFlow | null>
 
 /** The flow of an approval: what Sales asks for is Order-to-Cash; the rest is about goods and bills bought. */

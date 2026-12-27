@@ -114,6 +114,12 @@ export const SituationTypeWords = {
     en: "Access request waiting",
     definition: "Somebody asked for a role, and nobody has granted or declined it yet.",
   },
+  emergency_sign_in: {
+    id: "Login darurat dipakai",
+    en: "Emergency sign-in used",
+    definition:
+      "Somebody signed in through the emergency issuer, and nobody else has looked back at it yet.",
+  },
 } as const satisfies Readonly<Record<SituationType, Word>>
 
 /** How soon a situation needs somebody. A ticket has a priority, which is another scale. */

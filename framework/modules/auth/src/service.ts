@@ -13,7 +13,10 @@ import {
 import {
   AuthService,
   CreateTenantInput,
+  EmergencyAdmission,
+  type ExternalIdentityType,
   IdentityProvider,
+  type IdentityProviderContract,
   type IssuedSession,
   IssueSessionInput,
   Principal,
@@ -51,6 +54,7 @@ export const makeAuthService = Effect.gen(function* () {
   const digest = yield* Digest.Digest
   const clock = yield* Clock.Clock
   const identityProvider = yield* Effect.serviceOption(IdentityProvider)
+  const emergencyAdmission = yield* Effect.serviceOption(EmergencyAdmission)
   const now = () => new Date(clock.currentTimeMillisUnsafe())
 
   const findTenantBySlug = Effect.fn("auth.findTenantBySlug")(function* (slug: string) {
@@ -128,54 +132,83 @@ export const makeAuthService = Effect.gen(function* () {
     } satisfies IssuedSession
   })
 
-  const authenticate = Effect.fn("auth.authenticate")(function* (token: string) {
-    if (Option.isNone(identityProvider)) {
-      const tokenHash = yield* hashToken(digest, token)
-      const row = yield* store.findActiveSession(tokenHash, now())
+  /** The account of a subject at the normal issuer. */
+  const mappedAccount = ({ issuer, subject }: ExternalIdentityType) =>
+    userAccounts.resolveExternalSubject({ issuer, subject }).pipe(
+      Effect.map(({ id }) => ({ userAccountId: id, authentication: "external" as const })),
+      Effect.mapError((error) =>
+        error instanceof ExternalSubjectNotFound || error instanceof Schema.SchemaError
+          ? new InvalidSessionToken({})
+          : error,
+      ),
+    )
 
-      if (row === undefined) return yield* Effect.fail(new InvalidSessionToken({}))
+  /** The account that a tenant designated for this subject, while it lets emergency accounts in. */
+  const emergencyAccount = Effect.fnUntraced(function* (
+    { issuer, subject }: ExternalIdentityType,
+    providerAvailable: boolean,
+    token: string,
+    tenantId: string | undefined,
+  ) {
+    if (Option.isNone(emergencyAdmission)) return yield* Effect.fail(new InvalidSessionToken({}))
 
-      const account = yield* userAccounts
-        .getAuthenticationState(row.userAccountId)
-        .pipe(
-          Effect.mapError((error) =>
-            error instanceof UserAccountNotFound || error instanceof Schema.SchemaError
-              ? new InvalidSessionToken({})
-              : error,
-          ),
-        )
+    const tokenHash = yield* hashToken(digest, token)
 
-      if (
-        account.status === "disabled" ||
-        (account.sessionInvalidatedAt !== null &&
-          row.createdAt.getTime() <= Date.parse(account.sessionInvalidatedAt))
-      )
-        return yield* Effect.fail(new InvalidSessionToken({}))
+    const admitted = yield* emergencyAdmission.value.admit({
+      issuer,
+      subject,
+      tokenHash,
+      providerAvailable,
+      tenantId,
+    })
 
-      return {
-        userAccountId: row.userAccountId,
-        sessionId: row.id,
-        authentication: "local" as const,
-      } satisfies Schema.Schema.Type<typeof Principal>
-    }
+    return { ...admitted, authentication: "emergency" as const }
+  })
 
-    const external = yield* identityProvider.value.authenticate(token)
+  const authenticateLocal = Effect.fnUntraced(function* (token: string) {
+    const tokenHash = yield* hashToken(digest, token)
+    const row = yield* store.findActiveSession(tokenHash, now())
+
+    if (row === undefined) return yield* Effect.fail(new InvalidSessionToken({}))
 
     const account = yield* userAccounts
-      .resolveExternalSubject({
-        issuer: external.issuer,
-        subject: external.subject,
-      })
+      .getAuthenticationState(row.userAccountId)
       .pipe(
         Effect.mapError((error) =>
-          error instanceof ExternalSubjectNotFound || error instanceof Schema.SchemaError
+          error instanceof UserAccountNotFound || error instanceof Schema.SchemaError
             ? new InvalidSessionToken({})
             : error,
         ),
       )
 
+    if (
+      account.status === "disabled" ||
+      (account.sessionInvalidatedAt !== null &&
+        row.createdAt.getTime() <= Date.parse(account.sessionInvalidatedAt))
+    )
+      return yield* Effect.fail(new InvalidSessionToken({}))
+
+    return {
+      userAccountId: row.userAccountId,
+      sessionId: row.id,
+      authentication: "local" as const,
+    } satisfies Schema.Schema.Type<typeof Principal>
+  })
+
+  const authenticateExternal = Effect.fnUntraced(function* (
+    provider: IdentityProviderContract,
+    token: string,
+    tenantId: string | undefined,
+  ) {
+    const external = yield* provider.authenticate(token)
+
+    const account =
+      external.emergency === undefined
+        ? yield* mappedAccount(external)
+        : yield* emergencyAccount(external, external.emergency.providerAvailable, token, tenantId)
+
     const state = yield* userAccounts
-      .getAuthenticationState(account.id)
+      .getAuthenticationState(account.userAccountId)
       .pipe(
         Effect.mapError((error) =>
           error instanceof UserAccountNotFound || error instanceof Schema.SchemaError
@@ -196,12 +229,21 @@ export const makeAuthService = Effect.gen(function* () {
     )
 
     return {
-      userAccountId: account.id,
+      ...account,
       sessionId,
-      authentication: "external" as const,
       externalIssuer: external.issuer,
       externalSubject: external.subject,
     } satisfies Schema.Schema.Type<typeof Principal>
+  })
+
+  const authenticate: AuthService["authenticate"] = Effect.fn("auth.authenticate")(function* (
+    token: string,
+    tenantId?: string,
+  ) {
+    return yield* Option.match(identityProvider, {
+      onNone: (): ReturnType<AuthService["authenticate"]> => authenticateLocal(token),
+      onSome: (provider) => authenticateExternal(provider, token, tenantId),
+    })
   })
 
   const revoke = Effect.fn("auth.revoke")(function* (sessionId: string) {

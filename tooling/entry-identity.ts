@@ -1,7 +1,8 @@
 /**
  * Prepares ZITADEL for the entry profile (ADR-0169). `prepare` runs before ZITADEL and writes its
  * secrets once. `configure` runs after it, registers tumaata, and writes the settings the API reads.
- * `password` prints the administrator's first password.
+ * `password` prints the administrator's first password. With `TUMAATA_IDENTITY_ROLE=emergency` it does
+ * this for the emergency issuer, which only lets people in with a security key.
  */
 import { randomBytes } from "node:crypto"
 import { access, readFile, rename, rm, writeFile } from "node:fs/promises"
@@ -11,10 +12,13 @@ const secretsDirectory = "/identity/secrets"
 
 /** The login pages read this folder and see no other secret. */
 const loginDirectory = "/identity/login"
-const settingsFile = "/identity/settings/oidc.env"
+const isEmergency = process.env["TUMAATA_IDENTITY_ROLE"] === "emergency"
+const settingsFile = `/identity/settings/${isEmergency ? "emergency" : "oidc"}.env`
 const stepsFile = `${secretsDirectory}/steps.yaml`
 const setupTokenFile = `${secretsDirectory}/setup.pat`
 const projectName = "tumaata"
+const prefix = isEmergency ? "TUMAATA_EMERGENCY_OIDC" : "TUMAATA_OIDC"
+const instanceName = isEmergency ? "tumaata emergency" : projectName
 
 const exists = (path: string) =>
   access(path).then(
@@ -45,7 +49,7 @@ const prepare = async () => {
   // ZITADEL reads YAML, and JSON is YAML. It applies these steps on its first start only.
   const steps = {
     FirstInstance: {
-      InstanceName: projectName,
+      InstanceName: instanceName,
       PatPath: setupTokenFile,
       LoginClientPatPath: `${loginDirectory}/login-client.pat`,
       Org: {
@@ -107,23 +111,28 @@ type Request = <S extends Schema.ConstraintDecoder<unknown, never>>(
   schema: S,
   path: string,
   body?: Schema.Json,
+  method?: "DELETE",
 ) => Promise<S["Type"]>
+
+const answer = async (path: string, response: Response) => {
+  const text = await response.text()
+
+  if (!response.ok) throw new Error(`ZITADEL answered ${response.status} to ${path}: ${text}`)
+
+  return text
+}
 
 const requestAs =
   (issuer: string, token: string): Request =>
-  async (schema, path, body) => {
+  async (schema, path, body, method) => {
     const response = await fetch(`${issuer}${path}`, {
-      method: body === undefined ? "GET" : "POST",
+      method: method ?? (body === undefined ? "GET" : "POST"),
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(10_000),
       body: body === undefined ? null : JSON.stringify(body),
     })
 
-    const text = await response.text()
-
-    if (!response.ok) throw new Error(`ZITADEL answered ${response.status} to ${path}: ${text}`)
-
-    return Schema.decodeUnknownSync(Schema.fromJsonString(schema))(text)
+    return Schema.decodeUnknownSync(Schema.fromJsonString(schema))(await answer(path, response))
   }
 
 const findAdministrator = async (request: Request, email: string) => {
@@ -184,6 +193,29 @@ const createApplication = async (request: Request, projectId: string, redirectUr
   return created.oidcConfiguration.clientId
 }
 
+const SecondFactors = Schema.Struct({ result: Schema.optionalKey(Schema.Array(Schema.String)) })
+
+/** A code from an app can be phished; a security key or passkey cannot (ADR-0169 decision 8). */
+const allowOnlySecurityKeys = async (request: Request) => {
+  const path = "/admin/v1/policies/login/second_factors"
+  const { result = [] } = await request(SecondFactors, `${path}/_search`, {})
+
+  for (const factor of result.filter((name) => name !== "SECOND_FACTOR_TYPE_U2F")) {
+    await request(Schema.Struct({}), `${path}/${factor}`, undefined, "DELETE")
+  }
+}
+
+/** The first administrator of the normal issuer becomes the first account of tumaata. */
+const bootstrapSettings = (issuer: string, email: string, administratorId: string) =>
+  isEmergency
+    ? {}
+    : {
+        TUMAATA_AUTH_PROFILE: "oidc",
+        TUMAATA_BOOTSTRAP_EMAIL: email,
+        TUMAATA_BOOTSTRAP_EXTERNAL_ISSUER: issuer,
+        TUMAATA_BOOTSTRAP_EXTERNAL_SUBJECT: administratorId,
+      }
+
 const register = async (issuer: string, request: Request) => {
   const redirectUri = required("TUMAATA_OIDC_REDIRECT_URI")
   const email = required("TUMAATA_BOOTSTRAP_EMAIL")
@@ -195,18 +227,15 @@ const register = async (issuer: string, request: Request) => {
   const clientId = await createApplication(request, projectId, redirectUri)
 
   const settings = {
-    TUMAATA_AUTH_PROFILE: "oidc",
-    TUMAATA_OIDC_ISSUER_URL: issuer,
-    TUMAATA_OIDC_AUDIENCE: projectId,
-    TUMAATA_OIDC_CLIENT_ID: clientId,
-    TUMAATA_OIDC_AUTHORIZATION_ENDPOINT: discovery.authorization_endpoint,
-    TUMAATA_OIDC_TOKEN_ENDPOINT: discovery.token_endpoint,
-    TUMAATA_OIDC_JWKS_URI: discovery.jwks_uri,
-    TUMAATA_OIDC_REDIRECT_URI: redirectUri,
-    TUMAATA_OIDC_SCOPES: `openid profile email urn:zitadel:iam:org:project:id:${projectId}:aud`,
-    TUMAATA_BOOTSTRAP_EMAIL: email,
-    TUMAATA_BOOTSTRAP_EXTERNAL_ISSUER: issuer,
-    TUMAATA_BOOTSTRAP_EXTERNAL_SUBJECT: administratorId,
+    [`${prefix}_ISSUER_URL`]: issuer,
+    [`${prefix}_AUDIENCE`]: projectId,
+    [`${prefix}_CLIENT_ID`]: clientId,
+    [`${prefix}_AUTHORIZATION_ENDPOINT`]: discovery.authorization_endpoint,
+    [`${prefix}_TOKEN_ENDPOINT`]: discovery.token_endpoint,
+    [`${prefix}_JWKS_URI`]: discovery.jwks_uri,
+    [`${prefix}_REDIRECT_URI`]: redirectUri,
+    [`${prefix}_SCOPES`]: `openid profile email urn:zitadel:iam:org:project:id:${projectId}:aud`,
+    ...bootstrapSettings(issuer, email, administratorId),
   }
 
   await writeOnce(
@@ -222,6 +251,8 @@ const configure = async () => {
   if (!(await exists(setupTokenFile))) return
   const issuer = required("TUMAATA_OIDC_ISSUER_URL")
   const request = requestAs(issuer, (await readFile(setupTokenFile, "utf8")).trim())
+
+  if (isEmergency) await allowOnlySecurityKeys(request)
 
   if (!(await exists(settingsFile))) await register(issuer, request)
 

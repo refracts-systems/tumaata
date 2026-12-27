@@ -33,8 +33,8 @@ export type TransitionalLocalAuthenticationConfiguration = {
   readonly userAccountEmail?: string
 }
 
-export type OidcAuthenticationConfiguration = {
-  readonly profile: "oidc"
+/** One OpenID Connect issuer that the API trusts. */
+export type OidcIssuerConfiguration = {
   readonly issuerUrl: string
   readonly audience: string
   readonly clientId: string
@@ -45,6 +45,12 @@ export type OidcAuthenticationConfiguration = {
   readonly scopes: readonly string[]
   /** The signatures accepted from this issuer; the header of a token never chooses one (ADR-0169). */
   readonly algorithms: readonly SigningAlgorithm[]
+}
+
+export type OidcAuthenticationConfiguration = OidcIssuerConfiguration & {
+  readonly profile: "oidc"
+  /** A second issuer that signs emergency accounts only (ADR-0169 decision 8). */
+  readonly emergency?: OidcIssuerConfiguration
 }
 
 export type AuthenticationConfiguration =
@@ -89,20 +95,38 @@ export interface RuntimeEnvironment {
 const NonEmptyString = Schema.String.check(Schema.isPattern(/\S/))
 const BoundedOidcString = NonEmptyString.pipe(Schema.check(Schema.isMaxLength(4_096)))
 
+const OidcIssuerSettings = Schema.Struct({
+  issuerUrl: BoundedOidcString,
+  audience: BoundedOidcString,
+  clientId: BoundedOidcString,
+  authorizationEndpoint: BoundedOidcString,
+  tokenEndpoint: BoundedOidcString,
+  jwksUri: BoundedOidcString,
+  redirectUri: BoundedOidcString,
+  scopes: Schema.optionalKey(BoundedOidcString),
+  algorithms: Schema.optionalKey(BoundedOidcString),
+})
+
+/** The same settings as the environment may leave them: each one present or not. */
+const RawOidcIssuer = Schema.Struct({
+  issuerUrl: Schema.optionalKey(BoundedOidcString),
+  audience: Schema.optionalKey(BoundedOidcString),
+  clientId: Schema.optionalKey(BoundedOidcString),
+  authorizationEndpoint: Schema.optionalKey(BoundedOidcString),
+  tokenEndpoint: Schema.optionalKey(BoundedOidcString),
+  jwksUri: Schema.optionalKey(BoundedOidcString),
+  redirectUri: Schema.optionalKey(BoundedOidcString),
+  scopes: Schema.optionalKey(BoundedOidcString),
+  algorithms: Schema.optionalKey(BoundedOidcString),
+})
+
 const RawRuntimeConfiguration = Schema.Struct({
   deploymentProfile: DeploymentProfile,
   authenticationProfile: Schema.optionalKey(AuthenticationProfile),
   transitionalUserAccountId: Schema.optionalKey(NonEmptyString),
   transitionalUserAccountEmail: Schema.optionalKey(NonEmptyString),
-  oidcIssuerUrl: Schema.optionalKey(BoundedOidcString),
-  oidcAudience: Schema.optionalKey(BoundedOidcString),
-  oidcClientId: Schema.optionalKey(BoundedOidcString),
-  oidcAuthorizationEndpoint: Schema.optionalKey(BoundedOidcString),
-  oidcTokenEndpoint: Schema.optionalKey(BoundedOidcString),
-  oidcJwksUri: Schema.optionalKey(BoundedOidcString),
-  oidcRedirectUri: Schema.optionalKey(BoundedOidcString),
-  oidcScopes: Schema.optionalKey(BoundedOidcString),
-  oidcAlgorithms: Schema.optionalKey(BoundedOidcString),
+  oidc: RawOidcIssuer,
+  emergencyOidc: RawOidcIssuer,
   postgresReadYourWrites: Schema.optionalKey(
     Schema.Struct({
       replicaUrl: NonEmptyString,
@@ -123,23 +147,19 @@ const withoutUndefined = <Fields extends { readonly [Key in keyof Fields]: unkno
   values: Fields,
 ) => Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined))
 
+const isLoopback = (hostname: string) =>
+  ["127.0.0.1", "localhost", "[::1]", "::1"].includes(hostname) || hostname.endsWith(".localhost")
+
+const isPlainAddress = (url: URL) => url.username === "" && url.password === "" && url.hash === ""
+
 const parseUrl = (value: string): string | undefined => {
   try {
     const url = new URL(value)
-    const normalized = value.trim()
 
-    const loopback =
-      url.hostname === "127.0.0.1" ||
-      url.hostname === "localhost" ||
-      url.hostname === "[::1]" ||
-      url.hostname === "::1"
+    const secure =
+      url.protocol === "https:" || (url.protocol === "http:" && isLoopback(url.hostname))
 
-    return url.username === "" &&
-      url.password === "" &&
-      url.hash === "" &&
-      (url.protocol === "https:" || (url.protocol === "http:" && loopback))
-      ? normalized
-      : undefined
+    return secure && isPlainAddress(url) ? value.trim() : undefined
   } catch {
     return undefined
   }
@@ -206,23 +226,85 @@ const readPostgresReadYourWritesValues = (
   }
 }
 
+const readOidcIssuer = (environment: RuntimeEnvironment, prefix: string) =>
+  withoutUndefined({
+    issuerUrl: environment.get(`${prefix}_ISSUER_URL`),
+    audience: environment.get(`${prefix}_AUDIENCE`),
+    clientId: environment.get(`${prefix}_CLIENT_ID`),
+    authorizationEndpoint: environment.get(`${prefix}_AUTHORIZATION_ENDPOINT`),
+    tokenEndpoint: environment.get(`${prefix}_TOKEN_ENDPOINT`),
+    jwksUri: environment.get(`${prefix}_JWKS_URI`),
+    redirectUri: environment.get(`${prefix}_REDIRECT_URI`),
+    scopes: environment.get(`${prefix}_SCOPES`),
+    algorithms: environment.get(`${prefix}_ALGORITHMS`),
+  })
+
+const words = (value: string) => value.split(/\s+/).filter((word) => word.length > 0)
+
+const parseOidcIssuer = Effect.fnUntraced(function* (raw: typeof RawOidcIssuer.Type) {
+  const settings = yield* Schema.decodeUnknownEffect(OidcIssuerSettings)(raw).pipe(
+    Effect.mapError(() => invalid("missing_oidc_configuration")),
+  )
+
+  const url = (value: string) => {
+    const parsed = parseUrl(value)
+
+    return parsed === undefined
+      ? Effect.fail(invalid("invalid_oidc_configuration"))
+      : Effect.succeed(parsed)
+  }
+
+  const scopes = words(settings.scopes ?? "openid profile email")
+  const algorithms = words(settings.algorithms ?? "RS256")
+
+  if (
+    !scopes.includes("openid") ||
+    algorithms.length === 0 ||
+    !algorithms.every(isSigningAlgorithm)
+  ) {
+    return yield* Effect.fail(invalid("invalid_oidc_configuration"))
+  }
+
+  return {
+    issuerUrl: yield* url(settings.issuerUrl),
+    audience: settings.audience,
+    clientId: settings.clientId,
+    authorizationEndpoint: yield* url(settings.authorizationEndpoint),
+    tokenEndpoint: yield* url(settings.tokenEndpoint),
+    jwksUri: yield* url(settings.jwksUri),
+    redirectUri: yield* url(settings.redirectUri),
+    scopes,
+    algorithms,
+  } satisfies OidcIssuerConfiguration
+})
+
+const parseOidcAuthentication = Effect.fnUntraced(function* (
+  raw: Pick<RawRuntimeConfiguration, "oidc" | "emergencyOidc">,
+) {
+  const normal = yield* parseOidcIssuer(raw.oidc)
+
+  if (Object.keys(raw.emergencyOidc).length === 0) return { profile: "oidc" as const, ...normal }
+
+  const emergency = yield* parseOidcIssuer(raw.emergencyOidc)
+
+  // The same issuer, or the same keys under another name, would fail together with the normal one.
+  if (emergency.issuerUrl === normal.issuerUrl || emergency.jwksUri === normal.jwksUri) {
+    return yield* Effect.fail(invalid("invalid_oidc_configuration"))
+  }
+
+  return { profile: "oidc" as const, ...normal, emergency }
+})
+
 export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
   Effect.gen(function* () {
     const raw = {
       deploymentProfile: environment.get("TUMAATA_DEPLOYMENT_PROFILE") ?? "entry",
-      oidcScopes: environment.get("TUMAATA_OIDC_SCOPES") ?? "openid profile email",
+      oidc: readOidcIssuer(environment, "TUMAATA_OIDC"),
+      emergencyOidc: readOidcIssuer(environment, "TUMAATA_EMERGENCY_OIDC"),
       ...withoutUndefined({
         authenticationProfile: environment.get("TUMAATA_AUTH_PROFILE"),
         transitionalUserAccountId: environment.get("TUMAATA_TRANSITIONAL_USER_ACCOUNT_ID"),
         transitionalUserAccountEmail: environment.get("TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL"),
-        oidcIssuerUrl: environment.get("TUMAATA_OIDC_ISSUER_URL"),
-        oidcAudience: environment.get("TUMAATA_OIDC_AUDIENCE"),
-        oidcClientId: environment.get("TUMAATA_OIDC_CLIENT_ID"),
-        oidcAuthorizationEndpoint: environment.get("TUMAATA_OIDC_AUTHORIZATION_ENDPOINT"),
-        oidcTokenEndpoint: environment.get("TUMAATA_OIDC_TOKEN_ENDPOINT"),
-        oidcJwksUri: environment.get("TUMAATA_OIDC_JWKS_URI"),
-        oidcRedirectUri: environment.get("TUMAATA_OIDC_REDIRECT_URI"),
-        oidcAlgorithms: environment.get("TUMAATA_OIDC_ALGORITHMS"),
       }),
       ...readPostgresReadYourWritesValues(environment),
     }
@@ -249,62 +331,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
               userAccountEmail: decoded.transitionalUserAccountEmail?.trim().toLowerCase(),
             }),
           }
-        : yield* Effect.gen(function* () {
-            const values = [
-              decoded.oidcIssuerUrl,
-              decoded.oidcAudience,
-              decoded.oidcClientId,
-              decoded.oidcAuthorizationEndpoint,
-              decoded.oidcTokenEndpoint,
-              decoded.oidcJwksUri,
-              decoded.oidcRedirectUri,
-            ]
-
-            if (values.some((value) => value === undefined)) {
-              return yield* Effect.fail(invalid("missing_oidc_configuration"))
-            }
-
-            const urls = [
-              decoded.oidcIssuerUrl,
-              decoded.oidcAuthorizationEndpoint,
-              decoded.oidcTokenEndpoint,
-              decoded.oidcJwksUri,
-              decoded.oidcRedirectUri,
-            ].map((value) => parseUrl(value!))
-
-            if (urls.some((value) => value === undefined)) {
-              return yield* Effect.fail(invalid("invalid_oidc_configuration"))
-            }
-
-            const scopes = (decoded.oidcScopes ?? "openid profile email")
-              .split(/\s+/)
-              .filter((scope) => scope.length > 0)
-
-            if (scopes.length === 0 || !scopes.includes("openid")) {
-              return yield* Effect.fail(invalid("invalid_oidc_configuration"))
-            }
-
-            const algorithms = (decoded.oidcAlgorithms ?? "RS256")
-              .split(/\s+/)
-              .filter((algorithm) => algorithm.length > 0)
-
-            if (algorithms.length === 0 || !algorithms.every(isSigningAlgorithm)) {
-              return yield* Effect.fail(invalid("invalid_oidc_configuration"))
-            }
-
-            return {
-              profile: "oidc" as const,
-              issuerUrl: urls[0]!,
-              audience: decoded.oidcAudience!,
-              clientId: decoded.oidcClientId!,
-              authorizationEndpoint: urls[1]!,
-              tokenEndpoint: urls[2]!,
-              jwksUri: urls[3]!,
-              redirectUri: urls[4]!,
-              scopes,
-              algorithms,
-            }
-          })
+        : yield* parseOidcAuthentication(decoded)
 
     return {
       deploymentProfile: decoded.deploymentProfile,

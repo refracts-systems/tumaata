@@ -1,13 +1,18 @@
 import type * as Schema from "effect/Schema"
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as TestClock from "effect/testing/TestClock"
 
 import {
   ExternalProviderUnavailable,
   InvalidExternalAssertion,
 } from "../../../framework/modules/auth/mod.ts"
 import type { OidcAuthenticationConfiguration } from "../config.ts"
-import { makeOidcIdentityProvider } from "./oidc.ts"
+import {
+  makeIdentityProviderStatus,
+  makeOidcIdentityProvider,
+  withEmergencyIssuer,
+} from "./oidc.ts"
 
 const encode = (value: Schema.Json) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))))
@@ -170,12 +175,12 @@ const rsaKey = (modulusLength: number) =>
     { name: "RSASSA-PKCS1-v1_5" },
   )
 
-const signToken = (key: TestKey) =>
+const signToken = (key: TestKey, issuerUrl: string = oidcConfiguration.issuerUrl) =>
   Effect.promise(async () => {
     const now = Math.floor(Date.now() / 1_000)
 
     const signingInput = `${encode({ alg: key.alg, kid: key.kid })}.${encode({
-      iss: oidcConfiguration.issuerUrl,
+      iss: issuerUrl,
       sub: "subject-123",
       aud: oidcConfiguration.audience,
       iat: now,
@@ -275,5 +280,69 @@ it.effect("does not ask the issuer for its keys again for every unknown key ID",
     }
 
     assert.strictEqual(requests.count, 1)
+  }),
+)
+
+it.effect("reads each issuer with its own keys, and says whether the normal one answers", () =>
+  Effect.gen(function* () {
+    const key = yield* rsaKey(2_048)
+    const other = yield* rsaKey(2_048)
+
+    const emergency = {
+      ...oidcConfiguration,
+      issuerUrl: "https://emergency.example.test",
+      jwksUri: "https://emergency.example.test/jwks",
+    }
+
+    const outage = { normal: true, requests: 0 }
+
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        const originalFetch = globalThis.fetch
+        // SAFETY: the fake answers like fetch for the two addresses the adapter reads.
+        globalThis.fetch = ((address: string) => {
+          const isEmergency = address === emergency.jwksUri
+
+          if (!isEmergency) outage.requests += 1
+
+          return Promise.resolve(
+            isEmergency || !outage.normal
+              ? new Response(JSON.stringify({ keys: [(isEmergency ? other : key).jwk] }))
+              : new Response("", { status: 503 }),
+          )
+        }) as typeof fetch
+
+        return originalFetch
+      }),
+      (originalFetch) => Effect.sync(() => (globalThis.fetch = originalFetch)),
+    )
+
+    const both = withEmergencyIssuer(
+      makeOidcIdentityProvider(oidcConfiguration),
+      emergency,
+      yield* makeIdentityProviderStatus(oidcConfiguration),
+    )
+
+    const token = yield* signToken(other, emergency.issuerUrl)
+    assert.deepStrictEqual((yield* both.authenticate(token)).emergency, {
+      providerAvailable: false,
+    })
+
+    // The answer is kept for a moment, so tokens cannot make the API flood the issuer.
+    outage.normal = false
+    yield* both.authenticate(token)
+    assert.strictEqual(outage.requests, 1)
+
+    yield* TestClock.adjust("11 seconds")
+    assert.deepStrictEqual((yield* both.authenticate(token)).emergency, {
+      providerAvailable: true,
+    })
+
+    // The normal issuer's own tokens never count as emergency, nor its key for the other issuer.
+    assert.isUndefined((yield* both.authenticate(yield* signToken(key))).emergency)
+    assert.instanceOf(
+      yield* Effect.flip(both.authenticate(yield* signToken(key, emergency.issuerUrl))),
+      InvalidExternalAssertion,
+    )
   }),
 )
