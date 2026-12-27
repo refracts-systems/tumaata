@@ -196,12 +196,14 @@ only.
 
 ## Implementation status
 
-Compared with the code on 2026-12-25.
+Compared with the code on 2026-12-27.
 
 - [x] Sign-in and token checks through an OIDC provider
-- [ ] Removal of the `transitional-local` profile, which is still the default of the entry Compose file (decision 3)
-- [ ] ZITADEL beside the application in the Docker deployment (decision 1)
+- [ ] Removal of the `transitional-local` profile, which is still the default of `pnpm run dev` and the browser tests (decision 3)
+- [x] ZITADEL beside the application in the Docker deployment (decision 1)
 - [ ] Emergency issuer and accounts (decision 8)
-- [ ] A fresh, strong sign-in for sensitive actions (decision 9)
-- [ ] ML-DSA signatures and an algorithm list per issuer (decision 11)
+- [ ] A fresh, strong sign-in for sensitive actions (decision 9). JWT access tokens from ZITADEL 4.22.1 carry no `auth_time`, `amr`, or `acr`, so the API needs another source for them
+- [x] An algorithm list for the issuer, with ML-DSA-65 and ML-DSA-87 (decision 11)
+- [ ] Hybrid key exchange checked on every hop (decision 11)
+- [ ] ML-DSA tokens in the web application, which refuses an access token over 4,096 characters (decision 11)
 - [ ] SCIM, when a named customer requires it (decision 6)

@@ -48,6 +48,37 @@ describe("runtime configuration", () => {
       if (configuration.authentication?.profile !== "oidc") return
       assert.strictEqual(configuration.authentication.issuerUrl, "https://id.example.com")
       assert.deepStrictEqual(configuration.authentication.scopes, ["openid", "profile", "email"])
+      assert.deepStrictEqual(configuration.authentication.algorithms, ["RS256"])
+    }),
+  )
+
+  it.effect("reads the algorithm allow-list and refuses unsigned and shared-secret tokens", () =>
+    Effect.gen(function* () {
+      const oidc = (algorithms: string) =>
+        parseRuntimeConfiguration(
+          environment({
+            TUMAATA_AUTH_PROFILE: "oidc",
+            TUMAATA_OIDC_ISSUER_URL: "https://id.example.com",
+            TUMAATA_OIDC_AUDIENCE: "tumaata-api",
+            TUMAATA_OIDC_CLIENT_ID: "tumaata-web",
+            TUMAATA_OIDC_AUTHORIZATION_ENDPOINT: "https://id.example.com/oauth2/authorize",
+            TUMAATA_OIDC_TOKEN_ENDPOINT: "https://id.example.com/oauth2/token",
+            TUMAATA_OIDC_JWKS_URI: "https://id.example.com/.well-known/jwks.json",
+            TUMAATA_OIDC_REDIRECT_URI: "http://127.0.0.1:5173/auth/callback",
+            TUMAATA_OIDC_ALGORITHMS: algorithms,
+          }),
+        )
+
+      const { authentication } = yield* oidc("ES256 ML-DSA-65")
+      assert.deepStrictEqual(authentication.profile === "oidc" ? authentication.algorithms : [], [
+        "ES256",
+        "ML-DSA-65",
+      ])
+
+      for (const refused of ["none", "RS256 HS256", " "]) {
+        const failure = yield* oidc(refused).pipe(Effect.flip)
+        assert.strictEqual(failure._tag, "RuntimeConfigurationFailure")
+      }
     }),
   )
 

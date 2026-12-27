@@ -1,7 +1,9 @@
 # Entry deployment
 
 This Compose profile is the executable self-hosted `entry + postgresql` path.
-It starts PostgreSQL 19.0, applies migrations, then starts the API and worker.
+It starts PostgreSQL 19.0, applies migrations, starts ZITADEL as the identity provider
+([ADR-0169](../../docs/decisions/0169-select-the-identity-provider-by-deployment-model.md)), then
+starts the API and worker.
 TigerBeetle settings are intentionally absent.
 
 ```sh
@@ -24,12 +26,50 @@ The runtime selectors are explicit:
 
 - `TUMAATA_DEPLOYMENT_PROFILE=entry`
 - `TUMAATA_FINANCIAL_AUTHORITY=postgresql`
-- `TUMAATA_AUTH_PROFILE=transitional-local`
-- `TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL=admin@example.test`
+- `TUMAATA_AUTH_PROFILE=oidc`
 
-The local auth profile is explicit in Compose. Run the trusted bootstrap command against the
-reachable database before using the local sign-in button; it creates the account, tenant, and
-initial ERP authority.
+## Signing in
+
+ZITADEL answers at `http://localhost:8085`. The first start writes its master key, its cookie
+secret, and a random administrator password to the `tumaata-entry-identity-secrets` and
+`tumaata-entry-identity-login` volumes. It then registers tumaata as a public PKCE client and writes
+the `TUMAATA_OIDC_*` settings the API reads to `tumaata-entry-identity-settings`. The account that
+did this is deleted afterwards. The API shares the network of the `identity` proxy, so the issuer
+has one address for the browser and for the API.
+
+Create the first tenant once, then read the administrator's first password:
+
+```sh
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm bootstrap
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm --no-deps identity-secrets node tooling/entry-identity.ts password
+```
+
+Start the web application with `pnpm --filter @tumaata/web run dev`, open `http://127.0.0.1:5173`,
+and sign in as `admin@example.test`. ZITADEL asks for a new password. Set `TUMAATA_BOOTSTRAP_EMAIL`
+before the first start to use another address. A person added in ZITADEL later has no access until
+tumaata maps their issuer and subject to an account with a membership.
+
+To run the API from the source on the host instead, stop the one in Compose and take over its
+settings, which hold no secret:
+
+```sh
+docker compose -p tumaata-entry stop api
+pnpm exec varlock run -- docker compose -f deploy/entry/compose.yaml run --rm --no-deps identity-secrets cat /identity/settings/oidc.env >> .env.local
+pnpm run dev
+```
+
+A profile started before ZITADEL was added keeps its accounts. Run `bootstrap` once more to map the
+existing administrator to the ZITADEL account with the same e-mail address.
+
+Before other people use ZITADEL:
+
+- put it behind TLS on its own host name, and change the external domain, port, and scheme in
+  `compose.yaml` together with the issuer and redirect addresses;
+- replace the example password of `identity-postgres`;
+- back up `identity-postgres` together with the master key, because one cannot be restored without
+  the other; and
+- follow ZITADEL's security advisories. 4.22.1 is the oldest version to run: earlier 4.x versions let
+  an organization administrator take over the whole instance.
 
 ## Upgrading a stack created under the former name
 

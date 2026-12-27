@@ -12,11 +12,61 @@ import {
   ExternalProviderUnavailable,
   InvalidExternalAssertion,
 } from "../../../framework/modules/auth/mod.ts"
-import type { OidcAuthenticationConfiguration, TumaataRuntimeConfiguration } from "../config.ts"
+import type {
+  OidcAuthenticationConfiguration,
+  SigningAlgorithm,
+  TumaataRuntimeConfiguration,
+} from "../config.ts"
 
 type JsonObject = Schema.JsonObject
 
-type Jwk = JsonObject & { readonly kid?: string; readonly kty?: string; readonly alg?: string }
+type Jwk = JsonObject & {
+  readonly kid?: string
+  readonly kty?: string
+  readonly alg?: string
+  readonly use?: string
+}
+
+type SignatureScheme = {
+  readonly kty: string
+  readonly key: RsaHashedImportParams | EcKeyImportParams | Algorithm
+  readonly verify: EcdsaParams | Algorithm
+}
+
+const rsa = (hash: string): SignatureScheme => ({
+  kty: "RSA",
+  key: { name: "RSASSA-PKCS1-v1_5", hash },
+  verify: { name: "RSASSA-PKCS1-v1_5" },
+})
+
+const ecdsa = (namedCurve: string, hash: string): SignatureScheme => ({
+  kty: "EC",
+  key: { name: "ECDSA", namedCurve },
+  verify: { name: "ECDSA", hash },
+})
+
+const sameName = (kty: string, name: string): SignatureScheme => ({
+  kty,
+  key: { name },
+  verify: { name },
+})
+
+const signatureSchemes: Readonly<Record<SigningAlgorithm, SignatureScheme>> = {
+  RS256: rsa("SHA-256"),
+  RS384: rsa("SHA-384"),
+  RS512: rsa("SHA-512"),
+  ES256: ecdsa("P-256", "SHA-256"),
+  ES384: ecdsa("P-384", "SHA-384"),
+  ES512: ecdsa("P-521", "SHA-512"),
+  EdDSA: sameName("OKP", "Ed25519"),
+  "ML-DSA-65": sameName("AKP", "ML-DSA-65"),
+  "ML-DSA-87": sameName("AKP", "ML-DSA-87"),
+}
+
+const MinimumRsaBits = 2_048
+
+/** An unknown key ID reloads the keys, so without a pause any caller could make the API flood the issuer. */
+const ReloadPauseMillis = 10_000
 
 class InvalidTokenFormat extends Error {}
 
@@ -69,9 +119,12 @@ export const makeOidcIdentityProvider = (
 ): IdentityProvider => {
   let cachedKeys: readonly Jwk[] | undefined
   let cachedUntil = 0
+  let loadedAt = 0
 
   const loadKeys = async (force = false): Promise<readonly Jwk[]> => {
-    if (!force && cachedKeys !== undefined && cachedUntil > Date.now()) return cachedKeys
+    const usableUntil = force ? loadedAt + ReloadPauseMillis : cachedUntil
+
+    if (cachedKeys !== undefined && usableUntil > Date.now()) return cachedKeys
 
     const response = await fetch(configuration.jwksUri, {
       headers: { Accept: "application/json" },
@@ -90,7 +143,8 @@ export const makeOidcIdentityProvider = (
 
     if (keys.length === 0) throw new ProviderUnavailable()
     cachedKeys = keys
-    cachedUntil = Date.now() + 300_000
+    loadedAt = Date.now()
+    cachedUntil = loadedAt + 300_000
 
     return keys
   }
@@ -107,7 +161,10 @@ export const makeOidcIdentityProvider = (
     const header = decodeJsonPart(encodedHeader)
     const payload = decodeJsonPart(encodedPayload)
 
-    if (header.alg !== "RS256" || !Predicate.isString(header.kid)) throw new InvalidTokenFormat()
+    const algorithm = configuration.algorithms.find((allowed) => allowed === header.alg)
+
+    if (algorithm === undefined || !Predicate.isString(header.kid)) throw new InvalidTokenFormat()
+    const scheme = signatureSchemes[algorithm]
 
     if (
       payload.iss !== configuration.issuerUrl ||
@@ -134,25 +191,33 @@ export const makeOidcIdentityProvider = (
 
     if (payload.iat > now + 60) throw new InvalidTokenFormat()
 
-    let keys = await loadKeys()
-    let jwk = keys.find((key) => key.kid === header.kid && key.kty === "RSA")
+    // The import below refuses a key whose own algorithm or curve is another one.
+    const isSigningKey = (key: Jwk) =>
+      key.kid === header.kid &&
+      key.kty === scheme.kty &&
+      (key.use === undefined || key.use === "sig")
 
-    if (jwk === undefined) {
-      keys = await loadKeys(true)
-      jwk = keys.find((key) => key.kid === header.kid && key.kty === "RSA")
-    }
+    const jwk = (await loadKeys()).find(isSigningKey) ?? (await loadKeys(true)).find(isSigningKey)
 
     if (jwk === undefined) throw new ProviderUnavailable()
 
     const key = await crypto.subtle
-      .importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"])
+      .importKey("jwk", jwk, scheme.key, false, ["verify"])
       .catch(() => {
         throw new ProviderUnavailable()
       })
 
+    if (
+      "modulusLength" in key.algorithm &&
+      Predicate.isNumber(key.algorithm.modulusLength) &&
+      key.algorithm.modulusLength < MinimumRsaBits
+    ) {
+      throw new InvalidTokenFormat()
+    }
+
     const valid = await crypto.subtle
       .verify(
-        { name: "RSASSA-PKCS1-v1_5" },
+        scheme.verify,
         key,
         decodeBase64Url(encodedSignature),
         new TextEncoder().encode(`${encodedHeader}.${encodedPayload}`),

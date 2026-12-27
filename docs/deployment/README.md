@@ -126,8 +126,8 @@ Every model runs `TUMAATA_AUTH_PROFILE=oidc` with a configured issuer, audience,
 A SAML-only directory connects to the provider as a SAML connection, and SCIM provisioning is an
 optional plugin. Each deployment also names an emergency OIDC issuer for designated emergency
 accounts, and every hop that carries a token uses TLS 1.3 with hybrid `X25519MLKEM768`. There is no
-local or BFF session profile; the `transitional-local` code and the entry Compose default
-are removed once the entry profile runs ZITADEL. Provider rules are in
+local or BFF session profile. The entry Compose profile runs ZITADEL; the `transitional-local` code
+that remains serves only `pnpm run dev` and is still to be removed. Provider rules are in
 [`identity-and-principals.md`](../architecture/identity-and-principals.md).
 
 ## Analytics Deployment

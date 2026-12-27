@@ -27,28 +27,172 @@ services:
       TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
     volumes:
       - ../..:/app
-    command: ["pnpm", "run", "migrate"]
+    command: ["node", "--run", "migrate"]
     depends_on:
       postgres:
+        condition: service_healthy
+
+  # Writes ZITADEL's master key, cookie secret, and first administrator password once.
+  identity-secrets:
+    image: node:24-slim
+    working_dir: /app
+    environment: &identity-environment
+      TUMAATA_BOOTSTRAP_EMAIL: ${TUMAATA_BOOTSTRAP_EMAIL:-admin@example.test}
+      TUMAATA_OIDC_ISSUER_URL: http://localhost:8085
+      TUMAATA_OIDC_REDIRECT_URI: http://127.0.0.1:5173/auth/callback
+    volumes: &identity-volumes
+      - ../..:/app
+      - tumaata-entry-identity-secrets:/identity/secrets
+      - tumaata-entry-identity-login:/identity/login
+      - tumaata-entry-identity-settings:/identity/settings
+    command: ["node", "tooling/entry-identity.ts", "prepare"]
+
+  # ZITADEL keeps its own server, so its version and its upgrades do not depend on tumaata's.
+  identity-postgres:
+    image: postgres:17.10-alpine
+    environment:
+      POSTGRES_DB: zitadel
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zitadel"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - tumaata-entry-identity-postgres:/var/lib/postgresql/data
+
+  # Versions before 4.22.1 let an organization administrator take over the instance.
+  zitadel:
+    image: ghcr.io/zitadel/zitadel:v4.22.1
+    # The secrets belong to root, as in ZITADEL's own Compose file.
+    user: "0"
+    command:
+      - start-from-init
+      - --masterkeyFile=/identity/secrets/masterkey
+      - --steps=/identity/secrets/steps.yaml
+    environment:
+      ZITADEL_PORT: 8080
+      ZITADEL_TLS_ENABLED: "false"
+      ZITADEL_EXTERNALDOMAIN: localhost
+      ZITADEL_EXTERNALPORT: 8085
+      ZITADEL_EXTERNALSECURE: "false"
+      ZITADEL_DATABASE_POSTGRES_DSN: postgresql://postgres:postgres@identity-postgres:5432/zitadel?sslmode=disable
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER: "false"
+      ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION: "true"
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://localhost:8085/ui/v2/login/
+      ZITADEL_OIDC_DEFAULTLOGINURLV2: http://localhost:8085/ui/v2/login/login?authRequest=
+      ZITADEL_OIDC_DEFAULTLOGOUTURLV2: http://localhost:8085/ui/v2/login/logout?post_logout_redirect=
+    healthcheck:
+      test: ["CMD", "/app/zitadel", "ready"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    volumes:
+      - tumaata-entry-identity-secrets:/identity/secrets
+      - tumaata-entry-identity-login:/identity/login
+    depends_on:
+      identity-secrets:
+        condition: service_completed_successfully
+      identity-postgres:
+        condition: service_healthy
+
+  zitadel-login:
+    image: ghcr.io/zitadel/zitadel-login:v4.22.1
+    user: "0"
+    environment:
+      # The image listens on IPv6 by default, which fails on a Docker host without it.
+      HOSTNAME: 0.0.0.0
+      ZITADEL_API_URL: http://zitadel:8080
+      NEXT_PUBLIC_BASE_PATH: /ui/v2/login
+      ZITADEL_SERVICE_USER_TOKEN_FILE: /.env-file/login-client.pat
+      CUSTOM_REQUEST_HEADERS: Host:localhost,X-Forwarded-Proto:http
+    healthcheck:
+      test: ["CMD", "node", "/app/healthcheck.mjs", "http://127.0.0.1:3000/ui/v2/login/healthy"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+    volumes:
+      # The image reads /.env-file/.env before it starts.
+      - tumaata-entry-identity-login:/.env-file:ro
+    depends_on:
+      zitadel:
+        condition: service_healthy
+
+  # One origin for ZITADEL and its login pages. The API shares this network namespace, so the issuer
+  # has the same address, http://localhost:8085, for the browser and for the API.
+  identity:
+    image: traefik:v3.7.7
+    command:
+      - --entrypoints.web.address=:8085
+      - --providers.file.filename=/etc/traefik/routes.yaml
+      - --ping=true
+      - --ping.entrypoint=web
+    configs:
+      - source: identity-routes
+        target: /etc/traefik/routes.yaml
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping=true", "--ping.entrypoint=web", "--entrypoints.web.address=:8085"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    ports:
+      - "127.0.0.1:8085:8085"
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      zitadel:
+        condition: service_healthy
+      zitadel-login:
+        condition: service_healthy
+
+  # Registers tumaata in ZITADEL once and writes the OIDC settings.
+  identity-setup:
+    image: node:24-slim
+    working_dir: /app
+    network_mode: service:identity
+    environment: *identity-environment
+    volumes: *identity-volumes
+    command: ["node", "tooling/entry-identity.ts", "configure"]
+    depends_on:
+      identity:
         condition: service_healthy
 
   api:
     image: node:24-slim
     working_dir: /app
+    network_mode: service:identity
     environment:
       DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
       TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
       TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
-      TUMAATA_AUTH_PROFILE: ${TUMAATA_AUTH_PROFILE}
-      TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL: ${TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL}
       PORT: ${PORT}
     volumes:
       - ../..:/app
-    command: ["pnpm", "start"]
-    ports:
-      - "8000:8000"
+      - tumaata-entry-identity-settings:/identity/settings:ro
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run start"]
     depends_on:
       migrate:
+        condition: service_completed_successfully
+      identity-setup:
+        condition: service_completed_successfully
+
+  # Run by hand, once: it creates the first tenant and gives the administrator every capability in it.
+  bootstrap:
+    image: node:24-slim
+    working_dir: /app
+    profiles: [bootstrap]
+    environment:
+      DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
+      TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
+    volumes:
+      - ../..:/app
+      - tumaata-entry-identity-settings:/identity/settings:ro
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run auth:bootstrap"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      identity-setup:
         condition: service_completed_successfully
 
   worker:
@@ -58,16 +202,42 @@ services:
       DATABASE_URL: ${TUMAATA_ENTRY_DATABASE_URL}
       TUMAATA_DEPLOYMENT_PROFILE: ${TUMAATA_DEPLOYMENT_PROFILE}
       TUMAATA_FINANCIAL_AUTHORITY: ${TUMAATA_FINANCIAL_AUTHORITY}
-      TUMAATA_AUTH_PROFILE: ${TUMAATA_AUTH_PROFILE}
-      TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL: ${TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL}
       WORKER_TENANT_ID: ${WORKER_TENANT_ID}
       WORKER_ID: ${TUMAATA_ENTRY_WORKER_ID}
     volumes:
       - ../..:/app
-    command: ["pnpm", "run", "worker"]
+      - tumaata-entry-identity-settings:/identity/settings:ro
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run worker"]
     depends_on:
       migrate:
         condition: service_completed_successfully
+      identity-setup:
+        condition: service_completed_successfully
+
+configs:
+  identity-routes:
+    content: |
+      http:
+        routers:
+          zitadel:
+            rule: Host(`localhost`)
+            service: zitadel
+          login:
+            rule: Host(`localhost`) && PathPrefix(`/ui/v2/login`)
+            service: login
+        services:
+          zitadel:
+            loadBalancer:
+              servers:
+                - url: h2c://zitadel:8080
+          login:
+            loadBalancer:
+              servers:
+                - url: http://zitadel-login:3000
 
 volumes:
   tumaata-entry-postgres:
+  tumaata-entry-identity-postgres:
+  tumaata-entry-identity-secrets:
+  tumaata-entry-identity-login:
+  tumaata-entry-identity-settings:

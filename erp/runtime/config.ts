@@ -10,6 +10,23 @@ const AuthenticationProfile = Schema.Literals(["transitional-local", "oidc"])
 
 type AuthenticationProfile = Schema.Schema.Type<typeof AuthenticationProfile>
 
+/** Signatures an issuer may be allowed to use. `none` and shared-secret `HS*` can never be listed. */
+const SigningAlgorithm = Schema.Literals([
+  "RS256",
+  "RS384",
+  "RS512",
+  "ES256",
+  "ES384",
+  "ES512",
+  "EdDSA",
+  "ML-DSA-65",
+  "ML-DSA-87",
+])
+
+export type SigningAlgorithm = Schema.Schema.Type<typeof SigningAlgorithm>
+
+const isSigningAlgorithm = Schema.is(SigningAlgorithm)
+
 export type TransitionalLocalAuthenticationConfiguration = {
   readonly profile: "transitional-local"
   readonly userAccountId?: string
@@ -26,6 +43,8 @@ export type OidcAuthenticationConfiguration = {
   readonly jwksUri: string
   readonly redirectUri: string
   readonly scopes: readonly string[]
+  /** The signatures accepted from this issuer; the header of a token never chooses one (ADR-0169). */
+  readonly algorithms: readonly SigningAlgorithm[]
 }
 
 export type AuthenticationConfiguration =
@@ -83,6 +102,7 @@ const RawRuntimeConfiguration = Schema.Struct({
   oidcJwksUri: Schema.optionalKey(BoundedOidcString),
   oidcRedirectUri: Schema.optionalKey(BoundedOidcString),
   oidcScopes: Schema.optionalKey(BoundedOidcString),
+  oidcAlgorithms: Schema.optionalKey(BoundedOidcString),
   postgresReadYourWrites: Schema.optionalKey(
     Schema.Struct({
       replicaUrl: NonEmptyString,
@@ -202,6 +222,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
         oidcTokenEndpoint: environment.get("TUMAATA_OIDC_TOKEN_ENDPOINT"),
         oidcJwksUri: environment.get("TUMAATA_OIDC_JWKS_URI"),
         oidcRedirectUri: environment.get("TUMAATA_OIDC_REDIRECT_URI"),
+        oidcAlgorithms: environment.get("TUMAATA_OIDC_ALGORITHMS"),
       }),
       ...readPostgresReadYourWritesValues(environment),
     }
@@ -263,6 +284,14 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
               return yield* Effect.fail(invalid("invalid_oidc_configuration"))
             }
 
+            const algorithms = (decoded.oidcAlgorithms ?? "RS256")
+              .split(/\s+/)
+              .filter((algorithm) => algorithm.length > 0)
+
+            if (algorithms.length === 0 || !algorithms.every(isSigningAlgorithm)) {
+              return yield* Effect.fail(invalid("invalid_oidc_configuration"))
+            }
+
             return {
               profile: "oidc" as const,
               issuerUrl: urls[0]!,
@@ -273,6 +302,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
               jwksUri: urls[3]!,
               redirectUri: urls[4]!,
               scopes,
+              algorithms,
             }
           })
 
