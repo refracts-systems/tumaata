@@ -29,16 +29,20 @@ to answer it, and the bill left the list.
 1. **Whoever can decide a step can ask for an explanation instead.** The button is "Minta penjelasan" everywhere, with the
    key M. It is gray, because asking is a choice and not the work that waits.
 2. **The question goes to one person: the requester.** It has a text and cannot be empty. The bar below the table becomes
-   the field, so the person stays in the list. In the document the same bar appears below.
+   the field, so the person stays in the list. In the document the same bar appears below. Every row and the bar name the
+   requester before anything is asked.
 3. **A question decides nothing.** The request stays pending, and an open question is a record of its own, not a new
    status. A step has at most one open question.
-4. **The request moves to "Menunggu jawaban" and out of the work of the asker.** The requester gets it under "Perlu
+4. **Checked rows can be asked together.** One text goes to each requester, who receives only the documents they submitted.
+   The bar lists the names and how many documents each gets. It becomes one question per document, so each is answered and
+   decided on its own. Different questions go through "Periksa N", which shows "1 dari 3" and names the requester of each.
+5. **The request moves to "Menunggu jawaban" and out of the work of the asker.** The requester gets it under "Perlu
    tindakan". The answer brings it back to the asker, marked "Dijawab", with the answer in the bar.
-5. **No clock stops.** The due time of the step stays as ADR-0218 stores it, and the due date of the bill stays visible in
+6. **No clock stops.** The due time of the step stays as ADR-0218 stores it, and the due date of the bill stays visible in
    the filter. When the step is late with an open question, the requester is told as well as those who can decide.
-6. **The asker can take a question back until it is answered,** and does so to decide without the answer. A decision by
+7. **The asker can take a question back until it is answered,** and does so to decide without the answer. A decision by
    somebody else who can decide the step, or a withdrawal of the request, closes the question.
-7. **Questions and answers stay in the document's timeline and are not edited.** If the answer shows that the document is
+8. **Questions and answers stay in the document's timeline and are not edited.** If the answer shows that the document is
    wrong, the requester withdraws the request and corrects the document. An answer changes no amount.
 
 ## Alternatives
@@ -52,6 +56,7 @@ to answer it, and the bill left the list.
 ## Consequences
 
 - Approvals needs a table for questions, commands to ask, answer, and take back, and a filter for open questions.
+- The list of waiting approvals must return who submitted each document.
 - A slow requester can make a step late for the approver. Both are told, and the open question shows the reason.
 - The board's screen, `A7`, already uses the same name, but it does not have the field yet.
 
