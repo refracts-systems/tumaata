@@ -1,4 +1,5 @@
 import type { CapabilityType } from "../../../framework/modules/authorization/mod.ts"
+import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as HttpServerRequest from "effect/http/HttpServerRequest"
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder"
@@ -13,6 +14,9 @@ import {
   AuthService,
   ExternalProviderUnavailable,
   InvalidSessionToken,
+  StepUpProofRejected,
+  StepUpRequired,
+  StepUpService,
 } from "../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationCapabilities,
@@ -32,7 +36,9 @@ import {
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   type ApiFailure,
+  ApiStepUpRequired,
   BaseApiErrorPolicy,
+  NeedsStepUp,
   apiErrorMapping,
 } from "../../../framework/modules/http/mod.ts"
 import {
@@ -149,11 +155,16 @@ const toOidcAuthConfiguration = (issuer: OidcIssuerConfiguration) => ({
   scopes: issuer.scopes,
 })
 
+/** The access token of a request that BearerAuth let through. */
+const bearerToken = (headers: Readonly<Record<string, string | undefined>>) =>
+  (headers["authorization"] ?? "").slice("Bearer ".length)
+
 const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication", (handlers) =>
   Effect.gen(function* () {
     const auth = yield* AuthService
     const userAccounts = yield* UserAccountService
     const authorization = yield* AuthorizationService
+    const stepUps = yield* StepUpService
     const configuration = yield* CurrentRuntimeConfiguration
     const status = yield* Effect.serviceOption(IdentityProviderStatus)
 
@@ -263,6 +274,23 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
           ),
         ),
       )
+      .handle("stepUp", ({ payload }) =>
+        Effect.gen(function* () {
+          const principal = yield* CurrentPrincipal
+          const { headers } = yield* HttpServerRequest.HttpServerRequest
+
+          return yield* stepUps.prove({ principal, token: bearerToken(headers), ...payload })
+        }).pipe(
+          Effect.mapError((error) =>
+            error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
+              ? new ApiServiceUnavailable({ code: "service_unavailable" })
+              : new ApiConflict({
+                  code:
+                    error instanceof StepUpProofRejected ? `step_up_${error.reason}` : error._tag,
+                }),
+          ),
+        ),
+      )
       .handle("logout", () =>
         Effect.gen(function* () {
           const principal = yield* CurrentPrincipal
@@ -292,26 +320,35 @@ const decodeTenantHeader = Schema.decodeUnknownEffect(Uuid)
 const tenantOf = (header: string | undefined) =>
   header === undefined ? Effect.succeed(undefined) : decodeTenantHeader(header)
 
+const toBearerError = (error: { readonly _tag: string }) =>
+  error instanceof StepUpRequired
+    ? new ApiStepUpRequired({ code: "step_up_required" })
+    : error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
+      ? new ApiServiceUnavailable({ code: "service_unavailable" })
+      : new ApiUnauthorized({ code: "unauthorized" })
+
 export const BearerAuthLive = Layer.effect(
   BearerAuth,
   Effect.gen(function* () {
     const auth = yield* AuthService
+    const stepUps = yield* StepUpService
+
+    const admit = Effect.fnUntraced(function* (token: string, needsStepUp: boolean) {
+      const { headers } = yield* HttpServerRequest.HttpServerRequest
+      const principal = yield* auth.authenticate(token, yield* tenantOf(headers["x-tenant-id"]))
+
+      if (needsStepUp) yield* stepUps.require({ principal, token })
+
+      return principal
+    })
 
     return {
-      bearer: (effect, options) =>
+      bearer: (effect, { credential, endpoint }) =>
         Effect.provideServiceEffect(
           effect,
           CurrentPrincipal,
-          HttpServerRequest.HttpServerRequest.pipe(
-            Effect.flatMap(({ headers }) => tenantOf(headers["x-tenant-id"])),
-            Effect.flatMap((tenantId) =>
-              auth.authenticate(Redacted.value(options.credential), tenantId),
-            ),
-            Effect.mapError((error) =>
-              error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
-                ? new ApiServiceUnavailable({ code: "service_unavailable" })
-                : new ApiUnauthorized({ code: "unauthorized" }),
-            ),
+          admit(Redacted.value(credential), Context.get(endpoint.annotations, NeedsStepUp)).pipe(
+            Effect.mapError(toBearerError),
           ),
         ),
     }

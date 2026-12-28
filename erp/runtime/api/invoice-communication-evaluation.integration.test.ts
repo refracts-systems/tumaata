@@ -10,7 +10,11 @@ import * as HttpApiTest from "effect/http-api/HttpApiTest"
 import * as OpenApi from "effect/http-api/OpenApi"
 
 import { sha256Hex, uuidv7 } from "../../../framework/foundation/mod.ts"
-import { AuthService, InvalidSessionToken } from "../../../framework/modules/auth/mod.ts"
+import {
+  StepUpNotRequired,
+  AuthService,
+  InvalidSessionToken,
+} from "../../../framework/modules/auth/mod.ts"
 import { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
 import { BearerAuth } from "../../../framework/modules/http/mod.ts"
 import { partial } from "../../../tests/support/partial.ts"
@@ -41,6 +45,7 @@ const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform
 const principal = { userAccountId: "invoice-user", sessionId: "invoice-session" }
 
 const bearer = BearerAuthLive.pipe(
+  Layer.provide(StepUpNotRequired),
   Layer.provide(
     Layer.succeed(
       AuthService,

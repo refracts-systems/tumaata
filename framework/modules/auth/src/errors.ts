@@ -44,3 +44,14 @@ export class ExternalProviderUnavailable extends Schema.TaggedError<ExternalProv
   "ExternalProviderUnavailable",
   {},
 ) {}
+
+/** The action needs a sign-in of the last minutes with a second factor (ADR-0169 decision 9). */
+export class StepUpRequired extends Schema.TaggedError<StepUpRequired>()("StepUpRequired", {}) {}
+
+/** The sign-in that was shown does not open sensitive actions. */
+export class StepUpProofRejected extends Schema.TaggedError<StepUpProofRejected>()(
+  "StepUpProofRejected",
+  {
+    reason: Schema.Literals(["not_supported", "other_person", "single_factor", "not_fresh"]),
+  },
+) {}

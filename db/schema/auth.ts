@@ -1,5 +1,14 @@
 import { sql } from "drizzle-orm"
-import { check, foreignKey, pgSchema, text, timestamp, unique, uuid } from "drizzle-orm/pg-core"
+import {
+  check,
+  foreignKey,
+  index,
+  pgSchema,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core"
 
 import { createdAt, id, updatedAt } from "./common.ts"
 import { userAccounts } from "./identity.ts"
@@ -37,5 +46,24 @@ export const sessions = authSchema.table(
       name: "sessions_user_account_id_fkey",
     }).onDelete("cascade"),
     check("sessions_expiry_check", sql`${table.expiresAt} > ${table.createdAt}`),
+  ],
+)
+
+/** The last strong sign-in shown with an access token; it opens sensitive actions for minutes (ADR-0240). */
+export const stepUps = authSchema.table(
+  "step_ups",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    userAccountId: uuid("user_account_id").notNull(),
+    authenticatedAt: timestamp("authenticated_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("step_ups_authenticated_at_idx").on(table.authenticatedAt),
+    foreignKey({
+      columns: [table.userAccountId],
+      foreignColumns: [userAccounts.id],
+      name: "step_ups_user_account_id_fkey",
+    }).onDelete("cascade"),
   ],
 )

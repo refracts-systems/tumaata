@@ -15,6 +15,7 @@ import {
   ApiErrors,
   BaseApiErrorPolicy,
   BearerAuth,
+  NeedsStepUp,
   CurrentPrincipal,
   ReadLimit,
   TenantHeaders,
@@ -178,7 +179,9 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     payload: PaymentPayload,
     success: Payment.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("receiveOrderAdvance", "/settlement/sales-orders/:id/advances", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -192,7 +195,9 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     payload: AdvancePayload,
     success: Payment.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("salesOrderAdvances", "/settlement/sales-orders/:id/advances", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -218,7 +223,9 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     }),
     success: Payment.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("allocatePayment", "/settlement/payments/:id/allocations", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -249,7 +256,9 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     }),
     success: Payment,
     error: ApiErrors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("listPayments", "/settlement/payments", {
     headers: TenantHeaders,
     query: {

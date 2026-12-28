@@ -10,6 +10,7 @@ import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
+  NeedsStepUp,
   CurrentPrincipal,
   NonEmptyString,
   ShortString,
@@ -214,7 +215,9 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     }),
     success: PartyBankAccount.pipe(HttpApiSchema.status(201)),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post(
     "confirmBankAccount",
     "/parties/:id/bank-accounts/:bankAccountId/confirmation",
@@ -224,7 +227,9 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
       success: PartyBankAccount,
       error: errors,
     },
-  ).middleware(BearerAuth),
+  )
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("getLegalEntityDay", "/legal-entities/:id/day", {
     params: { id: Uuid },
     headers: tenantHeaders,

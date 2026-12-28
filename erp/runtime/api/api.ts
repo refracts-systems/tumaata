@@ -76,6 +76,7 @@ import {
   ApiForbidden,
   ApiServiceUnavailable,
   BearerAuth,
+  NeedsStepUp,
   BoundedArray,
   Email,
   NonEmptyString,
@@ -164,6 +165,14 @@ const Authentication = HttpApiGroup.make("Authentication").add(
   HttpApiEndpoint.get("session", "/auth/session", {
     headers: authSessionHeaders,
     success: AuthSession,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("stepUp", "/auth/step-up", {
+    payload: Schema.Struct({
+      /** The ID token of the sign-in that also gave the access token of this request. */
+      idToken: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(16_384)),
+    }),
+    success: Schema.Struct({ validUntil: Schema.String }),
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("logout", "/auth/logout", {
@@ -293,7 +302,9 @@ const Authorization = HttpApiGroup.make("Authorization").add(
     headers: tenantHeaders,
     payload: Schema.Struct({ userAccountId: Uuid, capability: Capability }),
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
 )
 
 const CreatedRole = Role.pipe(HttpApiSchema.status(201))
@@ -326,7 +337,9 @@ const Roles = HttpApiGroup.make("Roles").add(
     payload: UpdateRolePayload,
     success: Role,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.delete("removeRole", "/roles/:id", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -338,7 +351,9 @@ const Roles = HttpApiGroup.make("Roles").add(
     payload: GrantRolePayload,
     success: CreatedRoleGrant,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("listRoleGrants", "/role-grants", {
     headers: tenantHeaders,
     query: {
@@ -361,7 +376,9 @@ const Roles = HttpApiGroup.make("Roles").add(
     headers: tenantHeaders,
     success: RoleGrant,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("getMemberAccess", "/tenant-memberships/:userAccountId/access", {
     params: { userAccountId: Uuid },
     headers: tenantHeaders,
@@ -399,7 +416,9 @@ const DutyRules = HttpApiGroup.make("DutyRules").add(
     payload: GiveDutyExceptionPayload,
     success: CreatedDutyException,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("endDutyException", "/duty-exceptions/:id/end", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -489,7 +508,9 @@ const AccessRequestsGroup = HttpApiGroup.make("AccessRequests").add(
     payload: GrantAccessRequestPayload,
     success: AccessRequest,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("declineAccessRequest", "/access-requests/:id/decline", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -524,7 +545,9 @@ const RoleTemplatesGroup = HttpApiGroup.make("RoleTemplates").add(
     payload: AcceptRoleTemplatePayload,
     success: Role,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
 )
 
 const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
@@ -547,7 +570,9 @@ const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
     payload: GiveEmergencyAccessPayload,
     success: CreatedEmergencyAccess,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("reviewEmergencyAccess", "/emergency-access/:id/review", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -579,12 +604,16 @@ const EmergencySignInGroup = HttpApiGroup.make("EmergencySignIn").add(
     payload: DesignateEmergencyAccountPayload,
     success: CreatedEmergencyAccount,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("endEmergencyAccount", "/emergency-sign-in/accounts/:id/end", {
     params: { id: Uuid },
     headers: tenantHeaders,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.get("getOwnEmergencyAccount", "/emergency-sign-in/own-account", {
     headers: tenantHeaders,
     success: Schema.NullOr(EmergencyAccount),
@@ -594,13 +623,17 @@ const EmergencySignInGroup = HttpApiGroup.make("EmergencySignIn").add(
     headers: tenantHeaders,
     success: EmergencyAccount,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("openEmergencyWindow", "/emergency-sign-in/window", {
     headers: tenantHeaders,
     payload: OpenEmergencyWindowPayload,
     success: OpenedEmergencyWindow,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.post("closeEmergencyWindow", "/emergency-sign-in/window/close", {
     headers: tenantHeaders,
     error: errors,
@@ -682,12 +715,16 @@ const Teams = HttpApiGroup.make("Teams").add(
     payload: AddTeamMemberPayload,
     success: CreatedTeamMember,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
   HttpApiEndpoint.delete("removeTeamMember", "/teams/:id/members/:userAccountId", {
     params: { id: Uuid, userAccountId: Uuid },
     headers: tenantHeaders,
     error: errors,
-  }).middleware(BearerAuth),
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
 )
 
 const {

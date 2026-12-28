@@ -8,7 +8,7 @@
 - Compatible with: ADR-0030, ADR-0164, ADR-0167
 - Supersedes: None
 - Amended by: ADR-0171 (a mapped directory group may also add a team membership), ADR-0239 (how emergency
-  accounts are admitted)
+  accounts are admitted), ADR-0240 (how a fresh sign-in is proved)
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/architecture/api.md`,
   `docs/architecture/authorization.md`,
@@ -203,7 +203,7 @@ Compared with the code on 2026-12-27.
 - [ ] Removal of the `transitional-local` profile, which is still the default of `pnpm run dev` and the browser tests (decision 3)
 - [x] ZITADEL beside the application in the Docker deployment (decision 1)
 - [x] Emergency issuer and accounts (decision 8), without screens; ADR-0239 has the details
-- [ ] A fresh, strong sign-in for sensitive actions (decision 9). JWT access tokens from ZITADEL 4.22.1 carry no `auth_time`, `amr`, or `acr`, so the API needs another source for them
+- [ ] A fresh, strong sign-in for sensitive actions (decision 9): built in the API and off, because the web application cannot ask for one yet; ADR-0240 has the details
 - [x] An algorithm list for the issuer, with ML-DSA-65 and ML-DSA-87 (decision 11)
 - [ ] Hybrid key exchange checked on every hop (decision 11)
 - [ ] ML-DSA tokens in the web application, which refuses an access token over 4,096 characters (decision 11)

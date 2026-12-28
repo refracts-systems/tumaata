@@ -8,9 +8,10 @@ import * as Predicate from "effect/Predicate"
 import {
   EmergencyIssuer,
   ExternalIdentity,
-  type ExternalIdentityType,
   IdentityProvider,
   type IdentityProviderContract,
+  SignInProofReader,
+  type SignInProofReaderContract,
 } from "../../../framework/modules/auth/mod.ts"
 import {
   ExternalProviderUnavailable,
@@ -141,9 +142,19 @@ const hasAudience = (audience: Schema.Json | undefined, expected: string): boole
       audience.every((value) => Predicate.isString(value)) &&
       audience.includes(expected)
 
-export const makeOidcIdentityProvider = (
-  configuration: OidcIssuerConfiguration,
-): IdentityProviderContract => {
+/** The issuer a token names, before anything about it is verified: only to choose who verifies it. */
+const claimedIssuer = (assertion: string) => {
+  try {
+    const { iss } = decodeJsonPart(assertion.split(".")[1] ?? "")
+
+    return Predicate.isString(iss) ? iss : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The claims of a token that this issuer signed for this audience and that is valid now. */
+const makeTokenReader = (configuration: OidcIssuerConfiguration, expectedAudience: string) => {
   let cachedKeys: readonly Jwk[] | undefined
   let cachedUntil = 0
   let loadedAt = 0
@@ -161,7 +172,7 @@ export const makeOidcIdentityProvider = (
     return keys
   }
 
-  const verify = async (assertion: string): Promise<ExternalIdentityType> => {
+  const verify = async (assertion: string) => {
     if (assertion.length > 16_384) throw new InvalidTokenFormat()
     const parts = assertion.split(".")
     const [encodedHeader, encodedPayload, encodedSignature, ...rest] = parts
@@ -183,7 +194,7 @@ export const makeOidcIdentityProvider = (
       !Predicate.isString(payload.sub) ||
       payload.sub.trim().length === 0 ||
       payload.sub.length > 1_024 ||
-      !hasAudience(payload.aud, configuration.audience) ||
+      !hasAudience(payload.aud, expectedAudience) ||
       !Predicate.isNumber(payload.exp) ||
       !Number.isInteger(payload.exp) ||
       !Predicate.isNumber(payload.iat) ||
@@ -238,28 +249,77 @@ export const makeOidcIdentityProvider = (
 
     if (!valid) throw new InvalidTokenFormat()
 
-    return {
-      issuer: payload.iss,
-      subject: payload.sub,
-      issuedAt: payload.iat,
-    }
+    return { issuer: payload.iss, subject: payload.sub, issuedAt: payload.iat, claims: payload }
   }
 
+  return (assertion: string) =>
+    Effect.tryPromise({
+      try: () => verify(assertion),
+      catch: (error) =>
+        error instanceof ProviderUnavailable
+          ? new ExternalProviderUnavailable({})
+          : new InvalidExternalAssertion({}),
+    })
+}
+
+const decodeIdentity = Schema.decodeUnknownEffect(ExternalIdentity)
+
+export const makeOidcIdentityProvider = (
+  configuration: OidcIssuerConfiguration,
+): IdentityProviderContract => {
+  const read = makeTokenReader(configuration, configuration.audience)
+
   return {
-    authenticate: (assertion) =>
-      Effect.tryPromise({
-        try: () => verify(assertion),
-        catch: (error) =>
-          error instanceof ProviderUnavailable
-            ? new ExternalProviderUnavailable({})
-            : new InvalidExternalAssertion({}),
-      }).pipe(
-        Effect.flatMap((identity) =>
-          Schema.decodeUnknownEffect(ExternalIdentity)(identity).pipe(
-            Effect.mapError(() => new InvalidExternalAssertion({})),
-          ),
-        ),
-      ),
+    authenticate: Effect.fnUntraced(function* (assertion) {
+      const { claims, ...identity } = yield* read(assertion)
+
+      // Only an ID token carries it. ZITADEL signs both alike, and an ID token is no key to the API.
+      if (claims.at_hash !== undefined) return yield* Effect.fail(new InvalidExternalAssertion({}))
+
+      return yield* decodeIdentity(identity).pipe(
+        Effect.mapError(() => new InvalidExternalAssertion({})),
+      )
+    }),
+  }
+}
+
+/** What an ID token says about its sign-in (OpenID Connect Core, section 2; RFC 8176 for `mfa`). */
+const SignInClaims = Schema.Struct({
+  auth_time: Schema.Int,
+  amr: Schema.optionalKey(Schema.Array(Schema.String)),
+})
+
+const decodeSignInClaims = Schema.decodeUnknownEffect(SignInClaims)
+
+/** Reads the ID tokens that the trusted issuers give the web application. */
+export const makeSignInProofReader = (
+  issuers: ReadonlyArray<OidcIssuerConfiguration>,
+  required: boolean,
+): SignInProofReaderContract => {
+  const readers = new Map(
+    issuers.map((issuer) => [issuer.issuerUrl, makeTokenReader(issuer, issuer.clientId)]),
+  )
+
+  return {
+    required,
+    read: Effect.fnUntraced(function* (idToken) {
+      const read = readers.get(claimedIssuer(idToken) ?? "")
+
+      if (read === undefined) return yield* Effect.fail(new InvalidExternalAssertion({}))
+
+      const { issuer, subject, claims } = yield* read(idToken)
+
+      const { auth_time: authTime, amr = [] } = yield* decodeSignInClaims(claims).pipe(
+        Effect.mapError(() => new InvalidExternalAssertion({})),
+      )
+
+      return {
+        issuer,
+        subject,
+        authenticatedAt: new Date(authTime * 1_000),
+        multiFactor: amr.includes("mfa"),
+      }
+    }),
   }
 }
 
@@ -277,15 +337,6 @@ export const makeIdentityProviderStatus = (configuration: OidcIssuerConfiguratio
     Effect.cachedWithTTL(Duration.seconds(StatusSeconds)),
     Effect.map((available) => ({ available })),
   )
-
-/** The issuer a token names, before anything about it is verified: only to choose who verifies it. */
-const claimedIssuer = (assertion: string) => {
-  try {
-    return decodeJsonPart(assertion.split(".")[1] ?? "").iss
-  } catch {
-    return undefined
-  }
-}
 
 /** Reads a token of either issuer, each with its own keys, audience, and algorithms. */
 export const withEmergencyIssuer = (
@@ -307,14 +358,23 @@ export const withEmergencyIssuer = (
   }
 }
 
-const oidcLayer = ({ emergency, ...normal }: OidcAuthenticationConfiguration) => {
+const oidcLayer = (
+  { emergency, ...normal }: OidcAuthenticationConfiguration,
+  stepUpRequired: boolean,
+) => {
   const provider = makeOidcIdentityProvider(normal)
+  const issuers = emergency === undefined ? [normal] : [normal, emergency]
 
-  if (emergency === undefined) return Layer.succeed(IdentityProvider, provider)
+  const proofs = Layer.succeed(SignInProofReader, makeSignInProofReader(issuers, stepUpRequired))
+
+  if (emergency === undefined) {
+    return Layer.merge(proofs, Layer.succeed(IdentityProvider, provider))
+  }
 
   return Layer.unwrap(
     Effect.map(makeIdentityProviderStatus(normal), (status) =>
       Layer.mergeAll(
+        proofs,
         Layer.succeed(IdentityProvider, withEmergencyIssuer(provider, emergency, status)),
         Layer.succeed(EmergencyIssuer, { issuer: emergency.issuerUrl }),
         Layer.succeed(IdentityProviderStatus, status),
@@ -324,5 +384,8 @@ const oidcLayer = ({ emergency, ...normal }: OidcAuthenticationConfiguration) =>
 }
 
 /** Sign-in through the configured issuers; nothing when the deployment has none. */
-export const identityProviderLayer = ({ authentication }: TumaataRuntimeConfiguration) =>
-  authentication?.profile === "oidc" ? oidcLayer(authentication) : Layer.empty
+export const identityProviderLayer = ({
+  authentication,
+  stepUpRequired = false,
+}: TumaataRuntimeConfiguration) =>
+  authentication?.profile === "oidc" ? oidcLayer(authentication, stepUpRequired) : Layer.empty

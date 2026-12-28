@@ -127,7 +127,7 @@ The API keeps these outcomes distinct:
 
 ```text
 401 -> missing, invalid, or expired authentication
-403 -> authenticated but not authorized
+403 -> authenticated but not authorized, or `step_up_required`: sign in again and repeat (ADR-0240)
 404 -> safe resource-not-found response where existence must not be disclosed
 409 -> business, concurrency, or idempotency conflict
 503 -> unavailable authentication/authorization dependency or canonical service

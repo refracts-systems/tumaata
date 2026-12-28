@@ -166,11 +166,12 @@ Three rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-de
     it while signed in the normal way. Subjects of this issuer are never in the global subject mapping.
   - Each token is recorded for each tenant it enters before the request goes on, and somebody else reviews it.
   - An emergency sign-in has the person's own grants. It cannot designate, accept, open a window, or review.
-- **Step-up.** A capability may require a fresh, strong sign-in: `auth_time` at most five minutes
-  old and multi-factor `amr` or `acr`. Otherwise the request fails with `StepUpRequired` and the
-  web application re-authenticates with `max_age` and `acr_values`. Payment approval and release,
-  party bank-account changes, period close and reopen, posted-document reversal, and changes to
-  roles, grants, or emergency accounts require it.
+- **Step-up.** A sensitive action needs a sign-in of the last five minutes with a second factor
+  ([ADR-0240](../decisions/0240-prove-a-fresh-sign-in-with-the-id-token.md)). The web application proves it once
+  with the ID token of that sign-in (`POST /auth/step-up`), and the proof counts for the access token it was sent
+  with. The endpoint carries the mark `NeedsStepUp`; without a proof it answers 403 `step_up_required` and does
+  nothing. Paying, party bank accounts, opening and closing a period, reversals, and changes to roles, grants, or
+  emergency accounts are marked. `TUMAATA_STEP_UP` turns it on, and is off until the web application can ask.
 - **Algorithms.** Each issuer has a configured algorithm allow-list; the token header never chooses
   it, and `none`, `HS*`, and RSA keys under 2048 bits are rejected. ML-DSA-65 (RFC 9964) is the
   target for every issuer, and an issuer's classical algorithms leave its list in the change that
