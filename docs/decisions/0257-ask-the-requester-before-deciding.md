@@ -58,11 +58,10 @@ to answer it, and the bill left the list.
 - Approvals needs a table for questions, commands to ask, answer, and take back, and a filter for open questions.
 - The list of waiting approvals must return who submitted each document.
 - A slow requester can make a step late for the approver. Both are told, and the open question shows the reason.
-- The board's screen, `A7`, already uses the same name, but it does not have the field yet.
+- The board's screen, `A7`, has no bar below a table, so the field opens inside its card.
 
 ## Implementation status
 
-- [x] The mockups: `E21`, and the rule in `DS-tombol`
-- [ ] The field in `A7`
+- [x] The mockups: `E21`, `E22`, the field in `A7`, and the rule in `DS-tombol`
 - [x] The backend of approvals
 - [ ] The application, from January 2027

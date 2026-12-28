@@ -65,5 +65,5 @@ SAP and Oracle post such a bill and block only its payment. SAP takes the block 
 
 - [x] Posting, tolerance, hold, and release by receipt and credit note
 - [x] The approval at posting, and the closing of its request
-- [ ] The mockup `E21` with three reasons
+- [x] The mockup `E21` with three reasons
 - [ ] The application, from January 2027

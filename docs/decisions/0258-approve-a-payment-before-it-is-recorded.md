@@ -65,5 +65,5 @@ bank account. Oracle has payment approval. Odoo pays only to an account that was
 
 - [x] The subject, its measures, and the check before a payment and an advance
 - [x] The request with its content
-- [ ] The mockup of the payment screen
+- [x] The mockup of the payment screen, `E22`
 - [ ] The application, from January 2027
