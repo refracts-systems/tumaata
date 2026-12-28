@@ -6,6 +6,7 @@
 - Compatible with: ADR-0158, ADR-0177
 - Amends: ADR-0152 (decision 4, the mark)
 - Supersedes: None
+- Amended by: ADR-0249 (decision 7, the customer's logo in the top bar)
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/design/tumaata/README.md`, `docs/product/name.md`
 
@@ -33,12 +34,13 @@ The maintainer decided on 2026-12-28.
 3. **The weight is 20,** the width of a stem where the logo is 86 high.
 4. **The first "t" alone is the symbol,** for the app icon, the browser tab, and the top bar over a narrowed
    spine. At 16px it has its own drawing.
-5. **Colors:** ink `#1C1C1E` with sage `#5A7A6F` on light, and `#EEF3F0` with `#8FB3A5` on dark. On sage and in
-   print with one color, the logo has one color.
+5. **Colors:** ink `#1C1C1E` with sage `#5A7A6F` on light, and `#EEF3F0` with `#8FB3A5` on dark. With one color, the
+   logo is dark sage `#3E574F` on light, `#8FB3A5` on dark, and white on sage. A black-only print uses black.
 6. **Limits:** the name is at least 18px high, and below that the symbol is used. The space around it is at least one stem.
-7. **In the top bar the logo has one color, ink,** and is 20px high, in line with the names of the flows below it
+7. **In the top bar the logo has one color, dark sage,** and is 20px high, in line with the names of the flows below it
    ([ADR-0248](./0248-show-the-spine-with-full-names.md)). The name in full color belongs outside the work screens:
-   sign-in, the website, and covers. The logo is never louder than the active tab and the title.
+   sign-in, the website, and covers. A customer can put its own logo in the top bar
+   ([ADR-0249](./0249-show-the-customer-logo-in-the-shell.md)). The logo is never louder than the active tab and the title.
 8. **A business document never carries the logo.** The document belongs to the customer. Its state is a status chip with a
    word, as everywhere else, and not a stamp.
 

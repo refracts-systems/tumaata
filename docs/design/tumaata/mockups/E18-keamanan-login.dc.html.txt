@@ -278,7 +278,7 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 @media (max-width:720px){.th .spine,.th .hg-w{display:none}.th .tabs{padding-left:16px;overflow-x:auto}.th .body{padding-left:16px}.snav{flex:1 1 100%;box-sizing:border-box}.page{padding:24px 16px 40px}}
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
-.lgn{display:block;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}.dk .lgn{color:#8FB3A5}
 .th .top .brand{flex:0 0 184px;padding-left:28px;display:flex;align-items:center}
 .th .tabs{padding-left:184px}
 .th .spine{flex:0 0 184px}

@@ -548,7 +548,7 @@ body,[class*="d-"]{background:#E9E9EC}
 @media (max-width:720px){.bar .hg-c{flex-wrap:wrap}.bar .hg-c .ten{max-width:100%}.bar .hg-c .ten .per{overflow:hidden;text-overflow:ellipsis}}
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
-.lgn{display:block;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}
 .bar>.brand{display:flex;align-items:center}
 @media (min-width:721px){
 .bar>.brand{flex:0 0 184px;padding-left:28px}

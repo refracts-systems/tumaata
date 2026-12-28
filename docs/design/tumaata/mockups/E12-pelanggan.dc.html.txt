@@ -338,7 +338,7 @@ textarea.tin2{min-height:72px;padding:10px 14px;resize:vertical;line-height:1.45
 .th.w390>.pg{margin:0 8px 8px}
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
-.lgn{display:block;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}.dk .lgn{color:#8FB3A5}
 .th .top .brand{flex:0 0 184px;padding-left:28px;display:flex;align-items:center}
 .th .tabs{padding-left:184px}
 .th .spine{flex:0 0 184px}

@@ -29,7 +29,7 @@ first.
 The maintainer chose the full name and the wide column on 2026-12-28. Decision 3 was delegated.
 
 1. **The spine is 184px wide and shows full names,** each with its open count on the right.
-2. **The logo is the full name, 20px high, in ink,** above the spine. It starts at the same x as the names of the flows
+2. **The logo is the full name, 20px high, in dark sage,** above the spine. It starts at the same x as the names of the flows
    (28px). Search, tabs, and the sheet start together at the next edge (184px).
 3. **Only the person narrows the spine,** to a 104px rail with the short names and the "t" symbol. The choice holds for
    all tabs. A screen does not narrow it by itself.

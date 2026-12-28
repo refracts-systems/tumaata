@@ -209,7 +209,7 @@ button.rp{cursor:pointer}button.rp:hover{background:var(--track)}
 @media (max-width:900px){.page{padding:20px 8px}.wb{height:860px}.wk{grid-template-columns:minmax(0,1fr)}.wb .pane{display:flex;gap:4px;padding:4px;background:var(--surf);border-bottom:1px solid var(--line)}.pane button{flex:1;height:40px;border:0;border-radius:8px;background:transparent;font-weight:600;cursor:pointer}.pane button[aria-pressed="true"]{background:var(--selRow);box-shadow:inset 0 0 0 1px var(--sageA)}.wk>*{display:none}.wk.p0>.cen,.wk.p1>.dl,.wk.p2>.dr{display:flex;flex-direction:column}.wk.p0>.cen{display:grid}.mb,.tl{flex-wrap:nowrap;overflow-x:auto}.mb .mw{display:none}.tl>*{flex:none}.lib button,.tr2,.tr2 .sl,.dv,.ib,.tr2 .tg0,.ey,.f,.bt,.acc,.pt button{height:40px}.ib,.tr2 .tg0,.ey{width:40px}input[type=color].f{width:44px}.ck,.rp{min-height:40px}.wb{height:900px}.gr{grid-template-columns:78px minmax(0,1fr) 48px minmax(0,1fr)}.sbr .sg:nth-child(n+4){display:none}}
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
-.lgn{display:block;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}.dk .lgn{color:#8FB3A5}
 .th .top .brand{flex:0 0 184px;padding-left:28px;display:flex;align-items:center}
 .th .tabs{padding-left:184px}
 .th .spine{flex:0 0 184px}

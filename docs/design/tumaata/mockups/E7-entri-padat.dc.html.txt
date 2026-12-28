@@ -316,7 +316,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap; diciutkan jadi 104 px dengan huruf t */
-.lgn{display:block;flex:none}.lgt{display:none;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}.lgt{display:none;flex:none;color:#3E574F}
 .bar>.brand{display:flex;align-items:center}
 @media (min-width:721px){
 .bar>.brand{flex:0 0 184px;padding-left:28px}

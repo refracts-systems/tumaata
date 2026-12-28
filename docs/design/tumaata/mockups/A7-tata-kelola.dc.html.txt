@@ -574,7 +574,7 @@ body,#spine-nav~main,.kxf>div,.kxs li,.kxr{background:#fff!important}
 }
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
-.lgn{display:block;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}
 .bar>.brand{display:flex;align-items:center}
 @media (min-width:721px){
 .bar>.brand{flex:0 0 184px;padding-left:28px}

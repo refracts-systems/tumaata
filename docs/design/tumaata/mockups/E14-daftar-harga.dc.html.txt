@@ -383,7 +383,7 @@ textarea.tin2{min-height:72px;padding:10px 14px;resize:vertical;line-height:1.45
 @media (max-width:900px){.tbx{max-height:none;overscroll-behavior:auto}.gt .nar{display:block}.snav .lain{display:none}.snav .semua{display:flex}.dlg{position:fixed;padding-top:48px}.page{padding:24px 12px}.scr .body>.spine{display:none}.th .top{padding-left:12px;flex-wrap:wrap}.th .tabs{padding:0 12px;overflow-x:auto}.th .body{padding:0 8px 8px}.setw{flex-direction:column}.setw>.snav{flex:none;width:100%;box-sizing:border-box}.setw>.cnt{width:100%}.md{grid-template-columns:minmax(0,1fr)}.gt[role=table]{overflow-x:auto}.gt .gr.tr6{min-width:720px}.gt .gr.hg4{grid-template-columns:28px minmax(0,1fr) 128px;gap:8px}.gt .gr.hg4>:nth-child(2),.gt .gr.hg4>:nth-child(4),.gt .gr.hg4>:nth-child(5){display:none}}
 
 /* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
-.lgn{display:block;flex:none}
+.lgn{display:block;flex:none;color:#3E574F}.dk .lgn{color:#8FB3A5}
 .th .top .brand{flex:0 0 184px;padding-left:28px;display:flex;align-items:center}
 .th .tabs{padding-left:184px}
 .th .spine{flex:0 0 184px}
