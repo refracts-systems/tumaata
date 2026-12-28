@@ -3,7 +3,7 @@
 - Status: Accepted
 - Implementation: Partial (the mockups)
 - Date: 2026-12-28
-- Compatible with: ADR-0158, ADR-0247, ADR-0256
+- Compatible with: ADR-0144, ADR-0158, ADR-0247, ADR-0256
 - Amends: ADR-0142 (the rule that a native date input stays; it stays only for short fixed choices)
 - Supersedes: None
 - Superseded by: None
@@ -48,11 +48,29 @@ The choice was free text together with a calendar.
 9. **Two to seven fixed choices stay native.** Two or three choices that need comparing are shown in full. A switch is only
    for something that takes effect at once.
 
+10. **Three settings stay separate.** They combine freely, and no field reads one from another.
+
+    | Setting | Belongs to | Decides |
+    | --- | --- | --- |
+    | Language | the person | words, month and day names, the short words for amounts, and the reading direction |
+    | Country | the legal entity | decimal and thousands signs, the order of day and month, the first day of the week, the clock, and the tax number with its check digit |
+    | Currency | the amount | the number of decimals: 0 for JPY, 2 for IDR and USD, 3 for KWD |
+
+11. **More decimals than the currency has are refused, not rounded silently.** The result of a calculation is rounded
+    and shown before it is used.
+12. **Right-to-left mirrors the layout, not the numbers.** Styles use start and end. Amounts, codes, and document numbers
+    keep left-to-right order, and a foreign piece inside a sentence is isolated. Time on the timeline and the arrow keys
+    follow the reading direction.
+13. **Digits from Arabic and full-width keyboards are accepted.** Stored values and displayed digits use 0 to 9.
+14. **A second calendar is shown, not stored.** The Hijri date or the Japanese era appears beside the Gregorian date.
+
 ## Alternatives
 
 - **Separate parts for day, month, and year.** Easy to recognize, but it cannot take "kemarin" and is slower to fill.
 - **Free text without a calendar.** Fast, but it does not show weekdays or closed periods.
 - **Only a timeline.** Specific to a chain of documents, and imprecise with a finger.
+- **One locale setting for everything.** Simple, but an English-speaking user of an Indonesian company would read
+  "85.000" as 85.
 - **Refuse every unusual value.** An invoice date is a fact on paper, so refusing it makes people enter a false one.
 
 ## Consequences
@@ -60,7 +78,11 @@ The choice was free text together with a calendar.
 - The sentences need data while a person types: periods, payment terms, related documents, stock, and accounts. A field
   whose source is missing or slow shows no sentence, and never an invented one.
 - Behavior comes from ui-sdk (Date Picker, Number Input, Combobox, Token Input, File Input) inside our own components.
-- Reading Indonesian text needs one parser for dates and one for numbers, used by every field.
+- Reading text needs one parser for dates and one for numbers, used by every field. Words and formats come from data, so a
+  new country adds data and tests, not a new field.
+- "m" is a thousand million in Indonesian and a million in English. The meaning and the amount in words are always shown.
+- The product ships in Indonesian and English (ADR-0144). Japanese, Arabic, and the United States, Germany, Japan, and
+  Saudi Arabia are in the mockups to test the shape, and are not promised. A native speaker has not reviewed them.
 
 ## Implementation status
 
