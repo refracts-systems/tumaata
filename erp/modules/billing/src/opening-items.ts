@@ -33,6 +33,7 @@ import { BillingCapabilities } from "./capabilities.ts"
 import { type BillingDocument, InvoiceKind, isCreditNote, sideOf } from "./contract.ts"
 import { makeBillingDocumentLoader } from "./document-store.ts"
 import { OpeningItemAlreadyLoaded, OpeningItemConflict } from "./errors.ts"
+import { makeSupplierReferences, referenceKey } from "./supplier-references.ts"
 
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
 
@@ -117,6 +118,11 @@ export const BillingOpeningService = Context.Service<BillingOpeningService>(
 const itemKey = (item: Pick<OpeningFields, "legalEntityId" | "kind" | "partyId" | "number">) =>
   JSON.stringify([item.legalEntityId, item.kind, item.partyId, item.number])
 
+const billedKey = (
+  { legalEntityId, partyId }: Pick<OpeningFields, "legalEntityId" | "partyId">,
+  key: string,
+) => JSON.stringify([legalEntityId, partyId, key])
+
 const currencyKey = (item: Pick<OpeningFields, "legalEntityId" | "currency">) =>
   JSON.stringify([item.legalEntityId, item.currency])
 
@@ -126,6 +132,7 @@ export const makeBillingOpeningService = Effect.gen(function* () {
   const ledger = yield* GeneralLedgerService
   const parties = yield* PartyService
   const loadDocument = yield* makeBillingDocumentLoader
+  const references = makeSupplierReferences(database)
 
   /** Claims the id, so two loads of it run one after the other, and reads what it holds. */
   const claim = (tenantId: string, invoiceId: string) =>
@@ -251,20 +258,32 @@ export const makeBillingOpeningService = Effect.gen(function* () {
         "billing.opening_item.insert",
       )
 
+      if (item.kind === "supplier_bill") {
+        // A bill entered here and the same paper from the previous system are one debt (ADR-0259).
+        yield* references.take({
+          tenantId,
+          legalEntityId,
+          partyId: item.partyId,
+          invoiceId,
+          supplierReference: item.number,
+        })
+      }
+
       return yield* loaded(tenantId, invoiceId)
     })
 
-    return yield* database
-      .withTransaction(load, "billing.opening_item.atomic")
-      .pipe(
-        Effect.catchTag("DatabaseFailure", (error) =>
-          Effect.fail(
-            isDatabaseConstraint(error, "invoices_opening_item_key")
-              ? new OpeningItemAlreadyLoaded({ tenantId, legalEntityId, number: item.number })
-              : error,
-          ),
+    return yield* database.withTransaction(load, "billing.opening_item.atomic").pipe(
+      Effect.catchTag("SupplierInvoiceAlreadyBilled", () =>
+        Effect.fail(new OpeningItemAlreadyLoaded({ tenantId, legalEntityId, number: item.number })),
+      ),
+      Effect.catchTag("DatabaseFailure", (error) =>
+        Effect.fail(
+          isDatabaseConstraint(error, "invoices_opening_item_key")
+            ? new OpeningItemAlreadyLoaded({ tenantId, legalEntityId, number: item.number })
+            : error,
         ),
-      )
+      ),
+    )
   })
 
   const checkItems = Effect.fn("BillingOpeningService.checkItems")(function* (
@@ -316,10 +335,23 @@ export const makeBillingOpeningService = Effect.gen(function* () {
 
     const taken = new Set(held.map(itemKey))
 
+    const bills = items.filter(({ kind }) => kind === "supplier_bill")
+
+    const billed = new Set(
+      (yield* references.held(
+        tenantId,
+        bills.map(({ number }) => number),
+      )).map((row) => billedKey(row, row.referenceKey)),
+    )
+
+    const isTaken = (item: OpeningFields) =>
+      taken.has(itemKey(item)) ||
+      (item.kind === "supplier_bill" && billed.has(billedKey(item, referenceKey(item.number))))
+
     return items.map((item): OpeningItemProblem => {
       if (mismatched.has(currencyKey(item))) return "currency_mismatch"
 
-      return taken.has(itemKey(item)) ? "already_loaded" : null
+      return isTaken(item) ? "already_loaded" : null
     })
   })
 

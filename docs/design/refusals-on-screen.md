@@ -41,6 +41,7 @@ it is not shown disabled without a reason.
 | --- | --- | --- | --- |
 | Nothing left to invoice, also for the slower of two invoices | `NothingToInvoice` | Say that every delivery is invoiced | `BIL-INV-1` |
 | A bill above what was received | `BillExceedsReceipt` | Show received, returned, and billed, and offer to ask for the variance | `BIL-BILL-1`, `BIL-BILL-2` |
+| An invoice number this supplier already has on a bill | `SupplierInvoiceAlreadyBilled` | Open the bill that has it; offer a credit note if that one is wrong | `BIL-BILL-4` |
 | A credit note above what is left | `CreditExceedsInvoice` | Show what may still be credited per line; offer no credit note on a credit note | `BIL-CREDIT-1` |
 | A payment that the policy wants approved | `PaymentApprovalRequired` | Offer to ask for it, or say who decides and since when it waits | `SET-APPROVE-1` |
 | Another payment under an approved request, or a new bank account since | `PaymentRequestChanged` | Show what was approved beside what is asked now, and offer to ask again | `SET-APPROVE-2` |

@@ -245,6 +245,15 @@ The journal debits `goods_received_not_invoiced` with the matched quantity at th
 price, debits (or credits) `purchase_price_variance` with the subtotal less that matched value,
 debits `input_tax` with the tax, and credits `payable` with the total.
 
+### `BIL-BILL-4` One supplier's invoice number stands on one bill
+
+Within a legal entity a second bill of the same supplier with the same number fails with
+`SupplierInvoiceAlreadyBilled`, which names the bill that has it. Capital letters and spaces make no difference. The key of
+`billing.supplier_references` decides between two bills posted at once. A bill loaded at the cutover holds its number too,
+so loading one that is already billed fails with `OpeningItemAlreadyLoaded`, and the dry run says so. Crediting the bill in
+full frees the number. Where two bills shared a number before this rule, the earliest one holds it.
+Why: [ADR-0259](../../../docs/decisions/0259-refuse-the-same-supplier-invoice-twice.md).
+
 ### `BIL-CREDIT-1` A credit note credits at most what is left and reverses its document
 
 `creditInvoice` (`billing.credit_note.create`) credits an invoice or supplier bill line by line,

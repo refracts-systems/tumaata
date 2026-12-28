@@ -1,7 +1,7 @@
 # ADR-0259: Refuse the Same Supplier Invoice Twice
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-28
 - Compatible with: ADR-0104, ADR-0117
 - Amends: None
@@ -47,5 +47,5 @@ accept the same number of one supplier twice.
 
 ## Implementation status
 
-- [ ] The number held by one bill, also for opening items
-- [ ] Free again after a full credit
+- [x] The number held by one bill, also for opening items
+- [x] Free again after a full credit

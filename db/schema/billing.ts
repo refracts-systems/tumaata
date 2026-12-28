@@ -426,6 +426,45 @@ export const importedArtifacts = billingSchema.table(
 )
 
 /**
+ * The standing bill that holds a supplier's invoice number (ADR-0259). The key refuses a second one; the
+ * row goes when the bill is credited in full.
+ */
+export const supplierReferences = billingSchema.table(
+  "supplier_references",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    /** The number in capital letters and without spaces. */
+    referenceKey: text("reference_key").notNull(),
+    /** The number without punctuation and leading zeros, to find one that looks alike (ADR-0260). */
+    looseKey: text("loose_key").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.tenantId, table.legalEntityId, table.partyId, table.referenceKey],
+    }),
+    unique("supplier_references_invoice_key").on(table.tenantId, table.invoiceId),
+    index("supplier_references_loose_key_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.partyId,
+      table.looseKey,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "supplier_references_invoice_fkey",
+    }),
+    check(
+      "supplier_references_key_check",
+      sql`${table.referenceKey} <> '' and ${table.referenceKey} !~ '[[:space:]]'`,
+    ),
+  ],
+)
+
+/**
  * The supplier bill an approval of its variance was asked for (BIL-BILL-2). The approval covers this
  * content only. Rows are never changed; an approval request is Approvals' own, so it has no key here.
  */

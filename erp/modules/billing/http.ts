@@ -236,6 +236,7 @@ export const BillingHttpErrors = apiErrorMapping({
   SalesOrderNotFound: "not_found",
   SettlementConflict: "conflict",
   BillingDocumentIdInUse: "conflict",
+  SupplierInvoiceAlreadyBilled: "conflict",
   SettlementExceedsOpenAmount: "conflict",
   TaxCodeNotFound: "not_found",
   UnbalancedJournal: "conflict",

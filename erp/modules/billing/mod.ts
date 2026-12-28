@@ -89,6 +89,7 @@ export {
   OpeningItemConflict,
   SettlementConflict,
   BillingDocumentIdInUse,
+  SupplierInvoiceAlreadyBilled,
   SettlementExceedsOpenAmount,
 } from "./src/errors.ts"
 

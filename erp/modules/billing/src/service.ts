@@ -61,6 +61,7 @@ import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
 import { billContent, makeBillVarianceRequests } from "./bill-variance.ts"
 import { type BillMatch, creditShare, firstUncoveredExcess, matchBill } from "./matching.ts"
+import { makeSupplierReferences } from "./supplier-references.ts"
 import { makeCombinedProposals } from "./combined-proposals.ts"
 import {
   makeReturnCredits,
@@ -407,6 +408,7 @@ export const makeBillingService = Effect.gen(function* () {
   const billedMatchedValues = (tenantId: string, kind: InvoiceKind, sourceLineIds: string[]) =>
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
+  const references = makeSupplierReferences(database)
   const returnCredits = makeReturnCredits(database)
   const combinedProposals = makeCombinedProposals(database, sales)
 
@@ -1167,7 +1169,7 @@ export const makeBillingService = Effect.gen(function* () {
           })
         }
 
-        return yield* post({
+        const bill = yield* post({
           principal: decoded.principal,
           tenantId: decoded.tenantId,
           invoiceId: billId,
@@ -1182,6 +1184,16 @@ export const makeBillingService = Effect.gen(function* () {
           lines,
           journal: supplierBillJournal,
         })
+
+        yield* references.take({
+          tenantId: bill.tenantId,
+          legalEntityId: bill.legalEntityId,
+          partyId: bill.partyId,
+          invoiceId: bill.id,
+          supplierReference: decoded.supplierReference,
+        })
+
+        return bill
       }),
       "billing.supplier_bill.atomic",
     )
@@ -1275,6 +1287,16 @@ export const makeBillingService = Effect.gen(function* () {
       lines: built.lines,
       journal: creditJournal(receivable),
     })
+
+    const creditedInFull = invoice.lines.every(({ id, quantity }) => {
+      const now = asked.lines.find(({ invoiceLineId }) => invoiceLineId === id)?.quantity ?? "0"
+
+      return (credited.get(id) ?? 0n) + BigInt(now) === BigInt(quantity)
+    })
+
+    if (invoice.kind === "supplier_bill" && creditedInFull) {
+      yield* references.free(tenantId, invoice.id)
+    }
 
     return yield* applyNewCredit(invoice, creditNote)
   })

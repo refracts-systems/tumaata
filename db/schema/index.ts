@@ -237,6 +237,7 @@ export { productTaxDefaults, taxCodeRates, taxCodes, taxDirection, taxSchema } f
 export {
   billingSchema,
   billingSources,
+  supplierReferences,
   billVarianceRequests,
   importedArtifacts,
   invoiceKind,

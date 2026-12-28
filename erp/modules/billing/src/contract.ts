@@ -205,7 +205,7 @@ export const PostCombinedInvoiceInput = Schema.Struct({
 const SupplierBillFields = {
   purchaseOrderId: Uuid,
   billDate: CalendarDate,
-  supplierReference: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  supplierReference: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(128)),
   lines: Schema.Array(
     Schema.Struct({
       purchaseOrderLineId: Uuid,
@@ -612,6 +612,7 @@ export interface BillingService {
   ) => Effect.Effect<
     BillingDocument,
     | BillingErrors.BillingDocumentIdInUse
+    | BillingErrors.SupplierInvoiceAlreadyBilled
     | BillingErrors.BillExceedsReceipt
     | BillingErrors.BillVarianceContentChanged
     | BillingErrors.NothingToInvoice

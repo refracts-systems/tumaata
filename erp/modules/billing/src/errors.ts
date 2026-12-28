@@ -102,6 +102,19 @@ export class BillExceedsReceipt extends Schema.TaggedError<BillExceedsReceipt>()
   },
 ) {}
 
+/** Another bill of this supplier has the number, and it is not credited in full (ADR-0259). */
+export class SupplierInvoiceAlreadyBilled extends Schema.TaggedError<SupplierInvoiceAlreadyBilled>()(
+  "SupplierInvoiceAlreadyBilled",
+  {
+    tenantId: Uuid,
+    partyId: Uuid,
+    supplierReference: Schema.String,
+    /** The bill that has it; null when it was credited just now. */
+    billId: Schema.NullOr(Uuid),
+    number: Schema.NullOr(Schema.String),
+  },
+) {}
+
 /** The chosen id already names a document of another kind, source, or date. */
 export class BillingDocumentIdInUse extends Schema.TaggedError<BillingDocumentIdInUse>()(
   "BillingDocumentIdInUse",
