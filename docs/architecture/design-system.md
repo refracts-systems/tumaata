@@ -37,8 +37,10 @@ skip link to `#main`, exactly one `main`, and three parts:
 - a row of open-document tabs under it, with "Perlu tindakan" first and each open document or work
   screen as a tab that can be closed; and
 - a spine on the left with the role home, its flows and their open counts, then search, the day
-  recap, the flow board, and flow settings. It shows as an 88px rail and widens to full labels; on a
-  phone it sits behind one toggle.
+  recap, the flow board, and flow settings. It is 184px wide with full names, and the person
+  can narrow it to a 104px rail with short names
+  ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md)); on a phone it sits behind one
+  toggle.
 
 The three parts form one frame plane with no surfaces or shadow, and the current tab's page is one
 sheet that the active tab joins; only floating layers (palette, dialogs, menus, pickers, toasts)
@@ -64,8 +66,8 @@ The spine belongs to the employee frame, not to a screen
 ([ADR-0168](../decisions/0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)):
 
 - every workspace inside the frame shows it, including document, list, board, search, settings,
-  and extension screens, and its loading, empty, and error states; a screen that needs width, such
-  as dense entry, a wide grid, or flow settings, narrows it to the rail and never hides it;
+  and extension screens, and its loading, empty, and error states; a screen never hides or
+  narrows it, and the width a person chooses holds for all tabs (ADR-0248);
 - surfaces outside the frame have none: a partner or customer portal with its own navigation, a
   single-task device such as a point of sale, a shop-floor tablet, or a scanner, output such as a
   print, PDF, share link, or email, and the pages before a workspace exists (sign-in, invitation,

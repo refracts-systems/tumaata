@@ -20,8 +20,10 @@ shows every value on one board.
 
 ## Frame
 
-- Shell: top bar, open-document tabs, and a spine rail on the left
-  ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)).
+- Shell: top bar, open-document tabs, and a spine on the left, 184px wide with full names
+  ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md),
+  [ADR-0248](../decisions/0248-show-the-spine-with-full-names.md)). Only the person narrows it, to a
+  104px rail with short names.
 - Three layers
   ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)): the
   frame (top bar, tabs, spine) is one plane in `#E9E9EC` with no surfaces and no shadow; the current
@@ -31,8 +33,8 @@ shows every value on one board.
   behind a hairline.
 - The top bar
   ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md),
-  ADR-0177, ADR-0246) has no group surfaces. The "t" symbol, in ink, stands in the spine's column,
-  so search, tabs, and the sheet share one left edge. Search is the only white control on the frame; "+ Buat", the scope as
+  ADR-0177, ADR-0246) has no group surfaces. The logo, in ink and 20px high, stands in the spine's
+  column in line with the flow names, so search, tabs, and the sheet share one left edge. Search is the only white control on the frame; "+ Buat", the scope as
   one phrase ("PT Abadi Sentosa · Jakarta · Des 2026"), notifications, and the account avatar are
   quiet buttons with a background only on hover, focus, or an open menu. A wide gap separates work
   on the left from context on the right, and a middle dot joins one phrase. The period shows its
