@@ -37,6 +37,7 @@ import {
   AuthorizationService,
   makeAuthorizationTestLayer,
   makeAuthorizationService,
+  SecondFactorNotRequired,
 } from "../../../../framework/modules/authorization/mod.ts"
 import {
   makeUserAccountService,
@@ -1796,6 +1797,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
                   const bearer = BearerAuthLive.pipe(
                     Layer.provide(StepUpNotRequired),
+                    Layer.provide(SecondFactorNotRequired),
                     Layer.provide(Layer.succeed(AuthService, realAuth)),
                   )
 

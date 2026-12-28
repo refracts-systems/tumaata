@@ -29,6 +29,9 @@ import {
   EmergencySignInService,
   SignInHistoryService,
   UpkeepService,
+  SecondFactorRequired,
+  SecondFactorService,
+  SignInLockService,
   SignInRulesService,
   AccessRequestService,
   MemberWorkService,
@@ -39,6 +42,7 @@ import {
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   type ApiFailure,
+  ApiSecondFactorRequired,
   ApiStepUpRequired,
   BaseApiErrorPolicy,
   NeedsStepUp,
@@ -109,7 +113,9 @@ const coreApiErrorPolicy = {
   EmergencySignInNotFound: "not_found",
   EmergencySignInRefused: "conflict",
   ExternalProviderUnavailable: "service_unavailable",
+  SignInLockNotFound: "not_found",
   SignInRulesFixed: "conflict",
+  SignInRulesInvalid: "conflict",
   DutyRuleExists: "conflict",
   DutyRuleInvalid: "conflict",
   DutyRuleNotFound: "not_found",
@@ -325,22 +331,35 @@ const decodeTenantHeader = Schema.decodeUnknownEffect(Uuid)
 const tenantOf = (header: string | undefined) =>
   header === undefined ? Effect.succeed(undefined) : decodeTenantHeader(header)
 
+/** Where somebody adds a second factor in the sign-in pages of ZITADEL. */
+const secondFactorUrl = ({ issuerUrl, providerSessionId }: SecondFactorRequired) =>
+  `${issuerUrl}/ui/v2/login/mfa/set?sessionId=${encodeURIComponent(providerSessionId)}&force=true&checkAfter=true`
+
 const toBearerError = (error: { readonly _tag: string }) =>
-  error instanceof StepUpRequired
-    ? new ApiStepUpRequired({ code: "step_up_required" })
-    : error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
-      ? new ApiServiceUnavailable({ code: "service_unavailable" })
-      : new ApiUnauthorized({ code: "unauthorized" })
+  error instanceof SecondFactorRequired
+    ? new ApiSecondFactorRequired({
+        code: "second_factor_required",
+        setUpUrl: secondFactorUrl(error),
+      })
+    : error instanceof StepUpRequired
+      ? new ApiStepUpRequired({ code: "step_up_required" })
+      : error instanceof DatabaseFailure || error instanceof ExternalProviderUnavailable
+        ? new ApiServiceUnavailable({ code: "service_unavailable" })
+        : new ApiUnauthorized({ code: "unauthorized" })
 
 export const BearerAuthLive = Layer.effect(
   BearerAuth,
   Effect.gen(function* () {
     const auth = yield* AuthService
     const stepUps = yield* StepUpService
+    const secondFactors = yield* SecondFactorService
 
     const admit = Effect.fnUntraced(function* (token: string, needsStepUp: boolean) {
       const { headers } = yield* HttpServerRequest.HttpServerRequest
-      const principal = yield* auth.authenticate(token, yield* tenantOf(headers["x-tenant-id"]))
+      const tenantId = yield* tenantOf(headers["x-tenant-id"])
+      const principal = yield* auth.authenticate(token, tenantId)
+
+      if (tenantId !== undefined) yield* secondFactors.require({ principal, tenantId })
 
       if (needsStepUp) yield* stepUps.require({ principal, token })
 
@@ -1148,6 +1167,32 @@ export const SignInRulesHandlers = HttpApiBuilder.group(TumaataApi, "SignInRules
   }),
 )
 
+export const SignInLockHandlers = HttpApiBuilder.group(TumaataApi, "SignInLocks", (handlers) =>
+  Effect.gen(function* () {
+    const locks = yield* SignInLockService
+
+    return handlers
+      .handle(
+        "listSignInLocks",
+        Effect.fn("Http.SignInLocks.listSignInLocks")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(locks.list({ principal, tenantId: headers["x-tenant-id"] }))
+        }),
+      )
+      .handle(
+        "openSignInLock",
+        Effect.fn("Http.SignInLocks.openSignInLock")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            locks.open({ principal, tenantId: headers["x-tenant-id"], ...params }),
+          )
+        }),
+      )
+  }),
+)
+
 export const SignInHistoryHandlers = HttpApiBuilder.group(TumaataApi, "SignInHistory", (handlers) =>
   Effect.gen(function* () {
     const history = yield* SignInHistoryService
@@ -1818,6 +1863,7 @@ export const ApiHandlers = Layer.mergeAll(
   EmergencyAccessHandlers,
   EmergencySignInHandlers,
   SignInRulesHandlers,
+  SignInLockHandlers,
   SignInHistoryHandlers,
   UpkeepHandlers,
   AccessReviewHandlers,

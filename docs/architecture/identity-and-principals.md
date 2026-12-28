@@ -172,9 +172,11 @@ These rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-de
   with. The endpoint carries the mark `NeedsStepUp`; without a proof it answers 403 `step_up_required` and does
   nothing. Paying, party bank accounts, opening and closing a period, reversals, and changes to roles, grants, or
   emergency accounts are marked. `TUMAATA_STEP_UP` turns it on, and is off until the web application can ask.
-- **Sign-in rules.** An administrator decides whether everybody needs a second factor and how many failed attempts
-  lock an account ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)). The provider keeps and
-  enforces both; tumaata changes them only in a ZITADEL run beside it, while the deployment has one tenant, with a
+- **Sign-in rules.** An administrator decides who needs a second factor and how many failed attempts pause and then lock
+  an account ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md),
+  [ADR-0244](../decisions/0244-choose-who-needs-a-second-factor-and-pause-accounts.md)). The provider enforces a second
+  factor for everybody and the first lock. For some people tumaata checks the second factor at each request, and it ends
+  the pauses. It changes the rules only in a ZITADEL run beside it, while the deployment has one tenant, with a
   key that reaches policies and no user. A session lasts eight hours there.
 - **Algorithms.** Each issuer has a configured algorithm allow-list; the token header never chooses
   it, and `none`, `HS*`, and RSA keys under 2048 bits are rejected. ML-DSA-65 (RFC 9964) is the

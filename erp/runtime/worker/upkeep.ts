@@ -17,6 +17,7 @@ const Advisories = Schema.Array(
   Schema.Struct({
     html_url: Schema.String.check(Schema.isStartingWith("https://github.com/")),
     severity: Schema.NullOr(Schema.String),
+    published_at: Schema.NullOr(Schema.String),
     vulnerabilities: Schema.NullOr(
       Schema.Array(Schema.Struct({ patched_versions: Schema.NullOr(Schema.String) })),
     ),
@@ -42,32 +43,46 @@ const urgent = new Set(["high", "critical"])
  * What the notices say about the version that runs. A notice counts while the version that ends it, of
  * the same major version if there is one, is newer. Older versions than the affected ones count too:
  * the text about them has no fixed form, and a needless update does less harm than a missed one.
+ * A high or critical notice counts at once. The others wait for the first day of the next month, so that
+ * people hear of them together and once.
  */
 export const providerFinding = (
   running: Version,
   advisories: ReadonlyArray<Advisory>,
+  at: Date,
 ): UpkeepFinding => {
-  const open = advisories.flatMap(({ html_url: reference, severity, vulnerabilities }) => {
-    const patched = (vulnerabilities ?? []).flatMap((each) =>
-      versionsIn(each.patched_versions ?? ""),
-    )
+  const month = at.toISOString().slice(0, 7)
 
-    const sameMajor = patched.filter(([major]) => major === running[0])
+  const open = advisories.flatMap(
+    ({ html_url: reference, severity, published_at: publishedAt, vulnerabilities }) => {
+      const patched = (vulnerabilities ?? []).flatMap((each) =>
+        versionsIn(each.patched_versions ?? ""),
+      )
 
-    const wanted = (sameMajor.length > 0 ? sameMajor : patched)
-      .filter((version) => compare(version, running) > 0)
-      .toSorted(compare)[0]
+      const sameMajor = patched.filter(([major]) => major === running[0])
 
-    // One notice can name a fix for each minor version that is still looked after.
-    const isFixed = patched.some(
-      (version) =>
-        version[0] === running[0] && version[1] === running[1] && compare(version, running) <= 0,
-    )
+      const wanted = (sameMajor.length > 0 ? sameMajor : patched)
+        .filter((version) => compare(version, running) > 0)
+        .toSorted(compare)[0]
 
-    return wanted === undefined || isFixed
-      ? []
-      : [{ reference, wanted, isUrgent: severity !== null && urgent.has(severity) }]
-  })
+      // One notice can name a fix for each minor version that is still looked after.
+      const isFixed = patched.some(
+        (version) =>
+          version[0] === running[0] && version[1] === running[1] && compare(version, running) <= 0,
+      )
+
+      return wanted === undefined || isFixed
+        ? []
+        : [
+            {
+              reference,
+              wanted,
+              isUrgent: severity !== null && urgent.has(severity),
+              isTold: publishedAt === null || publishedAt.slice(0, 7) < month,
+            },
+          ]
+    },
+  )
 
   // The version that ends all of them, and the most urgent notice to read.
   const newest = open.toSorted((a, b) => compare(b.wanted, a.wanted))[0]
@@ -75,7 +90,7 @@ export const providerFinding = (
 
   return {
     subject: "identity_provider",
-    state: first === undefined ? "fine" : first.isUrgent ? "now" : "soon",
+    state: first?.isUrgent === true ? "now" : open.some(({ isTold }) => isTold) ? "soon" : "fine",
     current: running.join("."),
     wanted: newest?.wanted.join(".") ?? null,
     reference: first?.reference ?? null,
@@ -176,5 +191,5 @@ export const checkUpkeepOnce = Effect.fn("Upkeep.checkOnce")(function* (
     ),
   )
 
-  yield* record("identity_provider", [providerFinding(zitadelVersion, advisories)])
+  yield* record("identity_provider", [providerFinding(zitadelVersion, advisories, at)])
 })

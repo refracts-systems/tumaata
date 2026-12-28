@@ -93,6 +93,7 @@ export const bootstrapCapabilities = [
   AuthorizationCapabilities.signInRulesConfigure,
   AuthorizationCapabilities.signInHistoryRead,
   AuthorizationCapabilities.upkeepRead,
+  AuthorizationCapabilities.signInLockOpen,
   PartyCapabilities.partyRead,
   PartyCapabilities.partyCreate,
   PartyCapabilities.legalEntityCreate,

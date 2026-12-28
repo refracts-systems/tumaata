@@ -5,6 +5,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 import * as Predicate from "effect/Predicate"
 
+import { omitUndefined } from "../../../framework/foundation/mod.ts"
 import {
   EmergencyIssuer,
   ExternalIdentity,
@@ -24,7 +25,7 @@ import type {
   SigningAlgorithm,
   TumaataRuntimeConfiguration,
 } from "../config.ts"
-import { makeZitadelSignInRules } from "./zitadel.ts"
+import { makeZitadelSignInRules, zitadelSignInId } from "./zitadel.ts"
 
 type JsonObject = Schema.JsonObject
 
@@ -278,7 +279,9 @@ export const makeOidcIdentityProvider = (
       // Only an ID token carries it. ZITADEL signs both alike, and an ID token is no key to the API.
       if (claims.at_hash !== undefined) return yield* Effect.fail(new InvalidExternalAssertion({}))
 
-      return yield* decodeIdentity(identity).pipe(
+      const signInId = Predicate.isString(claims.jti) ? zitadelSignInId(claims.jti) : undefined
+
+      return yield* decodeIdentity({ ...identity, ...omitUndefined({ signInId }) }).pipe(
         Effect.mapError(() => new InvalidExternalAssertion({})),
       )
     }),

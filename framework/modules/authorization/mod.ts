@@ -76,7 +76,10 @@ export {
   RoleNameTaken,
   RoleNotFound,
   SelfGrantForbidden,
+  SecondFactorRequired,
+  SignInLockNotFound,
   SignInRulesFixed,
+  SignInRulesInvalid,
   SelfTeamMembershipForbidden,
   TeamInUse,
   TeamMemberAlreadyAdded,
@@ -247,6 +250,23 @@ export {
   SignInHistoryLive,
   SignInRecorderLive,
 } from "./src/sign-in-history-service.ts"
+
+export {
+  makeSecondFactorService,
+  SecondFactorLive,
+  SecondFactorNotRequired,
+  SecondFactorService,
+} from "./src/second-factor.ts"
+
+export {
+  type SignInAttempt,
+  SignInGuard,
+  SignInLock,
+  SignInLockService,
+  type SignInSession,
+} from "./src/sign-in-lock-contract.ts"
+
+export { SignInGuardLive, SignInLocksLive } from "./src/sign-in-lock-service.ts"
 
 export { makeSignInRulesService, SignInRulesLive } from "./src/sign-in-rules-service.ts"
 

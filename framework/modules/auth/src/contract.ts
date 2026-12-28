@@ -47,6 +47,8 @@ export const Principal = Schema.Struct({
   authentication: Schema.optionalKey(Schema.Literals(["local", "external", "emergency"])),
   externalIssuer: Schema.optionalKey(Schema.String),
   externalSubject: Schema.optionalKey(Schema.String),
+  /** Which sign-in the token came from, to look up how the person signed in (ADR-0244). */
+  signInId: Schema.optionalKey(Schema.String),
   /** The only tenants an emergency sign-in reaches (ADR-0239). */
   tenantIds: Schema.optionalKey(Schema.Array(Schema.String)),
 })

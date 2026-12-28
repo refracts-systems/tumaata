@@ -6,7 +6,7 @@ import type { ExternalProviderUnavailable } from "./errors.ts"
 /** The sign-in rules that the identity provider keeps for everybody who signs in through it. */
 export type ProviderSignInRules = {
   readonly secondFactorRequired: boolean
-  /** Wrong passwords or codes in a row before the account is locked; null when it never is. */
+  /** Wrong passwords or codes in a row before the provider locks the account; null when it never does. */
   readonly maxFailedAttempts: number | null
   /** Hours before a password has to be typed again. */
   readonly sessionHours: number

@@ -26,6 +26,7 @@ const configuration: TumaataRuntimeConfiguration = {
 const patched = {
   html_url: "https://github.com/zitadel/zitadel/security/advisories/GHSA-p245-g2qx-8h8p",
   severity: "high",
+  published_at: "2026-12-01T10:00:00Z",
   vulnerabilities: [{ patched_versions: "4.23.2" }],
 }
 

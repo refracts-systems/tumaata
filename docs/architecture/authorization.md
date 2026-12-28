@@ -180,9 +180,12 @@ contract, failure mapping, invariant tests, and activation gate before productio
   while the identity provider is down, and grants nothing. `authorization.emergency_sign_in.configure`
   designates accounts and opens a window; `authorization.emergency_sign_in.review` reads the sign-ins, is told
   of each one, and says once whether it was justified. Nobody designates themselves or reviews their own.
-- `authorization.sign_in_rules.configure` changes how everybody signs in
-  ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)), and
-  `authorization.sign_in_history.read` reads when members signed in or failed to, and is told of many failures at once
+- `authorization.sign_in_rules.configure` changes how everybody signs in, and who needs a second factor: nobody,
+  everybody, or the chosen teams, roles, and people outside the trusted networks
+  ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md),
+  [ADR-0244](../decisions/0244-choose-who-needs-a-second-factor-and-pause-accounts.md)).
+  `authorization.sign_in_lock.open` sees which accounts are locked and opens them.
+- `authorization.sign_in_history.read` reads when members signed in or failed to, and is told of many failures at once
   ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)). `authorization.upkeep.read` reads whether the sign-in
   system has a known flaw and which secrets are due, and is told of both
   ([ADR-0243](../decisions/0243-watch-the-sign-in-system-and-its-secrets.md)).

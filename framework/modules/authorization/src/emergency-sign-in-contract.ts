@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 
 import { type DatabaseFailure, InstantString, TrimmedText, Uuid } from "../../../foundation/mod.ts"
 import { Principal } from "../../auth/mod.ts"
+import { ListEmergencyAccessInput } from "./emergency-contract.ts"
 import type {
   AuthorizationDenied,
   EmergencySignInNotFound,
@@ -98,12 +99,8 @@ export const OpenEmergencyWindowInput = Schema.Struct({
   ...OpenEmergencyWindowPayload.fields,
 })
 
-export const ListEmergencySignInsInput = Schema.Struct({
-  ...ScopedInput,
-  /** Only those that nobody looked back at. */
-  toReview: Schema.optionalKey(Schema.Boolean),
-  limit: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 }))),
-})
+/** As for emergency access: `toReview` leaves only those that nobody looked back at. */
+export const ListEmergencySignInsInput = ListEmergencyAccessInput
 
 export const ReviewEmergencySignInPayload = Schema.Struct({
   justified: Schema.Boolean,

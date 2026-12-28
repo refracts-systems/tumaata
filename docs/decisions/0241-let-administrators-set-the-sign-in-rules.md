@@ -5,6 +5,7 @@
 - Date: 2026-12-27
 - Compatible with: ADR-0058, ADR-0169, ADR-0239, ADR-0240
 - Supersedes: None
+- Amended by: ADR-0244 (a second factor for some people, pauses, and opening an account from tumaata)
 - Superseded by: None
 - Changes: `docs/architecture/identity-and-principals.md`, `docs/operations/authentication.md`,
   `deploy/entry/README.md`

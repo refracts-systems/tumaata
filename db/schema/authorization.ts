@@ -5,6 +5,7 @@ import {
   date,
   foreignKey,
   index,
+  inet,
   integer,
   pgSchema,
   primaryKey,
@@ -558,22 +559,96 @@ export const emergencySignIns = authorizationSchema.table(
  * Who changed the sign-in rules from tumaata, and to what. The rules themselves are the identity
  * provider's, which knows only that tumaata changed them (ADR-0241).
  */
+/** Who needs a second factor to work in tumaata (ADR-0244). */
+export const secondFactorScope = authorizationSchema.enum("second_factor_scope", [
+  "nobody",
+  "some",
+  "everyone",
+])
+
 export const signInRuleChanges = authorizationSchema.table(
   "sign_in_rule_changes",
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    secondFactorRequired: boolean("second_factor_required").notNull(),
+    secondFactor: secondFactorScope("second_factor").notNull(),
+    /** Kept also while they do not count, so that turning the rule on again needs no typing. */
+    teamIds: uuid("team_ids").array().notNull().default([]),
+    roleIds: uuid("role_ids").array().notNull().default([]),
+    trustedNetworks: text("trusted_networks").array().notNull().default([]),
+    /** Failed attempts before the first pause, and before somebody has to open the account. */
     maxFailedAttempts: integer("max_failed_attempts"),
+    lockAfter: integer("lock_after"),
     changedBy: text("changed_by").notNull(),
     createdAt: createdAt(),
   },
   (table) => [
     index("sign_in_rule_changes_tenant_idx").on(table.tenantId, table.id),
+    check(
+      "sign_in_rule_changes_attempts_check",
+      sql`(${table.maxFailedAttempts} is null) = (${table.lockAfter} is null)
+      and ${table.lockAfter} >= ${table.maxFailedAttempts}`,
+    ),
     foreignKey({
       columns: [table.tenantId],
       foreignColumns: [tenants.id],
       name: "sign_in_rule_changes_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * How a person signed in, under the name that the access token carries. It belongs to the sign-in and not
+ * to a tenant, so it has none (ADR-0244).
+ */
+export const signInSessions = authorizationSchema.table(
+  "sign_in_sessions",
+  {
+    id: text("id").primaryKey(),
+    /** The provider's own session, which its page for adding a second factor asks for. */
+    providerSessionId: text("provider_session_id").notNull(),
+    secondFactor: boolean("second_factor").notNull(),
+    ipAddress: inet("ip_address"),
+    signedInAt: timestamp("signed_in_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("sign_in_sessions_signed_in_at_idx").on(table.signedInAt)],
+)
+
+/** Failed attempts since the last sign-in of an account of the identity provider, which has no tenant. */
+export const signInFailures = authorizationSchema.table(
+  "sign_in_failures",
+  {
+    eventId: text("event_id").primaryKey(),
+    subject: text("subject").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("sign_in_failures_subject_idx").on(table.subject, table.occurredAt)],
+)
+
+/** Whether an account of the identity provider is locked, until when, and which pause it had last. */
+export const signInLocks = authorizationSchema.table(
+  "sign_in_locks",
+  {
+    subject: text("subject").primaryKey(),
+    /** Null for somebody that tumaata does not know. */
+    userAccountId: uuid("user_account_id"),
+    /** How many pauses there were since the last sign-in. */
+    pauses: integer("pauses").notNull().default(0),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    /** Null while it is locked until somebody opens it. */
+    opensAt: timestamp("opens_at", { withTimezone: true }),
+    /** Who asked to open it; the process that holds the key does it. */
+    openedBy: text("opened_by"),
+    /** Failures up to here do not count, and locks up to here are over. */
+    failuresFrom: timestamp("failures_from", { withTimezone: true }),
+    locksFrom: timestamp("locks_from", { withTimezone: true }),
+  },
+  (table) => [
+    index("sign_in_locks_user_account_id_idx").on(table.userAccountId),
+    foreignKey({
+      columns: [table.userAccountId],
+      foreignColumns: [userAccounts.id],
+      name: "sign_in_locks_user_account_id_fkey",
     }).onDelete("cascade"),
   ],
 )
