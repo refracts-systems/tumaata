@@ -43,11 +43,11 @@ The maintainer decided on 2026-12-28.
    ([ADR-0249](./0249-show-the-customer-logo-in-the-shell.md)). The logo is never louder than the active tab and the title.
 8. **A business document never carries the logo.** The document belongs to the customer. Its state is a status chip with a
    word, as everywhere else, and not a stamp.
-9. **There is one pattern, made from one piece of the logo:** the upper part of the "t", the tab on its sheet. Each piece
-   locks into the next one, which is turned by 180 degrees, with the same gap on every side. Each row moves by half a step.
-   At most one piece has an accent color, as a screen has at most one sage card. The pattern belongs to sign-in, covers,
-   the website, and cards. It never stands behind the logo or text, on a work screen, or on a business document. This rule
-   was delegated.
+9. **The brand has one background: a stack of document lines.** Each thin line is a ledger line with one tab, in the curve
+   of the active tab and of the "t". The next line is 22px lower and 30px to the right, so the tabs step down like files
+   in a drawer. The lines have one color. They belong to sign-in, covers, the website, and cards. They never stand behind
+   the logo or text, on a work screen, or on a business document. The maintainer chose the drawing; the limits were
+   delegated.
 
 ## Alternatives
 
@@ -59,8 +59,10 @@ The maintainer decided on 2026-12-28.
 - **A weight of 19.5 or 20.5.** Both differ from 20 by about 0.1px at 18px high. The maintainer preferred the look of 20.
 - **The name in full color in the top bar, 24px high.** Its sage would be decoration there, and it is louder than the
   active tab beside it.
-- **Other patterns:** the whole "t" repeated on a grid, the lower hooks turned in fours, and one very large "t". The grid
-  looks like wrapping paper, the hooks lose the letter, and the large "t" is a second logo.
+- **A pattern of interlocking pieces of the "t".** The maintainer found that it looks like a toy: thick, round pieces that
+  lock together read as a game of blocks.
+- **One very large "t" as the background, or no background.** The first is a second logo on the same screen. The second
+  leaves nothing but a color.
 - **The symbol as a stamp on a posted document.** It repeats the status and puts the software's brand on the customer's
   paper.
 
