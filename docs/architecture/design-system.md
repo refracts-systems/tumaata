@@ -132,6 +132,9 @@ Every task opens down to its document
 - every document page has the shape of E2, and a decision there offers the next one; and
 - a pop-up keeps focus inside, closes with Escape, returns focus to what opened it, and never opens another.
 
+Period files, archives, and attachments offer "Map" and "Daftar" over the same data, and the list comes first above 24
+folders ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)). Work is always rows.
+
 The tabs of a set recover ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)):
 
 - one document opens in one tab of the set;

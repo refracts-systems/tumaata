@@ -67,5 +67,6 @@ design system, and for every single task to open down to the document page that 
 ## Implementation status
 
 - [x] The mockups: `S7-W13` (playable) and `DS-pop-up` on the canvas
-- [ ] The map card on the other home screens (`S7-W8`, `S7-W11`, `S7-W12`)
+- [x] The map card on every home screen (S7, A, and `UT`)
+- [ ] The document page of E2 on `A3` and `A4`, which still show their own
 - [ ] The application

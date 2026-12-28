@@ -90,10 +90,12 @@ shows every value on one board.
 - One sage card (`#5A7A6F` to `#3E574F`, white text) per screen holds the one thing that needs the
   user now. Focus uses the same sage at 3px.
 - The sage card on the home screen, "Perlu tindakan", is a folder with up to three sheets of paper behind it, one shape that no
-  other card has. Every row opens its document
+  other card on that screen has. Every row opens its document
   ([ADR-0254](../decisions/0254-open-every-task-down-to-its-document.md)).
 - A pop-up is 460px to confirm one thing, 600px for a short form, or 1000px by at most 680px to check several documents, with
   a 20px radius, and a sheet from the bottom up to 720px of screen width. One document opens as a page, not as a pop-up.
+- A set of files that has to be complete (period files, archives, attachments) can show as folders, always with a list as the
+  other view. Work never does ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)).
 - A page that is truly empty has the stacked document lines at its foot, `#D5DEDA` on white and
   `#2E3B36` on dark, at least 40px below the text. No other work screen has them (ADR-0246).
 - One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
