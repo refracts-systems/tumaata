@@ -100,8 +100,11 @@ shows every value on one board.
   `#2E3B36` on dark, at least 40px below the text. No other work screen has them (ADR-0246).
 - A document has one form at four sizes: a block that stands for many documents, a row, a card, and a page. The number is
   on the left and the value on the right at every size. A smaller size drops content, not text size (board `DS-ukuran-objek`).
-- One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
-  button.
+- A filled green button (`#2A6F5A`, 10px radius) means that this work waits for the person: at most one per decision, and
+  none when nothing waits. What a person may do but does not have to is gray. Reject and delete have an outline and the same
+  height, and no button is red ([ADR-0256](../decisions/0256-make-green-mean-work-that-waits.md), board `DS-tombol`).
+- Black is for reading. A chosen filter is light sage `#DCE8E3` with a check, a finished step is gray with a check, and an
+  avatar is gray.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),
   surfaces are separated by a 1px line instead of a shadow, the frame is the page color and the sheet
   the surface color, the primary button is light sage

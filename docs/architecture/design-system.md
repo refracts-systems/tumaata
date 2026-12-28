@@ -132,6 +132,11 @@ Every task opens down to its document
 - every document page has the shape of E2, and a decision there offers the next one; and
 - a pop-up keeps focus inside, closes with Escape, returns focus to what opened it, and never opens another.
 
+Actions of a table are in one bar below it, which follows the active row or the checked rows and repeats the name and the
+amount. The filled green button is only for work that waits for the person
+([ADR-0256](../decisions/0256-make-green-mean-work-that-waits.md)). A list whose rows each need a different action, such as
+"Perlu tindakan", keeps its buttons in the rows.
+
 Period files, archives, and attachments offer "Map" and "Daftar" over the same data, and the list comes first above 24
 folders ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)). Work is always rows.
 

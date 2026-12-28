@@ -388,6 +388,48 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 .nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
 <style>.tkt{flex:1 1 280px;min-width:240px;max-width:420px}.tkt h2{margin:4px 0 10px;font:600 17px/1.3 'Rubik',Arial,sans-serif}.tkt ul{list-style:none;margin:0;padding:6px;border-radius:16px;background:#F7F7F9}.tkt a{display:block;padding:10px 12px;border-radius:12px;color:#1C1C1E;text-decoration:none}.tkt a:hover{background:#ECECF0}.tkt a:hover b{text-decoration:underline;text-underline-offset:3px}.tkt a:focus-visible{outline:3px solid #3E574F}.tkt b{display:block;font-size:15px;line-height:20px;font-weight:600}.tkt a span{font-size:13px;line-height:18px;color:#5F5F67}.tkt b span{font:inherit;color:inherit}</style>
+<style>.dt2{padding:20px 26px;border-top:1px solid #E4E4E8;background:#FAFAFB}.dt2 h3{margin:0 0 12px;font:600 17px/24px 'Rubik',Arial,sans-serif}.dt2 dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 24px;margin:0 0 16px}.dt2 dt{font-size:13px;color:#5F5F67}.dt2 dd{margin:2px 0 0;font-size:15px;line-height:22px;font-weight:600}.dt2 p{margin:0;font-size:14px;color:#4A4A52}.dt2 .np{display:block;max-width:280px;margin:0 0 14px;font-size:13px;color:#4A4A52}.dt2 .np input{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #8E8E96;border-radius:10px;font:500 16px 'Golos Text',Arial,sans-serif}@media(max-width:700px){.dt2 dl{grid-template-columns:1fr}}span[style*="0 0 28px"]:not(:has(~ .node)){display:none}</style>
+<style id="cta-256">
+/* Warna CTA (ADR-0256): hijau = pekerjaan yang menunggu; sage muda + centang = pilihan aktif; abu + centang = langkah selesai. */
+:root{--btn:#2A6F5A;--btnHover:#225C4A;--pick:#DCE8E3;--pickInk:#1C1C1E;--dn:#ECECEF}
+.dk{--pick:#2F443C;--pickInk:#EEF3F0;--dn:#2C2C31}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off),.pu,.qdo:not(.g),button.done:not(.ghostb):not(.node):not(.sim):not(.ln){background:#2A6F5A!important;color:#fff!important;border-color:#2A6F5A}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off):hover,.pu:hover,.qdo:not(.g):hover,button.done:not(.ghostb):not(.node):not(.sim):not(.ln):hover{background:#225C4A!important;border-color:#225C4A}
+.b.g:not(.dng):hover,.b.g2:hover{background:#ECECEF!important;color:#1C1C1E!important}
+.b.dng,.btn.dng,.b.g.dng{background:#fff!important;color:#1C1C1E!important;text-decoration:none!important;box-shadow:inset 0 0 0 1px #8E8E96!important}
+.b.dng:hover,.btn.dng:hover{background:#F3F3F5!important}
+.g .btn.dng{background:transparent!important;color:#EEF3F0!important;box-shadow:inset 0 0 0 1px #74857D!important}
+.dk .btn.dng{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--field)!important}
+.k7s.on,.pchip.on,.review button[aria-pressed="true"],.bsw[aria-pressed="true"],.chip[aria-pressed="true"],.fc[aria-pressed="true"],.fc.on,.tg[aria-pressed="true"],.mb[aria-pressed="true"],.k7scope button[aria-pressed="true"],.seg button.on,button.seg.on,.seg[aria-pressed="true"],.seg2[aria-pressed="true"],button.st.on:not(.k7),.ot.on,.lg.on,.fa.on,.fv.on,.try.on,.qchip.on,.xchip.on,.exb button[aria-pressed=true],.exb label:has(:checked),.pil label:has(:checked),.k7s.on:hover,.pchip.on:hover,.review button[aria-pressed="true"]:hover,.bsw[aria-pressed="true"]:hover,.chip[aria-pressed="true"]:hover,.fc[aria-pressed="true"]:hover,.fc.on:hover,.tg[aria-pressed="true"]:hover,.mb[aria-pressed="true"]:hover,.k7scope button[aria-pressed="true"]:hover,.seg button.on:hover,button.seg.on:hover,.seg[aria-pressed="true"]:hover,.seg2[aria-pressed="true"]:hover,button.st.on:not(.k7):hover,.ot.on:hover,.lg.on:hover,.fa.on:hover,.fv.on:hover,.try.on:hover,.qchip.on:hover,.xchip.on:hover,.exb button[aria-pressed=true]:hover,.exb label:has(:checked):hover,.pil label:has(:checked):hover{background:var(--pick)!important;color:var(--pickInk)!important;border-color:transparent!important}
+.k7s.on::before,.pchip.on::before,.review button[aria-pressed="true"]::before,.bsw[aria-pressed="true"]::before,.chip[aria-pressed="true"]::before,.fc[aria-pressed="true"]::before,.fc.on::before,.tg[aria-pressed="true"]::before,.mb[aria-pressed="true"]::before,.k7scope button[aria-pressed="true"]::before,.seg button.on::before,button.seg.on::before,.seg[aria-pressed="true"]::before,.seg2[aria-pressed="true"]::before,button.st.on:not(.k7)::before,.ot.on::before,.lg.on::before,.fa.on::before,.fv.on::before,.try.on::before,.qchip.on::before,.xchip.on::before,.exb button[aria-pressed=true]::before,.exb label:has(:checked)::before,.pil label:has(:checked)::before{content:""!important;display:inline-block;position:static;flex:0 0 14px;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-2px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat!important}
+.dk .k7s.on::before,.dk .pchip.on::before,.dk .review button[aria-pressed="true"]::before,.dk .bsw[aria-pressed="true"]::before,.dk .chip[aria-pressed="true"]::before,.dk .fc[aria-pressed="true"]::before,.dk .fc.on::before,.dk .tg[aria-pressed="true"]::before,.dk .mb[aria-pressed="true"]::before,.dk .k7scope button[aria-pressed="true"]::before,.dk .seg button.on::before,.dk button.seg.on::before,.dk .seg[aria-pressed="true"]::before,.dk .seg2[aria-pressed="true"]::before,.dk button.st.on:not(.k7)::before,.dk .ot.on::before,.dk .lg.on::before,.dk .fa.on::before,.dk .fv.on::before,.dk .try.on::before,.dk .qchip.on::before,.dk .xchip.on::before,.dk .exb button[aria-pressed=true]::before,.dk .exb label:has(:checked)::before,.dk .pil label:has(:checked)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23B9D3C8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+.node.done,.ln.done,.sim.done{background:var(--dn)!important;color:#1C1C1E!important;border-left-color:transparent!important}
+.node.done,.ln.done{position:relative;padding-right:34px!important}
+.node.done::after,.ln.done::after{content:"";position:absolute;right:12px;top:12px;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.sim.done b::after{content:"";display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.lnl,.dqr i,.steps:before{background:#C9C9D0!important}
+.st3.now{background:var(--pick)!important;color:#1C1C1E!important;border-color:transparent!important}
+.ava{background:#DCDDE2!important;color:#1C1C1E!important}
+.badge:not(.k7badge){background:#E4E4E8!important;color:#1C1C1E!important}
+.bar .hg .badge{background:#1C1C1E!important;color:#fff!important}
+.dk .badge{background:var(--track)!important;color:var(--ink)!important}
+.bulk{background:var(--surf,#fff)!important;color:var(--ink,#1C1C1E)!important;box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.12)}
+.bulk .btn.s{background:#F3F3F5!important;color:#1C1C1E!important}
+.dk .bulk{box-shadow:0 0 0 1px var(--line)}.dk .bulk .btn.s{background:var(--btn2)!important;color:var(--ink)!important}
+.b.o{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #D6D6DB!important;border-color:transparent}.b.o:hover{background:#F3F3F5!important}
+.dq .pt{background:#fff!important;box-shadow:inset 0 0 0 1px #8E8E96}.dq .pt:hover{background:#F3F3F5!important}
+.k7demo button.st.on,.k7demo button.st.on:hover{background:var(--pick)!important;color:#1C1C1E!important}
+.fa.on *,.lg.on *{color:#4A4A52!important}
+.card[aria-labelledby^="pt-h"] .rava.tmp,.rava.tmp,.qlist .rava.qn{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #8A8C95,2px -2px 0 -.5px #fff,2px -2px 0 .5px #8A8C95,4px -4px 0 -.5px #fff,4px -4px 0 .5px #8A8C95!important}
+.node.done span{color:#4A4A52!important}.node.done>span:first-child,.node.done>span:first-child *{color:#1C1C1E!important}
+.node.sel,.sim.sel{box-shadow:0 0 0 2px #fff,0 0 0 5px #3E574F!important}
+.av{background:#DCDDE2!important;color:#1C1C1E!important}.dk .av{background:var(--track)!important;color:var(--ink)!important}
+.bbar{position:sticky;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 18px;border-radius:14px;background:var(--surf,#fff);color:var(--ink,#1C1C1E);box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.14)}.bbar .is{flex:1 1 240px;min-width:0;font-size:14px;line-height:20px}.bbar .is b{display:block;font-size:15px;font-weight:600}.bbar .is>span{color:var(--body,#4A4A52)}
+.dk .bbar{box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(0,0,0,.4)}
+.vchip.ok3{background:#DCE8E3!important;color:#1C1C1E!important}
+input[type=checkbox],input[type=radio]{accent-color:#3E574F}
+.ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
+</style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
@@ -430,7 +472,12 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 </div>
 <div class="land" style="padding:16px 26px;background:#F3F3F5;border-bottom:1px solid #E4E4E8;font-size:16px;line-height:1.5"><b class="mono" style="font-size:14px">{{pick.code}}</b> · {{pick.text}}</div>
 <sc-if value="{{ act.show }}" hint-placeholder-val="{{ true }}"><div class="act"><div class="t"><b>{{act.title}}<sc-if value="{{ act.notYet }}" hint-placeholder-val="{{ false }}"><span class="nb" style="display:inline-block;margin-top:0">belum ada di sistem</span></sc-if></b><span>{{act.text}}</span></div>
+
 <div class="btns"><sc-if value="{{ act.hasBtn }}" hint-placeholder-val="{{ true }}"><button class="b {{act.btnCls}}" type="button" aria-expanded="{{ act.exp }}" onClick="{{ act.go }}">{{act.btn}}</button></sc-if></div></div></sc-if>
+<sc-if value="{{ dt.show }}" hint-placeholder-val="{{ false }}"><section class="dt2" aria-label="{{dt.t}}"><h3>{{dt.t}}</h3><dl><sc-for list="{{dt.rows}}" as="q" hint-placeholder-count="3"><div><dt>{{q.k}}</dt><dd>{{q.v}}</dd></div></sc-for></dl>
+<sc-if value="{{ dt.form }}" hint-placeholder-val="{{ false }}"><label class="np">NPWP pelanggan, 15 atau 16 angka<input type="text" inputmode="numeric" value="{{dt.npwp}}" onInput="{{ dt.isi }}"></label></sc-if>
+<sc-if value="{{ dt.bisa }}" hint-placeholder-val="{{ false }}"><button class="b" type="button" onClick="{{ dt.buat }}">Buat faktur pajak</button></sc-if><sc-if value="{{ dt.belum }}" hint-placeholder-val="{{ false }}"><p>Tombol "Buat faktur pajak" muncul setelah NPWP lengkap.</p></sc-if>
+<sc-if value="{{ dt.hasLink }}" hint-placeholder-val="{{ false }}"><a class="b o" style="display:inline-flex;align-items:center;text-decoration:none" href="{{dt.href}}">{{dt.link}}</a></sc-if></section></sc-if>
 <sc-if value="{{ pv.open }}" hint-placeholder-val="{{ false }}"><section class="pv land" aria-labelledby="pv-h">
 <h3 id="pv-h">{{pv.title}}</h3>
 <table class="pvt"><thead><tr><th>{{pv.h0}}</th><th class="r">{{pv.h1}}</th><th class="r">{{pv.h2}}</th><th class="r">{{pv.h3}}</th><th class="r">{{pv.h4}}</th><th class="r">{{pv.h5}}</th><th class="r">{{pv.h6}}</th></tr></thead><tbody>
@@ -503,7 +550,7 @@ class Component extends DCLogic {
             }
           },
           bulan: {
-            label: 'Gabungan bulanan', notYet: true, btn: 'Lihat tagihan Desember',
+            label: 'Gabungan bulanan', notYet: true, btn: 'Lihat tagihan Desember', tutup: 'Tutup tagihan', det: { t: 'Tagihan gabungan Desember, terkumpul sampai hari ini', rows: [['DO/2026/00981', 'Rp 288,6 jt'], ['3 surat jalan lain', 'Rp 322,8 jt'], ['Sejauh ini', 'Rp 611,4 jt, terbit 31 Des 2026']] },
             title: 'Masuk tagihan Desember PT Abadi Sentosa',
             text: 'Kebijakan pelanggan: satu faktur per bulan untuk semua pengiriman (tukar faktur). DO/2026/00981 ikut tagihan yang terbit 31 Des bersama 3 DO lain, Rp 611,4 jt sejauh ini.'
           },
@@ -540,9 +587,14 @@ class Component extends DCLogic {
         timeline: [['24 Nov 14:02', 'Dibayar QRIS Rp 1.287.000, struk POS/BDG03/04411 terbit'], ['24 Nov 14:01', 'Promo bundling 2 barang dipakai otomatis'], ['24 Nov 07:55', 'Kasir 2 dibuka oleh Sari W.']],
         pols: {
           pos: {
-            label: 'Kasir', notYet: true, btn: 'Buat faktur pajak dari struk', noPv: true,
+            label: 'Tidak diminta', notYet: true, btn: 'Buat faktur pajak dari struk', noPv: true, pajak: true,
             title: 'Tidak ada faktur terpisah: struk adalah fakturnya',
             text: 'Penjualan kasir lunas dan diposting saat dibayar. Pelanggan yang butuh faktur pajak dengan NPWP memintanya dari struk ini, paling lambat akhir bulan.'
+          },
+          minta: {
+            label: 'Pelanggan minta faktur pajak', notYet: true, btn: 'Buat faktur pajak dari struk', noPv: true, pajak: true, tunggu: true,
+            title: 'CV Cipta Karya meminta faktur pajak untuk struk ini',
+            text: 'Diminta 24 Nov 15:10 dengan NPWP. Batasnya 30 Nov, akhir bulan ini.'
           }
         }
       },
@@ -564,7 +616,7 @@ class Component extends DCLogic {
         timeline: [['23 Nov 16:20', 'Lot L-1124 ditahan QC: 3 panel gagal uji tegangan'], ['22 Nov 18:05', 'WO/2026/00230 selesai, 40 panel masuk gudang karantina'], ['2 Nov 11:00', 'Uang muka INV/2026/01095 dibayar PT Karya Teknik']],
         pols: {
           dp: {
-            label: 'Uang muka', notYet: true, btn: 'Lihat temuan QC', noPv: true,
+            label: 'Uang muka', notYet: true, btn: 'Lihat temuan QC', tutup: 'Tutup temuan', noPv: true, tunggu: true, det: { t: 'Temuan QC pada lot L-1124', rows: [['Diperiksa', '40 panel · 37 lulus, 3 gagal uji tegangan'], ['Penyetuju pertama', 'Kepala Quality, sudah'], ['Menunggu', 'Kepala Produksi: lepas 37 panel, atau tahan semua']], link: 'Buka lot L-1124', href: 'L8-lot-dan-pelacakan.dc.html' },
             title: 'Belum bisa difaktur: lot L-1124 ditahan QC',
             text: 'Penahanan QC memblokir stok, jadi DO dan faktur ikut menunggu. Pelepasan butuh dua penyetuju: Kepala Quality (sudah) dan Kepala Produksi (belum).'
           }
@@ -747,20 +799,28 @@ class Component extends DCLogic {
     const chain = nodes.map((n, i) => ({
       code: n.code, state: n.st,
       cls: (n.done ? 'done ' : '') + (n.now ? 'now ' : '') + (s === i ? 'sel' : ''),
-      sub: n.done ? '#A3A3AB' : n.now ? '#B23B12' : '#6B6B73',
+      sub: n.done || n.now ? '#4A4A52' : '#6B6B73',
       sel: s === i,
       pick: () => this.setState({ sel: i })
     }));
     const timeline = (invoiced ? [['24 Nov 10:30', 'Faktur ' + p.invCode + ' diterbitkan atas nama ' + ent + ' dan diposting']] : []).concat(p.timeline).map(([time, what]) => ({ time, what }));
+    // Hijau hanya bila ada pekerjaan yang menunggu; yang boleh dilakukan tetapi tidak wajib berwarna abu.
+    const buatPajak = !!po.pajak, jadi = buatPajak && !!this.state.pajak;
+    const det = buatPajak ? { t: 'Faktur pajak dari struk 04411', rows: [['Pembeli', po.tunggu ? 'CV Cipta Karya' : 'Isi nama dan NPWP pelanggan'], ['Dasar pengenaan', 'Rp 1.159.459'], ['PPN', 'Rp 127.541']] } : po.det;
     const act = {
-      show: !invoiced, title: po.title, text: po.text, notYet: !!po.notYet, hasBtn: true,
-      btn: canPv ? (open ? 'Tutup pratinjau' : 'Pratinjau faktur') : po.btn,
-      btnCls: canPv && !open ? '' : 'g',
-      exp: canPv && open ? 'true' : 'false',
-      go: () => { if (canPv) this.setState({ open: !open }); }
+      show: !invoiced, title: jadi ? 'Faktur pajak sudah dibuat dari struk 04411' : po.title, text: jadi ? 'Struk dan jurnalnya tidak berubah. Nomor faktur pajak datang dari Coretax.' : po.text, notYet: !!po.notYet, hasBtn: canPv || (!!det && !jadi && !(buatPajak && reader)),
+      btn: canPv ? (open ? 'Tutup pratinjau' : 'Pratinjau faktur') : open ? (po.tutup || 'Batal') : po.btn,
+      btnCls: !open && (canPv || po.tunggu) ? '' : 'g',
+      exp: open ? 'true' : 'false',
+      go: () => this.setState({ open: !open })
     };
+    const siap = !!po.tunggu || (this.state.npwp || '').length >= 15;
+    const dt = { show: !canPv && !!det && open && !jadi, t: det ? det.t : '', rows: det ? det.rows.map(([k, v]) => ({ k, v })) : [], link: det && det.link || '', hasLink: !!(det && det.link), href: det && det.href || '#',
+      form: buatPajak && !po.tunggu, npwp: this.state.npwp || '', isi: (e) => this.setState({ npwp: e.target.value.replace(/\D/g, '').slice(0, 16) }), bisa: buatPajak && siap, belum: buatPajak && !siap,
+      buat: () => this.setState({ pajak: true, open: false }) };
+    if (jadi) timeline.unshift({ time: '24 Nov 15:20', what: 'Faktur pajak dibuat dari struk, menunggu nomor dari Coretax' });
     const pv = po.pv || { title: '', hd: H7, lines: [], grid: [], sum: '', tot: '' };
-    const reset = { open: false, invoiced: false };
+    const reset = { open: false, invoiced: false, pajak: false, npwp: '' };
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       profs: Object.keys(P).map((id) => ({ name: P[id].chip, on: prof === id ? 'true' : 'false', cls: prof === id ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { prof: id, pol: Object.keys(P[id].pols)[0], sel: P[id].defSel, role: 'w' })) })),
@@ -772,7 +832,7 @@ class Component extends DCLogic {
       headline: p.head[iv] || p.head[0],
       chain, timeline,
       pick: { code: nodes[s].code, text: nodes[s].text },
-      act,
+      act, dt,
       pv: {
         open: open && !invoiced && canPv,
         title: pv.title,

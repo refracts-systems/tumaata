@@ -709,6 +709,47 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 </style>
 <style>/* baris antrean juga bisa diklik utuh */[aria-labelledby^="pt-h"]:not(.mk) .row{position:relative}[aria-labelledby^="pt-h"]:not(.mk) .row .codeb::after{content:"";position:absolute;inset:0;border-radius:12px}[aria-labelledby^="pt-h"]:not(.mk) .row .codeb:focus-visible{outline:0}[aria-labelledby^="pt-h"]:not(.mk) .row .codeb:focus-visible::after{outline:3px solid #3E574F;outline-offset:-3px}[aria-labelledby^="pt-h"]:not(.mk) .row:has(.codeb):hover{background:#F4F8F6}[aria-labelledby^="pt-h"]:not(.mk) .row :is(.b,a,summary){position:relative;z-index:1}</style>
 <style>[aria-labelledby^="pt-h"] .row:not(:has(.codeb)){position:relative}[aria-labelledby^="pt-h"] .row:not(:has(.codeb)) button[aria-expanded]{position:static!important;transform:none!important}[aria-labelledby^="pt-h"] .row:not(:has(.codeb)) button[aria-expanded]::after{content:"";position:absolute;inset:0;border-radius:12px}[aria-labelledby^="pt-h"] .row:not(:has(.codeb)):has(button[aria-expanded]):hover{background:#F4F8F6}</style>
+<style id="cta-256">
+/* Warna CTA (ADR-0256): hijau = pekerjaan yang menunggu; sage muda + centang = pilihan aktif; abu + centang = langkah selesai. */
+:root{--btn:#2A6F5A;--btnHover:#225C4A;--pick:#DCE8E3;--pickInk:#1C1C1E;--dn:#ECECEF}
+.dk{--pick:#2F443C;--pickInk:#EEF3F0;--dn:#2C2C31}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off),.pu,.qdo:not(.g),button.done:not(.ghostb):not(.node):not(.sim):not(.ln){background:#2A6F5A!important;color:#fff!important;border-color:#2A6F5A}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off):hover,.pu:hover,.qdo:not(.g):hover,button.done:not(.ghostb):not(.node):not(.sim):not(.ln):hover{background:#225C4A!important;border-color:#225C4A}
+.b.g:not(.dng):hover,.b.g2:hover{background:#ECECEF!important;color:#1C1C1E!important}
+.b.dng,.btn.dng,.b.g.dng{background:#fff!important;color:#1C1C1E!important;text-decoration:none!important;box-shadow:inset 0 0 0 1px #8E8E96!important}
+.b.dng:hover,.btn.dng:hover{background:#F3F3F5!important}
+.g .btn.dng{background:transparent!important;color:#EEF3F0!important;box-shadow:inset 0 0 0 1px #74857D!important}
+.dk .btn.dng{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--field)!important}
+.k7s.on,.pchip.on,.review button[aria-pressed="true"],.bsw[aria-pressed="true"],.chip[aria-pressed="true"],.fc[aria-pressed="true"],.fc.on,.tg[aria-pressed="true"],.mb[aria-pressed="true"],.k7scope button[aria-pressed="true"],.seg button.on,button.seg.on,.seg[aria-pressed="true"],.seg2[aria-pressed="true"],button.st.on:not(.k7),.ot.on,.lg.on,.fa.on,.fv.on,.try.on,.qchip.on,.xchip.on,.exb button[aria-pressed=true],.exb label:has(:checked),.pil label:has(:checked),.k7s.on:hover,.pchip.on:hover,.review button[aria-pressed="true"]:hover,.bsw[aria-pressed="true"]:hover,.chip[aria-pressed="true"]:hover,.fc[aria-pressed="true"]:hover,.fc.on:hover,.tg[aria-pressed="true"]:hover,.mb[aria-pressed="true"]:hover,.k7scope button[aria-pressed="true"]:hover,.seg button.on:hover,button.seg.on:hover,.seg[aria-pressed="true"]:hover,.seg2[aria-pressed="true"]:hover,button.st.on:not(.k7):hover,.ot.on:hover,.lg.on:hover,.fa.on:hover,.fv.on:hover,.try.on:hover,.qchip.on:hover,.xchip.on:hover,.exb button[aria-pressed=true]:hover,.exb label:has(:checked):hover,.pil label:has(:checked):hover{background:var(--pick)!important;color:var(--pickInk)!important;border-color:transparent!important}
+.k7s.on::before,.pchip.on::before,.review button[aria-pressed="true"]::before,.bsw[aria-pressed="true"]::before,.chip[aria-pressed="true"]::before,.fc[aria-pressed="true"]::before,.fc.on::before,.tg[aria-pressed="true"]::before,.mb[aria-pressed="true"]::before,.k7scope button[aria-pressed="true"]::before,.seg button.on::before,button.seg.on::before,.seg[aria-pressed="true"]::before,.seg2[aria-pressed="true"]::before,button.st.on:not(.k7)::before,.ot.on::before,.lg.on::before,.fa.on::before,.fv.on::before,.try.on::before,.qchip.on::before,.xchip.on::before,.exb button[aria-pressed=true]::before,.exb label:has(:checked)::before,.pil label:has(:checked)::before{content:""!important;display:inline-block;position:static;flex:0 0 14px;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-2px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat!important}
+.dk .k7s.on::before,.dk .pchip.on::before,.dk .review button[aria-pressed="true"]::before,.dk .bsw[aria-pressed="true"]::before,.dk .chip[aria-pressed="true"]::before,.dk .fc[aria-pressed="true"]::before,.dk .fc.on::before,.dk .tg[aria-pressed="true"]::before,.dk .mb[aria-pressed="true"]::before,.dk .k7scope button[aria-pressed="true"]::before,.dk .seg button.on::before,.dk button.seg.on::before,.dk .seg[aria-pressed="true"]::before,.dk .seg2[aria-pressed="true"]::before,.dk button.st.on:not(.k7)::before,.dk .ot.on::before,.dk .lg.on::before,.dk .fa.on::before,.dk .fv.on::before,.dk .try.on::before,.dk .qchip.on::before,.dk .xchip.on::before,.dk .exb button[aria-pressed=true]::before,.dk .exb label:has(:checked)::before,.dk .pil label:has(:checked)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23B9D3C8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+.node.done,.ln.done,.sim.done{background:var(--dn)!important;color:#1C1C1E!important;border-left-color:transparent!important}
+.node.done,.ln.done{position:relative;padding-right:34px!important}
+.node.done::after,.ln.done::after{content:"";position:absolute;right:12px;top:12px;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.sim.done b::after{content:"";display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.lnl,.dqr i,.steps:before{background:#C9C9D0!important}
+.st3.now{background:var(--pick)!important;color:#1C1C1E!important;border-color:transparent!important}
+.ava{background:#DCDDE2!important;color:#1C1C1E!important}
+.badge:not(.k7badge){background:#E4E4E8!important;color:#1C1C1E!important}
+.bar .hg .badge{background:#1C1C1E!important;color:#fff!important}
+.dk .badge{background:var(--track)!important;color:var(--ink)!important}
+.bulk{background:var(--surf,#fff)!important;color:var(--ink,#1C1C1E)!important;box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.12)}
+.bulk .btn.s{background:#F3F3F5!important;color:#1C1C1E!important}
+.dk .bulk{box-shadow:0 0 0 1px var(--line)}.dk .bulk .btn.s{background:var(--btn2)!important;color:var(--ink)!important}
+.b.o{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #D6D6DB!important;border-color:transparent}.b.o:hover{background:#F3F3F5!important}
+.dq .pt{background:#fff!important;box-shadow:inset 0 0 0 1px #8E8E96}.dq .pt:hover{background:#F3F3F5!important}
+.k7demo button.st.on,.k7demo button.st.on:hover{background:var(--pick)!important;color:#1C1C1E!important}
+.fa.on *,.lg.on *{color:#4A4A52!important}
+.card[aria-labelledby^="pt-h"] .rava.tmp,.rava.tmp,.qlist .rava.qn{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #8A8C95,2px -2px 0 -.5px #fff,2px -2px 0 .5px #8A8C95,4px -4px 0 -.5px #fff,4px -4px 0 .5px #8A8C95!important}
+.node.done span{color:#4A4A52!important}.node.done>span:first-child,.node.done>span:first-child *{color:#1C1C1E!important}
+.node.sel,.sim.sel{box-shadow:0 0 0 2px #fff,0 0 0 5px #3E574F!important}
+.av{background:#DCDDE2!important;color:#1C1C1E!important}.dk .av{background:var(--track)!important;color:var(--ink)!important}
+.bbar{position:sticky;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 18px;border-radius:14px;background:var(--surf,#fff);color:var(--ink,#1C1C1E);box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.14)}.bbar .is{flex:1 1 240px;min-width:0;font-size:14px;line-height:20px}.bbar .is b{display:block;font-size:15px;font-weight:600}.bbar .is>span{color:var(--body,#4A4A52)}
+.dk .bbar{box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(0,0,0,.4)}
+.vchip.ok3{background:#DCE8E3!important;color:#1C1C1E!important}
+input[type=checkbox],input[type=radio]{accent-color:#3E574F}
+.ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
+</style>
 </helmet>
 <div class="{{bs.cls}} {{densCls}} {{qc.rootCls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">
@@ -816,8 +857,8 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div style="flex:1 1 300px;min-width:0"><sc-if value="{{ r.hasCode }}" hint-placeholder-val="{{ true }}"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button></sc-if><div style="font-size:16px">{{r.what}}</div><div class="sub"><b style="color:#1C1C1E">{{r.whyK}}:</b> {{r.why}}</div><sc-if value="{{ r.confirming }}" hint-placeholder-val="{{ false }}"><div class="qconf" role="group" aria-label="{{r.prevK}}"><div><b>{{r.prevK}}:</b> {{r.preview}}</div><div class="qwarn">{{r.noUndoWarn}}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="b" type="button" onClick="{{ r.send }}">{{r.sendL}}</button><button class="b g" type="button" onClick="{{ r.cancel }}">{{r.cancelL}}</button></div></div></sc-if></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
 <div style="display:flex;gap:8px;align-items:center">
-<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
-<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
+<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b {{r.actCls}}" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
+<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g dng" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
 <sc-if value="{{ r.isLocked }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ r.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ r.noUndo }}" hint-placeholder-val="{{ false }}"><span class="sub">{{r.noUndoL}}</span></sc-if></sc-if>
 </div>
@@ -837,8 +878,8 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div style="flex:1 1 300px;min-width:0"><sc-if value="{{ r.hasCode }}" hint-placeholder-val="{{ true }}"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button></sc-if><div style="font-size:16px">{{r.what}}</div><div class="sub"><b style="color:#1C1C1E">{{r.whyK}}:</b> {{r.why}}</div><sc-if value="{{ r.confirming }}" hint-placeholder-val="{{ false }}"><div class="qconf" role="group" aria-label="{{r.prevK}}"><div><b>{{r.prevK}}:</b> {{r.preview}}</div><div class="qwarn">{{r.noUndoWarn}}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="b" type="button" onClick="{{ r.send }}">{{r.sendL}}</button><button class="b g" type="button" onClick="{{ r.cancel }}">{{r.cancelL}}</button></div></div></sc-if></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
 <div style="display:flex;gap:8px;align-items:center">
-<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
-<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
+<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b {{r.actCls}}" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
+<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g dng" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
 <sc-if value="{{ r.isLocked }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ r.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ r.noUndo }}" hint-placeholder-val="{{ false }}"><span class="sub">{{r.noUndoL}}</span></sc-if></sc-if>
 </div>
@@ -867,8 +908,8 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div style="flex:1 1 300px;min-width:0"><sc-if value="{{ r.hasCode }}" hint-placeholder-val="{{ true }}"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button></sc-if><div style="font-size:16px">{{r.what}}</div><div class="sub"><b style="color:#1C1C1E">{{r.whyK}}:</b> {{r.why}}</div><sc-if value="{{ r.confirming }}" hint-placeholder-val="{{ false }}"><div class="qconf" role="group" aria-label="{{r.prevK}}"><div><b>{{r.prevK}}:</b> {{r.preview}}</div><div class="qwarn">{{r.noUndoWarn}}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="b" type="button" onClick="{{ r.send }}">{{r.sendL}}</button><button class="b g" type="button" onClick="{{ r.cancel }}">{{r.cancelL}}</button></div></div></sc-if></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
 <div style="display:flex;gap:8px;align-items:center">
-<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
-<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
+<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b {{r.actCls}}" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
+<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g dng" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
 <sc-if value="{{ r.isLocked }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ r.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ r.noUndo }}" hint-placeholder-val="{{ false }}"><span class="sub">{{r.noUndoL}}</span></sc-if></sc-if>
 </div>
@@ -883,8 +924,8 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div style="flex:1 1 300px;min-width:0"><sc-if value="{{ r.hasCode }}" hint-placeholder-val="{{ true }}"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button></sc-if><div style="font-size:16px">{{r.what}}</div><div class="sub"><b style="color:#1C1C1E">{{r.whyK}}:</b> {{r.why}}</div><sc-if value="{{ r.confirming }}" hint-placeholder-val="{{ false }}"><div class="qconf" role="group" aria-label="{{r.prevK}}"><div><b>{{r.prevK}}:</b> {{r.preview}}</div><div class="qwarn">{{r.noUndoWarn}}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="b" type="button" onClick="{{ r.send }}">{{r.sendL}}</button><button class="b g" type="button" onClick="{{ r.cancel }}">{{r.cancelL}}</button></div></div></sc-if></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
 <div style="display:flex;gap:8px;align-items:center">
-<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
-<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
+<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b {{r.actCls}}" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
+<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g dng" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
 <sc-if value="{{ r.isLocked }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ r.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ r.noUndo }}" hint-placeholder-val="{{ false }}"><span class="sub">{{r.noUndoL}}</span></sc-if></sc-if>
 </div>
@@ -904,7 +945,7 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <span class="rava" aria-hidden="true">{{r.ownI}}</span><span class="tag" style="background:{{r.bg}}">{{r.tag}}</span>
 <div style="flex:1 1 300px;min-width:0"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button><div style="font-size:16px">{{r.what}}<span class="vh"> · {{r.own}}</span></div><div class="sub"><b style="color:#1C1C1E">{{ui.why}}:</b> {{r.why}}</div></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
-<sc-if value="{{ r.canAct }}"><div style="display:flex;gap:8px"><button class="b" type="button" aria-label="{{r.alOk}}" onClick="{{ r.approve }}">{{r.act}}</button><button class="b g" type="button" aria-label="{{r.alNo}}" onClick="{{ r.reject }}">{{ui.reject}}</button></div></sc-if>
+<sc-if value="{{ r.canAct }}"><div style="display:flex;gap:8px"><button class="b" type="button" aria-label="{{r.alOk}}" onClick="{{ r.approve }}">{{r.act}}</button><button class="b g dng" type="button" aria-label="{{r.alNo}}" onClick="{{ r.reject }}">{{ui.reject}}</button></div></sc-if>
 <sc-if value="{{ r.isLocked }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}"><div style="display:flex;gap:12px;align-items:center"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><button class="b g" type="button" aria-label="{{r.alUndo}}" onClick="{{ r.undo }}">{{ui.undo}}</button></div></sc-if>
 </div>
@@ -922,7 +963,7 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div class="sub" style="margin-top:4px">{{x.data}}</div>
 <sc-if value="{{ x.open }}" hint-placeholder-val="{{ true }}">
 <div class="sug"><div><b>{{u2.sug}}:</b> {{x.sug}}</div><details class="whyd"><summary>{{u2.whyQ}}</summary><div class="sub">{{x.basis}}</div></details>
-<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ x.doIt }}">{{x.act}}</button><button class="b g" type="button" onClick="{{ x.take }}">{{u2.take}}</button><button class="b g" type="button" onClick="{{ x.dismiss }}">{{u2.dismiss}}</button></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="b o" type="button" onClick="{{ x.doIt }}">{{x.act}}</button><button class="b g" type="button" onClick="{{ x.take }}">{{u2.take}}</button><button class="b g" type="button" onClick="{{ x.dismiss }}">{{u2.dismiss}}</button></div></div>
 </sc-if>
 <sc-if value="{{ x.confirming }}" hint-placeholder-val="{{ false }}">
 <div class="conf" role="group" aria-label="{{u2.preview}}"><div><b>{{u2.preview}}</b> {{x.preview}}</div><div class="sub" style="margin-top:4px;color:#B23B12">{{u2.noRecallWarn}}</div>
@@ -942,7 +983,7 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <span class="rava" aria-hidden="true">{{r.ownI}}</span><span class="tag" style="background:{{r.bg}}">{{r.tag}}</span>
 <div style="flex:1 1 300px;min-width:0"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button><div style="font-size:16px">{{r.what}}<span class="vh"> · {{r.own}}</span></div><div class="sub"><b style="color:#1C1C1E">{{ui.why}}:</b> {{r.why}}</div></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
-<sc-if value="{{ r.canAct }}"><div style="display:flex;gap:8px"><button class="b" type="button" aria-label="{{r.alOk}}" onClick="{{ r.approve }}">{{r.act}}</button><button class="b g" type="button" aria-label="{{r.alNo}}" onClick="{{ r.reject }}">{{ui.reject}}</button></div></sc-if>
+<sc-if value="{{ r.canAct }}"><div style="display:flex;gap:8px"><button class="b" type="button" aria-label="{{r.alOk}}" onClick="{{ r.approve }}">{{r.act}}</button><button class="b g dng" type="button" aria-label="{{r.alNo}}" onClick="{{ r.reject }}">{{ui.reject}}</button></div></sc-if>
 <sc-if value="{{ r.isLocked }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}"><div style="display:flex;gap:12px;align-items:center"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><button class="b g" type="button" aria-label="{{r.alUndo}}" onClick="{{ r.undo }}">{{ui.undo}}</button></div></sc-if>
 </div>
@@ -964,8 +1005,8 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div style="flex:1 1 300px;min-width:0"><sc-if value="{{ r.hasCode }}" hint-placeholder-val="{{ true }}"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button></sc-if><div style="font-size:16px">{{r.what}}</div><div class="sub"><b style="color:#1C1C1E">{{r.whyK}}:</b> {{r.why}}</div><sc-if value="{{ r.confirming }}" hint-placeholder-val="{{ false }}"><div class="qconf" role="group" aria-label="{{r.prevK}}"><div><b>{{r.prevK}}:</b> {{r.preview}}</div><div class="qwarn">{{r.noUndoWarn}}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="b" type="button" onClick="{{ r.send }}">{{r.sendL}}</button><button class="b g" type="button" onClick="{{ r.cancel }}">{{r.cancelL}}</button></div></div></sc-if></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
 <div style="display:flex;gap:8px;align-items:center">
-<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
-<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
+<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b {{r.actCls}}" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
+<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g dng" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
 <sc-if value="{{ r.isLocked }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ r.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ r.noUndo }}" hint-placeholder-val="{{ false }}"><span class="sub">{{r.noUndoL}}</span></sc-if></sc-if>
 </div>
@@ -980,8 +1021,8 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <div style="flex:1 1 300px;min-width:0"><sc-if value="{{ r.hasCode }}" hint-placeholder-val="{{ true }}"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button></sc-if><div style="font-size:16px">{{r.what}}</div><div class="sub"><b style="color:#1C1C1E">{{r.whyK}}:</b> {{r.why}}</div><sc-if value="{{ r.confirming }}" hint-placeholder-val="{{ false }}"><div class="qconf" role="group" aria-label="{{r.prevK}}"><div><b>{{r.prevK}}:</b> {{r.preview}}</div><div class="qwarn">{{r.noUndoWarn}}</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="b" type="button" onClick="{{ r.send }}">{{r.sendL}}</button><button class="b g" type="button" onClick="{{ r.cancel }}">{{r.cancelL}}</button></div></div></sc-if></div>
 <div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
 <div style="display:flex;gap:8px;align-items:center">
-<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
-<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
+<sc-if value="{{ r.canAct }}" hint-placeholder-val="{{ true }}"><button class="b {{r.actCls}}" type="button" onClick="{{ r.act }}">{{r.actL}}</button></sc-if>
+<sc-if value="{{ r.hasSec }}" hint-placeholder-val="{{ true }}"><button class="b g dng" type="button" aria-haspopup="dialog" aria-expanded="{{ r.secExp }}" onClick="{{ r.sec }}">{{r.secL}}</button></sc-if>
 <sc-if value="{{ r.isLocked }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:13px;color:#B23B12">{{ui.periodClosed}}</span></sc-if>
 <sc-if value="{{ r.closed }}" hint-placeholder-val="{{ false }}"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><sc-if value="{{ r.canUndo }}" hint-placeholder-val="{{ true }}"><button class="b g" type="button" onClick="{{ r.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ r.noUndo }}" hint-placeholder-val="{{ false }}"><span class="sub">{{r.noUndoL}}</span></sc-if></sc-if>
 </div>
@@ -1373,7 +1414,7 @@ class Component extends DCLogic {
       if (x.real) {
         const r = x.real;
         return { ava: r.ownI, avaCls: '', tag: r.tag, bg: r.bg, hasCode: true, code: r.code, alOpen: r.alOpen, open: r.open, what: r.what, whyK: T('Alasan', 'Why you'), why: r.why, amount: r.amount,
-          canAct: r.canAct, actL: r.act, act: r.approve, hasSec: r.canAct, secL: T('Tolak', 'Reject'), secExp: '', sec: r.reject, isLocked: r.isLocked, closed: r.closed, status: r.status, undo: r.undo, canUndo: true, noUndo: false, confirming: false, expanded: false, list: '' };
+          canAct: r.canAct, actCls: '', actL: r.act, act: r.approve, hasSec: r.canAct, secL: T('Tolak', 'Reject'), secExp: '', sec: r.reject, isLocked: r.isLocked, closed: r.closed, status: r.status, undo: r.undo, canUndo: true, noUndo: false, confirming: false, expanded: false, list: '' };
       }
       const dn = isClosed(x);
       const ex = s.qdr === x.id;
@@ -1384,7 +1425,7 @@ class Component extends DCLogic {
         ava: x.n > 1 ? String(dn ? x.n : rem) : (x.app ? x.app.split(' ').map((w) => w[0]).join('').slice(0, 2) : 'DP'), avaCls: x.n > 1 ? 'qn' : '',
         tag: x.tag, bg: x.tag === 'APP' ? APPBG : COL[x.tag], hasCode: !!x.code, code: x.code || '', alOpen: T('Buka ', 'Open ') + (x.code || ''), open: () => (x.code && DOCS[x.code] ? openDoc(x.code) : null),
         what: x.what, whyK: isTeam(x) ? x.team : (x.src === 'app' ? T('Aplikasi tambahan', 'Add-on') : T('Alasan', 'Why you')), why: (isTeam(x) ? T('belum ada pemilik · ', 'no owner yet · ') : '') + x.why + (x.n > 1 && itDone(x.id) && !dn ? T(' · ' + itDone(x.id) + ' sudah ditangani', ' · ' + itDone(x.id) + ' already handled') : ''), amount: x.amount || (x.n > 1 ? T(x.n + ' dokumen', x.n + ' documents') : ''),
-        canAct: (isTeam(x) || !!x.actL) && !dn && !lk && qconf !== x.id, actL: isTeam(x) ? T('Ambil kasus', 'Take the case') : (cnt2(x.actL) || ''), act: isTeam(x) ? () => set({ qown: Object.assign({}, qown, { [x.id]: 'me' }) }) : (x.ext ? () => set({ qconf: x.id }) : () => set({ qdone: Object.assign({}, qdone, { [x.id]: true }) })),
+        canAct: (isTeam(x) || !!x.actL) && !dn && !lk && qconf !== x.id, actCls: isTeam(x) ? 'o' : '', actL: isTeam(x) ? T('Ambil kasus', 'Take the case') : (cnt2(x.actL) || ''), act: isTeam(x) ? () => set({ qown: Object.assign({}, qown, { [x.id]: 'me' }) }) : (x.ext ? () => set({ qconf: x.id }) : () => set({ qdone: Object.assign({}, qdone, { [x.id]: true }) })),
         confirming: qconf === x.id && !dn, prevK: T('Pratinjau', 'Preview'), preview: x.preview || '', sendL: x.sendL || '', cancelL: T('Batal', 'Cancel'),
         noUndoWarn: T('Aplikasi tambahan ini meneruskannya ke ' + (x.out || 'layanan di luar tumaata') + '. Tidak bisa dibatalkan dari tumaata.', 'This add-on passes it on to ' + (x.outEn || 'a service outside tumaata') + '. It cannot be undone from tumaata.'),
         send: () => set({ qconf: '', qdone: Object.assign({}, qdone, { [x.id]: true }) }), cancel: () => set({ qconf: '' }),

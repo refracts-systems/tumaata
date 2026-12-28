@@ -33,7 +33,7 @@ The primary visual reference for the web application
     `E17-masuk-dan-login-ulang` (what a person sees: sign-in, a failed sign-in, the second factor, a fresh
     sign-in before a sensitive action, the end of a session, and an outage) and `E18-keamanan-login` (what an
     administrator sees in settings: sign-in rules, emergency access, sign-in history, and integration secrets). `E19-berkas-periode` holds the files of each period, as folders or a list. `E20-buka-bersama` is the
-    invoice list from which several documents open together (ADR-0252). E17 also
+    invoice list from which several documents open together (ADR-0252). `E21-tombol-tabel-padat` is a dense list of supplier bills with the bar below it (ADR-0256). E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
@@ -51,7 +51,7 @@ The primary visual reference for the web application
     serials, and how each item is tracked, opened from search.
 - Page 0, "Sistem desain", holds only what applies now, one board for each concern, in reading order:
   `DS-sistem-desain` (values, components, and the three layers), `DS-header-final` (the top bar),
-  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), and `DS-ukuran-objek` (one document at four sizes). Its note `ds_mulai`
+  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), and `DS-tombol` (buttons, the color of the main button, and the bar below a table). Its note `ds_mulai`
   says how to read and change the page. `DS-spine` and `DS-skala-tipe` are only on the canvas.
 - The page "Arsip: perbandingan sistem desain" holds the options that were compared and the history of
   page 0. It is not a reference: do not copy from it, and do not bring it in line with newer rules. Its
