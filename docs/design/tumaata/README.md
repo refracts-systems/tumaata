@@ -28,7 +28,11 @@ The primary visual reference for the web application
     [ADR-0236](../../decisions/0236-give-the-form-designer-a-full-workbench.md)). E11c leads on to
     E16b and never back
     ([ADR-0237](../../decisions/0237-keep-simple-and-advanced-forms-apart.md)). E16b is drawn
-    without the frame because its page still stands alone.
+    without the frame because its page still stands alone. Sign-in has two boards:
+    `E17-masuk-dan-login-ulang` (what a person sees: sign-in, a failed sign-in, the second factor, a fresh
+    sign-in before a sensitive action, the end of a session, and an outage) and `E18-keamanan-login` (what an
+    administrator sees in settings: sign-in rules, sign-in history, and integration secrets). E17 also
+    lists eight security recommendations with where tumaata stood on 27 December 2026.
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),

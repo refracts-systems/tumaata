@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>E18 keamanan login</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3F3F5;--surf:#FFFFFF;--tile:#F7F7F9;--track:#ECECEF;--hair:#EFEFF2;--line:#E4E4E8;--ctl:#D6D6DB;--field:#8E8E96;--inkSoft:#3A3A40;--ink:#1C1C1E;--body:#4A4A52;--muted:#6B6B73;--btn:#1C1C1E;--onBtn:#FFFFFF;--btnHover:#3A3A40;--btn2:#F3F3F5;--btn2Hover:#ECECEF;--sageA:#5A7A6F;--sageB:#3E574F;--focus:#3E574F;--selRow:#EEF2F0;--okBg:#E3ECE0;--okFg:#2F5233;--waitBg:#F5E7C4;--waitFg:#6E4E00;--badBg:#FFF4EF;--badFg:#B23B12;--infoBg:#EAF2FB;--infoFg:#2E5A87;--o2c:#6A8C80;--p2p:#E0693B;--stok:#7FA6D0;--buku:#A3A3AB;--calm:#C9D6D0;--dSal:#AE522C;--dPrc:#2E5A87;--dInv:#4A6E4D;--dFin:#7A2E3D;--dHrd:#62676D;--shSurf:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);--shCtl:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);--shOver:0 24px 48px -12px rgba(20,20,30,.22),0 6px 16px -6px rgba(20,20,30,.10);--scrim:rgba(28,28,30,.32)}
+.dk{--bg:#141416;--surf:#1E1E21;--tile:#26262A;--track:#2C2C31;--hair:#2A2A2F;--line:#34343A;--ctl:#4A4A52;--field:#7C7C86;--inkSoft:#DCDCE1;--ink:#F3F3F5;--body:#C8C8CF;--muted:#9C9CA5;--btn:#F3F3F5;--onBtn:#1C1C1E;--btnHover:#DCDCE1;--btn2:#2C2C31;--btn2Hover:#34343A;--sageA:#46645A;--sageB:#33493F;--focus:#9CC2B4;--selRow:#24302C;--okBg:#1D3A2C;--okFg:#93D3AA;--waitBg:#3A2F17;--waitFg:#E6BE6E;--badBg:#45221C;--badFg:#FFA08C;--infoBg:#1E3552;--infoFg:#9DC0E6;--o2c:#86AE9F;--p2p:#EE8C62;--stok:#8FB4DD;--buku:#A3A3AB;--calm:#3A4A44;--dSal:#DB8763;--dPrc:#78A3D2;--dInv:#86AD89;--dFin:#CF7C8C;--dHrd:#A4AAB1;--shSurf:0 0 0 1px #2A2A2F,0 10px 28px rgba(0,0,0,.35);--shCtl:0 0 0 1px #34343A;--shOver:0 0 0 1px #34343A,0 24px 48px -12px rgba(0,0,0,.7);--scrim:rgba(0,0,0,.55)}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+.th{background:var(--bg);color:var(--ink);font-family:'Inter',Arial,sans-serif}
+h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em;color:var(--ink)}
+.num{font-variant-numeric:tabular-nums}
+.page{max-width:1360px;margin:0 auto;padding:36px 32px 56px;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.lead{margin:0;font-size:16px;line-height:1.5;color:#4A4A52;max-width:880px}
+.review{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;align-self:flex-start}
+.review button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.review button:hover{background:#F3F3F5}
+.kecil .u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 120px 110px}
+.kecil .u5>:nth-child(4),.kecil .bulk .scp{display:none}
+.lj{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 16px;border-radius:14px;background:#F7F7F9}
+.lj b{font:600 15px 'Inter Tight',Arial,sans-serif;color:var(--ink)}
+.lj .cap{grid-column:1}
+.lj .btn{grid-row:1 / span 2;grid-column:2}
+.review button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.review button:focus-visible,.btn:focus-visible,.tb a:focus-visible,.tb button:focus-visible,.lnk:focus-visible,.cb:focus-visible,.nav a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.note{background:#fff;border-radius:16px;padding:14px 18px;font-size:14px;line-height:1.5;color:#3A3A40;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.note b{color:#1C1C1E}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.notes li{background:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
+.notes b{color:#1C1C1E}
+/* screen frame */
+.scr{border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #E4E4E8,0 10px 28px rgba(20,20,30,.08);position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--bg)}
+.brand{font:700 17px 'Inter Tight',Arial,sans-serif;color:var(--ink);margin-right:6px}
+.pill{min-height:40px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:var(--surf);color:var(--ink);border-radius:12px;font:500 14px 'Inter Tight',Arial,sans-serif;box-shadow:var(--shCtl)}
+.pill.cmd{flex:0 1 360px;color:var(--muted)}
+.pill .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hg{display:flex;align-items:center;gap:2px;padding:4px;background:var(--surf);border-radius:14px;box-shadow:var(--shCtl);min-height:52px;box-sizing:border-box}
+.hg-w{flex:0 1 520px;min-width:0}
+.hg-c{margin-left:auto}
+.hgr{width:1px;height:20px;background:var(--line);margin:0 4px;flex:none}
+.hf{flex:1;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--tile);border-radius:10px;color:var(--muted);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hf .k{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.hb{min-height:44px;display:inline-flex;align-items:center;padding:0 12px;border-radius:10px;color:var(--ink);font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.hb.ic{padding:0 10px}
+.hdot{margin:0 8px;color:var(--field)}
+.hm{color:var(--muted)}
+.hg .av{width:34px;height:34px;margin:0 4px 0 2px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--sageB);color:#fff;display:grid;place-items:center;font:700 13px 'Inter Tight',sans-serif}
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:0 20px 8px;background:var(--bg);align-items:center}
+.tb{display:flex;align-items:center;border-radius:10px;min-width:0}
+.tb.on{background:var(--surf);box-shadow:var(--shCtl)}
+.tb a,.tb button.t{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:var(--ink);text-decoration:none;border-radius:10px;border:0;background:transparent;white-space:nowrap;cursor:pointer}
+.tb a.x,.tb button.x{padding:0 10px;font-size:18px;color:var(--body);border:0;background:transparent;min-height:40px;cursor:pointer;border-radius:10px}
+.tb:not(.on) a:hover{background:var(--track)}
+.tb .st{font:600 12px 'Inter',Arial,sans-serif;border-radius:999px;padding:1px 8px}
+.st.unsaved{background:var(--waitBg);color:var(--waitFg)}
+.st.saving{background:var(--track);color:var(--body)}
+.st.other{background:var(--infoBg);color:var(--infoFg)}
+.st.gone{background:var(--track);color:var(--muted)}
+.body{display:flex;gap:20px;padding:0 20px 20px;background:var(--bg);align-items:flex-start}
+.spine{flex:0 0 88px;background:var(--surf);border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shSurf);box-sizing:border-box}
+.spine a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:var(--ink);font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spine a.on{background:var(--bg);font-weight:700}
+.spine a span{font:700 12px 'Inter Tight',sans-serif}
+.spine .sep{height:1px;background:var(--hair);margin:6px 4px}
+.main{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:16px}
+.surf{background:var(--surf);border-radius:20px;padding:20px;box-shadow:var(--shSurf);display:flex;flex-direction:column;gap:12px}
+.surf h2{font-size:20px}.surf h3{font-size:17px}
+.cap{font-size:13px;color:var(--muted);line-height:1.4}
+.txt{font-size:15px;line-height:1.5;color:var(--body);margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.btn.p{background:var(--btn);color:var(--onBtn)}.btn.p:hover{background:var(--btnHover)}
+.btn.s{background:var(--btn2);color:var(--ink)}.btn.s:hover{background:var(--btn2Hover)}
+.btn.t{background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.btn.d{background:var(--badBg);color:var(--badFg)}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.ch.ok{background:var(--okBg);color:var(--okFg)}.ch.wait{background:var(--waitBg);color:var(--waitFg)}.ch.bad{background:var(--badBg);color:var(--badFg)}.ch.info{background:var(--infoBg);color:var(--infoFg)}.ch.nt{background:var(--surf);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.tg{display:inline-flex;align-items:center;min-height:22px;padding:0 7px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.rw{background:var(--tile);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center;font-size:15px;color:var(--ink)}
+.sage{background:linear-gradient(180deg,var(--sageA),var(--sageB));color:#fff;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.sage .in{background:var(--surf);color:var(--ink);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.warn{background:var(--badBg);border-radius:14px;padding:12px 16px;font-size:15px;color:var(--ink)}
+.warn b{color:var(--badFg)}
+table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
+.g th{text-align:left;font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);padding:0 12px;height:38px;border-bottom:1px solid var(--ctl);background:var(--bg)}
+.g td{padding:0 12px;height:40px;border-bottom:1px solid var(--hair);white-space:nowrap}
+.g .r{text-align:right;font-variant-numeric:tabular-nums}
+.g tr.sel td{background:var(--selRow)}
+.g tfoot td{font-weight:700;background:var(--bg);border-top:1px solid var(--ctl);border-bottom:0}
+.cb{width:20px;height:20px;accent-color:var(--sageB);margin:0;vertical-align:middle}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld label{font-weight:600;font-size:14px;color:var(--ink)}
+.fld input,.fld select{min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);box-sizing:border-box}
+.fld .h{font-size:13px;color:var(--muted)}
+.dlg{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg>div{background:var(--surf);border-radius:20px;box-shadow:var(--shOver);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px;color:var(--ink)}
+.opt{display:flex;flex-direction:column;gap:2px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.opt.p{background:var(--btn);color:var(--onBtn);border-color:var(--btn)}.opt.p span{color:inherit;opacity:.8}
+.sr{position:absolute;left:-9999px}
+.small{font-size:13px;color:#6B6B73;line-height:1.5;margin:0}
+
+.snav{flex:0 0 240px;padding:10px;gap:2px}
+.snav .gh{font:600 12px/16px 'Inter',Arial,sans-serif;color:var(--muted);padding:10px 12px 4px;letter-spacing:.01em}
+.snav button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:500 15px 'Inter Tight',Arial,sans-serif;text-align:left;cursor:pointer}
+.snav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:10px;color:var(--ink);font:500 15px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.snav a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.snav a:hover,.snav button:hover{background:var(--track)}
+.snav button[aria-current="page"]{background:var(--bg);font-weight:700}
+.snav button .n{margin-left:auto;font:600 12px 'Inter',Arial,sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
+.snav button:focus-visible,.gb:focus-visible,.fc:focus-visible,.lk:focus-visible,.rl:focus-visible,.dlg button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.hd h2{font-size:20px}
+.kp{display:flex;flex-wrap:wrap;gap:8px}
+.kp span{background:var(--tile);border-radius:10px;padding:6px 10px;font-size:13px;color:var(--body)}
+.kp b{color:var(--ink);font-variant-numeric:tabular-nums}
+.fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srch{flex:1 1 280px;min-height:44px;padding:0 14px;border:1px solid var(--field);border-radius:12px;font:400 15px 'Inter',Arial,sans-serif;color:var(--ink);background:var(--surf);box-sizing:border-box}
+.fc{min-height:36px;padding:0 12px;border:1px solid var(--ctl);border-radius:999px;background:var(--surf);font:600 13px 'Inter Tight',Arial,sans-serif;color:var(--ink);cursor:pointer}
+.fc[aria-pressed="true"]{background:var(--ink);color:var(--surf);border-color:var(--ink)}
+.gt{display:flex;flex-direction:column;font-size:14px;color:var(--ink)}
+.gt .gr{display:grid;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.gt .gr.h{min-height:38px;background:var(--bg);border-bottom:1px solid var(--ctl);font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:var(--muted);border-radius:10px 10px 0 0}
+.gt .gr.on{background:var(--selRow)}
+.gt .sub{display:block;font-size:12px;color:var(--muted)}
+.gt .r{text-align:right;font-variant-numeric:tabular-nums}
+.u5{grid-template-columns:28px minmax(180px,1.4fr) minmax(170px,1.3fr) 130px 120px 110px}
+.lk{border:0;background:none;padding:0;font:600 14px 'Inter',Arial,sans-serif;color:var(--ink);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:var(--surf);border-radius:14px;padding:8px 8px 8px 16px}
+.bulk .btn{min-height:36px;padding:0 12px;font-size:14px}
+.bulk .btn.s{background:#3A3A40;color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.idc{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.idc div{background:var(--tile);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.idc .k{font-size:12px;color:var(--muted)}
+.idc .v{font-size:14px;font-weight:600;word-break:break-all}
+.g6{grid-template-columns:minmax(110px,1fr) minmax(140px,1.2fr) 100px minmax(130px,1.1fr) minmax(140px,1.1fr) 120px}
+.tm{grid-template-columns:minmax(150px,1.1fr) 70px minmax(220px,1.6fr) minmax(170px,1.2fr) 150px}
+.why{display:flex;flex-direction:column;gap:6px}
+.why .st{display:flex;gap:10px;align-items:flex-start;background:var(--tile);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45}
+.why .ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 12px 'Inter Tight',sans-serif}
+.why .ic.y{background:var(--okBg);color:var(--okFg)}.why .ic.n{background:var(--badBg);color:var(--badFg)}.why .ic.w{background:var(--waitBg);color:var(--waitFg)}
+.verd{border-radius:14px;padding:12px 14px;font-size:15px;font-weight:600}
+.verd.y{background:var(--okBg);color:var(--okFg)}.verd.n{background:var(--badBg);color:var(--badFg)}
+.rlist{display:flex;flex-direction:column;gap:4px}
+.rlist .srch{flex:none;margin-bottom:6px}
+.rl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;border:0;border-radius:12px;padding:10px 12px;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
+.rl:hover{background:var(--track)}
+.rl[aria-pressed="true"]{background:var(--selRow)}
+.rl b{font-size:15px}.rl span{font-size:12px;color:var(--muted)}
+.tree{display:flex;flex-direction:column;gap:10px}
+.tree .bk{background:var(--tile);border-radius:14px;padding:6px 6px 8px}
+.tree .bh{display:flex;align-items:center;gap:8px;padding:6px 8px;font:700 13px 'Inter Tight',Arial,sans-serif;color:var(--muted)}
+.tree .bh .n{margin-left:auto;font-weight:600}
+.cap2{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 8px;border-radius:10px;background:var(--surf);margin-top:4px;font-size:14px}
+.cap2 code{font:500 12px ui-monospace,Consolas,monospace;color:var(--muted)}
+.cap2 .sp{flex:1}
+.tg2{font:700 11px 'Inter Tight',sans-serif;border-radius:6px;padding:2px 6px}
+.tg2.su{background:var(--infoBg);color:var(--infoFg)}.tg2.sd{background:var(--waitBg);color:var(--waitFg)}
+.diff{display:flex;gap:10px;align-items:center;background:var(--infoBg);color:var(--infoFg);border-radius:12px;padding:10px 12px;font-size:14px}
+.cmp{grid-template-columns:minmax(220px,2fr) repeat(3,minmax(90px,1fr))}
+.cmp .c{text-align:center}
+.pol{grid-template-columns:minmax(170px,1.2fr) minmax(140px,1fr) minmax(190px,1.2fr) minmax(190px,1.2fr) minmax(110px,.8fr)}
+.dlx{grid-template-columns:minmax(130px,1fr) minmax(200px,1.4fr) minmax(120px,1fr) 130px 120px}
+.gt code{font:500 12px ui-monospace,Consolas,monospace;color:var(--body)}
+.bk2{background:var(--tile);border-radius:14px;padding:10px 10px 8px}
+.sod{grid-template-columns:minmax(150px,1fr) minmax(220px,2fr) 130px 170px}
+.bar{height:8px;border-radius:999px;background:var(--track);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sageB)}
+.svc{grid-template-columns:minmax(170px,1.3fr) minmax(170px,1.4fr) 130px 120px}
+.idp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.idp div{border-radius:14px;padding:12px 14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--body)}
+.idp div.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);background:var(--surf)}
+.idp b{font-size:15px;color:var(--ink)}
+.alg{grid-template-columns:110px minmax(160px,1.2fr) 150px minmax(180px,1.4fr)}
+.hop{grid-template-columns:minmax(180px,1.3fr) 170px 130px}
+.adr{display:inline-flex;align-items:center;gap:6px;background:var(--tile);border-radius:999px;padding:3px 10px;font:600 12px 'Inter Tight',Arial,sans-serif;color:var(--body)}
+.dlg h3{font-size:20px}
+.cbx{flex:none;width:22px;height:22px;border-radius:6px;border:1.5px solid var(--field);background:var(--surf);padding:0;cursor:pointer;display:grid;place-items:center}
+.cbx[aria-checked="true"]{background:var(--sageB);border-color:var(--sageB)}
+.cbx[aria-checked="true"]::after{content:"";width:10px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cbx:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mv[aria-disabled="true"]{color:var(--ctl);cursor:default}
+.ta{min-height:76px;padding:10px 14px;border:1px solid var(--field);border-radius:12px;background:var(--surf);font:400 15px/1.4 'Inter',Arial,sans-serif;color:var(--ink);resize:vertical;box-sizing:border-box}
+.plc{display:grid;grid-template-columns:300px minmax(0,1fr);gap:24px;align-items:start}
+.plcb{display:flex;flex-direction:column;gap:14px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;color:var(--ink)}
+.thumb{position:static;padding:14px}
+.thumb .sheet{max-width:260px;padding:16px 14px;gap:8px;font-size:7px;line-height:1.4}
+.thumb .sheet .ttl{font-size:11px}
+.thumb .sheet .ln{gap:4px;padding:3px 0}
+.sheetwrap{background:var(--track);border-radius:16px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:10px;position:sticky;top:12px}
+.sheet{width:100%;max-width:500px;box-sizing:border-box;background:#fff;color:#1C1C1E;box-shadow:0 1px 3px rgba(20,20,30,.12),0 8px 24px rgba(20,20,30,.08);padding:30px 28px;display:flex;flex-direction:column;gap:14px;font:400 11px/1.45 'Inter',Arial,sans-serif}
+.sheet.a4{aspect-ratio:210/297}.sheet.letter{aspect-ratio:216/279}
+.sheet .sh1{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.sheet .ttl{font:700 18px 'Inter Tight',Arial,sans-serif}
+.sheet .meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.sheet .meta .k{color:#6B6B73}
+.sheet .ln{display:grid;gap:8px;border-bottom:1px solid #EFEFF2;padding:6px 0;align-items:start}
+.sheet .ln.h{font-weight:600;color:#6B6B73;border-bottom-color:#D6D6DB}
+.sheet .r{text-align:right;font-variant-numeric:tabular-nums}
+.sheet .tot{display:flex;justify-content:flex-end;gap:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.sheet .ft{margin-top:auto;border-top:1px solid #EFEFF2;padding-top:8px;color:#4A4A52;white-space:pre-line}
+.sheet .new{background:#FFF1C9;border-radius:3px;box-shadow:0 0 0 2px #FFF1C9}
+.pvx .gr{grid-template-columns:64px 96px minmax(130px,1fr) minmax(200px,2fr) 120px 90px}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang tanpa kotak, satu lembar putih, bayangan hanya untuk yang melayang */
+.th{--frame:#E9E9EC}
+.th.dk{--frame:var(--bg)}
+.scr.th,.frame.th,.th .top,.th .tabs,.th .body{background:var(--frame)}
+.th .top{gap:8px;padding:10px 16px 6px 0}
+.th .top .brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px}
+.th .hg{background:transparent;box-shadow:none;padding:0;gap:6px;min-height:44px}
+.th .hgr{display:none}
+.th .hf{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line);min-height:44px}
+.th .hb{min-height:44px}
+.th .hb:hover{background:rgba(20,20,30,.06)}
+.th.dk .hb:hover{background:rgba(255,255,255,.07)}
+.th .tabs{padding:0 16px 0 104px;gap:4px;align-items:flex-end}
+.th .tb.on{background:var(--surf);box-shadow:none;border-radius:12px 12px 0 0;position:relative}
+.th .tb.on::before,.th .tb.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.th .tb.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,var(--surf) 12px)}
+.th .tb a,.th .tb button.t,.th .tb a.x,.th .tb button.x{min-height:44px}
+.th .body{gap:0;padding:0 16px 16px 0;align-items:stretch}
+.th .spine{flex:0 0 104px;background:transparent;box-shadow:none;border-radius:0;padding:6px 8px 16px 16px}
+.th .spine a.on{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+.th .main{background:var(--surf);border-radius:16px;padding:16px;gap:0;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk .main{box-shadow:0 0 0 1px var(--hair)}
+.th .main>*+*{margin-top:16px}
+.th .main .surf{background:transparent;box-shadow:none;border-radius:0;padding:16px 4px 4px}
+.th .main>.surf{border-top:1px solid var(--hair)}
+.th .main>.surf:first-child{border-top:0;padding-top:4px}
+.th>.pg{margin:0 16px 16px 104px;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05)}
+.th.dk>.pg{box-shadow:0 0 0 1px var(--hair)}
+.th.w390 .top{padding:10px 12px 6px}
+.th.w390 .top .brand{flex:0 0 auto;padding-left:0;margin-right:0}
+.th.w390 .tabs{padding:0 12px}
+.th.w390>.pg{margin:0 8px 8px}
+</style>
+<style>
+.snav button .n{color:var(--muted)}
+.sub{display:flex;flex-wrap:wrap;gap:8px}
+.gt .sub{display:block}
+.set{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2.2fr) 84px;gap:4px 16px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--tile);font-size:15px}
+.set b{font:600 15px 'Inter Tight',Arial,sans-serif}
+.set .cap{grid-column:2}
+.set .act{justify-self:end;grid-column:3;grid-row:1 / span 2}
+.swb{border:0;background:none;min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;cursor:pointer;color:var(--ink);font:600 14px 'Inter',Arial,sans-serif}
+.swb:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:12px}
+.swb .sw{width:40px;height:24px;border-radius:999px;background:var(--ctl);position:relative;flex:none;transition:background .15s}
+.swb .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:999px;background:#fff;transition:transform .15s}
+.swb[aria-checked="true"] .sw{background:var(--sageB)}
+.swb[aria-checked="true"] .sw::after{transform:translateX(16px)}
+@media (prefers-reduced-motion:reduce){.swb .sw,.swb .sw::after{transition:none}}
+.lgx{grid-template-columns:104px minmax(140px,1fr) minmax(200px,1.7fr) minmax(130px,1fr) 128px}
+.scg{grid-template-columns:minmax(170px,1.3fr) minmax(180px,1.4fr) 110px 120px 122px 92px}
+.gt .gr{padding-top:6px;padding-bottom:6px}
+.sage h3{color:#fff}
+.sage p{margin:0;font-size:15px;line-height:1.5}
+.gwrap{overflow-x:auto}.gwrap .gt{min-width:760px}
+.fc{min-height:44px;padding:0 14px}
+@media (max-width:900px){.set{grid-template-columns:minmax(0,1fr)}.set .cap,.set .act{grid-column:1;grid-row:auto;justify-self:start}}
+.rw .btn{white-space:nowrap}
+@media (max-width:720px){.th .spine,.th .hg-w{display:none}.th .tabs{padding-left:16px;overflow-x:auto}.th .body{padding-left:16px}.snav{flex:1 1 100%;box-sizing:border-box}.page{padding:24px 16px 40px}}
+</style>
+</helmet>
+<div class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings · ADR-0169, ADR-0239, ADR-0240</span><h1 style="font-size:34px">E18 · Keamanan login</h1><p class="lead">Bagian Keamanan di Pengaturan (E11), untuk admin. Admin melihat apa yang perlu dibereskan, mengatur login, membaca riwayat masuk, dan mengganti secret integrasi. Yang dilihat pengguna ada di <a href="E17-masuk-dan-login-ulang.dc.html" style="color:#1C1C1E">E17</a>. Semua nama dan angka adalah contoh.</p></div>
+<div class="review" role="group" aria-label="Penyedia login, untuk peninjau">Penyedia login<sc-for list="{{provOpts}}" as="v" hint-placeholder-count="2"><button type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.label}}</button></sc-for></div>
+<div class="scr th"><div class="top"><span class="brand">tumaata</span><div class="hg hg-w"><span class="hf">Cari atau perintah<span class="k">Ctrl K</span></span><span class="hb">+ Buat</span></div><div class="hg hg-c"><span class="hb">PT Abadi Sentosa · Jakarta<span class="hdot" aria-hidden="true">·</span><span class="hm">Des 2026</span></span><span class="hb ic" role="img" aria-label="Notifikasi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="av" role="img" aria-label="Akun Hendra Tanjung, admin">HT</span></div></div><div class="tabs" role="navigation" aria-label="Tab terbuka"><div class="tb"><a href="#">Perlu tindakan</a></div><div class="tb on"><a href="#" aria-current="page">Pengaturan</a><a href="#" class="x" aria-label="Tutup Pengaturan">×</a></div><div class="tb"><a href="#">SO/2026/00412</a><a href="#" class="x" aria-label="Tutup SO/2026/00412">×</a></div></div><div class="body"><nav class="spine" aria-label="Spine"><a href="#" class="">Tindak<span>4</span></a><a href="#" class="">O→K<span>234</span></a><a href="#" class="">B→B<span>58</span></a><a href="#" class="">Buku</a><div class="sep"></div><a href="#">Cari</a><a href="#">Atur</a></nav><main class="main"><div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap"><nav class="surf snav" aria-label="Bagian pengaturan"><div class="gh">Organisasi</div><a href="E11-pengaturan.dc.html">Perusahaan</a><a href="E11-pengaturan.dc.html">Entitas dan unit</a><div class="gh">Akses</div><a href="E11-pengaturan.dc.html">Pengguna</a><a href="E11-pengaturan.dc.html">Peran</a><a href="E11-pengaturan.dc.html">Akun khusus</a><div class="gh">Keamanan</div><sc-for list="{{nav}}" as="i" hint-placeholder-count="3"><button type="button" aria-current="{{ i.cur }}" onClick="{{ i.pick }}">{{i.label}}<span class="n">{{i.n}}</span></button></sc-for><a href="E11-pengaturan.dc.html">Identitas dan masuk</a></nav><div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{is_ring}}" hint-placeholder-val="{{ true }}"><section class="surf">
+<div class="hd"><div><h2>Keamanan login</h2><span class="cap">Berlaku untuk semua entitas di tenant Abadi.</span></div></div>
+<sc-if value="{{own}}" hint-placeholder-val="{{ true }}"><div class="sage"><h3>12 orang belum punya faktor kedua</h3><p>{{mfaSage}}</p><div class="btns"><button class="btn s" type="button" style="background:#fff;color:#1C1C1E">Lihat 12 orang</button><button class="btn t" type="button" style="color:#fff">Kirim pengingat</button></div></div></sc-if>
+<h3>Aturan masuk</h3>
+<sc-if value="{{own}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px">
+<div class="set"><b>Wajibkan faktor kedua</b><span>{{mfaText}} · 740 dari 752 sudah punya</span><span class="cap">{{mfaCap}}</span><span class="act"><button class="swb" type="button" role="switch" aria-label="Wajibkan faktor kedua" aria-checked="{{mfaOn}}" onClick="{{askMfa}}"><span aria-hidden="true">{{mfaWord}}</span><span class="sw" aria-hidden="true"></span></button></span></div>
+<div class="set"><b>Percobaan gagal</b><span>Terkunci setelah 10 kali gagal · 2 akun terkunci</span><span class="cap">Admin membukanya setelah memastikan orangnya. Pemilik akun diberi tahu lewat email.</span><span class="act"><button class="btn s" type="button" aria-label="Ubah Percobaan gagal">Ubah</button></span></div>
+<div class="set"><b>Lama sesi</b><span>Paling lama 8 jam, lalu masuk lagi</span><span class="cap">Berlaku juga untuk orang yang terus bekerja. Pilihan: 4, 8, atau 12 jam.</span><span class="act"><button class="btn s" type="button" aria-label="Ubah Lama sesi">Ubah</button></span></div>
+<div class="set"><b>Login ulang</b><span>Untuk tindakan sensitif, kalau login terakhir lebih dari 5 menit lalu</span><span class="cap">Pembayaran, rekening bank mitra, periode, pembalikan jurnal, dan perubahan akses.</span><span class="act"><button class="btn s" type="button" aria-label="Lihat Login ulang">Lihat</button></span></div>
+</div></sc-if>
+<sc-if value="{{cust}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
+<div class="rw"><span>Faktor kedua, percobaan gagal, dan lama sesi diatur di <b>Microsoft Entra ID</b> milik perusahaan Anda. tumaata tidak bisa mengubahnya dari sini.</span><button class="btn s" type="button">Buka Entra ID</button></div>
+<div class="set"><b>Login ulang</b><span>Untuk tindakan sensitif, kalau login terakhir lebih dari 5 menit lalu</span><span class="cap">Diperiksa tumaata, apa pun penyedianya. Orang tanpa faktor kedua ditolak.</span><span class="act"><button class="btn s" type="button" aria-label="Lihat Login ulang">Lihat</button></span></div>
+</div></sc-if>
+<h3>Akun darurat</h3>
+<div class="set"><b>Siap dipakai</b><span>2 akun diterima pemegangnya · terakhir dicoba 1 Des 2026</span><span class="cap">Dipakai saat layanan login terganggu. Setiap pemakaian ditinjau orang lain.</span><span class="act"><a class="btn s" href="E11-pengaturan.dc.html">Buka</a></span></div>
+<h3>Sistem login</h3>
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-if value="{{own}}" hint-placeholder-val="{{ true }}"><div class="set"><b>ZITADEL</b><span>Versi 4.23.2 · terbaru <span class="ch ok">Aman</span></span><span class="cap">Diperiksa setiap hari terhadap pengumuman keamanan ZITADEL. Kalau ada perbaikan penting, muncul di Perlu tindakan milik operator.</span></div></sc-if>
+<div class="set"><b>Pemeriksaan token</b><span>Penerbit, tujuan, tanda tangan, dan masa berlaku <span class="ch ok">Selalu aktif</span></span><span class="cap">Tidak ada tombol untuk mematikannya.</span></div>
+</div>
+</section></sc-if>
+<sc-if value="{{is_log}}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Riwayat masuk</h2><span class="cap">90 hari terakhir. Kata sandi dan token tidak pernah dicatat.</span></div><button class="btn s" type="button">Ekspor</button></div>
+<div class="warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 320px"><b>38 kali gagal untuk 14 akun dalam 10 menit.</b> Semuanya dari satu jaringan, dan tidak ada yang berhasil masuk.</span><a class="btn p" href="L3-situasi.dc.html">Buka situasi</a></div>
+<div class="fl" role="group" aria-label="Saring riwayat"><sc-for list="{{logF}}" as="f" hint-placeholder-count="5"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
+<div class="gwrap"><div class="gt" role="table" aria-label="Riwayat masuk"><div class="gr h lgx" role="row"><span role="columnheader">Waktu (WIB)</span><span role="columnheader">Orang</span><span role="columnheader">Kejadian</span><span role="columnheader">Dari</span><span role="columnheader">Hasil</span></div>
+<sc-for list="{{logs}}" as="r" hint-placeholder-count="7"><div class="gr lgx" role="row"><span role="cell" class="num">{{r.t}}</span><span role="cell"><b>{{r.who}}</b></span><span role="cell">{{r.what}}<span class="sub">{{r.sub}}</span></span><span role="cell">{{r.from}}</span><span role="cell"><sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" style="padding:0 12px;font-size:14px" aria-label="Buka kunci {{r.who}}" onClick="{{ r.open }}">Buka kunci</button></sc-if><sc-if value="{{ r.chip }}" hint-placeholder-val="{{ true }}"><span class="ch {{r.c}}">{{r.s}}</span></sc-if></span></div></sc-for></div></div>
+</section></sc-if>
+<sc-if value="{{is_sec}}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div class="hd"><div><h2>Secret integrasi</h2><span class="cap">Kunci yang dipakai sistem lain untuk masuk ke tumaata, atau tumaata ke sistem lain. Isinya hanya tampil sekali, saat dibuat.</span></div><button class="btn p" type="button">+ Secret</button></div>
+<div class="kp"><span><b>5</b> secret</span><span><b>1</b> habis minggu ini</span><span><b>1</b> tidak dipakai 90 hari</span></div>
+<div class="gwrap"><div class="gt" role="table" aria-label="Secret integrasi"><div class="gr h scg" role="row"><span role="columnheader">Integrasi</span><span role="columnheader">Hanya boleh</span><span role="columnheader">Dipakai terakhir</span><span role="columnheader">Berlaku sampai</span><span role="columnheader">Status</span><span role="columnheader">Tindakan</span></div>
+<sc-for list="{{secs}}" as="r" hint-placeholder-count="5"><div class="gr scg" role="row"><span role="cell"><b>{{r.n}}</b><span class="sub">{{r.o}}</span></span><span role="cell">{{r.p}}</span><span role="cell" class="num">{{r.u}}</span><span role="cell" class="num">{{r.e}}</span><span role="cell"><span class="ch {{r.c}}">{{r.s}}</span></span><span role="cell"><button class="btn s" type="button" style="padding:0 12px;font-size:14px" aria-label="{{r.a}} secret {{r.n}}">{{r.a}}</button></span></div></sc-for></div></div>
+<div class="rw" style="flex-direction:column;align-items:flex-start;gap:4px"><b>Mengganti dan mencabut</b><span class="txt">Saat diganti, secret lama masih berlaku 24 jam supaya integrasi tidak putus. Saat dicabut, secret langsung mati, dan tumaata menunjukkan apakah sistem di seberang juga sudah menghapusnya. Kalau belum bisa dipastikan, statusnya "Cabut di seberang".</span></div>
+</section></sc-if>
+</div></div></main></div>
+<sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bk-h"><div><h3 id="bk-h">Buka kunci Budi Prasetyo?</h3><p class="txt">Akun ini terkunci setelah 10 kali gagal, semuanya dari jaringan yang tidak dikenal. Hubungi Budi lewat nomor yang sudah Anda punya, bukan nomor dari pesan masuk.</p><p class="cap" style="margin:0">Anda diminta masuk lagi sebelum kuncinya dibuka.</p><div class="btns" style="justify-content:flex-end"><button class="btn s" type="button" onClick="{{closeDlg}}">Batal</button><button class="btn p" type="button" onClick="{{unlock}}">Buka kunci</button></div></div></div></sc-if>
+<sc-if value="{{mfaDlg}}" hint-placeholder-val="{{ false }}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mf-h"><div><h3 id="mf-h">{{mfaQ}}</h3><p class="txt">{{mfaBody}}</p><p class="cap" style="margin:0">Anda diminta masuk lagi sebelum perubahan ini berlaku.</p><div class="btns" style="justify-content:flex-end"><button class="btn s" type="button" onClick="{{closeMfa}}">Batal</button><button class="btn p" type="button" onClick="{{setMfa}}">{{mfaDo}}</button></div></div></div></sc-if></div>
+<ul class="notes"><li><b>Posisi backend hari ini.</b> Sudah ada: pemeriksaan token, akun darurat dan tinjauannya (PR 440), dan login ulang yang masih mati (PR 441). Belum ada: aturan masuk, riwayat masuk, daftar secret, dan pemeriksaan versi. Daftar lengkapnya di E17.</li><li><b>Siapa pemilik datanya.</b> Kata sandi, faktor kedua, dan sesi tetap di ZITADEL. Layar ini membaca dan mengubahnya lewat ZITADEL, bukan menyimpan salinan (ADR-0169).</li><li><b>Wajib atau tidak adalah pilihan admin.</b> Tombolnya mengubah aturan masuk di ZITADEL. Saat mati, orang yang sudah punya faktor kedua tetap memakainya. Dua hal tidak ikut mati: akun darurat selalu memakai faktor kedua (ADR-0239), dan login ulang menolak orang yang tidak punya (ADR-0240).</li><li><b>Penyedia milik pelanggan.</b> Kalau login memakai Entra ID atau Okta, aturan masuk diatur di sana. Pilih di atas papan untuk melihatnya.</li><li><b>Lonjakan gagal menjadi situasi.</b> Yang berwenang melihatnya di L3, tidak perlu membuka layar ini setiap hari.</li><li><b>Usaha kecil</b> melihat layar yang sama tanpa Secret integrasi sampai integrasi pertama dibuat (DESIGN.md, Show by tenant shape).</li></ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sec: 'ring', prov: 'own', f: 'semua', dlg: false, open: false, mfa: true, mfaDlg: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const set = (o) => () => this.setState(o);
+    const on = (a, b) => (a === b ? 'true' : 'false');
+    const LOGS = [
+      ['27 Des 09.41', 'Rina Kusuma', 'Login ulang untuk membayar', 'PAY/2026/00311', 'Kantor Jakarta', 'Berhasil', 'ok', 'ulang'],
+      ['27 Des 09.18', 'Budi Prasetyo', 'Terkunci setelah 10 kali gagal', 'Pemilik akun sudah diberi tahu', 'Tidak dikenal', '', '', 'kunci'],
+      ['27 Des 09.17', 'Budi Prasetyo', 'Kata sandi salah, 10 kali', 'Dalam 3 menit', 'Tidak dikenal', 'Gagal', 'bad', 'gagal'],
+      ['27 Des 08.12', 'Joko Santoso', 'Masuk', 'Kata sandi dan passkey', 'Gudang Cikarang', 'Berhasil', 'ok', 'masuk'],
+      ['27 Des 08.03', 'Sari Wulandari', 'Kode autentikator salah', 'Berhasil pada percobaan kedua', 'Kantor Jakarta', 'Gagal', 'bad', 'gagal'],
+      ['26 Des 17.30', 'Nina Kartika', 'Sesi berakhir', 'Setelah 8 jam', 'Kantor Jakarta', 'Selesai', 'nt', 'masuk'],
+      ['1 Des 10.05', 'Rina Kusuma', 'Login darurat', 'Uji berkala, sudah ditinjau Hendra Tanjung', 'Kantor Jakarta', 'Berhasil', 'ok', 'darurat'],
+    ];
+    const SECS = [
+      ['Pengiriman email', 'Dipegang Hendra Tanjung', 'Mengirim email keluar', 'Hari ini', '30 Des 2026', '3 hari lagi', 'wait', 'Ganti'],
+      ['Toko online', 'Dipegang Nina Kartika', 'Membuat pesanan penjualan', 'Hari ini', '14 Mar 2027', 'Aktif', 'ok', 'Ganti'],
+      ['Absensi', 'Dipegang Sari Wulandari', 'Membaca daftar karyawan', '19 Sep 2026', '2 Feb 2027', 'Tidak dipakai', 'nt', 'Cabut'],
+      ['Mutasi bank', 'Dipegang Rina Kusuma', 'Membaca mutasi rekening', 'Kemarin', '20 Mei 2027', 'Aktif', 'ok', 'Ganti'],
+      ['Laporan lama', 'Dicabut 22 Des 2026', 'Membaca laporan', '21 Des 2026', 'Dicabut', 'Cabut di seberang', 'bad', 'Periksa'],
+    ];
+    return {
+      nav: [['ring', 'Keamanan login', ''], ['log', 'Riwayat masuk', ''], ['sec', 'Secret integrasi', '5']].map(([k, label, n]) => ({ label, n, cur: s.sec === k ? 'page' : 'false', pick: set({ sec: k, dlg: false }) })),
+      provOpts: [['own', 'ZITADEL milik operator'], ['cust', 'Entra ID milik pelanggan']].map(([k, label]) => ({ label, on: on(s.prov, k), pick: set({ prov: k }) })),
+      own: s.prov === 'own', cust: s.prov === 'cust',
+      is_ring: s.sec === 'ring', is_log: s.sec === 'log', is_sec: s.sec === 'sec',
+      logF: [['semua', 'Semua'], ['gagal', 'Gagal'], ['kunci', 'Terkunci'], ['ulang', 'Login ulang'], ['darurat', 'Login darurat']].map(([k, label]) => ({ label, on: on(s.f, k), pick: set({ f: k }) })),
+      logs: LOGS.filter((r) => s.f === 'semua' || r[7] === s.f).map(([t, who, what, sub, from, st, c, k]) => ({ t, who, what, sub, from, s: k === 'kunci' ? 'Kunci dibuka' : st, c: k === 'kunci' ? 'ok' : c, lock: k === 'kunci' && !s.open, chip: k !== 'kunci' || s.open, open: set({ dlg: true }) })),
+      secs: SECS.map(([n, o, p, u, e, st, c, a]) => ({ n, o, p, u, e, s: st, c, a })),
+      mfaOn: s.mfa ? 'true' : 'false', mfaWord: s.mfa ? 'Wajib' : 'Tidak',
+      mfaText: s.mfa ? 'Wajib untuk semua orang' : 'Tidak wajib',
+      mfaCap: s.mfa ? 'Passkey, kunci keamanan, atau aplikasi autentikator. SMS tidak diterima.' : 'Setiap orang boleh memasangnya sendiri. Akun darurat dan login ulang tetap memerlukannya.',
+      mfaSage: s.mfa ? 'Mereka diminta mendaftarkannya saat masuk berikutnya. Dua di antaranya boleh membayar pemasok.' : 'Mereka masuk hanya dengan kata sandi. Dua di antaranya boleh membayar pemasok, dan akan ditolak saat diminta login ulang.',
+      mfaDlg: s.mfaDlg, askMfa: set({ mfaDlg: true }), closeMfa: set({ mfaDlg: false }), setMfa: set({ mfaDlg: false, mfa: !s.mfa }),
+      mfaQ: s.mfa ? 'Berhenti mewajibkan faktor kedua?' : 'Wajibkan faktor kedua?',
+      mfaBody: s.mfa ? 'Orang tanpa faktor kedua bisa masuk hanya dengan kata sandi. Yang sudah punya tetap memakainya. Pembayaran dan tindakan sensitif lain tetap memerlukan faktor kedua.' : '12 orang belum punya. Saat masuk berikutnya, mereka harus mendaftarkannya sebelum bisa melanjutkan.',
+      mfaDo: s.mfa ? 'Berhenti mewajibkan' : 'Wajibkan',
+      dlg: s.dlg, closeDlg: set({ dlg: false }), unlock: set({ dlg: false, open: true }),
+    };
+  }
+}
+</script>
+</body>
+</html>
