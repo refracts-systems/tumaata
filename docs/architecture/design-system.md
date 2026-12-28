@@ -37,7 +37,7 @@ skip link to `#main`, exactly one `main`, and two parts:
 - a spine on the left with the role home, its flows and their open counts, then, as a lighter
   group at the bottom, the flow board, flow settings, and settings. It is 216px wide with full
   names, and the person can narrow it to an 88px rail with an icon and one short word, with the
-  button left of the search field
+  button at the top right of the spine
   ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md),
   [ADR-0253](../decisions/0253-group-the-spine-by-flow-color.md)); on a phone it is
   the sheet behind "Alur" in the bottom row
@@ -162,15 +162,15 @@ from Phosphor through the `Icon` registry
 These are the only UI rules a test enforces. No test asserts an exact size, a typeface for a role,
 a letter case, or an easing shape.
 
-| Floor                                                                                      | Test                                                    |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Text at WCAG 2.2 AA; focus ring, input border, and status marks at 3:1, in both themes    | `tests/frontend/design-tokens.test.ts`, axe scans       |
-| `tokens.css` colors equal the `adopted` section of `tokens.json`                           | `tests/frontend/design-tokens.test.ts`                  |
-| Buttons and tabs at least 44px tall; a table row as tall with its buttons as without      | `tests/frontend/control-size.test.ts`                   |
-| No motion longer than 320ms (the looping skeleton shimmer is exempt, ADR-0160); exit shorter than enter; CSS and runtime motion tokens equal | `tests/frontend/motion.test.ts`                         |
-| Icon sprite equals the registry                                                            | `tests/frontend/iconography.test.ts`                    |
-| Skip link, one `main`, keyboard reach, no horizontal scroll at 390px, forced colors, 200% zoom | `apps/web/src/ui/accessibility.test.ts`, `tests/frontend/shell.test.ts` |
-| Stylesheet at most 50,000 bytes, JavaScript chunk at most 200,000 bytes                    | `apps/web/src/ui/accessibility.test.ts`                 |
+| Floor                                                                                                                                        | Test                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Text at WCAG 2.2 AA; focus ring, input border, and status marks at 3:1, in both themes                                                       | `tests/frontend/design-tokens.test.ts`, axe scans                       |
+| `tokens.css` colors equal the `adopted` section of `tokens.json`                                                                             | `tests/frontend/design-tokens.test.ts`                                  |
+| Buttons and tabs at least 44px tall; a table row as tall with its buttons as without                                                         | `tests/frontend/control-size.test.ts`                                   |
+| No motion longer than 320ms (the looping skeleton shimmer is exempt, ADR-0160); exit shorter than enter; CSS and runtime motion tokens equal | `tests/frontend/motion.test.ts`                                         |
+| Icon sprite equals the registry                                                                                                              | `tests/frontend/iconography.test.ts`                                    |
+| Skip link, one `main`, keyboard reach, no horizontal scroll at 390px, forced colors, 200% zoom                                               | `apps/web/src/ui/accessibility.test.ts`, `tests/frontend/shell.test.ts` |
+| Stylesheet at most 50,000 bytes, JavaScript chunk at most 200,000 bytes                                                                      | `apps/web/src/ui/accessibility.test.ts`                                 |
 
 The workbench of the form designer is the one exception to the 44px floor: its controls are at least
 28px tall for a mouse and 44px for a finger. It also has its own look, `theme/workbench.css`

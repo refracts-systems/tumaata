@@ -37,7 +37,7 @@ shows every value on one board.
   ADR-0177, ADR-0246) has no group surfaces. The logo stands in the spine's column in line with the
   flow names: the customer's, or ours in dark sage and 20px high when there is none
   ([ADR-0249](../decisions/0249-show-the-customer-logo-in-the-shell.md)). The button
-  that narrows the spine stands left of search. Search is the only white control on the frame;
+  that narrows the spine stands in the spine, beside the name of the role. Search is the only white control on the frame;
   "+ Buat", the scope as
   one phrase ("PT Abadi Sentosa · Jakarta · Des 2026"), notifications, and the account avatar are
   quiet buttons with a background only on hover, focus, or an open menu. A wide gap separates work

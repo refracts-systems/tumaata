@@ -30,21 +30,33 @@ The maintainer accepted a calmer spine on 2026-12-28 on one condition: the color
    in the spine has a tint.
 3. **The marked item is one pill in a darker step of the flow's own color,** with dark semibold text, inside the tint when it
    is a stage. When the stages are not visible, the pill is on the flow. An item outside the flows is marked in gray
-   `#D2D3D9`. The colors are fixed values, not a blend mode, so the contrast of the text is known: at least 10:1. The dots and the line between them are gone.
+   `#D2D3D9`. The colors are fixed values, not a blend mode, so the contrast of the text is known: at least 10:1, and 7.9:1 in the dark theme. The dots and the line between them are gone.
 4. **Stages are indented** to the names of the flows and lighter than them.
 5. **The spine is 216px wide, and 88px as a rail.** The rail shows an icon above one short word of at most ten characters,
    such as "Order" or "Beli". This word replaces the short name of two to four characters. It stays unique in the tenant.
 6. **The rail shows a count only on "Perlu tindakan".** The other counts stand in the floating menu with the stages.
-7. **One button changes the width.** It stands left of the search field in both widths. Only the person presses it (ADR-0248).
+7. **One button changes the width.** It stands at the top right of the spine, on the line with the name of the role, and at the
+   top of the rail. The top bar does not have it. Only the person presses it (ADR-0248).
 8. **Work is on top, settings at the bottom.** "Perlu tindakan", the flows, and added applications come first. The flow
    board, flow settings, and settings are a lighter group at the bottom. Search is only in the top bar.
 
-| Flow | Tint | Marked | Icon |
-| --- | --- | --- | --- |
-| Order ke kas | `#DCE8E3` | `#B7CFC4` | `#3E574F` |
-| Beli ke bayar | `#FAE3D8` | `#F1C3AD` | `#A34A24` |
-| Persediaan | `#DCE8F6` | `#B6CFEA` | `#3A6594` |
-| Pembukuan | `#F4F4F6` | `#D9DADF` | `#5F5F67` |
+| Flow             | Tint      | Marked    | Icon      |
+| ---------------- | --------- | --------- | --------- |
+| Order ke kas     | `#DCE8E3` | `#B7CFC4` | `#3E574F` |
+| Beli ke bayar    | `#FAE3D8` | `#F1C3AD` | `#A34A24` |
+| Persediaan       | `#DCE8F6` | `#B6CFEA` | `#3A6594` |
+| Pembukuan        | `#F4F4F6` | `#D9DADF` | `#5F5F67` |
+| Every other flow | `#E8E3F3` | `#CFC5E6` | `#5F5190` |
+
+In the dark theme the text on the marked item is `#F1F4F2`, and an item outside the flows is marked in `#38433E`:
+
+| Flow             | Tint      | Marked    | Icon      |
+| ---------------- | --------- | --------- | --------- |
+| Order ke kas     | `#22332C` | `#35504A` | `#8FB3A5` |
+| Beli ke bayar    | `#38281F` | `#5A3B2B` | `#F2A17E` |
+| Persediaan       | `#212F3E` | `#33495F` | `#9CC0E6` |
+| Pembukuan        | `#252B28` | `#3C4541` | `#B9C2BE` |
+| Every other flow | `#2D2838` | `#483F5E` | `#C3B6E8` |
 
 ## Alternatives
 
@@ -52,6 +64,7 @@ The maintainer accepted a calmer spine on 2026-12-28 on one condition: the color
 - **A tint on the open flow only.** The color would move as a person works and could not be learned.
 - **A white pill.** It breaks the color of the group, and white already means the sheet and the search field.
 - **The full color of the flow with white text.** It is the strongest point on the screen and competes with the main button.
+- **The button in the top bar.** The top bar holds work and context. The button changes the spine, so it stands there.
 - **A blend mode or a filter.** It also changes the text and gives another result on each tint.
 - **The concave corner in the spine.** It is the shape of an open document (ADR-0252), and around a whole flow it breaks the
   outline of the sheet.
@@ -59,13 +72,12 @@ The maintainer accepted a calmer spine on 2026-12-28 on one condition: the color
 ## Consequences
 
 - The sheet loses 32px of width beside the wide spine and gains 16px beside the rail.
-- A flow that a tenant makes needs an icon, a short word, and a color. With more than four flows colors repeat, and
-  the icon and the name tell them apart.
-- Tints for the dark theme are not chosen yet.
+- A flow that a tenant makes needs an icon and a short word. It takes the violet that every flow outside the four shares,
+  and the icon and the name tell those flows apart.
 
 ## Implementation status
 
 - [x] The mockup: `UT-beranda-nyata` on the canvas, which can be clicked
-- [ ] The other mockups, among them `DS-spine`, still draw the earlier spine
-- [ ] The tints for the dark theme, and the phone sheet "Alur"
+- [x] The other mockups: every screen with a spine, and the boards of the design system
+- [ ] The phone sheet "Alur" with its stages
 - [ ] The application: the shell is not built yet (ADR-0159)
