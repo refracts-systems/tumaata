@@ -49,10 +49,36 @@ other value. ML-DSA needs a runtime whose Web Crypto offers it, such as Node.js 
 The adapter accepts JWT access tokens and validates issuer, audience, expiry, `nbf`, `iat`,
 signature, and the issuer+subject mapping. It rejects RSA keys under 2048 bits and opaque access
 tokens. After it reads the issuer's keys it waits ten seconds before an unknown key ID makes it read
-them again. [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) also
-decides an emergency issuer and step-up checks; until the adapter implements them, those are
-differences to close. Invalid assertions, provider
+them again. The step-up checks of
+[ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) are not built yet. Invalid assertions, provider
 unavailability, disabled accounts, and ambiguous mappings fail closed.
+
+## Emergency sign-in
+
+[ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md) lets a few named people in while the
+provider is down. Set every `TUMAATA_EMERGENCY_OIDC_*` value, named like the ones above, or none. The issuer must
+fail apart from the normal one: another host, database, and administrator, and only security keys as the second
+factor. The entry README has [a second ZITADEL](../../deploy/entry/README.md#emergency-sign-in) that is set up this way.
+
+There are no screens yet, so these are API calls with a normal session and an `x-tenant-id` header:
+
+1. Give `authorization.emergency_sign_in.configure` to at least two people, and
+   `authorization.emergency_sign_in.review` to whoever must hear of every use. The service account that runs the
+   situation sweep needs the review capability too, or nobody is told.
+2. `POST /emergency-sign-in/accounts` with `userAccountId`, `subject`, and `reason` designates a colleague.
+3. That colleague reads `GET /emergency-sign-in/own-account`, compares the subject with their account at the
+   emergency issuer, and accepts it with `POST /emergency-sign-in/own-account/accept`.
+4. `GET /emergency-sign-in/setup` answers `enough: true` once two accounts are accepted. Try it before you need it.
+
+In an outage the sign-in page leads to the emergency issuer by itself, within ten seconds. People who are signed in
+the normal way keep working until the API's copy of the provider's keys is five minutes old.
+
+When the provider answers but nobody can sign in, somebody who is still signed in opens a window
+(`POST /emergency-sign-in/window` with `hours` and `reason`). The web application cannot choose the emergency issuer
+during a window yet. Until it can, or when nobody is signed in, stop the provider: then the emergency path opens.
+
+Afterwards, `GET /emergency-sign-ins?toReview=true` lists what waits, and `POST /emergency-sign-ins/{id}/review`
+answers it.
 
 ## Browser flow
 

@@ -159,7 +159,13 @@ Three rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-de
 - **Emergency issuer.** Each deployment also trusts one emergency OIDC issuer, apart from its
   provider, that signs only the tenant's designated emergency accounts (at least two, held by named
   people with hardware-key MFA). It is accepted only while the provider is unavailable or an
-  emergency window is open, and every use is audited and notified.
+  emergency window is open, and every use is audited and notified
+  ([ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md)).
+  - The provider is unavailable when the API cannot read its key set. The answer is kept for ten seconds.
+  - A designation belongs to one tenant and opens only that tenant. Another person makes it, and the member accepts
+    it while signed in the normal way. Subjects of this issuer are never in the global subject mapping.
+  - Each token is recorded for each tenant it enters before the request goes on, and somebody else reviews it.
+  - An emergency sign-in has the person's own grants. It cannot designate, accept, open a window, or review.
 - **Step-up.** A capability may require a fresh, strong sign-in: `auth_time` at most five minutes
   old and multi-factor `amr` or `acr`. Otherwise the request fails with `StepUpRequired` and the
   web application re-authenticates with `max_age` and `acr_values`. Payment approval and release,

@@ -45,10 +45,17 @@ import {
   DutyConflict,
   DutyException,
   DutyRule,
+  DesignateEmergencyAccountPayload,
   EmergencyAccess,
+  EmergencyAccount,
+  EmergencySignIn,
+  EmergencySignInSetup,
+  EmergencyWindow,
   GiveDutyExceptionPayload,
   GiveEmergencyAccessPayload,
+  OpenEmergencyWindowPayload,
   ReviewEmergencyAccessPayload,
+  ReviewEmergencySignInPayload,
   CreateTeamPayload,
   DirectCapabilityGrant,
   GrantRolePayload,
@@ -366,6 +373,8 @@ const Roles = HttpApiGroup.make("Roles").add(
 const CreatedDutyRule = DutyRule.pipe(HttpApiSchema.status(201))
 
 const CreatedDutyException = DutyException.pipe(HttpApiSchema.status(201))
+const CreatedEmergencyAccount = EmergencyAccount.pipe(HttpApiSchema.status(201))
+const OpenedEmergencyWindow = EmergencyWindow.pipe(HttpApiSchema.status(201))
 const CreatedEmergencyAccess = EmergencyAccess.pipe(HttpApiSchema.status(201))
 
 const DutyRules = HttpApiGroup.make("DutyRules").add(
@@ -555,6 +564,66 @@ const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
     headers: tenantHeaders,
     payload: AccessPolicy,
     success: AccessPolicy,
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
+const EmergencySignInGroup = HttpApiGroup.make("EmergencySignIn").add(
+  HttpApiEndpoint.get("getEmergencySignInSetup", "/emergency-sign-in/setup", {
+    headers: tenantHeaders,
+    success: EmergencySignInSetup,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("designateEmergencyAccount", "/emergency-sign-in/accounts", {
+    headers: tenantHeaders,
+    payload: DesignateEmergencyAccountPayload,
+    success: CreatedEmergencyAccount,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("endEmergencyAccount", "/emergency-sign-in/accounts/:id/end", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getOwnEmergencyAccount", "/emergency-sign-in/own-account", {
+    headers: tenantHeaders,
+    success: Schema.NullOr(EmergencyAccount),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("acceptEmergencyAccount", "/emergency-sign-in/own-account/accept", {
+    headers: tenantHeaders,
+    success: EmergencyAccount,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("openEmergencyWindow", "/emergency-sign-in/window", {
+    headers: tenantHeaders,
+    payload: OpenEmergencyWindowPayload,
+    success: OpenedEmergencyWindow,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("closeEmergencyWindow", "/emergency-sign-in/window/close", {
+    headers: tenantHeaders,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listEmergencySignIns", "/emergency-sign-ins", {
+    headers: tenantHeaders,
+    query: {
+      toReview: Schema.optionalKey(Schema.Literals(["true", "false"])),
+      limit: Schema.optionalKey(
+        Schema.NumberFromString.pipe(
+          Schema.check(Schema.isInt()),
+          Schema.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+        ),
+      ),
+    },
+    success: Schema.Array(EmergencySignIn),
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("reviewEmergencySignIn", "/emergency-sign-ins/:id/review", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: ReviewEmergencySignInPayload,
+    success: EmergencySignIn,
     error: errors,
   }).middleware(BearerAuth),
 )
@@ -757,6 +826,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     Roles,
     DutyRules,
     EmergencyAccessGroup,
+    EmergencySignInGroup,
     AccessReviewsGroup,
     AccessRequestsGroup,
     RoleTemplatesGroup,

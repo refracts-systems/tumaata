@@ -431,6 +431,129 @@ export const emergencyReviews = authorizationSchema.table(
   ],
 )
 
+/**
+ * An account that a tenant lets in through the emergency issuer (ADR-0239). The subject counts for this
+ * tenant only, and only after the person it belongs to accepted it.
+ */
+export const emergencyAccounts = authorizationSchema.table(
+  "emergency_accounts",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    issuer: text("issuer").notNull(),
+    subject: text("subject").notNull(),
+    reason: text("reason").notNull(),
+    designatedBy: text("designated_by").notNull(),
+    createdAt: createdAt(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    endedBy: text("ended_by"),
+  },
+  (table) => [
+    uniqueIndex("emergency_accounts_subject_key")
+      .on(table.tenantId, table.issuer, table.subject)
+      .where(sql`${table.endedAt} is null`),
+    uniqueIndex("emergency_accounts_member_key")
+      .on(table.tenantId, table.userAccountId)
+      .where(sql`${table.endedAt} is null`),
+    index("emergency_accounts_sign_in_idx")
+      .on(table.issuer, table.subject)
+      .where(sql`${table.endedAt} is null`),
+    check(
+      "emergency_accounts_text_check",
+      sql`${table.issuer} ~ '\\S' and ${table.subject} ~ '\\S' and ${table.reason} ~ '\\S'`,
+    ),
+    check(
+      "emergency_accounts_designated_by_check",
+      sql`${table.designatedBy} <> ${table.userAccountId}::text`,
+    ),
+    check(
+      "emergency_accounts_end_check",
+      sql`(${table.endedAt} is null) = (${table.endedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.userAccountId, table.tenantId],
+      foreignColumns: [tenantMemberships.userAccountId, tenantMemberships.tenantId],
+      name: "emergency_accounts_member_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/** A time in which emergency accounts may sign in although the normal provider answers (ADR-0239). */
+export const emergencyWindows = authorizationSchema.table(
+  "emergency_windows",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    reason: text("reason").notNull(),
+    openedBy: text("opened_by").notNull(),
+    createdAt: createdAt(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedBy: text("closed_by"),
+  },
+  (table) => [
+    index("emergency_windows_tenant_idx").on(table.tenantId, table.endsAt),
+    check("emergency_windows_reason_check", sql`${table.reason} ~ '\\S'`),
+    check(
+      "emergency_windows_ends_at_check",
+      sql`${table.endsAt} > ${table.createdAt} and ${table.endsAt} <= ${table.createdAt} + interval '72 hours'`,
+    ),
+    check(
+      "emergency_windows_close_check",
+      sql`(${table.closedAt} is null) = (${table.closedBy} is null)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "emergency_windows_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * Every sign-in through the emergency issuer: one row for each token and tenant, kept when the person
+ * leaves. A trigger lets only the one review be added (ADR-0239).
+ */
+export const emergencySignIns = authorizationSchema.table(
+  "emergency_sign_ins",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    emergencyAccountId: uuid("emergency_account_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    tokenHash: text("token_hash").notNull(),
+    /** The window that let it in; null when the normal provider did not answer. */
+    windowId: uuid("window_id"),
+    createdAt: createdAt(),
+    justified: boolean("justified"),
+    note: text("note"),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("emergency_sign_ins_token_key").on(table.tenantId, table.tokenHash),
+    index("emergency_sign_ins_review_idx")
+      .on(table.tenantId)
+      .where(sql`${table.reviewedAt} is null`),
+    check(
+      "emergency_sign_ins_review_check",
+      sql`num_nonnulls(${table.justified}, ${table.note}, ${table.reviewedBy}, ${table.reviewedAt}) in (0, 4)
+      and coalesce(${table.note}, 'x') ~ '\\S'`,
+    ),
+    check(
+      "emergency_sign_ins_reviewed_by_check",
+      sql`${table.reviewedBy} is null or ${table.reviewedBy} <> ${table.userAccountId}::text`,
+    ),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "emergency_sign_ins_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 export const accessRequestAnswer = authorizationSchema.enum("access_request_answer", [
   "granted",
   "declined",

@@ -117,6 +117,29 @@ export class EmergencyReviewRefused extends Schema.TaggedError<EmergencyReviewRe
   },
 ) {}
 
+export class EmergencySignInNotFound extends Schema.TaggedError<EmergencySignInNotFound>()(
+  "EmergencySignInNotFound",
+  { tenantId: Schema.String, id: Schema.String },
+) {}
+
+/** A change to emergency sign-in, or a look back at one, that cannot be made as it stands (ADR-0239). */
+export class EmergencySignInRefused extends Schema.TaggedError<EmergencySignInRefused>()(
+  "EmergencySignInRefused",
+  {
+    tenantId: Schema.String,
+    reason: Schema.Literals([
+      "not_configured",
+      "emergency_session",
+      "own_account",
+      "already_designated",
+      "already_accepted",
+      "window_open",
+      "own_sign_in",
+      "already_reviewed",
+    ]),
+  },
+) {}
+
 /** A tenant looks at its access in one review at a time (ADR-0199). */
 export class AccessReviewRefused extends Schema.TaggedError<AccessReviewRefused>()(
   "AccessReviewRefused",

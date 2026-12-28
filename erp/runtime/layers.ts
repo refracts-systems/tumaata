@@ -13,6 +13,8 @@ import {
   AuthorizationLive as AuthorizationServiceLayer,
   DutyRulesLive as DutyRulesServiceLayer,
   EmergencyAccessLive as EmergencyAccessServiceLayer,
+  EmergencyAdmissionLive,
+  EmergencySignInLive as EmergencySignInServiceLayer,
   AccessRequestsLive as AccessRequestsServiceLayer,
   MemberWorkLive as MemberWorkServiceLayer,
   AccessReviewsLive as AccessReviewsServiceLayer,
@@ -205,6 +207,13 @@ export const serviceLayers = (
 
   const DutyRulesLive = DutyRulesServiceLayer.pipe(Layer.provide(GrantRequirements))
   const EmergencyAccessLive = EmergencyAccessServiceLayer.pipe(Layer.provide(GrantRequirements))
+
+  const IdentityProviderLive = identityProviderLayer(configuration)
+
+  const EmergencySignInLive = EmergencySignInServiceLayer.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, IdentityProviderLive)),
+  )
+
   const RolesLive = RolesServiceLayer.pipe(Layer.provide(GrantRequirements))
 
   const RoleTemplatesLive = RoleTemplatesServiceLayer.pipe(
@@ -226,7 +235,14 @@ export const serviceLayers = (
   )
 
   const AuthLive = AuthServiceLayer.pipe(
-    Layer.provide(Layer.mergeAll(PlatformLive, IdentityLive, identityProviderLayer(configuration))),
+    Layer.provide(
+      Layer.mergeAll(
+        PlatformLive,
+        IdentityLive,
+        IdentityProviderLive,
+        EmergencyAdmissionLive.pipe(Layer.provide(DatabaseLive)),
+      ),
+    ),
   )
 
   const PartyLive = PartyServiceLayer.pipe(
@@ -686,6 +702,7 @@ export const serviceLayers = (
               DutyRulesLive,
               AccessReviewsLive,
               AccessRequestsLive,
+              EmergencySignInLive,
               PayeeAccountCheckServiceLive,
               PaymentPromiseServiceLive,
               SalesDocumentServiceLive,
@@ -891,6 +908,8 @@ export const serviceLayers = (
     ApprovalServiceLive,
     DutyRulesLive,
     EmergencyAccessLive,
+    EmergencySignInLive,
+    IdentityProviderLive,
     AccessReviewsLive,
     AccessRequestsLive,
     MemberWorkServiceLive,

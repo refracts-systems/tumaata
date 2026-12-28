@@ -4,7 +4,12 @@ import * as Schema from "effect/Schema"
 
 import { TimeZone } from "../../../foundation/mod.ts"
 
-export { ExternalIdentity, IdentityProvider } from "./provider.ts"
+export {
+  EmergencyAdmission,
+  EmergencyIssuer,
+  ExternalIdentity,
+  IdentityProvider,
+} from "./provider.ts"
 
 export type {
   ExternalIdentity as ExternalIdentityType,
@@ -39,9 +44,11 @@ export const Session = Schema.Struct({
 export const Principal = Schema.Struct({
   userAccountId: Schema.String,
   sessionId: Schema.String,
-  authentication: Schema.optionalKey(Schema.Literals(["local", "external"])),
+  authentication: Schema.optionalKey(Schema.Literals(["local", "external", "emergency"])),
   externalIssuer: Schema.optionalKey(Schema.String),
   externalSubject: Schema.optionalKey(Schema.String),
+  /** The only tenants an emergency sign-in reaches (ADR-0239). */
+  tenantIds: Schema.optionalKey(Schema.Array(Schema.String)),
 })
 
 export type Tenant = Schema.Schema.Type<typeof Tenant>
@@ -94,8 +101,10 @@ export interface AuthService {
     | import("../../../foundation/mod.ts").DatabaseFailure
     | Schema.SchemaError
   >
+  /** The tenant is the one the request is for; an emergency sign-in is admitted per tenant. */
   readonly authenticate: (
     token: string,
+    tenantId?: string,
   ) => Effect.Effect<
     Principal,
     | import("./errors.ts").InvalidSessionToken

@@ -67,6 +67,8 @@ export {
   DutyExceptionNotFound,
   DutyExceptionOwnerInvalid,
   EmergencyReviewRefused,
+  EmergencySignInNotFound,
+  EmergencySignInRefused,
   EmergencyTooLong,
   DutyRuleExists,
   DutyRuleInvalid,
@@ -203,6 +205,24 @@ export {
 export { makeRoleTemplateService, RoleTemplatesLive } from "./src/template-service.ts"
 
 export { EmergencyAccessLive, makeEmergencyAccessService } from "./src/emergency-service.ts"
+
+export {
+  DesignateEmergencyAccountPayload,
+  EmergencyAccount,
+  EmergencySignIn,
+  EmergencySignInService,
+  EmergencySignInSetup,
+  EmergencyWindow,
+  OpenEmergencyWindowPayload,
+  ReviewEmergencySignInPayload,
+} from "./src/emergency-sign-in-contract.ts"
+
+export {
+  EmergencyAdmissionLive,
+  EmergencySignInLive,
+  makeEmergencyAdmission,
+  makeEmergencySignInService,
+} from "./src/emergency-sign-in-service.ts"
 
 export { DutyRulesLive, makeDutyRuleService } from "./src/duty-service.ts"
 

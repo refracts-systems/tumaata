@@ -9,6 +9,7 @@ import {
   AuthorizationService,
   type AuthorizationServiceContract,
   DutyRulesLive,
+  EmergencySignInLive,
   makeAuthorizationTestLayer,
 } from "../../framework/modules/authorization/mod.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
@@ -381,6 +382,8 @@ export const erpChainLayers = (
     ),
   )
 
+  const emergencySignIns = EmergencySignInLive.pipe(Layer.provide(platform))
+
   const memberWork = MemberWorkLive.pipe(
     Layer.provide(TicketMemberWorkLive),
     Layer.provide(SituationMemberWorkLive),
@@ -410,6 +413,7 @@ export const erpChainLayers = (
         duties,
         reviews,
         requests,
+        emergencySignIns,
         payeeAccounts,
         paymentPromises,
         sales,

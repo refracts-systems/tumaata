@@ -1,12 +1,16 @@
+import * as Context from "effect/Context"
+import * as Duration from "effect/Duration"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 import * as Predicate from "effect/Predicate"
 
 import {
+  EmergencyIssuer,
   ExternalIdentity,
   type ExternalIdentityType,
   IdentityProvider,
+  type IdentityProviderContract,
 } from "../../../framework/modules/auth/mod.ts"
 import {
   ExternalProviderUnavailable,
@@ -14,6 +18,7 @@ import {
 } from "../../../framework/modules/auth/mod.ts"
 import type {
   OidcAuthenticationConfiguration,
+  OidcIssuerConfiguration,
   SigningAlgorithm,
   TumaataRuntimeConfiguration,
 } from "../config.ts"
@@ -94,6 +99,28 @@ const decodeJsonPart = (value: string): JsonObject => {
   return parsed
 }
 
+/** The keys an issuer publishes now; an issuer without any cannot sign anybody in. */
+const fetchKeys = async ({ jwksUri }: OidcIssuerConfiguration): Promise<readonly Jwk[]> => {
+  const response = await fetch(jwksUri, {
+    headers: { Accept: "application/json" },
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(5_000),
+  }).catch(() => {
+    throw new ProviderUnavailable()
+  })
+
+  const document = await readTextJson(response)
+
+  if (!isObject(document) || !Array.isArray(document.keys)) throw new ProviderUnavailable()
+  // SAFETY: Jwk only adds optional members to a JSON object; each is compared before use.
+  const keys = document.keys.filter(isObject) as readonly Jwk[]
+
+  if (keys.length === 0) throw new ProviderUnavailable()
+
+  return keys
+}
+
 const readTextJson = async (response: Response): Promise<Schema.Json> => {
   if (!response.ok) throw new ProviderUnavailable()
   const text = await response.text()
@@ -115,8 +142,8 @@ const hasAudience = (audience: Schema.Json | undefined, expected: string): boole
       audience.includes(expected)
 
 export const makeOidcIdentityProvider = (
-  configuration: OidcAuthenticationConfiguration,
-): IdentityProvider => {
+  configuration: OidcIssuerConfiguration,
+): IdentityProviderContract => {
   let cachedKeys: readonly Jwk[] | undefined
   let cachedUntil = 0
   let loadedAt = 0
@@ -126,22 +153,7 @@ export const makeOidcIdentityProvider = (
 
     if (cachedKeys !== undefined && usableUntil > Date.now()) return cachedKeys
 
-    const response = await fetch(configuration.jwksUri, {
-      headers: { Accept: "application/json" },
-      credentials: "omit",
-      redirect: "error",
-      signal: AbortSignal.timeout(5_000),
-    }).catch(() => {
-      throw new ProviderUnavailable()
-    })
-
-    const document = await readTextJson(response)
-
-    if (!isObject(document) || !Array.isArray(document.keys)) throw new ProviderUnavailable()
-    // SAFETY: Jwk only adds optional members to a JSON object; each is compared before use.
-    const keys = document.keys.filter(isObject) as readonly Jwk[]
-
-    if (keys.length === 0) throw new ProviderUnavailable()
+    const keys = await fetchKeys(configuration)
     cachedKeys = keys
     loadedAt = Date.now()
     cachedUntil = loadedAt + 300_000
@@ -251,10 +263,66 @@ export const makeOidcIdentityProvider = (
   }
 }
 
-export const identityProviderLayer = (configuration: TumaataRuntimeConfiguration) => {
-  const authentication = configuration.authentication
+/** Whether the normal issuer answers now. */
+export const IdentityProviderStatus = Context.Service<{
+  readonly available: Effect.Effect<boolean>
+}>("tumaata/IdentityProviderStatus")
 
-  return authentication?.profile === "oidc"
-    ? Layer.succeed(IdentityProvider, makeOidcIdentityProvider(authentication))
-    : Layer.empty
+/** Long enough that callers cannot make the API flood the issuer, short enough to follow an outage. */
+const StatusSeconds = 10
+
+export const makeIdentityProviderStatus = (configuration: OidcIssuerConfiguration) =>
+  Effect.tryPromise(() => fetchKeys(configuration)).pipe(
+    Effect.match({ onSuccess: () => true, onFailure: () => false }),
+    Effect.cachedWithTTL(Duration.seconds(StatusSeconds)),
+    Effect.map((available) => ({ available })),
+  )
+
+/** The issuer a token names, before anything about it is verified: only to choose who verifies it. */
+const claimedIssuer = (assertion: string) => {
+  try {
+    return decodeJsonPart(assertion.split(".")[1] ?? "").iss
+  } catch {
+    return undefined
+  }
 }
+
+/** Reads a token of either issuer, each with its own keys, audience, and algorithms. */
+export const withEmergencyIssuer = (
+  normal: IdentityProviderContract,
+  emergency: OidcIssuerConfiguration,
+  status: { readonly available: Effect.Effect<boolean> },
+): IdentityProviderContract => {
+  const provider = makeOidcIdentityProvider(emergency)
+
+  return {
+    authenticate: (assertion) =>
+      claimedIssuer(assertion) === emergency.issuerUrl
+        ? Effect.zipWith(
+            provider.authenticate(assertion),
+            status.available,
+            (identity, providerAvailable) => ({ ...identity, emergency: { providerAvailable } }),
+          )
+        : normal.authenticate(assertion),
+  }
+}
+
+const oidcLayer = ({ emergency, ...normal }: OidcAuthenticationConfiguration) => {
+  const provider = makeOidcIdentityProvider(normal)
+
+  if (emergency === undefined) return Layer.succeed(IdentityProvider, provider)
+
+  return Layer.unwrap(
+    Effect.map(makeIdentityProviderStatus(normal), (status) =>
+      Layer.mergeAll(
+        Layer.succeed(IdentityProvider, withEmergencyIssuer(provider, emergency, status)),
+        Layer.succeed(EmergencyIssuer, { issuer: emergency.issuerUrl }),
+        Layer.succeed(IdentityProviderStatus, status),
+      ),
+    ),
+  )
+}
+
+/** Sign-in through the configured issuers; nothing when the deployment has none. */
+export const identityProviderLayer = ({ authentication }: TumaataRuntimeConfiguration) =>
+  authentication?.profile === "oidc" ? oidcLayer(authentication) : Layer.empty
