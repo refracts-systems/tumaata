@@ -371,6 +371,11 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
+<style>/* Tagihan pemasok (ADR-0261) */
+.gt .gr.tgm{grid-template-columns:minmax(200px,1.1fr) 292px minmax(200px,1fr);padding-top:10px;padding-bottom:10px}.gt .gr.h.tgm{padding-top:0;padding-bottom:0}.gt .gr.tgh{grid-template-columns:150px 150px minmax(0,1fr)}
+.tgp{display:flex;gap:6px;flex-wrap:nowrap}.tgb{display:grid;grid-template-columns:repeat(2,minmax(0,240px));gap:14px}
+.tgs{position:sticky;bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--waitBg);color:var(--ink);border-radius:14px;padding:10px 12px 10px 18px}.tgs b{color:var(--waitFg)}
+@media(max-width:900px){.main>div:has(>.snav){flex-direction:column}.main>div:has(>.snav)>*{flex:none!important;width:100%;box-sizing:border-box}.gt .gr.tgm,.gt .gr.tgh{grid-template-columns:minmax(0,1fr)!important;gap:6px}.gt .gr.h.tgm,.gt .gr.h.tgh{display:none}.tgp .fc{min-height:44px}.tgb{grid-template-columns:1fr}}</style>
 </helmet>
 <div class="page">
 <div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · pola Settings · ADR-0169, ADR-0170, ADR-0171, ADR-0173, ADR-0174</span><h1 style="font-size:34px">E11 · Pengaturan</h1><p class="lead">Pengaturan dibuka dari bagian bawah spine atau menu akun, di tempat yang sama; di spine yang ditandai adalah "Pengaturan". Bagian Akses dirancang untuk ratusan pengguna dan peran kustom: daftar dengan filter dan aksi massal, pemberian peran per orang, peran dari templat, kebijakan terpisah dari peran, dan tinjauan berkala. Bagian Identitas mengikuti ADR-0169. Konsep hanya tampil bila data tenant memakainya (DESIGN.md, Show by tenant shape): board dibuka sebagai usaha kecil; pilih Grup untuk melihat semua bagian Akses.</p></div>
@@ -384,7 +389,17 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <p class="small">SVG atau PNG, paling besar 1 MB. Logo dikecilkan sampai muat 144 x 32 px, dan warnanya tidak diubah.</p></div>
 <div style="position:sticky;bottom:12px;display:flex;align-items:center;gap:12px;background:var(--waitBg);color:var(--ink);border-radius:14px;padding:10px 12px 10px 18px"><b style="color:var(--waitFg)">Belum tersimpan</b><span>2 isian berubah: Alamat, Zona waktu</span><span style="flex:1"></span><button class="btn s">Batal</button><button class="btn p">Simpan</button></div>
 <p class="cap" style="margin:0">Terakhir diubah Hendra T., 3 Des 2026 14.20 · <a href="#" class="lnk" style="color:var(--ink)">Riwayat perubahan</a></p></section></sc-if>
-<sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><section class="surf {{shapeCls}}">
+<sc-if value="{{ is_tagihan }}" hint-placeholder-val="{{ false }}"><section class="surf">
+<div><h2>Tagihan pemasok</h2><span class="cap">Berlaku untuk PT Abadi Sentosa, mulai tagihan berikutnya. Hanya direktur keuangan yang bisa mengubahnya. <span class="adr">ADR-0260</span> <span class="adr">ADR-0261</span></span></div>
+<h3>Tagihan yang mirip tagihan lain</h3><span class="cap">Dibandingkan dengan tagihan pemasok yang sama yang belum dikreditkan penuh. Kalau mirip lebih dari satu, yang paling ketat yang dipakai.</span>
+<div class="gt" role="table" aria-label="Tindakan untuk tagihan yang mirip"><div class="gr h tgm" role="row"><span role="columnheader">Keadaan</span><span role="columnheader">Tindakan</span><span role="columnheader">Akibatnya</span></div>
+<sc-for list="{{tgRows}}" as="t" hint-placeholder-count="4"><div class="gr tgm" role="row"><span role="cell"><b>{{t.nama}}</b><span class="sub">{{t.contoh}}</span></span><span role="cell"><span class="tgp" role="group" aria-label="Tindakan: {{t.nama}}"><sc-for list="{{t.pil}}" as="p" hint-placeholder-count="3"><button class="fc" type="button" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}">{{p.t}}</button></sc-for></span></span><span role="cell">{{t.hasil}}<sc-if value="{{ t.kunci }}" hint-placeholder-val="{{ false }}"><span class="sub">Tidak bisa hanya diperingatkan.</span></sc-if></span></div></sc-for></div>
+<h3>Selisih dengan pesanan</h3><span class="cap">Pembayaran ditahan kalau selisihnya melewati yang lebih kecil dari dua batas ini.</span>
+<div class="tgb"><div class="fld"><label for="tg-p">Persen dari nilai pesanan</label><input id="tg-p" inputmode="decimal" value="{{tgPct}}" onInput="{{ onTgPct }}"></div><div class="fld"><label for="tg-r">Nilai (Rp)</label><input id="tg-r" inputmode="numeric" value="{{tgRp}}" onInput="{{ onTgRp }}"></div></div>
+<sc-if value="{{ tgBeda }}" hint-placeholder-val="{{ false }}"><div class="tgs" role="status"><b>Belum tersimpan</b><span>{{tgBedaT}}</span><span style="flex:1"></span><button class="btn s" type="button" onClick="{{ tgBatal }}">Batal</button><button class="btn p" type="button" onClick="{{ tgSimpan }}">Simpan</button></div></sc-if>
+<h3>Riwayat perubahan</h3>
+<div class="gt" role="table" aria-label="Riwayat perubahan"><div class="gr h tgh" role="row"><span role="columnheader">Kapan</span><span role="columnheader">Oleh</span><span role="columnheader">Perubahan</span></div><sc-for list="{{tgRiw}}" as="h" hint-placeholder-count="1"><div class="gr tgh" role="row"><span role="cell">{{h.when}}</span><span role="cell">{{h.who}}</span><span role="cell">{{h.what}}</span></div></sc-for></div>
+</section></sc-if><sc-if value="{{ is_pengguna }}" hint-placeholder-val="{{ false }}"><section class="surf {{shapeCls}}">
 <div class="hd"><div><h2>Pengguna</h2><span class="cap">{{uCap}}</span></div><div class="btns"><button class="btn s" type="button">Ekspor</button><button class="btn s" type="button">+ Undang pengguna</button></div></div>
 <div class="kp"><sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><span><b>{{k.n}}</b> {{k.t}}</span></sc-for></div>
 <div class="fl"><input class="srch" type="search" aria-label="Cari pengguna" placeholder="Cari nama, email, atau kode karyawan" value="{{uq}}" onInput="{{ onUq }}"><sc-for list="{{uFilters}}" as="f" hint-placeholder-count="5"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
@@ -526,7 +541,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { shape: 'kecil', plDoc: 'inv', sec: 'pengguna', model: 'self', uf: 'semua', uq: '', sel: {}, why: 'po', rmode: 'edit', role: 'pembelian', cf: 'semua', caps: {}, dlg: '', logo: false };
+    this.state = { shape: 'kecil', plDoc: 'inv', sec: 'pengguna', model: 'self', uf: 'semua', uq: '', sel: {}, why: 'po', rmode: 'edit', role: 'pembelian', cf: 'semua', caps: {}, dlg: '', logo: false, tg: { sama: 2, tulis: 1, beda1: 1, nilai: 0, pct: '2', rp: '500.000' }, tgS: { sama: 2, tulis: 1, beda1: 1, nilai: 0, pct: '2', rp: '500.000' }, tgR: [['Hendra Tanjung', '3 Des 2026 14.20', 'Batas nilai: Rp 1.000.000 ke Rp 500.000']] };
   }
   plVals(s) {
     const LF = { due_date: 'Jatuh tempo', payment_terms: 'Syarat pembayaran', billing_address: 'Alamat penagihan' };
@@ -568,6 +583,27 @@ class Component extends DCLogic {
       plVers: vers.map((v, i) => ({ n: 'v' + v.n, who: v.who, when: v.when, what: v.what, count: v.count, st: i === 0 ? 'Aktif' : 'Lama', stc: i === 0 ? 'ok' : 'nt' })),
     };
   }
+  tgVals(s) {
+    const AK = ['Peringatkan', 'Tahan', 'Tolak'];
+    const HASIL = ['Tercatat dan boleh dibayar. Yang mirip tetap disebut di tagihannya.', 'Tercatat, tetapi pembayarannya menunggu diputuskan di Tagihan pemasok.', 'Tidak dicatat. Tagihan yang mirip disebut dan bisa dibuka.'];
+    const KEADAAN = [
+      ['sama', 'Nomornya sama persis', 'FKT-118 dan fkt-118'],
+      ['tulis', 'Nomornya sama, penulisannya lain', 'INV-001/26 dan INV 1 26'],
+      ['beda1', 'Tanggal dan nilai sama, nomor beda satu huruf atau angka', 'FKT-118 dan FKT-113'],
+      ['nilai', 'Tanggal dan nilai sama, nomor lain sama sekali', 'FKT-118 dan KW/77'],
+    ];
+    const T = s.tg, S = s.tgS, ganti = (o) => () => this.setState({ tg: { ...T, ...o } });
+    const beda = KEADAAN.filter(([k]) => T[k] !== S[k]).map(([k, n]) => n + ': ' + AK[S[k]] + ' ke ' + AK[T[k]]);
+    if (T.pct !== S.pct) beda.push('Batas persen: ' + S.pct + ' ke ' + T.pct + ' persen');
+    if (T.rp !== S.rp) beda.push('Batas nilai: Rp ' + S.rp + ' ke Rp ' + T.rp);
+    return {
+      tgRows: KEADAAN.map(([k, nama, contoh]) => ({ nama, contoh, hasil: HASIL[T[k]], kunci: k === 'sama', pil: AK.map((t, i) => ({ t, i })).filter(({ i }) => k !== 'sama' || i > 0).map(({ t, i }) => ({ t, on: T[k] === i ? 'true' : 'false', pick: ganti({ [k]: i }) })) })),
+      tgPct: T.pct, tgRp: T.rp, onTgPct: (e) => this.setState({ tg: { ...T, pct: e.target.value } }), onTgRp: (e) => this.setState({ tg: { ...T, rp: e.target.value } }),
+      tgBeda: beda.length > 0, tgBedaT: beda.length + ' perubahan. Berlaku mulai tagihan berikutnya.', tgBatal: () => this.setState({ tg: S }),
+      tgSimpan: () => this.setState({ tgS: T, tgR: beda.map((b) => ['Hendra Tanjung', 'Baru saja', b]).concat(s.tgR) }),
+      tgRiw: s.tgR.map(([who, when, what]) => ({ who, when, what })),
+    };
+  }
   renderVals() {
     const s = this.state;
     const set = (o) => () => this.setState(o);
@@ -591,15 +627,16 @@ class Component extends DCLogic {
       { name: 'Akses', items: [['pengguna', 'Pengguna', '752'], ['peran', 'Peran', '38'], ['tim', 'Tim', '24'], ['kebijakan', 'Kebijakan', '3'], ['tinjauan', 'Tinjauan akses', '83%'], ['khusus', 'Akun khusus', '5']] },
       { name: 'Keamanan', items: [['keamanan', 'Keamanan login (E18)', ''], ['identitas', 'Identitas dan masuk', '']] },
       { name: 'Penjualan', items: [['harga', 'Daftar harga (E14)', ''], ['termin', 'Termin (E15)', '']] },
+      { name: 'Pembelian', items: [['tagihan', 'Tagihan pemasok', '']] },
       { name: 'Dokumen', items: [['nomor', 'Penomoran dokumen', ''], ['cetak', 'Formulir cetak', ''], ['pajak', 'Pajak', ''], ['alur', 'Alur (E4)', ''], ['integrasi', 'Integrasi', '']] },
     ];
     const NAV = SMALL ? [
       { name: 'Organisasi', items: [['perusahaan', 'Perusahaan', '']] },
       { name: 'Akses', items: [['pengguna', 'Pengguna', '6'], ['peran', 'Peran', '4'], ['lanjut', 'Akses lanjutan', '0 dipakai']] },
-      NAV_GRUP[2], NAV_GRUP[3], NAV_GRUP[4],
+      NAV_GRUP[2], NAV_GRUP[3], NAV_GRUP[4], NAV_GRUP[5],
     ] : NAV_GRUP;
     const curSec = s.sec === 'detail' ? 'pengguna' : s.sec;
-    const navGroups = NAV.map((g) => ({ name: g.name, items: g.items.map(([k, label, n]) => ({ label, n, href: { harga: 'E14-daftar-harga.dc.html', termin: 'E15-termin-pembayaran.dc.html', keamanan: 'E18-keamanan-login.dc.html' }[k] || '', link: ['harga', 'termin', 'keamanan'].includes(k), here: !['harga', 'termin', 'keamanan'].includes(k), cur: curSec === k ? 'page' : 'false', pick: set({ sec: ['perusahaan', 'pengguna', 'peran', 'tim', 'kebijakan', 'tinjauan', 'khusus', 'identitas', 'cetak', 'lanjut'].includes(k) ? k : s.sec }) })) }));
+    const navGroups = NAV.map((g) => ({ name: g.name, items: g.items.map(([k, label, n]) => ({ label, n, href: { harga: 'E14-daftar-harga.dc.html', termin: 'E15-termin-pembayaran.dc.html', keamanan: 'E18-keamanan-login.dc.html' }[k] || '', link: ['harga', 'termin', 'keamanan'].includes(k), here: !['harga', 'termin', 'keamanan'].includes(k), cur: curSec === k ? 'page' : 'false', pick: set({ sec: ['tagihan', 'perusahaan', 'pengguna', 'peran', 'tim', 'kebijakan', 'tinjauan', 'khusus', 'identitas', 'cetak', 'lanjut'].includes(k) ? k : s.sec }) })) }));
 
     const USERS = [
       ['Agus Salim', 'Staf Gudang', 'Gudang', 'Gudang Cikarang', 'Undangan', 'Belum pernah', 'Undangan terkirim', 'wait', 'undangan'],
@@ -780,7 +817,7 @@ class Component extends DCLogic {
       navGroups, modelOpts, models,
       asks: [['a', 'Sari Wulandari', '2 hari lalu', 'Gudang · Gudang Cikarang', 'Menggantikan Dedi sampai 10 Jan 2027', 'Joko Santoso'], ['b', 'Reza Maulana', '4 hari lalu, sudah diingatkan', 'Admin keuangan · PT Abadi Sentosa', 'Menyiapkan tutup buku Desember', 'Hendra T.']].map((x) => { const an = (s.ans || {})[x[0]]; const say = (v) => () => this.setState({ ans: Object.assign({}, s.ans, { [x[0]]: v }) }); return { who: x[1], when: x[2], role: x[3], why: x[4], boss: x[5], wait: !an, done: !!an, yes: say('ya'), no: say('tidak'), stc: an === 'ya' ? 'ok' : 'nt', st: an === 'ya' ? 'Diberikan' : 'Ditolak, dengan catatan' }; }),
       uses: [['Budi Prasetyo', 'Pembelian', '25 Des 2026', '2 dari 11 izin'], ['Nina Kartika', 'Tutup buku', 'Belum ada', 'Semua, 6 izin'], ['Joko Santoso', 'Gudang', '24 Des 2026', 'Tidak ada']].map((x) => ({ who: x[0], role: x[1], last: x[2], none: x[3] })),
-      is_perusahaan: is('perusahaan'), logoOn: s.logo, logoOff: !s.logo, logoAdd: set({ logo: true }), logoDel: set({ logo: false }), is_pengguna: is('pengguna'), is_detail: is('detail'), is_peran: is('peran'), is_tim: is('tim'), teams, is_kebijakan: is('kebijakan'), is_tinjauan: is('tinjauan'), is_khusus: is('khusus'), is_identitas: is('identitas'), is_cetak: is('cetak'), ...this.plVals(s),
+      is_tagihan: is('tagihan'), ...this.tgVals(s), is_perusahaan: is('perusahaan'), logoOn: s.logo, logoOff: !s.logo, logoAdd: set({ logo: true }), logoDel: set({ logo: false }), is_pengguna: is('pengguna'), is_detail: is('detail'), is_peran: is('peran'), is_tim: is('tim'), teams, is_kebijakan: is('kebijakan'), is_tinjauan: is('tinjauan'), is_khusus: is('khusus'), is_identitas: is('identitas'), is_cetak: is('cetak'), ...this.plVals(s),
       uq: s.uq, onUq: (e) => this.setState({ uq: e.target.value }), uFilters, urows, uShown, hasSel: selCount > 0, selCount,
       backUsers: set({ sec: 'pengguna' }), grants, whyOpts, why,
       idpName: M.idp, idpShort: M.short, idpIssuer: M.iss, tenantIss: M.tenant, emIssuer: M.em, samlText: 'jika direktori hanya bicara SAML: ' + M.saml,
