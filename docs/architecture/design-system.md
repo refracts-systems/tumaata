@@ -8,7 +8,7 @@
 When sources disagree, the first that applies wins:
 
 1. An explicit instruction from the maintainer (chat, issue, or pull request).
-2. The mockups in `docs/design/tumaata/mockups/` and the maintainer references in `DESIGN.md`.
+2. The mockups in `docs/design/tumaata/mockups/`, except `mockups/arsip/`, and the maintainer references in `DESIGN.md`.
 3. The current code.
 
 A difference between the application and a mockup is a value to change, not a defect. Visual values

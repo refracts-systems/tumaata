@@ -47,28 +47,27 @@ The primary visual reference for the web application
     the service role's spine; `L7-email-eskalasi`, the escalation e-mail, opened from
     `L3-situasi`; and `L8-lot-dan-pelacakan`, lots and their expiry, receipts with lots or
     serials, and how each item is tracked, opened from search.
-- Three page 0 boards are only on the canvas: `DS-spine`, `DS-skala-tipe`, and
-  `DS-pembanding-odoo-sap`.
-- Page 0 also holds the top bar decision of 6 December 2026
-  ([ADR-0165](../../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)):
-  `mockups/DS-header.dc.html.txt` draws the earlier bar and three alternatives on one screen, of which
-  "C · Dua kelompok" was chosen, and `mockups/DS-header-erp.dc.html.txt` compares the top bars of six
-  business systems and what tumaata takes from them. `mockups/DS-header-final.dc.html.txt`, under
-  them, is the reference for the chosen bar: its parts, sizes, context states, the Create menu,
-  1280px and 390px widths, and the reasons. Every screen mockup on pages 0 to 2 draws this bar.
-- Page 0 also holds the frame decision of 15 December 2026
-  ([ADR-0177](../../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)):
-  `mockups/DS-lapisan.dc.html.txt` compares three layerings of one screen, of which "2 · Dua
-  lapisan" was chosen, and `mockups/DS-header-lapisan.dc.html.txt` redraws the top bar on that
-  frame, of which "B · Header bagian dari bingkai" was chosen. The boards on pages 0 to 2 are
-  drawn on this frame, except A6, the partner portal, which keeps its own form. The choices are
-  drawn in `DS-sistem-desain` (the three layers) and `DS-header-final` (the bar), which are the
-  reference; these two boards are decision background. Page 0 lists its reference boards in its top
-  row and its background boards in its bottom row, each with a note giving its status and owner.
+- Page 0, "Sistem desain", holds only what applies now, one board for each concern, in reading order:
+  `DS-sistem-desain` (values, components, and the three layers), `DS-header-final` (the top bar),
+  `DS-spine`, `DS-tema-gelap` (the dark theme), and `DS-skala-tipe` (the type scale). Its note `ds_mulai`
+  says how to read and change the page. `DS-spine` and `DS-skala-tipe` are only on the canvas.
+- The page "Arsip: perbandingan sistem desain" holds the options that were compared and the history of
+  page 0. It is not a reference: do not copy from it, and do not bring it in line with newer rules. Its
+  boards are kept as they were when each decision was made. Four have a copy in `mockups/arsip/`:
+  - `DS-header` (four top bars; "C · Dua kelompok" was chosen) and `DS-header-erp` (the top bars of six
+    business systems), for
+    [ADR-0165](../../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md);
+  - `DS-lapisan` (three layerings; "2 · Dua lapisan" was chosen) and `DS-header-lapisan` (three bars on
+    that frame; "B · Header bagian dari bingkai" was chosen), for
+    [ADR-0177](../../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md).
+
+  Three are only on the canvas: `DS-pembanding-odoo-sap`, `DS-tema-gelap-arah`, and
+  `DS-skala-tipe-sebelum`.
+- The boards on pages 0 to 2 are drawn on the frame of ADR-0177, except A6, the partner portal, which
+  keeps its own form.
 - The boards are set in Rubik and Golos Text since 28 December 2026
-  ([ADR-0247](../../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). The background boards
-  `DS-header`, `DS-header-erp`, `DS-lapisan`, and `DS-header-lapisan` keep the earlier Inter Tight and Inter,
-  and so does the printed sheet in `E11`, `E11c`, and `E16b`.
+  ([ADR-0247](../../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). The archived boards
+  in `mockups/arsip/` keep the earlier Inter Tight and Inter, and so does the printed sheet in `E11`, `E11c`, and `E16b`.
 - The logo, typography, and logo archive pages are only on the canvas. The logo page has one board for each version, size
   rule, and use of the logo (`LG-…`, ADR-0246). The typography page tells step by step how the typefaces of ADR-0247 were
   chosen. The archive keeps the directions that were compared. None of the three is a reference for a screen.
