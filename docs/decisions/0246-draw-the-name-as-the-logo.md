@@ -31,11 +31,15 @@ The maintainer decided on 2026-12-28.
 2. **The letters come from the frame.** Each "t" has the concave joints of the active tab and is split in two: its upper
    part is the tab on its sheet, its lower part the next document. The bar of the last "t" runs into the last "a".
 3. **The weight is 20,** the width of a stem where the logo is 86 high.
-4. **The first "t" alone is the symbol,** for the app icon, the browser tab, and the stamp on a posted document. At
-   16px it has its own drawing.
-5. **Colors:** ink `#1C1C1E` with sage `#5A7A6F` on light, and `#EEF3F0` with `#8FB3A5` on dark. On sage, on a stamp, and
-   in print with one color, the logo has one color.
+4. **The first "t" alone is the symbol,** for the app icon, the browser tab, and the top bar. At 16px it has its own
+   drawing.
+5. **Colors:** ink `#1C1C1E` with sage `#5A7A6F` on light, and `#EEF3F0` with `#8FB3A5` on dark. On sage and in
+   print with one color, the logo has one color.
 6. **Limits:** the name is at least 18px high, and below that the symbol is used. The space around it is at least one stem.
+7. **In the top bar only the symbol appears, in ink,** centered in the spine's column. The name in full color belongs
+   outside the work screens: sign-in, the website, and covers. The logo is never louder than the active tab and the title.
+8. **A business document never carries the logo.** The document belongs to the customer. Its state is a status chip with a
+   word, as everywhere else, and not a stamp.
 
 ## Alternatives
 
@@ -45,6 +49,11 @@ The maintainer decided on 2026-12-28.
 - **The name in Inter Tight.** It has none of the shapes of the symbol, and looks like any other title on the screen.
 - **A weight of 18 or 25.** 18 looked light beside SAP. At 25 the openings of the "a" close at small sizes.
 - **A weight of 19.5 or 20.5.** Both differ from 20 by about 0.1px at 18px high. The maintainer preferred the look of 20.
+- **The full name in the top bar.** At 24px high it is about 150px wide, so it breaks the 104px column that gives search,
+  tabs, and the sheet one left edge (ADR-0165, ADR-0177). Its sage would be decoration, and its joints compete with the
+  active tab.
+- **The symbol as a stamp on a posted document.** It repeats the status and puts the software's brand on the customer's
+  paper.
 
 ## Consequences
 
@@ -62,4 +71,4 @@ Odoo. The comparison with all six other logos used other weights.
 
 - [x] The files in `docs/design/tumaata/brand/`
 - [ ] The mockups
-- [ ] The application: top bar, browser tab, and stamp
+- [ ] The application: top bar, browser tab, and sign-in
