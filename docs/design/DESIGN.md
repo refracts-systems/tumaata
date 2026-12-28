@@ -120,6 +120,8 @@ shows every value on one board.
   what follows from the value. An unusual value is warned about and accepted. A plain text field is for names and free text.
 - **A field draws its evidence only when there is something to compare with,** and its sentence says the same. Amber means
   held or possibly wrong. Test a form by covering its labels (board `PR-0`).
+- **Floating surfaces have one order:** sheet, bars, choices, dialogs, messages. A calendar or list is never cut off and never
+  covers its own field; it opens below, above, wider, or beside it, and as a sheet on a phone (ADR-0267, board `PR-L`).
 - **Language, country, and currency are separate.** Language gives words and direction, the legal entity's country gives
   number and date formats, and the currency gives the decimals. Styles use start and end, never left and right.
 

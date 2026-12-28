@@ -14,6 +14,8 @@ The primary visual reference for the web application
   show every field with its states in light and dark:
   `PR-1-mengisi-waktu`, `PR-2-mengisi-angka`, `PR-3-mencari-dan-memilih`, and `PR-4-menulis-dan-melampirkan`
   ([ADR-0266](../../decisions/0266-let-a-field-know-the-work-it-belongs-to.md)).
+- `mockups/PR-L-urutan-tampil`: which surface may cover another and where a calendar opens, with windows to try
+  ([ADR-0267](../../decisions/0267-stack-floating-surfaces-in-one-order.md)).
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.
