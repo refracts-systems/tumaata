@@ -317,7 +317,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:104px!important}
 .dk .nv3 .fl-o2c{--fi:#8FB3A5;--fls:#22332C;--nva:#35504A}.dk .nv3 .fl-p2p{--fi:#F2A17E;--fls:#38281F;--nva:#5A3B2B}.dk .nv3 .fl-inv{--fi:#9CC0E6;--fls:#212F3E;--nva:#33495F}.dk .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#C3B6E8;--fls:#2D2838;--nva:#483F5E}.dk .nv3 .fl-gl{--fi:#B9C2BE;--fls:#252B28;--nva:#3C4541}
 .lgt2{display:none;color:#3E574F}.dk .lgt2{color:#8FB3A5}
 .nv3,.nv3 *{box-sizing:border-box}
-.nv3 .stk{display:flex;flex-direction:column;position:sticky;top:0;height:calc(100vh - 76px);min-height:560px}
+.nv3 .stk{display:flex;flex-direction:column;position:sticky;top:0;min-height:max(560px,calc(100vh - 128px))}
 .nv3 .ni,.nv3 .sg{position:relative;width:100%;margin:0;display:flex;align-items:center;border:0;background:none;color:var(--ink3);text-align:left;text-decoration:none;cursor:pointer;border-radius:10px;list-style:none}.nv3 .ni::-webkit-details-marker{display:none}
 .nv3 .ni{min-height:44px;gap:10px;padding:0 10px;font:500 14px/18px 'Rubik',Arial,sans-serif!important}.nv3 .nic{flex:none;color:var(--mut3)}
 .nv3 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit!important}.nv3 .ns{display:none;font:inherit!important}
@@ -372,6 +372,9 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 .k7body{padding-left:0!important}
 .k7body>main{padding-top:20px!important}
 </style>
+<style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
+.nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:auto;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
+</style>
 </helmet>
 <div class="rt {{themeCls}} {{bsCls}}">
 <header class="bar">
@@ -391,7 +394,7 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 <button class="mb" type="button" aria-pressed="{{ specPressed }}" onClick="{{ toggleSpec }}" style="margin-left:auto">Endpoint dan field</button>
 </div>
 <div class="k7body">
-<nav class="nv3" aria-label="Alur kerja"><input type="checkbox" class="n3t" id="n3" aria-label="Kecilkan menu"><div class="stk"><div class="shd"><span>Agen layanan TI</span><label class="szb" for="n3" title="Lebarkan atau kecilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></label></div><a class="ni " href="S7-W8-beranda-normal.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">Perlu tindakan</span><span class="ns">Tindakan</span><i class="hotn">1</i></a><a class="ni on" href="L6-kasus-layanan.dc.html" aria-current="page"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4.500" height="6" rx="1.500"/><rect x="16.500" y="13" width="4.500" height="6" rx="1.500"/></svg><span class="nm">Kasus layanan</span><span class="ns">Kasus</span><i>5</i></a></div></nav>
+<nav class="nv3" aria-label="Alur kerja"><input type="checkbox" class="n3t" id="n3" aria-label="Kecilkan menu"><div class="stk"><a class="ni " href="S7-W8-beranda-normal.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">Perlu tindakan</span><span class="ns">Tindakan</span><i class="hotn">1</i></a><a class="ni on" href="L6-kasus-layanan.dc.html" aria-current="page"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4.500" height="6" rx="1.500"/><rect x="16.500" y="13" width="4.500" height="6" rx="1.500"/></svg><span class="nm">Kasus layanan</span><span class="ns">Kasus</span><i>5</i></a><div class="shd"><span>Agen layanan TI</span><label class="szb" for="n3" title="Lebarkan atau kecilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></label></div></div></nav>
 <main class="wrap" data-skullet="{{ k7sk }}">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
 <div><div class="eyebrow">Kasus layanan · Antrean tim</div><h1 class="h1">Satu tiket kritis sudah lewat SLA: VPN putus di kantor Surabaya.</h1><p class="sub">Dua tiket prioritas tinggi belum punya petugas, dan satu di antaranya sudah memakai 81% waktu respons pertama.</p></div>

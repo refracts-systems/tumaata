@@ -35,8 +35,9 @@ The maintainer accepted a calmer spine on 2026-12-28 on one condition: the color
 5. **The spine is 216px wide, and 88px as a rail.** The rail shows an icon above one short word of at most ten characters,
    such as "Order" or "Beli". This word replaces the short name of two to four characters. It stays unique in the tenant.
 6. **The rail shows a count only on "Perlu tindakan".** The other counts stand in the floating menu with the stages.
-7. **One button changes the width.** It stands at the top right of the spine, on the line with the name of the role, and at the
-   top of the rail. The top bar does not have it. Only the person presses it (ADR-0248).
+7. **One button changes the width.** It stands at the very bottom of the spine, under "Pengaturan", on one line with the name
+   of the role. On the rail it stands alone in the same place. The line stays in view when the list of flows is long. The top
+   bar does not have it. Only the person presses it (ADR-0248).
 8. **Work is on top, settings at the bottom.** "Perlu tindakan", the flows, and added applications come first. The flow
    board, flow settings, and settings are a lighter group at the bottom. Search is only in the top bar.
 
@@ -65,6 +66,8 @@ In the dark theme the text on the marked item is `#F1F4F2`, and an item outside 
 - **A white pill.** It breaks the color of the group, and white already means the sheet and the search field.
 - **The full color of the flow with white text.** It is the strongest point on the screen and competes with the main button.
 - **The button in the top bar.** The top bar holds work and context. The button changes the spine, so it stands there.
+- **The button at the top of the spine.** It is used rarely, and there it pushes the work down.
+- **The button above "Pantau alur".** The name of the role then reads as the heading of that group.
 - **A blend mode or a filter.** It also changes the text and gives another result on each tint.
 - **The concave corner in the spine.** It is the shape of an open document (ADR-0252), and around a whole flow it breaks the
   outline of the sheet.

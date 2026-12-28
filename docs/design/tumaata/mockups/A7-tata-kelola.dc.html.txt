@@ -599,7 +599,7 @@ body,#spine-nav~main,.kxf>div,.kxs li,.kxr{background:#fff!important}
 .dk .nv3 .fl-o2c{--fi:#8FB3A5;--fls:#22332C;--nva:#35504A}.dk .nv3 .fl-p2p{--fi:#F2A17E;--fls:#38281F;--nva:#5A3B2B}.dk .nv3 .fl-inv{--fi:#9CC0E6;--fls:#212F3E;--nva:#33495F}.dk .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#C3B6E8;--fls:#2D2838;--nva:#483F5E}.dk .nv3 .fl-gl{--fi:#B9C2BE;--fls:#252B28;--nva:#3C4541}
 .lgt2{display:none;color:#3E574F}.dk .lgt2{color:#8FB3A5}
 .nv3,.nv3 *{box-sizing:border-box}
-.nv3 .stk{display:flex;flex-direction:column;position:sticky;top:0;height:calc(100vh - 76px);min-height:560px}
+.nv3 .stk{display:flex;flex-direction:column;position:sticky;top:0;min-height:max(560px,calc(100vh - 76px))}
 .nv3 .ni,.nv3 .sg{position:relative;width:100%;margin:0;display:flex;align-items:center;border:0;background:none;color:var(--ink3);text-align:left;text-decoration:none;cursor:pointer;border-radius:10px;list-style:none}.nv3 .ni::-webkit-details-marker{display:none}
 .nv3 .ni{min-height:44px;gap:10px;padding:0 10px;font:500 14px/18px 'Rubik',Arial,sans-serif!important}.nv3 .nic{flex:none;color:var(--mut3)}
 .nv3 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit!important}.nv3 .ns{display:none;font:inherit!important}
@@ -641,6 +641,9 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 @media (min-width:721px){body:has(#spine-nav.nv3) .bar>.brand{flex:0 0 216px!important;padding-left:22px!important;justify-content:flex-start!important}body:has(#spine-nav.slim) .bar>.brand{flex-basis:88px!important;padding-left:31px!important}body .bar .hg-w{margin-left:0!important}
 #spine-nav.nv3~main{margin-left:0!important;box-shadow:none!important}[class*="d-"] .lockbar{margin-left:216px!important}body:has(#spine-nav.slim) .lockbar{margin-left:88px!important}}
 @media (max-width:720px){#spine-nav{display:none}#spine-nav.mshow{display:block;position:fixed;top:0;left:0;bottom:0;width:86%;max-width:340px;z-index:45;overflow:auto;box-shadow:0 0 0 100vmax rgba(27,38,56,.45)}}
+</style>
+<style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
+.nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
@@ -706,7 +709,6 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <nav id="spine-nav" class="nv3 {{spineCls}} {{mnavCls}}" aria-label="{{ui.spineAl}}">
 <div class="mclose"><button class="b g" type="button" onClick="{{ toggleMnav }}">Tutup</button></div>
 <div class="stk">
-<div class="shd"><span>{{roleName}}</span><button class="szb" type="button" aria-expanded="{{ wideStr }}" aria-label="{{szTxt}}" title="{{szTxt}}" onClick="{{ toggleRail }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></button></div>
 <button class="ni  {{nv.home.cls}}" type="button" aria-current="{{nv.home.cur}}" onClick="{{ goHome }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">{{ui.home}}</span><span class="ns">Tindakan</span><i class="hotn">{{homeN}}</i></button>
 <sc-if value="{{ anyFlow }}" hint-placeholder-val="{{ true }}"><p class="ngl">Alur</p></sc-if>
 <sc-for list="{{chains}}" as="c" hint-placeholder-count="3"><div class="nfg fl-{{c.key}}" role="group" aria-label="{{c.name}}">
@@ -717,7 +719,7 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 <button class="ni  {{nv.ext.cls}}" type="button" aria-current="{{nv.ext.cur}}" onClick="{{ goExt }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/></svg><span class="nm">Ekspedisi Kilat</span><span class="ns">Ekspedisi</span></button>
 <div class="low">
 <button class="ni nq {{nv.yard.cls}}" type="button" aria-current="{{nv.yard.cur}}" onClick="{{ goYard }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.500" height="16" rx="1"/><rect x="10" y="4" width="4.500" height="11" rx="1"/><rect x="16" y="4" width="4" height="7" rx="1"/></svg><span class="nm">{{ui.yard}}</span><span class="ns">Pantau</span></button><button class="ni nq {{nv.studio.cls}}" type="button" aria-current="{{nv.studio.cur}}" onClick="{{ goStudio }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M6.500 9v8.500H14"/></svg><span class="nm">{{ui.studio}}</span><span class="ns">Atur</span></button><button class="ni nq {{nv.settings.cls}}" type="button" aria-current="{{nv.settings.cur}}" onClick="{{ goSettings }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="nm">{{ui.settings}}</span><span class="ns">Pengaturan</span></button>
-</div></div>
+</div><div class="shd"><span>{{roleName}}</span><button class="szb" type="button" aria-expanded="{{ wideStr }}" aria-label="{{szTxt}}" title="{{szTxt}}" onClick="{{ toggleRail }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></button></div></div>
 <sc-if value="{{ flyOn }}" hint-placeholder-val="{{ false }}"><button class="shade" type="button" tabindex="-1" aria-label="Tutup menu tahap" onClick="{{ closeFly }}"></button></sc-if>
 </nav>
 <main data-skullet="{{ k7.sk }}" style="flex:999 1 560px;min-width:0;max-width:1160px;padding:28px 28px 40px;box-sizing:border-box">

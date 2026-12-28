@@ -37,7 +37,7 @@ skip link to `#main`, exactly one `main`, and two parts:
 - a spine on the left with the role home, its flows and their open counts, then, as a lighter
   group at the bottom, the flow board, flow settings, and settings. It is 216px wide with full
   names, and the person can narrow it to an 88px rail with an icon and one short word, with the
-  button at the top right of the spine
+  button at the very bottom of the spine
   ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md),
   [ADR-0253](../decisions/0253-group-the-spine-by-flow-color.md)); on a phone it is
   the sheet behind "Alur" in the bottom row
