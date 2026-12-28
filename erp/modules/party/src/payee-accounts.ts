@@ -7,8 +7,8 @@ import { partyBankAccounts } from "../../../../db/schema/party.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 
 /**
- * Who entered the bank accounts of a party and whether a second person confirmed them, without the
- * accounts themselves. Composed by the runtime for a payment that Settlement has authorized (ADR-0258).
+ * The bank accounts of a party, who entered them, and whether a second person confirmed them. Composed by
+ * the runtime for a payment that Settlement has authorized (ADR-0258, ADR-0262).
  */
 const makePayeeAccountReader = Effect.gen(function* () {
   const database = yield* Database
@@ -20,6 +20,10 @@ const makePayeeAccountReader = Effect.gen(function* () {
           db
             .select({
               id: partyBankAccounts.id,
+              bankName: partyBankAccounts.bankName,
+              accountNumber: partyBankAccounts.accountNumber,
+              accountHolder: partyBankAccounts.accountHolder,
+              currency: partyBankAccounts.currency,
               createdBy: partyBankAccounts.createdBy,
               createdAt: partyBankAccounts.createdAt,
               confirmedAt: partyBankAccounts.confirmedAt,

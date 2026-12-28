@@ -10,6 +10,7 @@ import {
   partyPaymentTerms,
   allocationReleases,
   paymentAllocations,
+  paymentPayees,
   paymentReversals,
   payments,
   paymentTerms,
@@ -67,6 +68,7 @@ import {
   type Payment,
   type PaymentDirection,
   type PaymentPurpose,
+  PayeeAccountsInput,
   PaymentRequestInput,
   ReceivePaymentInput,
   RecordAdvanceInput,
@@ -98,6 +100,7 @@ import {
   RefundMismatch,
 } from "./errors.ts"
 import { makePaymentApprovals } from "./payment-approvals.ts"
+import { makePayees } from "./payees.ts"
 import { makePaymentReversal } from "./payment-reversals.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
@@ -241,7 +244,9 @@ type Money = Pick<
   | "cashAccountId"
   | "withholding"
 > &
-  Pick<Payment, "direction" | "purpose" | "source">
+  Pick<Payment, "direction" | "purpose" | "source"> & {
+    readonly payeeAccountId?: string | undefined
+  }
 
 const REPEATED = ["direction", "purpose", "legalEntityId", "partyId", "paymentDate"] as const
 
@@ -249,6 +254,7 @@ const REPEATED = ["direction", "purpose", "legalEntityId", "partyId", "paymentDa
 const isSamePayment = (recorded: Payment, asked: Money) =>
   REPEATED.every((field) => recorded[field] === asked[field]) &&
   recorded.source?.id === asked.source?.id &&
+  recorded.payeeAccount?.bankAccountId === asked.payeeAccountId?.toLowerCase() &&
   minor(recorded.amount) === minor(asked.amount)
 
 const claimKey = (claim: RefundClaim) =>
@@ -346,6 +352,15 @@ const describePayments = async (
       ),
     )
 
+  const payeeAccounts = new Map(
+    (
+      await tx
+        .select()
+        .from(paymentPayees)
+        .where(and(eq(paymentPayees.tenantId, tenantId), inArray(paymentPayees.paymentId, ids)))
+    ).map(({ tenantId: _tenantId, paymentId, ...account }) => [paymentId, account]),
+  )
+
   const reversed = new Map(reversals.map((reversal) => [reversal.paymentId, reversal]))
 
   return headers.map((header) => {
@@ -378,6 +393,7 @@ const describePayments = async (
             ? claims.flatMap((claim) => (claim.refundId === header.id ? claimOf(claim) : []))
             : undefined,
         reversal: reversalOf(reversed.get(header.id)),
+        payeeAccount: payeeAccounts.get(header.id),
       }),
       ...withholdingOf(header),
     }
@@ -494,11 +510,8 @@ export const makeSettlementService = Effect.gen(function* () {
   const spreadsheets = yield* SpreadsheetReader
   const bankRepeats = makeBankRepeats(database, authorization)
 
-  const paymentApprovals = makePaymentApprovals(
-    database,
-    yield* ApprovalService,
-    yield* PayeeAccountReader,
-  )
+  const payees = makePayees(database, yield* PayeeAccountReader)
+  const paymentApprovals = makePaymentApprovals(database, yield* ApprovalService, payees)
 
   const bankBalances = makeBankBalances(database, ledger)
 
@@ -745,10 +758,9 @@ export const makeSettlementService = Effect.gen(function* () {
     })
 
     // The posting names the cash account, also when a posting rule chose it.
-    yield* cashDays.requireOpen(input, {
-      day: input.paymentDate,
-      accountIds: journal.lines.map((line) => line.accountId),
-    })
+    const accountIds = journal.lines.map((line) => line.accountId)
+    yield* cashDays.requireOpen(input, { day: input.paymentDate, accountIds })
+    yield* payees.requireNamed(input, accountIds)
 
     yield* database.query(
       (db) =>
@@ -772,6 +784,7 @@ export const makeSettlementService = Effect.gen(function* () {
         }),
       "settlement.payment.insert",
     )
+    yield* payees.keep(input, paymentId)
 
     return paymentId
   })
@@ -843,6 +856,14 @@ export const makeSettlementService = Effect.gen(function* () {
       Effect.gen(function* () {
         const recorded = yield* recordedBefore(money)
 
+        if (recorded === undefined) {
+          yield* payees.named(money)
+          yield* payees.requireNamed(
+            money,
+            money.cashAccountId === undefined ? [] : [money.cashAccountId],
+          )
+        }
+
         return {
           paymentId,
           approval:
@@ -892,6 +913,14 @@ export const makeSettlementService = Effect.gen(function* () {
     }
 
     return yield* requestApproval(money, allocations, reason)
+  })
+
+  const listPayeeAccounts = Effect.fn("SettlementService.listPayeeAccounts")(function* (
+    input: Schema.Codec.Encoded<typeof PayeeAccountsInput>,
+  ) {
+    return yield* payees.choices(
+      yield* ofEntity(PayeeAccountsInput, SettlementCapabilities.paymentMake)(input),
+    )
   })
 
   const requestAdvance = Effect.fn("SettlementService.requestAdvance")(function* (
@@ -2139,6 +2168,7 @@ export const makeSettlementService = Effect.gen(function* () {
     receivePayment,
     makePayment,
     requestPayment,
+    listPayeeAccounts,
     requestAdvance,
     getPaymentRequest,
     recordAdvance,

@@ -1,8 +1,8 @@
-import { and, desc, eq, sql } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import { paymentRequests, paymentReversals, payments } from "../../../../db/schema/settlement.ts"
+import { paymentRequests } from "../../../../db/schema/settlement.ts"
 import {
   type DatabaseService,
   formatSignedMinor,
@@ -10,7 +10,6 @@ import {
 } from "../../../../framework/foundation/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { ApprovalServiceContract } from "../../../../framework/modules/approvals/mod.ts"
-import type { PayeeAccountReader } from "../../party/mod.ts"
 import {
   type Allocation,
   type Payment,
@@ -18,6 +17,7 @@ import {
   type PaymentRequest,
   RequestedPayment,
 } from "./contract.ts"
+import type { Payees } from "./payees.ts"
 import { PaymentApprovalRequired, PaymentRequestChanged, PaymentRequestNotFound } from "./errors.ts"
 
 /** A payment as it is asked for or recorded. */
@@ -29,11 +29,14 @@ export type OutgoingMoney = Pick<
   readonly paymentId?: string | undefined
   readonly paymentDate: string
   readonly cashAccountId?: string | undefined
+  readonly payeeAccountId?: string | undefined
 }
 
 type Allocations = ReadonlyArray<Schema.Schema.Type<typeof Allocation>>
 
-type PayeeAccounts = Effect.Success<ReturnType<Effect.Success<typeof PayeeAccountReader>["read"]>>
+type PayeeAccounts = Effect.Success<ReturnType<Payees["reader"]["read"]>>
+
+type Named = PayeeAccounts[number] | undefined
 
 const { subjectType } = PaymentApprovalSubject
 
@@ -44,15 +47,31 @@ type PayeeFacts = {
   readonly bank_account: (typeof accountStates)[number]
 }
 
-/** What a payment states of its payee: whether it was paid before, and what changed since (ADR-0258). */
-export const payeeFacts = (accounts: PayeeAccounts, lastPaidAt: Date | undefined): PayeeFacts => ({
-  payee: lastPaidAt === undefined ? "new" : "known",
-  bank_account: accounts.some(({ confirmedAt }) => confirmedAt === null)
-    ? "unconfirmed"
-    : accounts.some(({ createdAt }) => lastPaidAt === undefined || createdAt > lastPaidAt)
-      ? "changed"
-      : "settled",
-})
+/** What this legal entity paid the party before, the latest first; null where no account was named. */
+type Before = ReadonlyArray<{ readonly at: string; readonly bankAccountId: string | null }>
+
+/** What a payment states of its payee: whether it was paid before, and to an account that is used (ADR-0258). */
+export const payeeFacts = (accounts: PayeeAccounts, named: Named, before: Before): PayeeFacts => {
+  const lastPaidAt = before[0] === undefined ? undefined : new Date(before[0].at)
+  const paidTo = new Set(before.flatMap(({ bankAccountId }) => bankAccountId ?? []))
+
+  // Without a named account the money may go to any of them.
+  const counted = named === undefined ? accounts : [named]
+
+  // An account next to the one that was used is a change, also when it is an old one.
+  const isChange = ({ id, createdAt }: PayeeAccounts[number]) =>
+    !paidTo.has(id) &&
+    (lastPaidAt === undefined || createdAt > lastPaidAt || (named !== undefined && paidTo.size > 0))
+
+  return {
+    payee: lastPaidAt === undefined ? "new" : "known",
+    bank_account: counted.some(({ confirmedAt }) => confirmedAt === null)
+      ? "unconfirmed"
+      : counted.some(isChange)
+        ? "changed"
+        : "settled",
+  }
+}
 
 /** Whether a payee gives more reason to look now than when the approval was asked for. */
 export const isRiskier = (now: PayeeFacts, approved: Readonly<Record<string, string>>) =>
@@ -69,6 +88,7 @@ export const paymentContent = (
   money: OutgoingMoney,
   allocations: Allocations,
   accounts: ReadonlyArray<{ readonly id: string }>,
+  named: Named,
 ) =>
   JSON.stringify({
     legalEntityId: money.legalEntityId.toLowerCase(),
@@ -85,6 +105,15 @@ export const paymentContent = (
         amount: amountOf(amount),
       }))
       .toSorted((left, right) => (left.invoiceId < right.invoiceId ? -1 : 1)),
+    payeeAccount:
+      named === undefined
+        ? null
+        : {
+            bankAccountId: named.id,
+            bankName: named.bankName,
+            accountNumber: named.accountNumber,
+            accountHolder: named.accountHolder,
+          },
     bankAccountIds: accounts.map(({ id }) => id).toSorted(),
   })
 
@@ -92,36 +121,8 @@ export const paymentContent = (
 export const makePaymentApprovals = (
   database: DatabaseService,
   approvals: ApprovalServiceContract,
-  payeeAccounts: Effect.Success<typeof PayeeAccountReader>,
+  payees: Payees,
 ) => {
-  /** When this legal entity last paid the party, by a payment that was not undone. */
-  const lastPaidAt = ({ tenantId, legalEntityId, partyId }: OutgoingMoney) =>
-    database
-      .query(
-        (db) =>
-          db
-            .select({ createdAt: payments.createdAt })
-            .from(payments)
-            .where(
-              and(
-                eq(payments.tenantId, tenantId),
-                eq(payments.legalEntityId, legalEntityId),
-                eq(payments.partyId, partyId),
-                eq(payments.direction, "outgoing"),
-                sql`${payments.purpose} <> 'refund'`,
-                sql`not exists (
-                  select from ${paymentReversals}
-                  where ${paymentReversals.tenantId} = ${payments.tenantId}
-                    and ${paymentReversals.paymentId} = ${payments.id}
-                )`,
-              ),
-            )
-            .orderBy(desc(payments.createdAt))
-            .limit(1),
-        "settlement.payment_approval.last_paid",
-      )
-      .pipe(Effect.map(([last]) => last?.createdAt))
-
   /** What the policy asks of a payment; undefined when no step covers it. */
   const needed = Effect.fnUntraced(function* (money: OutgoingMoney) {
     const { principal, tenantId, amount } = money
@@ -130,11 +131,15 @@ export const makePaymentApprovals = (
     // A measure that is left out counts as met, so this spares the reads where no step could apply.
     if (!(yield* approvals.isRequired(subject))) return undefined
 
-    const accounts = yield* payeeAccounts.read(tenantId, money.partyId)
-    const facts = payeeFacts(accounts, yield* lastPaidAt(money))
+    const named = yield* payees.named(money)
+
+    const accounts =
+      named === undefined ? yield* payees.reader.read(tenantId, money.partyId) : [named]
+
+    const facts = payeeFacts(accounts, named, yield* payees.paid(money))
 
     return (yield* approvals.isRequired({ ...subject, measures: facts }))
-      ? { subject, accounts, facts }
+      ? { subject, accounts, named, facts }
       : undefined
   })
 
@@ -185,7 +190,7 @@ export const makePaymentApprovals = (
     const asked = yield* recordOf(tenantId, requestId)
 
     if (
-      asked?.content !== paymentContent(money, allocations, need.accounts) ||
+      asked?.content !== paymentContent(money, allocations, need.accounts, need.named) ||
       money.paymentDate < asked.paymentDate ||
       isRiskier(need.facts, measures)
     ) {
@@ -232,7 +237,7 @@ export const makePaymentApprovals = (
         ),
       )
 
-    const content = paymentContent(money, allocations, need.accounts)
+    const content = paymentContent(money, allocations, need.accounts, need.named)
 
     if (approval.status === "pending") {
       yield* database.query(

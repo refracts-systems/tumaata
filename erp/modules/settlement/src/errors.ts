@@ -212,6 +212,18 @@ export class CashDrawerNotConfigured extends Schema.TaggedError<CashDrawerNotCon
   { tenantId: Uuid, legalEntityId: Uuid },
 ) {}
 
+/** The bank account that a payment names, or should name, cannot be used (ADR-0262). */
+export class PayeeAccountRefused extends Schema.TaggedError<PayeeAccountRefused>()(
+  "PayeeAccountRefused",
+  {
+    tenantId: Uuid,
+    partyId: Uuid,
+    bankAccountId: Schema.NullOr(Uuid),
+    /** Money to a supplier leaves a bank account without saying where it goes; or what it says cannot be. */
+    reason: Schema.Literals(["missing", "not_theirs", "money_comes_in"]),
+  },
+) {}
+
 /** The policy asks for an approval that this payment does not have (ADR-0258). */
 export class PaymentApprovalRequired extends Schema.TaggedError<PaymentApprovalRequired>()(
   "PaymentApprovalRequired",

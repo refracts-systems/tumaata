@@ -5,6 +5,7 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0103, ADR-0125, ADR-0128, ADR-0195, ADR-0199, ADR-0200
 - Amends: None
+- Amended by: ADR-0262 (the bank account that a payment names is the one that counts)
 - Supersedes: None
 - Superseded by: None
 - Changes: `erp/modules/settlement/RULES.md`, `docs/design/roles-and-duties.md`, the mockups
@@ -66,4 +67,5 @@ bank account. Oracle has payment approval. Odoo pays only to an account that was
 - [x] The subject, its measures, and the check before a payment and an advance
 - [x] The request with its content
 - [x] The mockup of the payment screen, `E22`
+- [x] The named bank account, by ADR-0262
 - [ ] The application, from January 2027

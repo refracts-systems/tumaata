@@ -53,6 +53,7 @@ import {
   PaymentApproval,
   PaymentRequest,
   PayeeAccountCheckService,
+  PayeeAccountChoice,
   Payment,
   ReleaseAllocationInput,
   ReversePaymentInput,
@@ -76,10 +77,10 @@ const PaymentFields = {
   allocations: Schema.Array(Allocation),
 }
 
-const PaymentPayload = Schema.Struct(PaymentFields)
+const PaymentPayload = Schema.Struct({ ...PaymentFields, payeeAccountId: Schema.optionalKey(Uuid) })
 
 const RequestPaymentPayload = Schema.Struct({
-  ...PaymentFields,
+  ...PaymentPayload.fields,
   paymentId: Uuid,
   reason: RequestPaymentInput.fields.reason,
 })
@@ -89,6 +90,7 @@ const AdvancePayload = Schema.Struct({
   paymentDate: OrderAdvanceInput.fields.paymentDate,
   amount: OrderAdvanceInput.fields.amount,
   cashAccountId: OrderAdvanceInput.fields.cashAccountId,
+  payeeAccountId: OrderAdvanceInput.fields.payeeAccountId,
 })
 
 const ReceiptPayload = Schema.Struct({
@@ -198,6 +200,12 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     success: PaymentApproval,
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listPayeeAccounts", "/settlement/payee-accounts", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid, partyId: Uuid },
+    success: Schema.Array(PayeeAccountChoice),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("getPaymentRequest", "/settlement/payment-requests/:id", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -252,6 +260,7 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
       direction: RefundInput.fields.direction,
       paymentDate: RefundInput.fields.paymentDate,
       cashAccountId: RefundInput.fields.cashAccountId,
+      payeeAccountId: RefundInput.fields.payeeAccountId,
       claims: RefundInput.fields.claims,
     }),
     success: Payment.pipe(HttpApiSchema.status(201)),
@@ -471,6 +480,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   InvalidWithholding: "conflict",
   JournalIdempotencyConflict: "conflict",
   MigrationSignedOff: "conflict",
+  PayeeAccountRefused: "conflict",
   PaymentApprovalRequired: "conflict",
   PaymentNotFound: "not_found",
   PaymentRequestChanged: "conflict",
@@ -699,6 +709,20 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
                 principal,
                 tenantId: headers["x-tenant-id"],
                 ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "listPayeeAccounts",
+          Effect.fn("Http.Settlement.listPayeeAccounts")(function* ({ headers, query }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.listPayeeAccounts({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...query,
               }),
             )
           }),

@@ -468,6 +468,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 partyId: books.supplierPartyId,
                 allocations: [],
               }),
+              settlement.listPayeeAccounts({ ...legal, partyId: books.supplierPartyId }),
               settlement.allocatePayment({
                 ...scope,
                 paymentId: books.paymentId,

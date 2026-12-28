@@ -378,6 +378,31 @@ export const paymentRequests = settlementSchema.table(
   ],
 )
 
+/**
+ * The bank account of the party that a payment went to, as it was on that day (ADR-0262). A row never changes.
+ * The account itself belongs to Party, which may correct or drop it, so there is no key to it.
+ */
+export const paymentPayees = settlementSchema.table(
+  "payment_payees",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    bankAccountId: uuid("bank_account_id").notNull(),
+    bankName: text("bank_name").notNull(),
+    accountNumber: text("account_number").notNull(),
+    accountHolder: text("account_holder").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.paymentId] }),
+    index("payment_payees_account_idx").on(table.tenantId, table.bankAccountId),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+      name: "payment_payees_payment_fkey",
+    }),
+  ],
+)
+
 /** What a refund gives back: the open rest of a credit note, or money that was not used (ADR-0200). */
 export const refundClaims = settlementSchema.table(
   "refund_claims",

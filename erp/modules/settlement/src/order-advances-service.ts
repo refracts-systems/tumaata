@@ -37,7 +37,7 @@ import {
 import { AdvanceExceedsOrder } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
-const { paymentId, paymentDate, amount, cashAccountId } = RecordAdvanceInput.fields
+const { paymentId, paymentDate, amount, cashAccountId, payeeAccountId } = RecordAdvanceInput.fields
 
 export const OrderAdvanceInput = Schema.Struct({
   principal: Principal,
@@ -47,6 +47,7 @@ export const OrderAdvanceInput = Schema.Struct({
   paymentDate,
   amount,
   cashAccountId,
+  payeeAccountId,
 })
 
 export const RequestOrderAdvanceInput = Schema.Struct({

@@ -265,6 +265,7 @@ export {
   paymentAllocations,
   paymentDirection,
   paymentPurpose,
+  paymentPayees,
   paymentRequests,
   paymentReversals,
   payments,

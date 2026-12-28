@@ -48,6 +48,7 @@ it is not shown disabled without a reason.
 | An invoice number this supplier already has on a bill | `SupplierInvoiceAlreadyBilled` | Say what is alike (the number, its writing, or date and total) and open the bill that has it; offer a credit note if that one is wrong. The check before posting shows it while the number is typed | `BIL-BILL-4`, `BIL-BILL-5` |
 | A credit note above what is left | `CreditExceedsInvoice` | Show what may still be credited per line; offer no credit note on a credit note | `BIL-CREDIT-1` |
 | A payment that the policy wants approved | `PaymentApprovalRequired` | Offer to ask for it, or say who decides and since when it waits | `SET-APPROVE-1` |
+| A transfer to a supplier without a bank account, or to one that is not theirs | `PayeeAccountRefused` | Show the accounts of the supplier with the one paid last on top, and mark one that nobody confirmed | `SET-PAYEE-2` |
 | Another payment under an approved request, or a new bank account since | `PaymentRequestChanged` | Show what was approved beside what is asked now, and offer to ask again | `SET-APPROVE-2` |
 | A settlement above the open amount | `SettlementExceedsOpenAmount` | Show the open amount | `BIL-SET-1` |
 | The same settlement with another amount | `SettlementConflict` | Show the recorded amount | `BIL-SET-1` |

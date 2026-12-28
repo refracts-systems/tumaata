@@ -113,6 +113,16 @@ export const ReleasedAllocation = Schema.Struct({
   releasedBy: Schema.String,
 })
 
+/** The bank account of the party that the money went to, as it was then. */
+export const PayeeAccount = Schema.Struct({
+  bankAccountId: Uuid,
+  bankName: Schema.String,
+  accountNumber: Schema.String,
+  accountHolder: Schema.String,
+})
+
+export type PayeeAccount = Schema.Schema.Type<typeof PayeeAccount>
+
 export const Payment = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -125,6 +135,8 @@ export const Payment = Schema.Struct({
   amount: FinancialMajorAmount,
   unallocatedAmount: FinancialMajorAmount,
   cashAccountId: Schema.NullOr(Uuid),
+  /** Present only when an outgoing payment names it (ADR-0262). */
+  payeeAccount: Schema.optionalKey(PayeeAccount),
   journalEntryId: Uuid,
   /** What the payment settles now; what was taken back is in `released`. */
   allocations: Schema.Array(Allocation),
@@ -256,7 +268,10 @@ export const ReceivePaymentInput = Schema.Struct({
   withholding: Schema.optionalKey(Withholding),
 })
 
-export const MakePaymentInput = Schema.Struct(PaymentFields)
+/** The bank account of the party that the money goes to; money out of a bank account must name it. */
+const payeeAccountId = Schema.optionalKey(Uuid)
+
+export const MakePaymentInput = Schema.Struct({ ...PaymentFields, payeeAccountId })
 
 const MoneyFields = {
   paymentId: PaymentFields.paymentId,
@@ -265,6 +280,7 @@ const MoneyFields = {
   direction: PaymentDirection,
   paymentDate: CalendarDate,
   cashAccountId: PaymentFields.cashAccountId,
+  payeeAccountId,
 }
 
 /** Money for an order before its invoice; it settles nothing until it is allocated. */
@@ -291,7 +307,7 @@ export const PaymentApprovalSubject = {
 const RequestReason = TrimmedText(300)
 
 export const RequestPaymentInput = Schema.Struct({
-  ...PaymentFields,
+  ...MakePaymentInput.fields,
   /** The id the payment is recorded with once it is approved. */
   paymentId: Uuid,
   reason: RequestReason,
@@ -320,7 +336,9 @@ export const RequestedPayment = Schema.Struct({
   amount: FinancialMajorAmount,
   cashAccountId: Schema.NullOr(Uuid),
   allocations: Schema.Array(Allocation),
-  /** The bank accounts the party had then. */
+  /** The bank account the money goes to; null when the payment names none. */
+  payeeAccount: Schema.NullOr(PayeeAccount),
+  /** The bank accounts that count: the named one, or all that the party had then. */
   bankAccountIds: Schema.Array(Uuid),
 })
 
@@ -333,6 +351,29 @@ export const PaymentRequest = Schema.Struct({
 })
 
 export type PaymentRequest = Schema.Schema.Type<typeof PaymentRequest>
+
+export const PayeeAccountsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+})
+
+/** A bank account of a party that whoever pays can choose. */
+export const PayeeAccountChoice = Schema.Struct({
+  id: Uuid,
+  bankName: Schema.String,
+  accountNumber: Schema.String,
+  accountHolder: Schema.String,
+  currency: Schema.String,
+  /** A second person compared it with what the party sent. */
+  confirmed: Schema.Boolean,
+  /** The last payment of this legal entity to it that was not undone. */
+  lastPaidOn: Schema.NullOr(CalendarDate),
+  /** The one that was paid last, or else the only confirmed one. */
+  proposed: Schema.Boolean,
+})
+
+export type PayeeAccountChoice = Schema.Schema.Type<typeof PayeeAccountChoice>
 
 export const PaymentRequestInput = Schema.Struct({ ...ScopedInput, paymentId: Uuid })
 
@@ -764,6 +805,7 @@ export type PaymentFailure =
   | SettlementErrors.AllocationMismatch
   | SettlementErrors.PaymentAlreadyAllocated
   | SettlementErrors.PaymentNotFound
+  | SettlementErrors.PayeeAccountRefused
   | SettlementErrors.PaymentApprovalRequired
   | SettlementErrors.PaymentRequestChanged
   | SettlementErrors.RefundExceedsClaim
@@ -826,6 +868,10 @@ export interface SettlementService {
   readonly requestAdvance: (
     input: Schema.Codec.Encoded<typeof RequestAdvanceInput>,
   ) => Effect.Effect<PaymentApproval, PaymentFailure>
+  /** The bank accounts of a party, for whoever pays it (ADR-0262). */
+  readonly listPayeeAccounts: (
+    input: Schema.Codec.Encoded<typeof PayeeAccountsInput>,
+  ) => Effect.Effect<ReadonlyArray<PayeeAccountChoice>, CommonFailure>
   /** The payment that was asked for under an id, for the person who decides it. */
   readonly getPaymentRequest: (
     input: Schema.Codec.Encoded<typeof PaymentRequestInput>,
