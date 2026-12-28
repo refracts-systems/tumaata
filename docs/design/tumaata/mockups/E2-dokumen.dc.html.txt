@@ -387,6 +387,7 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 <style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
 .nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
+<style>.tkt{flex:1 1 280px;min-width:240px;max-width:420px}.tkt h2{margin:4px 0 10px;font:600 17px/1.3 'Rubik',Arial,sans-serif}.tkt ul{list-style:none;margin:0;padding:6px;border-radius:16px;background:#F7F7F9}.tkt a{display:block;padding:10px 12px;border-radius:12px;color:#1C1C1E;text-decoration:none}.tkt a:hover{background:#ECECF0}.tkt a:hover b{text-decoration:underline;text-underline-offset:3px}.tkt a:focus-visible{outline:3px solid #3E574F}.tkt b{display:block;font-size:15px;line-height:20px;font-weight:600}.tkt a span{font-size:13px;line-height:18px;color:#5F5F67}.tkt b span{font:inherit;color:inherit}</style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
@@ -451,19 +452,7 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 </div>
 </section>
 
-<aside style="flex:1 1 320px;min-width:280px" aria-label="Satu objek, empat ukuran">
-<div class="mono" style="font-size:13px;color:#B23B12;margin-bottom:10px;font-weight:600">Satu objek, empat ukuran</div>
-<div role="group" aria-label="Ukuran" style="display:flex;flex-wrap:wrap">
-<sc-for list="{{sizes}}" as="s" hint-placeholder-count="4"><button class="seg {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for>
-</div>
-<div style="min-height:220px;display:flex;align-items:center;justify-content:center;background:#ECECEF;border:1px solid #E4E4E8;margin-top:12px;padding:20px">
-<sc-if value="{{ lod.titik }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:10px"><span style="width:28px;height:28px;border-radius:14px;background:#B23B12;display:inline-block"></span><span style="font-size:14px;color:#6B6B73">Di Pantau alur, ribuan sekaligus</span></div></sc-if>
-<sc-if value="{{ lod.strip }}" hint-placeholder-val="{{ false }}"><div style="width:100%;background:#FFFFFF;border:0;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);padding:10px 14px;display:flex;justify-content:space-between;gap:10px"><b class="mono" style="font-size:14px">{{lod.code}}</b><span style="font-size:14px">{{lod.value}}</span></div></sc-if>
-<sc-if value="{{ lod.kartu }}" hint-placeholder-val="{{ false }}"><div style="width:100%;background:#FFFFFF;border:0;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);border-top:10px solid #AE522C;padding:14px 16px"><b class="mono" style="font-size:16px">{{lod.code}}</b><div style="font-size:15px;margin-top:6px">{{lod.cust}}</div><div style="font-size:14px;color:#6B6B73;margin-top:2px">{{lod.status}} · {{lod.value}}</div></div></sc-if>
-<sc-if value="{{ lod.manifest }}" hint-placeholder-val="{{ false }}"><div style="width:100%;background:#FFFFFF;border:0;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);padding:14px 16px;font-size:14px;line-height:1.6"><b class="mono" style="font-size:16px">{{lod.code}}</b><br>{{lod.ent}}<br>Pemilik {{lod.owner}} · Customer {{lod.cust}}<br>Rantai {{lod.chainTxt}}</div></sc-if>
-</div>
-<div style="font-size:14px;line-height:1.5;color:#6B6B73;margin-top:12px">{{lod.note}}</div>
-</aside>
+<aside class="tkt" aria-label="Terkait"><h2>Terkait</h2><ul><sc-for list="{{terkait}}" as="l" hint-placeholder-count="2"><li><a href="{{l.href}}"><b>{{l.nm}}</b><span>{{l.ket}}</span></a></li></sc-for></ul></aside>
 </div>
 </main>
 </div>
@@ -474,13 +463,14 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sel: 1, invoiced: false, size: 3, open: false, prof: 'c3', pol: 'kirim', role: 'w' };
+    this.state = { sel: 1, invoiced: false, open: false, prof: 'c3', pol: 'kirim', role: 'w' };
   }
   renderVals() {
-    const { sel, invoiced, size, open, prof, pol, role } = this.state;
+    const { sel, invoiced, open, prof, pol, role } = this.state;
     const H7 = ['Barang', 'Dipesan', 'Dikirim', 'Sudah difaktur', 'Difaktur sekarang', 'Harga', 'Jumlah'];
     const WARN = 'Setelah terbit: nomor dipakai, jurnal piutang, pendapatan, dan pajak diposting, dan isi faktur tidak bisa diubah. Salah harga atau jumlah dikoreksi dengan nota kredit.';
     const N = (code, st, text, o) => Object.assign({ code, st, text }, o || {});
+    const KAIT = {"c3": [["QT/2026/00377", "Penawaran asal order ini"]], "c4": [["Kasir 2, Bandung 03", "Dibuka 07:55 oleh Sari W."]], "c5": [["INV/2026/01095", "Uang muka, sudah dibayar"], ["Lot L-1124", "3 panel gagal uji tegangan", "L8-lot-dan-pelacakan.dc.html"]], "c6": [["INV/2026/01017", "Tagihan November"]], "c7": [["INV/2026/00941", "Termin 1, sudah dibayar"]], "c9": [], "c10": [], "c12": [["INV/2026/00950", "Royalti September, sudah dibayar"]]};
     const P = {
       c3: {
         chip: 'C3 Distribusi', eyebrow: 'Order ke kas · Order', mod: 'SAL · Penjualan', code: 'SO/2026/00412',
@@ -771,8 +761,6 @@ class Component extends DCLogic {
     };
     const pv = po.pv || { title: '', hd: H7, lines: [], grid: [], sum: '', tot: '' };
     const reset = { open: false, invoiced: false };
-    const labels = ['Titik', 'Strip', 'Kartu', 'Halaman'];
-    const notes = ['Titik: ukuran paling kecil, untuk Pantau alur dengan ribuan dokumen.', 'Strip: satu baris, untuk Perlu tindakan.', 'Kartu: pratinjau di panel samping.', 'Halaman: halaman objek lengkap seperti di kiri.'];
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       profs: Object.keys(P).map((id) => ({ name: P[id].chip, on: prof === id ? 'true' : 'false', cls: prof === id ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { prof: id, pol: Object.keys(P[id].pols)[0], sel: P[id].defSel, role: 'w' })) })),
@@ -800,8 +788,7 @@ class Component extends DCLogic {
         cancel: () => this.setState({ open: false }),
         issue: () => { if (!reader) this.setState({ invoiced: true, open: false, sel: p.inv }); }
       },
-      sizes: labels.map((l, i) => ({ label: l, on: size === i, cls: size === i ? 'on' : '', pick: () => this.setState({ size: i }) })),
-      lod: { titik: size === 0, strip: size === 1, kartu: size === 2, manifest: size === 3, note: notes[size], code: p.code, cust: p.cust, value: p.value, status: p.status[iv], owner: p.owner, ent: p.ent, chainTxt: nodes.map((n) => n.code).join(', ') }
+      terkait: (KAIT[prof] || []).concat(prof === 'c4' ? [] : [[p.cust, prof === 'c12' ? 'Mitra' : 'Pelanggan', 'E12-pelanggan.dc.html']]).map((x) => ({ nm: x[0], ket: x[1], href: x[2] || 'E2-dokumen.dc.html' }))
     };
   }
 }
