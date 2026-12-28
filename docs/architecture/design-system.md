@@ -25,27 +25,35 @@ Patterns live in `apps/web/src/ui/patterns/`: `MasterDetail`, `EntityWorkspace`,
 ## 3. Shell and navigation
 
 The shell ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)) has a
-skip link to `#main`, exactly one `main`, and three parts:
+skip link to `#main`, exactly one `main`, and two parts:
 
 - a top bar with the product name, then two groups
   ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md)),
   separated by space rather than surfaces
   ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)):
-  the search and command field (Ctrl K) and Create, then the current tab's scope and the period,
+  the search and command field (Ctrl K) and Create, then the current page's scope and the period,
   notifications, and the account. Create keeps its label and place on every screen; its menu lists
-  the current screen's document first, then the role's list, and starts new documents only;
-- a row of open-document tabs under it, with "Perlu tindakan" first and each open document or work
-  screen as a tab that can be closed; and
-- a spine on the left with the role home, its flows and their open counts, then search, the day
-  recap, the flow board, and flow settings. It is 184px wide with full names, and the person
-  can narrow it to a 104px rail with short names
-  ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md)); on a phone it is
+  the current screen's document first, then the role's list, and starts new documents only; and
+- a spine on the left with the role home, its flows and their open counts, then, as a lighter
+  group at the bottom, the flow board, flow settings, and settings. It is 216px wide with full
+  names, and the person can narrow it to an 88px rail with an icon and one short word, with the
+  button left of the search field
+  ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md),
+  [ADR-0253](../decisions/0253-group-the-spine-by-flow-color.md)); on a phone it is
   the sheet behind "Alur" in the bottom row
   ([ADR-0250](../decisions/0250-put-work-at-the-bottom-on-a-phone.md)).
 
-The three parts form one frame plane with no surfaces or shadow, and the current tab's page is one
-sheet that the active tab joins; only floating layers (palette, dialogs, menus, pickers, toasts)
+The parts form one frame plane with no shadow, whose only surfaces are the flow tints, the marked
+spine item, and the search field. The current page is one sheet; only floating layers (palette, dialogs, menus, pickers, toasts)
 cast a shadow (ADR-0177).
+
+Open pages belong to the browser ([ADR-0252](../decisions/0252-leave-open-pages-to-browser-tabs.md)):
+
+- a page opens in place, has a complete address with its scope and filters, and names the browser
+  tab after itself; every link to a page is a real link, so Ctrl+click opens a browser tab;
+- the shell has a tab row only after "Buka bersama", for two to twelve documents chosen in a list,
+  with a way back to that list; and
+- the concave corner marks a document in such a set and nothing else.
 
 The spine lists flows and books only
 ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)). A flow belongs in
@@ -66,18 +74,20 @@ The flow board highlights what is held, for how long, and with what effect, not 
 The spine belongs to the employee frame, not to a screen
 ([ADR-0168](../decisions/0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)):
 
+- each flow is one light tint around its name and stages, open or closed, and the marked item is one
+  white pill; the icon and the name carry the same meaning without color (ADR-0253);
 - every workspace inside the frame shows it, including document, list, board, search, settings,
   and extension screens, and its loading, empty, and error states; a screen never hides or
-  narrows it, and the width a person chooses holds for all tabs (ADR-0248);
+  narrows it, and the width a person chooses holds for all pages (ADR-0248);
 - a flow opens its stages under its name in the same width, one flow at a time; the stage opens the
-  page, and the open flow follows the current tab
+  page, and the open flow follows the current page
   ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md));
 - surfaces outside the frame have none: a partner or customer portal with its own navigation, a
   single-task device such as a point of sale, a shop-floor tablet, or a scanner, output such as a
   print, PDF, share link, or email, and the pages before a workspace exists (sign-in, invitation,
   tenant choice, and setup); and
-- a new screen asks, in order: is the person an employee with a role, does the screen live in a
-  tab of the frame, and is it reached from a flow or a book. Three yes answers give it the spine;
+- a new screen asks, in order: is the person an employee with a role, does the screen live in
+  the frame, and is it reached from a flow or a book. Three yes answers give it the spine;
   the spine item it marks current is the flow or book it was reached from.
 
 The spine stays readable as flows grow:
@@ -87,20 +97,20 @@ The spine stays readable as flows grow:
   books), each group with its count, collapsible, and kept open while it holds past-due work;
 - pins belong to the person, not the role, and start with the three flows they opened most in the
   last 30 days;
-- every flow has a short name of two to four characters, unique in the tenant and different from
+- every flow has a short name of one word and at most ten characters, unique in the tenant and different from
   the fixed spine items, which the rail shows; flow settings refuse to publish a flow without one,
   and a new version keeps it; a flow joins a spine when it is published and granted to the role,
   not when its draft is made; and
 - a count above 999 is abbreviated, as in "1,2 rb", with the full number in its tooltip and
   accessible name.
 
-Scope belongs to a tab ([ADR-0162](../decisions/0162-keep-scope-per-tab-and-order-perlu-tindakan-by-ownership-and-urgency.md)):
+Scope belongs to a page (ADR-0252, [ADR-0162](../decisions/0162-keep-scope-per-tab-and-order-perlu-tindakan-by-ownership-and-urgency.md)):
 
-- each list, board, and "Perlu tindakan" tab keeps one group, legal entity, or unit, and a new tab
-  inherits the scope of the tab that opened it;
-- a document tab shows the legal entity that owns the document and leaves the scope of the tab it
-  came from unchanged;
-- comparing several entities is its own report tab, titled with its set;
+- each list, board, and "Perlu tindakan" page keeps one group, legal entity, or unit in its address,
+  and a new page inherits the scope of the page that opened it;
+- a document shows the legal entity that owns it and leaves the scope of the page it came from
+  unchanged;
+- comparing several entities is its own report page, titled with its set;
 - a partial scope reads "cakupan terbatas", and every total names its population; and
 - Create from a group asks for the legal entity first, and the entity is fixed once a draft is
   saved.
@@ -112,19 +122,19 @@ explain a row and never compete in one score. A row finished by another event ch
 and keeps focus and order. A ratio such as "3 dari 240" needs the same scope, period, and cohort
 on both sides.
 
-The tab row recovers ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)):
+The tabs of a set recover ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)):
 
-- "Perlu tindakan" cannot be closed, and one document opens in one tab whatever scope it came from;
-- closing the current tab goes to the tab it came from, then the tab used last, then "Perlu
-  tindakan", and Back and Forward follow the pages actually visited;
+- one document opens in one tab of the set;
+- closing the current tab goes to the tab used last, and closing the last tab goes back to the list;
+  Back and Forward follow the pages actually visited;
 - when the row does not fit, at 390px or under zoom, it shows the current tab and "Tab terbuka (n)",
   on a phone "Tab" in the bottom row opens that list (ADR-0250),
-  and a thirteenth tab offers "Kelola tab" without closing any;
-- a tab with unacknowledged changes says so, and closing it tries to save first and stays open if
+  and a set holds at most twelve documents;
+- a tab or page with unacknowledged changes says so, and closing it tries to save first and stays open if
   saving fails;
 - a document whose access is withdrawn shows "Dokumen tidak tersedia" with no old title or figure;
   and
-- the scope last chosen is offered again in the next session; the row belongs to one window.
+- the scope last chosen is offered again in the next session; a set belongs to one browser tab.
 
 The tabs are links in a `nav`, not an ARIA tablist: the current tab and spine item carry
 `aria-current="page"`, and each close button is named for its tab. Each module declares its navigation in

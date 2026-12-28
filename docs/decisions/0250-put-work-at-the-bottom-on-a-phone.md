@@ -5,6 +5,7 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0159, ADR-0162, ADR-0248, ADR-0249
 - Amends: ADR-0177 (decision 5, the two rows on a phone), ADR-0163 (decision 2, where the folded tabs stand)
+- Amended by: ADR-0252 (decisions 4 and 5, "Tab" only while a set is open)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/architecture/design-system.md`, the mockups

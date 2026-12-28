@@ -4,7 +4,8 @@
 - Date: 2026-12-05
 - Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (decision 2, the tab row), ADR-0160 (decision 6, where shapes are kept)
-- Amended by: ADR-0250 (decision 2, on a phone the tabs are a list in the bottom row)
+- Amended by: ADR-0250 (decision 2, on a phone the tabs are a list in the bottom row), ADR-0252 (decisions 1 to 3 and 5,
+  tabs only for documents opened together)
 - Compatible with: ADR-0158, ADR-0161, ADR-0162
 - Supersedes: None
 - Superseded by: None

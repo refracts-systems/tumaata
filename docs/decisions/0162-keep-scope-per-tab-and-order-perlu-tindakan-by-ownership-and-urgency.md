@@ -5,6 +5,7 @@
 - Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (decision 1, the entity in the top bar), ADR-0161 (the example in decision 6)
 - Compatible with: ADR-0158, ADR-0160
+- Amended by: ADR-0252 (decision 1, scope belongs to a page)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`
