@@ -26,7 +26,7 @@ a[href],button,label[for],summary,select{cursor:pointer}
 button:disabled{cursor:not-allowed}
 .cmd{flex:1 1 320px;min-height:44px;box-sizing:border-box;background:#3A3A40;color:#F3F3F5;font:500 15px 'Rubik',sans-serif;padding:0 16px;display:flex;align-items:center;border-radius:4px;text-decoration:none}
 .cmd:hover{background:#FAFAFB}
-.cmd:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.cmd:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .b:active{transform:translateY(1px)}
 .nv{color:#A3A3AB;text-decoration:none;font:500 14px 'Rubik',sans-serif;min-height:44px;display:inline-flex;align-items:center}
 .nv:hover{color:#F3F3F5}
@@ -35,7 +35,7 @@ button:disabled{cursor:not-allowed}
 .node.done{background:#1C1C1E;color:#F3F3F5}
 .node.now{border:2px solid #B23B12}
 .node.sel{box-shadow:0 0 0 3px #B23B12}
-.node:focus-visible,.b:focus-visible,.seg:focus-visible,.nv:focus-visible{outline:3px solid #B23B12;outline-offset:3px}
+.node:focus-visible,.b:focus-visible,.seg:focus-visible,.nv:focus-visible{outline:3px solid #3E574F;outline-offset:3px}
 .b{font:600 15px 'Rubik',Arial,sans-serif;min-height:44px;padding:0 20px;border-radius:4px;cursor:pointer;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
 .b:hover{background:#B23B12;border-color:#B23B12}
 .seg{font:600 14px 'Rubik',sans-serif;min-height:44px;padding:0 14px;background:#FFFFFF;color:#1C1C1E;border:1px solid #D6D6DB;margin-left:-1px;cursor:pointer}
@@ -59,7 +59,7 @@ button:disabled{cursor:not-allowed}
 .wsl:hover{background:#F3F3F5}
 .wsl.on{background:#F3F3F5;font-weight:600;border-color:#D6D6DB;margin-bottom:-1px}
 .wsl.doc{font-family:'Rubik',sans-serif;font-size:13px}
-.wsl:focus-visible{outline:3px solid #B23B12;outline-offset:-3px}
+.wsl:focus-visible{outline:3px solid #3E574F;outline-offset:-3px}
 .kick{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
 h2.minc,h3.minc{font-family:'Rubik',Arial,sans-serif;font-weight:600}
 .b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px}

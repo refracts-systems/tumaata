@@ -45,11 +45,11 @@ button{cursor:pointer}
 .err{color:#B23B12;font-size:14px;margin-top:6px}
 .ok{background:#ECECEF;border-left:4px solid #2F5233;padding:10px 12px;margin-top:12px;font-size:15px}
 .note{border:1px dashed #B23B12;background:#FFFFFF;padding:12px 16px;font-size:14px;color:#4A4A52}
-.lg:focus-visible,.nv:focus-visible,.b:focus-visible,.in:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.lg:focus-visible,.nv:focus-visible,.b:focus-visible,.in:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 /* status backend layer */
 .bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Golos Text',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
 .bsw:hover{background:#3A3A40}.bsw[aria-pressed="true"]{background:#F3F3F5;color:#1C1C1E}
-.bsw:focus-visible,.bsx:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.bsw:focus-visible,.bsx:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .bsd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 9px}
 .bsd.ok{background:#4A6E4D}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
 .bsp{position:absolute;left:16px;bottom:16px;z-index:60;width:460px;max-height:620px;overflow:auto;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 8px 24px rgba(27,38,56,.18);padding:16px 18px;font:400 14px/1.4 'Golos Text',Arial,sans-serif;color:#1C1C1E}

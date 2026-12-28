@@ -50,11 +50,13 @@ ADR-0177 says which surfaces float. It does not say which one may cover another,
 - ui-sdk has a popover that finds a side. Our component adds the wide form, the place beside the field, and the sheet.
 - The browser must support the `popover` attribute. Current versions of the main browsers do.
 - Old mockups keep their `z-index` values until their fields or menus are replaced.
+- The keys and the use of each surface are in ADR-0268.
 
 ## Implementation status
 
 - [x] The board `PR-L-urutan-tampil` and the date field of `E23-catat-tagihan`
 - [x] The menus of the top bar and the lists and calendars of the other mockups. On a phone they were covered by the
   navigation rail and cut at the edge of the screen
-- [ ] The dialogs of the other mockups
+- [x] The dialogs and command windows of 15 mockups. `E9` and `E17` show several states side by side in frames, so their
+  dialogs stay in the frame
 - [ ] The application, from January 2027

@@ -26,7 +26,7 @@ button:disabled{cursor:not-allowed}
 .brand{font:700 22px 'Rubik',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5}
 .nv{color:#A3A3AB;text-decoration:none;font:500 14px 'Rubik',sans-serif;min-height:44px;display:inline-flex;align-items:center}
 .nv:hover{color:#F3F3F5}
-.nv:focus-visible,.q:focus-visible,.res:focus-visible,.b:focus-visible,.st:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.nv:focus-visible,.q:focus-visible,.res:focus-visible,.b:focus-visible,.st:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .q{font:500 22px 'Rubik',Arial,sans-serif;width:100%;box-sizing:border-box;min-height:56px;border:1px solid #1C1C1E;background:#FFFFFF;color:#1C1C1E;padding:0 18px}
 .tag{font:700 15px 'Rubik',sans-serif;letter-spacing:1px;width:64px;text-align:center;padding:4px 0;color:#FFFFFF;flex:0 0 auto}
 .res{display:flex;flex-wrap:wrap;align-items:center;gap:18px;width:100%;box-sizing:border-box;min-height:56px;padding:10px 20px;border:0;border-bottom:1px solid #E4E4E8;background:transparent;color:#1C1C1E;text-align:left;font:inherit;text-decoration:none}
@@ -58,7 +58,7 @@ button:disabled{cursor:not-allowed}
 .wsl:hover{background:#F3F3F5}
 .wsl.on{background:#F3F3F5;font-weight:600;border-color:#D6D6DB;margin-bottom:-1px}
 .wsl.doc{font-family:'Rubik',sans-serif;font-size:13px}
-.wsl:focus-visible{outline:3px solid #B23B12;outline-offset:-3px}
+.wsl:focus-visible{outline:3px solid #3E574F;outline-offset:-3px}
 .kick{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
 h2.minc,h3.minc{font-family:'Rubik',Arial,sans-serif;font-weight:600}
 .b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px}
@@ -293,7 +293,7 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 .res.sub{min-height:44px;padding:8px 20px 8px 102px;gap:12px;background:#FCFCFD}
 .res.sub .rcode{font-size:14px;font-weight:500}
 .subn{display:block;padding:0 20px 8px 102px;font-size:12px;color:#6B6B73;background:#FCFCFD;border-bottom:1px solid #EFEFF2}
-.aci:focus-visible,.hl:focus-visible,.dym button:focus-visible,.srt button:focus-visible,.fv:focus-visible,.try:focus-visible,.fa:focus-visible,.fc button:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.aci:focus-visible,.hl:focus-visible,.dym button:focus-visible,.srt button:focus-visible,.fv:focus-visible,.try:focus-visible,.fa:focus-visible,.fc button:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 </style>
 <style>
 /* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang, satu lembar putih, header tanpa kotak */

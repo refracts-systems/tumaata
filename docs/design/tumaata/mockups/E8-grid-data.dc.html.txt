@@ -34,7 +34,7 @@ button,label[for]{cursor:pointer}
 .fc.on{background:#1C1C1E;color:#F3F3F5}
 .tg{min-height:36px;padding:0 12px;background:none;border:1px solid #D6D6DB;border-radius:18px;font:600 13px 'Rubik',Arial,sans-serif;color:#1C1C1E}
 .tg[aria-pressed="true"]{background:#1C1C1E;color:#F3F3F5}
-.ot:focus-visible,.q:focus-visible,.fc:focus-visible,.tg:focus-visible,.hb:focus-visible,.rw:focus-visible,.b:focus-visible,.lk:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.ot:focus-visible,.q:focus-visible,.fc:focus-visible,.tg:focus-visible,.hb:focus-visible,.rw:focus-visible,.b:focus-visible,.lk:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .box{background:#FFFFFF;border:1px solid #D6D6DB;overflow:auto}
 table.g{width:100%;border-collapse:collapse;font-size:14px}
 .g th{position:sticky;top:0;z-index:2;background:#F3F3F5;border-bottom:1px solid #D6D6DB;padding:0;text-align:left}
@@ -82,7 +82,7 @@ table.g{width:100%;border-collapse:collapse;font-size:14px}
 .wsl:hover{background:#F3F3F5}
 .wsl.on{background:#F3F3F5;font-weight:600;border-color:#D6D6DB;margin-bottom:-1px}
 .wsl.doc{font-family:'Rubik',sans-serif;font-size:13px}
-.wsl:focus-visible{outline:3px solid #B23B12;outline-offset:-3px}
+.wsl:focus-visible{outline:3px solid #3E574F;outline-offset:-3px}
 .kick{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
 h2.minc,h3.minc{font-family:'Rubik',Arial,sans-serif;font-weight:600}
 .b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px}

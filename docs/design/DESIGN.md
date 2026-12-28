@@ -122,6 +122,8 @@ shows every value on one board.
   held or possibly wrong. Test a form by covering its labels (board `PR-0`).
 - **Floating surfaces have one order:** sheet, bars, choices, dialogs, messages. A calendar or list is never cut off and never
   covers its own field; it opens below, above, wider, or beside it, and as a sheet on a phone (ADR-0267, board `PR-L`).
+- **An action that can be undone runs at once** and offers "Urungkan"; one that cannot be undone asks first and names its
+  effect. A message is never the only place of an action (ADR-0268, board `PR-5`).
 - **Language, country, and currency are separate.** Language gives words and direction, the legal entity's country gives
   number and date formats, and the currency gives the decimals. Styles use start and end, never left and right.
 

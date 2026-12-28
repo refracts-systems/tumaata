@@ -31,7 +31,7 @@ button:disabled{cursor:not-allowed}
 .node{position:absolute;width:260px;height:70px;box-sizing:border-box;font:inherit;text-align:left;cursor:pointer;color:#1C1C1E;background:#FFFFFF;border:1px solid #1C1C1E;border-left:8px solid #2E5A87;padding:8px 14px;transition:transform .12s ease-out}
 .node:hover{transform:translateY(-2px)}
 .node.sel{box-shadow:0 0 0 3px #B23B12}
-.node:focus-visible,.b:focus-visible,.nv:focus-visible{outline:3px solid #B23B12;outline-offset:3px}
+.node:focus-visible,.b:focus-visible,.nv:focus-visible{outline:3px solid #3E574F;outline-offset:3px}
 .b{font:600 15px 'Rubik',Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:4px;cursor:pointer;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
 .b:hover{background:#B23B12;border-color:#B23B12}
 .b.g{background:transparent;color:#1C1C1E}
@@ -55,7 +55,7 @@ button:disabled{cursor:not-allowed}
 .wsl:hover{background:#F3F3F5}
 .wsl.on{background:#F3F3F5;font-weight:600;border-color:#D6D6DB;margin-bottom:-1px}
 .wsl.doc{font-family:'Rubik',sans-serif;font-size:13px}
-.wsl:focus-visible{outline:3px solid #B23B12;outline-offset:-3px}
+.wsl:focus-visible{outline:3px solid #3E574F;outline-offset:-3px}
 .kick{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
 h2.minc,h3.minc{font-family:'Rubik',Arial,sans-serif;font-weight:600}
 .b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px}

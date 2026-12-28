@@ -33,7 +33,7 @@ button:disabled{cursor:not-allowed}
 .st{font:600 14px 'Rubik',sans-serif;min-height:40px;padding:0 14px;background:#FFFFFF;color:#1C1C1E;border:1px solid #D6D6DB;margin-left:-1px}
 .st.on{background:#1C1C1E;color:#F3F3F5}
 .st:hover{background:#ECECEF}.st.on:hover{background:#1C1C1E}
-.b:focus-visible,.st:focus-visible,.pk:focus-visible,.in:focus-visible,.mi:focus-visible,.x:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.b:focus-visible,.st:focus-visible,.pk:focus-visible,.in:focus-visible,.mi:focus-visible,.x:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .frame{background:#FFFFFF;border:1px solid #1C1C1E}
 .ftop{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #1C1C1E;color:#FFFFFF}
 .tag{font:700 15px 'Rubik',sans-serif;letter-spacing:1px;padding:4px 10px;background:rgba(0,0,0,.18)}
@@ -69,7 +69,7 @@ table.ln{table-layout:fixed}
 .pv b{font-size:13px;flex:0 0 auto}
 .pv .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pq{width:100%;box-sizing:border-box;min-height:36px;padding:0 10px;border:1px solid #1C1C1E;border-radius:3px;font:500 15px 'Rubik',sans-serif;background:#fff;color:#1C1C1E}
-.pq:focus-visible,.pv:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
+.pq:focus-visible,.pv:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .ln .menu{left:10px;right:auto;min-width:420px}
 .mi.hit{background:#ECECEF}
 .mhint{display:flex;gap:10px;align-items:center;padding:8px 10px 4px;border-top:1px solid #EFEFF2;margin-top:4px;font-size:12px;color:#6B6B73}
@@ -111,7 +111,7 @@ table.ln{table-layout:fixed}
 .wsl:hover{background:#F3F3F5}
 .wsl.on{background:#F3F3F5;font-weight:600;border-color:#D6D6DB;margin-bottom:-1px}
 .wsl.doc{font-family:'Rubik',sans-serif;font-size:13px}
-.wsl:focus-visible{outline:3px solid #B23B12;outline-offset:-3px}
+.wsl:focus-visible{outline:3px solid #3E574F;outline-offset:-3px}
 .kick{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
 h2.minc,h3.minc{font-family:'Rubik',Arial,sans-serif;font-weight:600}
 .b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px}

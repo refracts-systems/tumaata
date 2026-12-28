@@ -758,9 +758,42 @@ class TmIsian {
     return this.isi(id, { daftar: false, ltr: true, tulis: kel, artinya: kel, gb: (v, x) => { const d = x == null ? v || '' : inti(x), z = /\D/.test(d); return ['slt', [...Array(16).keys()].map((i) => [d.length > 16 || z ? 'er' : i >= d.length ? '' : 'is'])]; }, gagal: (x) => { const d = inti(x); return /\D/.test(d) ? 'NPWP hanya berisi angka.' : d.length > 16 ? d.length + ' angka, lebih ' + (d.length - 16) + '.' : d.length + ' dari 16 angka.'; }, baca: (x) => { const d = inti(x); return /^(\d{15}|\d{16})$/.test(d) ? [{ v: d.length === 15 ? '0' + d : d, t: '' }] : []; }, tahu: (d) => this.M('16 angka, lengkap · ' + (d[0] === '0' ? 'Badan usaha' : 'Perorangan, NIK')), ...c });
   }
 }
+// Pop-up di lapisan teratas peramban (ADR-0267). Esc menutup yang paling atas, fokus kembali ke pembukanya, isi panjang menggulir di dalam.
+class TmDialog {
+  constructor(h) {
+    this.T = [];
+    this.kunci = (e) => this.tekan(e); this.klik = (e) => { const t = this.T[this.T.length - 1]; if (t && e.target === t.e && (t.e.matches('.veil') || !t.e.querySelector('input,textarea,select'))) this.tutup(t.e); };
+    const pasang = { componentDidMount: () => { document.addEventListener('keydown', this.kunci); document.addEventListener('mousedown', this.klik); this.lihat(); }, componentDidUpdate: () => this.lihat(), componentWillUnmount: () => { document.removeEventListener('keydown', this.kunci); document.removeEventListener('mousedown', this.klik); } };
+    for (const k in pasang) { const asli = h[k]; h[k] = (...z) => { pasang[k](); return asli && asli.apply(h, z); }; }
+  }
+  lihat() {
+    const D = [...document.querySelectorAll('.dlg,.veil,.scr:has(>.pop)')];
+    for (const t of this.T.filter((t) => !D.includes(t.e))) { this.T.splice(this.T.indexOf(t), 1); setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body) && t.asal && t.asal.isConnected) t.asal.focus({ preventScroll: true }); }, 80); }
+    for (const e of D) {
+      if (!e.showPopover || e.matches(':popover-open')) continue;
+      const p = e.firstElementChild; this.T.push({ e, asal: document.activeElement });
+      e.setAttribute('popover', 'manual'); e.showPopover();
+      Object.assign(e.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', margin: '0', border: '0', paddingInline: '16px', boxSizing: 'border-box', color: 'inherit', overflow: 'hidden', zIndex: 'auto' });
+      if (!p.matches('.pop')) { const atas = parseFloat(getComputedStyle(e).paddingTop) || 0, jarak = innerHeight < 700 ? 16 : Math.min(atas, 140); if (atas > 16) e.style.paddingTop = jarak + 'px'; Object.assign(p.style, { boxSizing: 'border-box', maxWidth: '100%', maxHeight: 'calc(100dvh - ' + (atas > 16 ? jarak + 16 : 32) + 'px)', overflowY: 'auto', overscrollBehavior: 'contain' }); }
+      else p.style.maxHeight = innerWidth > 720 ? 'calc(100dvh - 48px)' : '94dvh';
+      if (p.matches('.pal')) p.setAttribute('aria-modal', 'true');
+      setTimeout(() => { if (!e.isConnected || e.contains(document.activeElement)) return; const f = p.matches('.pal') ? p.querySelector('input') : p.querySelector('h2,h3'); if (f) { if (!f.matches('input')) { f.tabIndex = -1; f.style.outline = '0'; } f.focus({ preventScroll: true }); } }, 90);
+    }
+  }
+  tutup(e) { const b = [...e.querySelectorAll('button')].find((b) => /^(Tutup|Batal|Close|Cancel)$/.test((b.getAttribute('aria-label') || b.textContent).trim())); if (b) b.click(); }
+  tekan(e) {
+    const t = this.T[this.T.length - 1]; if (e.defaultPrevented) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { const c = !t && [...document.querySelectorAll('button')].find((b) => /Ctrl ?K/.test(b.textContent)); if (c) { e.preventDefault(); c.click(); } return; }
+    if (!t) return;
+    const p = t.e, b = [...p.querySelectorAll('a[href],button,input,select,textarea,[tabindex="0"]')].filter((x) => x.offsetWidth && !x.disabled && x.tabIndex >= 0), i = b.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); this.tutup(p); }
+    else if (e.key === 'Tab' && b.length && (e.shiftKey ? i <= 0 : i === b.length - 1)) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus(); }
+    else if (p.matches('.veil')) { const m = b.filter((x) => x.matches('.mi')), j = m.indexOf(document.activeElement); if (/^Arrow(Up|Down)$/.test(e.key) && m.length) { e.preventDefault(); const n = j + (e.key === 'ArrowDown' ? 1 : -1); (n < 0 ? p.querySelector('input') || m[0] : m[Math.min(n, m.length - 1)]).focus(); } else if (e.key === 'Enter' && j < 0 && document.activeElement.matches('input') && m[0]) { e.preventDefault(); m[0].click(); } }
+  }
+}
 class Component extends DCLogic {
   constructor(props) {
-    super(props); this.pr = new TmIsian(this);
+    super(props); new TmDialog(this); this.pr = new TmIsian(this);
     this.state = { sec: 'ring', prov: 'own', f: 'semua', dlg: false, mfa: true, mfaDlg: false, scope: 'some', x: '' };
   }
   renderVals() {
