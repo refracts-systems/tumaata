@@ -31,6 +31,7 @@ const oidcConfiguration = {
   jwksUri: "https://issuer.example.test/jwks",
   redirectUri: "http://127.0.0.1:5173/auth/callback",
   scopes: ["openid"],
+  algorithms: ["RS256"],
 } satisfies OidcAuthenticationConfiguration
 
 const provider = makeOidcIdentityProvider(oidcConfiguration)
@@ -129,5 +130,150 @@ it.effect("accepts a valid OIDC assertion and rejects invalid claims", () =>
       ExternalProviderUnavailable,
     )
     yield* Effect.sync(() => (globalThis.fetch = originalFetch))
+  }),
+)
+
+type TestKey = {
+  readonly alg: string
+  readonly kid: string
+  readonly privateKey: CryptoKey
+  readonly sign: Algorithm | EcdsaParams
+  readonly jwk: JsonWebKey & { readonly kid: string }
+}
+
+const makeKey = (
+  alg: string,
+  generate: Algorithm | RsaHashedKeyGenParams | EcKeyGenParams,
+  sign: Algorithm | EcdsaParams,
+) =>
+  Effect.promise(async (): Promise<TestKey> => {
+    // SAFETY: every algorithm used here is a signature algorithm, which generates a pair.
+    const pair = (await crypto.subtle.generateKey(generate, true, [
+      "sign",
+      "verify",
+    ])) as CryptoKeyPair
+
+    const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey)
+
+    return { alg, kid: alg, privateKey: pair.privateKey, sign, jwk: { ...jwk, kid: alg } }
+  })
+
+const rsaKey = (modulusLength: number) =>
+  makeKey(
+    "RS256",
+    {
+      name: "RSASSA-PKCS1-v1_5",
+      modulusLength,
+      publicExponent: new Uint8Array([1, 0, 1]),
+      hash: "SHA-256",
+    },
+    { name: "RSASSA-PKCS1-v1_5" },
+  )
+
+const signToken = (key: TestKey) =>
+  Effect.promise(async () => {
+    const now = Math.floor(Date.now() / 1_000)
+
+    const signingInput = `${encode({ alg: key.alg, kid: key.kid })}.${encode({
+      iss: oidcConfiguration.issuerUrl,
+      sub: "subject-123",
+      aud: oidcConfiguration.audience,
+      iat: now,
+      exp: now + 300,
+    })}`
+
+    const signature = await crypto.subtle.sign(
+      key.sign,
+      key.privateKey,
+      new TextEncoder().encode(signingInput),
+    )
+
+    return `${signingInput}.${encodeBytes(new Uint8Array(signature))}`
+  })
+
+/** Answers every request for the keys of the issuer, and counts them. */
+const publishKeys = (keys: readonly TestKey[]) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const originalFetch = globalThis.fetch
+      const requests = { count: 0, originalFetch }
+      // SAFETY: the fake answers like fetch for the only address the adapter reads.
+      globalThis.fetch = (() => {
+        requests.count += 1
+
+        return Promise.resolve(new Response(JSON.stringify({ keys: keys.map((key) => key.jwk) })))
+      }) as typeof fetch
+
+      return requests
+    }),
+    ({ originalFetch }) => Effect.sync(() => (globalThis.fetch = originalFetch)),
+  )
+
+it.effect("accepts each listed algorithm and refuses one that is not listed", () =>
+  Effect.gen(function* () {
+    const keys = [
+      yield* rsaKey(2_048),
+      yield* makeKey(
+        "ES256",
+        { name: "ECDSA", namedCurve: "P-256" },
+        { name: "ECDSA", hash: "SHA-256" },
+      ),
+      yield* makeKey("EdDSA", { name: "Ed25519" }, { name: "Ed25519" }),
+      yield* makeKey("ML-DSA-65", { name: "ML-DSA-65" }, { name: "ML-DSA-65" }),
+      yield* makeKey("ML-DSA-87", { name: "ML-DSA-87" }, { name: "ML-DSA-87" }),
+    ]
+
+    yield* publishKeys(keys)
+
+    const postQuantum = makeOidcIdentityProvider({
+      ...oidcConfiguration,
+      algorithms: ["ML-DSA-65"],
+    })
+
+    const all = makeOidcIdentityProvider({
+      ...oidcConfiguration,
+      algorithms: ["RS256", "ES256", "EdDSA", "ML-DSA-65", "ML-DSA-87"],
+    })
+
+    for (const key of keys) {
+      const token = yield* signToken(key)
+      assert.strictEqual((yield* all.authenticate(token)).subject, "subject-123")
+
+      if (key.alg === "ML-DSA-65") {
+        assert.strictEqual((yield* postQuantum.authenticate(token)).subject, "subject-123")
+      } else {
+        assert.instanceOf(
+          yield* Effect.flip(postQuantum.authenticate(token)),
+          InvalidExternalAssertion,
+        )
+      }
+    }
+  }),
+)
+
+it.effect("refuses an RSA key under 2048 bits", () =>
+  Effect.gen(function* () {
+    const weak = yield* rsaKey(1_024)
+    yield* publishKeys([weak])
+    const issuer = makeOidcIdentityProvider(oidcConfiguration)
+    assert.instanceOf(
+      yield* Effect.flip(issuer.authenticate(yield* signToken(weak))),
+      InvalidExternalAssertion,
+    )
+  }),
+)
+
+it.effect("does not ask the issuer for its keys again for every unknown key ID", () =>
+  Effect.gen(function* () {
+    const known = yield* rsaKey(2_048)
+    const requests = yield* publishKeys([known])
+    const issuer = makeOidcIdentityProvider(oidcConfiguration)
+    const token = yield* signToken({ ...known, kid: "unknown" })
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      assert.instanceOf(yield* Effect.flip(issuer.authenticate(token)), ExternalProviderUnavailable)
+    }
+
+    assert.strictEqual(requests.count, 1)
   }),
 )
