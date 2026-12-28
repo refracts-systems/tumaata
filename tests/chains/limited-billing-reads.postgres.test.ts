@@ -205,6 +205,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               billing.listMissingGoodsClearings(legal),
               billing.getBillTolerance(legal),
               billing.getBillLookalikeRules(legal),
+              billing.listBillExceptions(legal),
               billing.listBillLookalikes(legal),
               billing.getPipelineFacts(legal),
               billing.listStage({ ...legal, kind: "customer_invoice", open: true, limit: 5 }),

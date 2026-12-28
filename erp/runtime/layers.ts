@@ -581,6 +581,10 @@ export const serviceLayers = (
     ),
   )
 
+  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
+  )
+
   const BillingServiceLive = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -588,6 +592,7 @@ export const serviceLayers = (
         BusinessRequirements,
         ApprovalServiceLive,
         OrderReceiptsLive,
+        LegalEntityDayServiceLive,
         PurchaseDocumentServiceLive,
         LedgerLive,
         NumberingServiceLive,
@@ -644,10 +649,6 @@ export const serviceLayers = (
 
   const RegisteredPlaceServiceLive = RegisteredPlacesLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, IndonesianIdentifierSchemesLive)),
-  )
-
-  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
   )
 
   const CashCloseServiceLive = CashClosesLive.pipe(

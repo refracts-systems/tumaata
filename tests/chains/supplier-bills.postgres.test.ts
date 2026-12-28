@@ -1,5 +1,6 @@
 import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
+import * as TestClock from "effect/testing/TestClock"
 
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import {
@@ -412,7 +413,13 @@ it.effect.skipIf(databaseUrl === undefined)(
             supplierReference: "FKT-118",
           }
 
-          const warning = { ...likeFirst, kind: "same_day_total", action: "warn" } as const
+          const warning = {
+            ...likeFirst,
+            kind: "same_day_total",
+            action: "warn",
+            exceptionId: null,
+          } as const
+
           assert.deepStrictEqual(yield* check("KW/77", "300"), [warning])
           assert.deepStrictEqual(yield* check("KW/77", "301"), [])
           const marked = yield* bill("KW/77", { quantity: "3" }, tenth)
@@ -522,6 +529,143 @@ it.effect.skipIf(databaseUrl === undefined)(
             "billing_bill_lookalike_rule_immutable",
             "billing_bill_lookalike_immutable",
           ])
+        }).pipe(Effect.provide(erpChainLayers(client, grantsIn(tenantId))))
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+// [BIL-BILL-6] ADR-0264
+it.effect.skipIf(databaseUrl === undefined)(
+  "treats the bills of one supplier differently until the last day of its exception",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const scope = { principal: clerk, tenantId }
+        const legal = { ...scope, legalEntityId }
+        yield* TestClock.setTime(Date.parse("2026-12-20T03:00:00Z"))
+
+        yield* Effect.gen(function* () {
+          const billing = yield* BillingService
+          const { supplier, order } = yield* purchasingFixture(scope, legalEntityId)
+          const one = yield* supplier("PT Beruntun")
+          const two = yield* supplier("PT Lain")
+          const own = yield* order(one.accountId, { quantity: "50" })
+          const other = yield* order(two.accountId, { quantity: "50" })
+          yield* own.receive("50", tenth)
+          yield* other.receive("50", tenth)
+
+          const held = billing
+            .listHeldBills(legal)
+            .pipe(Effect.map((bills) => bills.map(({ invoiceId }) => invoiceId)))
+
+          const exception = {
+            ...legal,
+            partyId: one.partyId,
+            validTo: "2026-12-31",
+            reason: "Nomornya berurutan tiap pengiriman",
+            lookalikes: { oneCharacter: "warn" as const },
+          }
+
+          // It has an end, at most a year away, and it is about a party that exists.
+          for (const validTo of ["2026-12-19", "2027-12-22"]) {
+            assert.strictEqual(
+              yield* refusal(billing.setBillException({ ...exception, validTo })),
+              "BillExceptionPeriodInvalid",
+            )
+          }
+
+          assert.strictEqual(
+            yield* refusal(billing.setBillException({ ...exception, partyId: uuidv7() })),
+            "PartyNotFound",
+          )
+
+          // The limits of the legal entity are those of a supplier too, and one case has to differ.
+          assert.strictEqual(
+            yield* refusal(billing.setBillException({ ...exception, lookalikes: {} })),
+            "SchemaError",
+          )
+
+          const tooMild = yield* Effect.flip(
+            Effect.tryPromise({
+              try: () => client`
+                insert into billing.bill_exceptions
+                  (id, tenant_id, legal_entity_id, party_id, same_number, valid_to, reason, configured_by)
+                values (${uuidv7()}, ${tenantId}, ${legalEntityId}, ${one.partyId}, 'warn', '2026-12-31', 'x', 'x')
+              `,
+              catch: (error) => error,
+            }),
+          )
+
+          assert.strictEqual(postgresConstraint(tooMild), "bill_exceptions_values_check")
+
+          const [set] = yield* billing.setBillException(exception)
+          assert.deepInclude(set, {
+            partyId: one.partyId,
+            lookalikes: { oneCharacter: "warn" },
+            validTo: "2026-12-31",
+            configuredBy: clerk.userAccountId,
+            state: "counts",
+          })
+
+          // Neighbouring numbers of this supplier only leave a mark; those of another are held.
+          yield* own.bill("A-101", { quantity: "3" }, tenth)
+          const marked = yield* own.bill("A-102", { quantity: "3" }, tenth)
+          yield* other.bill("A-101", { quantity: "3" }, tenth)
+          const waiting = yield* other.bill("A-102", { quantity: "3" }, tenth)
+          assert.deepStrictEqual(yield* held, [waiting.id])
+
+          const found = yield* billing.listBillLookalikes({ ...legal, billId: marked.id })
+          assert.deepStrictEqual(
+            found.map(({ earlier }) => [earlier.kind, earlier.action, earlier.exceptionId]),
+            [["one_character", "warn", set!.id]],
+          )
+
+          // A case that the exception leaves out follows the legal entity.
+          assert.strictEqual(
+            yield* refusal(own.bill("a-101", { quantity: "1" }, tenth)),
+            "SupplierInvoiceAlreadyBilled",
+          )
+
+          // After its last day the setting of the legal entity counts again.
+          yield* TestClock.setTime(Date.parse("2026-12-31T23:00:00Z"))
+          yield* own.bill("A-103", { quantity: "4" }, tenth)
+          yield* own.bill("A-104", { quantity: "4" }, tenth)
+          assert.deepStrictEqual(yield* held, [waiting.id])
+          yield* TestClock.setTime(Date.parse("2027-01-01T00:00:00Z"))
+          yield* own.bill("A-105", { quantity: "5" }, tenth)
+          const late = yield* own.bill("A-106", { quantity: "5" }, tenth)
+          assert.sameMembers([...(yield* held)], [waiting.id, late.id])
+
+          // Somebody decides it again, changes it, and ends it before its day.
+          const again = { ...exception, validTo: "2027-06-30" }
+          yield* billing.setBillException(again)
+          yield* billing.setBillException({ ...again, lookalikes: { oneCharacter: "refuse" } })
+          assert.strictEqual(
+            yield* refusal(own.bill("A-107", { quantity: "5" }, tenth)),
+            "SupplierInvoiceAlreadyBilled",
+          )
+
+          const ending = { ...legal, partyId: one.partyId, reason: "Pola nomornya sudah berubah" }
+          yield* billing.endBillException(ending)
+          const history = yield* billing.endBillException(ending)
+          assert.deepStrictEqual(
+            history.map(({ state }) => state),
+            ["ending", "replaced", "replaced", "replaced"],
+          )
+          assert.lengthOf(yield* billing.listBillExceptions({ ...legal, partyId: two.partyId }), 0)
+          yield* own.bill("A-107", { quantity: "5" }, tenth)
+
+          const rewritten = yield* Effect.flip(
+            Effect.tryPromise({
+              try: () => client`update billing.bill_exceptions set valid_to = '2099-12-31'`,
+              catch: (error) => error,
+            }),
+          )
+
+          assert.strictEqual(postgresConstraint(rewritten), "billing_bill_exception_immutable")
         }).pipe(Effect.provide(erpChainLayers(client, grantsIn(tenantId))))
       }),
     ),

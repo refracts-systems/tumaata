@@ -530,6 +530,8 @@ export const billLookalikes = billingSchema.table(
       enum: ["same_number", "other_writing", "one_character", "same_day_total"],
     }).notNull(),
     action: text("action", { enum: ["warn", "hold"] }).notNull(),
+    /** The exception for the supplier that chose the action; null when the legal entity's setting did. */
+    exceptionId: uuid("exception_id"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -582,6 +584,54 @@ export const billLookalikeRules = billingSchema.table(
         ${table.otherWriting} in ('warn', 'hold', 'refuse') and
         ${table.oneCharacter} in ('warn', 'hold', 'refuse') and
         ${table.sameDayTotal} in ('warn', 'hold', 'refuse')`,
+    ),
+  ],
+)
+
+/**
+ * What a legal entity decided for one supplier instead of its own settings (ADR-0264). Every change is a row, and
+ * the last one of a supplier counts through its last day; a row without one ends the exception. A case that is null
+ * follows the legal entity. Another setting, such as the tolerance, can become a column here.
+ */
+export const billExceptions = billingSchema.table(
+  "bill_exceptions",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    sameNumber: text("same_number", { enum: ["hold", "refuse"] }),
+    otherWriting: text("other_writing", { enum: ["warn", "hold", "refuse"] }),
+    oneCharacter: text("one_character", { enum: ["warn", "hold", "refuse"] }),
+    sameDayTotal: text("same_day_total", { enum: ["warn", "hold", "refuse"] }),
+    validTo: date("valid_to", { mode: "string" }),
+    reason: text("reason").notNull(),
+    configuredBy: text("configured_by").notNull(),
+    configuredAt: timestamp("configured_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("bill_exceptions_latest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.partyId,
+      table.id,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.partyId],
+      foreignColumns: [parties.tenantId, parties.id],
+      name: "bill_exceptions_party_fkey",
+    }),
+    check(
+      "bill_exceptions_values_check",
+      sql`${table.reason} <> '' and coalesce(${table.sameNumber} in ('hold', 'refuse'), true) and
+        coalesce(${table.otherWriting} in ('warn', 'hold', 'refuse'), true) and
+        coalesce(${table.oneCharacter} in ('warn', 'hold', 'refuse'), true) and
+        coalesce(${table.sameDayTotal} in ('warn', 'hold', 'refuse'), true)`,
+    ),
+    check(
+      "bill_exceptions_content_check",
+      sql`(${table.validTo} is not null) =
+        (num_nonnulls(${table.sameNumber}, ${table.otherWriting}, ${table.oneCharacter}, ${table.sameDayTotal}) > 0)`,
     ),
   ],
 )

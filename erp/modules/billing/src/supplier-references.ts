@@ -14,6 +14,7 @@ import {
   requireExactMajorToMinor,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
+import type { BillExceptions } from "./bill-exceptions.ts"
 import type { BillLookalike, BillLookalikeRules } from "./contract.ts"
 import { SupplierInvoiceAlreadyBilled } from "./errors.ts"
 import { type LookalikeAction, LookalikeKind } from "./lookalikes.ts"
@@ -100,7 +101,11 @@ type SupplierBill = SupplierNumber & { readonly invoiceId: string }
 type SupplierPaper = SupplierNumber & { readonly invoiceDate: string; readonly total: string }
 
 /** Which standing bill holds each number of a supplier, and which bills look alike (ADR-0259, ADR-0261). */
-export const makeSupplierReferences = (database: DatabaseService) => {
+export const makeSupplierReferences = (
+  database: DatabaseService,
+  /** Opening items follow no setting, so they have none (BIL-BILL-5). */
+  exceptionOf: BillExceptions["current"] = () => Effect.succeed(undefined),
+) => {
   const lockSource = makeSourceLock(database)
 
   const rules = Effect.fnUntraced(function* (tenantId: string, legalEntityId: string) {
@@ -191,7 +196,8 @@ export const makeSupplierReferences = (database: DatabaseService) => {
 
     if (others.length === 0) return []
 
-    const counting = yield* rules(tenantId, legalEntityId)
+    const exception = yield* exceptionOf(paper)
+    const counting = { ...(yield* rules(tenantId, legalEntityId)), ...exception?.overrides }
 
     const found = others.flatMap((other): ReadonlyArray<BillLookalike> => {
       const kind = lookalikeKind(supplierReference, other.referenceKey, other.sameDayAndTotal)
@@ -205,6 +211,7 @@ export const makeSupplierReferences = (database: DatabaseService) => {
           supplierReference: other.supplierReference,
           kind,
           action: counting[ruleOf[kind]],
+          exceptionId: exception?.overrides[ruleOf[kind]] === undefined ? null : exception.id,
         },
       ]
     })
@@ -276,7 +283,7 @@ export const makeSupplierReferences = (database: DatabaseService) => {
       yield* database.query(
         (db) =>
           db.insert(billLookalikes).values(
-            alike.flatMap(({ billId, kind, action }) =>
+            alike.flatMap(({ billId, kind, action, exceptionId }) =>
               action === "refuse"
                 ? []
                 : [
@@ -286,6 +293,7 @@ export const makeSupplierReferences = (database: DatabaseService) => {
                       earlierInvoiceId: billId,
                       kind,
                       action,
+                      exceptionId,
                     },
                   ],
             ),
@@ -324,6 +332,7 @@ export const makeSupplierReferences = (database: DatabaseService) => {
                   supplierReference: earlier.supplierReference,
                   kind: billLookalikes.kind,
                   action: billLookalikes.action,
+                  exceptionId: billLookalikes.exceptionId,
                 },
               })
               .from(billLookalikes)

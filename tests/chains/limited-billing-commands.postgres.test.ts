@@ -430,6 +430,14 @@ it.effect.skipIf(databaseUrl === undefined)(
                 oneCharacter: "hold",
                 sameDayTotal: "warn",
               }),
+              billing.setBillException({
+                ...legal,
+                partyId: books.partyId,
+                validTo: "1970-06-30",
+                reason: "Nomor berurutan",
+                lookalikes: { oneCharacter: "warn" },
+              }),
+              billing.endBillException({ ...legal, partyId: books.partyId, reason: "Selesai" }),
               billing.checkSupplierInvoice({
                 ...legal,
                 partyId: books.partyId,

@@ -45,6 +45,7 @@ it is not shown disabled without a reason.
 | A bill line that is not on the order | `BillLineNotOnOrder` | Name the line and offer the lines of the order | `BIL-BILL-1` |
 | Paying a bill that differs from its order or looks like another | `BillPaymentHeld` | Show the difference or the other bill, and who decides; receiving the goods ends it too | `BIL-BILL-2`, `BIL-SET-1` |
 | Asking to pay a held bill when no policy covers it | `BillVariancePolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-BILL-2` |
+| An exception for a supplier without an end, or one more than a year away | `BillExceptionPeriodInvalid` | Show the first and the last day that can be chosen | `BIL-BILL-6` |
 | Clearing more missing goods than are open | `GoodsNotMissing` | Show how many units are missing now; some came or were credited | `BIL-MISSING-1` |
 | Clearing missing goods when no policy covers it | `MissingGoodsPolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-MISSING-1` |
 | Posting a clearing that nobody approved | `MissingGoodsApprovalRequired` | Say who decides and since when it waits, or that the request was closed | `BIL-MISSING-1` |

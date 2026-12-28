@@ -44,7 +44,10 @@ import {
   BillLookalikeSettings,
   BillVarianceRequest,
   CheckSupplierInvoiceInput,
+  BillException,
   ClearMissingGoodsInput,
+  EndBillExceptionInput,
+  SetBillExceptionInput,
   HeldBill,
   MissingGoods,
   MissingGoodsClearing,
@@ -245,6 +248,30 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
       error: ApiErrors,
     },
   ).middleware(BearerAuth),
+  HttpApiEndpoint.get("listBillExceptions", "/billing/bill-exceptions", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid, partyId: Schema.optionalKey(Uuid) },
+    success: Schema.Array(BillException),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setBillException", "/billing/bill-exceptions/:legalEntityId/:partyId", {
+    params: { legalEntityId: Uuid, partyId: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      validTo: SetBillExceptionInput.fields.validTo,
+      reason: SetBillExceptionInput.fields.reason,
+      lookalikes: SetBillExceptionInput.fields.lookalikes,
+    }),
+    success: Schema.Array(BillException),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("endBillException", "/billing/bill-exceptions/:legalEntityId/:partyId/end", {
+    params: { legalEntityId: Uuid, partyId: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ reason: EndBillExceptionInput.fields.reason }),
+    success: Schema.Array(BillException),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("checkSupplierInvoice", "/billing/supplier-invoice-check", {
     headers: TenantHeaders,
     query: {
@@ -311,6 +338,7 @@ export const BillingHttpErrors = apiErrorMapping({
   BillPaymentHeld: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   BillVariancePolicyMissing: "conflict",
+  BillExceptionPeriodInvalid: "conflict",
   GoodsNotMissing: "conflict",
   MissingGoodsApprovalRequired: "conflict",
   MissingGoodsPolicyMissing: "conflict",
@@ -725,6 +753,46 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
 
           return yield* BillingHttpErrors.apiEffect(
             billing.configureBillLookalikeRules({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listBillExceptions",
+        Effect.fn("Http.Billing.listBillExceptions")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.listBillExceptions({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "setBillException",
+        Effect.fn("Http.Billing.setBillException")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.setBillException({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "endBillException",
+        Effect.fn("Http.Billing.endBillException")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.endBillException({
               principal,
               tenantId: headers["x-tenant-id"],
               ...params,

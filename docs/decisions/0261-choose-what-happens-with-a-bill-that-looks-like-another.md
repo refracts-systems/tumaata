@@ -5,6 +5,7 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0103, ADR-0174, ADR-0260
 - Amends: ADR-0259 (decisions 1 and 5: a legal entity may hold a repeated number, and may refuse or only mark one that looks alike)
+- Amended by: ADR-0264 (a supplier can have an exception with a reason and an end)
 - Supersedes: None
 - Superseded by: None
 - Changes: `erp/modules/billing/RULES.md`, `docs/design/refusals-on-screen.md`, `docs/design/roles-and-duties.md`, the mockups
@@ -57,8 +58,8 @@ Two switches, one for "warn" and one for "block", would allow combinations that 
 
 - **A warning for the same number.** It is the strongest sign of a second bill, and people learn to press a warning away.
 - **Let a case be switched off.** Nobody could tell later whether a bill was looked at or never compared.
-- **A setting for each supplier.** It fits better, and it is one more thing to keep for each of them. It can be added as an
-  exception to the setting of the legal entity when somebody needs it.
+- **A setting for each supplier.** It fits better, and it is one more thing to keep for each of them. ADR-0264 adds it as an
+  exception to the setting of the legal entity.
 - **Ask for a reason when a warning is passed.** Most warnings are equal deliveries. A reason typed every day says nothing.
 
 ## Consequences

@@ -47,7 +47,7 @@ import {
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { GeneralLedgerService, type LedgerLineInput } from "../../accounting/mod.ts"
-import { PartyService } from "../../party/mod.ts"
+import { LegalEntityDayService, PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import {
   OrderReceiptsReader,
@@ -62,6 +62,7 @@ import {
 import { TaxService } from "../../tax/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
+import { makeBillExceptions } from "./bill-exceptions.ts"
 import { makeBillHolds } from "./bill-holds.ts"
 import { makeMissingGoods } from "./missing-goods.ts"
 import { creditShare, matchBill } from "./matching.ts"
@@ -85,7 +86,10 @@ import {
   ConfigureBillLookalikeRulesInput,
   CheckSupplierInvoiceInput,
   BillLookalikesInput,
+  BillExceptionsInput,
   ClearMissingGoodsInput,
+  EndBillExceptionInput,
+  SetBillExceptionInput,
   HeldBillsInput,
   MissingGoodsClearingInput,
   MissingGoodsInput,
@@ -400,7 +404,8 @@ export const makeBillingService = Effect.gen(function* () {
   const billedMatchedValues = (tenantId: string, kind: InvoiceKind, sourceLineIds: string[]) =>
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
-  const references = makeSupplierReferences(database)
+  const exceptions = makeBillExceptions(database, yield* LegalEntityDayService)
+  const references = makeSupplierReferences(database, exceptions.current)
   const receipts = yield* OrderReceiptsReader
   const holds = makeBillHolds(database, approvals, receipts)
   const missingGoods = makeMissingGoods(database, approvals, receipts, ledger)
@@ -1080,6 +1085,49 @@ export const makeBillingService = Effect.gen(function* () {
       return yield* references.rules(tenantId, legalEntityId)
     },
   )
+
+  const listBillExceptions = Effect.fn("BillingService.listBillExceptions")(function* (
+    input: Schema.Codec.Encoded<typeof BillExceptionsInput>,
+  ) {
+    const { tenantId, legalEntityId, partyId } = yield* readsEntity(
+      BillExceptionsInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    return yield* exceptions.list(tenantId, legalEntityId, partyId)
+  })
+
+  const setBillException = Effect.fn("BillingService.setBillException")(function* (
+    input: Schema.Codec.Encoded<typeof SetBillExceptionInput>,
+  ) {
+    const decoded = yield* readsEntity(
+      SetBillExceptionInput,
+      BillingCapabilities.billControlConfigure,
+    )(input)
+
+    const { tenantId, legalEntityId, partyId, principal, validTo, reason, lookalikes } = decoded
+
+    yield* exceptions.set(decoded, principal.userAccountId, {
+      validTo,
+      reason,
+      overrides: lookalikes,
+    })
+
+    return yield* exceptions.list(tenantId, legalEntityId, partyId)
+  })
+
+  const endBillException = Effect.fn("BillingService.endBillException")(function* (
+    input: Schema.Codec.Encoded<typeof EndBillExceptionInput>,
+  ) {
+    const decoded = yield* readsEntity(
+      EndBillExceptionInput,
+      BillingCapabilities.billControlConfigure,
+    )(input)
+
+    yield* exceptions.end(decoded, decoded.principal.userAccountId, decoded.reason)
+
+    return yield* exceptions.list(decoded.tenantId, decoded.legalEntityId, decoded.partyId)
+  })
 
   const checkSupplierInvoice = Effect.fn("BillingService.checkSupplierInvoice")(function* (
     input: Schema.Codec.Encoded<typeof CheckSupplierInvoiceInput>,
@@ -2355,6 +2403,9 @@ export const makeBillingService = Effect.gen(function* () {
     getPipelineFacts,
     listStage,
     listHeldBills,
+    listBillExceptions,
+    setBillException,
+    endBillException,
     listMissingGoods,
     listMissingGoodsClearings,
     getMissingGoodsClearing,

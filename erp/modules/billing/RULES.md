@@ -276,6 +276,20 @@ Why: [ADR-0261](../../../docs/decisions/0261-choose-what-happens-with-a-bill-tha
 Enforced by: `src/supplier-references.ts`; the `bill_lookalike_rules_values_check` constraint;
 `tests/chains/supplier-bills.postgres.test.ts`.
 
+### `BIL-BILL-6` One supplier can be treated differently until a day
+
+`setBillException` (`billing.bill_control.configure`) sets one or more of the four cases of `BIL-BILL-5` for one supplier
+in one legal entity, with a reason and a last day. It wins over the setting of the legal entity, and a case it leaves out
+follows that setting. The limits are the same: the same number is at least held, and no case is ignored. The last day is
+today or later, and at most 366 days away (`BillExceptionPeriodInvalid`), by the clock of the legal entity; after it the
+setting counts again without anybody doing anything. `endBillException` ends it at once, with a reason.
+
+Every change is a row in `billing.bill_exceptions` that PostgreSQL lets nobody change, and the last one of a supplier
+counts. A likeness that was found names the exception that chose its action.
+Why: [ADR-0264](../../../docs/decisions/0264-treat-one-supplier-differently-until-a-day.md).
+Enforced by: `src/bill-exceptions.ts`, `src/supplier-references.ts`; the `bill_exceptions_values_check` constraint;
+`tests/chains/supplier-bills.postgres.test.ts`.
+
 ### `BIL-MISSING-1` Goods that were billed and never came are decided by two people
 
 `listMissingGoods` (`billing.document.read`) shows the units of an order that are billed, less credit notes, and not here,

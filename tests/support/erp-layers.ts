@@ -1,3 +1,5 @@
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import type { Sql } from "postgres"
 
@@ -15,6 +17,8 @@ import {
   UpkeepLive,
   makeAuthorizationTestLayer,
 } from "../../framework/modules/authorization/mod.ts"
+import { AuthService, type AuthServiceContract } from "../../framework/modules/auth/mod.ts"
+import { partial } from "./partial.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalDeadlinesLive } from "../../erp/runtime/adapters/approval-deadlines.ts"
 import { ApprovalMemberWorkLive, ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
@@ -59,7 +63,7 @@ import {
 } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
 import { ExchangeRatesLive, MigrationSignOffLive } from "../../erp/modules/accounting/mod.ts"
-import { OrgUnitsLive } from "../../erp/modules/party/mod.ts"
+import { LegalEntityDaysLive, OrgUnitsLive } from "../../erp/modules/party/mod.ts"
 import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
@@ -321,6 +325,25 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party, customerGroups)),
   )
 
+  // A tenant of a chain test has no row in Auth, so its days are those of UTC; fresh, because a test may bring its own.
+  const legalEntityDays = Layer.fresh(LegalEntityDaysLive).pipe(
+    Layer.provide(
+      Layer.merge(
+        platform,
+        Layer.succeed(
+          AuthService,
+          partial<AuthServiceContract>()({
+            currentTenantDay: () =>
+              Effect.map(Clock.currentTimeMillis, (now) => ({
+                date: new Date(now).toISOString().slice(0, 10),
+                timeZone: "UTC",
+              })),
+          }),
+        ),
+      ),
+    ),
+  )
+
   const billing = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -335,6 +358,7 @@ export const erpChainLayers = (
         product,
         purchasing,
         orderReceipts,
+        legalEntityDays,
         approvals,
         messaging,
       ),

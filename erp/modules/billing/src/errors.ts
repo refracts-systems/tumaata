@@ -107,6 +107,12 @@ export class MissingGoodsApprovalRequired extends Schema.TaggedError<MissingGood
   },
 ) {}
 
+/** An exception starts today and has to end, so that somebody looks at it again. */
+export class BillExceptionPeriodInvalid extends Schema.TaggedError<BillExceptionPeriodInvalid>()(
+  "BillExceptionPeriodInvalid",
+  { tenantId: Uuid, earliest: Schema.String, latest: Schema.String },
+) {}
+
 /** The bill names a line that is not on the order. */
 export class BillLineNotOnOrder extends Schema.TaggedError<BillLineNotOnOrder>()(
   "BillLineNotOnOrder",

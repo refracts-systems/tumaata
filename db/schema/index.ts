@@ -238,6 +238,7 @@ export {
   billingSchema,
   billingSources,
   supplierReferences,
+  billExceptions,
   billHolds,
   billLookalikeRules,
   billLookalikes,

@@ -35,7 +35,11 @@ import type {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "../../sales/mod.ts"
-import { DocumentBillingAddress, type PartyRelationshipNotFound } from "../../party/mod.ts"
+import {
+  DocumentBillingAddress,
+  type PartyNotFound,
+  type PartyRelationshipNotFound,
+} from "../../party/mod.ts"
 import type { PurchaseOrderInvalidState, PurchaseOrderNotFound } from "../../procurement/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import type * as BillingErrors from "./errors.ts"
@@ -383,6 +387,56 @@ export const BillLookalikeSettings = Schema.Struct({
 
 export type BillLookalikeSettings = Schema.Schema.Type<typeof BillLookalikeSettings>
 
+/** The cases that one supplier is treated differently in; at least one. The limits are the same. */
+export const BillLookalikeOverrides = Schema.Struct({
+  sameNumber: Schema.optionalKey(BillLookalikeRules.fields.sameNumber),
+  otherWriting: Schema.optionalKey(LookalikeAction),
+  oneCharacter: Schema.optionalKey(LookalikeAction),
+  sameDayTotal: Schema.optionalKey(LookalikeAction),
+})
+
+export type BillLookalikeOverrides = Schema.Schema.Type<typeof BillLookalikeOverrides>
+
+/** What a legal entity decided for one supplier instead of its own settings (ADR-0264). */
+export const BillException = Schema.Struct({
+  id: Uuid,
+  partyId: Uuid,
+  lookalikes: BillLookalikeOverrides,
+  /** Its last day; null on the row that ended the exception before. */
+  validTo: Schema.NullOr(CalendarDate),
+  reason: Schema.String,
+  configuredBy: Schema.String,
+  configuredAt: Schema.String,
+  /** Whether it counts now, a later row took its place, its last day is over, or it is an end itself. */
+  state: Schema.Literals(["counts", "replaced", "expired", "ending"]),
+})
+
+export type BillException = Schema.Schema.Type<typeof BillException>
+
+export const BillExceptionsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Schema.optionalKey(Uuid),
+})
+
+export const EndBillExceptionInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  /** Why this supplier, for whoever reads the bills later. */
+  reason: TrimmedText(300),
+})
+
+export const SetBillExceptionInput = Schema.Struct({
+  ...EndBillExceptionInput.fields,
+  validTo: CalendarDate,
+  lookalikes: BillLookalikeOverrides.check(
+    Schema.makeFilter((cases) => Object.values(cases).length > 0, {
+      expected: "at least one case",
+    }),
+  ),
+})
+
 /** What is on the paper, before it is posted. */
 export const CheckSupplierInvoiceInput = Schema.Struct({
   ...ScopedInput,
@@ -401,6 +455,8 @@ export const BillLookalike = Schema.Struct({
   supplierReference: Schema.NullOr(Schema.String),
   kind: LookalikeKind,
   action: LookalikeAction,
+  /** The exception for the supplier that chose the action; null when the legal entity's setting did. */
+  exceptionId: Schema.NullOr(Uuid),
 })
 
 export type BillLookalike = Schema.Schema.Type<typeof BillLookalike>
@@ -887,6 +943,20 @@ export interface BillingService {
   readonly configureBillLookalikeRules: (
     input: Schema.Codec.Encoded<typeof ConfigureBillLookalikeRulesInput>,
   ) => Effect.Effect<BillLookalikeSettings, CommonFailure>
+  /** The exceptions for single suppliers, the newest first, with those that no longer count. */
+  readonly listBillExceptions: (
+    input: Schema.Codec.Encoded<typeof BillExceptionsInput>,
+  ) => Effect.Effect<ReadonlyArray<BillException>, CommonFailure>
+  /** Treats the bills of one supplier differently until a day; returns the rows of the supplier. */
+  readonly setBillException: (
+    input: Schema.Codec.Encoded<typeof SetBillExceptionInput>,
+  ) => Effect.Effect<
+    ReadonlyArray<BillException>,
+    BillingErrors.BillExceptionPeriodInvalid | PartyNotFound | CommonFailure
+  >
+  readonly endBillException: (
+    input: Schema.Codec.Encoded<typeof EndBillExceptionInput>,
+  ) => Effect.Effect<ReadonlyArray<BillException>, PartyNotFound | CommonFailure>
   /** The earlier bills that this paper looks like, before it is posted. */
   readonly checkSupplierInvoice: (
     input: Schema.Codec.Encoded<typeof CheckSupplierInvoiceInput>,
