@@ -46,8 +46,10 @@ The maintainer decided on 2026-12-28.
 9. **The brand has one background: a stack of document lines.** Each thin line is a ledger line with one tab, in the curve
    of the active tab and of the "t". The next line is 22px lower and 30px to the right, so the tabs step down like files
    in a drawer. The lines have one color. They belong to sign-in, covers, the website, and cards. They never stand behind
-   the logo or text, on a work screen, or on a business document. The maintainer chose the drawing; the limits were
-   delegated.
+   the logo or text, or on a business document. A work screen shows them in one place only: at the foot of a page that is
+   truly empty, such as "Tidak ada yang menunggu Anda" or a list that never had a row. A search without results, a
+   failure, a denied page, a loading page, and an empty card inside a page stay plain. The maintainer chose the drawing
+   and the empty page; the other limits were delegated.
 
 ## Alternatives
 

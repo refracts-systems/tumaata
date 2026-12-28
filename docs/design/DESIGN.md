@@ -89,6 +89,8 @@ shows every value on one board.
   comes with a word or a glyph.
 - One sage card (`#5A7A6F` to `#3E574F`, white text) per screen holds the one thing that needs the
   user now. Focus uses the same sage at 3px.
+- A page that is truly empty has the stacked document lines at its foot, `#D5DEDA` on white and
+  `#2E3B36` on dark, at least 40px below the text. No other work screen has them (ADR-0246).
 - One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
   button.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),
