@@ -635,3 +635,116 @@ export const billVarianceRequests = billingSchema.table(
     check("bill_variance_requests_content_check", sql`${table.content} <> ''`),
   ],
 )
+
+/**
+ * What is done with goods that were billed and never came (ADR-0263). A row changes once, when it is posted
+ * after its approval; the approval itself is Approvals' own.
+ */
+export const missingGoodsClearings = billingSchema.table(
+  "missing_goods_clearings",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    /** The supplier owes the value, or it is lost. */
+    outcome: text("outcome", { enum: ["claim", "loss"] }).notNull(),
+    reason: text("reason").notNull(),
+    value: money("value"),
+    /** Input tax of the units, for whoever reviews the tax return; nothing is posted for it. */
+    inputTax: money("input_tax"),
+    requestedBy: text("requested_by").notNull(),
+    createdAt: createdAt(),
+    postingDate: date("posting_date", { mode: "string" }),
+    journalEntryId: uuid("journal_entry_id"),
+    postedBy: text("posted_by"),
+  },
+  (table) => [
+    unique("missing_goods_clearings_tenant_id_id_key").on(table.tenantId, table.id),
+    index("missing_goods_clearings_entity_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+    ),
+    index("missing_goods_clearings_order_idx").on(table.tenantId, table.purchaseOrderId),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "missing_goods_clearings_legal_entity_fkey",
+    }),
+    check(
+      "missing_goods_clearings_values_check",
+      sql`${table.outcome} in ('claim', 'loss') and ${table.reason} <> '' and ${table.value} >= 0 and
+        ${table.inputTax} >= 0`,
+    ),
+    check(
+      "missing_goods_clearings_posted_check",
+      sql`num_nonnulls(${table.postingDate}, ${table.journalEntryId}, ${table.postedBy}) in (0, 3)`,
+    ),
+  ],
+)
+
+/** The units of a clearing at the price of the order. Rows never change. */
+export const missingGoodsClearingLines = billingSchema.table(
+  "missing_goods_clearing_lines",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    unitPrice: money("unit_price"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.clearingId, table.purchaseOrderLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId],
+      foreignColumns: [missingGoodsClearings.tenantId, missingGoodsClearings.id],
+      name: "missing_goods_clearing_lines_clearing_fkey",
+    }),
+    check(
+      "missing_goods_clearing_lines_values_check",
+      sql`${table.quantity} > 0 and ${table.unitPrice} >= 0`,
+    ),
+  ],
+)
+
+/** Units of a clearing that came after all, were credited, or were taken back by a person. Rows never change. */
+export const missingGoodsUndoings = billingSchema.table(
+  "missing_goods_undoings",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    undoingId: uuid("undoing_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    cause: text("cause", { enum: ["arrival", "credit", "person"] }).notNull(),
+    reason: text("reason"),
+    postingDate: date("posting_date", { mode: "string" }).notNull(),
+    undoneBy: text("undone_by").notNull(),
+    journalEntryId: uuid("journal_entry_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.undoingId, table.purchaseOrderLineId] }),
+    index("missing_goods_undoings_line_idx").on(
+      table.tenantId,
+      table.clearingId,
+      table.purchaseOrderLineId,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId, table.purchaseOrderLineId],
+      foreignColumns: [
+        missingGoodsClearingLines.tenantId,
+        missingGoodsClearingLines.clearingId,
+        missingGoodsClearingLines.purchaseOrderLineId,
+      ],
+      name: "missing_goods_undoings_line_fkey",
+    }),
+    check(
+      "missing_goods_undoings_values_check",
+      sql`${table.quantity} > 0 and ${table.cause} in ('arrival', 'credit', 'person') and
+        (${table.cause} = 'person') = (${table.reason} is not null)`,
+    ),
+  ],
+)

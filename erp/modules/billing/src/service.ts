@@ -63,6 +63,7 @@ import { TaxService } from "../../tax/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
 import { makeBillHolds } from "./bill-holds.ts"
+import { makeMissingGoods } from "./missing-goods.ts"
 import { creditShare, matchBill } from "./matching.ts"
 import { makeSourceLock } from "./sources.ts"
 import { makeSupplierReferences } from "./supplier-references.ts"
@@ -84,7 +85,12 @@ import {
   ConfigureBillLookalikeRulesInput,
   CheckSupplierInvoiceInput,
   BillLookalikesInput,
+  ClearMissingGoodsInput,
   HeldBillsInput,
+  MissingGoodsClearingInput,
+  MissingGoodsInput,
+  RequestMissingGoodsInput,
+  TakeBackMissingGoodsInput,
   BillPurchaseOrderInput,
   RequestBillVarianceInput,
   CounterpartyTradeInput,
@@ -395,7 +401,9 @@ export const makeBillingService = Effect.gen(function* () {
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
   const references = makeSupplierReferences(database)
-  const holds = makeBillHolds(database, approvals, yield* OrderReceiptsReader)
+  const receipts = yield* OrderReceiptsReader
+  const holds = makeBillHolds(database, approvals, receipts)
+  const missingGoods = makeMissingGoods(database, approvals, receipts, ledger)
   const returnCredits = makeReturnCredits(database)
   const combinedProposals = makeCombinedProposals(database, sales)
 
@@ -1266,6 +1274,10 @@ export const makeBillingService = Effect.gen(function* () {
     if (invoice.kind === "supplier_bill") {
       if (creditedInFull) yield* references.free(tenantId, invoice.id)
 
+      if (invoice.sourceId !== null) {
+        yield* missingGoods.review({ principal, tenantId }, invoice.sourceId, "credit", creditDate)
+      }
+
       yield* holds.reviewCredited({ principal, tenantId }, invoice)
     }
 
@@ -1897,6 +1909,92 @@ export const makeBillingService = Effect.gen(function* () {
     return yield* holds.list(decoded, decoded.legalEntityId)
   })
 
+  const listMissingGoods = Effect.fn("BillingService.listMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof MissingGoodsInput>,
+  ) {
+    const decoded = yield* readsEntity(MissingGoodsInput, BillingCapabilities.documentRead)(input)
+
+    return yield* missingGoods.list(decoded.tenantId, decoded.legalEntityId)
+  })
+
+  const listMissingGoodsClearings = Effect.fn("BillingService.listMissingGoodsClearings")(
+    function* (input: Schema.Codec.Encoded<typeof MissingGoodsInput>) {
+      const decoded = yield* readsEntity(MissingGoodsInput, BillingCapabilities.documentRead)(input)
+
+      return yield* missingGoods.clearings(decoded, decoded.legalEntityId)
+    },
+  )
+
+  const getMissingGoodsClearing = Effect.fn("BillingService.getMissingGoodsClearing")(function* (
+    input: Schema.Codec.Encoded<typeof MissingGoodsClearingInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      MissingGoodsClearingInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    const lines = yield* missingGoods.load(decoded.tenantId, decoded.clearingId)
+    yield* require(lines[0].clearing.legalEntityId)
+
+    return yield* missingGoods.viewOf(decoded, lines)
+  })
+
+  const requestMissingGoods = Effect.fn("BillingService.requestMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof RequestMissingGoodsInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      RequestMissingGoodsInput,
+      BillingCapabilities.missingGoodsClear,
+    )(input)
+
+    return yield* database.withTransaction(
+      missingGoods.request(decoded, decoded, require),
+      "billing.missing_goods_request.atomic",
+    )
+  })
+
+  const clearMissingGoods = Effect.fn("BillingService.clearMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof ClearMissingGoodsInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      ClearMissingGoodsInput,
+      BillingCapabilities.missingGoodsClear,
+    )(input)
+
+    const { tenantId, clearingId, postingDate } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const [{ clearing }] = yield* missingGoods.load(tenantId, clearingId)
+        yield* require(clearing.legalEntityId)
+
+        return yield* missingGoods.clear(decoded, clearingId, postingDate)
+      }),
+      "billing.missing_goods_clearing.atomic",
+    )
+  })
+
+  const takeBackMissingGoods = Effect.fn("BillingService.takeBackMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof TakeBackMissingGoodsInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      TakeBackMissingGoodsInput,
+      BillingCapabilities.missingGoodsClear,
+    )(input)
+
+    const { tenantId, clearingId } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const [{ clearing }] = yield* missingGoods.load(tenantId, clearingId)
+        yield* require(clearing.legalEntityId)
+
+        return yield* missingGoods.takeBack(decoded, clearingId, decoded)
+      }),
+      "billing.missing_goods_undoing.atomic",
+    )
+  })
+
   const getPipelineFacts = Effect.fn("BillingService.getPipelineFacts")(function* (
     input: Schema.Codec.Encoded<typeof PipelineFactsInput>,
   ) {
@@ -2257,6 +2355,12 @@ export const makeBillingService = Effect.gen(function* () {
     getPipelineFacts,
     listStage,
     listHeldBills,
+    listMissingGoods,
+    listMissingGoodsClearings,
+    getMissingGoodsClearing,
+    requestMissingGoods,
+    clearMissingGoods,
+    takeBackMissingGoods,
     netSales,
     largestInvoices,
     counterpartyTrade,

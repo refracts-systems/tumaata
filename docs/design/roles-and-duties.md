@@ -30,9 +30,9 @@ templates split what a role shares with everybody (`shared_records`), sets for t
 | Warehouse manager | Own | Adjustments, transfers, reservations | Daily, desktop and tablet | `inventory.stock.adjust`, `inventory.stock_transfer.confirm` `[WH]` |
 | Receivables | Operate | Invoices, receipts, bank matching, credit notes | Daily, desktop | `billing.customer_invoice.create`, `billing.credit_note.create`, `communication.reminder_run.start`, `localization_id.tax_invoice.export`, `settlement.payment.receive`, `settlement.bank_statement.reconcile` `[LE]` |
 | Company records | Operate | Customers and suppliers with their addresses, contacts, and bank accounts | Weekly, desktop | `party.create`, `party.party_address.add`, `party.party_contact.add`, `party.party_bank_account.add` `[T]` |
-| Payables | Operate | Supplier bills and payments | Daily, desktop | `billing.supplier_bill.create`, `localization_id.withholding.record`, `settlement.payment.make` `[LE]` |
-| Finance manager | Own | Approvals, periods, credit limits, payment terms | Daily, desktop | `procurement.purchase_order.approve`, `accounting.journal.post`, `accounting.period.open`, `.close`, `sales.credit_limit.configure`, `settlement.payment_term.configure`, `settlement.payment.approve` `[LE]` |
-| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `settlement.payment.approve`, `billing.bill_control.configure`, `accounting.opening_balance.post`, `accounting.migration.sign_off` `[LE]`, `approvals.policy.configure`, `insights.kpi_target.set`, `party.party_bank_account.confirm` `[T]` |
+| Payables | Operate | Supplier bills and payments | Daily, desktop | `billing.supplier_bill.create`, `billing.missing_goods.clear`, `localization_id.withholding.record`, `settlement.payment.make` `[LE]` |
+| Finance manager | Own | Approvals, periods, credit limits, payment terms | Daily, desktop | `procurement.purchase_order.approve`, `accounting.journal.post`, `accounting.period.open`, `.close`, `sales.credit_limit.configure`, `settlement.payment_term.configure`, `settlement.payment.approve`, `billing.missing_goods.approve` `[LE]` |
+| Finance director | Own | Large approvals, policies, reports, opening balances | Weekly, desktop; phone to approve | `procurement.purchase_order.approve`, `settlement.payment.approve`, `billing.missing_goods.approve`, `billing.bill_control.configure`, `accounting.opening_balance.post`, `accounting.migration.sign_off` `[LE]`, `approvals.policy.configure`, `insights.kpi_target.set`, `party.party_bank_account.confirm` `[T]` |
 | Service agent | Operate | Answering and resolving tickets | Daily, desktop | `helpdesk.ticket.create`, `.read`, `.resolve` `[LE]` |
 | Service manager | Own | Who works what, targets, and agreements with customers | Weekly, desktop | `helpdesk.ticket.assign`, `helpdesk.target.configure`, `helpdesk.service_agreement.configure` `[LE]` |
 | President director | Oversee | One summary and the rare large decision | Weekly, phone | read capabilities only `[LE]` |
@@ -43,13 +43,14 @@ work queue on a tablet (warehouse), and one status page (president director).
 
 ## Duties one person should not combine
 
-The code refuses the first four. The others are proposals for a company's own duty rules (ADR-0191), which
+The code refuses the first five. The others are proposals for a company's own duty rules (ADR-0191), which
 stop a grant that would open a conflict (ADR-0199).
 
 | Duties | Why | State |
 | --- | --- | --- |
 | Raise and approve a purchase order | Nobody approves their own request | refused |
 | Enter a bill that differs from its order and approve paying it | Same | refused |
+| Ask to claim or write off goods that never came and approve it | Same; without a policy nobody can | refused |
 | Ask for a payment and approve it | Same; it applies where the company has a policy for payments | refused |
 | Enter a party's bank account and confirm it | The second look would be the first one again | refused |
 | Enter a supplier's bank account and pay it | One person could pay themselves | proposal, and found on the payment (`SET-PAYEE-1`) |

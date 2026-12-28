@@ -131,7 +131,8 @@ import {
   BillingLive,
   BillingOpeningLive,
   BillVarianceSubject,
-  ReceiptEndsBillHoldsLive,
+  MissingGoodsSubject,
+  BillingFollowsReceiptsLive,
 } from "../modules/billing/mod.ts"
 import {
   CashAccountDaysLive,
@@ -305,6 +306,7 @@ export const serviceLayers = (
       Layer.succeed(ApprovalSubjects, [
         { subjectType: PurchaseApprovalSubject, measures: [] },
         { subjectType: BillVarianceSubject, measures: [] },
+        MissingGoodsSubject,
         OrderApprovalSubject,
         QuotationApprovalSubject,
         ReturnApprovalSubject,
@@ -464,9 +466,9 @@ export const serviceLayers = (
 
   const OrderReceiptsLive = OrderReceiptsReaderLive.pipe(Layer.provide(DatabaseLive))
 
-  // Goods that arrive end the hold on the bills that waited for them (ADR-0260).
-  const ReceiptFollowUpLive = ReceiptEndsBillHoldsLive.pipe(
-    Layer.provide(Layer.mergeAll(DatabaseLive, ApprovalServiceLive, OrderReceiptsLive)),
+  // Goods that arrive end the hold on their bills, and what was decided while they were missing (ADR-0260, ADR-0263).
+  const ReceiptFollowUpLive = BillingFollowsReceiptsLive.pipe(
+    Layer.provide(Layer.mergeAll(DatabaseLive, ApprovalServiceLive, OrderReceiptsLive, LedgerLive)),
   )
 
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(

@@ -31,6 +31,14 @@ export {
   CheckSupplierInvoiceInput,
   ConfigureBillLookalikeRulesInput,
   RecordedLookalike,
+  ClearMissingGoodsInput,
+  MissingGoods,
+  MissingGoodsClearing,
+  MissingGoodsClearingInput,
+  MissingGoodsInput,
+  MissingGoodsSubject,
+  RequestMissingGoodsInput,
+  TakeBackMissingGoodsInput,
   HeldBill,
   HeldBillsInput,
   BillingPipelineFacts,
@@ -87,6 +95,9 @@ export {
   BillLineNotOnOrder,
   BillPaymentHeld,
   BillVariancePolicyMissing,
+  GoodsNotMissing,
+  MissingGoodsApprovalRequired,
+  MissingGoodsPolicyMissing,
   BillingDocumentNotFound,
   InvoiceIssuanceConflict,
   InvoiceIssuanceFactsMissing,
@@ -160,4 +171,4 @@ export { BillingInvoiceLayout, BillingInvoiceLayoutLive } from "./src/print-layo
 
 export { BillingModule } from "./manifest.ts"
 
-export { ReceiptEndsBillHoldsLive } from "./src/bill-holds.ts"
+export { BillingFollowsReceiptsLive } from "./src/receipts.ts"

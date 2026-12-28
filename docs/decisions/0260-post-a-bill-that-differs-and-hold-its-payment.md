@@ -55,8 +55,8 @@ SAP and Oracle post such a bill and block only its payment. SAP takes the block 
 ## Consequences
 
 - Goods received not invoiced can have a debit balance: billed, not received. The held bills explain it.
-- Approving the payment of goods that never come does not clear that debit. A credit note of the supplier does. Writing it off
-  without one is not decided here.
+- Approving the payment of goods that never come does not clear that debit. A credit note of the supplier does. ADR-0263 decides
+  what happens without one.
 - Bills posted before this rule have no hold.
 - Without an approval step for the subject, a hold ends only by itself. The approval can be asked for later, when a step
   exists.

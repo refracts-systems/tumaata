@@ -11,17 +11,20 @@ import {
 } from "../../../../db/schema/procurement.ts"
 import { Database, type DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
+import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 
 /**
- * Told in the transaction of a receipt, after its lines are stored. Billing ends the hold on a bill whose
- * goods have arrived, because Procurement knows none of the modules that follow it (ADR-0260).
+ * Told in the transaction of a receipt, after it is stored and posted. Billing ends the hold on a bill whose
+ * goods have arrived, and takes back what was decided about them while they were missing, because Procurement
+ * knows none of the modules that follow it (ADR-0260, ADR-0263).
  */
 export const ReceiptFollowUp = Context.Reference<
   (order: {
     readonly principal: Schema.Schema.Type<typeof Principal>
     readonly tenantId: string
     readonly purchaseOrderId: string
-  }) => Effect.Effect<void, DatabaseFailure>
+    readonly receiptDate: string
+  }) => Effect.Effect<void, AuthorizationDenied | DatabaseFailure>
 >("tumaata/Procurement/ReceiptFollowUp", { defaultValue: () => () => Effect.void })
 
 /**
@@ -31,25 +34,50 @@ export const ReceiptFollowUp = Context.Reference<
 const makeOrderReceiptsReader = Effect.gen(function* () {
   const database = yield* Database
 
+  const unitsOf = (lines: typeof purchaseReceiptLines | typeof purchaseReturnLines) =>
+    sql<string>`(
+      select coalesce(sum(${lines.quantity}), 0) from ${lines}
+      where ${lines.tenantId} = ${purchaseOrderLines.tenantId}
+        and ${lines.purchaseOrderLineId} = ${purchaseOrderLines.id}
+    )`
+
+  const here = sql<string>`(${unitsOf(purchaseReceiptLines)} - ${unitsOf(purchaseReturnLines)})`
+
   return {
+    /** The orders with a line of which fewer units are here than these. */
+    shortOf: Effect.fn("Procurement.readShortOrders")(function* (
+      tenantId: string,
+      expected: ReadonlyArray<{ readonly purchaseOrderLineId: string; readonly units: string }>,
+    ) {
+      if (expected.length === 0) return []
+
+      const rows = yield* database.query(
+        (db) =>
+          db
+            .selectDistinct({ purchaseOrderId: purchaseOrderLines.purchaseOrderId })
+            .from(purchaseOrderLines)
+            .innerJoin(
+              sql`json_to_recordset(${JSON.stringify(expected)}::json)
+                as expected("purchaseOrderLineId" uuid, units numeric)`,
+              sql`expected."purchaseOrderLineId" = ${purchaseOrderLines.id}`,
+            )
+            .where(and(eq(purchaseOrderLines.tenantId, tenantId), sql`expected.units > ${here}`)),
+        "procurement.order_receipts.short",
+      )
+
+      return rows.map(({ purchaseOrderId }) => purchaseOrderId)
+    }),
     read: Effect.fn("Procurement.readOrderReceipts")(function* (
       tenantId: string,
       purchaseOrderId: string,
     ) {
-      const unitsOf = (lines: typeof purchaseReceiptLines | typeof purchaseReturnLines) =>
-        sql<string>`(
-          select coalesce(sum(${lines.quantity}), 0) from ${lines}
-          where ${lines.tenantId} = ${purchaseOrderLines.tenantId}
-            and ${lines.purchaseOrderLineId} = ${purchaseOrderLines.id}
-        )`
-
       return yield* database.query(
         (db) =>
           db
             .select({
               purchaseOrderLineId: purchaseOrderLines.id,
               unitPrice: purchaseOrderLines.unitPrice,
-              here: sql<string>`(${unitsOf(purchaseReceiptLines)} - ${unitsOf(purchaseReturnLines)})::text`,
+              here: sql<string>`${here}::text`,
             })
             .from(purchaseOrderLines)
             .where(

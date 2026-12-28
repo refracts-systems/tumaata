@@ -17,6 +17,7 @@ export const indonesiaTrading: ChartTemplate = {
     { code: "1-1300", name: "Persediaan barang dagang", type: "asset", parentCode: "1-0000" },
     { code: "1-1400", name: "PPN masukan", type: "asset", parentCode: "1-0000" },
     { code: "1-1500", name: "Uang muka pembelian", type: "asset", parentCode: "1-0000" },
+    { code: "1-1600", name: "Klaim ke pemasok", type: "asset", parentCode: "1-0000" },
     { code: "1-1900", name: "Penampung migrasi", type: "asset", parentCode: "1-0000" },
     { code: "2-0000", name: "Kewajiban", type: "liability" },
     { code: "2-1100", name: "Utang usaha", type: "liability", parentCode: "2-0000" },
@@ -40,6 +41,12 @@ export const indonesiaTrading: ChartTemplate = {
     { code: "5-1300", name: "Penyesuaian persediaan", type: "expense", parentCode: "5-0000" },
     { code: "5-1400", name: "Selisih kas", type: "expense", parentCode: "5-0000" },
     { code: "5-1500", name: "Beban operasional", type: "expense", parentCode: "5-0000" },
+    {
+      code: "5-1600",
+      name: "Kerugian barang tidak diterima",
+      type: "expense",
+      parentCode: "5-0000",
+    },
   ],
   postingRules: {
     cash: "1-1100",
@@ -58,5 +65,7 @@ export const indonesiaTrading: ChartTemplate = {
     customer_advance: "2-1400",
     supplier_advance: "1-1500",
     operating_expense: "5-1500",
+    supplier_claim: "1-1600",
+    goods_not_received: "5-1600",
   },
 }

@@ -1,6 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
 import type * as Schema from "effect/Schema"
 
 import {
@@ -12,17 +11,13 @@ import {
   supplierReferences,
 } from "../../../../db/schema/billing.ts"
 import {
-  Database,
   type DatabaseService,
   formatSignedMinor,
   requireExactMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
-import {
-  type ApprovalServiceContract,
-  ApprovalService,
-} from "../../../../framework/modules/approvals/mod.ts"
+import type { ApprovalServiceContract } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
-import { OrderReceiptsReader, ReceiptFollowUp } from "../../procurement/mod.ts"
+import type { OrderReceiptsReader } from "../../procurement/mod.ts"
 import { type BillingDocument, type BillTolerance, BillVarianceSubject } from "./contract.ts"
 import { BillPaymentHeld, BillVariancePolicyMissing } from "./errors.ts"
 import { type BillMatch, differenceOf, makeArrived, toleranceOf } from "./matching.ts"
@@ -426,17 +421,3 @@ export const makeBillHolds = (
     reviewCredited,
   }
 }
-
-/** Procurement tells Billing about a receipt, and Billing ends the holds it answers. */
-export const ReceiptEndsBillHoldsLive = Layer.effect(
-  ReceiptFollowUp,
-  Effect.gen(function* () {
-    const holds = makeBillHolds(yield* Database, yield* ApprovalService, yield* OrderReceiptsReader)
-
-    return ({ principal, tenantId, purchaseOrderId }) =>
-      holds.review({ principal, tenantId }, purchaseOrderId, "arrival").pipe(
-        // The receipt is authorized, and its ids were decoded: neither can happen here.
-        Effect.catchTags({ AuthorizationDenied: Effect.die, SchemaError: Effect.die }),
-      )
-  }),
-)

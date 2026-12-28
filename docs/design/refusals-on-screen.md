@@ -45,6 +45,9 @@ it is not shown disabled without a reason.
 | A bill line that is not on the order | `BillLineNotOnOrder` | Name the line and offer the lines of the order | `BIL-BILL-1` |
 | Paying a bill that differs from its order or looks like another | `BillPaymentHeld` | Show the difference or the other bill, and who decides; receiving the goods ends it too | `BIL-BILL-2`, `BIL-SET-1` |
 | Asking to pay a held bill when no policy covers it | `BillVariancePolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-BILL-2` |
+| Clearing more missing goods than are open | `GoodsNotMissing` | Show how many units are missing now; some came or were credited | `BIL-MISSING-1` |
+| Clearing missing goods when no policy covers it | `MissingGoodsPolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-MISSING-1` |
+| Posting a clearing that nobody approved | `MissingGoodsApprovalRequired` | Say who decides and since when it waits, or that the request was closed | `BIL-MISSING-1` |
 | An invoice number this supplier already has on a bill | `SupplierInvoiceAlreadyBilled` | Say what is alike (the number, its writing, or date and total) and open the bill that has it; offer a credit note if that one is wrong. The check before posting shows it while the number is typed | `BIL-BILL-4`, `BIL-BILL-5` |
 | A credit note above what is left | `CreditExceedsInvoice` | Show what may still be credited per line; offer no credit note on a credit note | `BIL-CREDIT-1` |
 | A payment that the policy wants approved | `PaymentApprovalRequired` | Offer to ask for it, or say who decides and since when it waits | `SET-APPROVE-1` |

@@ -62,13 +62,15 @@ export const purchasingFixture = Effect.fnUntraced(function* (scope: Scope, lega
   /** A confirmed order of one line. */
   const order = Effect.fnUntraced(function* (
     supplierAccountId: string,
-    { quantity, unitPrice = "100.00" }: Line,
+    { quantity, unitPrice = "100.00", taxCodeId }: Line & { readonly taxCodeId?: string },
   ) {
+    const line = { productId, quantity, unitPrice }
+
     const { purchaseOrderId } = yield* purchasing.draftPurchaseOrder({
       ...scope,
       supplierAccountId,
       currency: "IDR",
-      lines: [{ productId, quantity, unitPrice }],
+      lines: [taxCodeId === undefined ? line : { ...line, taxCodeId }],
     })
 
     const { lines } = yield* purchasing.releasePurchaseOrder({

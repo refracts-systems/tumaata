@@ -250,6 +250,9 @@ export {
   invoiceRenderInputs,
   invoices,
   invoiceSettlements,
+  missingGoodsClearingLines,
+  missingGoodsClearings,
+  missingGoodsUndoings,
 } from "./billing.ts"
 
 export {

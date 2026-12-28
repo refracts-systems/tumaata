@@ -1114,7 +1114,6 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
         if (recorded === undefined) {
           yield* recordReceipt(decoded, receiptId, matching, allocated.number)
-          yield* followReceipt(decoded)
         }
 
         const { stocked, expensed } = yield* splitLines(scope, byLine, decoded.lines)
@@ -1148,6 +1147,8 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             })),
           }),
         )
+
+        if (recorded === undefined) yield* followReceipt(decoded)
 
         return {
           id: receiptId,

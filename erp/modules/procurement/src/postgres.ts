@@ -1423,7 +1423,10 @@ export const makeProcurementService = Effect.gen(function* () {
                 "procurement.purchase_receipt.lines",
               )
 
-              yield* followReceipt(decoded)
+              yield* followReceipt({
+                ...decoded,
+                receiptDate: receipt!.receivedAt.toISOString().slice(0, 10),
+              })
 
               return toGoodsReceipt(receipt!, receivedLines)
             }),

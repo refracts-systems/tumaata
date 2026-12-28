@@ -184,21 +184,24 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     ],
   ),
   extended(
-    first("payables", "legal_entity", [
-      "accounting.document_journal.post",
-      "billing.document.read",
-      "billing.settlement.apply",
-      "billing.supplier_bill.create",
-      "procurement.purchase_order.read",
-      "settlement.payment.make",
-      "settlement.report.read",
-    ]),
-    // Whoever credits a customer does not also send the money (ADR-0200).
-    [
-      "settlement.refund.pay",
-      "localization_id.withholding.read",
-      "localization_id.withholding.record",
-    ],
+    extended(
+      first("payables", "legal_entity", [
+        "accounting.document_journal.post",
+        "billing.document.read",
+        "billing.settlement.apply",
+        "billing.supplier_bill.create",
+        "procurement.purchase_order.read",
+        "settlement.payment.make",
+        "settlement.report.read",
+      ]),
+      // Whoever credits a customer does not also send the money (ADR-0200).
+      [
+        "settlement.refund.pay",
+        "localization_id.withholding.read",
+        "localization_id.withholding.record",
+      ],
+    ),
+    ["billing.missing_goods.clear"],
   ),
   first("accountant", "legal_entity", [
     "accounting.journal.post",
@@ -234,7 +237,7 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
         "settlement.payment.reverse",
       ],
     ),
-    ["settlement.payment.approve"],
+    ["settlement.payment.approve", "billing.missing_goods.approve"],
   ),
   extended(
     extended(
@@ -250,7 +253,11 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
 
       ["accounting.migration.sign_off"],
     ),
-    ["billing.bill_control.configure", "settlement.payment.approve"],
+    [
+      "billing.bill_control.configure",
+      "settlement.payment.approve",
+      "billing.missing_goods.approve",
+    ],
   ),
   extended(
     extended(

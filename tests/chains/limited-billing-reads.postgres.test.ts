@@ -201,6 +201,8 @@ it.effect.skipIf(databaseUrl === undefined)(
               billing.largestInvoices({ ...legal, ...period, limit: 5 }),
               billing.counterpartyTrade({ ...legal, ...period, partyIds: [buyer.id] }),
               billing.listHeldBills(legal),
+              billing.listMissingGoods(legal),
+              billing.listMissingGoodsClearings(legal),
               billing.getBillTolerance(legal),
               billing.getBillLookalikeRules(legal),
               billing.listBillLookalikes(legal),

@@ -500,6 +500,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           const denied = done.map(() => "AuthorizationDenied")
 
           assert.deepStrictEqual(yield* refusals(commandsOf(clerk, elsewhere, "clerk")), denied)
+          // [BIL-MISSING-1] Nor whether goods of another entity are missing.
+          assert.deepStrictEqual(
+            yield* refusals([
+              billing.requestMissingGoods({
+                ...clerk,
+                clearingId: uuidv7(),
+                purchaseOrderId: elsewhere.purchaseOrderId,
+                outcome: "loss",
+                reason: "Hilang",
+                lines: [{ purchaseOrderLineId: elsewhere.purchaseOrderLineId, quantity: "1" }],
+              }),
+            ]),
+            ["AuthorizationDenied"],
+          )
           assert.deepStrictEqual(
             yield* refusals(commandsOf(as(people.stranger), here, "stranger")),
             denied,

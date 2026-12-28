@@ -229,7 +229,7 @@ when the bill looks like an earlier one of the supplier and the legal entity hol
 
 `billing.bill_holds` keeps the reasons, and PostgreSQL lets a row change once, when the hold ends:
 
-- **By itself.** A receipt (`ReceiptEndsBillHoldsLive`) or a credit note brings the difference within the tolerance that
+- **By itself.** A receipt (`BillingFollowsReceiptsLive`) or a credit note brings the difference within the tolerance that
   counted at posting, and no bill it looked like is left. Units go to the bills of an order in the order they were posted.
   A request that still waits is closed.
 - **By approval.** `billing.supplier_bill_variance` is asked in the transaction that posts the bill, for the difference, or
@@ -275,6 +275,31 @@ warnings for one bill. PostgreSQL lets no row of the two tables change. `checkSu
 Why: [ADR-0261](../../../docs/decisions/0261-choose-what-happens-with-a-bill-that-looks-like-another.md).
 Enforced by: `src/supplier-references.ts`; the `bill_lookalike_rules_values_check` constraint;
 `tests/chains/supplier-bills.postgres.test.ts`.
+
+### `BIL-MISSING-1` Goods that were billed and never came are decided by two people
+
+`listMissingGoods` (`billing.document.read`) shows the units of an order that are billed, less credit notes, and not here,
+less what went back, with the oldest bill they wait on. Their value at the price of the order is a debit on goods received
+not invoiced, and nothing else takes it off. Goods that went back to the supplier without a credit note are among them.
+
+`requestMissingGoods` (`billing.missing_goods.clear`) says for each line how many units are a `claim` on the supplier or a
+`loss`, and why. More than is open is refused (`GoodsNotMissing`). It is the approval subject `billing.missing_goods` with
+the measure `outcome`; without a step that covers it, it is refused (`MissingGoodsPolicyMissing`), because nobody takes
+value out of the books alone. `clearMissingGoods` posts it once it is approved (`MissingGoodsApprovalRequired`) and when
+the units are still missing, from goods received not invoiced to the role `supplier_claim` or `goods_not_received`.
+
+The debt to the supplier, the hold on its payment, and the input tax do not change. The input tax of the units is shown,
+so that somebody can look at it with the tax return.
+Why: [ADR-0263](../../../docs/decisions/0263-decide-about-goods-that-never-come.md).
+Enforced by: `src/missing-goods.ts`; `billing.protect_missing_goods`; `tests/chains/missing-goods.postgres.test.ts`.
+
+### `BIL-MISSING-2` Goods that come, or a credit note, undo the decision
+
+A receipt or a credit note on the order puts back the units it explains, the newest decision first, on its own day and in
+its own transaction, so it posts as if nothing had been decided. A request that asks for more than is missing then is
+closed. `takeBackMissingGoods` puts back what is left with a reason, such as a claim that the supplier refuses; the units
+are open again and can be decided anew. PostgreSQL refuses to change what was asked, posted, or put back.
+Enforced by: `src/missing-goods.ts`, `src/receipts.ts`; `tests/chains/missing-goods.postgres.test.ts`.
 
 ### `BIL-CREDIT-1` A credit note credits at most what is left and reverses its document
 

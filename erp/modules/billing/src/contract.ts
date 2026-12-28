@@ -17,6 +17,7 @@ import {
   type ApprovalLegalEntityMismatch,
   ApprovalRequest,
   ApprovalStatus,
+  type ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
@@ -244,6 +245,105 @@ export const BillVarianceRequest = Schema.Struct({
 })
 
 export type BillVarianceRequest = Schema.Schema.Type<typeof BillVarianceRequest>
+
+/** Where the value goes of goods that never came: the supplier owes it, or it is lost (ADR-0263). */
+export const MissingGoodsOutcome = Schema.Literals(["claim", "loss"])
+
+export type MissingGoodsOutcome = Schema.Schema.Type<typeof MissingGoodsOutcome>
+
+export const MissingGoodsSubject = {
+  subjectType: "billing.missing_goods",
+  measures: [{ name: "outcome", kind: "choice", choices: MissingGoodsOutcome.literals }],
+} as const satisfies ApprovalSubject
+
+/** Units of an order line that a supplier billed, that are not here, and that nobody decided about. */
+export const MissingGoods = Schema.Struct({
+  purchaseOrderId: Uuid,
+  purchaseOrderLineId: Uuid,
+  partyId: Uuid,
+  productId: Schema.NullOr(Uuid),
+  description: Schema.String,
+  /** What the bills charged, less credit notes. */
+  billed: Schema.String,
+  /** What came, less what went back. */
+  here: Schema.String,
+  missing: Quantity,
+  unitPrice: FinancialMajorAmount,
+  /** The missing units at the price of the order, as goods received not invoiced holds them. */
+  value: FinancialMajorAmount,
+  /** Input tax that the bills declared on units that are not here. */
+  inputTax: FinancialMajorAmount,
+  /** The day of the oldest bill whose units are not here. */
+  since: CalendarDate,
+  bills: Schema.Array(
+    Schema.Struct({
+      invoiceId: Uuid,
+      number: Schema.String,
+      supplierReference: Schema.NullOr(Schema.String),
+      /** What is still to be paid; a credit note is the first remedy while it is not zero. */
+      openAmount: FinancialMajorAmount,
+    }),
+  ),
+})
+
+export type MissingGoods = Schema.Schema.Type<typeof MissingGoods>
+
+export const MissingGoodsClearing = Schema.Struct({
+  id: Uuid,
+  legalEntityId: Uuid,
+  purchaseOrderId: Uuid,
+  partyId: Uuid,
+  outcome: MissingGoodsOutcome,
+  reason: Schema.String,
+  value: FinancialMajorAmount,
+  /** Input tax of the units, to be looked at with the tax return; nothing is posted for it. */
+  inputTax: FinancialMajorAmount,
+  requestedBy: Schema.String,
+  /** Null until it is approved and posted. */
+  postingDate: Schema.NullOr(CalendarDate),
+  lines: Schema.Array(
+    Schema.Struct({
+      purchaseOrderLineId: Uuid,
+      quantity: Quantity,
+      unitPrice: FinancialMajorAmount,
+      /** Units it still explains: not those that came, were credited, or were taken back. */
+      left: Schema.String,
+    }),
+  ),
+  approval: Schema.NullOr(Schema.Struct({ requestId: Uuid, status: ApprovalStatus })),
+})
+
+export type MissingGoodsClearing = Schema.Schema.Type<typeof MissingGoodsClearing>
+
+export const MissingGoodsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+
+export const MissingGoodsClearingInput = Schema.Struct({ ...ScopedInput, clearingId: Uuid })
+
+export const RequestMissingGoodsInput = Schema.Struct({
+  ...MissingGoodsClearingInput.fields,
+  purchaseOrderId: Uuid,
+  outcome: MissingGoodsOutcome,
+  /** Why, for the approver and for whoever reads the books later. */
+  reason: TrimmedText(300),
+  lines: Schema.Array(Schema.Struct({ purchaseOrderLineId: Uuid, quantity: Quantity }))
+    .check(Schema.isMinLength(1))
+    .check(
+      Schema.makeFilter(
+        (lines) => new Set(lines.map((line) => line.purchaseOrderLineId)).size === lines.length,
+        { expected: "each order line once" },
+      ),
+    ),
+})
+
+export const ClearMissingGoodsInput = Schema.Struct({
+  ...MissingGoodsClearingInput.fields,
+  postingDate: CalendarDate,
+})
+
+export const TakeBackMissingGoodsInput = Schema.Struct({
+  ...ClearMissingGoodsInput.fields,
+  reason: RequestMissingGoodsInput.fields.reason,
+})
 
 /** How far a bill may differ before its payment waits: the smaller of the two counts. */
 export const BillTolerance = Schema.Struct({
@@ -734,6 +834,47 @@ export interface BillingService {
     | BillingErrors.BillingDocumentNotFound
     | BillingErrors.BillVariancePolicyMissing
     | CommonFailure
+  >
+  /** What was billed and is not here, the longest waiting first (BIL-MISSING-1). */
+  readonly listMissingGoods: (
+    input: Schema.Codec.Encoded<typeof MissingGoodsInput>,
+  ) => Effect.Effect<ReadonlyArray<MissingGoods>, CommonFailure>
+  /** What was asked and decided about missing goods, the newest first. */
+  readonly listMissingGoodsClearings: (
+    input: Schema.Codec.Encoded<typeof MissingGoodsInput>,
+  ) => Effect.Effect<ReadonlyArray<MissingGoodsClearing>, CommonFailure>
+  readonly getMissingGoodsClearing: (
+    input: Schema.Codec.Encoded<typeof MissingGoodsClearingInput>,
+  ) => Effect.Effect<MissingGoodsClearing, BillingErrors.BillingDocumentNotFound | CommonFailure>
+  /** Asks somebody else to agree that units are claimed from the supplier or lost. */
+  readonly requestMissingGoods: (
+    input: Schema.Codec.Encoded<typeof RequestMissingGoodsInput>,
+  ) => Effect.Effect<
+    MissingGoodsClearing,
+    | ApprovalLegalEntityMismatch
+    | BillingErrors.BillingDocumentIdInUse
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.GoodsNotMissing
+    | BillingErrors.MissingGoodsPolicyMissing
+    | CommonFailure
+  >
+  /** Posts an approved clearing, when its units are still missing. */
+  readonly clearMissingGoods: (
+    input: Schema.Codec.Encoded<typeof ClearMissingGoodsInput>,
+  ) => Effect.Effect<
+    MissingGoodsClearing,
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.GoodsNotMissing
+    | BillingErrors.MissingGoodsApprovalRequired
+    | PostEntryFailure
+    | CommonFailure
+  >
+  /** Puts back what is left of a posted clearing, so that something else can be decided. */
+  readonly takeBackMissingGoods: (
+    input: Schema.Codec.Encoded<typeof TakeBackMissingGoodsInput>,
+  ) => Effect.Effect<
+    MissingGoodsClearing,
+    BillingErrors.BillingDocumentNotFound | PostEntryFailure | CommonFailure
   >
   readonly getBillTolerance: (
     input: Schema.Codec.Encoded<typeof BillToleranceInput>,

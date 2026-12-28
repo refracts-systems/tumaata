@@ -45,6 +45,8 @@ export const PostingRole = Schema.Literals([
   "customer_advance",
   "supplier_advance",
   "operating_expense",
+  "supplier_claim",
+  "goods_not_received",
 ])
 
 export type PostingRole = Schema.Schema.Type<typeof PostingRole>

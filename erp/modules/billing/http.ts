@@ -44,7 +44,12 @@ import {
   BillLookalikeSettings,
   BillVarianceRequest,
   CheckSupplierInvoiceInput,
+  ClearMissingGoodsInput,
   HeldBill,
+  MissingGoods,
+  MissingGoodsClearing,
+  RequestMissingGoodsInput,
+  TakeBackMissingGoodsInput,
   RecordedLookalike,
   RequestBillVarianceInput,
   CombinedInvoiceProposals,
@@ -156,6 +161,53 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: Schema.Array(HeldBill),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listMissingGoods", "/billing/missing-goods", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid },
+    success: Schema.Array(MissingGoods),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listMissingGoodsClearings", "/billing/missing-goods-clearings", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid },
+    success: Schema.Array(MissingGoodsClearing),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getMissingGoodsClearing", "/billing/missing-goods-clearings/:id", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: MissingGoodsClearing,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestMissingGoods", "/billing/missing-goods-clearings", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      clearingId: RequestMissingGoodsInput.fields.clearingId,
+      purchaseOrderId: RequestMissingGoodsInput.fields.purchaseOrderId,
+      outcome: RequestMissingGoodsInput.fields.outcome,
+      reason: RequestMissingGoodsInput.fields.reason,
+      lines: RequestMissingGoodsInput.fields.lines,
+    }),
+    success: MissingGoodsClearing,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("clearMissingGoods", "/billing/missing-goods-clearings/:id/clear", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ postingDate: ClearMissingGoodsInput.fields.postingDate }),
+    success: MissingGoodsClearing,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("takeBackMissingGoods", "/billing/missing-goods-clearings/:id/take-back", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      postingDate: TakeBackMissingGoodsInput.fields.postingDate,
+      reason: TakeBackMissingGoodsInput.fields.reason,
+    }),
+    success: MissingGoodsClearing,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("requestBillVariance", "/billing/supplier-bills/:id/variance-requests", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -259,6 +311,9 @@ export const BillingHttpErrors = apiErrorMapping({
   BillPaymentHeld: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   BillVariancePolicyMissing: "conflict",
+  GoodsNotMissing: "conflict",
+  MissingGoodsApprovalRequired: "conflict",
+  MissingGoodsPolicyMissing: "conflict",
   BillingDocumentNotFound: "not_found",
   CreditExceedsInvoice: "conflict",
   CreditNotApplicable: "conflict",
@@ -520,6 +575,88 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
 
           return yield* BillingHttpErrors.apiEffect(
             billing.listHeldBills({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "listMissingGoods",
+        Effect.fn("Http.Billing.listMissingGoods")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.listMissingGoods({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "listMissingGoodsClearings",
+        Effect.fn("Http.Billing.listMissingGoodsClearings")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.listMissingGoodsClearings({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...query,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getMissingGoodsClearing",
+        Effect.fn("Http.Billing.getMissingGoodsClearing")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.getMissingGoodsClearing({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              clearingId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "requestMissingGoods",
+        Effect.fn("Http.Billing.requestMissingGoods")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.requestMissingGoods({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "clearMissingGoods",
+        Effect.fn("Http.Billing.clearMissingGoods")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.clearMissingGoods({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              clearingId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "takeBackMissingGoods",
+        Effect.fn("Http.Billing.takeBackMissingGoods")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.takeBackMissingGoods({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              clearingId: params.id,
+              ...payload,
+            }),
           )
         }),
       )

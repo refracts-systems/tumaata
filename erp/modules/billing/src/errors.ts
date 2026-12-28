@@ -84,6 +84,29 @@ export class BillPaymentHeld extends Schema.TaggedError<BillPaymentHeld>()("Bill
   invoiceId: Uuid,
 }) {}
 
+/** Fewer units of this order line are billed and not here than were asked to be cleared (BIL-MISSING-1). */
+export class GoodsNotMissing extends Schema.TaggedError<GoodsNotMissing>()("GoodsNotMissing", {
+  tenantId: Uuid,
+  purchaseOrderLineId: Uuid,
+  missing: Schema.String,
+}) {}
+
+/** No step of the approval policy covers clearing missing goods, so nobody could agree. */
+export class MissingGoodsPolicyMissing extends Schema.TaggedError<MissingGoodsPolicyMissing>()(
+  "MissingGoodsPolicyMissing",
+  { tenantId: Uuid, amount: Schema.String },
+) {}
+
+/** Nobody has approved this clearing yet; null when its request was withdrawn or closed. */
+export class MissingGoodsApprovalRequired extends Schema.TaggedError<MissingGoodsApprovalRequired>()(
+  "MissingGoodsApprovalRequired",
+  {
+    tenantId: Uuid,
+    clearingId: Uuid,
+    status: Schema.NullOr(Schema.Literals(["pending", "approved", "rejected"])),
+  },
+) {}
+
 /** The bill names a line that is not on the order. */
 export class BillLineNotOnOrder extends Schema.TaggedError<BillLineNotOnOrder>()(
   "BillLineNotOnOrder",
