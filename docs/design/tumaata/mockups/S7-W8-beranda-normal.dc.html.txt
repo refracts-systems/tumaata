@@ -14,7 +14,7 @@ Data contoh dan logika ada di kelas Component (renderVals). Label W5, W7, W9, W1
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Rubik:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'IBM Plex Sans',Arial,sans-serif}
 button,input{cursor:pointer;font:inherit}
@@ -222,14 +222,14 @@ button,input{cursor:pointer;font:inherit}
 }
 @media (prefers-reduced-motion:reduce){.b{transition:none}.b:active{transform:none}}
 /* W5 bahan dari referensi folder (4 Des 2026): lapisan di atas S7. Bahan tenang: putih, bayangan lembut, satu objek berwarna per alur. */
-body{background:#F3F3F5;color:#1C1C1E;font-family:'Inter Tight',Arial,sans-serif}
-.minc,.card .sht.minc,.sht,.bsp h2{font-family:'Inter Tight',Arial,sans-serif!important;font-weight:600!important;letter-spacing:-.02em}
+body{background:#F3F3F5;color:#1C1C1E;font-family:'Rubik',Arial,sans-serif}
+.minc,.card .sht.minc,.sht,.bsp h2{font-family:'Rubik',Arial,sans-serif!important;font-weight:600!important;letter-spacing:-.02em}
 h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!important}
-.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.cht,.esc,.ptag,.eyebrow,.sub,.kc,.mi,.st,.pl,.b,.lg,.dtab,.sev,.ct,.launch,.tb,.who-n{font-family:'Inter Tight',Arial,sans-serif}
+.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.cht,.esc,.ptag,.eyebrow,.sub,.kc,.mi,.st,.pl,.b,.lg,.dtab,.sev,.ct,.launch,.tb,.who-n{font-family:'Rubik',Arial,sans-serif}
 .sub,.kc,.eyebrow,.mi-s,.per{color:#6B6B73}
 .lift,.launch,.tb,.ten,.who,.card,.spine,.wt.on{box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .bar{background:#F3F3F5;padding:12px 20px}
-.brand{color:#1C1C1E;font:700 20px 'Inter Tight',sans-serif;letter-spacing:-.02em}
+.brand{color:#1C1C1E;font:700 18px 'Rubik',sans-serif;letter-spacing:-.02em}
 .launch{background:#fff;border:0;border-radius:12px;color:#6B6B73}
 .launch:hover{background:#FAFAFB}
 .kbd{border:0;background:#F3F3F5;color:#3A3A40;border-radius:6px}
@@ -271,7 +271,7 @@ h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!importan
 .sug{background:#F7F7F9;border:0!important;border-radius:12px}
 .conf{border-radius:12px}
 .kpi{border-top:1px solid #EFEFF2}
-.kv{font-family:'Inter Tight',sans-serif!important;font-weight:600;font-size:24px;letter-spacing:-.02em}
+.kv{font-family:'Rubik',sans-serif!important;font-weight:600;font-size:24px;letter-spacing:-.02em}
 .pinc{border:0!important;border-radius:10px;background:#F3F3F5}
 .pinc:hover{background:#ECECEF}
 .actr{border-top:1px solid #EFEFF2}
@@ -298,8 +298,8 @@ h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!importan
 .card[aria-labelledby^="pt-h"]>p{color:#fff}
 .card[aria-labelledby^="pt-h"] .row{background:#fff;color:#1C1C1E;border:0;border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:0 2px 10px rgba(20,30,25,.18)}
 .card[aria-labelledby^="pt-h"] .row:first-of-type{margin-top:14px}
-.row>.mono{font:600 13px 'Inter Tight',sans-serif!important;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:inset 0 0 0 1px #E4E4E8,0 1px 2px rgba(20,20,30,.06)}
-.rava{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#EEF2F0;color:#2E4740;font:700 11px 'Inter Tight',sans-serif;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(20,20,30,.15);flex:0 0 auto}
+.row>.mono{font:600 13px 'Rubik',sans-serif!important;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:inset 0 0 0 1px #E4E4E8,0 1px 2px rgba(20,20,30,.06)}
+.rava{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#EEF2F0;color:#2E4740;font:700 11px 'Rubik',sans-serif;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(20,20,30,.15);flex:0 0 auto}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .spine [class*="fl-"]{border-radius:16px;padding:2px 6px 6px;margin-top:8px;background:var(--fls);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 .spine [class*="fl-"] .cht{color:#1C1C1E;font-weight:600;text-transform:none;letter-spacing:0;font-size:14px}
@@ -382,8 +382,8 @@ main{max-width:none!important}
 .d-roomy .sit{padding:18px 20px;margin-top:14px}
 @media (max-width:1180px){.hgrid>.hcol:first-child{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
-/* W8 keterbacaan: kolom tetap untuk baris tugas, alasan dua baris, Inter untuk data, Tolak sebagai tombol teks, spine ringkas di mode Ringkas. */
-main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.eyebrow,.whyd summary{font-family:'Inter',Arial,sans-serif}
+/* W8 keterbacaan: kolom tetap untuk baris tugas, alasan dua baris, Golos Text untuk data, Tolak sebagai tombol teks, spine ringkas di mode Ringkas. */
+main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.eyebrow,.whyd summary{font-family:'Golos Text',Arial,sans-serif}
 .sub{letter-spacing:0}
 .row .b.g{background:transparent;box-shadow:none;text-decoration:underline;text-underline-offset:3px;color:#3A3A40;padding:0 10px;margin-left:8px}
 .row .b.g:hover{background:#F3F3F5}
@@ -407,15 +407,15 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 .chead .yl:hover{color:#1C1C1E;background:#ECECEF}
 
 /* Keadaan memuat: Skullet. Kontrol ini hanya untuk peninjau kanvas, seperti Status backend. */
-.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
 .k7s:hover{background:#F3F3F5}
 .k7s.on,.k7s.on:hover{background:#1C1C1E;color:#fff}
 .k7s:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .k7sr{position:absolute;left:-9999px}
 
-/* Sisa huruf mono dari lapisan awal: angka memakai Inter dengan angka tabular, seperti layar E. */
-.mono{font-family:'Inter',Arial,sans-serif!important;font-variant-numeric:tabular-nums}
+/* Sisa huruf mono dari lapisan awal: angka memakai Golos Text dengan angka tabular, seperti layar E. */
+.mono{font-family:'Golos Text',Arial,sans-serif!important;font-variant-numeric:tabular-nums}
 
 /* ADR-0165 top bar: a work group and a context group */
 .bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
@@ -427,8 +427,8 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 .bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
 .bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
 .bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
-.bar .hg .ten-n{font:600 14px 'Inter Tight',Arial,sans-serif!important}
-.bar .hg .ten .per{font:500 14px 'Inter Tight',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten-n{font:600 14px 'Rubik',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Rubik',Arial,sans-serif!important;color:#6B6B73}
 .bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
 .bar .hg .per:not(.lock) .pst{display:none}
 .bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}

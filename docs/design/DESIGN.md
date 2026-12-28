@@ -66,8 +66,10 @@ shows every value on one board.
 
 ## Rules
 
-- Inter Tight for titles, the top bar, and tabs. Inter for all other text, data, and buttons. Numbers
-  use tabular numerals. There is no monospaced or serif face.
+- Rubik for titles, the top bar, and tabs. Golos Text for all other text, data, and buttons
+  ([ADR-0247](../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). Numbers use tabular
+  numerals. There is no monospaced or serif face.
+- Golos Text has no italic. Emphasis is weight 600.
 - Tables: a column header is 12px semibold muted in sentence case, never uppercase; a cell is 14px.
   A field inside a row keeps the 15px body size. The board DS-skala-tipe (page 0) shows the scale.
 - Ink `#1C1C1E`, body `#4A4A52`, muted `#6B6B73`. Colour carries meaning, not decoration.

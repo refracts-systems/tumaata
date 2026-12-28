@@ -13,62 +13,62 @@ Lapisan CSS "Kontainer v2" adalah asal layar ini; lapisan "E · bahan S7" di akh
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter Tight',Arial,sans-serif}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Rubik',Arial,sans-serif}
 button,label[for]{cursor:pointer}
 button:disabled{cursor:not-allowed}
-.minc{font-family:'Inter Tight',Arial,sans-serif}
-.mono{font-family:'Inter Tight',Arial,sans-serif}
+.minc{font-family:'Rubik',Arial,sans-serif}
+.mono{font-family:'Rubik',Arial,sans-serif}
 .bar{background:#1C1C1E;display:flex;flex-wrap:wrap;align-items:center;gap:20px;padding:12px 28px}
-.brand{font:700 22px 'Inter Tight',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5}
-.cmd{flex:1 1 320px;min-height:44px;display:flex;align-items:center;background:#3A3A40;color:#A3A3AB;font:500 15px 'Inter Tight',sans-serif;padding:0 16px;border-radius:4px}
-.b{font:600 15px 'Inter Tight',Arial,sans-serif;min-height:44px;padding:0 20px;border-radius:4px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
+.brand{font:700 22px 'Rubik',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5}
+.cmd{flex:1 1 320px;min-height:44px;display:flex;align-items:center;background:#3A3A40;color:#A3A3AB;font:500 15px 'Rubik',sans-serif;padding:0 16px;border-radius:4px}
+.b{font:600 15px 'Rubik',Arial,sans-serif;min-height:44px;padding:0 20px;border-radius:4px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
 .b:hover{background:#B23B12;border-color:#B23B12}
 .b.g{background:transparent;color:#1C1C1E}
 .b.g:hover{background:#1C1C1E;color:#F3F3F5}
 .b:disabled,.b:disabled:hover{background:#E4E4E8;border-color:#E4E4E8;color:#6B6B73}
-.st{font:600 14px 'Inter Tight',sans-serif;min-height:40px;padding:0 14px;background:#FFFFFF;color:#1C1C1E;border:1px solid #D6D6DB;margin-left:-1px}
+.st{font:600 14px 'Rubik',sans-serif;min-height:40px;padding:0 14px;background:#FFFFFF;color:#1C1C1E;border:1px solid #D6D6DB;margin-left:-1px}
 .st.on{background:#1C1C1E;color:#F3F3F5}
 .st:hover{background:#ECECEF}.st.on:hover{background:#1C1C1E}
 .b:focus-visible,.st:focus-visible,.pk:focus-visible,.in:focus-visible,.mi:focus-visible,.x:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .frame{background:#FFFFFF;border:1px solid #1C1C1E}
 .ftop{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid #1C1C1E;color:#FFFFFF}
-.tag{font:700 15px 'Inter Tight',sans-serif;letter-spacing:1px;padding:4px 10px;background:rgba(0,0,0,.18)}
+.tag{font:700 15px 'Rubik',sans-serif;letter-spacing:1px;padding:4px 10px;background:rgba(0,0,0,.18)}
 .hrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid #E4E4E8}
 .hf{padding:10px 16px;border-right:1px solid #EFEFF2;min-width:0;position:relative}
 .hf:last-child{border-right:0}
-.fl{font:600 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
-.fn{font:500 12px 'Inter',Arial,sans-serif;color:#2E5A87;margin-left:6px;text-transform:none;letter-spacing:0}
+.fl{font:600 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.fn{font:500 12px 'Golos Text',Arial,sans-serif;color:#2E5A87;margin-left:6px;text-transform:none;letter-spacing:0}
 .fv{font-size:16px;margin-top:4px;min-height:24px}
-.pk{width:100%;text-align:left;min-height:36px;margin-top:2px;padding:0 10px;background:#fff;border:1px solid #A3A3AB;border-radius:3px;font:500 15px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pk{width:100%;text-align:left;min-height:36px;margin-top:2px;padding:0 10px;background:#fff;border:1px solid #A3A3AB;border-radius:3px;font:500 15px 'Rubik',Arial,sans-serif;color:#1C1C1E;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pk:hover{border-color:#1C1C1E}
 .menu{position:absolute;left:12px;top:100%;z-index:20;min-width:300px;background:#FFFFFF;border:1px solid #D6D6DB;box-shadow:0 8px 20px rgba(27,38,56,.16);padding:4px}
-.mi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;background:none;border:0;text-align:left;font:500 15px 'Inter Tight',Arial,sans-serif;color:#1C1C1E}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 10px;background:none;border:0;text-align:left;font:500 15px 'Rubik',Arial,sans-serif;color:#1C1C1E}
 .mi:hover{background:#ECECEF}
 .mi:disabled{color:#A3A3AB;background:none}
-.mis{font:500 12px 'Inter Tight',sans-serif;color:#6B6B73}
+.mis{font:500 12px 'Rubik',sans-serif;color:#6B6B73}
 table.ln{width:100%;border-collapse:collapse;font-size:14px}
-.ln th{font:600 12px/16px 'Inter',Arial,sans-serif;color:#6B6B73;letter-spacing:.01em;text-align:left;padding:8px 10px;border-bottom:1px solid #D6D6DB;background:#F3F3F5}
+.ln th{font:600 12px/16px 'Golos Text',Arial,sans-serif;color:#6B6B73;letter-spacing:.01em;text-align:left;padding:8px 10px;border-bottom:1px solid #D6D6DB;background:#F3F3F5}
 .ln th.r,.ln td.r{text-align:right}
 .ln td{padding:4px 10px;border-bottom:1px solid #EFEFF2;vertical-align:middle;position:relative}
 .ln tr.on td{background:#EEF2F0}
-.in{width:100%;box-sizing:border-box;min-height:34px;padding:0 8px;border:1px solid #A3A3AB;border-radius:3px;font:500 15px 'Inter Tight',sans-serif;text-align:right;background:#fff;color:#1C1C1E}
+.in{width:100%;box-sizing:border-box;min-height:34px;padding:0 8px;border:1px solid #A3A3AB;border-radius:3px;font:500 15px 'Rubik',sans-serif;text-align:right;background:#fff;color:#1C1C1E}
 .in.bad{border-color:#B23B12;background:#FFF4EF}
 .x{min-width:34px;min-height:34px;background:none;border:1px solid transparent;border-radius:3px;font-size:18px;color:#6B6B73}
 .x:hover{border-color:#B23B12;color:#B23B12}
 .err{font-size:12px;color:#B23B12;margin-top:2px;text-align:right}
-.kbd{font:500 12px 'Inter Tight',sans-serif;border:1px solid #A3A3AB;border-bottom-width:2px;border-radius:3px;padding:1px 5px;background:#fff;color:#1C1C1E}
+.kbd{font:500 12px 'Rubik',sans-serif;border:1px solid #A3A3AB;border-bottom-width:2px;border-radius:3px;padding:1px 5px;background:#fff;color:#1C1C1E}
 .side{position:sticky;top:16px}
 table.ln{table-layout:fixed}
-.pv{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;background:transparent;border:1px solid transparent;border-radius:3px;font:500 15px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-align:left;white-space:nowrap;overflow:hidden}
+.pv{width:100%;min-height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;background:transparent;border:1px solid transparent;border-radius:3px;font:500 15px 'Rubik',Arial,sans-serif;color:#1C1C1E;text-align:left;white-space:nowrap;overflow:hidden}
 .pv:hover{border-color:#A3A3AB;background:#fff}
 .pv:disabled:hover{border-color:transparent;background:transparent}
 .pv b{font-size:13px;flex:0 0 auto}
 .pv .nm{overflow:hidden;text-overflow:ellipsis;min-width:0}
-.pq{width:100%;box-sizing:border-box;min-height:36px;padding:0 10px;border:1px solid #1C1C1E;border-radius:3px;font:500 15px 'Inter Tight',sans-serif;background:#fff;color:#1C1C1E}
+.pq{width:100%;box-sizing:border-box;min-height:36px;padding:0 10px;border:1px solid #1C1C1E;border-radius:3px;font:500 15px 'Rubik',sans-serif;background:#fff;color:#1C1C1E}
 .pq:focus-visible,.pv:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .ln .menu{left:10px;right:auto;min-width:420px}
 .mi.hit{background:#ECECEF}
@@ -81,39 +81,39 @@ table.ln{table-layout:fixed}
 .sc.bad{background:#FFF4EF;border-color:#B23B12}.sc.bad b{color:#B23B12}
 .sc.warn{background:#F5E7C4;border-color:#6E4E00}.sc.warn b{color:#6E4E00}
 .sumtot{display:flex;flex-direction:column;align-items:flex-end;margin-left:auto}
-.sumtot .tv{font:700 26px 'Inter Tight',Arial,sans-serif;line-height:1.15}
+.sumtot .tv{font:700 26px 'Rubik',Arial,sans-serif;line-height:1.15}
 .sumact{display:flex;gap:10px;align-items:center}
 .sumnote{flex:1 0 100%;font-size:13px;line-height:1.45;color:#B23B12}
 .chk{display:grid;grid-template-columns:14px 1fr;gap:10px;padding:10px 0;border-top:1px solid #EFEFF2;font-size:14px;line-height:1.45}
 .dot{width:10px;height:10px;border-radius:50%;margin-top:5px}
 .dot.ok{background:#4A6E4D}.dot.warn{background:#6E4E00}.dot.bad{background:#B23B12}
-.stamp{font:700 18px 'Inter Tight',Arial,sans-serif;color:#B23B12;border:2px solid #B23B12;padding:4px 12px;transform:rotate(-3deg);display:inline-block}
+.stamp{font:700 18px 'Rubik',Arial,sans-serif;color:#B23B12;border:2px solid #B23B12;padding:4px 12px;transform:rotate(-3deg);display:inline-block}
 .stamp.ok{color:#2F5233;border-color:#4A6E4D}
-.chip{display:inline-flex;align-items:center;gap:6px;font:600 12px 'Inter Tight',sans-serif;padding:3px 8px;border-radius:3px;border:1px solid}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 12px 'Rubik',sans-serif;padding:3px 8px;border-radius:3px;border:1px solid}
 .chip.ok{background:#E3ECE0;color:#2F5233;border-color:#4A6E4D}
 .chip.adj{background:#F5E7C4;color:#6E4E00;border-color:#6E4E00}
-.tg{min-height:32px;padding:0 10px;background:none;border:1px solid #D6D6DB;border-radius:16px;font:600 13px 'Inter Tight',Arial,sans-serif;color:#1C1C1E}
+.tg{min-height:32px;padding:0 10px;background:none;border:1px solid #D6D6DB;border-radius:16px;font:600 13px 'Rubik',Arial,sans-serif;color:#1C1C1E}
 .tg[aria-pressed="true"]{background:#1C1C1E;color:#F3F3F5}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
 .bar{gap:14px 18px;padding:10px 24px}
-.cmd{font-family:'Inter Tight',Arial,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#6B6B73}
-.kbd{font:500 12px 'Inter Tight',Arial,sans-serif;border:1px solid #D6D6DB;border-radius:4px;padding:2px 7px;color:#F3F3F5}
+.cmd{font-family:'Rubik',Arial,sans-serif;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#6B6B73}
+.kbd{font:500 12px 'Rubik',Arial,sans-serif;border:1px solid #D6D6DB;border-radius:4px;padding:2px 7px;color:#F3F3F5}
 .ten{display:flex;flex-direction:column;color:#F3F3F5;font-size:14px;line-height:1.25;margin-left:auto}
 .ten-n{font-weight:600}.per{font-size:12px;color:#6B6B73}
 .who{display:flex;align-items:center;gap:8px;color:#F3F3F5}
-.ava{width:32px;height:32px;border-radius:50%;background:#AE522C;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 13px 'Inter Tight',Arial,sans-serif}
+.ava{width:32px;height:32px;border-radius:50%;background:#AE522C;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 13px 'Rubik',Arial,sans-serif}
 .who-n{display:block;font-weight:600;font-size:14px}.who-r{display:block;font-size:12px;color:#6B6B73}
-.vchip{font:600 13px 'Inter Tight',Arial,sans-serif;color:#F3F3F5;padding:6px 12px;border-radius:4px}
+.vchip{font:600 13px 'Rubik',Arial,sans-serif;color:#F3F3F5;padding:6px 12px;border-radius:4px}
 .wsbar{display:flex;gap:4px;padding:6px 24px 0;background:#ECECEF;border-bottom:1px solid #E4E4E8;overflow-x:auto}
-.wsl{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;background:#ECECEF;border:1px solid #E4E4E8;border-bottom:0;color:#1C1C1E;text-decoration:none;font:500 14px 'Inter Tight',Arial,sans-serif;white-space:nowrap}
+.wsl{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;background:#ECECEF;border:1px solid #E4E4E8;border-bottom:0;color:#1C1C1E;text-decoration:none;font:500 14px 'Rubik',Arial,sans-serif;white-space:nowrap}
 .wsl:hover{background:#F3F3F5}
 .wsl.on{background:#F3F3F5;font-weight:600;border-color:#D6D6DB;margin-bottom:-1px}
-.wsl.doc{font-family:'Inter Tight',sans-serif;font-size:13px}
+.wsl.doc{font-family:'Rubik',sans-serif;font-size:13px}
 .wsl:focus-visible{outline:3px solid #B23B12;outline-offset:-3px}
-.kick{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-h2.minc,h3.minc{font-family:'Inter Tight',Arial,sans-serif;font-weight:600}
+.kick{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
+h2.minc,h3.minc{font-family:'Rubik',Arial,sans-serif;font-weight:600}
 .b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px}
 .b.g:hover{background:#ECECEF;color:#1C1C1E;border-color:transparent}
 .b:active{transform:scale(.98)}
@@ -121,11 +121,11 @@ h2.minc,h3.minc{font-family:'Inter Tight',Arial,sans-serif;font-weight:600}
 @media (prefers-reduced-motion:reduce){.b:active{transform:none}}
 
 /* E · bahan S7, 4 Des 2026: sama dengan lapisan W5 di S7-W8-beranda-normal.dc.html. Latar abu muda, permukaan putih membulat, tombol hitam, sage hanya untuk tanda selesai, merah hanya untuk gagal dan terlambat. Catatan kanvas: e_gaya. */
-body{background:#F3F3F5;color:#1C1C1E;font-family:'Inter Tight',Arial,sans-serif}
+body{background:#F3F3F5;color:#1C1C1E;font-family:'Rubik',Arial,sans-serif}
 .minc{letter-spacing:-.02em}
 h1.minc{letter-spacing:-.03em}
 .bar{background:#F3F3F5;padding:12px 20px}
-.brand{color:#1C1C1E;font:700 20px 'Inter Tight',sans-serif;letter-spacing:-.02em}
+.brand{color:#1C1C1E;font:700 18px 'Rubik',sans-serif;letter-spacing:-.02em}
 .cmd{background:#fff;border:0;border-radius:12px;color:#6B6B73;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .cmd::placeholder{color:#6B6B73}
 .kbd{border:0;background:#F3F3F5;color:#3A3A40;border-radius:6px}
@@ -148,20 +148,20 @@ h1.minc{letter-spacing:-.03em}
 .b.g:hover{background:#ECECEF;color:#1C1C1E}
 .tab.on{border-bottom-color:#1C1C1E}
 .tab:hover{background:#ECECEF}
-.st{background:#fff;border-color:#E4E4E8;font-family:'Inter Tight',sans-serif}
+.st{background:#fff;border-color:#E4E4E8;font-family:'Rubik',sans-serif}
 .st:first-child{border-radius:10px 0 0 10px}.st:last-child{border-radius:0 10px 10px 0}
 .st.on,.st.on:hover{background:#1C1C1E;color:#fff}
 .tag{border-radius:6px}
-.seal,.stamp{font:600 13px 'Inter Tight',sans-serif;letter-spacing:.02em;transform:none;border:0;border-radius:999px;padding:4px 12px;background:#EEF2F0;color:#2E4740}
-.hanko{border-radius:50%;transform:none;background:linear-gradient(180deg,#5A7A6F,#3E574F);color:#fff;font-family:'Inter Tight',sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 32px rgba(62,87,79,.30)}
+.seal,.stamp{font:600 13px 'Rubik',sans-serif;letter-spacing:.02em;transform:none;border:0;border-radius:999px;padding:4px 12px;background:#EEF2F0;color:#2E4740}
+.hanko{border-radius:50%;transform:none;background:linear-gradient(180deg,#5A7A6F,#3E574F);color:#fff;font-family:'Rubik',sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 32px rgba(62,87,79,.30)}
 @keyframes thump{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
 @keyframes sealin{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
-/* E · bahan S7, tahap 2: tanpa kotak. Semua wadah jadi permukaan putih membulat, kontrol jadi pil, angka memakai Inter Tight tabular seperti halaman 1. */
-.mono,.crumb,.seg,.st,.ot .n{font-family:'Inter Tight',Arial,sans-serif!important;font-variant-numeric:tabular-nums;letter-spacing:0}
+/* E · bahan S7, tahap 2: tanpa kotak. Semua wadah jadi permukaan putih membulat, kontrol jadi pil, angka memakai Rubik tabular seperti halaman 1. */
+.mono,.crumb,.seg,.st,.ot .n{font-family:'Rubik',Arial,sans-serif!important;font-variant-numeric:tabular-nums;letter-spacing:0}
 h1[style*="font-size:40px"]{font-size:34px!important;letter-spacing:-.03em}
 .ten,.who{background:#fff;border-radius:12px;padding:6px 12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .cmd{min-height:44px}
-.tag{font:600 13px 'Inter Tight',Arial,sans-serif!important;letter-spacing:.02em;border-radius:8px;padding:4px 10px;width:auto;min-width:44px}
+.tag{font:600 13px 'Rubik',Arial,sans-serif!important;letter-spacing:.02em;border-radius:8px;padding:4px 10px;width:auto;min-width:44px}
 .vchip{border-radius:999px}
 .sk{border-radius:6px}
 [style*="border:1px solid #E4E4E8"],[style*="border:0;border-radius:16px"]{border:0!important;border-radius:20px!important;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)!important;overflow:hidden}
@@ -207,33 +207,33 @@ body,.in,.g td{font-variant-numeric:tabular-nums}
 .ftop h2{color:#1C1C1E}
 
 /* Keadaan memuat: Skullet. Kontrol ini hanya untuk peninjau kanvas, seperti Status backend. */
-.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
 .k7s:hover{background:#F3F3F5}
 .k7s.on,.k7s.on:hover{background:#1C1C1E;color:#fff}
 .k7s:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .k7sr{position:absolute;left:-9999px}
 
-/* Huruf S7: Inter untuk isi dan data, Inter Tight untuk judul. */
-main,main :not(h1):not(h2):not(h3):not(.minc),.k7spine,.k7spine *{font-family:'Inter',Arial,sans-serif!important}
-main h1,main h2,main h3,main .minc{font-family:'Inter Tight',Arial,sans-serif!important}
+/* Huruf S7: Golos Text untuk isi dan data, Rubik untuk judul. */
+main,main :not(h1):not(h2):not(h3):not(.minc),.k7spine,.k7spine *{font-family:'Golos Text',Arial,sans-serif!important}
+main h1,main h2,main h3,main .minc{font-family:'Rubik',Arial,sans-serif!important}
 main{font-variant-numeric:tabular-nums}
 
 /* Kerangka S7: nilai diambil dari lapisan akhir S7-W8 (bar, tabsbar, spine rel). */
 .bar{background:#F3F3F5!important;padding:12px 20px!important;gap:10px 12px!important}
 .bar .brand{text-decoration:none}
 .bar .cmd{flex:1 1 200px;min-width:300px;text-decoration:none;color:#6B6B73!important}
-.k7tb{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:#fff;color:#1C1C1E;border-radius:12px;font:600 15px 'Inter Tight',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.k7tb{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:#fff;color:#1C1C1E;border-radius:12px;font:600 15px 'Rubik',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .k7tb:hover{background:#FAFAFB}
-.k7badge{font:700 12px 'Inter Tight',sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
+.k7badge{font:700 12px 'Rubik',sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
 .bar .ten{margin-left:auto}
-.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',sans-serif;color:#6B6B73}
+.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Rubik',sans-serif;color:#6B6B73}
 .k7demo .st{min-height:36px!important;box-shadow:none!important;background:transparent}
 .k7demo .st.on{background:#1C1C1E!important;color:#fff!important}
 .k7tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 20px 8px;background:#F3F3F5}
 .k7wt{display:flex;align-items:center;border-radius:10px}
 .k7wt.on{background:#fff;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.k7wt a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
+.k7wt a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Rubik',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
 .k7wt a.x{padding:0 10px;font-size:18px;color:#4A4A52}
 .k7wt a.x:hover{color:#1C1C1E}
 .k7wt:not(.on) a:hover{background:#ECECEF}
@@ -241,13 +241,13 @@ main{font-variant-numeric:tabular-nums}
 .k7body>main{flex:1 1 0;min-width:0}
 .k7rt{position:absolute;opacity:0;pointer-events:none}
 .k7spine{flex:0 0 88px;box-sizing:border-box;align-self:flex-start;display:flex;flex-direction:column;gap:6px;padding:14px 8px;margin:0 0 20px 20px;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.k7rbtn{display:grid;place-items:center;min-height:44px;background:#F3F3F5;border-radius:10px;font:600 13px 'Inter Tight',sans-serif;color:#1C1C1E;cursor:pointer}
+.k7rbtn{display:grid;place-items:center;min-height:44px;background:#F3F3F5;border-radius:10px;font:600 13px 'Rubik',sans-serif;color:#1C1C1E;cursor:pointer}
 .k7rbtn .c{display:none}
-.k7rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:10px;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none;text-align:center}
+.k7rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:10px;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;text-decoration:none;text-align:center}
 .k7rb:hover{background:#F3F3F5}
 .k7rb.on{background:#F3F3F5;font-weight:700}
 .k7rb .l{display:none}
-.k7rb .n{font:700 12px 'Inter Tight',sans-serif;color:#1C1C1E;font-variant-numeric:tabular-nums}
+.k7rb .n{font:700 12px 'Rubik',sans-serif;color:#1C1C1E;font-variant-numeric:tabular-nums}
 .k7sep{height:1px;background:#EFEFF2;margin:6px 4px}
 .k7rt:checked~.k7body .k7spine{flex-basis:248px;padding:14px}
 .k7rt:checked~.k7body .k7rbtn{justify-items:end;padding-right:12px}
@@ -258,7 +258,7 @@ main{font-variant-numeric:tabular-nums}
 .k7rt:checked~.k7body .k7rb .s{display:none}
 .k7rt:checked~.k7body .k7rb .l{display:inline}
 .k7rt:focus-visible~.k7body .k7rbtn,.k7rb:focus-visible,.k7wt a:focus-visible,.k7tb:focus-visible,.bar .cmd:focus-visible,.bar .brand:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
-.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
+.eyebrow{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
 main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-.02em}
 
 /* ADR-0165 top bar: a work group and a context group */
@@ -271,8 +271,8 @@ main h1.minc{font-size:34px!important;line-height:1.2!important;letter-spacing:-
 .bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
 .bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
 .bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
-.bar .hg .ten-n{font:600 14px 'Inter Tight',Arial,sans-serif!important}
-.bar .hg .ten .per{font:500 14px 'Inter Tight',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten-n{font:600 14px 'Rubik',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Rubik',Arial,sans-serif!important;color:#6B6B73}
 .bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
 .bar .hg .per:not(.lock) .pst{display:none}
 .bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}
@@ -361,7 +361,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 
 <div style="margin-top:20px">
 <section class="frame" aria-labelledby="doc-h">
-<div class="ftop" style="background:#fff;color:#1C1C1E;border-bottom:1px solid #EFEFF2"><span class="tag" style="background:{{color}};color:#fff">{{tag}}</span><h2 id="doc-h" class="minc" style="margin:0;font-size:22px;font-weight:600">{{docTitle}}</h2><span style="margin-left:auto;font:500 14px 'Inter Tight',sans-serif">{{statusText}}</span></div>
+<div class="ftop" style="background:#fff;color:#1C1C1E;border-bottom:1px solid #EFEFF2"><span class="tag" style="background:{{color}};color:#fff">{{tag}}</span><h2 id="doc-h" class="minc" style="margin:0;font-size:22px;font-weight:600">{{docTitle}}</h2><span style="margin-left:auto;font:500 14px 'Rubik',sans-serif">{{statusText}}</span></div>
 
 <div class="hrow">
 <div class="hf"><div class="fl">{{partyLabel}}<sc-if value="{{ showF }}" hint-placeholder-val="{{ false }}"><span class="fn">{{partyField}}</span></sc-if></div>

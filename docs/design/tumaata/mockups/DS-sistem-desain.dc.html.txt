@@ -10,17 +10,17 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
 a{color:#1C1C1E}a:hover{color:#3A3A40}
-h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em}
+h1,h2,h3{font-family:'Rubik',Arial,sans-serif;margin:0;letter-spacing:-.02em}
 .num{font-variant-numeric:tabular-nums}
 .sec{background:#fff;border-radius:20px;padding:28px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);display:flex;flex-direction:column;gap:20px}
 .sh{display:flex;flex-direction:column;gap:6px}
 .sh p{margin:0;font-size:15px;line-height:1.5;color:#4A4A52;max-width:760px}
-.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-.grp{font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;text-transform:none;margin:0}
+.eyebrow{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.grp{font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73;text-transform:none;margin:0}
 .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .swi{background:#F7F7F9;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .chipc{height:64px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(20,20,30,.06)}
@@ -31,7 +31,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .agent{background:#fff;border-radius:20px;padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
 .agent h2{grid-column:1/-1;font-size:18px}
 .agent div{font-size:14px;line-height:1.5;color:#3A3A40}
-.agent b{display:block;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;margin-bottom:2px}
+.agent b{display:block;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;margin-bottom:2px}
 .swu{font-size:13px;color:#6B6B73;line-height:1.4}
 .rule{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .rule li{background:#F7F7F9;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
@@ -41,7 +41,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .cap{font-size:13px;color:#6B6B73;line-height:1.4}
 .tsr{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid #EFEFF2}
 .tsr:first-child{border-top:0}
-.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Golos Text',Arial,sans-serif;cursor:pointer}
 .btn.p{background:#1C1C1E;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .btn.p:hover{background:#3A3A40}
 .btn.s{background:#F3F3F5;color:#1C1C1E}
@@ -49,21 +49,21 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .btn.t{background:transparent;color:#1C1C1E;text-decoration:underline;text-underline-offset:3px}
 .btn:focus-visible,.seg button:focus-visible,.fld input:focus-visible,.tabx a:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .seg{display:inline-flex;gap:4px;padding:4px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.seg button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
 .seg button:hover{background:#F3F3F5}
 .seg button.on{background:#1C1C1E;color:#fff}
 .fld{display:flex;flex-direction:column;gap:6px;max-width:360px}
 .fld label{font-weight:600;font-size:14px}
-.fld input{min-height:44px;padding:0 14px;border:1px solid #8E8E96;border-radius:12px;background:#fff;font:400 15px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.fld input{min-height:44px;padding:0 14px;border:1px solid #8E8E96;border-radius:12px;background:#fff;font:400 15px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ch{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif}
-.tg{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font:600 13px 'Rubik',Arial,sans-serif}
+.tg{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;font:700 12px 'Rubik',Arial,sans-serif;color:#fff;letter-spacing:.02em}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.badge{font:700 12px 'Inter Tight',sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
+.badge{font:700 12px 'Rubik',sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
 .tabx{display:flex;flex-wrap:wrap;gap:6px;background:#F3F3F5;padding:8px;border-radius:14px}
 .tabx div{display:flex;align-items:center;border-radius:10px}
 .tabx div.on{background:#fff;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.tabx a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
+.tabx a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Rubik',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
 .tabx a.x{padding:0 10px;font-size:18px;color:#4A4A52}
 .rad{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
 .rad div{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:13px;color:#4A4A52}
@@ -83,9 +83,9 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .stk .col.hot .sb{color:#B23B12;font-weight:600}
 .stk .col.hot{outline:1px solid #1C1C1E;outline-offset:6px;border-radius:12px}
 .spn{width:88px;background:#fff;border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.spn a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
+.spn a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;text-decoration:none}
 .spn a.on{background:#F3F3F5;font-weight:700}
-.spn a span{font:700 12px 'Inter Tight',sans-serif}
+.spn a span{font:700 12px 'Rubik',sans-serif}
 .sr{position:absolute;left:-9999px}
 .never{margin:0;padding:0 0 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 24px;font-size:15px;line-height:1.5;color:#3A3A40}
 </style>
@@ -131,18 +131,18 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 </section>
 
 <section class="sec" aria-labelledby="h-tipo" id="huruf">
-<div class="sh"><h2 id="h-tipo" style="font-size:22px">Huruf</h2><p>Inter Tight untuk judul, top bar, dan tab. Inter untuk isi, data, dan tombol. Angka selalu tabular. Tidak ada huruf mono atau serif. Kepala tabel huruf biasa, tidak kapital. Daftar lengkap peran dan alasannya ada di papan DS-skala-tipe.</p></div>
+<div class="sh"><h2 id="h-tipo" style="font-size:22px">Huruf</h2><p>Rubik untuk judul, top bar, dan tab. Golos Text untuk isi, data, dan tombol. Angka selalu tabular. Tidak ada huruf mono atau serif. Kepala tabel huruf biasa, tidak kapital. Daftar lengkap peran dan alasannya ada di papan DS-skala-tipe.</p></div>
 <div>
-<div class="tsr"><span class="cap">Judul layar · Inter Tight 34/600<span class="tok">font.heading · fontSizePx 34</span></span><span style="font:600 34px/1.2 'Inter Tight',sans-serif;letter-spacing:-.02em">Rp 1,2 miliar tertahan di Ditagih</span></div>
-<div class="tsr"><span class="cap">Bagian · Inter Tight 22/600<span class="tok">font.heading · fontSizePx 22</span></span><span style="font:600 22px/1.3 'Inter Tight',sans-serif">Perlu tindakan</span></div>
-<div class="tsr"><span class="cap">Kartu · Inter Tight 17/600<span class="tok">font.heading · fontSizePx 17</span></span><span style="font:600 17px/1.3 'Inter Tight',sans-serif">Draf PO · Sinar Jaya</span></div>
-<div class="tsr"><span class="cap">Pengantar · Inter 16/400<span class="tok">font.ui · fontSizePx 16 · color.light.body</span></span><span style="font-size:16px;line-height:1.5;color:#4A4A52">Periksa yang menunggu, lalu tutup hari.</span></div>
-<div class="tsr"><span class="cap">Isi · Inter 15/400<span class="tok">font.ui · fontSizePx 15</span></span><span style="font-size:15px;line-height:1.5">Pemasok ke Sinar Jaya lewat tenggat 2 hari.</span></div>
-<div class="tsr"><span class="cap">Label · Inter 14/600<span class="tok">font.ui · fontSizePx 14</span></span><span style="font-size:14px;font-weight:600">Syarat pembayaran</span></div>
-<div class="tsr"><span class="cap">Isi tabel · Inter 14/400<span class="tok">font.ui · fontSizePx 14 · tabular</span></span><span class="num" style="font-size:14px">INV/2026/00997 · CV Mitra Utama · Rp 41.200.000</span></div>
-<div class="tsr"><span class="cap">Keterangan · Inter 13/400<span class="tok">font.ui · fontSizePx 13 · color.light.muted</span></span><span style="font-size:13px;color:#6B6B73">214 dok · diperbarui 08.40</span></div>
-<div class="tsr"><span class="cap">Kepala tabel · Inter 12/600<span class="tok">font.ui · fontSizePx 12 · color.light.muted</span></span><span style="font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:#6B6B73">Nomor dokumen</span></div>
-<div class="tsr"><span class="cap">Angka · Inter tabular<span class="tok">font.numbers · fontSizePx 20</span></span><span class="num" style="font-size:20px;font-weight:600">Rp 1.842.500.000 · 24 Nov 2026 · SO/2026/00412</span></div>
+<div class="tsr"><span class="cap">Judul layar · Rubik 34/600<span class="tok">font.heading · fontSizePx 34</span></span><span style="font:600 34px/1.2 'Rubik',sans-serif;letter-spacing:-.02em">Rp 1,2 miliar tertahan di Ditagih</span></div>
+<div class="tsr"><span class="cap">Bagian · Rubik 22/600<span class="tok">font.heading · fontSizePx 22</span></span><span style="font:600 22px/1.3 'Rubik',sans-serif">Perlu tindakan</span></div>
+<div class="tsr"><span class="cap">Kartu · Rubik 17/600<span class="tok">font.heading · fontSizePx 17</span></span><span style="font:600 17px/1.3 'Rubik',sans-serif">Draf PO · Sinar Jaya</span></div>
+<div class="tsr"><span class="cap">Pengantar · Golos Text 16/400<span class="tok">font.ui · fontSizePx 16 · color.light.body</span></span><span style="font-size:16px;line-height:1.5;color:#4A4A52">Periksa yang menunggu, lalu tutup hari.</span></div>
+<div class="tsr"><span class="cap">Isi · Golos Text 15/400<span class="tok">font.ui · fontSizePx 15</span></span><span style="font-size:15px;line-height:1.5">Pemasok ke Sinar Jaya lewat tenggat 2 hari.</span></div>
+<div class="tsr"><span class="cap">Label · Golos Text 14/600<span class="tok">font.ui · fontSizePx 14</span></span><span style="font-size:14px;font-weight:600">Syarat pembayaran</span></div>
+<div class="tsr"><span class="cap">Isi tabel · Golos Text 14/400<span class="tok">font.ui · fontSizePx 14 · tabular</span></span><span class="num" style="font-size:14px">INV/2026/00997 · CV Mitra Utama · Rp 41.200.000</span></div>
+<div class="tsr"><span class="cap">Keterangan · Golos Text 13/400<span class="tok">font.ui · fontSizePx 13 · color.light.muted</span></span><span style="font-size:13px;color:#6B6B73">214 dok · diperbarui 08.40</span></div>
+<div class="tsr"><span class="cap">Kepala tabel · Golos Text 12/600<span class="tok">font.ui · fontSizePx 12 · color.light.muted</span></span><span style="font:600 12px/16px 'Golos Text',Arial,sans-serif;letter-spacing:.01em;color:#6B6B73">Nomor dokumen</span></div>
+<div class="tsr"><span class="cap">Angka · Golos Text tabular<span class="tok">font.numbers · fontSizePx 20</span></span><span class="num" style="font-size:20px;font-weight:600">Rp 1.842.500.000 · 24 Nov 2026 · SO/2026/00412</span></div>
 </div>
 </section>
 
@@ -189,7 +189,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 <div class="sh"><h2 id="h-pola" style="font-size:22px">Pola</h2><p>Bagian yang dipakai ulang di setiap layar, dengan nilai di atas.</p></div>
 <div class="row2">
 <div class="sage" aria-label="Contoh kartu Perlu tindakan">
-<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 17px 'Inter Tight',sans-serif">Perlu tindakan</b><span style="background:#fff;color:#1C1C1E;border-radius:999px;padding:1px 8px;font:700 12px 'Inter Tight',sans-serif">2</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 17px 'Rubik',sans-serif">Perlu tindakan</b><span style="background:#fff;color:#1C1C1E;border-radius:999px;padding:1px 8px;font:700 12px 'Rubik',sans-serif">2</span></div>
 <div style="font-size:14px;color:rgba(255,255,255,.86)">Satu kartu sage per layar.</div>
 <div class="in"><span><b>Draf PO · Sinar Jaya</b><br><span class="cap">Menunggu persetujuan Anda</span></span><span class="num" style="font-weight:600">Rp 184.500.000</span></div>
 </div>

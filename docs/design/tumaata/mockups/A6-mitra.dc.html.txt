@@ -9,22 +9,22 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Rubik:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-.minc{font-family:'Inter Tight',Arial,sans-serif}
-.mono{font-family:'Inter',Arial,sans-serif}
+.minc{font-family:'Rubik',Arial,sans-serif}
+.mono{font-family:'Golos Text',Arial,sans-serif}
 .bar{background:#1C1C1E;color:#F3F3F5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 24px}
-.brand{font:600 20px 'Inter Tight',Arial,sans-serif;letter-spacing:5px}
-.tagm{font:600 12px 'Inter',Arial,sans-serif;border:1px solid #B23B12;color:#B23B12;border-radius:4px;padding:2px 8px}
+.brand{font:600 20px 'Rubik',Arial,sans-serif;letter-spacing:5px}
+.tagm{font:600 12px 'Golos Text',Arial,sans-serif;border:1px solid #B23B12;color:#B23B12;border-radius:4px;padding:2px 8px}
 .who{margin-left:auto;font-size:14px;color:#A3A3AB}
-.lg{min-height:36px;padding:0 12px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;font:500 13px 'Inter',Arial,sans-serif}
+.lg{min-height:36px;padding:0 12px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;font:500 13px 'Golos Text',Arial,sans-serif}
 .lg.on{background:#F3F3F5;color:#1C1C1E}
 .nav{display:flex;flex-wrap:wrap;gap:4px;padding:0 24px;background:#ECECEF;border-bottom:1px solid #1C1C1E}
-.nv{min-height:46px;padding:0 18px;background:none;border:0;border-bottom:3px solid transparent;font:600 15px 'Inter',Arial,sans-serif;color:#4A4A52}
+.nv{min-height:46px;padding:0 18px;background:none;border:0;border-bottom:3px solid transparent;font:600 15px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .nv.on{color:#1C1C1E;border-bottom-color:#B23B12}
 .grid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -32,39 +32,39 @@ button{cursor:pointer}
 .sht{margin:0 0 6px;font-size:22px;font-weight:600}
 .sub{font-size:14px;color:#4A4A52}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 0;border-top:1px solid #E4E4E8}
-.b{font:600 15px 'Inter',Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:4px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
+.b{font:600 15px 'Golos Text',Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:4px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
 .b:hover{background:#B23B12;border-color:#B23B12}
 .b.g{background:transparent;color:#1C1C1E}
 .steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.st{font:600 12px 'Inter',Arial,sans-serif;padding:3px 10px;border:1px solid #D6D6DB;border-radius:14px;color:#4A4A52}
+.st{font:600 12px 'Golos Text',Arial,sans-serif;padding:3px 10px;border:1px solid #D6D6DB;border-radius:14px;color:#4A4A52}
 .st.done{background:#ECECEF;color:#1C1C1E}
 .st.now{background:#1C1C1E;color:#F3F3F5;border-color:#1C1C1E}
 .fl{display:flex;flex-direction:column;gap:4px;margin-top:12px}
-.fl label{font:500 13px 'Inter',Arial,sans-serif;color:#4A4A52}
+.fl label{font:500 13px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .in{min-height:44px;box-sizing:border-box;padding:8px 12px;border:1px solid #1C1C1E;border-radius:4px;background:#F3F3F5;color:#1C1C1E}
 .err{color:#B23B12;font-size:14px;margin-top:6px}
 .ok{background:#ECECEF;border-left:4px solid #2F5233;padding:10px 12px;margin-top:12px;font-size:15px}
 .note{border:1px dashed #B23B12;background:#FFFFFF;padding:12px 16px;font-size:14px;color:#4A4A52}
 .lg:focus-visible,.nv:focus-visible,.b:focus-visible,.in:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 /* status backend layer */
-.bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Inter',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
+.bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Golos Text',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
 .bsw:hover{background:#3A3A40}.bsw[aria-pressed="true"]{background:#F3F3F5;color:#1C1C1E}
 .bsw:focus-visible,.bsx:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .bsd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 9px}
 .bsd.ok{background:#4A6E4D}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
-.bsp{position:absolute;left:16px;bottom:16px;z-index:60;width:460px;max-height:620px;overflow:auto;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 8px 24px rgba(27,38,56,.18);padding:16px 18px;font:400 14px/1.4 'Inter',Arial,sans-serif;color:#1C1C1E}
-.bsp h2{margin:0;font:700 17px 'Inter Tight',Arial,sans-serif}
-.bsp .bsc{display:flex;gap:14px;margin:8px 0 10px;font:500 13px 'Inter',Arial,sans-serif}
+.bsp{position:absolute;left:16px;bottom:16px;z-index:60;width:460px;max-height:620px;overflow:auto;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 8px 24px rgba(27,38,56,.18);padding:16px 18px;font:400 14px/1.4 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.bsp h2{margin:0;font:700 17px 'Rubik',Arial,sans-serif}
+.bsp .bsc{display:flex;gap:14px;margin:8px 0 10px;font:500 13px 'Golos Text',Arial,sans-serif}
 .bsp .bsc span{display:inline-flex;align-items:center;gap:6px}
 .bsp ul{list-style:none;margin:0;padding:0;border-top:1px solid #E4E4E8}
 .bsp li{display:grid;grid-template-columns:12px 46px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #EFEFF2}
-.bsp .bsg{font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52}
-.bsp .bsk{font:600 12px 'Inter',Arial,sans-serif}
+.bsp .bsg{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.bsp .bsk{font:600 12px 'Golos Text',Arial,sans-serif}
 .bsp .bsk.ok{color:#2F5233}.bsp .bsk.adj{color:#6E4E00}.bsp .bsk.new{color:#B23B12}
 .bsp .bsf{margin-top:10px;font-size:13px;color:#4A4A52}
-.bsx{min-height:32px;padding:0 10px;background:none;border:1px solid #1C1C1E;border-radius:4px;font:600 13px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.bsx{min-height:32px;padding:0 10px;background:none;border:1px solid #1C1C1E;border-radius:4px;font:600 13px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .stOn .nav{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
-.stOn .nav::after{content:"G-14 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
+.stOn .nav::after{content:"G-14 · Baru";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#FFF4EF;color:#B23B12;border:1px solid #B23B12;pointer-events:none;white-space:nowrap}
 .stOn .grid{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
 
 /* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
@@ -74,10 +74,10 @@ button{cursor:pointer}
 .menu,.pal,.tl,.adm,.pinc,.mf .mff{border-color:#E4E4E8}
 .adm:hover,.pinc:hover{border-color:#1C1C1E}
 .railbtn,.lg,.bsx,.yl{border-color:#D6D6DB}
-.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.pinc,.cht,.esc,.ptag,.bsp .bsg,.bsp .bsc,.kbd{font-family:'Inter',Arial,sans-serif}
+.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.pinc,.cht,.esc,.ptag,.bsp .bsg,.bsp .bsc,.kbd{font-family:'Golos Text',Arial,sans-serif}
 .sl,.mh,.cht,.fk{letter-spacing:.04em}
-.card .sht.minc,.bsp h2{font-family:'Inter',Arial,sans-serif;font-size:19px;font-weight:600}
-.eyebrow{font:600 14px 'Inter',Arial,sans-serif;color:#4A4A52}
+.card .sht.minc,.bsp h2{font-family:'Golos Text',Arial,sans-serif;font-size:19px;font-weight:600}
+.eyebrow{font:600 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .ct.hot,.rb-n{color:#1C1C1E}
 .badge{background:#F3F3F5;color:#1C1C1E}
 .codeb:hover,.wtx:hover,.kpi:hover .kv{color:#1C1C1E}
@@ -94,7 +94,7 @@ button{cursor:pointer}
 @media (max-width:720px){
 .bar{padding:10px 14px;gap:10px}
 .launch{flex-basis:100%;max-width:none;order:9}
-.mnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:transparent;border:1px solid #F3F3F5;border-radius:4px;color:#F3F3F5;font:600 14px 'Inter',Arial,sans-serif}
+.mnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:transparent;border:1px solid #F3F3F5;border-radius:4px;color:#F3F3F5;font:600 14px 'Golos Text',Arial,sans-serif}
 .spine,.spine.rail{display:none}
 .spine.mshow{display:block;position:fixed;top:0;left:0;bottom:0;width:86%;max-width:340px;z-index:45;overflow:auto;box-shadow:0 0 0 100vmax rgba(27,38,56,.45)}
 .mclose{display:flex;width:100%;justify-content:flex-end;margin-bottom:8px}
@@ -104,29 +104,29 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){.b{transition:none}.b:active{transform:none}}
 
 /* A6 · bahan halaman 0 dan 1 (5 Des 2026): top bar abu muda dengan pil putih, tab pil, kartu putih membulat. */
-body{background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+body{background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
 .bar{background:#F3F3F5;color:#1C1C1E;padding:12px 20px}
-.brand{font:700 20px 'Inter Tight',Arial,sans-serif;letter-spacing:-.02em;color:#1C1C1E}
-.tagm{border:0;border-radius:999px;background:#EEF2F0;color:#2E4740;font:600 12px 'Inter Tight',Arial,sans-serif;padding:3px 10px}
+.brand{font:700 18px 'Rubik',Arial,sans-serif;letter-spacing:-.02em;color:#1C1C1E}
+.tagm{border:0;border-radius:999px;background:#EEF2F0;color:#2E4740;font:600 12px 'Rubik',Arial,sans-serif;padding:3px 10px}
 .who{color:#4A4A52}
-.lg{border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.lg{border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .lg.on{background:#1C1C1E;color:#fff}
 .nav{background:#F3F3F5;border:0;padding:0 20px 8px;gap:6px}
-.nv{min-height:40px;border:0;border-radius:10px;padding:0 14px;font:500 14px 'Inter Tight',Arial,sans-serif;color:#1C1C1E}
+.nv{min-height:40px;border:0;border-radius:10px;padding:0 14px;font:500 14px 'Rubik',Arial,sans-serif;color:#1C1C1E}
 .nv:hover{background:#ECECEF}
 .nv.on{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .card{background:#fff;border:0;border-radius:20px;padding:22px 24px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
-.sht{font:600 19px 'Inter Tight',Arial,sans-serif;letter-spacing:-.01em}
+.sht{font:600 19px 'Rubik',Arial,sans-serif;letter-spacing:-.01em}
 .sub{color:#6B6B73}
 .row{border-top:1px solid #EFEFF2}
-.b{border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 15px 'Inter',Arial,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.b{border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 15px 'Golos Text',Arial,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .b:hover{background:#3A3A40;border-color:#3A3A40}
 .b.g{background:#F3F3F5;color:#1C1C1E;text-decoration:none;box-shadow:none}
 .b.g:hover{background:#ECECEF}
-.st{border:0;border-radius:999px;background:#F3F3F5;color:#4A4A52;font:600 12px 'Inter Tight',Arial,sans-serif}
+.st{border:0;border-radius:999px;background:#F3F3F5;color:#4A4A52;font:600 12px 'Rubik',Arial,sans-serif}
 .st.done{background:#E3ECE0;color:#2F5233}
 .st.now{background:#1C1C1E;color:#fff}
-.fl label{font:600 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.fl label{font:600 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .in{border:1px solid #8E8E96;border-radius:12px;background:#fff}
 .err{color:#B23B12}
 .ok{background:#E3ECE0;border:0;border-radius:14px;color:#1C1C1E}
@@ -136,15 +136,15 @@ body{background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
 .bsw:hover{background:#FAFAFB}
 .bsw[aria-pressed="true"]{background:#1C1C1E;color:#fff}
 .bsp{background:#fff;border:0;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
-.bsp h2{font:600 17px 'Inter Tight',Arial,sans-serif}
+.bsp h2{font:600 17px 'Rubik',Arial,sans-serif}
 .bsp ul{border-top-color:#EFEFF2}.bsp li{border-bottom-color:#EFEFF2}
 .bsx{border:0;border-radius:10px;background:#F3F3F5;color:#1C1C1E}
 .mnav{border:0;border-radius:10px;background:#fff;color:#1C1C1E;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
-.mono{font-family:'Inter',Arial,sans-serif;font-variant-numeric:tabular-nums}
+main h1.minc{font-family:'Rubik',Arial,sans-serif;letter-spacing:-.02em}
+.mono{font-family:'Golos Text',Arial,sans-serif;font-variant-numeric:tabular-nums}
 /* Keadaan memuat: Skullet. Kontrol ini hanya untuk peninjau kanvas, seperti Status backend. */
-.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
 .k7s:hover{background:#F3F3F5}
 .k7s.on,.k7s.on:hover{background:#1C1C1E;color:#fff}
 .k7s:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
@@ -154,31 +154,31 @@ main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
 .bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box;min-height:52px}
 .bar .hg-c{margin-left:auto}
 .bar .hgr{width:1px;height:20px;background:#E4E4E8;margin:0 4px;flex:none}
-.bar .hg .who{margin:0;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif}
+.bar .hg .who{margin:0;padding:0 12px;font:500 14px 'Rubik',Arial,sans-serif}
 .bar .hg .lg{min-height:44px;box-shadow:none;background:transparent}
 .bar .hg .lg:hover{background:#F3F3F5}
 .bar .hg .lg.on{background:#1C1C1E;color:#fff}
 /* Bagian layar yang dibangun dari data: fakta, langkah, tabel, baris, formulir, riwayat (24 Des 2026). */
 .kxc{margin:0 0 16px}
 .kxc .sh{flex-wrap:wrap}
-.kxchip{display:inline-block;border-radius:999px;background:#F3F3F5;color:#1C1C1E;font:600 13px 'Inter',Arial,sans-serif;padding:4px 11px}
+.kxchip{display:inline-block;border-radius:999px;background:#F3F3F5;color:#1C1C1E;font:600 13px 'Golos Text',Arial,sans-serif;padding:4px 11px}
 .kxchip.ok{background:#E3ECE0;color:#2F5233}
 .kxchip.warn{background:#FBF1DC;color:#6E4E00}
 .kxchip.hot{background:#FFF4EF;color:#A83710}
 .kxf{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:10px 0 0}
 .kxf>div{background:#F7F7F9;border-radius:14px;padding:12px 14px}
-.kxf dt{font:500 13px 'Inter',Arial,sans-serif;color:#5C5C64}
+.kxf dt{font:500 13px 'Golos Text',Arial,sans-serif;color:#5C5C64}
 .kxf dd{margin:2px 0 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .kxs{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
 .kxs li{flex:1 1 150px;display:flex;flex-direction:column;gap:2px;border-radius:12px;background:#F7F7F9;padding:12px 14px;font-size:15px}
 .kxs li.now{background:#fff;box-shadow:inset 0 0 0 2px #3E574F}
 .kxs li.no{background:#FFF4EF}
-.kxs .kxn{font:700 12px 'Inter',Arial,sans-serif;color:#5C5C64}
+.kxs .kxn{font:700 12px 'Golos Text',Arial,sans-serif;color:#5C5C64}
 .kxs .kxn.done{color:#2F5233}
 .kxscr{overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px #EBEBEF;margin-top:10px}
 .kxscr:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .kxt{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;font-size:14px}
-.kxt th{text-align:left;font:600 13px 'Inter Tight',Arial,sans-serif;color:#5C5C64;padding:10px 12px;white-space:nowrap}
+.kxt th{text-align:left;font:600 13px 'Rubik',Arial,sans-serif;color:#5C5C64;padding:10px 12px;white-space:nowrap}
 .kxt td{border-top:1px solid #EFEFF2;padding:10px 12px;vertical-align:middle}
 .kxt .kxm{display:block;color:#5C5C64;font-size:13px}
 .kxr{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#F7F7F9;border-radius:14px;padding:12px 16px;margin-top:10px}
@@ -191,8 +191,8 @@ main h1.minc{font-family:'Inter Tight',Arial,sans-serif;letter-spacing:-.02em}
 .kxform{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px;margin-top:12px}
 .kxform>div{display:flex;flex-direction:column;gap:6px}
 .kxform>.w{grid-column:1/-1}
-.kxform label{font:600 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
-.kxin{min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #8E8E96;border-radius:12px;background:#fff;color:#1C1C1E;font:400 16px 'Inter',Arial,sans-serif}
+.kxform label{font:600 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.kxin{min-height:44px;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #8E8E96;border-radius:12px;background:#fff;color:#1C1C1E;font:400 16px 'Golos Text',Arial,sans-serif}
 textarea.kxin{resize:vertical}
 .kxin:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .kxerr{color:#A83710;font-size:15px;font-weight:600;margin-top:10px}
@@ -204,7 +204,7 @@ textarea.kxin{resize:vertical}
 .kxl .kxw{flex:1 1 260px;min-width:0}
 @media (max-width:720px){.bar .hg-c{flex-wrap:wrap}.bar .hg-c .ten{max-width:100%}.bar .hg-c .ten .per{overflow:hidden;text-overflow:ellipsis}}
 .kxc .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
-.asv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 20px 10px;font:600 13px 'Inter Tight',Arial,sans-serif;color:#5C5C64}
+.asv{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 20px 10px;font:600 13px 'Rubik',Arial,sans-serif;color:#5C5C64}
 .asv .lg{min-height:44px}
 .asv .sepv{margin-left:12px}
 </style>
@@ -224,7 +224,7 @@ textarea.kxin{resize:vertical}
 </nav>
 <main data-skullet="{{ k7.sk }}" style="max-width:1160px;padding:28px 24px 40px;box-sizing:border-box">
 <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
-<div class="eyebrow" style="font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73">{{ui.eyebrow}}</div>
+<div class="eyebrow" style="font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73">{{ui.eyebrow}}</div>
 <h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">{{headline}}</h1>
 <p style="margin:0 0 18px;font-size:16px;color:#4A4A52;max-width:820px">{{ui.intro}}</p>
 <div class="grid">
@@ -263,7 +263,7 @@ textarea.kxin{resize:vertical}
 </div>
 </sc-if>
 <sc-if value="{{ notHome }}" hint-placeholder-val="{{ false }}">
-<div class="eyebrow" style="font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73">{{ui.eyebrow}}</div>
+<div class="eyebrow" style="font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73">{{ui.eyebrow}}</div>
 <h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">{{kt}}</h1>
 <p style="margin:0 0 18px;font-size:16px;color:#4A4A52;max-width:820px">{{ki}}</p>
 <sc-for list="{{kp}}" as="b" hint-placeholder-count="0">

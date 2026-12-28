@@ -49,7 +49,8 @@ The maintainer decided on 2026-12-28.
 ## Consequences
 
 - `#8FB3A5` belongs to the logo only. It is not a token for the interface.
-- The mockups and the application still show the name in Inter Tight.
+- The mockups and the application still show the name as text: the mockups in Rubik
+  ([ADR-0247](./0247-set-titles-in-rubik-and-text-in-golos-text.md)), the application in its earlier face.
 - Whether the logo resembles a registered trademark was not checked. That is needed before it is used in public.
 
 ## Validation

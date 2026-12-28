@@ -65,6 +65,10 @@ The primary visual reference for the web application
   drawn in `DS-sistem-desain` (the three layers) and `DS-header-final` (the bar), which are the
   reference; these two boards are decision background. Page 0 lists its reference boards in its top
   row and its background boards in its bottom row, each with a note giving its status and owner.
+- The boards are set in Rubik and Golos Text since 28 December 2026
+  ([ADR-0247](../../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). The background boards
+  `DS-header`, `DS-header-erp`, `DS-lapisan`, and `DS-header-lapisan` keep the earlier Inter Tight and Inter,
+  and so does the printed sheet in `E11`, `E11c`, and `E16b`.
 - The canvas also has a typography evidence page, which is not a reference for new work.
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
   were `Arketipe*` files, and the L boards were `R*` files titled 4.1 to 4.6 (RBeranda, RPersetujuan,
