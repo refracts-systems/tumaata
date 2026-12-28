@@ -75,7 +75,7 @@ The spine belongs to the employee frame, not to a screen
 ([ADR-0168](../decisions/0168-keep-the-spine-in-the-employee-frame-and-group-it-past-seven-flows.md)):
 
 - each flow is one light tint around its name and stages, open or closed, and the marked item is one
-  white pill; the icon and the name carry the same meaning without color (ADR-0253);
+  pill in a darker step of that color; the icon and the name carry the same meaning without color (ADR-0253);
 - every workspace inside the frame shows it, including document, list, board, search, settings,
   and extension screens, and its loading, empty, and error states; a screen never hides or
   narrows it, and the width a person chooses holds for all pages (ADR-0248);

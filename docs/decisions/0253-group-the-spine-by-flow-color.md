@@ -28,8 +28,9 @@ The maintainer accepted a calmer spine on 2026-12-28 on one condition: the color
    the search field.
 2. **Color never stands alone.** Each group has its icon and its name, so the spine can be read without color. No other item
    in the spine has a tint.
-3. **The marked item is one white pill,** inside the tint when it is a stage. When the stages are not visible, the pill is on
-   the flow. The dots and the line between them are gone.
+3. **The marked item is one pill in a darker step of the flow's own color,** with dark semibold text, inside the tint when it
+   is a stage. When the stages are not visible, the pill is on the flow. An item outside the flows is marked in gray
+   `#D2D3D9`. The colors are fixed values, not a blend mode, so the contrast of the text is known: at least 10:1. The dots and the line between them are gone.
 4. **Stages are indented** to the names of the flows and lighter than them.
 5. **The spine is 216px wide, and 88px as a rail.** The rail shows an icon above one short word of at most ten characters,
    such as "Order" or "Beli". This word replaces the short name of two to four characters. It stays unique in the tenant.
@@ -38,17 +39,20 @@ The maintainer accepted a calmer spine on 2026-12-28 on one condition: the color
 8. **Work is on top, settings at the bottom.** "Perlu tindakan", the flows, and added applications come first. The flow
    board, flow settings, and settings are a lighter group at the bottom. Search is only in the top bar.
 
-| Flow | Tint | Icon |
-| --- | --- | --- |
-| Order ke kas | `#DCE8E3` | `#3E574F` |
-| Beli ke bayar | `#FAE3D8` | `#A34A24` |
-| Persediaan | `#DCE8F6` | `#3A6594` |
-| Pembukuan | `#F4F4F6` | `#5F5F67` |
+| Flow | Tint | Marked | Icon |
+| --- | --- | --- | --- |
+| Order ke kas | `#DCE8E3` | `#B7CFC4` | `#3E574F` |
+| Beli ke bayar | `#FAE3D8` | `#F1C3AD` | `#A34A24` |
+| Persediaan | `#DCE8F6` | `#B6CFEA` | `#3A6594` |
+| Pembukuan | `#F4F4F6` | `#D9DADF` | `#5F5F67` |
 
 ## Alternatives
 
 - **No color, only indentation.** Calm, but the maintainer wants the color, because it shows the groups.
 - **A tint on the open flow only.** The color would move as a person works and could not be learned.
+- **A white pill.** It breaks the color of the group, and white already means the sheet and the search field.
+- **The full color of the flow with white text.** It is the strongest point on the screen and competes with the main button.
+- **A blend mode or a filter.** It also changes the text and gives another result on each tint.
 - **The concave corner in the spine.** It is the shape of an open document (ADR-0252), and around a whole flow it breaks the
   outline of the sheet.
 

@@ -30,7 +30,7 @@ shows every value on one board.
   frame (top bar, spine) is one plane in `#E9E9EC` with no shadow and no surfaces but the flow tints; the
   current page is one white sheet with a 16px radius; only what floats over them (palette, dialogs,
   menus, pickers, toasts) casts a clear shadow. Only the tab of a document opened with "Buka bersama" joins the sheet
-  with concave corners, the current spine item is white, and a screen's own section list is a column inside the sheet
+  with concave corners, the current spine item is a darker step of its flow's color, and a screen's own section list is a column inside the sheet
   behind a hairline.
 - The top bar
   ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md),
