@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>E23 · Catat tagihan pemasok</title>
-<!-- E23 · Tagihan yang mirip terlihat sebelum dicatat (ADR-0261). Acuan aturan tombol: DS-tombol. -->
+<!-- E23 · Tagihan yang mirip terlihat sebelum dicatat (ADR-0261), selisihnya menahan pembayaran (ADR-0260), isiannya primitif PR-1, PR-2, PR-4 (ADR-0266). Acuan aturan tombol: DS-tombol. -->
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -442,10 +442,87 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .bb4 .l{grid-template-columns:1fr 1fr;padding:8px 6px;gap:0 10px}.bb4 .l>:first-child{grid-column:1/-1;font-size:13px;line-height:18px}.bb4 .l>:first-child .sc-interp:empty{display:none}.dk4 dl{grid-template-columns:1fr 1fr}.dk4 dd{overflow-wrap:anywhere}}</style>
 <style>/* E23 */
 .cb5{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 0;font-size:13px;color:#5F5F67}
-.is5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:4px 0 0}.is5 label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
-.is5 input{width:100%;box-sizing:border-box;min-height:44px;padding:0 14px;border:1px solid #8A8A93;border-radius:12px;background:#fff;color:#1C1C1E;font:400 15px 'Golos Text',Arial,sans-serif;font-variant-numeric:tabular-nums}.is5 input[aria-invalid=true]{border-color:#A33925;box-shadow:0 0 0 1px #A33925}
+.is5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start;margin:4px 0 0;--ar:1}
+.pd .dk4{padding:0 12px 8px;margin:0 -12px;max-width:844px!important}
+.is5 .i7:has(.pp7){z-index:6}.is5 .i7 .pp7{position:absolute;z-index:6;top:76px;inset-inline:0;margin:0;max-height:none}.is5 .kn7{min-height:38px}
+.pd .is5 .i7 button:focus-visible,.pd .is5 .jp7:focus-visible{outline:3px solid var(--fo);outline-offset:2px}.pk .is5 input.in7:focus-visible{outline:0}
 .dk4 .sl4.wr{background:#FBF1D9}.dk4 .sl4.tl{background:#FBE9E5}.dk4 .sl4 h2{margin-top:0}
-@media(max-width:900px){.is5{grid-template-columns:1fr 1fr}.is5 .lb{grid-column:1/-1}}</style>
+@media(max-width:600px){.is5{grid-template-columns:minmax(0,1fr)}.dk4 dl{grid-template-columns:minmax(0,1fr)!important;gap:6px!important}.dk4 dl>div{display:flex;justify-content:space-between;gap:12px}.dk4 dl dd{margin:0;font-size:15px;text-align:end}.pd .br .is>*{white-space:normal}}</style>
+<style>/* Isian tumaata (PR). Nilai dari tokens.json lewat variabel, terang dan gelap. */
+.th7{--kv:#F3F3F5;--sf:#FFFFFF;--sa:#F7F7F9;--ho:#F3F3F5;--tr:#ECECEF;--hl:#EFEFF2;--cl:#D6D6DB;--fl:#8E8E96;--ik:#1C1C1E;--is:#3A3A40;--bd:#4A4A52;--mt:#6B6B73;--ac:#2A6F5A;--oa:#FFFFFF;--se:#DCE8E3;--s2:#EEF3F1;--fo:#3E574F;--la:#B23B12;--wr:#7A4B00;--wb:#FBF1D9;--p2:#E0693B;--pt:#C9DAD2;--rg:rgba(62,87,79,.22);--sh:0 1px 3px rgba(20,20,30,.12),0 10px 34px rgba(20,20,30,.15)}
+.th7.gl{--kv:#111614;--sf:#18201D;--sa:#1F2925;--ho:#26312C;--tr:#26312C;--hl:#222C28;--cl:#42504A;--fl:#74857D;--ik:#EEF3F0;--is:#DCE5E0;--bd:#C3CFC9;--mt:#93A39B;--ac:#B9D3C8;--oa:#10201A;--se:#2F443C;--s2:#26312C;--fo:#A9D1C2;--la:#FFA48F;--wr:#E6C27A;--wb:#38301A;--p2:#EE8C62;--pt:#35504A;--rg:rgba(169,209,194,.28);--sh:0 0 0 1px #2D3833,0 10px 28px rgba(0,0,0,.35)}
+.i7{position:relative;font-size:15px;line-height:22px;color:var(--ik);font-variant-numeric:tabular-nums;container-type:inline-size}
+.i7 *{box-sizing:border-box}
+.i7 .lab{display:block;font-weight:600;font-size:14px;line-height:20px;margin-bottom:6px;color:var(--ik)}
+.i7 .f7{display:flex;align-items:center;min-height:46px;border:1px solid var(--fl);border-radius:12px;background:var(--sf);padding-block:0;padding-inline:8px 5px;gap:2px;cursor:text}
+.i7 .f7:focus-within{border-color:var(--fo);box-shadow:0 0 0 3px var(--rg)}
+.i7 .f7.er{border-color:var(--la)}
+.i7 .aw7{padding-inline-start:6px;color:var(--mt);flex:none}
+.i7 .hr7{margin-inline-start:auto;padding:0 6px;font-size:13px;color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 9999 auto;min-width:0}
+.i7 .bk7{flex:none;width:36px;height:36px;margin-inline-start:2px;border:0;border-radius:8px;background:var(--ho);color:var(--is);display:grid;place-items:center;position:relative;cursor:pointer}
+.i7 .bk7::after{content:"";position:absolute;inset:-5px}
+.i7 .bk7:hover,.i7 .bk7[aria-expanded=true]{background:var(--se);color:var(--ik)}
+.i7 button:focus-visible,.i7 .jp7:focus-visible{outline:3px solid var(--fo);outline-offset:2px}
+.i7 .f7 input.in7{all:unset;box-sizing:border-box;field-sizing:content;flex:1 1 auto;min-width:60px;min-height:44px;padding:0 6px;font:400 15px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ik)}
+.i7 .f7 input.in7::placeholder,.i7 textarea::placeholder{color:var(--mt);opacity:1}
+.i7 .kn7{margin:8px 0 0;font-size:13px;line-height:19px;color:var(--bd);min-height:19px}
+.i7 .kn7 b{font-weight:600;color:var(--ik)}.i7 .kn7 .ct7{display:block;color:var(--wr)}.i7 .kn7 .ct7.er{color:var(--la)}.i7 .kn7 .ct7.nt{color:var(--bd)}
+.i7 .pp7{margin-top:10px;border-radius:16px;background:var(--sf);box-shadow:var(--sh);overflow:hidden}
+.i7 .kb7{padding:10px 12px 12px}
+.i7 .kh7{display:flex;align-items:center;gap:6px;margin-bottom:4px}.i7 .kh7 strong{white-space:nowrap;font:600 15px 'Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik)}.i7 .kh7 .pr7{font-size:13px;color:var(--mt);margin-inline-end:auto}
+.i7 .kh7 button{width:44px;height:44px;border:0;background:transparent;border-radius:10px;font-size:18px;color:var(--is);cursor:pointer}.i7 .kh7 button:hover{background:var(--ho)}
+.i7 .kg7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.i7 .kg7 .hd7{height:24px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mt)}
+.i7 .kg7 button{position:relative;height:44px;border:0;border-radius:10px;background:transparent;font:400 14px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ik);cursor:pointer;padding:0}
+.i7 .kg7 button:hover{background:var(--ho)}
+.i7 .kg7 .tt{background:var(--ho);border-radius:0}.i7 .kg7 .lr{color:var(--mt)}
+.i7 .kg7 .hi{font-weight:600;text-decoration:underline;text-underline-offset:5px}
+.i7 .kg7 .dl{background:var(--s2);border-radius:0}
+.i7 .kg7 .pl,.i7 .kg7 .pl:hover{color:var(--ik);background:var(--se);font-weight:600;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--fo)}
+.i7 .kg7 .jt{box-shadow:inset 0 0 0 1.5px var(--cl);border-radius:10px}
+.i7 .kg7 i{position:absolute;inset-inline-start:50%;bottom:6px;width:4px;height:4px;margin-inline-start:-2px;border-radius:50%;background:var(--p2)}
+.i7 .bg7{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.i7 .bg7 button{min-height:52px;border:0;border-radius:10px;background:var(--sa);font:500 14px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik);cursor:pointer;padding:6px}.i7 .bg7 button:hover{background:var(--ho)}
+.i7 .bg7 .k7k{display:block;font-size:12px;font-weight:400;color:var(--mt);line-height:16px}
+.i7 .bg7 .pl,.i7 .bg7 .pl:hover{background:var(--se);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--fo)}
+.i7 .ls7{padding:6px}.i7 .ls7 p{margin:0;padding:6px 10px;font-size:13px;color:var(--mt)}
+.i7 .ls7 button{width:100%;min-height:46px;display:flex;align-items:center;gap:12px;border:0;border-radius:10px;background:transparent;padding:5px 10px;text-align:start;font:400 15px/20px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ik);cursor:pointer}
+.i7 .ls7 button.on,.i7 .ls7 button:hover{background:var(--s2)}.i7 .ls7 .ki7{min-width:0}.i7 .ls7 .ki7 b{display:block;font-weight:600}.i7 .ls7 .ke7{display:block;font-size:13px;line-height:18px;color:var(--bd)}.i7 .ls7 .ke7.wr{color:var(--wr)}.i7 .ls7 .kt7{margin-inline-start:auto;font-size:13px;color:var(--mt);text-align:end;flex:none;max-width:48%}
+.i7 .gw7{padding:12px 14px 12px;border-top:1px solid var(--hl);user-select:none}
+.i7 .bl7{position:relative;height:20px;font-size:12px;color:var(--mt)}.i7 .bl7 span{position:absolute;white-space:nowrap}
+.i7 .rl7{position:relative;height:102px;touch-action:pan-y;cursor:ew-resize}
+.i7 .ar7{position:absolute;top:0;height:60px}.i7 .ar7.tt{background:var(--ho);border-radius:8px}
+.i7 .gs7{position:absolute;inset-inline:0;top:42px;height:2px;background:var(--cl)}
+.i7 .pt7{position:absolute;top:37px;height:12px;border-radius:6px;background:var(--pt)}
+.i7 .tn7{position:absolute;top:36px;width:2px;height:14px;margin-inline-start:-1px;background:var(--mt)}.i7 .tn7.d2{height:32px}.i7 .tn7.d3{height:46px}
+.i7 .tx7{position:absolute;font-size:12px;line-height:15px;color:var(--bd);white-space:nowrap;transform:translateX(calc(-50% * var(--ar)))}
+.i7 .tx7.tb7{font-weight:600;color:var(--ik)}
+.i7 .oj7{position:absolute;top:40px;width:6px;height:6px;margin-inline-start:-3px;border-radius:50%;background:var(--p2)}
+.i7 .jp7{position:absolute;top:30px;width:26px;height:26px;margin-inline-start:-13px;border-radius:50%;background:var(--fo);border:3px solid var(--sf);box-shadow:0 1px 5px rgba(20,20,30,.35);cursor:grab;touch-action:none}
+.i7 .jp7::after{content:"";position:absolute;inset:-12px}
+.i7 .tk7{display:inline-flex;align-items:center;gap:2px;flex:none;max-width:100%;min-height:32px;padding-block:0;padding-inline:10px 0;margin-block:5px;margin-inline:0 2px;border-radius:8px;background:var(--se);font-size:14px}.i7 .tk7 button{width:32px;height:32px;border:0;background:transparent;color:var(--is);font-size:16px;cursor:pointer;position:relative}.i7 .tk7 button::after{content:"";position:absolute;inset:-6px 0}
+.i7 .f7.wr7{flex-wrap:wrap}.i7 .f7.wr7 input.in7{min-width:120px}
+.i7 textarea{display:block;width:100%;min-height:88px;resize:vertical;padding:11px 14px;border:1px solid var(--fl);border-radius:12px;background:var(--sf);font:400 15px/22px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik)}.i7 textarea:focus{outline:0;border-color:var(--fo);box-shadow:0 0 0 3px var(--rg)}
+.i7 .bs7{display:block;height:12px;width:55%;margin-inline-start:6px;border-radius:6px;background:var(--tr);animation:kd7 1.6s ease-in-out infinite alternate}@keyframes kd7{to{opacity:.45}}
+.i7 .f7.mt7{background:var(--sa);border-color:var(--cl);cursor:default}
+@container (max-width:200px){.i7 .f7>.gb7{display:none}}
+@container (max-width:240px){.i7 .f7>.gb7.slt{display:none}.i7 .hr7{display:none}.i7 .kh7{flex-wrap:wrap;row-gap:0}.i7 .kh7 strong{margin-inline-end:auto}.i7 .kh7 .pr7{order:9;flex-basis:100%;margin-top:-10px}.i7 .kh7 button{width:38px}.i7 .kb7{padding:12px 8px}.i7 .f7 .bk7{margin-inline-start:auto}}
+@media(prefers-reduced-motion:reduce){.i7 .bs7{animation:none}.i7 .gb7 i{transition:none}}
+/* Gambar bukti di ujung isian. Lembut, tanpa warna baru; kuning hanya bila kalimatnya juga kuning. */
+.i7 .gb7{flex:none;position:relative;display:block;height:22px;margin-inline:4px 9px;pointer-events:none}.i7 .gb7 i{position:absolute;display:block;transition:width 160ms ease-out,inset-inline-start 160ms ease-out,transform 160ms ease-out,background-color 160ms}
+.i7 .gb7.ukr{width:52px}.i7 .ukr .tr{inset-inline:0;top:7px;height:8px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--fl)}.i7 .ukr .is{inset-inline-start:0;top:7px;height:8px;border-radius:4px;background:var(--fo)}.i7 .ukr .is.lb{background:var(--wr);border-start-start-radius:0;border-end-start-radius:0}.i7 .ukr .td{top:3px;width:2px;height:16px;margin-inline-start:-1px;background:var(--ik)}
+.i7 .ukr .gs{inset-inline:0;top:10px;height:2px;background:var(--fl)}.i7 .ukr .bt{top:6px;width:10px;height:10px;margin-inline-start:-5px;border-radius:50%;background:var(--fo);box-shadow:0 0 0 2px var(--sf)}.i7 .ukr .bt.wr{background:var(--wr)}
+.i7 .gb7.slt{display:flex;direction:ltr;gap:1px;align-items:center}.i7 .slt i{position:static;width:3px;height:14px;border-radius:1.5px;background:var(--cl)}.i7 .slt i.is{background:var(--fo)}.i7 .slt i.er{background:var(--la)}
+.i7 .gb7.lbr{width:26px}.i7 .lbr i{width:15px;height:18px;top:0;border-radius:3px;border:1.5px solid var(--wr);background:var(--sf)}.i7 .lbr i.er{border-color:var(--la)}
+.i7 .gb7.tmp{width:22px}.i7 .tmp i{inset-inline:0;height:2px;border-radius:1px;background:var(--fo)}.i7 .tmp i.at{height:9px;top:0;background:transparent;border:1.5px solid var(--fo);border-radius:3px}
+.i7 .gb7.jrm{width:22px;direction:ltr}.i7 .jrm i.lk{inset:0;border:1.5px solid var(--fo);border-radius:50%}.i7 .jrm i.lk.wr{border-color:var(--wr)}.i7 .jrm i.jm,.i7 .jrm i.mn{left:10px;bottom:11px;width:2px;height:5px;border-radius:1px;background:var(--ik);transform-origin:50% 100%}.i7 .jrm i.mn{height:8px;width:1.5px}
+.i7 .gb7.thn{display:flex;gap:2px;align-items:end;height:16px}.i7 .thn i{position:static;width:2px;height:6px;border-radius:1px;background:var(--fl)}.i7 .thn i.is{height:16px;background:var(--ik)}
+.i7 .bk7.dn{width:40px;height:40px;border-radius:9px;overflow:visible}.i7 .f7:has(.bk7.dn){padding-inline-end:3px}.dn7{display:flex;flex-direction:column;width:32px;height:33px;border-radius:6px;overflow:hidden;background:var(--sf);box-shadow:inset 0 0 0 1px var(--cl);line-height:1;text-align:center}.dn7>b{font:600 10px/12px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;background:var(--fo);color:var(--oa)}.dn7>span{font:600 16px/20px 'Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik)}
+.i7 .bk7 .gb7{margin:0;height:auto}.i7 .gb7.kal{display:grid;grid-template-columns:repeat(4,5px);gap:2px}.i7 .kal i{position:static;width:5px;height:5px;border-radius:1.5px;box-shadow:inset 0 0 0 1px var(--fl)}.i7 .kal i.tp{background:var(--fl);box-shadow:none}.i7 .kal i.pl{background:var(--ik);box-shadow:0 0 0 1.5px var(--ik)}
+.i7 .gb7.rtg{width:26px;height:16px}.i7 .rtg i{top:0;width:2px;height:16px;border-radius:1px;background:var(--ik)}.i7 .rtg i.a{inset-inline-start:0}.i7 .rtg i.b{inset-inline-end:0}.i7 .rtg i.tp,.i7 .rtg i.bk{top:5px;height:6px;border-radius:0;background:var(--fl)}.i7 .rtg i.bk{background:var(--pt)}
+/* Arah baca. Yang tetap fisik hanya angka dan kode di dalam isian. */
+.zn7{display:contents;--ar:1}.zn7[dir=rtl]{--ar:-1}.zn7[dir=rtl] input.in7{text-align:right}.i7 .dp7{padding:0 0 6px;font-size:13px;color:var(--mt)}.i7 .dp7 b{font-weight:600;color:var(--is)}
+</style>
 </helmet>
 <div class="pk {{tema}}">
 <header class="bar">
@@ -465,7 +542,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <p class="lead">{{lead}}</p>
 <sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div class="atas"><span style="font-size:13px;color:#5F5F67;flex:none">Untuk peninjau, coba:</span><div class="fl4" role="group" aria-label="Contoh untuk peninjau"><sc-for list="{{coba}}" as="m" hint-placeholder-count="5"><button class="{{m.cls}}" type="button" aria-pressed="{{ m.on }}" onClick="{{ m.pick }}">{{m.name}}</button></sc-for></div></div></sc-if>
 <div class="dk4"><dl><sc-for list="{{fakta}}" as="f" hint-placeholder-count="4"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl>
-<sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div class="is5"><div class="lb"><label for="n5">Nomor faktur pemasok</label><input id="n5" autocomplete="off" aria-describedby="h5" aria-invalid="{{salah}}" value="{{no}}" onInput="{{ onNo }}"></div><div class="lb"><label for="t5">Tanggal faktur</label><input id="t5" autocomplete="off" value="{{tgl}}" onInput="{{ onTgl }}"></div><div><label for="q5">Jumlah ditagih</label><input id="q5" inputmode="numeric" value="{{qty}}" onInput="{{ onQty }}"></div><div><label for="p5">Harga satuan (Rp)</label><input id="p5" inputmode="numeric" value="{{hrg}}" onInput="{{ onHrg }}"></div></div></sc-if>
+<sc-if value="{{ isi }}" hint-placeholder-val="{{ true }}"><div class="is5 th7"><div class="i7" onKeyDown="{{ nof.esc }}"><label class="lab" for="{{nof.id}}">Nomor faktur pemasok</label><div class="f7  {{nof.er}}"><input class="in7" id="{{nof.id}}" autocomplete="off" inputmode="text" dir="{{nof.ar}}" placeholder="Seperti di kertas" aria-describedby="{{nof.id}}-k"  value="{{nof.val}}" onInput="{{ nof.ketik }}" onKeyDown="{{ nof.key }}" onFocus="{{ nof.fokus }}" onBlur="{{ nof.lepas }}"><span class="hr7">{{nof.baca}}</span><sc-if value="{{ nof.gbc }}" hint-placeholder-val="{{ false }}"><span class="gb7 {{nof.gbc}}" aria-hidden="true"><sc-for list="{{ nof.gb }}" as="z" hint-placeholder-count="3"><i class="{{z.c}}" style="{{z.s}}"></i></sc-for></span></sc-if></div><div class="kn7" role="status" id="{{nof.id}}-k">{{nof.k1}}<b>{{nof.k2}}</b>{{nof.k3}}<sc-if value="{{ nof.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{nof.catc}}">{{nof.cat}}</span></sc-if></div></div><div class="i7" onKeyDown="{{ tgf.esc }}"><label class="lab" for="{{tgf.id}}">Tanggal faktur</label><div class="f7  {{tgf.er}}"><input class="in7" id="{{tgf.id}}" autocomplete="off" inputmode="text" dir="{{tgf.ar}}" placeholder="Ketik atau pilih" aria-describedby="{{tgf.id}}-k" role="combobox" aria-autocomplete="list" aria-expanded="{{tgf.exp}}" aria-controls="{{tgf.id}}-l" aria-activedescendant="{{tgf.akt}}" value="{{tgf.val}}" onInput="{{ tgf.ketik }}" onKeyDown="{{ tgf.key }}" onFocus="{{ tgf.fokus }}" onBlur="{{ tgf.lepas }}"><span class="hr7">{{tgf.baca}}</span><button type="button" class="bk7 dn" aria-label="{{tgf.dnL}}" aria-expanded="{{tgf.kal}}" onClick="{{ tgf.toggle }}"><sc-if value="{{ tgf.dnA }}" hint-placeholder-val="{{ true }}"><span class="dn7" aria-hidden="true"><b>{{tgf.dnH}}</b><span>{{tgf.dnD}}</span></span></sc-if><sc-if value="{{ tgf.dnK }}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.2" width="14" height="12.6" rx="3"/><path d="M2 7.4h14M6 1.6v3M12 1.6v3"/></svg></sc-if></button></div><div class="kn7" role="status" id="{{tgf.id}}-k">{{tgf.k1}}<b>{{tgf.k2}}</b>{{tgf.k3}}<sc-if value="{{ tgf.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{tgf.catc}}">{{tgf.cat}}</span></sc-if></div><sc-if value="{{ tgf.buka }}" hint-placeholder-val="{{ false }}"><div class="pp7 ls7"><p>{{tgf.lsJ}}</p><div role="listbox" id="{{tgf.id}}-l" aria-label="Pilihan"><sc-for list="{{ tgf.ls }}" as="q" hint-placeholder-count="4"><button type="button" role="option" tabindex="-1" id="{{q.id}}" class="{{q.c}}" aria-selected="{{q.on}}" onClick="{{ q.pick }}"><span class="ki7"><b>{{q.t}}</b><sc-if value="{{ q.ket }}" hint-placeholder-val="{{ false }}"><span class="ke7 {{q.w}}">{{q.ket}}</span></sc-if></span><span class="kt7">{{q.k}}</span></button></sc-for></div></div></sc-if><sc-if value="{{ tgf.kal }}" hint-placeholder-val="{{ false }}"><div class="pp7" role="group" aria-label="Kalender"><div class="kb7"><div class="kh7"><strong>{{tgf.bulan}}</strong><span class="pr7">{{tgf.per}}</span><button type="button" aria-label="Bulan sebelumnya" onClick="{{ tgf.mundur }}">‹</button><button type="button" aria-label="Bulan berikutnya" onClick="{{ tgf.maju }}">›</button></div><sc-if value="{{ tgf.damp }}" hint-placeholder-val="{{ false }}"><div class="dp7">{{tgf.dampJ}}: <b>{{tgf.damp}}</b></div></sc-if><div class="kg7" onKeyDown="{{ tgf.gkey }}"><sc-for list="{{ tgf.hd }}" as="h" hint-placeholder-count="7"><span class="hd7">{{h.t}}</span></sc-for><sc-for list="{{ tgf.sel }}" as="k" hint-placeholder-count="42"><button type="button" class="{{k.c}}" id="{{k.id}}" tabindex="{{k.ti}}" aria-pressed="{{k.on}}" aria-label="{{k.lab}}" onClick="{{ k.pick }}">{{k.d}}<sc-if value="{{ k.ada }}" hint-placeholder-val="{{ false }}"><i></i></sc-if></button></sc-for></div></div><div class="gw7"><div class="bl7" aria-hidden="true"><sc-for list="{{ tgf.bln }}" as="q" hint-placeholder-count="3"><span style="{{q.s}}">{{q.t}}</span></sc-for></div><div class="rl7" id="{{tgf.id}}-r" onPointerDown="{{ tgf.pd }}" onPointerMove="{{ tgf.pm }}" onPointerUp="{{ tgf.pu }}" onPointerCancel="{{ tgf.pu }}"><sc-for list="{{ tgf.bln }}" as="q" hint-placeholder-count="3"><span class="ar7 {{q.c}}" style="{{q.a}}"></span></sc-for><span class="gs7"></span><sc-if value="{{ tgf.ada }}" hint-placeholder-val="{{ true }}"><span class="pt7" style="{{tgf.pita}}"></span></sc-if><sc-for list="{{ tgf.mk }}" as="q" hint-placeholder-count="3"><span class="tn7 {{q.c}}" style="{{q.s}}"></span><span class="tx7" style="{{q.x}}">{{q.t}}</span></sc-for><sc-for list="{{ tgf.oj }}" as="q" hint-placeholder-count="3"><span class="oj7" style="{{q.s}}" title="{{q.t}}"></span></sc-for><sc-if value="{{ tgf.ada }}" hint-placeholder-val="{{ true }}"><span class="tn7 d3" style="{{tgf.jtS}}"></span><span class="tx7 tb7" style="{{tgf.jtX}}">{{tgf.jtT}}</span><span class="tx7 tb7" style="{{tgf.fkX}}">{{tgf.fkT}}</span><span class="jp7" id="{{tgf.id}}-j" role="slider" tabindex="0" aria-label="Tanggal faktur" aria-valuemin="{{tgf.lo}}" aria-valuemax="{{tgf.up}}" aria-valuenow="{{tgf.now}}" aria-valuetext="{{tgf.fkL}}" style="{{tgf.fkS}}" onKeyDown="{{ tgf.jkey }}"></span></sc-if></div></div></div></sc-if></div><div class="i7" onKeyDown="{{ jml.esc }}"><label class="lab" for="{{jml.id}}">Jumlah ditagih</label><div class="f7  {{jml.er}}"><input class="in7" id="{{jml.id}}" autocomplete="off" inputmode="text" dir="{{jml.ar}}" placeholder="Angka dan satuan" aria-describedby="{{jml.id}}-k"  value="{{jml.val}}" onInput="{{ jml.ketik }}" onKeyDown="{{ jml.key }}" onFocus="{{ jml.fokus }}" onBlur="{{ jml.lepas }}"><span class="hr7">{{jml.baca}}</span><sc-if value="{{ jml.gbc }}" hint-placeholder-val="{{ false }}"><span class="gb7 {{jml.gbc}}" aria-hidden="true"><sc-for list="{{ jml.gb }}" as="z" hint-placeholder-count="3"><i class="{{z.c}}" style="{{z.s}}"></i></sc-for></span></sc-if></div><div class="kn7" role="status" id="{{jml.id}}-k">{{jml.k1}}<b>{{jml.k2}}</b>{{jml.k3}}<sc-if value="{{ jml.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{jml.catc}}">{{jml.cat}}</span></sc-if></div></div><div class="i7" onKeyDown="{{ rph.esc }}"><label class="lab" for="{{rph.id}}">Harga satuan</label><div class="f7  {{rph.er}}"><span class="aw7">Rp</span><input class="in7" id="{{rph.id}}" autocomplete="off" inputmode="text" dir="{{rph.ar}}" placeholder="Angka atau hitungan" aria-describedby="{{rph.id}}-k"  value="{{rph.val}}" onInput="{{ rph.ketik }}" onKeyDown="{{ rph.key }}" onFocus="{{ rph.fokus }}" onBlur="{{ rph.lepas }}"><span class="hr7">{{rph.baca}}</span><sc-if value="{{ rph.gbc }}" hint-placeholder-val="{{ false }}"><span class="gb7 {{rph.gbc}}" aria-hidden="true"><sc-for list="{{ rph.gb }}" as="z" hint-placeholder-count="3"><i class="{{z.c}}" style="{{z.s}}"></i></sc-for></span></sc-if></div><div class="kn7" role="status" id="{{rph.id}}-k">{{rph.k1}}<b>{{rph.k2}}</b>{{rph.k3}}<sc-if value="{{ rph.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{rph.catc}}">{{rph.cat}}</span></sc-if></div></div></div></sc-if>
 <div id="h5" role="status"><sc-if value="{{ mirip }}" hint-placeholder-val="{{ false }}"><div class="sl4 {{warna}}"><h2>{{mJudul}}</h2><p>{{mKet}}</p></div><div class="bb4"><div class="l h"><span></span><span>Tagihan ini</span><span><a href="E2-dokumen.dc.html" style="color:#1C1C1E;font-weight:600">{{lainNo}}</a></span></div><sc-for list="{{banding}}" as="q" hint-placeholder-count="4"><div class="l {{q.c}}"><span>{{q.k}}</span><span>{{q.a}}</span><span>{{q.b}}</span></div></sc-for></div></sc-if></div></div>
 <div class="br" role="toolbar" aria-label="Tindakan"><div class="is"><b>{{barJudul}}</b><span>{{barKet}}</span></div>
 <sc-if value="{{ bukaLain }}" hint-placeholder-val="{{ false }}"><a class="kn k" style="text-decoration:none;display:inline-flex;align-items:center" href="E2-dokumen.dc.html">{{bukaT}}</a></sc-if><sc-if value="{{ bisa }}" hint-placeholder-val="{{ true }}"><button class="kn u" type="button" onClick="{{ catat }}">{{kata}}</button></sc-if><sc-if value="{{ sudah }}" hint-placeholder-val="{{ false }}"><button class="kn u" type="button" onClick="{{ lagi }}">Catat tagihan lain</button></sc-if></div>
@@ -476,46 +553,220 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { ...this.contoh().nilai, sudah: false }; }
-  contoh() {
-    const d = { tgl: '14 Nov 2026', qty: '900', hrg: '85.000' };
-    return { baru: { no: 'SJ-2291', tgl: '26 Nov 2026', qty: '820', hrg: '85.000' }, sama: { ...d, no: 'sj-2210', tgl: '26 Nov 2026' }, tulis: { ...d, no: 'SJ 02210', tgl: '20 Nov 2026' }, beda1: { ...d, no: 'SJ-2219' }, nilai: { ...d, no: 'KW/77' } };
+  // Tiga sumbu yang terpisah. BAHASA: kata dan arah baca. NEGARA badan hukum: pemisah angka, urutan tanggal, awal minggu, jam, nomor pajak. MATA UANG: banyaknya desimal.
+  get BH() { return this._bh || (this._bh = {
+    id: { arah: 'ltr', B: 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' '), BL: 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' '), H: 'Minggu Senin Selasa Rabu Kamis Jumat Sabtu'.split(' '), HP: 'Min Sen Sel Rab Kam Jum Sab'.split(' '),
+      rel: [['hari ini', 0], ['kemarin', -1], ['kemarin lusa', -2], ['besok', 1], ['lusa', 2]], lalu: /^(\d{1,3})\s*hari lalu$|^h\s*-\s*(\d{1,3})$/, lagi: /^(\d{1,3})\s*hari lagi$|^h\s*\+\s*(\d{1,3})$/, dep: / depan$/, lal: / lalu$/, hari: /^(\d{1,3})\s*hari/, kali: { rb: 1e3, ribu: 1e3, jt: 1e6, juta: 1e6, m: 1e9, miliar: 1e9, t: 1e12, triliun: 1e12 }, rk: [['t', 1e12], ['m', 1e9], ['jt', 1e6], ['rb', 1e3]], ap: ['AM', 'PM'],
+      sat: { pcs: ['pcs'], dus: ['dus'], lusin: ['lusin'] }, J: { hari: '{n} hari', pcs: '{n} pcs', dus: '{n} dus', lusin: '{n} lusin', angka: '{n} angka', huruf: '{n} huruf', tagihan: '{n} tagihan terbuka', peran: '{n} peran', berkas: '{n} berkas', kali: '{n} kali', kerja: '{n} pekerjaan', meter: '{n} m' } },
+    en: { arah: 'ltr', B: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), BL: 'January February March April May June July August September October November December'.split(' '), H: 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '), HP: 'Sun Mon Tue Wed Thu Fri Sat'.split(' '),
+      rel: [['today', 0], ['yesterday', -1], ['tomorrow', 1]], lalu: /^(\d{1,3})\s*days? ago$|^d\s*-\s*(\d{1,3})$/, lagi: /^in (\d{1,3})\s*days?$|^d\s*\+\s*(\d{1,3})$/, dep: /^next /, lal: /^last /, hari: /^(?:last )?(\d{1,3})\s*days?/, kali: { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, bn: 1e9, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 }, rk: [['bn', 1e9], ['m', 1e6], ['k', 1e3]], ap: ['AM', 'PM'],
+      sat: { pcs: ['pcs', 'pieces'], dus: ['boxes', 'box'], lusin: ['dozen'] }, J: { hari: ['{n} day', '{n} days'], pcs: ['{n} pc', '{n} pcs'], dus: ['{n} box', '{n} boxes'], lusin: '{n} dozen', angka: ['{n} digit', '{n} digits'], huruf: ['{n} character', '{n} characters'], tagihan: ['{n} open bill', '{n} open bills'], peran: ['{n} role', '{n} roles'], berkas: ['{n} file', '{n} files'], kali: ['{n} time', '{n} times'], kerja: ['{n} task', '{n} tasks'], meter: '{n} m' } },
+    ja: { arah: 'ltr', B: [...Array(12).keys()].map((i) => i + 1 + '月'), BL: [...Array(12).keys()].map((i) => i + 1 + '月'), H: '日曜日 月曜日 火曜日 水曜日 木曜日 金曜日 土曜日'.split(' '), HP: '日 月 火 水 木 金 土'.split(' '),
+      rel: [['今日', 0], ['昨日', -1], ['一昨日', -2], ['明日', 1], ['明後日', 2]], lalu: /^(\d{1,3})日前$/, lagi: /^(\d{1,3})日後$/, dep: /^次の/, lal: /^前の/, hari: /^(?:過去)?(\d{1,3})日間?$/, kali: { 千: 1e3, 万: 1e4, 百万: 1e6, 億: 1e8, 兆: 1e12 }, rk: [['億', 1e8], ['万', 1e4]], ap: ['午前', '午後'],
+      sat: { pcs: ['個'], dus: ['箱'], lusin: ['ダース'] }, J: { hari: '{n}日', pcs: '{n}個', dus: '{n}箱', lusin: '{n}ダース', angka: '{n}桁', huruf: '{n}文字', tagihan: '未払いの請求書{n}件', peran: '役割{n}件', berkas: 'ファイル{n}件', kali: '{n}回', kerja: '作業{n}件', meter: '{n} m' } },
+    ar: { arah: 'rtl', B: 'يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' '), BL: 'يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' '), H: 'الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت'.split(' '), HP: 'أحد اثنين ثلاثاء أربعاء خميس جمعة سبت'.split(' '),
+      rel: [['اليوم', 0], ['أمس', -1], ['غدًا', 1], ['بعد غد', 2]], lalu: /^قبل (\d{1,3})(?: \p{L}+)?$/u, lagi: /^بعد (\d{1,3})(?: \p{L}+)?$/u, dep: / القادم$/, lal: / الماضي$/, hari: /^(?:اخر )?(\d{1,3})\s*(?:ايام|يوما?)/, kali: { الف: 1e3, مليون: 1e6, مليار: 1e9, تريليون: 1e12 }, rk: [['مليار', 1e9], ['مليون', 1e6], ['ألف', 1e3]], ap: ['ص', 'م'],
+      sat: { pcs: ['قطعة', 'قطع'], dus: ['كرتون'], lusin: ['دزينة'] }, J: { hari: { one: 'يوم واحد', two: 'يومين', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' }, pcs: { one: 'قطعة واحدة', two: 'قطعتان', few: '{n} قطع', other: '{n} قطعة' }, dus: { one: 'كرتون واحد', two: 'كرتونان', few: '{n} كراتين', other: '{n} كرتونًا' }, lusin: { one: 'دزينة واحدة', two: 'دزينتان', few: '{n} دزينات', other: '{n} دزينة' }, angka: { one: 'رقم واحد', two: 'رقمان', few: '{n} أرقام', other: '{n} رقمًا' }, huruf: { one: 'حرف واحد', two: 'حرفان', few: '{n} أحرف', other: '{n} حرفًا' }, tagihan: { one: 'فاتورة مفتوحة واحدة', two: 'فاتورتان مفتوحتان', few: '{n} فواتير مفتوحة', other: '{n} فاتورة مفتوحة' }, peran: { one: 'دور واحد', two: 'دوران', few: '{n} أدوار', other: '{n} دورًا' }, berkas: { one: 'ملف واحد', two: 'ملفان', few: '{n} ملفات', other: '{n} ملفًا' }, kali: { one: 'مرة واحدة', two: 'مرتين', few: '{n} مرات', other: '{n} مرة' }, kerja: { one: 'مهمة واحدة', two: 'مهمتان', few: '{n} مهام', other: '{n} مهمة' }, meter: '{n} م' } },
+  }); }
+  // k: pengali data contoh supaya nilainya wajar di mata uang itu. Nomor pajak contoh sengaja dibuat mustahil terdaftar.
+  get NG() { return this._ng || (this._ng = {
+    ID: { des: ',', rib: '.', mu: 'IDR', k: 1, urut: 'DMY', minggu: 1, libur: [0], tutup: 0, jam12: false, sepJam: '.', zona: ['WIB', 1, 'WITA'], kota: [['Jakarta', 'Jakarta', 'ジャカルタ', 'جاكرتا'], ['Makassar', 'Makassar', 'マカッサル', 'ماكاسار']], lgk: 100, ppn: ['PPN', 11], batas: 1e8, pajak: { lab: ['NPWP', 'NPWP', 'NPWP', 'NPWP'], n: 16, lama: 15, awalan: '', ct: ['0012345678901000', '01.234.567.8-901.000', '0012 3456 789', '0098765432101000', 'abc'], pisah: (d) => d.replace(/(\d{4})(?=\d)/g, '$1 ') } },
+    US: { des: '.', rib: ',', mu: 'USD', k: 1 / 20000, urut: 'MDY', minggu: 0, libur: [0, 6], tutup: 0, jam12: true, sepJam: ':', zona: ['ET', -1, 'CT'], kota: [['New York', 'New York', 'ニューヨーク', 'نيويورك'], ['Chicago', 'Chicago', 'シカゴ', 'شيكاغو']], lgk: .05, ppn: ['Sales tax', 8], batas: 5000, pajak: { lab: ['EIN', 'EIN', 'EIN', 'EIN'], n: 9, awalan: '', ct: ['001234567', '00-1234567', '00-12345', '00-7654321', 'abc'], pisah: (d) => d.slice(0, 2) + '-' + d.slice(2) } },
+    DE: { des: ',', rib: '.', mu: 'EUR', k: 1 / 20000, urut: 'DMY', minggu: 1, libur: [0, 6], tutup: 0, jam12: false, sepJam: ':', zona: ['MEZ', -1, 'GMT'], kota: [['Berlin', 'Berlin', 'ベルリン', 'برلين'], ['London', 'London', 'ロンドン', 'لندن']], lgk: .05, ppn: ['USt', 19], batas: 5000, belakang: true, pajak: { lab: ['Nomor VAT (USt-IdNr.)', 'VAT number (USt-IdNr.)', 'VAT番号 (USt-IdNr.)', 'رقم ضريبة القيمة المضافة (USt-IdNr.)'], n: 9, awalan: 'DE', ct: ['000000011', 'DE000000011', 'DE 0000 000', 'DE000000012', 'abc'], pisah: (d) => 'DE' + d, cek: (d) => { let p = 10; for (const c of d.slice(0, 8)) { const s = (+c + p) % 10 || 10; p = 2 * s % 11; } return (11 - p) % 10 === +d[8]; } } },
+    JP: { des: '.', rib: ',', mu: 'JPY', k: 1 / 100, urut: 'YMD', minggu: 0, libur: [0, 6], tutup: 0, jam12: false, sepJam: ':', zona: ['JST', -1, 'SGT'], kota: [['Tokyo', 'Tokyo', '東京', 'طوكيو'], ['Singapura', 'Singapore', 'シンガポール', 'سنغافورة']], lgk: 5, ppn: ['消費税', 10], batas: 1e6, damp: 'japanese', pajak: { lab: ['Nomor registrasi pajak (T)', 'Tax registration number (T)', '登録番号 (T)', 'رقم التسجيل الضريبي (T)'], n: 13, awalan: 'T', ct: ['8000000000001', 'T8000000000001', 'T8000 0000', 'T1000000000001', 'abc'], pisah: (d) => 'T' + d, cek: (d) => 9 - [...d.slice(1)].reverse().reduce((a, c, i) => a + +c * (i % 2 ? 2 : 1), 0) % 9 === +d[0] } },
+    SA: { des: '.', rib: ',', mu: 'SAR', k: 1 / 4000, urut: 'DMY', minggu: 0, libur: [5, 6], tutup: 5, jam12: true, sepJam: ':', zona: ['AST', 1, 'GST'], kota: [['Riyadh', 'Riyadh', 'リヤド', 'الرياض'], ['Dubai', 'Dubai', 'ドバイ', 'دبي']], lgk: .25, ppn: ['VAT', 15], batas: 25000, damp: 'islamic-umalqura', pajak: { lab: ['Nomor VAT', 'VAT number', 'VAT番号', 'الرقم الضريبي'], n: 15, awalan: '', ct: ['300000000000003', '300000000000003', '3000 0000', '310000000000003', '100000000000001'], pisah: (d) => d, tiga: true } },
+  }); }
+  // d: angka desimal (ISO 4217). r: kurs contoh ke rupiah.
+  get MU() { return this._mu || (this._mu = { IDR: { d: 2, s: 'Rp', luwes: true, r: 1, n: ['rupiah', 'rupiah', 'ルピア', 'روبية إندونيسية'] }, USD: { d: 2, s: '$', r: 15850, n: ['dolar AS', 'US dollars', '米ドル', 'دولار أمريكي'] }, EUR: { d: 2, s: '€', r: 17320, n: ['euro', 'euros', 'ユーロ', 'يورو'] }, JPY: { d: 0, s: '¥', r: 104.5, n: ['yen', 'yen', '円', 'ين ياباني'] }, SGD: { d: 2, s: 'S$', r: 11940, n: ['dolar Singapura', 'Singapore dollars', 'シンガポールドル', 'دولار سنغافوري'] }, SAR: { d: 2, s: 'SAR', r: 4226, n: ['riyal', 'riyals', 'サウジリヤル', 'ريال سعودي'] }, KWD: { d: 3, s: 'KWD', r: 51600, n: ['dinar Kuwait', 'Kuwaiti dinars', 'クウェートディナール', 'دينار كويتي'] } }); }
+  get bh() { return this.BH[this.state.bhs]; }
+  get ng() { return this.NG[this.state.neg]; }
+  get rtl() { return this.bh.arah === 'rtl'; }
+  get ib() { return ['id', 'en', 'ja', 'ar'].indexOf(this.state.bhs); }
+  get asing() { return this.ng.mu === 'USD' ? 'EUR' : 'USD'; }
+  // Potongan dari bahasa lain dibungkus supaya nomor dan nama tidak teracak di kalimat Arab.
+  iso(x) { return this.rtl && x !== '' && x != null ? '\u2068' + x + '\u2069' : String(x == null ? '' : x); }
+  t(k, ...a) { const i = this.ib, s = i ? ([])[i - 1] || '⟦' + k + '⟧' : k; return s.replace(/\{(\w+)\}/g, (m, q) => (/^\d+$/.test(q) ? this.iso(a[+q]) : this.iso({ asing: this.MU[this.asing].n[i], dasar: this.MU[this.ng.mu].n[i], pajak: this.ng.ppn[0], npwp: this.ng.pajak.lab[i], n16: this.ng.pajak.n }[q]))); }
+  M(s, cat, merah) { const [a, b, c] = s.split('**'); return [a || '', b || '', c || '', cat || '', merah]; }
+  J(n, u) { const p = this.bh.J[u], f = typeof p === 'string' ? p : Array.isArray(p) ? p[n === 1 ? 0 : 1] : p[new Intl.PluralRules('ar').select(n)] || p.other; return f.replace('{n}', this.angka(n)); }
+  // Angka Arab, Persia, dan lebar penuh dibaca sama dengan 0 sampai 9.
+  norm(t) { return t.replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6F0).replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/٫/g, this.ng.des).replace(/٬/g, this.ng.rib).replace(/　/g, ' ').replace(/[\u2066-\u2069\u200e\u200f]/g, ''); }
+  kata(t) { return this.norm(t).trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '').replace(/،/g, ','); }
+  tata(s, n, min, max) { const [a, b = ''] = Math.abs(n).toFixed(max).split('.'); let d = b; while (d.length > min && d.endsWith('0')) d = d.slice(0, -1); return (n < 0 ? '-' : '') + a.replace(/\B(?=(\d{3})+$)/g, s.rib) + (d ? s.des + d : ''); }
+  angka(n, max = 4) { return this.tata(this.ng, n, 0, max); }
+  bulat(n, mu = this.ng.mu) { const f = 10 ** this.MU[mu].d; return Math.round(n * f + 1e-7) / f; }
+  uang(n, mu = this.ng.mu) { const m = this.MU[mu], q = this.bulat(n, mu); return this.tata(this.ng, q, m.luwes && q % 1 === 0 ? 0 : m.d, m.d); }
+  U(n) { const s = this.MU[this.ng.mu].s; return this.ng.belakang ? this.uang(n) + '\u00a0' + s : s + (s.length > 1 ? '\u00a0' : '') + this.uang(n); }
+  // Nilai contoh dalam rupiah menjadi nilai contoh di mata uang badan hukum.
+  C(n) { return this.bulat(n * this.ng.k); }
+  ringkas(n) { const q = this.bh.rk.find(([, k]) => n >= k); return q ? this.angka(n / q[1]) + (this.state.bhs === 'ja' || this.state.bhs === 'en' ? '' : ' ') + q[0] : this.angka(n); }
+  // Hitungan sederhana tanpa eval. lebih: angka yang diketik punya desimal lebih banyak daripada mata uangnya.
+  hitung(t, dMaks = 9) {
+    const { des, rib } = this.ng, KL = Object.fromEntries(Object.entries(this.bh.kali).map(([a, b]) => [this.kata(a), b])), sb = this.MU[this.ng.mu], e = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), kl = Object.keys(KL).sort((a, b) => b.length - a.length).join('|');
+    let x = this.kata(t).split(sb.s.toLowerCase()).join('').split(this.ng.mu.toLowerCase()).join('').replace(/^\.\s*(?=\d)/, '').replace(/円|﷼/g, ''), lebih = false;
+    x = x.replace(/×|x/g, '*').replace(/:/g, '/').trim();
+    const satu = (w) => { const m = w.match(/^([\d.,]+)\s*(.*)$/); if (!m) return NaN; let a = m[1]; const g = new RegExp('^(\\d{1,3}(' + e(rib) + '\\d{3})+|\\d+)(' + e(des) + '\\d+)?$'); if (!g.test(a) && new RegExp('^\\d+' + e(rib) + '\\d{1,2}$').test(a)) a = a.replace(rib, des); if (!g.test(a)) return NaN; a = a.split(rib).join('').replace(des, '.'); if (!m[2] && (a.split('.')[1] || '').length > dMaks) lebih = true; return Math.round(+a * (m[2] ? KL[m[2]] : 1) * 1e6) / 1e6; };
+    if (this.state.bhs === 'ja') x = x.replace(/(?:[\d.,]+[兆億万])+(?:[\d.,]*\d(?![\d.,兆億万]))?/g, (g) => { const v = g.match(/[\d.,]+[兆億万]?/g).map((q) => satu(q.replace(/([兆億万])$/, ' $1').trim())); return v.some(isNaN) ? 'zz' : String(v.reduce((a, b) => a + b, 0)).replace('.', des); });
+    const tk = x.match(new RegExp('\\d[\\d.,]*\\s*(?:' + kl + ')?(?!\\p{L})|[-+*\\/]', 'gu'));
+    if (!tk || tk.join('').replace(/\s/g, '') !== x.replace(/\s/g, '')) return null;
+    const su = [], op = []; for (let i = 0; i < tk.length; i++) { if (i % 2) { if (!/^[-+*\/]$/.test(tk[i])) return null; op.push(tk[i]); } else { const q = satu(tk[i].trim()); if (isNaN(q)) return null; su.push(q); } } if (su.length !== op.length + 1) return null;
+    for (let i = 0; i < op.length;) if (op[i] === '*' || op[i] === '/') { if (op[i] === '/' && !su[i + 1]) return null; su.splice(i, 2, op[i] === '*' ? su[i] * su[i + 1] : su[i] / su[i + 1]); op.splice(i, 1); } else i++;
+    return { n: su.slice(1).reduce((a, b, i) => (op[i] === '+' ? a + b : a - b), su[0]), lebih };
   }
-  cari(s, total) {
-    const L = { no: 'SJ-2210', tgl: '14 Nov 2026', total: 76500000 };
+  N(y, m, d) { return Date.UTC(y, m - 1, d) / 864e5; }
+  P(n) { const t = new Date(n * 864e5); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), w: t.getUTCDay() }; }
+  akhir(y, m) { return this.P(this.N(y, m + 1, 1) - 1).d; }
+  get K() { return { ...this.bh, kini: this.N(2026, 11, 30), buka: this.N(2026, 11, 1) }; }
+  get mdy() { return this.state.bhs === 'en' && this.ng.urut === 'MDY'; }
+  FP(n) { const p = this.P(n), b = this.bh.B[p.m - 1]; return this.state.bhs === 'ja' ? b + p.d + '日' : this.mdy ? b + ' ' + p.d : p.d + ' ' + b; }
+  F(n) { const y = this.P(n).y; return this.state.bhs === 'ja' ? y + '年' + this.FP(n) : this.FP(n) + (this.mdy ? ', ' : ' ') + y; }
+  L(n) { const w = this.P(n).w; return this.state.bhs === 'ja' ? this.F(n) + '（' + this.bh.HP[w] + '）' : this.bh.H[w] + (this.rtl ? '، ' : ', ') + this.F(n); }
+  BT(y, m) { return this.state.bhs === 'ja' ? y + '年' + m + '月' : this.bh.BL[m - 1] + ' ' + y; }
+  damping(n) { return this.ng.damp ? new Intl.DateTimeFormat(this.state.bhs + '-u-nu-latn-ca-' + this.ng.damp, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(n * 864e5)) : ''; }
+  bulan(t) { const B = this.bh, x = this.kata(t).replace(/月$/, ''); if (/^\d{1,2}$/.test(x)) return +x >= 1 && +x <= 12 ? [+x] : []; const lain = this.state.bhs === 'id' ? { aug: 8, agt: 8, oct: 10, nop: 11, dec: 12, may: 5 } : {}; return x ? B.BL.map((b, i) => i + 1).filter((i) => this.kata(B.BL[i - 1]).startsWith(x) || this.kata(B.B[i - 1]) === x || lain[x] === i) : []; }
+  // Mesin isian tumaata. Satu pola untuk semua: ketik bebas, terbaca di ujung, kalimat yang berubah di bawah, daftar bila perlu.
+  // c: { baca(teks) -> [{ v, t, k, ket, w }], tulis(v), tahu(v) -> this.M(kalimat, catatan, merah), kanan(v), kal, sering, daftar, langkah(v, arah), pilih(v), gagal }
+  bacaTgl(t, cepat) {
+    const K = this.K, B = this.bh, x = this.kata(t), out = (this.batas = '', []), add = (v, t) => { if (!out.some((o) => o.v === v)) out.push({ v, t: t || this.F(v), k: t ? this.L(v) : K.H[this.P(v).w] + (v < K.buka ? ' · ' + this.t('Ditutup') : '') }); };
+    if (!x) { cepat.forEach(([v, t]) => add(v, t)); return out; }
+    for (const [re, g] of [[B.lalu, -1], [B.lagi, 1]]) { const m = x.match(re); if (m) { add(K.kini + g * +(m[1] || m[2]), ''); return out; } }
+    for (const [w, d] of B.rel) if (this.kata(w).startsWith(x)) add(K.kini + d, w.replace(/^./, (c) => c.toUpperCase()));
+    for (const [v, t] of cepat) if (this.kata(t).startsWith(x)) add(v, t);
+    const maju = B.dep.test(x), hr = x.replace(B.dep, '').replace(B.lal, ''), pol = (s) => this.kata(s).replace(/^ال/, '');
+    if (!/\d/.test(hr)) K.H.forEach((h, i) => { if (hr && pol(h).startsWith(hr.replace(/^ال(?=.)/, ''))) { const a = maju ? 1 : -1; let n = K.kini + a; while (this.P(n).w !== i) n += a; add(n, h + ' · ' + this.FP(n)); } });
+    const now = this.P(K.kini), thn = (s) => (s ? (+s < 100 ? 2000 + +s : +s) : 0), taruh = (y, mo, d) => { if (mo < 1 || mo > 12 || d < 1) return; if (d <= this.akhir(y, mo)) add(this.N(y, mo, d)); else this.batas = this.t('{0} hanya sampai tanggal {1}.', this.BT(y, mo), this.akhir(y, mo)); }, dekat = (b) => (b - now.m > 1 ? now.y - 1 : now.y);
+    const z = x.replace(/\s*[年月]\s*/g, '/').replace(/日$/, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim(), BD = this.ng.urut !== 'DMY', dua = (a, b) => { let [mo, d] = BD ? [+a, +b] : [+b, +a]; if (mo > 12 && d <= 12) [mo, d] = [d, mo]; return [mo, d]; };
+    let m = z.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); if (m) { taruh(+m[1], +m[2], +m[3]); return out; }
+    m = z.match(/^(\d{1,2})[\s\/.-]*(\p{L}+)\.?(?:[\s\/.-]+(\d{2}|\d{4})?)?$/u); let n = !m && z.match(/^(\p{L}+)\.?[\s\/.-]*(\d{1,2})(?:[\s\/.-]+(\d{2}|\d{4})?)?$/u);
+    if (m || n) { const [d, b, y] = m ? [m[1], m[2], m[3]] : [n[2], n[1], n[3]]; this.bulan(b).forEach((q) => taruh(thn(y) || dekat(q), q, +d)); return out.slice(0, 5); }
+    m = z.match(/^(\d{8}|\d{6})$/); if (m) { const s = m[1], P4 = this.ng.urut === 'YMD', a = P4 ? s.slice(-4) : s; const [mo, d] = dua(a.slice(0, 2), a.slice(2, 4)); taruh(thn(P4 ? s.slice(0, -4) : s.slice(4)), mo, d); return out; }
+    m = z.match(/^(\d{1,2})[\s\/.-]+(\d{1,2})(?:[\s\/.-]+(\d{2}|\d{4})?)?$/); if (m) { const [mo, d] = dua(m[1], m[2]); taruh(thn(m[3]) || dekat(mo), mo, d); return out; }
+    m = z.match(/^(\d{1,2})[\s\/.-]*$/); if (m) for (let i = 0; i < 4 && out.length < 3; i++) { const q = now.y * 12 + now.m - 1 - i; taruh(Math.floor(q / 12), q % 12 + 1, +m[1]); }
+    return out.slice(0, 5);
+  }
+  fok(i, diam) { const f = () => { const e = document.getElementById(i); if (e) { this.diam = diam; e.focus(); this.diam = false; } return e; }; if (!f()) setTimeout(f, 0); }
+  taruh(id, v, o) { this.setState((s) => ({ v: { ...s.v, [id]: v }, tx: { ...s.tx, [id]: null }, hi: 0, ...o, ...(o && o.pop === '' && s.pop && s.pop.split(':')[0] !== id ? { pop: s.pop } : {}) })); } // isian yang ditinggalkan tidak menutup daftar isian berikutnya
+  lihat(id, c) {
+    if (!this.luar) { this.luar = (e) => { const el = e.target.closest && e.target.closest('.i7'); if (!el || !el.querySelector('.pp7')) this.setState({ pop: '' }); }; document.addEventListener('click', this.luar, true); }
+    this.setState({ hi: 0, ...c });
+  }
+  componentWillUnmount() { if (this.luar) document.removeEventListener('click', this.luar, true); }
+  isi(id, c) {
+    const s = this.state, v = s.v[id] == null ? null : s.v[id], tx = s.tx[id], tulis = tx != null, ada = tulis && !!tx.trim(), ls = tulis || c.sering ? c.baca(tulis ? tx : '') : [], hi = s.pop === id || tulis ? Math.min(s.hi, Math.max(0, ls.length - 1)) : 0, daftar = c.daftar !== false;
+    const kini = tulis ? (ada && ls.length ? ls[hi].v : null) : v, ragu = c.tegas && ada && s.lp && s.lp[id] && ls.length > 1, gagal = ragu || (ada && !ls.length), [a, b, d, cat, merah] = gagal ? ['', '', '', ragu ? c.tegas : (c.gagal && c.gagal(tx)) || this.t('Belum terbaca.'), 1] : kini == null ? ['', '', '', ''] : c.tahu(kini), buka = s.pop === id && daftar && ls.length > 0, kal = s.pop === id + ':k';
+    const simpan = c.pilih || ((q) => this.taruh(id, q, { pop: '' })), pilih = (q) => { simpan(q); this.fok(id, true); };
+    const o = {
+      id, val: tulis ? tx : v == null ? '' : c.tulis(v).replace(/[\u2066-\u2069]/g, ''), er: gagal || merah === 1 ? 'er' : '', baca: ada ? (ls.length ? ((q) => (q === '' ? '' : '= ' + q))(c.artinya ? c.artinya(ls[hi].v) : ls[hi].t) : '') : v == null || !c.kanan ? '' : c.kanan(v),
+      // Angka, kode, dan nomor dokumen tetap dibaca kiri ke kanan di layar Arab. Teks biasa mengikuti hurufnya.
+      ar: c.ltr ? 'ltr' : tulis || c.auto ? 'auto' : this.bh.arah,
+      k1: a || '', k2: b || '', k3: d || '', cat: cat || '', catc: gagal || merah === 1 ? 'er' : merah || '', gb: [], gbc: '', nilai: kini, ada: kini != null, buka, exp: buka || kal ? 'true' : 'false', kal, akt: buka ? id + '-o' + hi : '',
+      lsJ: !ada ? c.sering || '' : ls.length > 1 ? c.banyak || this.t('Maksudnya yang mana?') : c.satu || this.t('Terbaca sebagai'),
+      ls: ls.map((q, i) => ({ id: id + '-o' + i, t: this.iso(q.t), k: this.iso(q.k), ket: this.iso(q.ket), w: q.w ? 'wr' : '', on: i === hi ? 'true' : 'false', c: i === hi && tulis ? 'on' : '', pick: () => pilih(q.v) })),
+      ketik: (e) => this.lihat(id, { tx: { ...this.state.tx, [id]: e.target.value }, pop: id, lp: { ...this.state.lp, [id]: false } }),
+      fokus: () => { if (!this.diam && daftar && this.state.pop !== id + ':k') this.lihat(id, { pop: id }); },
+      lepas: () => { if (tulis) setTimeout(() => { const t = this.state.tx[id]; if (t == null) return; const l = c.baca(t); if (!t.trim()) this.taruh(id, c.pilih ? this.state.v[id] : null); else if (c.tegas && l.length > 1) this.setState({ lp: { ...this.state.lp, [id]: true } }); else if (l.length) simpan(l[0].v); }, 180); },
+      key: (e) => {
+        const k = e.key;
+        if (k === 'ArrowDown' && e.altKey && c.kal) { e.preventDefault(); o.toggle(); return; }
+        if (k === 'ArrowDown' || k === 'ArrowUp') { const g = k === 'ArrowDown' ? 1 : -1; e.preventDefault(); if (daftar) { if (s.pop !== id) this.lihat(id, { pop: id }); else if (ls.length) { if (!tulis) this.setState({ tx: { ...s.tx, [id]: '' }, hi: 0 }); else this.setState({ hi: (hi + g + ls.length) % ls.length }); } } else if (c.langkah && v != null && !tulis) this.taruh(id, c.langkah(v, -g)); return; }
+        if (k === 'Enter' && tulis && ls.length && (ada || buka) && !(e.nativeEvent || e).isComposing) { e.preventDefault(); pilih(ls[hi].v); return; }
+        if (k === 'Backspace' && !e.target.value && c.hapus) { c.hapus(); return; }
+        if (k === 'Escape' && tulis) this.setState({ tx: { ...s.tx, [id]: null } });
+      },
+      esc: (e) => { if (e.key === 'Escape' && (buka || kal)) { e.preventDefault(); this.setState({ pop: '' }); this.fok(id, true); } },
+      toggle: () => this.lihat(id, { pop: kal ? '' : id + ':k' }),
+      coba: (c.coba || []).map((t) => ({ t: this.iso(t), pick: () => { this.lihat(id, { tx: { ...this.state.tx, [id]: t }, pop: id }); this.fok(id, true); } })),
+    };
+    if (c.gb) { const g = c.gb(kini, tulis ? tx : null, !!cat && merah !== 'nt'); if (g) Object.assign(o, { gbc: g[0], gb: g[1].map(([k, z]) => ({ c: k, s: z || '' })) }); }
+    if (c.daun) Object.assign(o, { dnA: kini != null, dnK: kini == null, dnH: kini == null ? '' : this.bh.HP[this.P(kini).w], dnD: kini == null ? '' : this.P(kini).d, dnL: this.t('Buka kalender') + (kini == null ? '' : ', ' + this.L(kini)) });
+    if (kal) Object.assign(o, c.kal(id, v, pilih));
+    return o;
+  }
+  // Gambar bukti: digambar hanya bila nilainya punya pembanding. Selalu dari data, tidak pernah hiasan.
+  gBatas(v, tanda, maks, w) { const p = (q) => Math.max(0, Math.min(100, q / maks * 100)).toFixed(1) + '%'; return ['ukr', [['tr'], ['is', 'width:' + p(Math.min(v, w ? tanda : v))], ...(w && v > tanda ? [['is lb', 'inset-inline-start:' + p(tanda) + ';width:max(5px,calc(' + p(v) + ' - ' + p(tanda) + '))']] : []), ...(tanda != null ? [['td', 'inset-inline-start:' + p(tanda)]] : [])]]; }
+  gSelisih(v, acuan, w) { const x = 50 + Math.max(-46, Math.min(46, (v - acuan) / acuan * 460)); return ['ukr', [['gs'], ['td'  , 'inset-inline-start:50%'], ['bt' + (w ? ' wr' : ''), 'inset-inline-start:' + x.toFixed(1) + '%']]]; }
+  // Panah kiri dan kanan mengikuti arah baca.
+  panah(e) { const a = this.rtl ? -1 : 1; return { ArrowLeft: -a, ArrowRight: a }[e.key] || 0; }
+  // Kalender hari. pilihan(n) -> kelas tambahan; tanda(n) -> keterangan
+  kalHari(id, awal, kelas, tanda, pick) {
+    const s = this.state, K = this.K, G = this.ng, vw = s.vw[id] != null ? s.vw[id] : (() => { const p = this.P(awal == null ? K.kini : awal); return p.y * 12 + p.m - 1; })(), y = Math.floor(vw / 12), m = vw % 12, a = this.N(y, m + 1, 1), akh = this.akhir(y, m + 1), mulai = a - (this.P(a).w + 7 - G.minggu) % 7, di = (q) => q != null && q >= a && q < a + akh, cur = di(s.cur) ? s.cur : di(awal) ? awal : a, geser = (g) => this.setState({ vw: { ...s.vw, [id]: vw + g }, cur: null });
+    return {
+      bulan: this.BT(y, m + 1), per: this.t(a + akh <= K.buka ? this.kt('Ditutup') : a > K.kini ? this.kt('Belum dibuka') : this.kt('Terbuka')), mundur: () => geser(-1), maju: () => geser(1), hd: K.HP.map((_, i) => ({ t: K.HP[(i + G.minggu) % 7] })), dampJ: G.damp ? this.t(G.damp === 'japanese' ? this.kt('Tahun kaisar') : this.kt('Hijriah')) : '', damp: this.damping(cur),
+      sel: [...Array(42).keys()].map((i) => mulai + i).filter((q, i) => i < 35 || q - i % 7 < a + akh).map((q) => { const p = this.P(q), t = tanda(q), kl = kelas(q); return { d: p.d, id: id + '-g' + q, ti: q === cur ? '0' : '-1', on: / pl/.test(' ' + kl) ? 'true' : 'false', ada: !!t, c: [q < K.buka ? 'tt' : '', p.m !== m + 1 || G.libur.includes(p.w) ? 'lr' : '', q === K.kini ? 'hi' : '', kl].join(' '), lab: [this.L(q), q < K.buka ? this.t('Ditutup') : '', t].filter(Boolean).join(', '), pick: () => pick(q) }; }),
+      gkey: (e) => { const g = this.panah(e) || { ArrowUp: -7, ArrowDown: 7 }[e.key]; let q = null; if (g) q = cur + g; else if (e.key === 'PageUp' || e.key === 'PageDown') { const z = vw + (e.key === 'PageUp' ? -1 : 1), yy = Math.floor(z / 12), mm = z % 12 + 1; q = this.N(yy, mm, Math.min(this.P(cur).d, this.akhir(yy, mm))); } if (q == null) return; e.preventDefault(); const p = this.P(q); this.setState({ cur: q, vw: { ...s.vw, [id]: p.y * 12 + p.m - 1 } }); this.fok(id + '-g' + q); },
+    };
+  }
+  kt(s) { return s; }
+  // Garis waktu mengikuti arah baca: di layar Arab waktu berjalan dari kanan ke kiri.
+  garis(id, n) {
+    const K = this.K, T = 30, lo = Math.min(this.N(2026, 10, 19), n == null ? 1e9 : n - 7), up = Math.max(this.N(2027, 1, 13), n == null ? 0 : n + T + 14), x = (q) => ((q - lo) / (up - lo) * 100).toFixed(3), kiri = (q) => 'inset-inline-start:' + x(q) + '%', jepit = (q, w) => 'inset-inline-start:clamp(' + w + 'px,' + x(q) + '%,calc(100% - ' + w + 'px))', v = { lo: String(lo), up: String(K.kini), now: String(n), ada: n != null, bln: [] };
+    for (let p = this.P(lo), y = p.y, m = p.m; this.N(y, m, 1) <= up; m === 12 ? (y++, m = 1) : m++) { const a = Math.max(lo, this.N(y, m, 1)), b = Math.min(up, this.N(y, m + 1, 1)), tt = b <= K.buka; if (b > a) v.bln.push({ t: (b - a) / (up - lo) > .13 ? K.B[m - 1] : '', s: kiri(a), a: kiri(a) + ';width:' + ((b - a) / (up - lo) * 100).toFixed(3) + '%', c: tt ? 'tt' : '' }); }
+    v.mk = [[this.t('Pesanan'), this.PO.tgl, ''], [this.t('Barang datang'), this.PO.datang, 'd2'], [this.t('Hari ini'), K.kini, '']].map(([t, q, c]) => ({ t, c, s: kiri(q), x: jepit(q, 26) + ';top:' + (c ? 70 : 53) + 'px' }));
+    v.oj = this.TG.filter((t) => t[0] >= lo).map((t) => ({ s: kiri(t[0]), t: t[1] + ', ' + this.F(t[0]) }));
+    if (n != null) Object.assign(v, { pita: kiri(n) + ';width:' + (T / (up - lo) * 100).toFixed(3) + '%', jtS: kiri(n + T), fkS: kiri(n), fkT: this.t('Faktur {0}', this.FP(n)), fkL: this.t('Faktur {0}', this.L(n)) + ', ' + this.t('Jatuh tempo {0}', this.L(n + T)), jtT: this.t('Jatuh tempo {0}', this.FP(n + T)), fkX: jepit(n, 40) + ';top:8px', jtX: jepit(n + T, 60) + ';top:84px' });
+    const pasang = (q) => { const p = this.P(q); this.taruh(id, q, { vw: { ...this.state.vw, [id]: p.y * 12 + p.m - 1 } }); }, geser = (e) => { const r = document.getElementById(id + '-r').getBoundingClientRect(), t = this.tarik, f = (this.rtl ? r.right - e.clientX : e.clientX - r.left) / r.width; pasang(Math.max(t[0], Math.min(K.kini, Math.round(t[0] + f * (t[1] - t[0]))))); };
+    v.pd = (e) => { this.tarik = [lo, up]; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (z) {} geser(e); setTimeout(() => this.fok(id + '-j'), 0); }; v.pm = (e) => { if (this.tarik) geser(e); }; v.pu = () => { this.tarik = null; };
+    v.jkey = (e) => { const g = this.panah(e) || { ArrowDown: -1, ArrowUp: 1, PageDown: -7, PageUp: 7 }[e.key]; if (g) { e.preventDefault(); e.stopPropagation(); pasang(n + g); } };
+    return v;
+  }
+  desimal(mu) { const m = this.MU[mu], w = m.n[this.ib]; return (m.d ? this.t('{0} paling banyak {1} angka di belakang koma.', w, m.d) : this.t('{0} tidak punya pecahan.', w)).replace(/^\p{L}/u, (c) => c.toUpperCase()); }
+  uangIsi(id, tahu, coba, d, lgk, gb) { const t = this.t.bind(this), dm = d == null ? this.MU[this.ng.mu].d : d, tl = (n) => (d == null ? this.uang(n) : this.angka(n, d)), k = this.C(85000); return this.isi(id, { daftar: false, ltr: true, gb, coba, tulis: tl, artinya: tl, langkah: (n, g) => Math.max(0, +(n + g * (lgk || this.ng.lgk)).toFixed(dm)), gagal: (x) => { const h = this.hitung(x, dm); return h && h.lebih ? (d == null ? this.desimal(this.ng.mu) : t('Kurs paling banyak {0} angka di belakang koma.', d)) : /\d.*\p{L}|\p{L}.*\d/u.test(x) && !/[-+*x\/]/.test(x) ? t('Ada huruf di dalam angka. Coba {0}.', tl(k)) : t('Belum terbaca. Coba {0} atau {1}.', tl(k), '900 x ' + tl(k)); }, baca: (x) => { const h = this.hitung(x, dm); return h && !h.lebih && h.n >= 0 && h.n < 1e15 ? [{ v: d == null ? this.bulat(h.n) : +h.n.toFixed(d), t: '' }] : []; }, tahu }); }
+  jumlah(id, pesan, terima, coba) {
+    const ISI = { pcs: 1, dus: 24, lusin: 12 }, SA = this.bh.sat, t = this.t.bind(this), dasar = (q) => q.n * ISI[q.s], u = (n) => this.J(n, 'pcs');
+    return this.isi(id, { daftar: false, gb: (q) => q && this.gBatas(dasar(q), terima, Math.max(pesan, dasar(q)), 1), coba, tulis: (q) => this.angka(q.n) + ' ' + SA[q.s][0], artinya: (q) => (q.s === 'pcs' ? u(q.n) : this.J(q.n, q.s) + ' = ' + u(dasar(q))), kanan: (q) => (q.s === 'pcs' ? '' : u(dasar(q))), langkah: (q, g) => ({ ...q, n: Math.max(0, q.n + g) }), gagal: () => t('Belum terbaca. Satuannya {0}, {1}, atau {2}.', SA.pcs[0], SA.lusin[0], SA.dus[0]),
+      baca: (x) => { const m = this.kata(x).match(/^([\d.,\s*x×+]+?)\s*(\p{L}*)$/u), h = m && this.hitung(m[1]), s = m && (m[2] ? ['pcs', 'dus', 'lusin'].find((k) => SA[k].some((w) => this.kata(w).startsWith(m[2]))) : 'pcs'); return h && s && Number.isInteger(h.n) ? [{ v: { n: h.n, s }, t: '' }] : []; },
+      tahu: (q) => { const d = dasar(q); return this.M(t('Dipesan {0}, diterima **{1}**', u(pesan), u(terima)), d > terima ? t('{0} lebih banyak dari yang diterima.', u(d - terima)) : d < terima ? t('{0} belum ditagih.', u(terima - d)) : '', d < terima ? 'nt' : 0); } });
+  }
+  constructor(props) { super(props); this.state = { bhs: 'id', neg: 'ID', v: this.contoh().baru, tx: {}, hi: 0, pop: '', vw: {}, cur: null, sudah: false }; }
+  // Pesanan yang ditagih, dan tagihan CV Sinar Jaya yang sudah tercatat: tanggal, nomor pemasok, total, nomor kita.
+  get PO() { return { no: 'PO/2026/00905', tgl: this.N(2026, 11, 10), datang: this.N(2026, 11, 18), pesan: 960, terima: 900, harga: 85000 }; }
+  get TG() { return [[this.N(2026, 10, 9), 'SJ-2094', 289e5, 'BILL/2026/00961'], [this.N(2026, 11, 3), 'SJ-2188', 425e5, 'BILL/2026/01049'], [this.N(2026, 11, 14), 'SJ-2210', 765e5, 'BILL/2026/01072'], [this.N(2026, 11, 20), 'SJ-2240', 31e6, 'BILL/2026/01103']]; }
+  contoh() {
+    const d = (nof, tgf, n, rph = 85000) => ({ nof, tgf: this.N(2026, 11, tgf), jml: { n, s: 'pcs' }, rph });
+    return { baru: d('SJ-2291', 26, 820), sama: d('sj-2210', 26, 900), tulis: d('SJ 02210', 20, 900), beda1: d('SJ-2219', 14, 900), nilai: d('KW/77', 14, 900), lebih: d('SJ-2291', 26, 912, 87500) };
+  }
+  // Pembanding ADR-0261. Bila mirip beberapa tagihan, yang paling ketat yang dipakai.
+  cari(no, tgl, total) {
     const kunci = (t) => t.replace(/\s/g, '').toUpperCase(), longgar = (t) => kunci(t).replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/(^|[^0-9])0+(?=[0-9])/g, '$1').replace(/ /g, '');
     const satu = (a, b) => { const [p, q] = a.length <= b.length ? [a, b] : [b, a]; let i = 0; while (i < p.length && p[i] === q[i]) i++; return a !== b && q.length - p.length <= 1 && p.slice(i + 1 - (q.length - p.length)) === q.slice(i + 1); };
-    if (!s.no.trim()) return [L, ''];
-    if (kunci(s.no) === kunci(L.no)) return [L, 'sama'];
-    if (longgar(s.no) === longgar(L.no)) return [L, 'tulis'];
-    if (s.tgl.trim() !== L.tgl || total !== L.total) return [L, ''];
-    return [L, satu(kunci(s.no), kunci(L.no)) ? 'beda1' : 'nilai'];
+    if (!no.trim()) return [null, ''];
+    const jenis = (L) => (kunci(no) === kunci(L[1]) ? 'sama' : longgar(no) === longgar(L[1]) ? 'tulis' : tgl !== L[0] || total !== L[2] ? '' : satu(kunci(no), kunci(L[1])) ? 'beda1' : 'nilai');
+    for (const k of ['sama', 'tulis', 'beda1', 'nilai']) { const L = this.TG.find((q) => jenis(q) === k); if (L) return [L, k]; }
+    return [null, ''];
   }
+  // Nilai yang sedang berlaku: yang sedang diketik bila terbaca, selain itu yang tersimpan.
+  kini(id, o) { const x = this.state.tx[id]; return x == null ? this.state.v[id] : x.trim() && o.nilai != null ? o.nilai : null; }
   renderVals() {
-    const s = this.state, set = (o) => this.setState(o), uang = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.'), angka = (t) => Number(String(t).replace(/\D/g, '')) || 0;
-    const total = angka(s.qty) * angka(s.hrg), [L, k] = this.cari(s, total), lain = 'BILL/2026/01072', lengkap = !!s.no.trim() && total > 0;
-    const AK = { sama: 'tolak', tulis: 'tahan', beda1: 'tahan', nilai: 'ingat' }, ak = AK[k] || '';
-    const KET = {
-      sama: ['Nomor ini sudah ada di ' + lain, 'Tagihan tidak bisa dicatat dua kali. Kalau yang lama salah, buat nota kreditnya dulu.'],
-      tulis: ['Nomornya sama dengan ' + lain + ', hanya penulisannya lain', 'Periksa kertasnya. Kalau memang faktur lain, tagihan tetap tercatat dan pembayarannya ditahan sampai diputuskan.'],
-      beda1: ['Tanggal dan nilainya sama dengan ' + lain + ', nomornya beda satu huruf atau angka', 'Mungkin salah ketik. Kalau memang faktur lain, tagihan tetap tercatat dan pembayarannya ditahan sampai diputuskan.'],
-      nilai: ['Tanggal dan nilainya sama dengan ' + lain, 'Bisa jadi dua kiriman yang sama. Tagihan ini boleh dicatat dan dibayar, dan kemiripannya tetap tertulis di tagihannya.'],
-    }[k] || ['', ''];
-    const C = this.contoh(), sm = (x, y) => x.split(' ').join('').toUpperCase() === y.split(' ').join('').toUpperCase(), b = (n, x, y) => ({ k: n + (sm(x, y) ? ', sama' : ''), a: x, b: y, c: sm(x, y) ? 'bd' : '' });
+    const s = this.state, K = this.K, PO = this.PO, t = this.t.bind(this), set = (o) => this.setState(o), U = (n) => this.U(n), tgl = (n) => (n == null ? '-' : this.F(n)), pcs = (n) => this.J(n, 'pcs');
+    const sm = (q) => this.TG.find((x) => x[0] === q);
+    const tgf = this.isi('tgf', { daun: true, sering: 'Yang sering dipakai', gagal: () => this.batas || 'Belum terbaca. Coba 14/11, kemarin, atau h-3.', artinya: (n) => this.L(n), tulis: (n) => this.F(n),
+      baca: (x) => this.bacaTgl(x, [[K.kini, 'Hari ini'], [K.kini - 1, 'Kemarin'], [PO.datang, 'Barang datang'], [K.buka - 1, 'Akhir bulan lalu']]),
+      tahu: (n) => this.M(t('Jatuh tempo **{0}**, termin {1}', this.L(n + 30), this.J(30, 'hari')), n > K.kini ? t('Tanggal ini belum tiba. Hari ini {0}.', this.F(K.kini)) : n < K.buka ? t('{0} sudah ditutup. Tagihannya dibukukan di {1}.', this.BT(this.P(n).y, this.P(n).m), this.BT(2026, 11)) : n < PO.tgl ? t('Lebih awal dari pesanannya, {0}.', this.F(PO.tgl)) : sm(n) ? t('Tanggal ini sudah punya {0}, {1}.', sm(n)[1], U(sm(n)[2])) : '', n >= PO.tgl && n <= K.kini ? 'nt' : 0),
+      kal: (id, v, pilih) => ({ ...this.kalHari(id, v, (q) => (q === v ? 'pl' : v != null && q === v + 30 ? 'jt' : ''), (q) => (sm(q) ? sm(q)[1] : ''), pilih), ...this.garis(id, v) }) });
+    const jml = this.jumlah('jml', PO.pesan, PO.terima), ps = (n) => this.angka(n, n < .1 ? 2 : 1) + '%';
+    const rph = this.uangIsi('rph', (n) => (n === PO.harga ? this.M(t('Sama dengan harga pesanan, **{0}**', U(PO.harga))) : this.M(t('Harga pesanan **{0}**', U(PO.harga)), t(n > PO.harga ? '{0} lebih mahal, {1}.' : '{0} lebih murah, {1}.', U(Math.abs(n - PO.harga)), ps(Math.abs(n - PO.harga) / PO.harga * 100)), n < PO.harga ? 'nt' : 0)), null, null, 0, (n, _, w) => n != null && this.gSelisih(n, PO.harga, w));
+    const q = this.kini('jml', jml), h = this.kini('rph', rph), tg = this.kini('tgf', tgf), no = s.tx.nof != null ? s.tx.nof : s.v.nof || '', n = q ? q.n * ({ dus: 24, lusin: 12 }[q.s] || 1) : 0, total = this.bulat(n * (h || 0)), [L, k] = this.cari(no, tg, total);
+    // Selisih ADR-0260: barang yang belum datang pada harga tagihan, ditambah kelebihan harga barang yang sudah datang.
+    const ada = Math.min(n, PO.terima), selisih = this.bulat((n - ada) * (h || 0) + ada * Math.max(0, (h || 0) - PO.harga)), batas = this.bulat(Math.min(n * PO.harga * .02, 5e5)), lewat = selisih > batas;
+    const AK = { sama: 'tolak', tulis: 'tahan', beda1: 'tahan', nilai: 'ingat' }, mirip = AK[k] || '', ak = mirip === 'tolak' ? 'tolak' : lewat ? 'tahan' : mirip, lengkap = !!no.trim() && tg != null && total > 0, lain = L ? L[3] : '';
+    const nof = this.isi('nof', { daftar: false, ltr: true, tulis: (x) => x, baca: (x) => [{ v: x.trim().slice(0, 128), t: '' }], artinya: () => '', gb: () => k && ['lbr', [[k === 'sama' ? 'er' : '', 'inset-inline-start:0'], [k === 'sama' ? 'er' : '', 'inset-inline-start:' + (k === 'sama' ? 3 : 8) + 'px;top:' + (k === 'sama' ? 2 : 3) + 'px']]],
+      tahu: () => (!k ? this.M('Tidak mirip tagihan lain dari CV Sinar Jaya') : this.M('', { sama: 'Nomor ini sudah ada di ' + lain + '.', tulis: 'Sama dengan ' + L[1] + ', hanya penulisannya lain.', beda1: 'Beda satu huruf atau angka dari ' + L[1] + ', tanggal dan nilainya sama.', nilai: 'Tanggal dan nilainya sama dengan ' + L[1] + '.' }[k], k === 'sama' ? 1 : 0)) });
+    // Isian sudah menyebut apa yang mirip. Kotak ini menyebut akibatnya. Setelah dicatat, isiannya hilang, jadi kotak ini menyebut keduanya.
+    const APA = { sama: 'Nomornya sudah ada di ' + lain, tulis: 'Nomornya sama dengan ' + lain + ', hanya penulisannya lain', beda1: 'Tanggal dan nilainya sama dengan ' + lain + ', nomornya beda satu huruf atau angka', nilai: 'Tanggal dan nilainya sama dengan ' + lain }[k] || '';
+    const AKIBAT = { tolak: ['Tagihan ini tidak bisa dicatat dua kali', 'Kalau yang lama salah, buat nota kreditnya dulu.'], tahan: ['Periksa kertasnya sebelum mencatat', 'Kalau memang faktur lain, tagihan tetap tercatat dan pembayarannya ditahan sampai diputuskan.'], ingat: ['Bisa jadi dua kiriman yang sama', 'Tagihan ini boleh dicatat, dan kemiripannya tetap tertulis di tagihannya.'] }[mirip] || ['', ''];
+    const C = this.contoh(), sama = (x, y) => x.split(' ').join('').toUpperCase() === y.split(' ').join('').toUpperCase(), b = (nm, x, y) => ({ k: nm + (sama(x, y) ? ', sama' : ''), a: x, b: y, c: sama(x, y) ? 'bd' : '' });
+    const kurang = [!no.trim() && 'nomor', tg == null && 'tanggal', !n && 'jumlah', !h && 'harga'].filter(Boolean), daftar = kurang.length > 1 ? kurang.slice(0, -1).join(', ') + (kurang.length > 2 ? ',' : '') + ' dan ' + kurang[kurang.length - 1] : kurang[0];
     return {
-      k7: { on: false, sk: 'shown' }, tema: 'hj', isi: !s.sudah, sudah: s.sudah,
-      judul: s.sudah ? 'Tagihan ' + s.no.trim() + ' sudah tercatat' : 'Catat tagihan',
-      lead: s.sudah ? (ak === 'tahan' ? 'Utangnya tercatat. Pembayarannya ditahan sampai diputuskan di daftar Tagihan pemasok.' : 'Utangnya tercatat dan bisa dibayar saat jatuh tempo.') : 'Nomornya dibandingkan dengan tagihan CV Sinar Jaya yang lain selagi Anda mengetik.',
-      coba: [['baru', 'Nomor baru'], ['sama', 'Nomor sama persis'], ['tulis', 'Penulisan lain'], ['beda1', 'Beda satu angka'], ['nilai', 'Tanggal dan nilai sama']].map(([n, t]) => { const on = C[n].no === s.no && C[n].tgl === s.tgl; return { name: t, on: on ? 'true' : 'false', cls: on ? 'on' : '', pick: () => set({ ...C[n], sudah: false }) }; }),
-      fakta: [['Pemasok', 'CV Sinar Jaya'], ['Pesanan', 'PO/2026/00871'], ['Barang', 'Lampu LED'], ['Total sebelum PPN', 'Rp ' + uang(total)]].map(([x, v]) => ({ k: x, v })),
-      no: s.no, tgl: s.tgl, qty: s.qty, hrg: s.hrg, salah: ak === 'tolak' ? 'true' : 'false',
-      onNo: (e) => set({ no: e.target.value.slice(0, 128) }), onTgl: (e) => set({ tgl: e.target.value }), onQty: (e) => set({ qty: uang(angka(e.target.value)) }), onHrg: (e) => set({ hrg: uang(angka(e.target.value)) }),
-      mirip: !!k, warna: ak === 'tolak' ? 'tl' : 'wr', mJudul: KET[0], mKet: s.sudah ? 'Dicatat pada saat tagihan dimasukkan, dan tidak bisa dihapus.' : KET[1], lainNo: lain,
-      banding: [b('Nomor faktur pemasok', s.no.trim(), L.no), b('Tanggal faktur', s.tgl, L.tgl), b('Total (Rp)', uang(total), uang(L.total))],
-      bukaLain: ak === 'tolak', bukaT: 'Buka ' + lain, bisa: !s.sudah && lengkap && ak !== 'tolak', kata: ak === 'tahan' ? 'Catat, tahan pembayaran' : 'Catat tagihan',
-      barJudul: s.sudah ? 'Tercatat sebagai BILL/2026/01181' : ak === 'tolak' ? 'Tidak bisa dicatat' : 'CV Sinar Jaya · Rp ' + uang(total),
-      barKet: s.sudah ? (ak === 'tahan' ? 'Pembayaran ditahan' : 'Boleh dibayar') : !lengkap ? 'Isi nomor, jumlah, dan harga dulu' : ({ tolak: 'Ganti nomornya atau buka tagihan yang lama', tahan: 'Pembayarannya akan menunggu keputusan', ingat: 'Mirip ' + lain + ', tetap boleh dibayar' })[ak] || 'Tidak mirip tagihan lain',
-      catat: () => set({ sudah: true }), lagi: () => set({ ...C.baru, sudah: false }),
+      k7: { on: false, sk: 'shown' }, tema: 'hj', isi: !s.sudah, sudah: s.sudah, nof, tgf, jml, rph,
+      judul: s.sudah ? 'Tagihan ' + no.trim() + ' sudah tercatat' : 'Catat tagihan',
+      lead: s.sudah ? (ak !== 'tahan' ? 'Utangnya tercatat dan bisa dibayar saat jatuh tempo, ' + tgl(tg + 30) + '.' : mirip === 'tahan' ? 'Utangnya tercatat. Pembayarannya ditahan sampai diputuskan di daftar Tagihan pemasok.' : 'Utangnya tercatat. Pembayarannya ditahan sampai selisihnya selesai: ' + (n > PO.terima ? 'barangnya datang, ' : '') + 'ada nota kredit, atau disetujui.') : 'Tiap isian dibandingkan dengan pesanan, penerimaan, dan tagihan CV Sinar Jaya yang lain selagi Anda mengetik.',
+      coba: [['baru', 'Nomor baru'], ['sama', 'Nomor sama persis'], ['tulis', 'Penulisan lain'], ['beda1', 'Beda satu angka'], ['nilai', 'Tanggal dan nilai sama'], ['lebih', 'Jumlah dan harga lebih']].map(([a, nm]) => { const on = JSON.stringify(C[a]) === JSON.stringify(s.v) && !Object.values(s.tx).some((x) => x != null); return { name: nm, on: on ? 'true' : 'false', cls: on ? 'on' : '', pick: () => set({ v: C[a], tx: {}, pop: '', vw: {}, cur: null, sudah: false }) }; }),
+      fakta: [['Pemasok', 'CV Sinar Jaya'], ['Pesanan', PO.no], ['Barang', 'Lampu LED'], ['Total sebelum PPN', U(total)]].map(([x, v]) => ({ k: x, v })),
+      mirip: !!k, warna: mirip === 'tolak' ? 'tl' : 'wr', mJudul: s.sudah ? APA : AKIBAT[0], mKet: s.sudah ? 'Dicatat pada saat tagihan dimasukkan, dan tidak bisa dihapus.' : AKIBAT[1], lainNo: lain,
+      banding: L ? [b('Nomor faktur pemasok', no.trim(), L[1]), b('Tanggal faktur', tgl(tg), tgl(L[0])), b('Total (Rp)', this.uang(total), this.uang(L[2]))] : [],
+      bukaLain: mirip === 'tolak', bukaT: 'Buka ' + lain, bisa: !s.sudah && lengkap && ak !== 'tolak', kata: ak === 'tahan' ? 'Catat, tahan pembayaran' : 'Catat tagihan',
+      barJudul: s.sudah ? 'Tercatat sebagai BILL/2026/01181' : ak === 'tolak' ? 'Tidak bisa dicatat' : 'CV Sinar Jaya · ' + U(total),
+      barKet: s.sudah ? (ak === 'tahan' ? 'Pembayaran ditahan' : 'Boleh dibayar') : ak === 'tolak' ? 'Ganti nomornya atau buka tagihan yang lama' : !lengkap ? 'Isi ' + daftar + ' dulu' : mirip === 'tahan' ? 'Pembayarannya akan menunggu keputusan' : lewat ? 'Selisih ' + U(selisih) + ', di atas toleransi ' + U(batas) : mirip ? 'Mirip ' + lain + ', tetap boleh dibayar' : selisih ? 'Selisih ' + U(selisih) + ', masih dalam toleransi' : 'Boleh dibayar, jatuh tempo ' + tgl(tg + 30),
+      catat: () => { const v = { nof: no.trim(), tgf: tg, jml: q, rph: h }; set({ v, tx: {}, pop: '', sudah: true }); }, lagi: () => set({ v: { nof: null, tgf: null, jml: null, rph: null }, tx: {}, vw: {}, cur: null, pop: '', sudah: false }),
     };
   }
 }
