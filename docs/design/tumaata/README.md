@@ -69,9 +69,9 @@ The primary visual reference for the web application
   ([ADR-0247](../../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). The background boards
   `DS-header`, `DS-header-erp`, `DS-lapisan`, and `DS-header-lapisan` keep the earlier Inter Tight and Inter,
   and so does the printed sheet in `E11`, `E11c`, and `E16b`.
-- The logo and typeface boards (`LG-…`) are only on the canvas: "Logo dan font: pilihan akhir" shows the choices of
-  ADR-0246 and ADR-0247, and "Arsip: eksplorasi logo" the directions that were compared.
-- The canvas also has a typography evidence page, which is not a reference for new work.
+- Three pages are only on the canvas and are not a reference for new work: "Logo dan font: pilihan akhir" shows the
+  logo of ADR-0246, "Arsip: Tipografi" tells step by step how the typefaces of ADR-0247 were chosen, and "Arsip:
+  eksplorasi logo" keeps the directions that were compared.
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
   were `Arketipe*` files, and the L boards were `R*` files titled 4.1 to 4.6 (RBeranda, RPersetujuan,
   RSituasi, RGrup, RLot, RHelpdesk). Older ADRs and proposals use those names.
