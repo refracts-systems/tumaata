@@ -4,6 +4,7 @@
 - Date: 2026-12-05
 - Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0159 (what the spine may list)
+- Amended by: ADR-0251 (decision 1, stages are listed under their flow)
 - Compatible with: ADR-0158, ADR-0160
 - Supersedes: None
 - Superseded by: None

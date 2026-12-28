@@ -47,7 +47,9 @@ shows every value on one board.
   bottom ([ADR-0250](../decisions/0250-put-work-at-the-bottom-on-a-phone.md)).
 - "+ Buat" lists the current screen's document first, then the role's list, then "Lainnya lewat Ctrl
   K". A document made from another starts on the source document's screen.
-- The spine holds flows and books only. What waits for a person is in "Perlu tindakan", the group is
+- The spine holds flows and books only. A flow opens its stages under its name, one flow at a time,
+  with the flow color as a small dot and no card
+  ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md)). What waits for a person is in "Perlu tindakan", the group is
   a scope in the top bar, and an exception is one branch line under the stage where someone acts
   ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)).
 - Each tab keeps its own scope, and the top bar shows the current tab's. A partial scope reads

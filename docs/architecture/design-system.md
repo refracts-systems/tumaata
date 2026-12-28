@@ -69,6 +69,9 @@ The spine belongs to the employee frame, not to a screen
 - every workspace inside the frame shows it, including document, list, board, search, settings,
   and extension screens, and its loading, empty, and error states; a screen never hides or
   narrows it, and the width a person chooses holds for all tabs (ADR-0248);
+- a flow opens its stages under its name in the same width, one flow at a time; the stage opens the
+  page, and the open flow follows the current tab
+  ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md));
 - surfaces outside the frame have none: a partner or customer portal with its own navigation, a
   single-task device such as a point of sale, a shop-floor tablet, or a scanner, output such as a
   print, PDF, share link, or email, and the pages before a workspace exists (sign-in, invitation,
