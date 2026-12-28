@@ -69,7 +69,7 @@ The primary visual reference for the web application
   ([ADR-0247](../../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). The archived boards
   in `mockups/arsip/` keep the earlier Inter Tight and Inter, and so does the printed sheet in `E11`, `E11c`, and `E16b`.
 - The logo, typography, and logo archive pages are only on the canvas. The logo page has one board for each version, size
-  rule, and use of the logo (`LG-…`, ADR-0246). The typography page tells step by step how the typefaces of ADR-0247 were
+  rule, and use of the logo and its pattern (`LG-…`, ADR-0246). The typography page tells step by step how the typefaces of ADR-0247 were
   chosen. The archive keeps the directions that were compared. None of the three is a reference for a screen.
 - The page "Bar atas dan logo pelanggan" is only on the canvas too. It draws the top bar, the customer's logo in it, and the
   same bar beside other systems (ADR-0248, ADR-0249).
@@ -82,7 +82,7 @@ The primary visual reference for the web application
   adapter that draws a skeleton over any `data-skullet="loading"` region;
   `skullet-tumaata.entry.js.txt` is its source. It is the reference for the application adapter
   ([`skeleton.md`](../../architecture/skeleton.md)), not a dependency.
-- `brand/`: the logo ([ADR-0246](../../decisions/0246-draw-the-name-as-the-logo.md)). Its meaning is in
+- `brand/`: the logo, and the pattern as tiles that repeat (`tumaata-pattern-*.svg`) ([ADR-0246](../../decisions/0246-draw-the-name-as-the-logo.md)). Its meaning is in
   [`name.md`](../../product/name.md).
   - `tumaata-wordmark.svg`, `-dark`, and `-mono`: the name, at least 18px high, with free space of one
     stem on every side. The `-mono` files take the color of the text around them.
