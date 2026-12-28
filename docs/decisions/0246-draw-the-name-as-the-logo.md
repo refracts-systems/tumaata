@@ -30,7 +30,7 @@ The maintainer decided on 2026-12-28.
 1. **The name is the logo.** "tumaata" is drawn in its own letters, and no symbol stands beside it.
 2. **The letters come from the frame.** Each "t" has the concave joints of the active tab and is split in two: its upper
    part is the tab on its sheet, its lower part the next document. The bar of the last "t" runs into the last "a".
-3. **The weight is 20.5,** the width of a stem where the logo is 86 high.
+3. **The weight is 20,** the width of a stem where the logo is 86 high.
 4. **The first "t" alone is the symbol,** for the app icon, the browser tab, and the stamp on a posted document. At
    16px it has its own drawing.
 5. **Colors:** ink `#1C1C1E` with sage `#5A7A6F` on light, and `#EEF3F0` with `#8FB3A5` on dark. On sage, on a stamp, and
@@ -44,6 +44,7 @@ The maintainer decided on 2026-12-28.
   the logo of ERPNext.
 - **The name in Inter Tight.** It has none of the shapes of the symbol, and looks like any other title on the screen.
 - **A weight of 18 or 25.** 18 looked light beside SAP. At 25 the openings of the "a" close at small sizes.
+- **A weight of 19.5 or 20.5.** Both differ from 20 by about 0.1px at 18px high. The maintainer preferred the look of 20.
 
 ## Consequences
 
@@ -53,7 +54,8 @@ The maintainer decided on 2026-12-28.
 
 ## Validation
 
-The logo was rendered from 14px to 92px on light, dark, and sage, and beside the six other logos.
+The logo at weight 20 was rendered from 16px to 84px on light and dark, on sage at 56px, and beside the logos of SAP and
+Odoo. The comparison with all six other logos used other weights.
 
 ## Implementation status
 
