@@ -51,6 +51,6 @@ An exception that never ends is forgotten. It stays when the supplier has change
 ## Implementation status
 
 - [x] The exception, its end, its history, and the mark on each likeness
-- [ ] The mockup in the settings
+- [x] The mockup in the settings, `E11`
 - [ ] The tolerance as a field of the exception, when somebody needs it
 - [ ] The application, from January 2027

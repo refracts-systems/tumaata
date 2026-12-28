@@ -35,7 +35,10 @@ The primary visual reference for the web application
     administrator sees in settings: sign-in rules, emergency access, sign-in history, and integration secrets). `E19-berkas-periode` holds the files of each period, as folders or a list. `E20-buka-bersama` is the
     invoice list from which several documents open together (ADR-0252). `E21-tombol-tabel-padat` is a dense list of held supplier bills with the bar below it (ADR-0256, ADR-0260), and
     `E22-persetujuan-pembayaran` the payments that wait for an approval (ADR-0258). `E23-catat-tagihan` compares the
-    number of a bill while it is typed, and `E11-pengaturan` has the choice for each case (ADR-0261). E17 also
+    number of a bill while it is typed, and `E11-pengaturan` has the choice for each case
+    and the exceptions for one supplier (ADR-0261, ADR-0264). `E24-barang-belum-datang` lists what is billed and not here,
+    to be claimed from the supplier or taken as a loss (ADR-0263). `E25-bayar-pemasok` chooses the bank account that a
+    payment goes to (ADR-0262). E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),

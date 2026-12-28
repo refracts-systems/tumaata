@@ -64,6 +64,6 @@ money, and goods that arrive afterwards need a correction by hand.
 ## Implementation status
 
 - [x] The list, the request, the approval, the posting, and the undoing
-- [ ] The mockup of the list and the decision
+- [x] The mockup of the list and the decision, `E24`
 - [ ] A situation and a line on the closing of a period, with the application
 - [ ] The application, from January 2027

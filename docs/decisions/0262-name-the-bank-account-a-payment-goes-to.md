@@ -63,5 +63,5 @@ not trusted. SAP, Dynamics 365, and Oracle choose the account of the vendor in t
 
 - [x] The field on a payment, an advance, a refund, and a request, with the copy
 - [x] The approval on the named account, and the list to choose from
-- [ ] The mockup of the payment screen, `E22`
+- [x] The mockups of paying a supplier, `E25`, and of the approval, `E22`
 - [ ] The application, from January 2027
