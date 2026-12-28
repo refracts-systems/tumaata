@@ -122,6 +122,16 @@ explain a row and never compete in one score. A row finished by another event ch
 and keeps focus and order. A ratio such as "3 dari 240" needs the same scope, period, and cohort
 on both sides.
 
+Every task opens down to its document
+([ADR-0254](../decisions/0254-open-every-task-down-to-its-document.md)):
+
+- the whole row is the target, and one task goes straight to its document page;
+- documents of one kind, source, and decision share one row, whose button says "Periksa N" and opens a pop-up with the list
+  on the left and one document on the right; no button approves documents that nobody could see;
+- the unusual ones come first with a reason and without a checkbox;
+- every document page has the shape of E2, and a decision there offers the next one; and
+- a pop-up keeps focus inside, closes with Escape, returns focus to what opened it, and never opens another.
+
 The tabs of a set recover ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)):
 
 - one document opens in one tab of the set;

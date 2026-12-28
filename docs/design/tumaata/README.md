@@ -15,7 +15,8 @@ The primary visual reference for the web application
   board keeps it when it moves between pages.
 - Page 1, "Layar inti", holds the screens that share one frame, in two labelled rows:
   - S7, the role homes that set the look: `S7-W8-beranda-normal` (normal day),
-    `S7-W11-beranda-ramai` (busy day), and `S7-W12-aplikasi-flow` (flow apps);
+    `S7-W11-beranda-ramai` (busy day), `S7-W12-aplikasi-flow` (flow apps), and
+    `S7-W13-perlu-tindakan` (from a task to its document, with the rules in `DS-pop-up`);
   - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (flow
     editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
@@ -63,6 +64,7 @@ The primary visual reference for the web application
 
   Three are only on the canvas: `DS-pembanding-odoo-sap`, `DS-tema-gelap-arah`, and
   `DS-skala-tipe-sebelum`.
+
 - The boards on pages 0 to 2 are drawn on the frame of ADR-0177, except A6, the partner portal, which
   keeps its own form.
 - The boards are set in Rubik and Golos Text since 28 December 2026
