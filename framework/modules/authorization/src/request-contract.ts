@@ -10,11 +10,13 @@ import {
   Uuid,
 } from "../../../foundation/mod.ts"
 import { Principal } from "../../auth/mod.ts"
+import { EmergencyHours } from "./emergency-contract.ts"
 import type {
   AccessRequestNotFound,
   AccessRequestRefused,
   AuthorizationDenied,
   DutyConflictOpen,
+  EmergencyTooLong,
   GrantEndsInPast,
   GrantLegalEntityNotFound,
   GrantWarehouseNotFound,
@@ -51,6 +53,8 @@ export const AccessRequest = Schema.Struct({
   warehouseId: Schema.NullOr(Uuid),
   /** The last day (UTC) they need it, when they named one. */
   validTo: Schema.NullOr(CalendarDate),
+  /** Set when they asked for emergency access of so many hours (ADR-0245). */
+  emergencyHours: Schema.NullOr(EmergencyHours),
   reason: Schema.String,
   askedAt: InstantString,
   /** Null while it waits. */
@@ -79,12 +83,16 @@ export const AskAccessPayload = Schema.Struct({
   legalEntityId: Schema.optionalKey(Uuid),
   warehouseId: Schema.optionalKey(Uuid),
   validTo: Schema.optionalKey(CalendarDate),
+  /** Asks for emergency access instead, which has hours and no last day. */
+  emergencyHours: Schema.optionalKey(EmergencyHours),
   reason: TrimmedText(500),
 })
 
 export const GrantAccessRequestPayload = Schema.Struct({
   /** An earlier last day than was asked for, or one where none was. */
   validTo: Schema.optionalKey(CalendarDate),
+  /** Fewer hours than were asked for, for emergency access. */
+  emergencyHours: Schema.optionalKey(EmergencyHours),
   note: Schema.optionalKey(TrimmedText(1000)),
 })
 
@@ -120,6 +128,7 @@ type AnswerFailure =
   | Schema.SchemaError
 
 type PlaceFailure =
+  | EmergencyTooLong
   | GrantEndsInPast
   | GrantLegalEntityNotFound
   | GrantWarehouseNotFound
@@ -128,8 +137,8 @@ type PlaceFailure =
   | RoleNotFound
 
 /**
- * Lets a person ask for a role, and whoever may give it answer. The answer writes an ordinary grant,
- * with every rule that a grant has.
+ * Lets a person ask for a role, and whoever may give it answer. The answer writes an ordinary grant, or
+ * emergency access when that was asked for, with every rule that it has.
  */
 export interface AccessRequestService {
   /** The roles there are. Any active member may read their names, as with `ask`, `mine`, and `withdraw`. */
@@ -147,7 +156,10 @@ export interface AccessRequestService {
   readonly withdraw: (
     input: Schema.Codec.Encoded<typeof AccessRequestInput>,
   ) => Effect.Effect<AccessRequest, AccessRequestNotFound | AccessRequestRefused | MemberFailure>
-  /** What waits for an answer, the oldest first. Needs the capability to grant a role, like the answers. */
+  /**
+   * What waits for an answer of the caller, the oldest first. Like the answers, it needs the capability
+   * to grant a role, or to give emergency access where that was asked for.
+   */
   readonly waiting: (
     input: Schema.Codec.Encoded<typeof AccessRequestScopeInput>,
   ) => Effect.Effect<

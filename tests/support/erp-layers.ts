@@ -9,6 +9,7 @@ import {
   AuthorizationService,
   type AuthorizationServiceContract,
   DutyRulesLive,
+  EmergencyAccessLive,
   EmergencySignInLive,
   SignInHistoryLive,
   UpkeepLive,
@@ -374,14 +375,19 @@ export const erpChainLayers = (
     Layer.provide(MemberManagersLive.pipe(Layer.provide(managers))),
   )
 
+  const grantPlaces = Layer.merge(PartyGrantLegalEntitiesLive, InventoryGrantWarehousesLive).pipe(
+    Layer.provide(database),
+  )
+
   const requests = AccessRequestsLive.pipe(
     Layer.provide(platform),
     Layer.provide(MemberManagersLive.pipe(Layer.provide(managers))),
-    Layer.provide(
-      Layer.merge(PartyGrantLegalEntitiesLive, InventoryGrantWarehousesLive).pipe(
-        Layer.provide(database),
-      ),
-    ),
+    Layer.provide(grantPlaces),
+  )
+
+  const emergencyAccess = EmergencyAccessLive.pipe(
+    Layer.provide(platform),
+    Layer.provide(grantPlaces),
   )
 
   const emergencySignIns = Layer.mergeAll(EmergencySignInLive, SignInHistoryLive, UpkeepLive).pipe(
@@ -417,6 +423,7 @@ export const erpChainLayers = (
         duties,
         reviews,
         requests,
+        emergencyAccess,
         emergencySignIns,
         payeeAccounts,
         paymentPromises,

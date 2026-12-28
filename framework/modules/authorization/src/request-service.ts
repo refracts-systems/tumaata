@@ -1,14 +1,15 @@
-import { and, asc, desc, eq, isNull, type SQL, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNotNull, isNull, type SQL, sql } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { accessRequests, roles } from "../../../../db/schema/authorization.ts"
 import { Database, isDatabaseConstraint } from "../../../foundation/mod.ts"
+import { requireAllowedHours } from "./access-policy.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
 import { lockAccess } from "./duty-conflicts.ts"
-import { AccessRequestNotFound, AccessRequestRefused } from "./errors.ts"
+import { AccessRequestNotFound, AccessRequestRefused, AuthorizationDenied } from "./errors.ts"
 import { requireActiveMember, requireNotPast } from "./recipients.ts"
 import {
   type AccessRequest,
@@ -21,7 +22,6 @@ import {
 } from "./request-contract.ts"
 import { MemberManagers } from "./review-contract.ts"
 import { makeRoleGrants } from "./role-grants.ts"
-import { scopedCommand } from "./scoped-command.ts"
 
 type Row = {
   readonly request: typeof accessRequests.$inferSelect
@@ -36,6 +36,7 @@ const toRequest = ({ request, roleName }: Row): AccessRequest => ({
   legalEntityId: request.legalEntityId,
   warehouseId: request.warehouseId,
   validTo: request.validTo,
+  emergencyHours: request.emergencyHours,
   reason: request.reason,
   askedAt: request.createdAt.toISOString(),
   outcome:
@@ -52,6 +53,10 @@ const toRequest = ({ request, roleName }: Row): AccessRequest => ({
 
 type Refusal = AccessRequestRefused["reason"]
 
+/** Emergency access is given by whoever may give it, and not by everybody who gives roles. */
+const answerCapability = (isEmergency: boolean) =>
+  isEmergency ? AuthorizationCapabilities.emergencyGrant : AuthorizationCapabilities.roleAssign
+
 type Outcome = {
   readonly answer: NonNullable<Row["request"]["answer"]>
   readonly note: string | null
@@ -64,7 +69,6 @@ export const makeAccessRequestService = Effect.gen(function* () {
   const authorization = yield* AuthorizationService
   const managers = yield* MemberManagers
   const grants = yield* makeRoleGrants
-  const authorized = scopedCommand(authorization)
 
   const refuse = (tenantId: string, reason: Refusal) =>
     Effect.fail(new AccessRequestRefused({ tenantId, reason }))
@@ -120,15 +124,25 @@ export const makeAccessRequestService = Effect.gen(function* () {
     input: Schema.Codec.Encoded<typeof AskAccessInput>,
   ) {
     const decoded = yield* asMember(AskAccessInput)(input)
-    const { principal, tenantId, roleId, validTo, reason } = decoded
+    const { principal, tenantId, roleId, validTo, emergencyHours, reason } = decoded
     const { userAccountId } = principal
+    const isEmergency = emergencyHours !== undefined
+
+    if (isEmergency && validTo !== undefined) return yield* refuse(tenantId, "hours_or_last_day")
+
+    if (isEmergency) yield* requireAllowedHours(database, tenantId, emergencyHours)
+
     yield* requireNotPast(database, tenantId, validTo)
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
         yield* grants.lockRole(decoded)
         const place = yield* grants.placeOf(decoded)
-        yield* grants.requireNotGranted(decoded, { userAccountId, teamId: null, ...place })
+        yield* grants.requireNotGranted(
+          decoded,
+          { userAccountId, teamId: null, ...place },
+          isEmergency,
+        )
 
         const [created] = yield* database
           .query(
@@ -141,6 +155,7 @@ export const makeAccessRequestService = Effect.gen(function* () {
                   userAccountId,
                   ...place,
                   validTo: validTo ?? null,
+                  emergencyHours: emergencyHours ?? null,
                   reason,
                 })
                 .returning({ id: accessRequests.id }),
@@ -177,13 +192,32 @@ export const makeAccessRequestService = Effect.gen(function* () {
   const waiting = Effect.fn("AccessRequestService.waiting")(function* (
     input: Schema.Codec.Encoded<typeof AccessRequestScopeInput>,
   ) {
-    const { tenantId } = yield* authorized(
-      AccessRequestScopeInput,
-      AuthorizationCapabilities.roleAssign,
-    )(input)
+    const { principal, tenantId } =
+      yield* Schema.decodeUnknownEffect(AccessRequestScopeInput)(input)
+
+    const mayAnswer = (isEmergency: boolean) =>
+      authorization
+        .authorize({ principal, tenantId, capability: answerCapability(isEmergency) })
+        .pipe(
+          Effect.as(true),
+          Effect.catchTag("AuthorizationDenied", () => Effect.succeed(false)),
+        )
+
+    const [ordinary, emergency] = [yield* mayAnswer(false), yield* mayAnswer(true)]
+
+    if (!ordinary && !emergency) {
+      return yield* Effect.fail(
+        new AuthorizationDenied({ tenantId, capability: answerCapability(false) }),
+      )
+    }
 
     const found = yield* read(
-      and(eq(accessRequests.tenantId, tenantId), isNull(accessRequests.answer)),
+      and(
+        eq(accessRequests.tenantId, tenantId),
+        isNull(accessRequests.answer),
+        ordinary ? undefined : isNotNull(accessRequests.emergencyHours),
+        emergency ? undefined : isNull(accessRequests.emergencyHours),
+      ),
       asc(accessRequests.id),
     )
 
@@ -252,6 +286,30 @@ export const makeAccessRequestService = Effect.gen(function* () {
     )
   })
 
+  /** Lets only whoever may give what the request asks for answer it. */
+  const authorizedAnswer =
+    <T extends typeof AccessRequestInput.Type>(schema: Schema.Decoder<T>) =>
+    (input: Schema.Codec.Encoded<typeof schema>) =>
+      Effect.gen(function* () {
+        const decoded = yield* Schema.decodeUnknownEffect(schema)(input)
+        const { principal, tenantId, requestId } = decoded
+
+        const [request] = yield* database.query(
+          (db) =>
+            db
+              .select({ emergencyHours: accessRequests.emergencyHours })
+              .from(accessRequests)
+              .where(thisRequest(tenantId, requestId)),
+          "authorization.access_request.kind",
+        )
+
+        const isEmergency = request !== undefined && request.emergencyHours !== null
+        const capability = answerCapability(isEmergency)
+        yield* authorization.authorize({ principal, tenantId, capability })
+
+        return decoded
+      })
+
   /** The request that somebody else than its person may answer now. */
   const requireAnswerable = Effect.fnUntraced(function* ({
     principal,
@@ -281,13 +339,35 @@ export const makeAccessRequestService = Effect.gen(function* () {
     return validTo === undefined ? {} : { validTo }
   })
 
+  /** The hours of the emergency access: as asked, or fewer that the answer names. */
+  const hoursOf = Effect.fnUntraced(function* (tenantId: string, asked: number, named = asked) {
+    if (named > asked) return yield* refuse(tenantId, "longer_than_asked")
+
+    // The tenant may have allowed more when it was asked for.
+    yield* requireAllowedHours(database, tenantId, named)
+
+    return { emergencyHours: named }
+  })
+
+  /** How long the grant holds. */
+  const lengthOf = Effect.fnUntraced(function* (
+    { tenantId, validTo, emergencyHours }: Row["request"],
+    named: typeof GrantAccessRequestInput.Type,
+  ) {
+    const isOtherKind =
+      emergencyHours === null ? named.emergencyHours !== undefined : named.validTo !== undefined
+
+    if (isOtherKind) return yield* refuse(tenantId, "hours_or_last_day")
+
+    return emergencyHours === null
+      ? yield* lastDay(tenantId, validTo, named.validTo)
+      : yield* hoursOf(tenantId, emergencyHours, named.emergencyHours)
+  })
+
   const grant = Effect.fn("AccessRequestService.grant")(function* (
     input: Schema.Codec.Encoded<typeof GrantAccessRequestInput>,
   ) {
-    const decoded = yield* authorized(
-      GrantAccessRequestInput,
-      AuthorizationCapabilities.roleAssign,
-    )(input)
+    const decoded = yield* authorizedAnswer(GrantAccessRequestInput)(input)
 
     const { principal, tenantId, requestId, note = null } = decoded
 
@@ -303,7 +383,7 @@ export const makeAccessRequestService = Effect.gen(function* () {
           tenantId,
           roleId: request.roleId,
           userAccountId: request.userAccountId,
-          ...(yield* lastDay(tenantId, request.validTo, decoded.validTo)),
+          ...(yield* lengthOf(request, decoded)),
           ...placeInput(legalEntityId, warehouseId),
           reason: request.reason,
         })
@@ -322,11 +402,7 @@ export const makeAccessRequestService = Effect.gen(function* () {
   const decline = Effect.fn("AccessRequestService.decline")(function* (
     input: Schema.Codec.Encoded<typeof DeclineAccessRequestInput>,
   ) {
-    const decoded = yield* authorized(
-      DeclineAccessRequestInput,
-      AuthorizationCapabilities.roleAssign,
-    )(input)
-
+    const decoded = yield* authorizedAnswer(DeclineAccessRequestInput)(input)
     const { principal, tenantId, requestId, note } = decoded
 
     return yield* database.withTransaction(

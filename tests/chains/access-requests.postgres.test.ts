@@ -166,3 +166,90 @@ it.effect.skipIf(databaseUrl === undefined)(
     ),
   { timeout: 120_000 },
 )
+
+// ADR-0245.
+it.effect.skipIf(databaseUrl === undefined)(
+  "lets a person ask for emergency access, and only whoever may give it answers",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        const { requests, roles, emergencies, people, allow, as, access } = yield* accessFixture(
+          client,
+          ["admin", "assigner", "guard", "clerk"],
+        )
+
+        const [admin, assigner] = [as(people.admin), as(people.assigner)]
+        const [guard, clerk] = [as(people.guard), as(people.clerk)]
+        yield* allow(people.admin, Object.values(AuthorizationCapabilities))
+        yield* allow(people.assigner, [AuthorizationCapabilities.roleAssign])
+        yield* allow(people.guard, [AuthorizationCapabilities.emergencyGrant])
+
+        const payers = yield* roles.create({ ...admin, name: "Pembayar", capabilities: [pay] })
+        const ask = { ...clerk, roleId: payers.id, reason }
+
+        assert.deepStrictEqual(
+          [
+            yield* refusal(requests.ask({ ...ask, emergencyHours: 5 })),
+            yield* refusal(requests.ask({ ...ask, emergencyHours: 2, validTo: "2999-01-01" })),
+          ],
+          ["EmergencyTooLong", "hours_or_last_day"],
+        )
+
+        // ---- It can wait beside an ordinary request, and each goes to the people who may answer it.
+        const ordinary = yield* requests.ask(ask)
+        const urgent = yield* requests.ask({ ...ask, emergencyHours: 4 })
+        assert.strictEqual(
+          yield* refusal(requests.ask({ ...ask, emergencyHours: 1 })),
+          "already_waiting",
+        )
+
+        const seenBy = (who: typeof admin) =>
+          Effect.map(requests.waiting(who), (found) => found.map(({ id }) => id))
+
+        assert.deepStrictEqual(
+          [yield* seenBy(admin), yield* seenBy(assigner), yield* seenBy(guard)],
+          [[ordinary.id, urgent.id], [ordinary.id], [urgent.id]],
+        )
+
+        const answer = { requestId: urgent.id }
+        assert.deepStrictEqual(
+          [
+            yield* refusal(requests.grant({ ...assigner, ...answer })),
+            yield* refusal(requests.decline({ ...assigner, ...answer, note: "Tidak" })),
+            yield* refusal(requests.grant({ ...guard, requestId: ordinary.id })),
+            yield* refusal(requests.grant({ ...guard, ...answer, emergencyHours: 5 })),
+            yield* refusal(requests.grant({ ...guard, ...answer, validTo: "2999-01-01" })),
+            yield* refusal(
+              requests.grant({ ...assigner, requestId: ordinary.id, emergencyHours: 1 }),
+            ),
+          ],
+          [
+            "AuthorizationDenied",
+            "AuthorizationDenied",
+            "AuthorizationDenied",
+            "longer_than_asked",
+            "hours_or_last_day",
+            "hours_or_last_day",
+          ],
+        )
+
+        // ---- What the tenant allows now counts, not what it allowed when it was asked for.
+        yield* emergencies.setPolicy({ ...admin, emergencyHours: 2, reviewMonths: 3 })
+        assert.strictEqual(
+          yield* refusal(requests.grant({ ...guard, ...answer })),
+          "EmergencyTooLong",
+        )
+
+        const granted = yield* requests.grant({ ...guard, ...answer, emergencyHours: 2 })
+        const [given] = yield* emergencies.list(admin)
+        assert.strictEqual(granted.outcome?.grantId, given!.grant.id)
+        assert.strictEqual(
+          Date.parse(given!.grant.endsAt!) - Date.parse(given!.grant.grantedAt),
+          2 * 3_600_000,
+        )
+        assert.strictEqual(yield* access(people.clerk, pay), "role")
+        assert.deepStrictEqual(yield* seenBy(admin), [ordinary.id])
+      }),
+    ),
+  { timeout: 120_000 },
+)

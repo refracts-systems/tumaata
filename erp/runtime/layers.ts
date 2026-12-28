@@ -721,6 +721,7 @@ export const serviceLayers = (
               DutyRulesLive,
               AccessReviewsLive,
               AccessRequestsLive,
+              EmergencyAccessLive,
               EmergencySignInLive,
               SignInHistoryLive,
               UpkeepLive,

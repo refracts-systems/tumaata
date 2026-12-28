@@ -261,6 +261,34 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* daysOn(4)
           assert.deepStrictEqual(yield* requested, [])
 
+          // ---- Emergency access is told when it is asked for, and until somebody looked back (ADR-0245).
+          const urgent = yield* requests.ask({
+            ...as(people.agent),
+            roleId: readers.id,
+            emergencyHours: 1,
+            reason,
+          })
+
+          const emergency = Effect.map(open, (found) =>
+            found.filter(([type]) => String(type).startsWith("emergency_access")),
+          )
+
+          yield* daysOn(4)
+          assert.deepStrictEqual(yield* emergency, [["emergency_access_asked", "high"]])
+
+          const { outcome } = yield* requests.grant({ ...admin, requestId: urgent.id })
+          yield* daysOn(4)
+          assert.deepStrictEqual(yield* emergency, [])
+
+          yield* Effect.promise(
+            () => client`update "authorization".role_grants
+              set revoked_at = now(), revoked_by = ${people.admin} where id = ${outcome!.grantId!}`,
+          )
+          yield* daysOn(0)
+          assert.deepStrictEqual(yield* emergency, [["emergency_access_ended", "medium"]])
+          yield* daysOn(4)
+          assert.deepStrictEqual(yield* emergency, [["emergency_access_ended", "high"]])
+
           // ---- An emergency sign-in is told to whoever looks back at it and to its person (ADR-0239).
           yield* Effect.promise(
             () =>

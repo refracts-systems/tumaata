@@ -410,6 +410,36 @@ export const emergencyUses = authorizationSchema.table(
   ],
 )
 
+/** Each request that a person could make only because of emergency access, for its review (ADR-0245). */
+export const emergencyActions = authorizationSchema.table(
+  "emergency_actions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    grantId: uuid("grant_id").notNull(),
+    capability: text("capability").notNull(),
+    /** One request can use several capabilities, and ask for each more than once. */
+    requestId: uuid("request_id").notNull(),
+    method: text("method").notNull(),
+    /** Without the query, which can hold what somebody searched for. */
+    path: text("path").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("emergency_actions_request_key").on(
+      table.tenantId,
+      table.grantId,
+      table.requestId,
+      table.capability,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.grantId],
+      foreignColumns: [roleGrants.tenantId, roleGrants.id],
+      name: "emergency_actions_grant_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 /** The look back at one emergency grant, by someone other than the person who had it. */
 export const emergencyReviews = authorizationSchema.table(
   "emergency_reviews",
@@ -725,6 +755,8 @@ export const accessRequests = authorizationSchema.table(
     legalEntityId: uuid("legal_entity_id"),
     warehouseId: uuid("warehouse_id"),
     validTo: date("valid_to", { mode: "string" }),
+    /** Asks for emergency access of so many hours instead (ADR-0245). */
+    emergencyHours: integer("emergency_hours"),
     reason: text("reason").notNull(),
     createdAt: createdAt(),
     answer: accessRequestAnswer("answer"),
@@ -742,9 +774,14 @@ export const accessRequests = authorizationSchema.table(
         table.userAccountId,
         table.roleId,
         sql`coalesce(${table.warehouseId}, ${table.legalEntityId}, ${table.tenantId})`,
+        sql`(${table.emergencyHours} is not null)`,
       )
       .where(sql`${table.answeredAt} is null`),
     index("access_requests_user_idx").on(table.tenantId, table.userAccountId),
+    check(
+      "access_requests_emergency_check",
+      sql`${table.emergencyHours} is null or (${table.emergencyHours} between 1 and 72 and ${table.validTo} is null)`,
+    ),
     check("access_requests_reason_check", sql`${table.reason} ~ '\\S'`),
     check(
       "access_requests_warehouse_check",

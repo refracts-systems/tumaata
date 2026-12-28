@@ -6,7 +6,8 @@
 - Date: 2026-12-24
 - Amends: ADR-0187 (decision 1, a grant covers the tenant or one legal entity); ADR-0191 (decision 2, no blocking)
 - Compatible with: ADR-0169, ADR-0170, ADR-0171, ADR-0185
-- Amended by: ADR-0223 (how a grant starts), ADR-0225 (what a reviewer sees)
+- Amended by: ADR-0223 (how a grant starts), ADR-0225 (what a reviewer sees), ADR-0245 (asking for emergency access and
+  what was done with it)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/authorization.md`

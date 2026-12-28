@@ -175,7 +175,11 @@ contract, failure mapping, invariant tests, and activation gate before productio
   passes every check of an ordinary grant, duty conflicts included. It lifts no business rule.
   A decision that nothing else would have allowed names the emergency grant and is kept as a use of it.
   After it ended, someone else with `authorization.emergency_access.review` says once whether it was
-  justified (`POST /emergency-access/{id}/review`).
+  justified (`POST /emergency-access/{id}/review`). They see each request that was made with it
+  (`GET /emergency-access/{id}/actions`): the capability, the time, the method, and the path. A person can also
+  ask for it: a request with `emergencyHours`, which whoever may give emergency access answers
+  ([ADR-0245](../decisions/0245-ask-for-emergency-access-and-keep-what-was-done.md)). A situation tells of a
+  request that waits and of access that nobody looked back at.
 - Emergency sign-in ([ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md)) is a way to sign in
   while the identity provider is down, and grants nothing. `authorization.emergency_sign_in.configure`
   designates accounts and opens a window; `authorization.emergency_sign_in.review` reads the sign-ins, is told
