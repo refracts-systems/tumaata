@@ -279,3 +279,12 @@ export {
   reachingWarehouses,
   scopedCommand,
 } from "./src/scoped-command.ts"
+
+export { Upkeep, type UpkeepFinding, UpkeepRecorder, UpkeepService } from "./src/upkeep-contract.ts"
+
+export {
+  makeUpkeepRecorder,
+  makeUpkeepService,
+  UpkeepLive,
+  UpkeepRecorderLive,
+} from "./src/upkeep-service.ts"

@@ -613,6 +613,22 @@ export const signInEvents = authorizationSchema.table(
   ],
 )
 
+export const upkeepState = authorizationSchema.enum("upkeep_state", ["fine", "soon", "now"])
+
+/**
+ * What the sign-in system and the secrets of the whole deployment need, one row for each (ADR-0243). It
+ * belongs to no tenant, and holds dates and versions, never a secret.
+ */
+export const upkeepChecks = authorizationSchema.table("upkeep_checks", {
+  id: id(),
+  subject: text("subject").notNull().unique("upkeep_checks_subject_key"),
+  state: upkeepState("state").notNull(),
+  current: text("current"),
+  wanted: text("wanted"),
+  reference: text("reference"),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).defaultNow().notNull(),
+})
+
 export const accessRequestAnswer = authorizationSchema.enum("access_request_answer", [
   "granted",
   "declined",

@@ -92,6 +92,7 @@ export const bootstrapCapabilities = [
   AuthorizationCapabilities.teamMembershipRemove,
   AuthorizationCapabilities.signInRulesConfigure,
   AuthorizationCapabilities.signInHistoryRead,
+  AuthorizationCapabilities.upkeepRead,
   PartyCapabilities.partyRead,
   PartyCapabilities.partyCreate,
   PartyCapabilities.legalEntityCreate,

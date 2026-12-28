@@ -94,6 +94,20 @@ guessing passwords: look at which accounts it was, and call their owners.
 Everything older than 90 days is removed. After a failed pass the log says `sign-in history pass failed`, and the next one
 reads what was missed.
 
+## Upkeep of the sign-in system
+
+`pnpm run upkeep` checks once a day ([ADR-0243](../decisions/0243-watch-the-sign-in-system-and-its-secrets.md)):
+
+- **ZITADEL:** whether [its security notices](https://github.com/zitadel/zitadel/security/advisories) name a version newer
+  than the one in `TUMAATA_ZITADEL_IMAGE`. The process needs to reach `api.github.com`. Set
+  `TUMAATA_ZITADEL_ADVISORIES=off` where it may not, and follow the notices yourself.
+- **Secrets:** whether one is nearly a year old. The entry profile writes down when it made its keys. Write down the
+  others in `TUMAATA_SECRET_DATES`, such as `database=2026-12-27 smtp=2026-12-27`.
+
+`GET /upkeep` shows the answers to whoever has `authorization.upkeep.read`, and a situation tells them when something is
+due. The service account of the situations worker needs the capability too. An answer older than three days counts as
+due, so a stopped check is noticed. When the deployment has several tenants, only the log says it (`upkeep is due`).
+
 ## Emergency sign-in
 
 [ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md) lets a few named people in while the
