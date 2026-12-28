@@ -278,6 +278,7 @@ export {
   approvalDelegations,
   approvalPolicies,
   approvalPolicySteps,
+  approvalQuestions,
   approvalRequests,
   approvalRequestSteps,
   approvalPolicyActivations,

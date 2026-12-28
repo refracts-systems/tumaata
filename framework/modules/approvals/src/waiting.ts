@@ -22,6 +22,7 @@ import {
 import { ApprovalCapabilities } from "./capabilities.ts"
 import { type WaitingApproval, WaitingInput } from "./contract.ts"
 import { covers } from "./measures.ts"
+import { isOpen, type Questions } from "./questions.ts"
 
 type RequestRow = typeof approvalRequests.$inferSelect
 
@@ -48,6 +49,7 @@ type Shared = {
     day: string,
   ) => Effect.Effect<ReadonlyArray<DelegationRow>, DatabaseFailure>
   readonly today: Effect.Effect<string>
+  readonly questionsOf: Questions["of"]
 }
 
 /** A request with the step that is next to be decided. */
@@ -208,6 +210,15 @@ export const makeWaiting = (
 
     const candidates = yield* candidatesOf(tenantId, waiting, named)
 
+    const asked = new Set(
+      (yield* shared.questionsOf(
+        tenantId,
+        waiting.map(({ row }) => row.id),
+      ))
+        .filter(isOpen)
+        .map(({ requestId }) => requestId),
+    )
+
     const lastSteps = new Map(
       [...Map.groupBy(yield* shared.activeSteps(tenantId), (step) => step.subjectType)].map(
         ([subjectType, policy]) => [subjectType, policy.at(-1)],
@@ -228,6 +239,8 @@ export const makeWaiting = (
         subjectId: row.subjectId,
         amount: normalize(row.amount),
         requestedAt: row.createdAt.toISOString(),
+        requestedBy: row.requestedBy,
+        waitsForAnswer: asked.has(row.id),
         stepNumber: current.stepNumber,
         dueAt: current.dueAt?.toISOString() ?? null,
         candidates: candidates.get(row.id) ?? [],

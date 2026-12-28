@@ -49,3 +49,4 @@ accept the same number of one supplier twice.
 
 - [x] The number held by one bill, also for opening items
 - [x] Free again after a full credit
+- [ ] The application, from January 2027

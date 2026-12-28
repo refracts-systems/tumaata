@@ -71,6 +71,7 @@ const request: ApprovalRequestType = {
   requestedBy: "buyer-user",
   decidedBy: null,
   steps: [],
+  questions: [],
   decidedAt: null,
   withdrawnAt: null,
 }
@@ -102,7 +103,13 @@ it.layer(TestHttpServices)("approvals API contracts", (it) => {
             return [request]
           }),
         personDay: ({ date }: Parameters<ApprovalServiceContract["personDay"]>[0]) =>
-          Effect.succeed({ date, decided: [], waiting: [request], moreWaiting: false }),
+          Effect.succeed({
+            date,
+            decided: [],
+            waiting: [request],
+            waitingForAnswer: [],
+            moreWaiting: false,
+          }),
         withdraw: (input: Parameters<ApprovalServiceContract["withdraw"]>[0]) =>
           input.requestId === requestId
             ? Effect.succeed({

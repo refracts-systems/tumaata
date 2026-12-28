@@ -12,10 +12,12 @@ import {
   ApprovalRequestNotFound,
   ApprovalWithdrawalForbidden,
 } from "./errors.ts"
+import type { Questions } from "./questions.ts"
 
 /** Closes a locked pending request and the steps that still wait. */
 const close = Effect.fnUntraced(function* (
   database: DatabaseService,
+  questions: Questions,
   { tenantId, id }: typeof approvalRequests.$inferSelect,
 ) {
   const now = new Date((yield* Clock.Clock).currentTimeMillisUnsafe())
@@ -35,6 +37,8 @@ const close = Effect.fnUntraced(function* (
     "approvals.request.withdraw.steps",
   )
 
+  yield* questions.close(tenantId, id, "withdrawn")
+
   const [withdrawn] = yield* database.query(
     (db) =>
       db
@@ -52,7 +56,7 @@ const close = Effect.fnUntraced(function* (
  * Closes what still waits about a document because its question is gone, such as goods that arrived. The
  * module that owns the document calls this in its own transaction; a decided request stays as it is.
  */
-export const makeSubjectClosing = (database: DatabaseService) =>
+export const makeSubjectClosing = (database: DatabaseService, questions: Questions) =>
   Effect.fn("ApprovalService.closeForSubject")(function* (
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) {
@@ -78,7 +82,7 @@ export const makeSubjectClosing = (database: DatabaseService) =>
           "approvals.request.close.lock",
         )
 
-        yield* Effect.forEach(waiting, (row) => close(database, row), { discard: true })
+        yield* Effect.forEach(waiting, (row) => close(database, questions, row), { discard: true })
       }),
       "approvals.request.close.atomic",
     )
@@ -88,6 +92,7 @@ export const makeSubjectClosing = (database: DatabaseService) =>
 export const makeWithdrawal = (
   database: DatabaseService,
   authorization: AuthorizationServiceContract,
+  questions: Questions,
 ) =>
   Effect.fn("ApprovalService.withdraw")(function* (
     input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>,
@@ -134,7 +139,7 @@ export const makeWithdrawal = (
           )
         }
 
-        return yield* close(database, row)
+        return yield* close(database, questions, row)
       }),
       "approvals.request.withdraw.atomic",
     )

@@ -31,6 +31,8 @@ it is not shown disabled without a reason.
 | --- | --- | --- | --- |
 | Released without an approval, or with one for another amount | `PurchaseOrderApprovalRequired` | Say which: missing, waiting, or another amount | `PRC-REL-1` |
 | The requester decides | `SelfApprovalForbidden` | Say why, and name who can decide | `PRC-REL-1` |
+| Deciding, or asking again, while a question waits for its answer | `ApprovalQuestionOpen` | Show the question and who asked it; the person who asked can take it back | ADR-0257 |
+| Answering a question that was taken back or decided on | `ApprovalQuestionClosed` | Say how it ended; the text stays in the field until the person leaves | ADR-0257 |
 | No supplier price | `SupplierPriceNotFound` | Ask for a price on the line | `PRC-DRAFT-1` |
 | More received than ordered | `PurchaseReceiptQuantityExceeded` | Show what may still be received | `PRC-VRCPT-1` |
 | More returned than received | `PurchaseReturnExceedsReceipt` | Show what may still be returned | `PRC-RET-1` |

@@ -1,7 +1,7 @@
 # ADR-0257: Ask the Requester Before Deciding
 
 - Status: Accepted
-- Implementation: Not built (decided and drawn in the mockups)
+- Implementation: Partial (the mockups and the backend)
 - Date: 2026-12-28
 - Compatible with: ADR-0103, ADR-0128, ADR-0174, ADR-0218, ADR-0254, ADR-0256
 - Amends: None
@@ -64,5 +64,5 @@ to answer it, and the bill left the list.
 
 - [x] The mockups: `E21`, and the rule in `DS-tombol`
 - [ ] The field in `A7`
-- [ ] The backend of approvals
+- [x] The backend of approvals
 - [ ] The application, from January 2027

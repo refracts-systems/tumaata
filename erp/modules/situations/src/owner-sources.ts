@@ -80,8 +80,11 @@ export const makeOwnerSources = Effect.gen(function* () {
                       subjectType: "approvals.request",
                       severity: approvalSeverity(item.reachesLastStep),
                       flow: approvalFlow(item.subjectType),
-                      // Whoever can decide it hears first; escalation goes to others later.
-                      tell: item.candidates,
+                      // Whoever can decide it hears first; escalation goes to others later. A requester
+                      // who owes an answer hears it too (ADR-0257).
+                      tell: item.waitsForAnswer
+                        ? [...item.candidates, item.requestedBy]
+                        : item.candidates,
                     },
               ]),
             ),

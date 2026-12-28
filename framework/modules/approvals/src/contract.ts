@@ -17,6 +17,10 @@ import type {
   ApprovalReasonRequired,
   ApprovalSimulationRequired,
   ApprovalWithdrawalForbidden,
+  ApprovalQuestionClosed,
+  ApprovalQuestionForbidden,
+  ApprovalQuestionNotFound,
+  ApprovalQuestionOpen,
   ApproverNotDesignated,
   ApproversAlreadyResolved,
   ApprovalPolicyInvalid,
@@ -176,6 +180,22 @@ export const ApprovalRequestStep = Schema.Struct({
 
 export type ApprovalRequestStep = Schema.Schema.Type<typeof ApprovalRequestStep>
 
+/** What somebody who can decide a step asked the requester, and how it ended (ADR-0257). */
+export const ApprovalQuestion = Schema.Struct({
+  id: Uuid,
+  stepNumber: Schema.Int,
+  askedBy: Schema.String,
+  askedAt: InstantString,
+  question: Schema.String,
+  /** By the requester; null while it is open and when it ended without one. */
+  answer: Schema.NullOr(Schema.String),
+  answeredAt: Schema.NullOr(InstantString),
+  closedAs: Schema.NullOr(Schema.Literals(["taken_back", "decided", "withdrawn"])),
+  closedAt: Schema.NullOr(InstantString),
+})
+
+export type ApprovalQuestion = Schema.Schema.Type<typeof ApprovalQuestion>
+
 export const ApprovalRequest = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -196,6 +216,8 @@ export const ApprovalRequest = Schema.Struct({
   /** When the requester took it back, or null. */
   withdrawnAt: Schema.NullOr(InstantString),
   steps: Schema.Array(ApprovalRequestStep),
+  /** The oldest first; at most one is open, and only while the request is pending. */
+  questions: Schema.Array(ApprovalQuestion),
 })
 
 export type ApprovalRequest = Schema.Schema.Type<typeof ApprovalRequest>
@@ -367,6 +389,23 @@ export const DecideApprovalInput = Schema.Struct({
   reason: Schema.optionalKey(DecisionReason),
 })
 
+export const QuestionText = Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(1000))
+
+export const AskApprovalQuestionInput = Schema.Struct({
+  ...ScopedInput,
+  requestId: Uuid,
+  question: QuestionText,
+})
+
+export const TakeBackApprovalQuestionInput = Schema.Struct({ ...ScopedInput, questionId: Uuid })
+
+export const AnswerApprovalQuestionInput = Schema.Struct({
+  ...TakeBackApprovalQuestionInput.fields,
+  answer: QuestionText,
+})
+
+export const QuestionsToAnswerInput = Schema.Struct(ScopedInput)
+
 export const ListApprovalsInput = Schema.Struct({
   ...ScopedInput,
   status: Schema.optionalKey(ApprovalStatus),
@@ -391,6 +430,9 @@ export const WaitingApproval = Schema.Struct({
   subjectId: Uuid,
   amount: FinancialMajorAmount,
   requestedAt: InstantString,
+  requestedBy: Schema.String,
+  /** Whether the step also waits for an answer of the requester (ADR-0257). */
+  waitsForAnswer: Schema.Boolean,
   stepNumber: Schema.Int,
   dueAt: Schema.NullOr(InstantString),
   candidates: Schema.Array(Schema.String),
@@ -416,7 +458,10 @@ export const PersonDayInput = Schema.Struct({
 export const PersonDay = Schema.Struct({
   date: CalendarDate,
   decided: Schema.Array(Schema.Struct({ stepNumber: Schema.Int, request: ApprovalRequest })),
+  /** Without those that wait for an answer to the caller's own question. */
   waiting: Schema.Array(ApprovalRequest),
+  /** The requests the caller could decide, and asked a question about that is not answered yet. */
+  waitingForAnswer: Schema.Array(ApprovalRequest),
   /** Whether more waits than the requests returned. */
   moreWaiting: Schema.Boolean,
 })
@@ -451,6 +496,12 @@ export const RequirementInput = Schema.Struct({
 })
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
+
+type QuestionFailure =
+  | ApprovalQuestionNotFound
+  | ApprovalQuestionForbidden
+  | ApprovalQuestionClosed
+  | CommonFailure
 
 /**
  * Threshold approvals with separation of duties (ADR-0103). Owners ask whether an amount needs
@@ -536,6 +587,7 @@ export interface ApprovalService {
     | SelfApprovalForbidden
     | ApproverNotDesignated
     | ApprovalReasonRequired
+    | ApprovalQuestionOpen
     | CommonFailure
   >
   /** Requests newest first, so approvers see what is waiting; needs the request-read capability. */
@@ -545,6 +597,35 @@ export interface ApprovalService {
   readonly getForSubject: (
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) => Effect.Effect<SubjectApproval | null, CommonFailure>
+  /**
+   * Asks the requester for an explanation. Whoever can decide the current step can ask; the request stays
+   * pending, and its deadline goes on. One question of a step is open at a time.
+   */
+  readonly askQuestion: (
+    input: Schema.Codec.Encoded<typeof AskApprovalQuestionInput>,
+  ) => Effect.Effect<
+    ApprovalRequest,
+    | ApprovalRequestNotFound
+    | ApprovalPolicyNotFound
+    | ApprovalAlreadyDecided
+    | ApprovalQuestionOpen
+    | ApproverNotDesignated
+    | SelfApprovalForbidden
+    | DistinctApproverRequired
+    | CommonFailure
+  >
+  /** The requester answers; the request comes back to the person who asked. */
+  readonly answerQuestion: (
+    input: Schema.Codec.Encoded<typeof AnswerApprovalQuestionInput>,
+  ) => Effect.Effect<ApprovalRequest, QuestionFailure>
+  /** The person who asked takes the question back, to decide without the answer. */
+  readonly takeBackQuestion: (
+    input: Schema.Codec.Encoded<typeof TakeBackApprovalQuestionInput>,
+  ) => Effect.Effect<ApprovalRequest, QuestionFailure>
+  /** The caller's own requests with a question they have not answered, the longest waiting first. */
+  readonly questionsToAnswer: (
+    input: Schema.Codec.Encoded<typeof QuestionsToAnswerInput>,
+  ) => Effect.Effect<ReadonlyArray<ApprovalRequest>, CommonFailure>
   /**
    * Closes a pending request because its question is gone. Only the module that owns the document may ask,
    * in the transaction that takes the question away; a decided request stays as it is.
