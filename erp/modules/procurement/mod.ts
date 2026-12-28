@@ -89,6 +89,12 @@ export type { PurchaseOrderConfirmedEventPayload as PurchaseOrderConfirmedEventP
 
 export { makeProcurementService, makeProcurementTestLayer, ProcurementLive } from "./src/layers.ts"
 
+export {
+  OrderReceiptsReader,
+  OrderReceiptsReaderLive,
+  ReceiptFollowUp,
+} from "./src/receipt-follow-up.ts"
+
 export { ProcurementModule } from "./manifest.ts"
 
 export {

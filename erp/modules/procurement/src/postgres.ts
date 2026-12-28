@@ -107,6 +107,7 @@ import {
   loadOrderableProducts,
   loadOrderProducts,
 } from "./order-facts.ts"
+import { ReceiptFollowUp } from "./receipt-follow-up.ts"
 import { closedUnits } from "./order-rest.ts"
 import {
   ApprovalCover,
@@ -158,6 +159,7 @@ export const makeProcurementService = Effect.gen(function* () {
   const tax = yield* TaxService
   const messaging = yield* MessagingService
   const numbering = yield* NumberingService
+  const followReceipt = yield* ReceiptFollowUp
   const orderLayout = yield* PurchaseOrderLayout
   const approvalsOption = yield* Effect.serviceOption(ApprovalService)
   const clock = yield* Clock.Clock
@@ -1420,6 +1422,8 @@ export const makeProcurementService = Effect.gen(function* () {
                   ),
                 "procurement.purchase_receipt.lines",
               )
+
+              yield* followReceipt(decoded)
 
               return toGoodsReceipt(receipt!, receivedLines)
             }),

@@ -418,10 +418,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             return [
               billing.invoiceSalesOrder({ ...scope, orderId: books.orderId, invoiceDate: day }),
               billing.requestBillVariance({
-                ...billOf(scope, books),
-                billId: uuidv7(),
+                ...scope,
+                billId: books.invoiceId,
                 reason: "Selisih",
               }),
+              billing.configureBillTolerance({ ...legal, percent: "2", amount: "500000" }),
               billing.billPurchaseOrder(billOf(scope, books)),
               billing.creditInvoice(creditOf(scope, books)),
               billing.applySettlement({
@@ -498,11 +499,6 @@ it.effect.skipIf(databaseUrl === undefined)(
               invoiceId: elsewhere.invoiceId,
             }),
             billing.billPurchaseOrder({ ...billOf(scope, here), billId: elsewhere.invoiceId }),
-            billing.requestBillVariance({
-              ...billOf(scope, here),
-              billId: elsewhere.invoiceId,
-              reason: "Selisih",
-            }),
             billing.creditInvoice({
               ...creditOf(scope, here),
               creditNoteId: elsewhere.creditNoteId,
@@ -541,7 +537,6 @@ it.effect.skipIf(databaseUrl === undefined)(
           // may read both.
           assert.deepStrictEqual(yield* refusals(repeated(admin)), [
             "InvoiceIssuanceConflict",
-            "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
             "OpeningItemConflict",

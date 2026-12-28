@@ -287,7 +287,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- The bill is paid again, by an advance that is partly used and partly given back.
-          const next = yield* ordered("J-2")
+          const next = yield* ordered("J-202")
           const orderId = next.purchaseOrderId
 
           const advance = yield* advances.payForPurchaseOrder({
@@ -386,7 +386,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* statement(day), [["payment", "-50.00"], "-50.00"])
 
           // ---- One bill is taken off a payment that stays, and settled again with the right amount.
-          const third = yield* ordered("J-3")
+          const third = yield* ordered("J-3303")
           const cashBefore = (yield* books())[0]
 
           const release = (paymentId: string, invoiceId: string, releasedOn = later) =>

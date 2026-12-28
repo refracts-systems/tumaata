@@ -132,6 +132,7 @@ export const CapabilityIds = [
   "billing.customer_invoice.create",
   "billing.credit_note.create",
   "billing.supplier_bill.create",
+  "billing.bill_tolerance.configure",
   "billing.document.read",
   "billing.settlement.apply",
   "billing.imported_artifact.import",
@@ -688,6 +689,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("billing.supplier_bill.create", "billing", "supplier_bill", "create", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("billing.bill_tolerance.configure", "billing", "bill_tolerance", "configure", [
     "tenant",
     "legal_entity",
   ]),

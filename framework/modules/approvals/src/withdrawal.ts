@@ -6,12 +6,83 @@ import * as Schema from "effect/Schema"
 import { approvalRequests, approvalRequestSteps } from "../../../../db/schema/approvals.ts"
 import type { DatabaseService } from "../../../foundation/mod.ts"
 import type { AuthorizationServiceContract } from "../../authorization/mod.ts"
-import { WithdrawApprovalInput } from "./contract.ts"
+import { SubjectInput, WithdrawApprovalInput } from "./contract.ts"
 import {
   ApprovalAlreadyDecided,
   ApprovalRequestNotFound,
   ApprovalWithdrawalForbidden,
 } from "./errors.ts"
+
+/** Closes a locked pending request and the steps that still wait. */
+const close = Effect.fnUntraced(function* (
+  database: DatabaseService,
+  { tenantId, id }: typeof approvalRequests.$inferSelect,
+) {
+  const now = new Date((yield* Clock.Clock).currentTimeMillisUnsafe())
+
+  yield* database.query(
+    (db) =>
+      db
+        .update(approvalRequestSteps)
+        .set({ status: "withdrawn" })
+        .where(
+          and(
+            eq(approvalRequestSteps.tenantId, tenantId),
+            eq(approvalRequestSteps.requestId, id),
+            eq(approvalRequestSteps.status, "pending"),
+          ),
+        ),
+    "approvals.request.withdraw.steps",
+  )
+
+  const [withdrawn] = yield* database.query(
+    (db) =>
+      db
+        .update(approvalRequests)
+        .set({ status: "withdrawn", withdrawnAt: now })
+        .where(and(eq(approvalRequests.tenantId, tenantId), eq(approvalRequests.id, id)))
+        .returning(),
+    "approvals.request.withdraw",
+  )
+
+  return withdrawn!
+})
+
+/**
+ * Closes what still waits about a document because its question is gone, such as goods that arrived. The
+ * module that owns the document calls this in its own transaction; a decided request stays as it is.
+ */
+export const makeSubjectClosing = (database: DatabaseService) =>
+  Effect.fn("ApprovalService.closeForSubject")(function* (
+    input: Schema.Codec.Encoded<typeof SubjectInput>,
+  ) {
+    const { tenantId, subjectType, subjectId } =
+      yield* Schema.decodeUnknownEffect(SubjectInput)(input)
+
+    yield* database.withTransaction(
+      Effect.gen(function* () {
+        const waiting = yield* database.query(
+          (db) =>
+            db
+              .select()
+              .from(approvalRequests)
+              .where(
+                and(
+                  eq(approvalRequests.tenantId, tenantId),
+                  eq(approvalRequests.subjectType, subjectType),
+                  eq(approvalRequests.subjectId, subjectId),
+                  eq(approvalRequests.status, "pending"),
+                ),
+              )
+              .for("update"),
+          "approvals.request.close.lock",
+        )
+
+        yield* Effect.forEach(waiting, (row) => close(database, row), { discard: true })
+      }),
+      "approvals.request.close.atomic",
+    )
+  })
 
 /** Closes a pending request for its requester; the row stays, and no longer counts for its subject. */
 export const makeWithdrawal = (
@@ -36,8 +107,6 @@ export const makeWithdrawal = (
     if (members.length === 0) {
       return yield* Effect.fail(new ApprovalWithdrawalForbidden({ tenantId, requestId }))
     }
-
-    const now = new Date((yield* Clock.Clock).currentTimeMillisUnsafe())
 
     const isRequest = and(
       eq(approvalRequests.tenantId, tenantId),
@@ -65,32 +134,7 @@ export const makeWithdrawal = (
           )
         }
 
-        yield* database.query(
-          (db) =>
-            db
-              .update(approvalRequestSteps)
-              .set({ status: "withdrawn" })
-              .where(
-                and(
-                  eq(approvalRequestSteps.tenantId, tenantId),
-                  eq(approvalRequestSteps.requestId, requestId),
-                  eq(approvalRequestSteps.status, "pending"),
-                ),
-              ),
-          "approvals.request.withdraw.steps",
-        )
-
-        const [withdrawn] = yield* database.query(
-          (db) =>
-            db
-              .update(approvalRequests)
-              .set({ status: "withdrawn", withdrawnAt: now })
-              .where(isRequest)
-              .returning(),
-          "approvals.request.withdraw",
-        )
-
-        return withdrawn!
+        return yield* close(database, row)
       }),
       "approvals.request.withdraw.atomic",
     )

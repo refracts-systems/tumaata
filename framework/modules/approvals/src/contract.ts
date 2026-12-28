@@ -546,6 +546,13 @@ export interface ApprovalService {
     input: Schema.Codec.Encoded<typeof SubjectInput>,
   ) => Effect.Effect<SubjectApproval | null, CommonFailure>
   /**
+   * Closes a pending request because its question is gone. Only the module that owns the document may ask,
+   * in the transaction that takes the question away; a decided request stays as it is.
+   */
+  readonly closeForSubject: (
+    input: Schema.Codec.Encoded<typeof SubjectInput>,
+  ) => Effect.Effect<void, CommonFailure>
+  /**
    * Pending requests submitted before an instant, and those nobody can decide whatever their age,
    * oldest first; needs the request-read capability.
    */

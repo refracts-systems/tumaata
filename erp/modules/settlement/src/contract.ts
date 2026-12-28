@@ -26,6 +26,7 @@ import type {
 import type {
   BillingDocumentNotFound,
   SettlementConflict,
+  BillPaymentHeld,
   SettlementExceedsOpenAmount,
 } from "../../billing/mod.ts"
 import type * as SettlementErrors from "./errors.ts"
@@ -769,6 +770,7 @@ export type PaymentFailure =
   | SettlementErrors.RefundMismatch
   | BillingDocumentNotFound
   | SettlementConflict
+  | BillPaymentHeld
   | SettlementExceedsOpenAmount
   | PostEntryFailure
   | CommonFailure

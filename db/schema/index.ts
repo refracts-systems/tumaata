@@ -238,6 +238,8 @@ export {
   billingSchema,
   billingSources,
   supplierReferences,
+  billHolds,
+  billTolerances,
   billVarianceRequests,
   importedArtifacts,
   invoiceKind,

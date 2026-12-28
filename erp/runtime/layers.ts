@@ -78,6 +78,7 @@ import {
   ProcessStudioLive,
 } from "../modules/process/mod.ts"
 import {
+  OrderReceiptsReaderLive,
   ProcurementLive,
   PurchaseApprovalSubject,
   PurchaseDocumentsLive,
@@ -130,6 +131,7 @@ import {
   BillingLive,
   BillingOpeningLive,
   BillVarianceSubject,
+  ReceiptEndsBillHoldsLive,
 } from "../modules/billing/mod.ts"
 import {
   CashAccountDaysLive,
@@ -460,6 +462,13 @@ export const serviceLayers = (
     ),
   )
 
+  const OrderReceiptsLive = OrderReceiptsReaderLive.pipe(Layer.provide(DatabaseLive))
+
+  // Goods that arrive end the hold on the bills that waited for them (ADR-0260).
+  const ReceiptFollowUpLive = ReceiptEndsBillHoldsLive.pipe(
+    Layer.provide(Layer.mergeAll(DatabaseLive, ApprovalServiceLive, OrderReceiptsLive)),
+  )
+
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -469,6 +478,7 @@ export const serviceLayers = (
         InventoryLive,
         MessagingLive,
         ApprovalServiceLive,
+        ReceiptFollowUpLive,
         NumberingServiceLive,
         ExchangeRateServiceLive,
         ProductServiceLive,
@@ -556,6 +566,7 @@ export const serviceLayers = (
         DocumentTemplateServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
+        ReceiptFollowUpLive,
         NumberingServiceLive,
         PartyLive,
         ProductServiceLive,
@@ -574,6 +585,7 @@ export const serviceLayers = (
         DocumentTemplateServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
+        OrderReceiptsLive,
         PurchaseDocumentServiceLive,
         LedgerLive,
         NumberingServiceLive,

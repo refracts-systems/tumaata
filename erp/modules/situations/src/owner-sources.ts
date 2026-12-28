@@ -39,22 +39,13 @@ export const makeOwnerSources = Effect.gen(function* () {
 
   const mismatches = (scope: SituationScope<string>) =>
     Effect.gen(function* () {
-      const bills = yield* billing.listBillMismatches(scope)
+      const bills = yield* billing.listHeldBills(scope)
       const found = new Map<string, { subjectType: string; severity: Severity }>()
 
       for (const bill of bills) {
-        const gap = bill.difference.replace(/^-/, "")
-
-        const needsApproval = yield* approvals.isRequired({
-          principal: scope.principal,
-          tenantId: scope.tenantId,
-          subjectType: "billing.supplier_bill_variance",
-          amount: gap,
-        })
-
         found.set(bill.invoiceId, {
           subjectType: "billing.document",
-          severity: mismatchSeverity(needsApproval),
+          severity: mismatchSeverity(bill.approval !== null),
         })
       }
 

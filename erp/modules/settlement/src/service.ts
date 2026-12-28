@@ -887,6 +887,8 @@ export const makeSettlementService = Effect.gen(function* () {
           new SettlementExceedsOpenAmount({ tenantId, invoiceId, openAmount, requested: amount }),
         )
       }
+
+      yield* billing.requirePayable({ principal, tenantId, invoiceId })
     }
 
     return yield* requestApproval(money, allocations, reason)

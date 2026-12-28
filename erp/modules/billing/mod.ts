@@ -20,8 +20,12 @@ export {
   BillPurchaseOrderInput,
   BillVarianceRequest,
   BillVarianceSubject,
-  BillMismatch,
-  BillMismatchInput,
+  RequestBillVarianceInput,
+  BillTolerance,
+  BillToleranceInput,
+  ConfigureBillToleranceInput,
+  HeldBill,
+  HeldBillsInput,
   BillingPipelineFacts,
   BillingService,
   BillingSide,
@@ -65,7 +69,7 @@ export type {
   BillingDocument as BillingDocumentType,
   BillingPipelineFacts as BillingPipelineFactsType,
   BillingService as BillingServiceContract,
-  BillMismatch as BillMismatchType,
+  HeldBill as HeldBillType,
   CounterpartyTrade as CounterpartyTradeType,
   NetSales as NetSalesType,
   InvoiceFailure,
@@ -73,9 +77,8 @@ export type {
 } from "./src/contract.ts"
 
 export {
-  BillExceedsReceipt,
-  BillExcessWithoutValue,
-  BillVarianceContentChanged,
+  BillLineNotOnOrder,
+  BillPaymentHeld,
   BillVariancePolicyMissing,
   BillingDocumentNotFound,
   InvoiceIssuanceConflict,
@@ -149,3 +152,5 @@ export type {
 export { BillingInvoiceLayout, BillingInvoiceLayoutLive } from "./src/print-layout.ts"
 
 export { BillingModule } from "./manifest.ts"
+
+export { ReceiptEndsBillHoldsLive } from "./src/bill-holds.ts"

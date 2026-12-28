@@ -65,7 +65,7 @@ import { covers, type MeasureValues, normalizeMeasures } from "./measures.ts"
 import { makePersonDay } from "./person-day.ts"
 import { makePolicies } from "./policies.ts"
 import { makeWaiting } from "./waiting.ts"
-import { makeWithdrawal } from "./withdrawal.ts"
+import { makeSubjectClosing, makeWithdrawal } from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -442,6 +442,7 @@ export const makeApprovalService = Effect.gen(function* () {
     return request
   })
 
+  const closeForSubject = makeSubjectClosing(database)
   const withdrawRow = makeWithdrawal(database, authorization)
 
   const withdraw = (input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>) =>
@@ -1034,6 +1035,7 @@ export const makeApprovalService = Effect.gen(function* () {
     isRequired,
     submit,
     withdraw,
+    closeForSubject,
     decide,
     list,
     personDay,

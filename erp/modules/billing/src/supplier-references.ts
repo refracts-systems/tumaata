@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, inArray, ne, or } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 
 import { invoices, supplierReferences } from "../../../../db/schema/billing.ts"
@@ -18,6 +18,20 @@ export const looseKey = (reference: string) => {
     .replaceAll(" ", "")
 
   return bare === "" ? key : bare
+}
+
+/** Whether two numbers differ by one character that is another one, is missing, or is too many. */
+export const oneCharacterApart = (left: string, right: string) => {
+  const [short, long] = left.length <= right.length ? [left, right] : [right, left]
+  let start = 0
+
+  while (start < short.length && short[start] === long[start]) start += 1
+
+  return (
+    left !== right &&
+    long.length - short.length <= 1 &&
+    short.slice(start + 1 - (long.length - short.length)) === long.slice(start + 1)
+  )
 }
 
 type SupplierBill = {
@@ -86,6 +100,52 @@ export const makeSupplierReferences = (database: DatabaseService) => ({
         number: holder?.number ?? null,
       }),
     )
+  }),
+  /** An earlier bill of the supplier that this one may repeat (ADR-0259, decision 5). */
+  similarTo: Effect.fnUntraced(function* (
+    bill: SupplierBill & { readonly invoiceDate: string; readonly total: string },
+  ) {
+    const loose = looseKey(bill.supplierReference)
+
+    const others = yield* database.query(
+      (db) =>
+        db
+          .select({
+            invoiceId: supplierReferences.invoiceId,
+            referenceKey: supplierReferences.referenceKey,
+            looseKey: supplierReferences.looseKey,
+          })
+          .from(supplierReferences)
+          .innerJoin(
+            invoices,
+            and(
+              eq(invoices.tenantId, supplierReferences.tenantId),
+              eq(invoices.id, supplierReferences.invoiceId),
+            ),
+          )
+          .where(
+            and(
+              eq(supplierReferences.tenantId, bill.tenantId),
+              eq(supplierReferences.legalEntityId, bill.legalEntityId),
+              eq(supplierReferences.partyId, bill.partyId),
+              ne(supplierReferences.invoiceId, bill.invoiceId),
+              or(
+                eq(supplierReferences.looseKey, loose),
+                and(eq(invoices.invoiceDate, bill.invoiceDate), eq(invoices.total, bill.total)),
+              ),
+            ),
+          )
+          .orderBy(asc(invoices.createdAt)),
+      "billing.supplier_reference.similar",
+    )
+
+    const alike = others.find(
+      (other) =>
+        other.looseKey === loose ||
+        oneCharacterApart(other.referenceKey, referenceKey(bill.supplierReference)),
+    )
+
+    return alike?.invoiceId ?? null
   }),
   /** Frees the number of a bill that is credited in full, so the right bill can take it. */
   free: (tenantId: string, invoiceId: string) =>

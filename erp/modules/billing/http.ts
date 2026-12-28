@@ -38,7 +38,10 @@ import {
   BillingInvoiceLayout,
   BillingService,
   BillingSide,
+  BillTolerance,
   BillVarianceRequest,
+  HeldBill,
+  RequestBillVarianceInput,
   CombinedInvoiceProposals,
   InvoiceRenderEvaluationService,
   InvoiceRenderArtifact,
@@ -142,23 +145,30 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: BillingDocument.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
-  HttpApiEndpoint.post("requestBillVariance", "/billing/supplier-bill-variances", {
+  HttpApiEndpoint.get("listHeldBills", "/billing/held-bills", {
     headers: TenantHeaders,
-    payload: Schema.Struct({
-      billId: Uuid,
-      purchaseOrderId: Uuid,
-      billDate: CalendarDate,
-      supplierReference: ShortString,
-      lines: Schema.Array(
-        Schema.Struct({
-          purchaseOrderLineId: Uuid,
-          quantity: PositiveQuantity,
-          unitPrice: FinancialMajorAmount,
-        }),
-      ),
-      reason: ShortString,
-    }),
+    query: { legalEntityId: Uuid },
+    success: Schema.Array(HeldBill),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestBillVariance", "/billing/supplier-bills/:id/variance-requests", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ reason: RequestBillVarianceInput.fields.reason }),
     success: BillVarianceRequest,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getBillTolerance", "/billing/bill-tolerances/:legalEntityId", {
+    params: { legalEntityId: Uuid },
+    headers: TenantHeaders,
+    success: BillTolerance,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("configureBillTolerance", "/billing/bill-tolerances/:legalEntityId", {
+    params: { legalEntityId: Uuid },
+    headers: TenantHeaders,
+    payload: BillTolerance,
+    success: BillTolerance,
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("creditReturn", "/billing/customer-returns/:id/credit-notes", {
@@ -205,9 +215,8 @@ export const BillingHttpErrors = apiErrorMapping({
   AccountNotFound: "not_found",
   AccountingLegalEntityNotFound: "not_found",
   AccountingPeriodNotOpen: "conflict",
-  BillExceedsReceipt: "conflict",
-  BillExcessWithoutValue: "conflict",
-  BillVarianceContentChanged: "conflict",
+  BillLineNotOnOrder: "conflict",
+  BillPaymentHeld: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   BillVariancePolicyMissing: "conflict",
   BillingDocumentNotFound: "not_found",
@@ -465,14 +474,50 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
         }),
       )
       .handle(
+        "listHeldBills",
+        Effect.fn("Http.Billing.listHeldBills")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.listHeldBills({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
         "requestBillVariance",
-        Effect.fn("Http.Billing.requestBillVariance")(function* ({ headers, payload }) {
+        Effect.fn("Http.Billing.requestBillVariance")(function* ({ headers, params, payload }) {
           const principal = yield* CurrentPrincipal
 
           return yield* BillingHttpErrors.apiEffect(
             billing.requestBillVariance({
               principal,
               tenantId: headers["x-tenant-id"],
+              billId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getBillTolerance",
+        Effect.fn("Http.Billing.getBillTolerance")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.getBillTolerance({ principal, tenantId: headers["x-tenant-id"], ...params }),
+          )
+        }),
+      )
+      .handle(
+        "configureBillTolerance",
+        Effect.fn("Http.Billing.configureBillTolerance")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.configureBillTolerance({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
               ...payload,
             }),
           )

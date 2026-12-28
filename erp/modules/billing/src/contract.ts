@@ -16,6 +16,7 @@ import {
 import {
   type ApprovalLegalEntityMismatch,
   ApprovalRequest,
+  ApprovalStatus,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
@@ -223,26 +224,41 @@ export const BillPurchaseOrderInput = Schema.Struct({
   ...SupplierBillFields,
 })
 
-/** Approval subject for billing more than was received. */
+/** Approval subject for paying a bill that differs from its order or looks like another (BIL-BILL-2). */
 export const BillVarianceSubject = "billing.supplier_bill_variance"
 
 export const RequestBillVarianceInput = Schema.Struct({
   ...ScopedInput,
-  /** The id the bill is posted with once its variance is approved. */
+  /** A posted bill whose payment is held. */
   billId: Uuid,
-  ...SupplierBillFields,
-  /** Why the supplier billed more than was received, for the approver. */
+  /** Why it should be paid as it is, for the approver. */
   reason: TrimmedText(300),
 })
 
-/** What the bill claims beyond receipt, and the request that counts for it; null when nothing. */
+/** What the approver answers for, and the request that counts; no request when nothing holds the bill. */
 export const BillVarianceRequest = Schema.Struct({
   billId: Uuid,
-  excess: FinancialMajorAmount,
+  amount: FinancialMajorAmount,
   approval: Schema.NullOr(ApprovalRequest),
 })
 
 export type BillVarianceRequest = Schema.Schema.Type<typeof BillVarianceRequest>
+
+/** How far a bill may differ before its payment waits: the smaller of the two counts. */
+export const BillTolerance = Schema.Struct({
+  /** Of what the billed lines cost on the order. */
+  percent: Schema.String.check(Schema.isPattern(/^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/)),
+  amount: FinancialMajorAmount,
+})
+
+export type BillTolerance = Schema.Schema.Type<typeof BillTolerance>
+
+export const BillToleranceInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+
+export const ConfigureBillToleranceInput = Schema.Struct({
+  ...BillToleranceInput.fields,
+  ...BillTolerance.fields,
+})
 
 export const CreditInvoiceInput = Schema.Struct({
   ...ScopedInput,
@@ -375,20 +391,31 @@ export type DocumentFacts = Schema.Schema.Type<typeof DocumentFacts>
 
 export const PipelineFactsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-export const BillMismatchInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+export const HeldBillsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-/** An open supplier bill whose billed value differs from the value cleared against receipts. */
-export const BillMismatch = Schema.Struct({
+/** A posted supplier bill whose payment waits, and why (BIL-BILL-2). */
+export const HeldBill = Schema.Struct({
   invoiceId: Uuid,
   number: Schema.String,
   partyId: Uuid,
   invoiceDate: CalendarDate,
-  billed: FinancialMajorAmount,
-  matched: FinancialMajorAmount,
-  difference: SignedAmount,
+  supplierReference: Schema.NullOr(Schema.String),
+  total: FinancialMajorAmount,
+  openAmount: FinancialMajorAmount,
+  /** Units billed that were not here when the bill was posted, at the billed price. */
+  quantityDifference: FinancialMajorAmount,
+  /** What the units that were here cost more than on the order. */
+  priceDifference: FinancialMajorAmount,
+  tolerance: FinancialMajorAmount,
+  /** An earlier bill of the supplier with a number that looks like this one. */
+  similarInvoiceId: Schema.NullOr(Uuid),
+  /** What the approver answers for: the difference, or the whole bill when it may be a second one. */
+  atStake: FinancialMajorAmount,
+  /** Null when nobody was asked, because no step of the policy covers it. */
+  approval: Schema.NullOr(Schema.Struct({ requestId: Uuid, status: ApprovalStatus })),
 })
 
-export type BillMismatch = Schema.Schema.Type<typeof BillMismatch>
+export type HeldBill = Schema.Schema.Type<typeof HeldBill>
 
 export const NetSalesInput = Schema.Struct({
   ...ScopedInput,
@@ -606,15 +633,18 @@ export interface BillingService {
   readonly postCombinedInvoice: (
     input: Schema.Codec.Encoded<typeof PostCombinedInvoiceInput>,
   ) => Effect.Effect<BillingDocument, BillingErrors.CombinedInvoiceChanged | InvoiceFailure>
-  /** Bills received purchase order quantities; the price difference posts as variance. */
+  /**
+   * Posts what the supplier asks for purchase order lines; a difference in price posts as variance. The
+   * payment of a bill that differs by more than allowed, or looks like another, is held.
+   */
   readonly billPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
   ) => Effect.Effect<
     BillingDocument,
     | BillingErrors.BillingDocumentIdInUse
     | BillingErrors.SupplierInvoiceAlreadyBilled
-    | BillingErrors.BillExceedsReceipt
-    | BillingErrors.BillVarianceContentChanged
+    | BillingErrors.BillLineNotOnOrder
+    | ApprovalLegalEntityMismatch
     | BillingErrors.NothingToInvoice
     | PurchaseOrderNotFound
     | PurchaseOrderInvalidState
@@ -624,25 +654,29 @@ export interface BillingService {
     | PostEntryFailure
     | CommonFailure
   >
-  /**
-   * Asks for the approval that a bill beyond receipt needs, for the value in excess at the bill's
-   * prices. Posts nothing: once approved, the same bill, unchanged, is posted with
-   * `billPurchaseOrder`.
-   */
+  /** Asks for the payment of a held bill as it is, when the policy named nobody at posting. */
   readonly requestBillVariance: (
     input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
   ) => Effect.Effect<
     BillVarianceRequest,
     | ApprovalLegalEntityMismatch
-    | BillingErrors.BillingDocumentIdInUse
-    | BillingErrors.BillExceedsReceipt
-    | BillingErrors.BillExcessWithoutValue
-    | BillingErrors.BillVarianceContentChanged
+    | BillingErrors.BillingDocumentNotFound
     | BillingErrors.BillVariancePolicyMissing
-    | PurchaseOrderNotFound
-    | PurchaseOrderInvalidState
-    | PartyRelationshipNotFound
     | CommonFailure
+  >
+  readonly getBillTolerance: (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) => Effect.Effect<BillTolerance, CommonFailure>
+  /** Sets it for the bills posted from now on. */
+  readonly configureBillTolerance: (
+    input: Schema.Codec.Encoded<typeof ConfigureBillToleranceInput>,
+  ) => Effect.Effect<BillTolerance, CommonFailure>
+  /** Fails when the payment of this document is held; needs the document-read capability. */
+  readonly requirePayable: (
+    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
+  ) => Effect.Effect<
+    void,
+    BillingErrors.BillingDocumentNotFound | BillingErrors.BillPaymentHeld | CommonFailure
   >
   /** Credits invoice lines and applies the credit to the invoice's open amount. */
   readonly creditInvoice: (
@@ -698,6 +732,7 @@ export interface BillingService {
     | BillingErrors.BillingDocumentNotFound
     | BillingErrors.SettlementExceedsOpenAmount
     | BillingErrors.SettlementConflict
+    | BillingErrors.BillPaymentHeld
     | CommonFailure
   >
   /**
@@ -746,10 +781,10 @@ export interface BillingService {
   readonly listStage: (
     input: Schema.Codec.Encoded<typeof BillingStageInput>,
   ) => Effect.Effect<ReadonlyArray<StagedDocument>, CommonFailure>
-  /** Open supplier bills that differ from what was received, largest difference first. */
-  readonly listBillMismatches: (
-    input: Schema.Codec.Encoded<typeof BillMismatchInput>,
-  ) => Effect.Effect<ReadonlyArray<BillMismatch>, CommonFailure>
+  /** Open supplier bills whose payment is held, the largest amount at stake first. */
+  readonly listHeldBills: (
+    input: Schema.Codec.Encoded<typeof HeldBillsInput>,
+  ) => Effect.Effect<ReadonlyArray<HeldBill>, CommonFailure>
   /** What was sold in a period: invoice subtotals less credit note subtotals, by document date. */
   readonly netSales: (
     input: Schema.Codec.Encoded<typeof NetSalesInput>,

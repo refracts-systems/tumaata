@@ -6,20 +6,22 @@ import {
   BillingCapabilities,
   BillingOpeningService,
   BillingService,
+  BillVarianceSubject,
   SupplierInvoiceAlreadyBilled,
 } from "../../erp/modules/billing/mod.ts"
 import { InventoryCapabilities } from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import { ProcurementCapabilities } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
-import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
+import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
-import { ApprovalCapabilities } from "../../framework/modules/approvals/mod.ts"
+import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { postgresConstraint } from "../support/postgres-error.ts"
 import { purchasingFixture } from "../support/purchasing-fixture.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
@@ -141,6 +143,214 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* refusal(second.bill("lama-7", { quantity: "1" }, day)),
             "SupplierInvoiceAlreadyBilled",
           )
+        }).pipe(Effect.provide(erpChainLayers(client, grantsIn(tenantId))))
+      }),
+    ),
+  { timeout: 120_000 },
+)
+
+const tenth = "2026-12-10"
+
+// [BIL-BILL-2] [BIL-SET-1] ADR-0260
+it.effect.skipIf(databaseUrl === undefined)(
+  "posts a bill that differs, holds its payment, and ends the hold when the reason is gone",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const scope = { principal: clerk, tenantId }
+
+        yield* Effect.gen(function* () {
+          const approvals = yield* ApprovalService
+          const billing = yield* BillingService
+          const settlement = yield* SettlementService
+          const { supplier, order, balance } = yield* purchasingFixture(scope, legalEntityId)
+          const vendor = yield* supplier("PT Satu")
+
+          const held = billing
+            .listHeldBills({ ...scope, legalEntityId })
+            .pipe(Effect.map((bills) => bills.map(({ invoiceId }) => invoiceId)))
+
+          const askedFor = (billId: string) =>
+            approvals.getForSubject({
+              ...scope,
+              subjectType: BillVarianceSubject,
+              subjectId: billId,
+            })
+
+          const pay = (invoiceId: string, amount: string) =>
+            settlement.makePayment({
+              ...scope,
+              legalEntityId,
+              partyId: vendor.partyId,
+              paymentDate: day,
+              amount,
+              allocations: [{ invoiceId, amount }],
+            })
+
+          // ---- Nothing holds a bill within 2 percent of the order: 101.99 for 100.00.
+          const close = yield* order(vendor.accountId, { quantity: "1" })
+          yield* close.receive("1", tenth)
+          const near = yield* close.bill("DEKAT", { quantity: "1", unitPrice: "101.99" }, tenth)
+          yield* pay(near.id, "101.99")
+
+          // ---- Four of ten units are here. Nobody can be asked yet, because there is no policy.
+          const first = yield* order(vendor.accountId, { quantity: "10" })
+          yield* first.receive("4", tenth)
+          const early = yield* first.bill("AWAL", { quantity: "10", unitPrice: "101.00" }, tenth)
+          assert.strictEqual(early.total, "1010.00")
+          assert.strictEqual(yield* balance("goods_received_not_invoiced", day), "600.00")
+          assert.strictEqual(yield* refusal(pay(early.id, "1010.00")), "BillPaymentHeld")
+
+          assert.deepInclude((yield* billing.listHeldBills({ ...scope, legalEntityId }))[0], {
+            invoiceId: early.id,
+            quantityDifference: "606.00",
+            priceDifference: "4.00",
+            tolerance: "20.00",
+            atStake: "610.00",
+            similarInvoiceId: null,
+            approval: null,
+          })
+
+          const again = { ...scope, billId: early.id, reason: "Sisanya dikirim besok" }
+          assert.strictEqual(
+            yield* refusal(billing.requestBillVariance(again)),
+            "BillVariancePolicyMissing",
+          )
+          yield* approvals.configurePolicy({
+            ...scope,
+            subjectType: BillVarianceSubject,
+            threshold: "0.00",
+            approverCapability: ProcurementCapabilities.purchaseOrderApprove,
+          })
+          assert.deepInclude((yield* billing.requestBillVariance(again)).approval, {
+            status: "pending",
+            amount: "610.00",
+            reason: "AWAL: Sisanya dikirim besok",
+          })
+
+          // The goods come in two parts. The second ends the hold and closes the request; what is
+          // left is 10.00 of price, within the tolerance. Nothing stays on goods received not invoiced.
+          yield* first.receive("3", tenth)
+          assert.deepStrictEqual(yield* held, [early.id])
+          yield* first.receive("3", tenth)
+          assert.deepStrictEqual(yield* held, [])
+          assert.isNull(yield* askedFor(early.id))
+          assert.strictEqual(yield* balance("goods_received_not_invoiced", day), "0.00")
+          assert.strictEqual(yield* balance("purchase_price_variance", day), "11.99")
+          yield* pay(early.id, "1010.00")
+          assert.deepStrictEqual(yield* billing.requestBillVariance(again), {
+            billId: early.id,
+            amount: "0.00",
+            approval: null,
+          })
+
+          // ---- Units go to the bills in the order they came; a credit note gives the rest back.
+          const second = yield* order(vendor.accountId, { quantity: "10" })
+          const older = yield* second.bill("LAMA-1", { quantity: "5" }, tenth)
+          const newer = yield* second.bill("BARU-22", { quantity: "5" }, tenth)
+          yield* second.receive("5", tenth)
+          assert.deepStrictEqual(yield* held, [newer.id])
+
+          const credit = (bill: typeof newer, quantity: string) =>
+            billing.creditInvoice({
+              ...scope,
+              invoiceId: bill.id,
+              creditDate: day,
+              lines: [{ invoiceLineId: bill.lines[0]!.id, quantity }],
+            })
+
+          yield* credit(newer, "2")
+          assert.deepStrictEqual(yield* held, [newer.id])
+
+          // A hold that somebody rejected stays, and the credit note still ends it.
+          const rejected = yield* askedFor(newer.id)
+          assert.strictEqual(rejected?.requestedBy, clerk.userAccountId)
+          yield* approvals.decide({
+            principal: manager,
+            tenantId,
+            requestId: rejected!.id,
+            decision: "reject",
+            reason: "Belum datang",
+          })
+          assert.strictEqual(yield* refusal(pay(newer.id, "1.00")), "BillPaymentHeld")
+          yield* credit(newer, "3")
+          assert.deepStrictEqual(yield* held, [])
+          yield* pay(older.id, "500.00")
+
+          // ---- A higher price is held too, until the approver answers for exactly the difference.
+          const third = yield* order(vendor.accountId, { quantity: "10" })
+          yield* third.receive("10", tenth)
+          const dear = yield* third.bill("MAHAL", { quantity: "10", unitPrice: "110.00" }, tenth)
+
+          assert.strictEqual(
+            yield* refusal(
+              settlement.requestPayment({
+                ...scope,
+                paymentId: uuidv7(),
+                legalEntityId,
+                partyId: vendor.partyId,
+                paymentDate: day,
+                amount: "1100.00",
+                allocations: [{ invoiceId: dear.id, amount: "1100.00" }],
+                reason: "Bayar",
+              }),
+            ),
+            "BillPaymentHeld",
+          )
+
+          const asked = yield* askedFor(dear.id)
+          assert.strictEqual(asked?.amount, "100.00")
+          yield* approvals.decide({
+            principal: manager,
+            tenantId,
+            requestId: asked!.id,
+            decision: "approve",
+          })
+          assert.deepStrictEqual(yield* held, [])
+          yield* pay(dear.id, "1100.00")
+
+          // ---- A legal entity sets its own tolerance for the bills that come after.
+          const tolerance = { percent: "20.00", amount: "1000.00" }
+          assert.deepStrictEqual(yield* billing.getBillTolerance({ ...scope, legalEntityId }), {
+            percent: "2.00",
+            amount: "500000.00",
+          })
+          yield* billing.configureBillTolerance({ ...scope, legalEntityId, ...tolerance })
+          assert.deepStrictEqual(
+            yield* billing.getBillTolerance({ ...scope, legalEntityId }),
+            tolerance,
+          )
+
+          // ---- The same date and total, one character apart: a second look before the money goes.
+          const fourth = yield* order(vendor.accountId, { quantity: "10" })
+          yield* fourth.receive("10", tenth)
+          const original = yield* fourth.bill("FKT-118", { quantity: "3" }, tenth)
+          yield* fourth.bill("FKT-200", { quantity: "3" }, tenth)
+          const lookalike = yield* fourth.bill("FKT-113", { quantity: "3" }, tenth)
+          const [found] = yield* billing.listHeldBills({ ...scope, legalEntityId })
+          assert.deepInclude(found, {
+            invoiceId: lookalike.id,
+            similarInvoiceId: original.id,
+            quantityDifference: "0.00",
+            atStake: "300.00",
+          })
+
+          // It is no second one any more once the first is credited in full.
+          yield* credit(original, "3")
+          assert.deepStrictEqual(yield* held, [])
+          yield* pay(lookalike.id, "300.00")
+
+          // What held a bill is evidence.
+          const rewritten = yield* Effect.flip(
+            Effect.tryPromise({
+              try: () => client`update billing.bill_holds set tolerance = 0`,
+              catch: (error) => error,
+            }),
+          )
+
+          assert.strictEqual(postgresConstraint(rewritten), "billing_bill_hold_immutable")
         }).pipe(Effect.provide(erpChainLayers(client, grantsIn(tenantId))))
       }),
     ),

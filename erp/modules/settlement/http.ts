@@ -481,6 +481,7 @@ export const SettlementHttpErrors = apiErrorMapping({
   PaymentTermPartyNotFound: "not_found",
   PostingRuleNotFound: "conflict",
   SettlementConflict: "conflict",
+  BillPaymentHeld: "conflict",
   SettlementExceedsOpenAmount: "conflict",
   UnbalancedJournal: "conflict",
 })

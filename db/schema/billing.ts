@@ -7,9 +7,11 @@ import {
   foreignKey,
   index,
   integer,
+  numeric,
   pgSchema,
   primaryKey,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -465,8 +467,82 @@ export const supplierReferences = billingSchema.table(
 )
 
 /**
- * The supplier bill an approval of its variance was asked for (BIL-BILL-2). The approval covers this
- * content only. Rows are never changed; an approval request is Approvals' own, so it has no key here.
+ * Why the payment of a posted bill waits (BIL-BILL-2), and what ended that. PostgreSQL lets a row change
+ * once, when the hold ends by itself; an approval is Approvals' own and leaves the row as it is.
+ */
+export const billHolds = billingSchema.table(
+  "bill_holds",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    /** Units that were not here at the time, at the billed price. */
+    quantityDifference: money("quantity_difference"),
+    /** What the units that were here cost more than on the order. */
+    priceDifference: money("price_difference"),
+    tolerance: money("tolerance"),
+    /** Another bill of the supplier whose number looks like this one. */
+    similarInvoiceId: uuid("similar_invoice_id"),
+    createdAt: createdAt(),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    releasedBy: text("released_by", { enum: ["arrival", "credit"] }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.invoiceId] }),
+    index("bill_holds_open_idx")
+      .on(table.tenantId)
+      .where(sql`${table.releasedAt} is null`),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_holds_invoice_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.similarInvoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_holds_similar_invoice_fkey",
+    }),
+    check(
+      "bill_holds_reason_check",
+      sql`${table.quantityDifference} >= 0 and ${table.priceDifference} >= 0 and ${table.tolerance} >= 0 and
+        (${table.similarInvoiceId} is not null or
+          ${table.quantityDifference} + ${table.priceDifference} > ${table.tolerance})`,
+    ),
+    check(
+      "bill_holds_released_check",
+      sql`(${table.releasedAt} is null) = (${table.releasedBy} is null) and
+        coalesce(${table.releasedBy} in ('arrival', 'credit'), true)`,
+    ),
+  ],
+)
+
+/** How far a bill of a legal entity may differ before its payment waits; without a row the defaults count. */
+export const billTolerances = billingSchema.table(
+  "bill_tolerances",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    percent: numeric("percent", { precision: 5, scale: 2 }).notNull(),
+    amount: money("amount"),
+    configuredBy: text("configured_by").notNull(),
+    configuredAt: timestamp("configured_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.legalEntityId] }),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "bill_tolerances_tenant_id_fkey",
+    }).onDelete("cascade"),
+    check(
+      "bill_tolerances_values_check",
+      sql`${table.percent} between 0 and 100 and ${table.amount} >= 0`,
+    ),
+  ],
+)
+
+/**
+ * The bill an approval was asked for before bills were posted with their difference (ADR-0260). Kept as
+ * evidence; nothing writes here any more. Rows are never changed; an approval request is Approvals' own, so it has no key here.
  */
 export const billVarianceRequests = billingSchema.table(
   "bill_variance_requests",

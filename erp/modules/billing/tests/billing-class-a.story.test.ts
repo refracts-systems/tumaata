@@ -6,7 +6,7 @@ import * as Domain from "../../../../framework/foundation/domain-model/mod.ts"
 import {
   ApplySettlement,
   Billing,
-  BillExceedsReceipt,
+  BillLineNotOnOrder,
   BillingDocument,
   BillingDocumentNotFound,
   CompleteRender,
@@ -30,12 +30,18 @@ const { Story } = Domain
 const story = Story.make(Billing)
 
 const lineA = "01900000-0000-7000-8000-00000000000a"
+const lineB = "01900000-0000-7000-8000-00000000000b"
 const productA = "01900000-0000-7000-8000-0000000000a1"
 const doc = BillingDocument.ref("inv-1")
 const render = InvoiceRender.ref("inv-1")
 
 const posted = (total: string) =>
-  new SupplierBillPosted({ total, matchedValue: total, excessValue: "0.00" })
+  new SupplierBillPosted({
+    total,
+    matchedValue: total,
+    quantityDifference: "0.00",
+    priceDifference: "0.00",
+  })
 
 const source = (id: string) => ({ type: "billing.customer_credit_note", id })
 
@@ -156,83 +162,55 @@ describe("Billing on Alchemy", () => {
     options: {
       readonly received?: string
       readonly billed?: string
-      readonly approval?: { status: "pending" | "approved" | "rejected"; amount: string } | null
+      readonly lineId?: string
     } = {},
   ) =>
     new PostSupplierBill({
       total: "999.00",
-      lines: [{ purchaseOrderLineId: lineA, quantity, unitPrice }],
+      lines: [{ purchaseOrderLineId: options.lineId ?? lineA, quantity, unitPrice }],
       orderLines: [orderLine(options.received ?? "10")],
       billed: { [lineA]: options.billed ?? "0" },
       credited: {},
-      approval: options.approval ?? null,
     })
 
-  // [BIL-BILL-2]
-  it.effect("posts a bill within receipt with no approval and no excess", () =>
-    story(
-      Story.when(doc, bill("10", "5.00")),
-      Story.then(
-        doc,
-        new SupplierBillPosted({ total: "999.00", matchedValue: "40.00", excessValue: "0.00" }),
-      ),
-    ),
-  )
-
-  // [BIL-BILL-2]
-  it.effect("refuses a bill beyond receipt without an approved variance", () =>
+  // [BIL-BILL-1]
+  it.effect("posts a bill beyond receipt, and says what is not here and what costs more", () =>
     story(
       Story.when(doc, bill("12", "5.00")),
-      Story.rejected(
-        new BillExceedsReceipt({ purchaseOrderLineId: lineA, billable: "10", requested: "12" }),
-      ),
-      Story.then(doc),
-      Story.when(doc, bill("12", "5.00", { approval: { status: "pending", amount: "10.00" } })),
-      Story.rejected(
-        new BillExceedsReceipt({ purchaseOrderLineId: lineA, billable: "10", requested: "12" }),
-      ),
-      Story.when(doc, bill("12", "5.00", { approval: { status: "rejected", amount: "10.00" } })),
-      Story.rejected(
-        new BillExceedsReceipt({ purchaseOrderLineId: lineA, billable: "10", requested: "12" }),
-      ),
-      Story.then(doc),
-    ),
-  )
-
-  // [BIL-BILL-2]
-  it.effect("values the excess at the bill's price: 2 units at 5.00 need 10.00, not 8.00", () =>
-    story(
-      Story.when(doc, bill("12", "5.00", { approval: { status: "approved", amount: "9.99" } })),
-      Story.rejected(
-        new BillExceedsReceipt({ purchaseOrderLineId: lineA, billable: "10", requested: "12" }),
-      ),
-      Story.when(doc, bill("12", "5.00", { approval: { status: "approved", amount: "10.00" } })),
       Story.then(
         doc,
-        // The matched 10 units clear at the purchase price 4.00; the excess is valued at 5.00.
-        new SupplierBillPosted({ total: "999.00", matchedValue: "40.00", excessValue: "10.00" }),
-      ),
-    ),
-  )
-
-  // [BIL-BILL-2]
-  it.effect("counts earlier bills against receipt, so a second bill is excess", () =>
-    story(
-      Story.when(doc, bill("5", "4.00", { billed: "8", received: "10" })),
-      Story.rejected(
-        new BillExceedsReceipt({ purchaseOrderLineId: lineA, billable: "2", requested: "5" }),
-      ),
-      Story.when(
-        doc,
-        bill("5", "4.00", {
-          billed: "8",
-          received: "10",
-          approval: { status: "approved", amount: "12.00" },
+        // All 12 clear at the order's 4.00; 2 are missing at 5.00, and 10 cost 1.00 more.
+        new SupplierBillPosted({
+          total: "999.00",
+          matchedValue: "48.00",
+          quantityDifference: "10.00",
+          priceDifference: "10.00",
         }),
       ),
+    ),
+  )
+
+  // [BIL-BILL-1]
+  it.effect("refuses a line that is not on the order", () =>
+    story(
+      Story.when(doc, bill("1", "4.00", { lineId: lineB })),
+      Story.rejected(new BillLineNotOnOrder({ purchaseOrderLineId: lineB })),
+      Story.then(doc),
+    ),
+  )
+
+  // [BIL-BILL-1]
+  it.effect("counts earlier bills against receipt", () =>
+    story(
+      Story.when(doc, bill("5", "4.00", { billed: "8", received: "10" })),
       Story.then(
         doc,
-        new SupplierBillPosted({ total: "999.00", matchedValue: "8.00", excessValue: "12.00" }),
+        new SupplierBillPosted({
+          total: "999.00",
+          matchedValue: "20.00",
+          quantityDifference: "12.00",
+          priceDifference: "0.00",
+        }),
       ),
     ),
   )

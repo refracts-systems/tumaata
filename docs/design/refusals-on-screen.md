@@ -40,7 +40,9 @@ it is not shown disabled without a reason.
 | Situation | Answer of the system | What the screen does | Rule |
 | --- | --- | --- | --- |
 | Nothing left to invoice, also for the slower of two invoices | `NothingToInvoice` | Say that every delivery is invoiced | `BIL-INV-1` |
-| A bill above what was received | `BillExceedsReceipt` | Show received, returned, and billed, and offer to ask for the variance | `BIL-BILL-1`, `BIL-BILL-2` |
+| A bill line that is not on the order | `BillLineNotOnOrder` | Name the line and offer the lines of the order | `BIL-BILL-1` |
+| Paying a bill that differs from its order or looks like another | `BillPaymentHeld` | Show the difference or the other bill, and who decides; receiving the goods ends it too | `BIL-BILL-2`, `BIL-SET-1` |
+| Asking to pay a held bill when no policy covers it | `BillVariancePolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-BILL-2` |
 | An invoice number this supplier already has on a bill | `SupplierInvoiceAlreadyBilled` | Open the bill that has it; offer a credit note if that one is wrong | `BIL-BILL-4` |
 | A credit note above what is left | `CreditExceedsInvoice` | Show what may still be credited per line; offer no credit note on a credit note | `BIL-CREDIT-1` |
 | A payment that the policy wants approved | `PaymentApprovalRequired` | Offer to ask for it, or say who decides and since when it waits | `SET-APPROVE-1` |

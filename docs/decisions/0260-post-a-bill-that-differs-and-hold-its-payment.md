@@ -1,7 +1,7 @@
 # ADR-0260: Post a Bill That Differs and Hold Its Payment
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-28
 - Compatible with: ADR-0103, ADR-0174, ADR-0207, ADR-0257, ADR-0258, ADR-0259
 - Amends: ADR-0104 (decision 3: a bill above what was received is posted, and only its payment waits)
@@ -32,10 +32,10 @@ SAP and Oracle post such a bill and block only its payment. SAP takes the block 
 2. **Every billed unit goes to goods received not invoiced at the price of the order,** received or not. Units that are not
    here yet are an open debit there, and their receipt clears it. Purchase price variance has only differences in price.
 3. **The payment is held when the difference is above a tolerance.** The difference of a bill is the value of the units not
-   received, at the billed price, plus what the price is higher than on the order. A lower price holds nothing.
+   received, at the billed price, plus what the received ones cost more than on the order. A lower price holds nothing.
 4. **The tolerance is the smaller of a percentage of the order value of the billed lines and an amount.** Each legal entity
    sets both. Until it does, they are 2 percent and 500,000. These two numbers are a starting point and not a measurement.
-5. **A bill whose number looks like another one is held as well** (ADR-0259).
+5. **A bill whose number looks like another one is held as well** (ADR-0259). The approver then answers for the whole bill.
 6. **A hold ends in one of three ways.** The goods arrive or a credit note takes the difference away, and it ends by itself.
    Or somebody approves the difference. The reason to hold is recorded once, and so is what ended it.
 7. **The approval is asked when the bill is posted,** with the same subject as before, `billing.supplier_bill_variance`. The
@@ -63,7 +63,7 @@ SAP and Oracle post such a bill and block only its payment. SAP takes the block 
 
 ## Implementation status
 
-- [ ] Posting, tolerance, hold, and release by receipt and credit note
-- [ ] The approval at posting, and the closing of its request
+- [x] Posting, tolerance, hold, and release by receipt and credit note
+- [x] The approval at posting, and the closing of its request
 - [ ] The mockup `E21` with three reasons
 - [ ] The application, from January 2027

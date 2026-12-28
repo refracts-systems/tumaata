@@ -39,6 +39,7 @@ import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
   BillingLive,
+  ReceiptEndsBillHoldsLive,
   BillingModule,
   BillingOpeningLive,
 } from "../../erp/modules/billing/mod.ts"
@@ -91,6 +92,7 @@ import {
   ProductLive,
 } from "../../erp/modules/product/mod.ts"
 import {
+  OrderReceiptsReaderLive,
   ProcurementLive,
   ProcurementModule,
   PurchaseDocumentsLive,
@@ -269,6 +271,12 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party)),
   )
 
+  const orderReceipts = OrderReceiptsReaderLive.pipe(Layer.provide(database))
+
+  const receiptFollowUp = ReceiptEndsBillHoldsLive.pipe(
+    Layer.provide(Layer.mergeAll(database, approvals, orderReceipts)),
+  )
+
   const procurement = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -278,6 +286,7 @@ export const erpChainLayers = (
         inventory,
         messaging,
         approvals,
+        receiptFollowUp,
         numbering,
         exchangeRates,
         product,
@@ -293,6 +302,7 @@ export const erpChainLayers = (
         documentTemplates,
         platform,
         approvals,
+        receiptFollowUp,
         numbering,
         party,
         product,
@@ -324,6 +334,7 @@ export const erpChainLayers = (
         party,
         product,
         purchasing,
+        orderReceipts,
         approvals,
         messaging,
       ),

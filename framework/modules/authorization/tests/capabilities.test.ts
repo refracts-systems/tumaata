@@ -136,6 +136,7 @@ describe("capability naming contract", () => {
         "billing.customer_invoice.create",
         "billing.credit_note.create",
         "billing.supplier_bill.create",
+        "billing.bill_tolerance.configure",
         "billing.document.read",
         "billing.settlement.apply",
         "billing.imported_artifact.import",

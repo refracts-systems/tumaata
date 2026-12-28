@@ -342,7 +342,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- After a credit note, a person says what the base is.
-          const other = yield* billed("J-2")
+          const other = yield* billed("J-202")
 
           yield* billing.creditInvoice({
             ...scope,
