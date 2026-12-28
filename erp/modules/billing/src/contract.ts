@@ -38,6 +38,7 @@ import { DocumentBillingAddress, type PartyRelationshipNotFound } from "../../pa
 import type { PurchaseOrderInvalidState, PurchaseOrderNotFound } from "../../procurement/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import type * as BillingErrors from "./errors.ts"
+import { LookalikeAction, LookalikeKind } from "./lookalikes.ts"
 
 const Quantity = PositiveQuantity
 const SourceType = DottedName
@@ -252,6 +253,76 @@ export const BillTolerance = Schema.Struct({
 })
 
 export type BillTolerance = Schema.Schema.Type<typeof BillTolerance>
+
+/** What a legal entity does with a bill that looks like an earlier one of the supplier (ADR-0261). */
+export const BillLookalikeRules = Schema.Struct({
+  /** The same number. A warning is not enough for the strongest sign of a second bill. */
+  sameNumber: Schema.Literals(["hold", "refuse"]),
+  /** The same number without punctuation and leading zeros. */
+  otherWriting: LookalikeAction,
+  /** The same date and total, and a number that is one character apart. */
+  oneCharacter: LookalikeAction,
+  /** The same date and total, and any other number. */
+  sameDayTotal: LookalikeAction,
+})
+
+export type BillLookalikeRules = Schema.Schema.Type<typeof BillLookalikeRules>
+
+export const ConfigureBillLookalikeRulesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  ...BillLookalikeRules.fields,
+})
+
+/** The rules that count now, and who set them; nobody did while the defaults count. */
+export const BillLookalikeSettings = Schema.Struct({
+  ...BillLookalikeRules.fields,
+  configuredBy: Schema.NullOr(Schema.String),
+  configuredAt: Schema.NullOr(Schema.String),
+})
+
+export type BillLookalikeSettings = Schema.Schema.Type<typeof BillLookalikeSettings>
+
+/** What is on the paper, before it is posted. */
+export const CheckSupplierInvoiceInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  supplierReference: SupplierBillFields.supplierReference,
+  billDate: CalendarDate,
+  /** With tax, as the supplier asks. */
+  total: FinancialMajorAmount,
+})
+
+/** An earlier bill that this one looks like, the strictest first. */
+export const BillLookalike = Schema.Struct({
+  billId: Uuid,
+  number: Schema.String,
+  supplierReference: Schema.NullOr(Schema.String),
+  kind: LookalikeKind,
+  action: LookalikeAction,
+})
+
+export type BillLookalike = Schema.Schema.Type<typeof BillLookalike>
+
+export const BillLookalikesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  /** Only those of this bill. */
+  billId: Schema.optionalKey(Uuid),
+})
+
+/** A posted bill that looked like an earlier one. */
+export const RecordedLookalike = Schema.Struct({
+  billId: Uuid,
+  number: Schema.String,
+  partyId: Uuid,
+  supplierReference: Schema.NullOr(Schema.String),
+  total: FinancialMajorAmount,
+  earlier: BillLookalike,
+})
+
+export type RecordedLookalike = Schema.Schema.Type<typeof RecordedLookalike>
 
 export const BillToleranceInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
@@ -668,6 +739,21 @@ export interface BillingService {
     input: Schema.Codec.Encoded<typeof BillToleranceInput>,
   ) => Effect.Effect<BillTolerance, CommonFailure>
   /** Sets it for the bills posted from now on. */
+  readonly getBillLookalikeRules: (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) => Effect.Effect<BillLookalikeSettings, CommonFailure>
+  /** What happens with a bill that looks like an earlier one, from the next bill on. */
+  readonly configureBillLookalikeRules: (
+    input: Schema.Codec.Encoded<typeof ConfigureBillLookalikeRulesInput>,
+  ) => Effect.Effect<BillLookalikeSettings, CommonFailure>
+  /** The earlier bills that this paper looks like, before it is posted. */
+  readonly checkSupplierInvoice: (
+    input: Schema.Codec.Encoded<typeof CheckSupplierInvoiceInput>,
+  ) => Effect.Effect<ReadonlyArray<BillLookalike>, CommonFailure>
+  /** The posted bills that looked like an earlier one, the newest first. */
+  readonly listBillLookalikes: (
+    input: Schema.Codec.Encoded<typeof BillLookalikesInput>,
+  ) => Effect.Effect<ReadonlyArray<RecordedLookalike>, CommonFailure>
   readonly configureBillTolerance: (
     input: Schema.Codec.Encoded<typeof ConfigureBillToleranceInput>,
   ) => Effect.Effect<BillTolerance, CommonFailure>

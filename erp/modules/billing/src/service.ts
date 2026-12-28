@@ -81,6 +81,9 @@ import {
   BilledQuantitiesInput,
   BillToleranceInput,
   ConfigureBillToleranceInput,
+  ConfigureBillLookalikeRulesInput,
+  CheckSupplierInvoiceInput,
+  BillLookalikesInput,
   HeldBillsInput,
   BillPurchaseOrderInput,
   RequestBillVarianceInput,
@@ -1040,12 +1043,53 @@ export const makeBillingService = Effect.gen(function* () {
   ) {
     const decoded = yield* readsEntity(
       ConfigureBillToleranceInput,
-      BillingCapabilities.billToleranceConfigure,
+      BillingCapabilities.billControlConfigure,
     )(input)
 
     yield* holds.setTolerance(decoded, decoded.legalEntityId, decoded)
 
     return yield* holds.tolerance(decoded.tenantId, decoded.legalEntityId)
+  })
+
+  const getBillLookalikeRules = Effect.fn("BillingService.getBillLookalikeRules")(function* (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) {
+    const decoded = yield* readsEntity(BillToleranceInput, BillingCapabilities.documentRead)(input)
+
+    return yield* references.rules(decoded.tenantId, decoded.legalEntityId)
+  })
+
+  const configureBillLookalikeRules = Effect.fn("BillingService.configureBillLookalikeRules")(
+    function* (input: Schema.Codec.Encoded<typeof ConfigureBillLookalikeRulesInput>) {
+      const decoded = yield* readsEntity(
+        ConfigureBillLookalikeRulesInput,
+        BillingCapabilities.billControlConfigure,
+      )(input)
+
+      const { principal, tenantId, legalEntityId } = decoded
+      yield* references.setRules(tenantId, legalEntityId, principal.userAccountId, decoded)
+
+      return yield* references.rules(tenantId, legalEntityId)
+    },
+  )
+
+  const checkSupplierInvoice = Effect.fn("BillingService.checkSupplierInvoice")(function* (
+    input: Schema.Codec.Encoded<typeof CheckSupplierInvoiceInput>,
+  ) {
+    const { billDate, ...paper } = yield* readsEntity(
+      CheckSupplierInvoiceInput,
+      BillingCapabilities.supplierBillCreate,
+    )(input)
+
+    return yield* references.lookalikes({ ...paper, invoiceDate: billDate })
+  })
+
+  const listBillLookalikes = Effect.fn("BillingService.listBillLookalikes")(function* (
+    input: Schema.Codec.Encoded<typeof BillLookalikesInput>,
+  ) {
+    const decoded = yield* readsEntity(BillLookalikesInput, BillingCapabilities.documentRead)(input)
+
+    return yield* references.recorded(decoded.tenantId, decoded.legalEntityId, decoded.billId)
   })
 
   const billPurchaseOrder = Effect.fn("BillingService.billPurchaseOrder")(function* (
@@ -1111,12 +1155,11 @@ export const makeBillingService = Effect.gen(function* () {
           partyId: bill.partyId,
           invoiceId: bill.id,
           supplierReference: decoded.supplierReference,
+          invoiceDate: bill.invoiceDate,
+          total: bill.total,
         }
 
-        // Two bills of one supplier wait for each other, or neither would see that they look alike.
-        yield* lockSource(bill.tenantId, "billing.supplier", bill.partyId)
-        yield* references.take(numbered)
-        const similar = yield* references.similarTo({ ...bill, ...numbered })
+        const similar = yield* references.enter(numbered)
         yield* holds.place(scope, bill, match, similar)
 
         return bill
@@ -2197,6 +2240,10 @@ export const makeBillingService = Effect.gen(function* () {
     requirePayable,
     getBillTolerance,
     configureBillTolerance,
+    getBillLookalikeRules,
+    configureBillLookalikeRules,
+    checkSupplierInvoice,
+    listBillLookalikes,
     billPurchaseOrder,
     creditInvoice,
     creditReturn,

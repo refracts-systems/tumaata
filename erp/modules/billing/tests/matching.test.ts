@@ -2,7 +2,12 @@ import { assert, describe, it } from "@effect/vitest"
 import * as Schema from "effect/Schema"
 
 import { creditShare, matchBill, toleranceOf } from "../src/matching.ts"
-import { looseKey, oneCharacterApart, referenceKey } from "../src/supplier-references.ts"
+import {
+  lookalikeKind,
+  looseKey,
+  oneCharacterApart,
+  referenceKey,
+} from "../src/supplier-references.ts"
 
 const lineId = "01900000-0000-7000-8000-000000000001"
 const count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 200 }))
@@ -164,6 +169,15 @@ describe("supplier invoice numbers that look alike", () => {
     for (const other of ["INV-123", "INV-132", "INV-1", "INV-12345", "ABC"]) {
       assert.isFalse(oneCharacterApart("INV-123", other), other)
     }
+  })
+
+  // [BIL-BILL-5]
+  it("say most by the number, and only then by date and total", () => {
+    assert.strictEqual(lookalikeKind("inv 118", "INV118", false), "same_number")
+    assert.strictEqual(lookalikeKind("INV-0118", "INV118", false), "other_writing")
+    assert.strictEqual(lookalikeKind("INV-118", "INV-113", true), "one_character")
+    assert.strictEqual(lookalikeKind("INV-118", "KW/77", true), "same_day_total")
+    assert.isNull(lookalikeKind("INV-118", "INV-113", false))
   })
 })
 

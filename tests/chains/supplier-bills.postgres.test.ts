@@ -356,3 +356,174 @@ it.effect.skipIf(databaseUrl === undefined)(
     ),
   { timeout: 120_000 },
 )
+
+// [BIL-BILL-5] ADR-0261
+it.effect.skipIf(databaseUrl === undefined)(
+  "warns, holds, or refuses a bill that looks like another, as the legal entity chose",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const scope = { principal: clerk, tenantId }
+        const legal = { ...scope, legalEntityId }
+
+        yield* Effect.gen(function* () {
+          const billing = yield* BillingService
+          const opening = yield* BillingOpeningService
+          const settlement = yield* SettlementService
+          const { supplier, order } = yield* purchasingFixture(scope, legalEntityId)
+          const vendor = yield* supplier("PT Satu")
+          const { receive, bill } = yield* order(vendor.accountId, { quantity: "100" })
+          yield* receive("100", tenth)
+
+          const held = billing
+            .listHeldBills(legal)
+            .pipe(Effect.map((bills) => bills.map(({ invoiceId }) => invoiceId)))
+
+          const check = (supplierReference: string, total: string) =>
+            billing.checkSupplierInvoice({
+              ...legal,
+              partyId: vendor.partyId,
+              supplierReference,
+              billDate: tenth,
+              total,
+            })
+
+          const defaults = {
+            sameNumber: "refuse",
+            otherWriting: "hold",
+            oneCharacter: "hold",
+            sameDayTotal: "warn",
+          } as const
+
+          assert.deepStrictEqual(yield* billing.getBillLookalikeRules(legal), {
+            ...defaults,
+            configuredBy: null,
+            configuredAt: null,
+          })
+
+          // ---- The same date and total under quite another number: a mark, and it can be paid.
+          const first = yield* bill("FKT-118", { quantity: "3" }, tenth)
+
+          const likeFirst = {
+            billId: first.id,
+            number: first.number,
+            supplierReference: "FKT-118",
+          }
+
+          const warning = { ...likeFirst, kind: "same_day_total", action: "warn" } as const
+          assert.deepStrictEqual(yield* check("KW/77", "300"), [warning])
+          assert.deepStrictEqual(yield* check("KW/77", "301"), [])
+          const marked = yield* bill("KW/77", { quantity: "3" }, tenth)
+          assert.deepStrictEqual(yield* held, [])
+          assert.deepStrictEqual(
+            yield* billing.listBillLookalikes({ ...legal, billId: marked.id }),
+            [
+              {
+                billId: marked.id,
+                number: marked.number,
+                partyId: vendor.partyId,
+                supplierReference: "KW/77",
+                total: "300.00",
+                earlier: warning,
+              },
+            ],
+          )
+          yield* settlement.makePayment({
+            ...legal,
+            partyId: vendor.partyId,
+            paymentDate: day,
+            amount: "300.00",
+            allocations: [{ invoiceId: marked.id, amount: "300.00" }],
+          })
+
+          // The other cases say what will happen before the bill is posted.
+          assert.deepInclude((yield* check("fkt-118 ", "1"))[0], {
+            kind: "same_number",
+            action: "refuse",
+          })
+          assert.deepInclude((yield* check("FKT0118", "1"))[0], {
+            kind: "other_writing",
+            action: "hold",
+          })
+
+          // ---- A stricter and a milder choice, from the next bill on.
+          yield* billing.configureBillLookalikeRules({
+            ...legal,
+            sameNumber: "hold",
+            otherWriting: "warn",
+            oneCharacter: "hold",
+            sameDayTotal: "refuse",
+          })
+          const changed = yield* billing.getBillLookalikeRules(legal)
+          assert.deepInclude(changed, { sameNumber: "hold", configuredBy: clerk.userAccountId })
+          assert.isNotNull(changed.configuredAt)
+
+          const refused = yield* Effect.flip(bill("LAIN-9", { quantity: "3" }, tenth))
+          assert.instanceOf(refused, SupplierInvoiceAlreadyBilled)
+          assert.deepInclude(refused, { billId: first.id, kind: "same_day_total" })
+
+          yield* bill("FKT0118", { quantity: "1" }, tenth)
+          assert.deepStrictEqual(yield* held, [])
+
+          // ---- The same number is posted now, and waits until every bill it looks like is gone.
+          const second = yield* bill("FKT-118", { quantity: "2" }, tenth)
+          const third = yield* bill("fkt-118", { quantity: "4" }, tenth)
+          assert.deepStrictEqual(yield* held, [third.id, second.id])
+
+          const credit = ({ id, lines }: typeof first) =>
+            billing.creditInvoice({
+              ...scope,
+              invoiceId: id,
+              creditDate: day,
+              lines: [{ invoiceLineId: lines[0]!.id, quantity: lines[0]!.quantity }],
+            })
+
+          // An opening item is refused whatever the legal entity chose.
+          const load = opening.loadItem({
+            ...legal,
+            invoiceId: uuidv7(),
+            kind: "supplier_bill",
+            partyId: vendor.partyId,
+            number: "FKT-118",
+            invoiceDate: "2026-11-01",
+            dueDate: "2026-12-01",
+            openedOn: "2026-12-01",
+            openAmount: "10.00",
+            currency: "IDR",
+          })
+
+          yield* credit(first)
+          assert.deepStrictEqual(yield* held, [third.id])
+          assert.strictEqual(yield* refusal(load), "OpeningItemAlreadyLoaded")
+          yield* credit(second)
+          assert.deepStrictEqual(yield* held, [])
+          assert.strictEqual(yield* refusal(load), "OpeningItemAlreadyLoaded")
+          yield* credit(third)
+          yield* load
+
+          // ---- PostgreSQL keeps the limit, the changes, and what was found.
+          const refusedBy = [
+            () => client`insert into billing.bill_lookalike_rules
+              (id, tenant_id, legal_entity_id, same_number, other_writing, one_character, same_day_total, configured_by)
+              values (${uuidv7()}, ${tenantId}, ${legalEntityId}, 'warn', 'warn', 'warn', 'warn', 'x')`,
+            () => client`delete from billing.bill_lookalike_rules`,
+            () => client`update billing.bill_lookalikes set action = 'warn'`,
+          ].map((run) =>
+            Effect.tryPromise({ try: run, catch: (error) => error }).pipe(
+              Effect.flip,
+              Effect.map(postgresConstraint),
+            ),
+          )
+
+          assert.deepStrictEqual(yield* Effect.all(refusedBy), [
+            "bill_lookalike_rules_values_check",
+            "billing_bill_lookalike_rule_immutable",
+            "billing_bill_lookalike_immutable",
+          ])
+        }).pipe(Effect.provide(erpChainLayers(client, grantsIn(tenantId))))
+      }),
+    ),
+  { timeout: 120_000 },
+)

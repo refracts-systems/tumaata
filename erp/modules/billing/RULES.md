@@ -224,9 +224,8 @@ procure-to-pay chain test.
 The difference of a bill is the value of the units that are not here, at the billed price, plus what the units that are
 here cost more than on the order. A lower price is no difference. The payment is held when the difference is above the
 tolerance: the smaller of a percentage of the order value of the billed lines and an amount
-(`billing.bill_tolerance.configure`, for each legal entity; 2 percent and 500,000 until it is set). It is held as well
-when an earlier bill of the supplier, not credited in full, has the same number without punctuation and leading zeros, or
-the same date and total and a number that is one character apart.
+(`billing.bill_control.configure`, for each legal entity; 2 percent and 500,000 until it is set). It is held as well
+when the bill looks like an earlier one of the supplier and the legal entity holds such a bill (`BIL-BILL-5`).
 
 `billing.bill_holds` keeps the reasons, and PostgreSQL lets a row change once, when the hold ends:
 
@@ -253,8 +252,29 @@ Within a legal entity a second bill of the same supplier with the same number fa
 `SupplierInvoiceAlreadyBilled`, which names the bill that has it. Capital letters and spaces make no difference. The key of
 `billing.supplier_references` decides between two bills posted at once. A bill loaded at the cutover holds its number too,
 so loading one that is already billed fails with `OpeningItemAlreadyLoaded`, and the dry run says so. Crediting the bill in
-full frees the number. Where two bills shared a number before this rule, the earliest one holds it.
+full frees the number. Where two bills shared a number before this rule, the earliest one holds it. A legal entity can hold
+the payment of the second bill instead of refusing it (`BIL-BILL-5`); then the row of the second says that it is repeated,
+and the number is free when both are credited in full. An opening item is always refused.
 Why: [ADR-0259](../../../docs/decisions/0259-refuse-the-same-supplier-invoice-twice.md).
+
+### `BIL-BILL-5` A legal entity chooses what happens with a bill that looks like another
+
+A bill is compared with the bills of the supplier in the legal entity that are not credited in full. Every case has one
+action: `warn` posts the bill, `hold` posts it and holds its payment (`BIL-BILL-2`), `refuse` fails with
+`SupplierInvoiceAlreadyBilled`, which names the other bill and the case. The strictest action counts.
+
+- `same_number`: the same number as in `BIL-BILL-4`. Refused by default, and at least held.
+- `other_writing`: the same number without punctuation and leading zeros. Held by default.
+- `one_character`: the same date and total, and a number one character apart. Held by default.
+- `same_day_total`: the same date and total, and any other number. A warning by default.
+
+`configureBillLookalikeRules` (`billing.bill_control.configure`) adds a row to `billing.bill_lookalike_rules`; the last row
+counts from the next bill on. `billing.bill_lookalikes` keeps every likeness that did not refuse the bill, with at most five
+warnings for one bill. PostgreSQL lets no row of the two tables change. `checkSupplierInvoice`
+(`billing.supplier_bill.create`) gives the same answer before posting.
+Why: [ADR-0261](../../../docs/decisions/0261-choose-what-happens-with-a-bill-that-looks-like-another.md).
+Enforced by: `src/supplier-references.ts`; the `bill_lookalike_rules_values_check` constraint;
+`tests/chains/supplier-bills.postgres.test.ts`.
 
 ### `BIL-CREDIT-1` A credit note credits at most what is left and reverses its document
 

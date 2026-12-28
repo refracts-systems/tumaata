@@ -5,6 +5,7 @@ import type * as Schema from "effect/Schema"
 
 import {
   billHolds,
+  billLookalikes,
   billTolerances,
   invoiceLines,
   invoices,
@@ -332,11 +333,15 @@ export const makeBillHolds = (
       tenantId,
       eq(invoices.sourceType, ORDER),
       eq(invoices.sourceId, purchaseOrderId),
-      // The other bill keeps its number until it is credited in full.
+      // A bill that it looked like keeps its number until it is credited in full.
       sql`not exists (
-        select from ${supplierReferences}
-        where ${supplierReferences.tenantId} = ${billHolds.tenantId}
-          and ${supplierReferences.invoiceId} = ${billHolds.similarInvoiceId}
+        select from ${billLookalikes}
+        join ${supplierReferences}
+          on ${supplierReferences.tenantId} = ${billLookalikes.tenantId}
+          and ${supplierReferences.invoiceId} = ${billLookalikes.earlierInvoiceId}
+        where ${billLookalikes.tenantId} = ${billHolds.tenantId}
+          and ${billLookalikes.invoiceId} = ${billHolds.invoiceId}
+          and ${billLookalikes.action} = 'hold'
       )`,
     )
 
@@ -381,13 +386,21 @@ export const makeBillHolds = (
           .select({ orderId: invoices.sourceId })
           .from(billHolds)
           .innerJoin(
+            billLookalikes,
+            and(
+              eq(billLookalikes.tenantId, billHolds.tenantId),
+              eq(billLookalikes.invoiceId, billHolds.invoiceId),
+              eq(billLookalikes.action, "hold"),
+            ),
+          )
+          .innerJoin(
             invoices,
             and(eq(invoices.tenantId, billHolds.tenantId), eq(invoices.id, billHolds.invoiceId)),
           )
           .where(
             and(
               eq(billHolds.tenantId, scope.tenantId),
-              eq(billHolds.similarInvoiceId, bill.id),
+              eq(billLookalikes.earlierInvoiceId, bill.id),
               isNull(billHolds.releasedAt),
             ),
           ),

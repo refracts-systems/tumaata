@@ -266,6 +266,8 @@ export const makeBillingOpeningService = Effect.gen(function* () {
           partyId: item.partyId,
           invoiceId,
           supplierReference: item.number,
+          invoiceDate: item.invoiceDate,
+          total: item.openAmount,
         })
       }
 

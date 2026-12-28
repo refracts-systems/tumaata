@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema"
 
+import { LookalikeKind } from "./lookalikes.ts"
+
 export class InvoiceIssuanceFactsMissing extends Schema.TaggedError<InvoiceIssuanceFactsMissing>()(
   "InvoiceIssuanceFactsMissing",
   { reason: Schema.Literals(["billing_address", "payment_terms"]) },
@@ -91,16 +93,20 @@ export class BillLineNotOnOrder extends Schema.TaggedError<BillLineNotOnOrder>()
   },
 ) {}
 
-/** Another bill of this supplier has the number, and it is not credited in full (ADR-0259). */
+/**
+ * Another standing bill of this supplier has the number, or looks like this one where the legal entity refuses that
+ * (ADR-0259, ADR-0261).
+ */
 export class SupplierInvoiceAlreadyBilled extends Schema.TaggedError<SupplierInvoiceAlreadyBilled>()(
   "SupplierInvoiceAlreadyBilled",
   {
     tenantId: Uuid,
     partyId: Uuid,
     supplierReference: Schema.String,
-    /** The bill that has it; null when it was credited just now. */
-    billId: Schema.NullOr(Uuid),
-    number: Schema.NullOr(Schema.String),
+    kind: LookalikeKind,
+    /** The bill that has it. */
+    billId: Uuid,
+    number: Schema.String,
   },
 ) {}
 

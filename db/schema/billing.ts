@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm"
 import {
   bigint,
+  boolean,
   bytea,
   check,
   date,
@@ -428,8 +429,9 @@ export const importedArtifacts = billingSchema.table(
 )
 
 /**
- * The standing bill that holds a supplier's invoice number (ADR-0259). The key refuses a second one; the
- * row goes when the bill is credited in full.
+ * The standing bill that holds a supplier's invoice number (ADR-0259). The key refuses a second one, unless the
+ * legal entity takes repeated numbers and holds their payment (ADR-0261). The row goes when the bill is credited
+ * in full.
  */
 export const supplierReferences = billingSchema.table(
   "supplier_references",
@@ -442,12 +444,14 @@ export const supplierReferences = billingSchema.table(
     /** The number without punctuation and leading zeros, to find one that looks alike (ADR-0260). */
     looseKey: text("loose_key").notNull(),
     invoiceId: uuid("invoice_id").notNull(),
+    /** An earlier standing bill has the number too. */
+    repeated: boolean("repeated").notNull().default(false),
   },
   (table) => [
-    primaryKey({
-      columns: [table.tenantId, table.legalEntityId, table.partyId, table.referenceKey],
-    }),
-    unique("supplier_references_invoice_key").on(table.tenantId, table.invoiceId),
+    primaryKey({ columns: [table.tenantId, table.invoiceId] }),
+    uniqueIndex("supplier_references_number_key")
+      .on(table.tenantId, table.legalEntityId, table.partyId, table.referenceKey)
+      .where(sql`not ${table.repeated}`),
     index("supplier_references_loose_key_idx").on(
       table.tenantId,
       table.legalEntityId,
@@ -511,6 +515,73 @@ export const billHolds = billingSchema.table(
       "bill_holds_released_check",
       sql`(${table.releasedAt} is null) = (${table.releasedBy} is null) and
         coalesce(${table.releasedBy} in ('arrival', 'credit'), true)`,
+    ),
+  ],
+)
+
+/** The earlier bills that a posted bill looked like, and what was done about it (ADR-0261). Rows never change. */
+export const billLookalikes = billingSchema.table(
+  "bill_lookalikes",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    earlierInvoiceId: uuid("earlier_invoice_id").notNull(),
+    kind: text("kind", {
+      enum: ["same_number", "other_writing", "one_character", "same_day_total"],
+    }).notNull(),
+    action: text("action", { enum: ["warn", "hold"] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.invoiceId, table.earlierInvoiceId] }),
+    index("bill_lookalikes_earlier_idx").on(table.tenantId, table.earlierInvoiceId),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_lookalikes_invoice_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.earlierInvoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_lookalikes_earlier_invoice_fkey",
+    }),
+    check(
+      "bill_lookalikes_values_check",
+      sql`${table.kind} in ('same_number', 'other_writing', 'one_character', 'same_day_total') and
+        ${table.action} in ('warn', 'hold') and (${table.kind} <> 'same_number' or ${table.action} = 'hold')`,
+    ),
+  ],
+)
+
+const lookalikeAction = (name: string) => text(name, { enum: ["warn", "hold", "refuse"] }).notNull()
+
+/** What a legal entity does with a bill that looks like another. Every change is a row; the last one counts. */
+export const billLookalikeRules = billingSchema.table(
+  "bill_lookalike_rules",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    sameNumber: text("same_number", { enum: ["hold", "refuse"] }).notNull(),
+    otherWriting: lookalikeAction("other_writing"),
+    oneCharacter: lookalikeAction("one_character"),
+    sameDayTotal: lookalikeAction("same_day_total"),
+    configuredBy: text("configured_by").notNull(),
+    configuredAt: timestamp("configured_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("bill_lookalike_rules_latest_idx").on(table.tenantId, table.legalEntityId, table.id),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "bill_lookalike_rules_tenant_id_fkey",
+    }),
+    check(
+      "bill_lookalike_rules_values_check",
+      sql`${table.sameNumber} in ('hold', 'refuse') and
+        ${table.otherWriting} in ('warn', 'hold', 'refuse') and
+        ${table.oneCharacter} in ('warn', 'hold', 'refuse') and
+        ${table.sameDayTotal} in ('warn', 'hold', 'refuse')`,
     ),
   ],
 )

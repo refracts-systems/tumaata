@@ -7,6 +7,7 @@
 - Amends: None
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0261 (decisions 1 and 5, chosen by each legal entity)
 - Changes: `erp/modules/billing/RULES.md`
 
 > **Related documents**

@@ -239,6 +239,8 @@ export {
   billingSources,
   supplierReferences,
   billHolds,
+  billLookalikeRules,
+  billLookalikes,
   billTolerances,
   billVarianceRequests,
   importedArtifacts,

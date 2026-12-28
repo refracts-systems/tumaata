@@ -202,6 +202,8 @@ it.effect.skipIf(databaseUrl === undefined)(
               billing.counterpartyTrade({ ...legal, ...period, partyIds: [buyer.id] }),
               billing.listHeldBills(legal),
               billing.getBillTolerance(legal),
+              billing.getBillLookalikeRules(legal),
+              billing.listBillLookalikes(legal),
               billing.getPipelineFacts(legal),
               billing.listStage({ ...legal, kind: "customer_invoice", open: true, limit: 5 }),
               billing.billedQuantities({ ...scope, side, sourceLineIds: [records.orderLineId] }),

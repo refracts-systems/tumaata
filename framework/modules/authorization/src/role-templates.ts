@@ -250,7 +250,7 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
 
       ["accounting.migration.sign_off"],
     ),
-    ["billing.bill_tolerance.configure", "settlement.payment.approve"],
+    ["billing.bill_control.configure", "settlement.payment.approve"],
   ),
   extended(
     extended(

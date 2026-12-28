@@ -39,8 +39,13 @@ import {
   BillingService,
   BillingSide,
   BillTolerance,
+  BillLookalike,
+  BillLookalikeRules,
+  BillLookalikeSettings,
   BillVarianceRequest,
+  CheckSupplierInvoiceInput,
   HeldBill,
+  RecordedLookalike,
   RequestBillVarianceInput,
   CombinedInvoiceProposals,
   InvoiceRenderEvaluationService,
@@ -169,6 +174,41 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     headers: TenantHeaders,
     payload: BillTolerance,
     success: BillTolerance,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getBillLookalikeRules", "/billing/bill-lookalike-rules/:legalEntityId", {
+    params: { legalEntityId: Uuid },
+    headers: TenantHeaders,
+    success: BillLookalikeSettings,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put(
+    "configureBillLookalikeRules",
+    "/billing/bill-lookalike-rules/:legalEntityId",
+    {
+      params: { legalEntityId: Uuid },
+      headers: TenantHeaders,
+      payload: BillLookalikeRules,
+      success: BillLookalikeSettings,
+      error: ApiErrors,
+    },
+  ).middleware(BearerAuth),
+  HttpApiEndpoint.get("checkSupplierInvoice", "/billing/supplier-invoice-check", {
+    headers: TenantHeaders,
+    query: {
+      legalEntityId: Uuid,
+      partyId: Uuid,
+      supplierReference: CheckSupplierInvoiceInput.fields.supplierReference,
+      billDate: CalendarDate,
+      total: FinancialMajorAmount,
+    },
+    success: Schema.Array(BillLookalike),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listBillLookalikes", "/billing/bill-lookalikes", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid, billId: Schema.optionalKey(Uuid) },
+    success: Schema.Array(RecordedLookalike),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("creditReturn", "/billing/customer-returns/:id/credit-notes", {
@@ -520,6 +560,59 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
               ...params,
               ...payload,
             }),
+          )
+        }),
+      )
+      .handle(
+        "getBillLookalikeRules",
+        Effect.fn("Http.Billing.getBillLookalikeRules")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.getBillLookalikeRules({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "configureBillLookalikeRules",
+        Effect.fn("Http.Billing.configureBillLookalikeRules")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.configureBillLookalikeRules({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...params,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "checkSupplierInvoice",
+        Effect.fn("Http.Billing.checkSupplierInvoice")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.checkSupplierInvoice({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          )
+        }),
+      )
+      .handle(
+        "listBillLookalikes",
+        Effect.fn("Http.Billing.listBillLookalikes")(function* ({ headers, query }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.listBillLookalikes({ principal, tenantId: headers["x-tenant-id"], ...query }),
           )
         }),
       )

@@ -3,7 +3,7 @@ export const BillingCapabilities = {
   customerInvoiceCreate: "billing.customer_invoice.create",
   creditNoteCreate: "billing.credit_note.create",
   supplierBillCreate: "billing.supplier_bill.create",
-  billToleranceConfigure: "billing.bill_tolerance.configure",
+  billControlConfigure: "billing.bill_control.configure",
   documentRead: "billing.document.read",
   settlementApply: "billing.settlement.apply",
   importedArtifactImport: "billing.imported_artifact.import",

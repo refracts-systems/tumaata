@@ -423,6 +423,20 @@ it.effect.skipIf(databaseUrl === undefined)(
                 reason: "Selisih",
               }),
               billing.configureBillTolerance({ ...legal, percent: "2", amount: "500000" }),
+              billing.configureBillLookalikeRules({
+                ...legal,
+                sameNumber: "refuse",
+                otherWriting: "hold",
+                oneCharacter: "hold",
+                sameDayTotal: "warn",
+              }),
+              billing.checkSupplierInvoice({
+                ...legal,
+                partyId: books.partyId,
+                supplierReference: "INV-LAMA",
+                billDate: day,
+                total: "50",
+              }),
               billing.billPurchaseOrder(billOf(scope, books)),
               billing.creditInvoice(creditOf(scope, books)),
               billing.applySettlement({
