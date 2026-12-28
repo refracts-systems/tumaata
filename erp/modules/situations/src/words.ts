@@ -120,6 +120,12 @@ export const SituationTypeWords = {
     definition:
       "Somebody signed in through the emergency issuer, and nobody else has looked back at it yet.",
   },
+  sign_in_failures: {
+    id: "Lonjakan gagal masuk",
+    en: "Many failed sign-ins",
+    definition:
+      "Within ten minutes of the last day, twenty sign-ins of members failed. It ends by itself a day later.",
+  },
 } as const satisfies Readonly<Record<SituationType, Word>>
 
 /** How soon a situation needs somebody. A ticket has a priority, which is another scale. */

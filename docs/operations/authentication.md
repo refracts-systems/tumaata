@@ -79,6 +79,21 @@ rules in their own provider. Do not give the API a broader account in ZITADEL.
 - **When a change seems to do nothing,** look for a login policy on the organization, which goes first, and for
   `API_CACHE_ENABLED=false` on the sign-in pages.
 
+## Sign-in history
+
+`pnpm run sign-in-history` copies sign-ins, wrong passwords, wrong second factors, locks, and unlocks from ZITADEL once a
+minute ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)). It needs `DATABASE_URL`, the `TUMAATA_OIDC_*` values,
+and `TUMAATA_ZITADEL_HISTORY_KEY`. The entry profile starts it. Give the key to this process only: it can read password
+hashes. One process serves every tenant.
+
+`GET /sign-ins` lists the newest first, 100 at a time. `userAccountId` and `kind` limit it, and `after` takes the last ID
+of the page before. It needs `authorization.sign_in_history.read`. Give that to the service account of the situations
+worker too, or nobody is told when twenty sign-ins fail within ten minutes. That situation says that somebody may be
+guessing passwords: look at which accounts it was, and call their owners.
+
+Everything older than 90 days is removed. After a failed pass the log says `sign-in history pass failed`, and the next one
+reads what was missed.
+
 ## Emergency sign-in
 
 [ADR-0239](../decisions/0239-admit-emergency-accounts-per-tenant.md) lets a few named people in while the

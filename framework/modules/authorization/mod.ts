@@ -231,6 +231,23 @@ export {
   SignInRulesService,
 } from "./src/sign-in-rules-contract.ts"
 
+export {
+  ListSignInEventsInput,
+  SignInEvent,
+  type SignInEventKind,
+  signInHistoryDays,
+  SignInHistoryService,
+  SignInRecorder,
+  type SignInToRecord,
+} from "./src/sign-in-history-contract.ts"
+
+export {
+  makeSignInHistoryService,
+  makeSignInRecorder,
+  SignInHistoryLive,
+  SignInRecorderLive,
+} from "./src/sign-in-history-service.ts"
+
 export { makeSignInRulesService, SignInRulesLive } from "./src/sign-in-rules-service.ts"
 
 export { DutyRulesLive, makeDutyRuleService } from "./src/duty-service.ts"

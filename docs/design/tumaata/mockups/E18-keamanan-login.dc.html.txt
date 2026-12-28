@@ -266,7 +266,7 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 .swb[aria-checked="true"] .sw{background:var(--sageB)}
 .swb[aria-checked="true"] .sw::after{transform:translateX(16px)}
 @media (prefers-reduced-motion:reduce){.swb .sw,.swb .sw::after{transition:none}}
-.lgx{grid-template-columns:104px minmax(140px,1fr) minmax(200px,1.7fr) minmax(130px,1fr) 128px}
+.lgx{grid-template-columns:104px minmax(140px,1fr) minmax(200px,1.7fr) 136px}
 .scg{grid-template-columns:minmax(170px,1.3fr) minmax(180px,1.4fr) 110px 120px 122px 92px}
 .gt .gr{padding-top:6px;padding-bottom:6px}
 .sage h3{color:#fff}
@@ -288,8 +288,8 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 <h3>Aturan masuk</h3>
 <sc-if value="{{own}}" hint-placeholder-val="{{ true }}"><div style="display:flex;flex-direction:column;gap:8px">
 <div class="set"><b>Wajibkan faktor kedua</b><span>{{mfaText}} · 740 dari 752 sudah punya</span><span class="cap">{{mfaCap}}</span><span class="act"><button class="swb" type="button" role="switch" aria-label="Wajibkan faktor kedua" aria-checked="{{mfaOn}}" onClick="{{askMfa}}"><span aria-hidden="true">{{mfaWord}}</span><span class="sw" aria-hidden="true"></span></button></span></div>
-<div class="set"><b>Percobaan gagal</b><span>Terkunci setelah 10 kali gagal · 2 akun terkunci</span><span class="cap">Admin membukanya setelah memastikan orangnya. Pemilik akun diberi tahu lewat email.</span><span class="act"><button class="btn s" type="button" aria-label="Ubah Percobaan gagal">Ubah</button></span></div>
-<div class="set"><b>Lama sesi</b><span>Paling lama 8 jam, lalu masuk lagi</span><span class="cap">Berlaku juga untuk orang yang terus bekerja. Pilihan: 4, 8, atau 12 jam.</span><span class="act"><button class="btn s" type="button" aria-label="Ubah Lama sesi">Ubah</button></span></div>
+<div class="set"><b>Percobaan gagal</b><span>Terkunci setelah 10 kali gagal · 2 akun terkunci</span><span class="cap">Dibuka oleh admin ZITADEL atau operator, setelah memastikan orangnya. Angkanya bisa 3 sampai 100.</span><span class="act"><button class="btn s" type="button" aria-label="Ubah Percobaan gagal">Ubah</button></span></div>
+<div class="set"><b>Lama sesi</b><span>Paling lama 8 jam, lalu masuk lagi</span><span class="cap">Berlaku juga untuk orang yang terus bekerja. Diatur operator di ZITADEL.</span></div>
 <div class="set"><b>Login ulang</b><span>Untuk tindakan sensitif, kalau login terakhir lebih dari 5 menit lalu</span><span class="cap">Pembayaran, rekening bank mitra, periode, pembalikan jurnal, dan perubahan akses.</span><span class="act"><button class="btn s" type="button" aria-label="Lihat Login ulang">Lihat</button></span></div>
 </div></sc-if>
 <sc-if value="{{cust}}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;gap:8px">
@@ -300,16 +300,16 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 <div class="set"><b>Siap dipakai</b><span>2 akun diterima pemegangnya · terakhir dicoba 1 Des 2026</span><span class="cap">Dipakai saat layanan login terganggu. Setiap pemakaian ditinjau orang lain.</span><span class="act"><a class="btn s" href="E11-pengaturan.dc.html">Buka</a></span></div>
 <h3>Sistem login</h3>
 <div style="display:flex;flex-direction:column;gap:8px">
-<sc-if value="{{own}}" hint-placeholder-val="{{ true }}"><div class="set"><b>ZITADEL</b><span>Versi 4.23.2 · terbaru <span class="ch ok">Aman</span></span><span class="cap">Diperiksa setiap hari terhadap pengumuman keamanan ZITADEL. Kalau ada perbaikan penting, muncul di Perlu tindakan milik operator.</span></div></sc-if>
+<sc-if value="{{own}}" hint-placeholder-val="{{ true }}"><div class="set"><b>ZITADEL</b><span>Versi 4.23.2</span><span class="cap">Operator memasang versi baru. Pengumuman keamanannya ada di halaman ZITADEL.</span></div></sc-if>
 <div class="set"><b>Pemeriksaan token</b><span>Penerbit, tujuan, tanda tangan, dan masa berlaku <span class="ch ok">Selalu aktif</span></span><span class="cap">Tidak ada tombol untuk mematikannya.</span></div>
 </div>
 </section></sc-if>
 <sc-if value="{{is_log}}" hint-placeholder-val="{{ false }}"><section class="surf">
-<div class="hd"><div><h2>Riwayat masuk</h2><span class="cap">90 hari terakhir. Kata sandi dan token tidak pernah dicatat.</span></div><button class="btn s" type="button">Ekspor</button></div>
-<div class="warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 320px"><b>38 kali gagal untuk 14 akun dalam 10 menit.</b> Semuanya dari satu jaringan, dan tidak ada yang berhasil masuk.</span><a class="btn p" href="L3-situasi.dc.html">Buka situasi</a></div>
+<div class="hd"><div><h2>Riwayat masuk</h2><span class="cap">90 hari terakhir, diperbarui setiap menit. Kata sandi, token, dan alamat jaringan tidak dicatat.</span></div><button class="btn s" type="button">Ekspor</button></div>
+<div class="warn" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 320px"><b>Banyak yang gagal masuk dalam 10 menit.</b> Mungkin ada yang menebak kata sandi. Periksa akun mana saja, lalu hubungi pemiliknya.</span><a class="btn p" href="L3-situasi.dc.html">Buka situasi</a></div>
 <div class="fl" role="group" aria-label="Saring riwayat"><sc-for list="{{logF}}" as="f" hint-placeholder-count="5"><button class="fc" type="button" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{f.label}}</button></sc-for></div>
-<div class="gwrap"><div class="gt" role="table" aria-label="Riwayat masuk"><div class="gr h lgx" role="row"><span role="columnheader">Waktu (WIB)</span><span role="columnheader">Orang</span><span role="columnheader">Kejadian</span><span role="columnheader">Dari</span><span role="columnheader">Hasil</span></div>
-<sc-for list="{{logs}}" as="r" hint-placeholder-count="7"><div class="gr lgx" role="row"><span role="cell" class="num">{{r.t}}</span><span role="cell"><b>{{r.who}}</b></span><span role="cell">{{r.what}}<span class="sub">{{r.sub}}</span></span><span role="cell">{{r.from}}</span><span role="cell"><sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" style="padding:0 12px;font-size:14px" aria-label="Buka kunci {{r.who}}" onClick="{{ r.open }}">Buka kunci</button></sc-if><sc-if value="{{ r.chip }}" hint-placeholder-val="{{ true }}"><span class="ch {{r.c}}">{{r.s}}</span></sc-if></span></div></sc-for></div></div>
+<div class="gwrap"><div class="gt" role="table" aria-label="Riwayat masuk"><div class="gr h lgx" role="row"><span role="columnheader">Waktu (WIB)</span><span role="columnheader">Orang</span><span role="columnheader">Kejadian</span><span role="columnheader">Hasil</span></div>
+<sc-for list="{{logs}}" as="r" hint-placeholder-count="7"><div class="gr lgx" role="row"><span role="cell" class="num">{{r.t}}</span><span role="cell"><b>{{r.who}}</b></span><span role="cell">{{r.what}}<span class="sub">{{r.sub}}</span></span><span role="cell"><sc-if value="{{ r.lock }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" style="padding:0 12px;font-size:14px" aria-label="Cara membuka kunci {{r.who}}" onClick="{{ r.open }}">Cara membuka</button></sc-if><sc-if value="{{ r.chip }}" hint-placeholder-val="{{ true }}"><span class="ch {{r.c}}">{{r.s}}</span></sc-if></span></div></sc-for></div></div>
 </section></sc-if>
 <sc-if value="{{is_sec}}" hint-placeholder-val="{{ false }}"><section class="surf">
 <div class="hd"><div><h2>Secret integrasi</h2><span class="cap">Kunci yang dipakai sistem lain untuk masuk ke tumaata, atau tumaata ke sistem lain. Isinya hanya tampil sekali, saat dibuat.</span></div><button class="btn p" type="button">+ Secret</button></div>
@@ -319,29 +319,29 @@ table.g{width:100%;border-collapse:collapse;font-size:14px;color:var(--ink)}
 <div class="rw" style="flex-direction:column;align-items:flex-start;gap:4px"><b>Mengganti dan mencabut</b><span class="txt">Saat diganti, secret lama masih berlaku 24 jam supaya integrasi tidak putus. Saat dicabut, secret langsung mati, dan tumaata menunjukkan apakah sistem di seberang juga sudah menghapusnya. Kalau belum bisa dipastikan, statusnya "Cabut di seberang".</span></div>
 </section></sc-if>
 </div></div></main></div>
-<sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bk-h"><div><h3 id="bk-h">Buka kunci Budi Prasetyo?</h3><p class="txt">Akun ini terkunci setelah 10 kali gagal, semuanya dari jaringan yang tidak dikenal. Hubungi Budi lewat nomor yang sudah Anda punya, bukan nomor dari pesan masuk.</p><p class="cap" style="margin:0">Anda diminta masuk lagi sebelum kuncinya dibuka.</p><div class="btns" style="justify-content:flex-end"><button class="btn s" type="button" onClick="{{closeDlg}}">Batal</button><button class="btn p" type="button" onClick="{{unlock}}">Buka kunci</button></div></div></div></sc-if>
+<sc-if value="{{dlg}}" hint-placeholder-val="{{ false }}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bk-h"><div><h3 id="bk-h">Akun Budi Prasetyo terkunci</h3><p class="txt">Akun ini terkunci setelah 10 kali gagal. Orang lain yang tahu emailnya juga bisa menyebabkannya. Hubungi Budi lewat nomor yang sudah Anda punya, bukan nomor dari pesan masuk.</p><p class="cap" style="margin:0">Kuncinya dibuka di ZITADEL, oleh admin ZITADEL atau operator. tumaata sengaja tidak memegang izin ini, karena izin yang sama bisa mengganti kata sandi siapa pun.</p><div class="btns" style="justify-content:flex-end"><button class="btn s" type="button" onClick="{{closeDlg}}">Tutup</button><button class="btn p" type="button">Buka ZITADEL</button></div></div></div></sc-if>
 <sc-if value="{{mfaDlg}}" hint-placeholder-val="{{ false }}"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="mf-h"><div><h3 id="mf-h">{{mfaQ}}</h3><p class="txt">{{mfaBody}}</p><p class="cap" style="margin:0">Anda diminta masuk lagi sebelum perubahan ini berlaku.</p><div class="btns" style="justify-content:flex-end"><button class="btn s" type="button" onClick="{{closeMfa}}">Batal</button><button class="btn p" type="button" onClick="{{setMfa}}">{{mfaDo}}</button></div></div></div></sc-if></div>
-<ul class="notes"><li><b>Posisi backend hari ini.</b> Sudah ada: pemeriksaan token, akun darurat dan tinjauannya (PR 440), dan login ulang yang masih mati (PR 441). Belum ada: aturan masuk, riwayat masuk, daftar secret, dan pemeriksaan versi. Daftar lengkapnya di E17.</li><li><b>Siapa pemilik datanya.</b> Kata sandi, faktor kedua, dan sesi tetap di ZITADEL. Layar ini membaca dan mengubahnya lewat ZITADEL, bukan menyimpan salinan (ADR-0169).</li><li><b>Wajib atau tidak adalah pilihan admin.</b> Tombolnya mengubah aturan masuk di ZITADEL. Saat mati, orang yang sudah punya faktor kedua tetap memakainya. Dua hal tidak ikut mati: akun darurat selalu memakai faktor kedua (ADR-0239), dan login ulang menolak orang yang tidak punya (ADR-0240).</li><li><b>Penyedia milik pelanggan.</b> Kalau login memakai Entra ID atau Okta, aturan masuk diatur di sana. Pilih di atas papan untuk melihatnya.</li><li><b>Lonjakan gagal menjadi situasi.</b> Yang berwenang melihatnya di L3, tidak perlu membuka layar ini setiap hari.</li><li><b>Usaha kecil</b> melihat layar yang sama tanpa Secret integrasi sampai integrasi pertama dibuat (DESIGN.md, Show by tenant shape).</li></ul>
+<ul class="notes"><li><b>Posisi backend hari ini.</b> Sudah ada: pemeriksaan token, akun darurat dan tinjauannya (PR 440), dan login ulang yang masih mati (PR 441). Baru: aturan masuk (PR 443), lalu riwayat masuk, situasi lonjakan, dan daftar secret (PR 444). Semuanya tanpa layar dulu. Belum ada: jumlah orang tanpa faktor kedua, jumlah akun terkunci, pengingat, dan layar Secret integrasi, karena tumaata belum memberi kunci ke sistem lain.</li><li><b>Siapa pemilik datanya.</b> Kata sandi, faktor kedua, dan sesi tetap di ZITADEL. Layar ini membaca dan mengubahnya lewat ZITADEL, bukan menyimpan salinan (ADR-0169).</li><li><b>Wajib atau tidak adalah pilihan admin.</b> Tombolnya mengubah aturan masuk di ZITADEL. Saat mati, orang yang sudah punya faktor kedua tetap memakainya. Dua hal tidak ikut mati: akun darurat selalu memakai faktor kedua (ADR-0239), dan login ulang menolak orang yang tidak punya (ADR-0240).</li><li><b>Penyedia milik pelanggan.</b> Kalau login memakai Entra ID atau Okta, aturan masuk diatur di sana. Pilih di atas papan untuk melihatnya.</li><li><b>Lonjakan gagal menjadi situasi.</b> Yang berwenang melihatnya di L3, tidak perlu membuka layar ini setiap hari.</li><li><b>Usaha kecil</b> melihat layar yang sama tanpa Secret integrasi sampai integrasi pertama dibuat (DESIGN.md, Show by tenant shape).</li></ul>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sec: 'ring', prov: 'own', f: 'semua', dlg: false, open: false, mfa: true, mfaDlg: false };
+    this.state = { sec: 'ring', prov: 'own', f: 'semua', dlg: false, mfa: true, mfaDlg: false };
   }
   renderVals() {
     const s = this.state;
     const set = (o) => () => this.setState(o);
     const on = (a, b) => (a === b ? 'true' : 'false');
     const LOGS = [
-      ['27 Des 09.41', 'Rina Kusuma', 'Login ulang untuk membayar', 'PAY/2026/00311', 'Kantor Jakarta', 'Berhasil', 'ok', 'ulang'],
-      ['27 Des 09.18', 'Budi Prasetyo', 'Terkunci setelah 10 kali gagal', 'Pemilik akun sudah diberi tahu', 'Tidak dikenal', '', '', 'kunci'],
-      ['27 Des 09.17', 'Budi Prasetyo', 'Kata sandi salah, 10 kali', 'Dalam 3 menit', 'Tidak dikenal', 'Gagal', 'bad', 'gagal'],
-      ['27 Des 08.12', 'Joko Santoso', 'Masuk', 'Kata sandi dan passkey', 'Gudang Cikarang', 'Berhasil', 'ok', 'masuk'],
-      ['27 Des 08.03', 'Sari Wulandari', 'Kode autentikator salah', 'Berhasil pada percobaan kedua', 'Kantor Jakarta', 'Gagal', 'bad', 'gagal'],
-      ['26 Des 17.30', 'Nina Kartika', 'Sesi berakhir', 'Setelah 8 jam', 'Kantor Jakarta', 'Selesai', 'nt', 'masuk'],
-      ['1 Des 10.05', 'Rina Kusuma', 'Login darurat', 'Uji berkala, sudah ditinjau Hendra Tanjung', 'Kantor Jakarta', 'Berhasil', 'ok', 'darurat'],
+      ['27 Des 09.41', 'Rina Kusuma', 'Masuk', '', 'Berhasil', 'ok', 'masuk'],
+      ['27 Des 09.18', 'Budi Prasetyo', 'Terkunci setelah 10 kali gagal', '', '', '', 'kunci'],
+      ['27 Des 09.17', 'Budi Prasetyo', 'Kata sandi salah', '10 kali dalam 3 menit', 'Gagal', 'bad', 'gagal'],
+      ['27 Des 08.12', 'Joko Santoso', 'Masuk', '', 'Berhasil', 'ok', 'masuk'],
+      ['27 Des 08.03', 'Sari Wulandari', 'Faktor kedua salah', '', 'Gagal', 'bad', 'gagal'],
+      ['26 Des 17.30', 'Nina Kartika', 'Kunci dibuka', '', 'Selesai', 'nt', 'masuk'],
+      ['1 Des 10.05', 'Rina Kusuma', 'Login darurat', 'Uji berkala, sudah ditinjau Hendra Tanjung', 'Berhasil', 'ok', 'darurat'],
     ];
     const SECS = [
       ['Pengiriman email', 'Dipegang Hendra Tanjung', 'Mengirim email keluar', 'Hari ini', '30 Des 2026', '3 hari lagi', 'wait', 'Ganti'],
@@ -355,8 +355,8 @@ class Component extends DCLogic {
       provOpts: [['own', 'ZITADEL milik operator'], ['cust', 'Entra ID milik pelanggan']].map(([k, label]) => ({ label, on: on(s.prov, k), pick: set({ prov: k }) })),
       own: s.prov === 'own', cust: s.prov === 'cust',
       is_ring: s.sec === 'ring', is_log: s.sec === 'log', is_sec: s.sec === 'sec',
-      logF: [['semua', 'Semua'], ['gagal', 'Gagal'], ['kunci', 'Terkunci'], ['ulang', 'Login ulang'], ['darurat', 'Login darurat']].map(([k, label]) => ({ label, on: on(s.f, k), pick: set({ f: k }) })),
-      logs: LOGS.filter((r) => s.f === 'semua' || r[7] === s.f).map(([t, who, what, sub, from, st, c, k]) => ({ t, who, what, sub, from, s: k === 'kunci' ? 'Kunci dibuka' : st, c: k === 'kunci' ? 'ok' : c, lock: k === 'kunci' && !s.open, chip: k !== 'kunci' || s.open, open: set({ dlg: true }) })),
+      logF: [['semua', 'Semua'], ['gagal', 'Gagal'], ['kunci', 'Terkunci'], ['darurat', 'Login darurat']].map(([k, label]) => ({ label, on: on(s.f, k), pick: set({ f: k }) })),
+      logs: LOGS.filter((r) => s.f === 'semua' || r[6] === s.f).map(([t, who, what, sub, st, c, k]) => ({ t, who, what, sub, s: st, c, lock: k === 'kunci', chip: k !== 'kunci', open: set({ dlg: true }) })),
       secs: SECS.map(([n, o, p, u, e, st, c, a]) => ({ n, o, p, u, e, s: st, c, a })),
       mfaOn: s.mfa ? 'true' : 'false', mfaWord: s.mfa ? 'Wajib' : 'Tidak',
       mfaText: s.mfa ? 'Wajib untuk semua orang' : 'Tidak wajib',
@@ -366,7 +366,7 @@ class Component extends DCLogic {
       mfaQ: s.mfa ? 'Berhenti mewajibkan faktor kedua?' : 'Wajibkan faktor kedua?',
       mfaBody: s.mfa ? 'Orang tanpa faktor kedua bisa masuk hanya dengan kata sandi. Yang sudah punya tetap memakainya. Pembayaran dan tindakan sensitif lain tetap memerlukan faktor kedua.' : '12 orang belum punya. Saat masuk berikutnya, mereka harus mendaftarkannya sebelum bisa melanjutkan.',
       mfaDo: s.mfa ? 'Berhenti mewajibkan' : 'Wajibkan',
-      dlg: s.dlg, closeDlg: set({ dlg: false }), unlock: set({ dlg: false, open: true }),
+      dlg: s.dlg, closeDlg: set({ dlg: false }),
     };
   }
 }

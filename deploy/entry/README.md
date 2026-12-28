@@ -67,12 +67,14 @@ Before other people use ZITADEL:
   `compose.yaml` together with the issuer and redirect addresses;
 - replace the example password of `identity-postgres`;
 - back up `identity-postgres` together with the master key, because one cannot be restored without
-  the other; and
+  the other;
 - follow [ZITADEL's security advisories](https://github.com/zitadel/zitadel/security/advisories). 4.23.2 is the
   oldest version to run: earlier 4.x versions let somebody take over an account through an
   [e-mailed link](https://github.com/zitadel/zitadel/security/advisories/GHSA-96c5-qgp8-vc5r) or an
   [external provider](https://github.com/zitadel/zitadel/security/advisories/GHSA-p245-g2qx-8h8p). Upgrade the
-  `zitadel` and `zitadel-login` images together.
+  `zitadel` and `zitadel-login` images together. Dependabot looks on every weekday and opens a pull request in this
+  repository for a new version. A deployment that already runs is not told; its operator follows the advisories.
+- read [which secrets there are](../../docs/operations/secrets.md), what each may do, and how to replace it.
 
 ### A locked account
 

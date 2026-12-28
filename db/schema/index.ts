@@ -52,6 +52,8 @@ export {
   roleCapabilities,
   roleGrants,
   roles,
+  signInEventKind,
+  signInEvents,
   signInRuleChanges,
   teamMemberships,
   teams,

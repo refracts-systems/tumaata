@@ -27,6 +27,7 @@ import {
   DutyRuleService,
   EmergencyAccessService,
   EmergencySignInService,
+  SignInHistoryService,
   SignInRulesService,
   AccessRequestService,
   MemberWorkService,
@@ -1146,6 +1147,23 @@ export const SignInRulesHandlers = HttpApiBuilder.group(TumaataApi, "SignInRules
   }),
 )
 
+export const SignInHistoryHandlers = HttpApiBuilder.group(TumaataApi, "SignInHistory", (handlers) =>
+  Effect.gen(function* () {
+    const history = yield* SignInHistoryService
+
+    return handlers.handle(
+      "listSignIns",
+      Effect.fn("Http.SignInHistory.listSignIns")(function* ({ headers, query }) {
+        const principal = yield* CurrentPrincipal
+
+        return yield* coreApiEffect(
+          history.list({ principal, tenantId: headers["x-tenant-id"], ...query }),
+        )
+      }),
+    )
+  }),
+)
+
 export const EmergencySignInHandlers = HttpApiBuilder.group(
   TumaataApi,
   "EmergencySignIn",
@@ -1784,6 +1802,7 @@ export const ApiHandlers = Layer.mergeAll(
   EmergencyAccessHandlers,
   EmergencySignInHandlers,
   SignInRulesHandlers,
+  SignInHistoryHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
   MemberWorkHandlers,

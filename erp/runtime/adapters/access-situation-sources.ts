@@ -7,6 +7,7 @@ import {
   type DutyConflict,
   DutyRuleService,
   EmergencySignInService,
+  SignInHistoryService,
 } from "../../../framework/modules/authorization/mod.ts"
 import {
   contributeSituations,
@@ -52,6 +53,7 @@ const makeAccessSituations = Effect.gen(function* () {
   const reviews = yield* AccessReviewService
   const requests = yield* AccessRequestService
   const emergencies = yield* EmergencySignInService
+  const signIns = yield* SignInHistoryService
 
   const exceptions = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
     const conflicts = yield* duties.conflicts(scope)
@@ -164,12 +166,29 @@ const makeAccessSituations = Effect.gen(function* () {
     ) satisfies Found
   })
 
+  /** Somebody may be guessing passwords; it stays for a day, so that a short attack is not missed. */
+  const failures = Effect.fnUntraced(function* (scope: SituationScope<null>, at: Date) {
+    if (!(yield* signIns.hasFailureSpike(scope, at))) return new Map() satisfies Found
+
+    return new Map([
+      [
+        scope.tenantId,
+        {
+          subjectType: "authorization.sign_in_history",
+          severity: "high",
+          notify: AuthorizationCapabilities.signInHistoryRead,
+        },
+      ],
+    ]) satisfies Found
+  })
+
   const sources: ReadonlyArray<SituationSource> = [
     { type: "duty_exception_ending", read: exceptions },
     { type: "access_review_due", read: due },
     { type: "access_review_unanswered", read: unanswered },
     { type: "access_request_waiting", read: asked },
     { type: "emergency_sign_in", read: signedIn },
+    { type: "sign_in_failures", read: failures },
   ]
 
   return sources
@@ -177,7 +196,8 @@ const makeAccessSituations = Effect.gen(function* () {
 
 /**
  * What access asks of people (ADR-0199): an exception whose end nobody handled, a review that is due or
- * unanswered, a request that waits (ADR-0223), and an emergency sign-in that
- * nobody looked back at (ADR-0239). Authorization is a framework module and knows no Situations, so the application reads it.
+ * unanswered, a request that waits (ADR-0223), an emergency sign-in that nobody looked back at
+ * (ADR-0239), and many failed sign-ins (ADR-0242). Authorization is a framework module and knows no
+ * Situations, so the application reads it.
  */
 export const AccessSituationSourcesLive = contributeSituations(makeAccessSituations)

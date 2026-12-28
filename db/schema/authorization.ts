@@ -578,6 +578,41 @@ export const signInRuleChanges = authorizationSchema.table(
   ],
 )
 
+export const signInEventKind = authorizationSchema.enum("sign_in_event_kind", [
+  "signed_in",
+  "password_failed",
+  "second_factor_failed",
+  "locked",
+  "unlocked",
+])
+
+/**
+ * When a member signed in or failed to, copied from the identity provider without a password, token,
+ * or address, and kept 90 days (ADR-0242).
+ */
+export const signInEvents = authorizationSchema.table(
+  "sign_in_events",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    userAccountId: uuid("user_account_id").notNull(),
+    kind: signInEventKind("kind").notNull(),
+    /** The provider's own name for the event. */
+    eventId: text("event_id").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("sign_in_events_event_key").on(table.tenantId, table.eventId),
+    index("sign_in_events_tenant_idx").on(table.tenantId, table.occurredAt, table.id),
+    index("sign_in_events_occurred_at_idx").on(table.occurredAt),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "sign_in_events_tenant_id_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
 export const accessRequestAnswer = authorizationSchema.enum("access_request_answer", [
   "granted",
   "declined",

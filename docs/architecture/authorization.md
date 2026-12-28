@@ -180,6 +180,10 @@ contract, failure mapping, invariant tests, and activation gate before productio
   while the identity provider is down, and grants nothing. `authorization.emergency_sign_in.configure`
   designates accounts and opens a window; `authorization.emergency_sign_in.review` reads the sign-ins, is told
   of each one, and says once whether it was justified. Nobody designates themselves or reviews their own.
+- `authorization.sign_in_rules.configure` changes how everybody signs in
+  ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)), and
+  `authorization.sign_in_history.read` reads when members signed in or failed to, and is told of many failures at once
+  ([ADR-0242](../decisions/0242-copy-the-sign-in-history.md)).
 - A role can be copied from a template that tumaata ships
   (`framework/modules/authorization/src/role-templates.ts`, `GET /role-templates`). The copy belongs to the
   tenant and remembers the template and its version. `GET /roles/{id}/template` shows what a newer version
