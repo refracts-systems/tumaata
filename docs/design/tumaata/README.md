@@ -32,7 +32,8 @@ The primary visual reference for the web application
     without the frame because its page still stands alone. Sign-in has two boards:
     `E17-masuk-dan-login-ulang` (what a person sees: sign-in, a failed sign-in, the second factor, a fresh
     sign-in before a sensitive action, the end of a session, and an outage) and `E18-keamanan-login` (what an
-    administrator sees in settings: sign-in rules, emergency access, sign-in history, and integration secrets). `E19-berkas-periode` holds the files of each period, as folders or a list. E17 also
+    administrator sees in settings: sign-in rules, emergency access, sign-in history, and integration secrets). `E19-berkas-periode` holds the files of each period, as folders or a list. `E20-buka-bersama` is the
+    invoice list from which several documents open together (ADR-0252). E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
@@ -73,8 +74,8 @@ The primary visual reference for the web application
 - The logo, typography, and logo archive pages are only on the canvas. The logo page has one board for each version, size
   rule, and use of the logo and its line background (`LG-…`, ADR-0246). The typography page tells step by step how the typefaces of ADR-0247 were
   chosen. The archive keeps the directions that were compared. None of the three is a reference for a screen.
-- The page "Bar atas dan logo pelanggan" is only on the canvas too. It draws the top bar, the customer's logo in it, and the
-  same bar beside other systems (ADR-0248, ADR-0249).
+- `LG-Logo-pelanggan`, on page 0, draws the customer's logo in the top bar (ADR-0249). It is only on the canvas. The
+  boards that led to the top bar, the folders, and the pop-up are on the archive page (`LG-Bar-atas…`, `EX-…`).
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
   were `Arketipe*` files, and the L boards were `R*` files titled 4.1 to 4.6 (RBeranda, RPersetujuan,
   RSituasi, RGrup, RLot, RHelpdesk). Older ADRs and proposals use those names.
