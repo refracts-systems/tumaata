@@ -52,6 +52,10 @@ the rail uses it.
   settings (E4) the drawing scrolls sideways.
 - A flow name must fit in the column. A name that is too long is cut with an ellipsis and read out in full.
 
+- Beside other systems the frame is not the smallest. SAP's web components set the shell bar to 52px and the side navigation
+  to 256px, or 64px when collapsed; here the bar and the tabs take 104px and the spine 184px, or 104px. The canvas board
+  `LG-Bar-atas-ERP` draws seven systems with the same invoice.
+
 ## Implementation status
 
 - [x] The mockups
