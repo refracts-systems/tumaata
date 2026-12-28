@@ -137,6 +137,10 @@ amount. The filled green button is only for work that waits for the person
 ([ADR-0256](../decisions/0256-make-green-mean-work-that-waits.md)). A list whose rows each need a different action, such as
 "Perlu tindakan", keeps its buttons in the rows.
 
+A decision that needs more information uses "Minta penjelasan": the bar becomes a field addressed to the requester, and the
+row waits under "Menunggu jawaban" while every deadline runs on
+([ADR-0257](../decisions/0257-ask-the-requester-before-deciding.md)).
+
 Period files, archives, and attachments offer "Map" and "Daftar" over the same data, and the list comes first above 24
 folders ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)). Work is always rows.
 
