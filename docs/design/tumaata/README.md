@@ -10,6 +10,9 @@ The primary visual reference for the web application
   page 0: one screen in light and dark, every token in both with its contrast, and the four
   directions the maintainer compared on 6 December 2026. Its values are `color.dark` in
   `tokens.json`. A high-contrast theme comes later.
+- `mockups/PR-1` to `PR-4`: the page "0_Primitif", every field with its states in light and dark:
+  `PR-1-mengisi-waktu`, `PR-2-mengisi-angka`, `PR-3-mencari-dan-memilih`, and `PR-4-menulis-dan-melampirkan`
+  ([ADR-0266](../../decisions/0266-let-a-field-know-the-work-it-belongs-to.md)).
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.
