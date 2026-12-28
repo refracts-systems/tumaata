@@ -75,8 +75,13 @@ The primary visual reference for the web application
   adapter that draws a skeleton over any `data-skullet="loading"` region;
   `skullet-tumaata.entry.js.txt` is its source. It is the reference for the application adapter
   ([`skeleton.md`](../../architecture/skeleton.md)), not a dependency.
-- `brand/tumaata-lockup-horizontal.svg`: the logo, symbol and name. Its meaning is in
+- `brand/`: the logo ([ADR-0246](../../decisions/0246-draw-the-name-as-the-logo.md)). Its meaning is in
   [`name.md`](../../product/name.md).
+  - `tumaata-wordmark.svg`, `-dark`, and `-mono`: the name, at least 18px high, with free space of one
+    stem on every side. The `-mono` files take the color of the text around them.
+  - `tumaata-symbol.svg`, `-dark`, and `-mono`: the first "t", for places too small for the name.
+  - `tumaata-symbol-16.svg`: the symbol drawn on a 16px grid, for the browser tab.
+  - `tumaata-app-icon.svg`: the symbol on its dark tile.
 - `tokens.json`: the values observed in the mockups. Its `adopted` section equals
   `apps/web/src/ui/theme/tokens.css` (`tests/frontend/design-tokens.test.ts`); change both in one
   commit. The adopted values are still the earlier warm palette; moving them to the observed values

@@ -8,7 +8,8 @@
 - Compatible with: ADR-0127, ADR-0142, ADR-0144
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0153 (decision 5), ADR-0158 (the design system has no fixed name)
+- Amended by: ADR-0153 (decision 5), ADR-0158 (the design system has no fixed name),
+  ADR-0246 (decision 4, the mark)
 - Changes: `docs/design/DESIGN.md`, `docs/architecture/design-system.md`,
   `docs/product/vision.md`, `README.md`
 

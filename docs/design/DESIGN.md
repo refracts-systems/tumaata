@@ -8,6 +8,9 @@ shows every value on one board.
 ## Identity
 
 - The product name is "tumaata", lowercase, also at the start of a sentence.
+- The logo is the name in its own letters, and its first "t" is the symbol
+  ([ADR-0246](../decisions/0246-draw-the-name-as-the-logo.md)). The files and their limits are in
+  [`tumaata/`](./tumaata/README.md).
 - A business document shows its number with tabular numerals, a status chip with a word, and its
   chain of related documents.
 - Object types SAL, PRC, INV, FIN, and HRD each have one color, used only as a chip, a 4px left

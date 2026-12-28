@@ -1,0 +1,62 @@
+# ADR-0246: Draw the Name as the Logo
+
+- Status: Accepted
+- Implementation: Partial
+- Date: 2026-12-28
+- Compatible with: ADR-0158, ADR-0177
+- Amends: ADR-0152 (decision 4, the mark)
+- Supersedes: None
+- Superseded by: None
+- Changes: `docs/design/DESIGN.md`, `docs/design/tumaata/README.md`, `docs/product/name.md`
+
+> **Related documents**
+>
+> - ADR index: [`./README.md`](./README.md)
+> - The name: [`../product/name.md`](../product/name.md)
+> - Files and rules: [`../design/tumaata/README.md`](../design/tumaata/README.md)
+
+## Context
+
+The logo was a "t" in a frame with cut corners, in the navy of the earlier palette, beside the name. The design system no
+longer has that navy or cut corners: its surfaces are round, and the active tab joins the sheet with concave corners.
+
+The maintainer compared five directions, then variants of two of them, beside SAP, Odoo, Oracle, Dynamics 365, ERPNext,
+and Workday. A symbol beside the name in Inter Tight looked like two unrelated things.
+
+## Decision
+
+The maintainer decided on 2026-12-28.
+
+1. **The name is the logo.** "tumaata" is drawn in its own letters, and no symbol stands beside it.
+2. **The letters come from the frame.** Each "t" has the concave joints of the active tab and is split in two: its upper
+   part is the tab on its sheet, its lower part the next document. The bar of the last "t" runs into the last "a".
+3. **The weight is 20.5,** the width of a stem where the logo is 86 high.
+4. **The first "t" alone is the symbol,** for the app icon, the browser tab, and the stamp on a posted document. At
+   16px it has its own drawing.
+5. **Colors:** ink `#1C1C1E` with sage `#5A7A6F` on light, and `#EEF3F0` with `#8FB3A5` on dark. On sage, on a stamp, and
+   in print with one color, the logo has one color.
+6. **Limits:** the name is at least 18px high, and below that the symbol is used. The space around it is at least one stem.
+
+## Alternatives
+
+- **Keep the framed "t" and change its color.** Little work, but a letter in a rounded square is what many products use.
+- **A "t" formed by the gaps between four sheets.** Closest to the meaning of the name, but it read as an "E", which is
+  the logo of ERPNext.
+- **The name in Inter Tight.** It has none of the shapes of the symbol, and looks like any other title on the screen.
+- **A weight of 18 or 25.** 18 looked light beside SAP. At 25 the openings of the "a" close at small sizes.
+
+## Consequences
+
+- `#8FB3A5` belongs to the logo only. It is not a token for the interface.
+- The mockups and the application still show the name in Inter Tight.
+- Whether the logo resembles a registered trademark was not checked. That is needed before it is used in public.
+
+## Validation
+
+The logo was rendered from 14px to 92px on light, dark, and sage, and beside the six other logos.
+
+## Implementation status
+
+- [x] The files in `docs/design/tumaata/brand/`
+- [ ] The mockups
+- [ ] The application: top bar, browser tab, and stamp
