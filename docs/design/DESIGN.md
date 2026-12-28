@@ -118,6 +118,8 @@ shows every value on one board.
 - **A field knows its work** ([ADR-0266](../decisions/0266-let-a-field-know-the-work-it-belongs-to.md), boards `PR-1` to
   `PR-4`). It takes free text ("kemarin", "76,5 jt"), shows the meaning at the right, and has one sentence below that says
   what follows from the value. An unusual value is warned about and accepted. A plain text field is for names and free text.
+- **A field draws its evidence only when there is something to compare with,** and its sentence says the same. Amber means
+  held or possibly wrong. Test a form by covering its labels (board `PR-0`).
 - **Language, country, and currency are separate.** Language gives words and direction, the legal entity's country gives
   number and date formats, and the currency gives the decimals. Styles use start and end, never left and right.
 

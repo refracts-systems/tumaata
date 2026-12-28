@@ -63,6 +63,24 @@ The choice was free text together with a calendar.
     follow the reading direction.
 13. **Digits from Arabic and full-width keyboards are accepted.** Stored values and displayed digits use 0 to 9.
 14. **A second calendar is shown, not stored.** The Hijri date or the Japanese era appears beside the Gregorian date.
+15. **Evidence is drawn when the value has something to compare with.** A small drawing at the end of the field shows it:
+    billed against received, a price against the order, an amount against the person's limit, the digits of a tax number,
+    the closed months of a year. Without a comparison the field stays plain. The sentence always says the same thing, so
+    the drawing is never the only source.
+16. **Amber means that something will be held or may be wrong.** A consequence that needs no action uses the normal text
+    color. The dark sage marks a selection, and the green of waiting work is not used in a field.
+17. **The value is never cut off.** When space is short, the note at the end shrinks first and the drawing goes second.
+18. **Fields do not entertain.** No jokes, sounds, or opening animations, because people use them thousands of times. Only
+    a drawing whose value changed moves, for 160 ms, and not when the person prefers reduced motion.
+
+### The test for a field
+
+Cover the labels and sentences of a form. The kind of field and anything unusual must still be recognizable. The board
+`PR-0-uji-bersoul` does this for ten fields, next to the plain text boxes of the old mockups. The author of the board
+judged the result, and people who do the work have not tested it yet.
+
+The rule about frequency follows [Rauno Freiberg](https://rauno.me/craft/interaction-design), and the order of
+reliability before delight follows [Nielsen Norman Group](https://www.nngroup.com/articles/theory-user-delight/).
 
 ## Alternatives
 
@@ -71,6 +89,8 @@ The choice was free text together with a calendar.
 - **Only a timeline.** Specific to a chain of documents, and imprecise with a finger.
 - **One locale setting for everything.** Simple, but an English-speaking user of an Indonesian company would read
   "85.000" as 85.
+- **Jokes, badges, and streaks.** Often recommended for character, but they tire people in software used all day.
+- **A decorative icon for every field.** It separates the fields, but it says nothing about the value.
 - **Refuse every unusual value.** An invoice date is a fact on paper, so refusing it makes people enter a false one.
 
 ## Consequences
@@ -86,6 +106,6 @@ The choice was free text together with a calendar.
 
 ## Implementation status
 
-- [x] The mockups `PR-1` to `PR-4` on the page "0_Primitif"
+- [x] The mockups `PR-0` to `PR-4` on the page "0_Primitif"
 - [ ] The fields of the other mockups
 - [ ] The application, from January 2027
