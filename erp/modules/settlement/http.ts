@@ -48,6 +48,10 @@ import {
   OrderAdvanceInput,
   OrderAdvances,
   OrderAdvancesService,
+  RequestOrderAdvanceInput,
+  RequestPaymentInput,
+  PaymentApproval,
+  PaymentRequest,
   PayeeAccountCheckService,
   Payment,
   ReleaseAllocationInput,
@@ -73,6 +77,12 @@ const PaymentFields = {
 }
 
 const PaymentPayload = Schema.Struct(PaymentFields)
+
+const RequestPaymentPayload = Schema.Struct({
+  ...PaymentFields,
+  paymentId: Uuid,
+  reason: RequestPaymentInput.fields.reason,
+})
 
 const AdvancePayload = Schema.Struct({
   paymentId: OrderAdvanceInput.fields.paymentId,
@@ -182,6 +192,29 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
   })
     .middleware(BearerAuth)
     .annotate(NeedsStepUp, true),
+  HttpApiEndpoint.post("requestPayment", "/settlement/payment-requests", {
+    headers: TenantHeaders,
+    payload: RequestPaymentPayload,
+    success: PaymentApproval,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getPaymentRequest", "/settlement/payment-requests/:id", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    success: PaymentRequest,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("requestOrderAdvance", "/settlement/purchase-orders/:id/advance-requests", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      ...AdvancePayload.fields,
+      paymentId: RequestOrderAdvanceInput.fields.paymentId,
+      reason: RequestOrderAdvanceInput.fields.reason,
+    }),
+    success: PaymentApproval,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("receiveOrderAdvance", "/settlement/sales-orders/:id/advances", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -438,7 +471,10 @@ export const SettlementHttpErrors = apiErrorMapping({
   InvalidWithholding: "conflict",
   JournalIdempotencyConflict: "conflict",
   MigrationSignedOff: "conflict",
+  PaymentApprovalRequired: "conflict",
   PaymentNotFound: "not_found",
+  PaymentRequestChanged: "conflict",
+  PaymentRequestNotFound: "not_found",
   PartyTermAlreadyAssigned: "conflict",
   PaymentTermAlreadyExists: "conflict",
   PaymentTermNotFound: "not_found",
@@ -647,6 +683,53 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
               settlement.makePayment({
                 principal,
                 tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "requestPayment",
+          Effect.fn("Http.Settlement.requestPayment")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.requestPayment({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                ...payload,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "getPaymentRequest",
+          Effect.fn("Http.Settlement.getPaymentRequest")(function* ({ headers, params }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              settlement.getPaymentRequest({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                paymentId: params.id,
+              }),
+            )
+          }),
+        )
+        .handle(
+          "requestOrderAdvance",
+          Effect.fn("Http.Settlement.requestOrderAdvance")(function* ({
+            headers,
+            params,
+            payload,
+          }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* SettlementHttpErrors.apiEffect(
+              advances.requestForPurchaseOrder({
+                principal,
+                tenantId: headers["x-tenant-id"],
+                orderId: params.id,
                 ...payload,
               }),
             )

@@ -1,7 +1,7 @@
 # ADR-0258: Approve a Payment Before It Is Recorded
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial
 - Date: 2026-12-28
 - Compatible with: ADR-0103, ADR-0125, ADR-0128, ADR-0195, ADR-0199, ADR-0200
 - Amends: None
@@ -35,7 +35,8 @@ bank account. Oracle has payment approval. Odoo pays only to an account that was
    - `bank_account`: `settled`, `changed` when an account was added after the last payment to the party, or `unconfirmed`
      when nobody but the person who entered it has looked at an account.
 3. **The approval is asked before the payment is recorded.** Nothing gets a number or a journal while it waits. The request
-   keeps the whole payment, and the approval stands for exactly that: party, date, amount, account, and the bills it pays.
+   keeps the whole payment, and the approval stands for exactly that: party, amount, account, and the bills it pays, on the
+   day that was asked or later.
 4. **A changed bank account voids it.** The request also keeps the bank accounts the party had. When one is added or
    changed before the payment is recorded, the approval no longer stands, because it was given for another account.
 5. **Somebody else decides.** The requester never does, and neither does the person who entered a bank account that
@@ -56,13 +57,13 @@ bank account. Oracle has payment approval. Odoo pays only to an account that was
 
 - A payment names no bank account, so every account of the party counts. Naming the account on the payment is a later
   improvement.
-- Whoever pays needs `party.read` when a step could cover the payment, because Settlement reads the accounts for them.
+- Party tells Settlement who entered the accounts and when, but never their numbers, so whoever pays needs no new right.
 - One person can cover both a new supplier and a large amount when the steps do not overlap; overlapping steps ask for two
   people.
 
 ## Implementation status
 
-- [ ] The subject, its measures, and the check before a payment and an advance
-- [ ] The request with its content
+- [x] The subject, its measures, and the check before a payment and an advance
+- [x] The request with its content
 - [ ] The mockup of the payment screen
 - [ ] The application, from January 2027

@@ -185,6 +185,28 @@ Enforced by: `src/allocation-releases.ts`; `settlement.assert_payment_balance`;
 An id of a payment with another direction, legal entity, party, date, or amount is refused
 (`SettlementIdInUse`). Allocations are not compared: the reply shows them.
 
+### `SET-APPROVE-1` Money to a supplier waits for the approval that the policy asks for
+
+A payment (`makePayment`) and an advance for a purchase order (`payForPurchaseOrder`) are the approval subject
+`settlement.payment`. Beside the amount, a step can test `payee` (`known`, or `new` when this legal entity never paid
+the party, or only by payments that were undone) and `bank_account` (`settled`, `changed` when an account was added
+after the last payment, `unconfirmed` when no second person confirmed one). Without a step that covers it, the payment is
+recorded at once. Otherwise it fails with `PaymentApprovalRequired`, and nothing has a number or a journal yet.
+
+`requestPayment` and `requestForPurchaseOrder` (`settlement.payment.make`) ask first, under the id that the payment gets
+later. They refuse what could not be recorded as things stand. The requester does not decide, nor does the person who
+entered an account that nobody confirmed. `getPaymentRequest` (`settlement.report.read`) shows the approver what was
+asked. A refund to a customer is not covered.
+Why: [ADR-0258](../../../docs/decisions/0258-approve-a-payment-before-it-is-recorded.md).
+Enforced by: `src/payment-approvals.ts`; `tests/chains/payment-approvals.postgres.test.ts`.
+
+### `SET-APPROVE-2` An approval stands for one payment to the bank accounts of that moment
+
+The party, amount, cash account, order, and allocations are those that were asked, and the day is the one asked or a later
+one. The party has the same bank accounts, and gives no more reason to look than it did then. Anything else fails with
+`PaymentRequestChanged`: the payment is asked for again under a new id, or after the request is withdrawn.
+PostgreSQL refuses to change what was asked.
+
 ### `SET-PAYEE-1` A payment to an account the payer entered is found, and a second person confirms the account
 
 `PayeeAccountCheckService.paymentsToOwnEntry` (`settlement.report.read` and `party.read`) lists the outgoing
@@ -193,8 +215,8 @@ reads the documents, so it also finds what an exception to a duty rule allowed. 
 account, so every account that person had entered for the party is shown.
 
 While nobody has confirmed such an account, the party is a situation (`payee_account_unconfirmed`, high) for
-whoever may confirm it (`party.party_bank_account.confirm`). Party refuses the person who entered it. No
-payment is held back, and one recorded before 2026-12-24 names no person and is not found.
+whoever may confirm it (`party.party_bank_account.confirm`). Party refuses the person who entered it. A
+payment is held back only when an approval policy asks for it (`SET-APPROVE-1`), and one recorded before 2026-12-24 names no person and is not found.
 Enforced by: `src/payee-account-check.ts` and `../party/src/contact-book.ts`; `tests/chains/payee-account-check.postgres.test.ts`.
 See [ADR-0199](../../../docs/decisions/0199-compose-access-from-scope-time-and-exception.md).
 

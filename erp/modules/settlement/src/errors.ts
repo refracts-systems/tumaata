@@ -212,6 +212,33 @@ export class CashDrawerNotConfigured extends Schema.TaggedError<CashDrawerNotCon
   { tenantId: Uuid, legalEntityId: Uuid },
 ) {}
 
+/** The policy asks for an approval that this payment does not have (ADR-0258). */
+export class PaymentApprovalRequired extends Schema.TaggedError<PaymentApprovalRequired>()(
+  "PaymentApprovalRequired",
+  {
+    tenantId: Uuid,
+    /** Null when the payment was named by no id, so that nobody could have approved it. */
+    paymentId: Schema.NullOr(Uuid),
+    /** The state of its request; null when nobody asked. */
+    status: Schema.NullOr(Schema.Literals(["pending", "approved", "rejected"])),
+  },
+) {}
+
+/**
+ * The request under this payment id was made for something else: another payment, or a party that has a
+ * new bank account since.
+ */
+export class PaymentRequestChanged extends Schema.TaggedError<PaymentRequestChanged>()(
+  "PaymentRequestChanged",
+  { tenantId: Uuid, paymentId: Uuid, requestId: Uuid },
+) {}
+
+/** Nobody asked for an approval of a payment with this id. */
+export class PaymentRequestNotFound extends Schema.TaggedError<PaymentRequestNotFound>()(
+  "PaymentRequestNotFound",
+  { tenantId: Uuid, paymentId: Uuid },
+) {}
+
 /** More would be paid in advance than the purchase order is worth. */
 export class AdvanceExceedsOrder extends Schema.TaggedError<AdvanceExceedsOrder>()(
   "AdvanceExceedsOrder",

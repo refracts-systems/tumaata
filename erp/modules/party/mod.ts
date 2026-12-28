@@ -105,6 +105,8 @@ export {
   PartyBankAccountNotFound,
 } from "./src/errors.ts"
 
+export { PayeeAccountReader, PayeeAccountReaderLive } from "./src/payee-accounts.ts"
+
 export { PartyModule } from "./manifest.ts"
 
 export { IdentifierSchemes } from "./src/identifier-schemes.ts"

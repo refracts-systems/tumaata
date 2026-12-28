@@ -65,6 +65,7 @@ import { ErpModules } from "./modules.gen.ts"
 import {
   partyReferenceTarget,
   PartyContactsLive,
+  PayeeAccountReaderLive,
   PartyGrantLegalEntitiesLive,
   PartyEventPublisherLive,
   PartyLive as PartyServiceLayer,
@@ -138,6 +139,7 @@ import {
   SettlementOrderAdvancesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
+  PaymentApprovalSubject,
   SettlementLive,
 } from "../modules/settlement/mod.ts"
 import { DocumentsLive } from "../modules/documents/mod.ts"
@@ -305,6 +307,7 @@ export const serviceLayers = (
         QuotationApprovalSubject,
         ReturnApprovalSubject,
         InspectionReleaseSubject,
+        PaymentApprovalSubject,
       ]),
     ),
   )
@@ -595,6 +598,8 @@ export const serviceLayers = (
         LedgerLive,
         BillingServiceLive,
         NumberingServiceLive,
+        ApprovalServiceLive,
+        PayeeAccountReaderLive.pipe(Layer.provide(DatabaseLive)),
         XlsxReaderLive,
       ),
     ),

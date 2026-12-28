@@ -68,6 +68,7 @@ import {
   PartyGrantLegalEntitiesLive,
   partyReferenceTarget,
   PartyContactsLive,
+  PayeeAccountReaderLive,
   PartyLive,
 } from "../../erp/modules/party/mod.ts"
 import {
@@ -334,7 +335,17 @@ export const erpChainLayers = (
   )
 
   const settlement = SettlementLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering, XlsxReaderLive)),
+    Layer.provide(
+      Layer.mergeAll(
+        platform,
+        ledger,
+        billing,
+        numbering,
+        approvals,
+        PayeeAccountReaderLive.pipe(Layer.provide(database)),
+        XlsxReaderLive,
+      ),
+    ),
   )
 
   const documents = DocumentsLive.pipe(

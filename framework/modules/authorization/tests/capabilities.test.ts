@@ -142,6 +142,7 @@ describe("capability naming contract", () => {
         "billing.opening_item.load",
         "settlement.payment.receive",
         "settlement.payment.make",
+        "settlement.payment.approve",
         "settlement.refund.pay",
         "settlement.payment.reverse",
         "settlement.report.read",

@@ -260,6 +260,7 @@ export {
   paymentAllocations,
   paymentDirection,
   paymentPurpose,
+  paymentRequests,
   paymentReversals,
   payments,
   paymentTerms,

@@ -13,6 +13,10 @@ import {
   XlsxFile,
 } from "../../../../framework/foundation/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
+import {
+  ApprovalRequest,
+  type ApprovalSubject,
+} from "../../../../framework/modules/approvals/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type {
   AccountingLegalEntityNotFound,
@@ -269,6 +273,67 @@ export const RecordAdvanceInput = Schema.Struct({
   amount: PositiveAmount,
   source: AdvanceSource,
 })
+
+/**
+ * What a payment to a supplier states to its approval policy beside its amount (ADR-0258). The choices of
+ * each measure go from the least reason to look to the most.
+ */
+export const PaymentApprovalSubject = {
+  subjectType: "settlement.payment",
+  measures: [
+    { name: "payee", kind: "choice", choices: ["known", "new"] },
+    { name: "bank_account", kind: "choice", choices: ["settled", "changed", "unconfirmed"] },
+  ],
+} as const satisfies ApprovalSubject
+
+/** Why the money should go out, for the approver. */
+const RequestReason = TrimmedText(300)
+
+export const RequestPaymentInput = Schema.Struct({
+  ...PaymentFields,
+  /** The id the payment is recorded with once it is approved. */
+  paymentId: Uuid,
+  reason: RequestReason,
+})
+
+export const RequestAdvanceInput = Schema.Struct({
+  ...RecordAdvanceInput.fields,
+  paymentId: Uuid,
+  reason: RequestReason,
+})
+
+/** The request that counts for a payment, or null when the policy asks for none. */
+export const PaymentApproval = Schema.Struct({
+  paymentId: Uuid,
+  approval: Schema.NullOr(ApprovalRequest),
+})
+
+export type PaymentApproval = Schema.Schema.Type<typeof PaymentApproval>
+
+/** The payment an approver was asked about. */
+export const RequestedPayment = Schema.Struct({
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  /** The order an advance is for; null for a payment of bills. */
+  source: Schema.NullOr(AdvanceSource),
+  amount: FinancialMajorAmount,
+  cashAccountId: Schema.NullOr(Uuid),
+  allocations: Schema.Array(Allocation),
+  /** The bank accounts the party had then. */
+  bankAccountIds: Schema.Array(Uuid),
+})
+
+export const PaymentRequest = Schema.Struct({
+  paymentId: Uuid,
+  /** The payment is recorded on this day or later. */
+  paymentDate: CalendarDate,
+  payment: RequestedPayment,
+  approval: ApprovalRequest,
+})
+
+export type PaymentRequest = Schema.Schema.Type<typeof PaymentRequest>
+
+export const PaymentRequestInput = Schema.Struct({ ...ScopedInput, paymentId: Uuid })
 
 export const RefundInput = Schema.Struct({
   ...ScopedInput,
@@ -698,6 +763,8 @@ export type PaymentFailure =
   | SettlementErrors.AllocationMismatch
   | SettlementErrors.PaymentAlreadyAllocated
   | SettlementErrors.PaymentNotFound
+  | SettlementErrors.PaymentApprovalRequired
+  | SettlementErrors.PaymentRequestChanged
   | SettlementErrors.RefundExceedsClaim
   | SettlementErrors.RefundMismatch
   | BillingDocumentNotFound
@@ -746,6 +813,21 @@ export interface SettlementService {
   readonly makePayment: (
     input: Schema.Codec.Encoded<typeof MakePaymentInput>,
   ) => Effect.Effect<Payment, PaymentFailure>
+  /**
+   * Asks for the approval that the policy wants for a payment, before it is recorded (ADR-0258).
+   * Repeatable with the same content; other content under the id is refused.
+   */
+  readonly requestPayment: (
+    input: Schema.Codec.Encoded<typeof RequestPaymentInput>,
+  ) => Effect.Effect<PaymentApproval, PaymentFailure>
+  /** The same for an advance; the caller vouches for the order. */
+  readonly requestAdvance: (
+    input: Schema.Codec.Encoded<typeof RequestAdvanceInput>,
+  ) => Effect.Effect<PaymentApproval, PaymentFailure>
+  /** The payment that was asked for under an id, for the person who decides it. */
+  readonly getPaymentRequest: (
+    input: Schema.Codec.Encoded<typeof PaymentRequestInput>,
+  ) => Effect.Effect<PaymentRequest, SettlementErrors.PaymentRequestNotFound | CommonFailure>
   /**
    * Records an advance for an order (ADR-0200): cash against the advances of customers or suppliers.
    * The caller vouches for the order; allocating the advance moves it to the invoice.

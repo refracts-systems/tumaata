@@ -143,6 +143,7 @@ export const CapabilityIds = [
   "settlement.payment_term.read",
   "settlement.payment.receive",
   "settlement.payment.make",
+  "settlement.payment.approve",
   "settlement.refund.pay",
   "settlement.payment.reverse",
   "settlement.report.read",
@@ -713,6 +714,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("settlement.payment.make", "settlement", "payment", "make", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("settlement.payment.approve", "settlement", "payment", "approve", [
     "tenant",
     "legal_entity",
   ]),
