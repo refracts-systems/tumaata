@@ -42,8 +42,9 @@ shows every value on one board.
   quiet buttons with a background only on hover, focus, or an open menu. A wide gap separates work
   on the left from context on the right, and a middle dot joins one phrase. The period shows its
   state only when it is not open: "Des 2026 · Ditutup". The entity name truncates first; the period
-  and its state never do. On a phone the bar has two rows: context, then "Alur", search, and
-  "+ Buat".
+  and its state never do. On a phone the context is one row at the top, with
+  the company above the branch and period, and "Alur", "Cari", "Tab", and "Buat" are one row at the
+  bottom ([ADR-0250](../decisions/0250-put-work-at-the-bottom-on-a-phone.md)).
 - "+ Buat" lists the current screen's document first, then the role's list, then "Lainnya lewat Ctrl
   K". A document made from another starts on the source document's screen.
 - The spine holds flows and books only. What waits for a person is in "Perlu tindakan", the group is

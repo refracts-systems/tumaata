@@ -39,8 +39,9 @@ skip link to `#main`, exactly one `main`, and three parts:
 - a spine on the left with the role home, its flows and their open counts, then search, the day
   recap, the flow board, and flow settings. It is 184px wide with full names, and the person
   can narrow it to a 104px rail with short names
-  ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md)); on a phone it sits behind one
-  toggle.
+  ([ADR-0248](../decisions/0248-show-the-spine-with-full-names.md)); on a phone it is
+  the sheet behind "Alur" in the bottom row
+  ([ADR-0250](../decisions/0250-put-work-at-the-bottom-on-a-phone.md)).
 
 The three parts form one frame plane with no surfaces or shadow, and the current tab's page is one
 sheet that the active tab joins; only floating layers (palette, dialogs, menus, pickers, toasts)
@@ -114,6 +115,7 @@ The tab row recovers ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-an
 - closing the current tab goes to the tab it came from, then the tab used last, then "Perlu
   tindakan", and Back and Forward follow the pages actually visited;
 - when the row does not fit, at 390px or under zoom, it shows the current tab and "Tab terbuka (n)",
+  on a phone "Tab" in the bottom row opens that list (ADR-0250),
   and a thirteenth tab offers "Kelola tab" without closing any;
 - a tab with unacknowledged changes says so, and closing it tries to save first and stays open if
   saving fails;
