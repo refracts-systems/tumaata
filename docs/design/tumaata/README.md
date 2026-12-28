@@ -72,6 +72,8 @@ The primary visual reference for the web application
 - The logo, typography, and logo archive pages are only on the canvas. The logo page has one board for each version, size
   rule, and use of the logo (`LG-…`, ADR-0246). The typography page tells step by step how the typefaces of ADR-0247 were
   chosen. The archive keeps the directions that were compared. None of the three is a reference for a screen.
+- The page "Bar atas dan logo pelanggan" is only on the canvas too. It draws the top bar, the customer's logo in it, and the
+  same bar beside other systems (ADR-0248, ADR-0249).
 - Earlier names: before 5 December 2026 the canvas had pages 1 to 4 (S7, E, A, and R), the A boards
   were `Arketipe*` files, and the L boards were `R*` files titled 4.1 to 4.6 (RBeranda, RPersetujuan,
   RSituasi, RGrup, RLot, RHelpdesk). Older ADRs and proposals use those names.
