@@ -302,8 +302,7 @@ the measure `outcome`; without a step that covers it, it is refused (`MissingGoo
 value out of the books alone. `clearMissingGoods` posts it once it is approved (`MissingGoodsApprovalRequired`) and when
 the units are still missing, from goods received not invoiced to the role `supplier_claim` or `goods_not_received`.
 
-The debt to the supplier, the hold on its payment, and the input tax do not change. The input tax of the units is shown,
-so that somebody can look at it with the tax return.
+The debt to the supplier and the hold on its payment do not change.
 Why: [ADR-0263](../../../docs/decisions/0263-decide-about-goods-that-never-come.md).
 Enforced by: `src/missing-goods.ts`; `billing.protect_missing_goods`; `tests/chains/missing-goods.postgres.test.ts`.
 
@@ -314,6 +313,17 @@ its own transaction, so it posts as if nothing had been decided. A request that 
 closed. `takeBackMissingGoods` puts back what is left with a reason, such as a claim that the supplier refuses; the units
 are open again and can be decided anew. PostgreSQL refuses to change what was asked, posted, or put back.
 Enforced by: `src/missing-goods.ts`, `src/receipts.ts`; `tests/chains/missing-goods.postgres.test.ts`.
+
+### `BIL-MISSING-3` The tax code decides about the input tax of goods that never came
+
+A clearing keeps which bills its units are from, the oldest first, with their input tax and what the tax code says of it
+(`TAX-SUPPLY-1`), read when it is asked for. `review` and `stays` post nothing. With `falls_away` a claim is marked
+`awaits_document`, and the credit note of the supplier takes the tax back; a loss posts the tax from `input_tax` to
+`goods_not_received` together with the value, and the amount to approve is both. Units that are put back give their tax
+back, first to the bill that is no longer short, and the parts add up to the whole.
+Why: [ADR-0265](../../../docs/decisions/0265-let-a-tax-code-say-what-happens-without-a-supply.md).
+Enforced by: `src/missing-goods-tax.ts`, `src/missing-goods.ts`; `billing.protect_missing_goods`;
+`tests/chains/missing-goods.postgres.test.ts`.
 
 ### `BIL-CREDIT-1` A credit note credits at most what is left and reverses its document
 

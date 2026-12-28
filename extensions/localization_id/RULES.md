@@ -46,6 +46,12 @@ Reading them needs `localization_id.tax_invoice.read` and making a file or recor
 `localization_id.tax_invoice.export`, each for the legal entity, next to the right to read the invoices, the
 customers, and the orders. Unit codes need `localization_id.setup.apply` for the tenant.
 
+### `LID-TAX-2` PPN on goods that never came is not deducted
+
+The setup makes the purchase code of PPN with `falls_away` (`TAX-SUPPLY-1`): the PPN of a loss becomes part of the loss, and
+a claim waits for the supplier to replace or cancel its tax invoice. Codes from before are not changed by the setup.
+Why: [ADR-0265](../../docs/decisions/0265-let-a-tax-code-say-what-happens-without-a-supply.md).
+
 ### `LID-WHT-1` Withheld tax lowers what we owe the supplier, once per line
 
 Withholding income tax names a bill, its lines, a tax object, and a day on or after the bill. The tax is the

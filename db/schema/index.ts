@@ -253,6 +253,8 @@ export {
   invoiceSettlements,
   missingGoodsClearingLines,
   missingGoodsClearings,
+  missingGoodsClearingBills,
+  missingGoodsUndoingBills,
   missingGoodsUndoings,
 } from "./billing.ts"
 

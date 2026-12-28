@@ -5,8 +5,10 @@ import type * as Schema from "effect/Schema"
 import {
   invoiceLines,
   invoices,
+  missingGoodsClearingBills,
   missingGoodsClearingLines,
   missingGoodsClearings,
+  missingGoodsUndoingBills,
   missingGoodsUndoings,
 } from "../../../../db/schema/billing.ts"
 import {
@@ -20,6 +22,7 @@ import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { GeneralLedgerService } from "../../accounting/mod.ts"
 import type { OrderReceiptsReader } from "../../procurement/mod.ts"
+import type { UndeliveredTax, UndeliveredTaxReader } from "../../tax/mod.ts"
 import {
   type MissingGoods,
   type MissingGoodsClearing,
@@ -34,6 +37,7 @@ import {
   MissingGoodsPolicyMissing,
 } from "./errors.ts"
 import { makeArrived } from "./matching.ts"
+import { inputTaxOutcome, putBack, unitsOfBills } from "./missing-goods-tax.ts"
 import { makeSourceLock } from "./sources.ts"
 
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
@@ -70,6 +74,17 @@ const creditedOf = (column: "quantity" | "matched_value") => sql<string>`(
     and credit_line.source_line_id = ${invoiceLines.id}
     and credit.kind = 'supplier_credit_note'
 )`
+
+/** Untaxed units have nothing to look at. */
+const saidOf = (rules: ReadonlyMap<string, UndeliveredTax>, taxCodeId: string | null) =>
+  taxCodeId === null ? "stays" : (rules.get(taxCodeId) ?? "review")
+
+/** One answer for several bills: they agree, or a person looks. */
+const together = (said: ReadonlyArray<UndeliveredTax>) => {
+  const [first = "stays", ...others] = new Set(said)
+
+  return others.length === 0 ? first : "review"
+}
 
 type Left = { readonly purchaseOrderLineId: string; readonly left: string }
 
@@ -127,7 +142,9 @@ export const makeMissingGoods = (
             purchaseOrderLineId: sql<string>`${invoiceLines.sourceLineId}`,
             productId: invoiceLines.productId,
             description: invoiceLines.description,
+            invoiceLineId: invoiceLines.id,
             quantity: invoiceLines.quantity,
+            taxCodeId: invoiceLines.taxCodeId,
             taxAmount: invoiceLines.taxAmount,
             units: sql<string>`(${invoiceLines.quantity} - ${creditedOf("quantity")})::text`,
             matched: sql<string>`(${invoiceLines.matchedValue} - ${creditedOf("matched_value")})::numeric(24,2)::text`,
@@ -188,6 +205,64 @@ export const makeMissingGoods = (
       "billing.missing_goods.clearing_lines",
     )
 
+  const billUndone = sql<string>`(
+    select coalesce(sum(${missingGoodsUndoingBills.quantity}), 0) from ${missingGoodsUndoingBills}
+    where ${missingGoodsUndoingBills.tenantId} = ${missingGoodsClearingBills.tenantId}
+      and ${missingGoodsUndoingBills.clearingId} = ${missingGoodsClearingBills.clearingId}
+      and ${missingGoodsUndoingBills.invoiceLineId} = ${missingGoodsClearingBills.invoiceLineId}
+  )`
+
+  /** The bills of clearings with what is left of them, the oldest bill first. */
+  const billsOf = (tenantId: string, where: ReturnType<typeof eq>) =>
+    database.query(
+      (db) =>
+        db
+          .select({
+            clearingId: missingGoodsClearings.id,
+            outcome: missingGoodsClearings.outcome,
+            journalEntryId: missingGoodsClearings.journalEntryId,
+            purchaseOrderLineId: missingGoodsClearingBills.purchaseOrderLineId,
+            invoiceLineId: missingGoodsClearingBills.invoiceLineId,
+            invoiceId: invoices.id,
+            number: invoices.number,
+            supplierReference: invoices.supplierReference,
+            billDate: invoices.invoiceDate,
+            quantity: missingGoodsClearingBills.quantity,
+            inputTax: missingGoodsClearingBills.inputTax,
+            undelivered: missingGoodsClearingBills.undelivered,
+            left: sql<string>`(${missingGoodsClearingBills.quantity} - ${billUndone})::text`,
+          })
+          .from(missingGoodsClearings)
+          .innerJoin(
+            missingGoodsClearingBills,
+            and(
+              eq(missingGoodsClearingBills.tenantId, missingGoodsClearings.tenantId),
+              eq(missingGoodsClearingBills.clearingId, missingGoodsClearings.id),
+            ),
+          )
+          .innerJoin(
+            invoices,
+            and(
+              eq(invoices.tenantId, missingGoodsClearingBills.tenantId),
+              eq(invoices.id, missingGoodsClearingBills.invoiceId),
+            ),
+          )
+          .where(and(eq(missingGoodsClearings.tenantId, tenantId), where))
+          .orderBy(
+            asc(invoices.createdAt),
+            asc(invoices.number),
+            asc(missingGoodsClearingBills.invoiceLineId),
+          ),
+      "billing.missing_goods.clearing_bills",
+    )
+
+  type ClearedBills = Effect.Success<ReturnType<typeof billsOf>>
+
+  const lostTaxOf = (bills: ClearedBills) =>
+    bills
+      .filter(({ undelivered, outcome }) => inputTaxOutcome(undelivered, outcome) === "lost")
+      .reduce((sum, bill) => sum + minor(bill.inputTax), 0n)
+
   type ClearingLine = Effect.Success<ReturnType<typeof linesOf>>[number]
 
   const isPosted = ({ clearing }: ClearingLine) => clearing.journalEntryId !== null
@@ -204,6 +279,20 @@ export const makeMissingGoods = (
       tenantId,
       eq(missingGoodsClearings.purchaseOrderId, purchaseOrderId),
     )).filter(isPosted)
+
+    const decidedUnits = new Map<string, bigint>()
+
+    for (const bill of yield* billsOf(
+      tenantId,
+      eq(missingGoodsClearings.purchaseOrderId, purchaseOrderId),
+    )) {
+      if (bill.journalEntryId === null) continue
+
+      decidedUnits.set(
+        bill.invoiceLineId,
+        (decidedUnits.get(bill.invoiceLineId) ?? 0n) + BigInt(bill.left),
+      )
+    }
 
     const take = makeArrived(
       new Map(orderLines.map((line) => [line.purchaseOrderLineId, BigInt(line.here)])),
@@ -234,12 +323,27 @@ export const makeMissingGoods = (
 
       const open = missing > decided ? missing - decided : 0n
 
+      /** The first open units by bill, with the tax that each bill charged on them. */
+      const unitsOf = (units: bigint) =>
+        unitsOfBills(late, decidedUnits, units).map(({ bill, quantity }) => ({
+          invoiceId: bill.invoiceId,
+          invoiceLineId: bill.invoiceLineId,
+          taxCodeId: bill.taxCodeId,
+          quantity,
+          inputTax: (minor(bill.taxAmount) * quantity) / BigInt(bill.quantity),
+        }))
+
+      const openUnits = unitsOf(open)
+
       return [
         {
           legalEntityId: first.legalEntityId,
           partyId: first.partyId,
           missing,
           open,
+          unitsOf,
+          missingByBill: late,
+          taxCodeIds: openUnits.flatMap(({ taxCodeId }) => taxCodeId ?? []),
           view: {
             purchaseOrderId,
             purchaseOrderLineId,
@@ -251,12 +355,7 @@ export const makeMissingGoods = (
             missing: open.toString(),
             unitPrice,
             value: major(open * price),
-            inputTax: major(
-              late.reduce(
-                (sum, line) => sum + (minor(line.taxAmount) * line.missing) / BigInt(line.quantity),
-                0n,
-              ),
-            ),
+            inputTax: major(openUnits.reduce((sum, { inputTax }) => sum + inputTax, 0n)),
             since: first.invoiceDate,
             bills: late.map((line) => ({
               invoiceId: line.invoiceId,
@@ -264,14 +363,18 @@ export const makeMissingGoods = (
               supplierReference: line.supplierReference,
               openAmount: major(minor(line.openAmount)),
             })),
-          } satisfies MissingGoods,
+          } satisfies Omit<MissingGoods, "inputTaxOutcomes">,
         },
       ]
     })
   })
 
   /** What is open in a legal entity, the longest waiting first. */
-  const list = Effect.fnUntraced(function* (tenantId: string, legalEntityId: string) {
+  const list = Effect.fnUntraced(function* (
+    tenantId: string,
+    legalEntityId: string,
+    readUndelivered: Effect.Success<typeof UndeliveredTaxReader>,
+  ) {
     const billed = yield* database.query(
       (db) =>
         db
@@ -305,10 +408,24 @@ export const makeMissingGoods = (
       concurrency: 4,
     })
 
-    return lines
-      .flat()
-      .filter(({ open }) => open > 0n)
-      .map(({ view }) => view)
+    const open = lines.flat().filter((line) => line.open > 0n)
+
+    const rules = yield* readUndelivered(tenantId, [
+      ...new Set(open.flatMap((line) => line.taxCodeIds)),
+    ])
+
+    return open
+      .map(({ view, taxCodeIds }): MissingGoods => {
+        const said = together(taxCodeIds.map((id) => saidOf(rules, id)))
+
+        return {
+          ...view,
+          inputTaxOutcomes: {
+            claim: inputTaxOutcome(said, "claim"),
+            loss: inputTaxOutcome(said, "loss"),
+          },
+        }
+      })
       .toSorted((left, right) => (left.since < right.since ? -1 : left.since > right.since ? 1 : 0))
   })
 
@@ -317,12 +434,15 @@ export const makeMissingGoods = (
     lines: readonly [ClearingLine, ...ReadonlyArray<ClearingLine>],
   ) {
     const [{ clearing }] = lines
+    const isOpen = clearing.journalEntryId === null
 
     const approval = yield* approvals.getForSubject({
       ...scope,
       subjectType,
       subjectId: clearing.id,
     })
+
+    const bills = yield* billsOf(scope.tenantId, eq(missingGoodsClearings.id, clearing.id))
 
     return {
       id: clearing.id,
@@ -333,13 +453,25 @@ export const makeMissingGoods = (
       reason: clearing.reason,
       value: major(minor(clearing.value)),
       inputTax: major(minor(clearing.inputTax)),
+      lostTax: major(lostTaxOf(bills)),
       requestedBy: clearing.requestedBy,
       postingDate: clearing.postingDate,
       lines: lines.map(({ purchaseOrderLineId, quantity, unitPrice, left }) => ({
         purchaseOrderLineId,
         quantity,
         unitPrice,
-        left: clearing.journalEntryId === null ? "0" : left,
+        left: isOpen ? "0" : left,
+      })),
+      bills: bills.map((bill) => ({
+        invoiceId: bill.invoiceId,
+        number: bill.number,
+        supplierReference: bill.supplierReference,
+        billDate: bill.billDate,
+        purchaseOrderLineId: bill.purchaseOrderLineId,
+        quantity: bill.quantity,
+        left: isOpen ? "0" : bill.left,
+        inputTax: major(minor(bill.inputTax)),
+        inputTaxOutcome: inputTaxOutcome(bill.undelivered, bill.outcome),
       })),
       approval: approval === null ? null : { requestId: approval.id, status: approval.status },
     } satisfies MissingGoodsClearing
@@ -403,6 +535,7 @@ export const makeMissingGoods = (
   const request = Effect.fnUntraced(function* (
     scope: Scope,
     asked: Asked,
+    readUndelivered: Effect.Success<typeof UndeliveredTaxReader>,
     require: (legalEntityId: string | null) => Effect.Effect<void, AuthorizationDenied>,
   ) {
     const { tenantId } = scope
@@ -428,15 +561,33 @@ export const makeMissingGoods = (
 
     const value = lines.reduce((sum, line) => sum + line.quantity * minor(line.view.unitPrice), 0n)
 
-    const inputTax = lines.reduce(
-      (sum, line) => sum + (minor(line.view.inputTax) * line.quantity) / line.missing,
-      0n,
+    const units = lines.flatMap((line) =>
+      line.unitsOf(line.quantity).map((unit) => ({
+        ...unit,
+        purchaseOrderLineId: line.view.purchaseOrderLineId,
+      })),
     )
 
+    const rules = yield* readUndelivered(tenantId, [
+      ...new Set(units.flatMap(({ taxCodeId }) => taxCodeId ?? [])),
+    ])
+
+    const bills = units.map(({ taxCodeId, ...unit }) => ({
+      ...unit,
+      undelivered: saidOf(rules, taxCodeId),
+    }))
+
+    const inputTax = bills.reduce((sum, bill) => sum + bill.inputTax, 0n)
+
+    const lostTax = bills
+      .filter(({ undelivered }) => inputTaxOutcome(undelivered, outcome) === "lost")
+      .reduce((sum, bill) => sum + bill.inputTax, 0n)
+
+    // Whoever approves a loss decides about the tax that is lost with it too.
     const subject = {
       ...scope,
       subjectType,
-      amount: major(value),
+      amount: major(value + lostTax),
       measures: { outcome },
     }
 
@@ -465,6 +616,15 @@ export const makeMissingGoods = (
           purchaseOrderLineId: line.view.purchaseOrderLineId,
           quantity: line.quantity.toString(),
           unitPrice: line.view.unitPrice,
+        })),
+      )
+      await tx.insert(missingGoodsClearingBills).values(
+        bills.map((bill) => ({
+          ...bill,
+          tenantId,
+          clearingId,
+          quantity: bill.quantity.toString(),
+          inputTax: major(bill.inputTax),
         })),
       )
     }, "billing.missing_goods.request")
@@ -507,6 +667,8 @@ export const makeMissingGoods = (
 
     yield* requireMissing(tenantId, asked.purchaseOrderId, lines)
 
+    const lostTax = lostTaxOf(yield* billsOf(tenantId, eq(missingGoodsClearings.id, clearingId)))
+
     const journal = yield* ledger.postDocumentEntry({
       ...scope,
       legalEntityId: asked.legalEntityId,
@@ -515,8 +677,15 @@ export const makeMissingGoods = (
       description: asked.reason,
       source: { type: subjectType, id: clearingId },
       lines: [
-        { role: roleOf(asked.outcome), debit: asked.value, credit: "0" },
+        {
+          role: roleOf(asked.outcome),
+          debit: major(minor(asked.value) + lostTax),
+          credit: "0",
+        },
         { role: "goods_received_not_invoiced", debit: "0", credit: asked.value },
+        ...(lostTax === 0n
+          ? []
+          : [{ role: "input_tax" as const, debit: "0", credit: major(lostTax) }]),
       ],
     })
 
@@ -550,18 +719,36 @@ export const makeMissingGoods = (
       cause,
       reason = null,
       postingDate,
+      missing = new Map(),
     }: {
       readonly cause: "arrival" | "credit" | "person"
       readonly reason?: string | null
       readonly postingDate: string
+      /** What is still missing of each bill line, so that the tax goes back to the bill that was explained. */
+      readonly missing?: ReadonlyMap<string, bigint>
     },
   ) {
     const { tenantId } = scope
     const undoingId = uuidv7()
 
-    const value = major(
-      units.reduce((sum, { line, quantity }) => sum + quantity * minor(line.unitPrice), 0n),
+    const value = units.reduce(
+      (sum, { line, quantity }) => sum + quantity * minor(line.unitPrice),
+      0n,
     )
+
+    const cleared = yield* billsOf(tenantId, eq(missingGoodsClearings.id, clearing.id))
+
+    const back = units.flatMap(({ line, quantity }) =>
+      putBack(
+        cleared.filter((bill) => bill.purchaseOrderLineId === line.purchaseOrderLineId),
+        missing,
+        quantity,
+      ),
+    )
+
+    const foundTax = back
+      .filter(({ bill }) => inputTaxOutcome(bill.undelivered, bill.outcome) === "lost")
+      .reduce((sum, { inputTax }) => sum + inputTax, 0n)
 
     const journal = yield* ledger.postDocumentEntry({
       ...scope,
@@ -570,8 +757,11 @@ export const makeMissingGoods = (
       reference: `billing/missing_goods/${clearing.id}/${undoingId}`,
       source: { type: subjectType, id: clearing.id },
       lines: [
-        { role: "goods_received_not_invoiced", debit: value, credit: "0" },
-        { role: roleOf(clearing.outcome), debit: "0", credit: value },
+        { role: "goods_received_not_invoiced", debit: major(value), credit: "0" },
+        ...(foundTax === 0n
+          ? []
+          : [{ role: "input_tax" as const, debit: major(foundTax), credit: "0" }]),
+        { role: roleOf(clearing.outcome), debit: "0", credit: major(value + foundTax) },
       ],
     })
 
@@ -592,6 +782,23 @@ export const makeMissingGoods = (
           })),
         ),
       "billing.missing_goods.undo",
+    )
+
+    if (back.length === 0) return
+
+    yield* database.query(
+      (db) =>
+        db.insert(missingGoodsUndoingBills).values(
+          back.map(({ bill, quantity, inputTax }) => ({
+            tenantId,
+            undoingId,
+            clearingId: clearing.id,
+            invoiceLineId: bill.invoiceLineId,
+            quantity: quantity.toString(),
+            inputTax: major(inputTax),
+          })),
+        ),
+      "billing.missing_goods.undo_bills",
     )
   })
 
@@ -646,8 +853,14 @@ export const makeMissingGoods = (
       new Map(missing.map((line) => [line.view.purchaseOrderLineId, line.missing])),
     )
 
+    const missingByBill = new Map(
+      missing.flatMap((line) =>
+        line.missingByBill.map((bill) => [bill.invoiceLineId, bill.missing]),
+      ),
+    )
+
     for (const units of explained) {
-      yield* undo(scope, units[0]!.line, units, { cause, postingDate })
+      yield* undo(scope, units[0]!.line, units, { cause, postingDate, missing: missingByBill })
     }
 
     // A request that asks for more than is missing now is closed, so nobody decides it for nothing.

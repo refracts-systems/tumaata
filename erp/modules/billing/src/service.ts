@@ -59,7 +59,7 @@ import {
   SalesDocumentService,
   SalesOrderInvalidState,
 } from "../../sales/mod.ts"
-import { TaxService } from "../../tax/mod.ts"
+import { TaxService, UndeliveredTaxReader } from "../../tax/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
 import { makeBillExceptions } from "./bill-exceptions.ts"
@@ -409,6 +409,7 @@ export const makeBillingService = Effect.gen(function* () {
   const receipts = yield* OrderReceiptsReader
   const holds = makeBillHolds(database, approvals, receipts)
   const missingGoods = makeMissingGoods(database, approvals, receipts, ledger)
+  const readUndelivered = yield* UndeliveredTaxReader
   const returnCredits = makeReturnCredits(database)
   const combinedProposals = makeCombinedProposals(database, sales)
 
@@ -1962,7 +1963,7 @@ export const makeBillingService = Effect.gen(function* () {
   ) {
     const decoded = yield* readsEntity(MissingGoodsInput, BillingCapabilities.documentRead)(input)
 
-    return yield* missingGoods.list(decoded.tenantId, decoded.legalEntityId)
+    return yield* missingGoods.list(decoded.tenantId, decoded.legalEntityId, readUndelivered)
   })
 
   const listMissingGoodsClearings = Effect.fn("BillingService.listMissingGoodsClearings")(
@@ -1996,7 +1997,7 @@ export const makeBillingService = Effect.gen(function* () {
     )(input)
 
     return yield* database.withTransaction(
-      missingGoods.request(decoded, decoded, require),
+      missingGoods.request(decoded, decoded, readUndelivered, require),
       "billing.missing_goods_request.atomic",
     )
   })

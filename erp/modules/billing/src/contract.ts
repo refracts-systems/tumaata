@@ -255,6 +255,14 @@ export const MissingGoodsOutcome = Schema.Literals(["claim", "loss"])
 
 export type MissingGoodsOutcome = Schema.Schema.Type<typeof MissingGoodsOutcome>
 
+/**
+ * What happens to the input tax of units that never came (ADR-0265): a person looks at it, it stays deducted, it
+ * waits for the supplier to change its document, or it is lost with the goods.
+ */
+export const InputTaxOutcome = Schema.Literals(["review", "stays", "awaits_document", "lost"])
+
+export type InputTaxOutcome = Schema.Schema.Type<typeof InputTaxOutcome>
+
 export const MissingGoodsSubject = {
   subjectType: "billing.missing_goods",
   measures: [{ name: "outcome", kind: "choice", choices: MissingGoodsOutcome.literals }],
@@ -275,8 +283,10 @@ export const MissingGoods = Schema.Struct({
   unitPrice: FinancialMajorAmount,
   /** The missing units at the price of the order, as goods received not invoiced holds them. */
   value: FinancialMajorAmount,
-  /** Input tax that the bills declared on units that are not here. */
+  /** Input tax that the bills declared on the missing units. */
   inputTax: FinancialMajorAmount,
+  /** What happens to that tax with each outcome; `review` as soon as one of the tax codes says so. */
+  inputTaxOutcomes: Schema.Struct({ claim: InputTaxOutcome, loss: InputTaxOutcome }),
   /** The day of the oldest bill whose units are not here. */
   since: CalendarDate,
   bills: Schema.Array(
@@ -300,8 +310,10 @@ export const MissingGoodsClearing = Schema.Struct({
   outcome: MissingGoodsOutcome,
   reason: Schema.String,
   value: FinancialMajorAmount,
-  /** Input tax of the units, to be looked at with the tax return; nothing is posted for it. */
+  /** Input tax of the units. */
   inputTax: FinancialMajorAmount,
+  /** The part of it that is lost with the goods, and is posted with them. */
+  lostTax: FinancialMajorAmount,
   requestedBy: Schema.String,
   /** Null until it is approved and posted. */
   postingDate: Schema.NullOr(CalendarDate),
@@ -312,6 +324,20 @@ export const MissingGoodsClearing = Schema.Struct({
       unitPrice: FinancialMajorAmount,
       /** Units it still explains: not those that came, were credited, or were taken back. */
       left: Schema.String,
+    }),
+  ),
+  /** The bills of the units, and what happens to the input tax of each: the tax return of its day is concerned. */
+  bills: Schema.Array(
+    Schema.Struct({
+      invoiceId: Uuid,
+      number: Schema.String,
+      supplierReference: Schema.NullOr(Schema.String),
+      billDate: CalendarDate,
+      purchaseOrderLineId: Uuid,
+      quantity: Quantity,
+      left: Schema.String,
+      inputTax: FinancialMajorAmount,
+      inputTaxOutcome: InputTaxOutcome,
     }),
   ),
   approval: Schema.NullOr(Schema.Struct({ requestId: Uuid, status: ApprovalStatus })),

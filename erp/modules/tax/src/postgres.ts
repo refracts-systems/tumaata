@@ -27,6 +27,7 @@ const selection = {
   rate: taxCodes.rate,
   direction: taxCodes.direction,
   active: taxCodes.active,
+  undelivered: taxCodes.undelivered,
 }
 
 const normalized = <T extends { rate: string }>(row: T) => ({
@@ -81,6 +82,7 @@ export const makeTaxPostgresStore = Effect.fn("Tax.makePostgresStore")(function*
                 name: command.name,
                 rate: command.rate,
                 direction: command.direction,
+                undelivered: command.undelivered,
               })
               .returning(selection),
           "tax.tax_code.create",
@@ -93,6 +95,24 @@ export const makeTaxPostgresStore = Effect.fn("Tax.makePostgresStore")(function*
               : error,
           ),
         ),
+    setUndeliveredTax: (tenantId, taxCodeId, undelivered) =>
+      database
+        .query(
+          (db) =>
+            db
+              .update(taxCodes)
+              .set({ undelivered, updatedAt: new Date() })
+              .where(
+                and(
+                  eq(taxCodes.tenantId, tenantId),
+                  eq(taxCodes.id, taxCodeId),
+                  eq(taxCodes.direction, "purchase"),
+                ),
+              )
+              .returning(selection),
+          "tax.tax_code.set_undelivered",
+        )
+        .pipe(Effect.map((rows) => rows.map(normalized)[0])),
     addTaxCodeRate: (value) =>
       database
         .query(

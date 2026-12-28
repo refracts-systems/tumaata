@@ -5,6 +5,7 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0102, ADR-0103, ADR-0104, ADR-0195, ADR-0222, ADR-0260
 - Amends: None
+- Amended by: ADR-0265 (decision 6: the input tax follows the tax code)
 - Supersedes: None
 - Superseded by: None
 - Changes: `erp/modules/billing/RULES.md`, `docs/design/refusals-on-screen.md`, `docs/design/roles-and-duties.md`, the mockups

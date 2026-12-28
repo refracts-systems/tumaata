@@ -26,6 +26,7 @@ import {
   TaxDirection,
   TaxRate,
   TaxService,
+  UndeliveredTax,
 } from "./mod.ts"
 
 export const TaxHttpGroup = HttpApiGroup.make("Tax").add(
@@ -42,8 +43,16 @@ export const TaxHttpGroup = HttpApiGroup.make("Tax").add(
       name: ShortString,
       rate: TaxRate,
       direction: TaxDirection,
+      undelivered: Schema.optionalKey(UndeliveredTax),
     }),
     success: TaxCode.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setUndeliveredTax", "/tax/tax-codes/:id/undelivered", {
+    params: { id: Uuid },
+    headers: TenantHeaders,
+    payload: Schema.Struct({ undelivered: UndeliveredTax }),
+    success: TaxCode,
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("addTaxCodeRate", "/tax/tax-codes/:id/rates", {
@@ -94,6 +103,21 @@ export const TaxHttpHandlers = HttpApiBuilder.group(TaxHttpApi, "Tax", (handlers
 
           return yield* TaxHttpErrors.apiEffect(
             service.createTaxCode({ principal, tenantId: headers["x-tenant-id"], ...payload }),
+          )
+        }),
+      )
+      .handle(
+        "setUndeliveredTax",
+        Effect.fn("Http.Tax.setUndeliveredTax")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* TaxHttpErrors.apiEffect(
+            service.setUndeliveredTax({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              taxCodeId: params.id,
+              ...payload,
+            }),
           )
         }),
       )

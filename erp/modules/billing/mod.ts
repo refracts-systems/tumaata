@@ -32,6 +32,7 @@ export {
   ConfigureBillLookalikeRulesInput,
   RecordedLookalike,
   ClearMissingGoodsInput,
+  InputTaxOutcome,
   MissingGoods,
   MissingGoodsClearing,
   MissingGoodsClearingInput,

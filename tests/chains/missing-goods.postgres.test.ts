@@ -12,6 +12,10 @@ import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import { ProcurementCapabilities } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities } from "../../erp/modules/product/mod.ts"
 import { TaxCapabilities, TaxService } from "../../erp/modules/tax/mod.ts"
+import {
+  LocalizationIdCapabilities,
+  LocalizationIdService,
+} from "../../extensions/localization_id/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { ApprovalCapabilities, ApprovalService } from "../../framework/modules/approvals/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
@@ -112,6 +116,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             value: "600.00",
             // 11 percent of six units at the billed price of 101.00.
             inputTax: "66.66",
+            inputTaxOutcomes: { claim: "review", loss: "review" },
             since: tenth,
             bills: [
               {
@@ -155,7 +160,12 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const claim = asking("claim", "4")
           const asked = yield* billing.requestMissingGoods(claim)
-          assert.deepInclude(asked, { value: "400.00", inputTax: "44.44", postingDate: null })
+          assert.deepInclude(asked, {
+            value: "400.00",
+            inputTax: "44.44",
+            lostTax: "0.00",
+            postingDate: null,
+          })
           assert.deepStrictEqual(yield* billing.requestMissingGoods(claim), asked)
           assert.strictEqual(
             yield* refusal(billing.requestMissingGoods({ ...claim, outcome: "loss" })),
@@ -248,6 +258,227 @@ it.effect.skipIf(databaseUrl === undefined)(
             () => client`update billing.missing_goods_clearings set value = 1`,
             () => client`delete from billing.missing_goods_clearing_lines`,
             () => client`update billing.missing_goods_undoings set quantity = 1`,
+          ]) {
+            const refused = yield* Effect.flip(
+              Effect.tryPromise({ try: change, catch: (error) => error }),
+            )
+
+            assert.strictEqual(postgresConstraint(refused), "billing_missing_goods_immutable")
+          }
+        }).pipe(Effect.provide(erpChainLayers(client, grants)))
+      }),
+    ),
+  { timeout: 180_000 },
+)
+
+// [TAX-SUPPLY-1] [BIL-MISSING-3] [LID-TAX-2] ADR-0265
+it.effect.skipIf(databaseUrl === undefined)(
+  "lets the tax code decide whether input tax is lost with goods that never came",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const scope = { principal: clerk, tenantId }
+
+        const grants = [clerk, manager].flatMap(({ userAccountId }) =>
+          [...capabilities, ...Object.values(LocalizationIdCapabilities)].map((capability) => ({
+            userAccountId,
+            tenantId,
+            capability,
+          })),
+        )
+
+        yield* Effect.gen(function* () {
+          const approvals = yield* ApprovalService
+          const billing = yield* BillingService
+          const localization = yield* LocalizationIdService
+          const tax = yield* TaxService
+          const { supplier, order, balance } = yield* purchasingFixture(scope, legalEntityId)
+          const vendor = yield* supplier("PT Pemasok")
+
+          // Indonesia says it with its own codes; any other country says it on a code, without a localization.
+          yield* localization.setup({ ...scope, legalEntityId })
+          const codes = yield* tax.listTaxCodes({ ...scope, direction: "purchase" })
+          const ppn = codes.find(({ code }) => code === "PPN_MASUKAN_11")!
+          assert.strictEqual(ppn.undelivered, "falls_away")
+
+          const vat = yield* tax.createTaxCode({
+            ...scope,
+            code: "VAT20",
+            name: "VAT 20%",
+            rate: "20",
+            direction: "purchase",
+          })
+
+          assert.strictEqual(vat.undelivered, "review")
+          assert.strictEqual(
+            (yield* tax.setUndeliveredTax({
+              ...scope,
+              taxCodeId: vat.id,
+              undelivered: "stays",
+            })).undelivered,
+            "stays",
+          )
+          assert.strictEqual(
+            yield* refusal(
+              tax.setUndeliveredTax({
+                ...scope,
+                taxCodeId: (yield* tax.listTaxCodes({ ...scope, direction: "sales" }))[0]!.id,
+                undelivered: "stays",
+              }),
+            ),
+            "TaxCodeNotFound",
+          )
+          assert.strictEqual(
+            yield* refusal(
+              tax.createTaxCode({
+                ...scope,
+                code: "OUT",
+                name: "Out",
+                rate: "1",
+                direction: "sales",
+                undelivered: "stays",
+              }),
+            ),
+            "SchemaError",
+          )
+
+          yield* approvals.configurePolicy({
+            ...scope,
+            subjectType: MissingGoodsSubject.subjectType,
+            threshold: "0.00",
+            approverCapability: BillingCapabilities.missingGoodsApprove,
+          })
+
+          /** Goods received not invoiced, what the supplier owes, what is lost, and input tax. */
+          const books = Effect.all([
+            balance("goods_received_not_invoiced", "2026-12-31"),
+            balance("supplier_claim", "2026-12-31"),
+            balance("goods_not_received", "2026-12-31"),
+            balance("input_tax", "2026-12-31"),
+          ])
+
+          const outcomes = billing
+            .listMissingGoods({ ...scope, legalEntityId })
+            .pipe(
+              Effect.map((lines) =>
+                lines.map(({ missing, inputTax, inputTaxOutcomes }) => [
+                  missing,
+                  inputTax,
+                  inputTaxOutcomes,
+                ]),
+              ),
+            )
+
+          const settled = Effect.fnUntraced(function* (
+            from: { readonly purchaseOrderId: string; readonly purchaseOrderLineId: string },
+            outcome: "claim" | "loss",
+            quantity: string,
+          ) {
+            const { id, approval } = yield* billing.requestMissingGoods({
+              ...scope,
+              clearingId: uuidv7(),
+              purchaseOrderId: from.purchaseOrderId,
+              outcome,
+              reason: "Tidak pernah datang",
+              lines: [{ purchaseOrderLineId: from.purchaseOrderLineId, quantity }],
+            })
+
+            yield* approvals.decide({
+              principal: manager,
+              tenantId,
+              requestId: approval!.requestId,
+              decision: "approve",
+            })
+
+            return yield* billing.clearMissingGoods({ ...scope, clearingId: id, postingDate: day })
+          })
+
+          const billsOf = (clearingId: string) =>
+            billing
+              .getMissingGoodsClearing({ ...scope, clearingId })
+              .pipe(
+                Effect.map(({ bills }) =>
+                  bills.map(({ billDate, quantity, left, inputTax, inputTaxOutcome }) => [
+                    billDate,
+                    quantity,
+                    left,
+                    inputTax,
+                    inputTaxOutcome,
+                  ]),
+                ),
+              )
+
+          // Three units came, two of the first bill and three of the second did not.
+          const first = yield* order(vendor.accountId, { quantity: "8", taxCodeId: ppn.id })
+          yield* first.receive("3", tenth)
+          yield* first.bill("INV-1", { quantity: "5" }, tenth)
+          const second = yield* first.bill("INV-2", { quantity: "3" }, "2026-12-15")
+          assert.deepStrictEqual(yield* outcomes, [
+            ["5", "55.00", { claim: "awaits_document", loss: "lost" }],
+          ])
+          assert.deepStrictEqual(yield* books, ["500.00", "0.00", "0.00", "88.00"])
+
+          // A claim keeps the tax until the supplier changes its document; a loss takes the tax with it.
+          const claim = yield* settled(first, "claim", "1")
+          assert.strictEqual(claim.lostTax, "0.00")
+          assert.deepStrictEqual(yield* books, ["400.00", "100.00", "0.00", "88.00"])
+          const loss = yield* settled(first, "loss", "4")
+          assert.deepInclude(loss, { value: "400.00", inputTax: "44.00", lostTax: "44.00" })
+          assert.deepStrictEqual(yield* books, ["0.00", "100.00", "444.00", "44.00"])
+          assert.deepStrictEqual(yield* billsOf(claim.id), [
+            [tenth, "1", "1", "11.00", "awaits_document"],
+          ])
+          assert.deepStrictEqual(yield* billsOf(loss.id), [
+            [tenth, "1", "1", "11.00", "lost"],
+            ["2026-12-15", "3", "3", "33.00", "lost"],
+          ])
+
+          // A unit that comes gives its tax back, on the oldest bill, because that one was short first.
+          yield* first.receive("1", "2026-12-22")
+          assert.deepStrictEqual(yield* books, ["0.00", "100.00", "333.00", "55.00"])
+          assert.deepStrictEqual((yield* billsOf(loss.id))[0]!.slice(1, 4), ["1", "0", "11.00"])
+
+          // The supplier credits a unit of the second bill: its own credit note takes the tax back, once.
+          yield* billing.creditInvoice({
+            ...scope,
+            invoiceId: second.id,
+            creditDate: "2026-12-23",
+            lines: [{ invoiceLineId: second.lines[0]!.id, quantity: "1" }],
+          })
+          assert.deepStrictEqual(yield* books, ["0.00", "100.00", "222.00", "55.00"])
+          assert.deepStrictEqual((yield* billsOf(loss.id))[1]!.slice(1, 4), ["3", "2", "33.00"])
+
+          // The supplier refuses the claim, so it is taken back and becomes a loss with its tax.
+          yield* billing.takeBackMissingGoods({
+            ...scope,
+            clearingId: claim.id,
+            postingDate: "2026-12-24",
+            reason: "Pemasok menolak",
+          })
+          assert.deepStrictEqual(yield* outcomes, [
+            ["1", "11.00", { claim: "awaits_document", loss: "lost" }],
+          ])
+          yield* settled(first, "loss", "1")
+          assert.deepStrictEqual(yield* books, ["0.00", "0.00", "333.00", "44.00"])
+
+          // Where the law lets the deduction stay, a loss is only the value of the goods.
+          const abroad = yield* order(vendor.accountId, { quantity: "2", taxCodeId: vat.id })
+          yield* abroad.bill("INV-3", { quantity: "2" }, tenth)
+          assert.deepStrictEqual(yield* outcomes, [
+            ["2", "40.00", { claim: "stays", loss: "stays" }],
+          ])
+          assert.strictEqual((yield* settled(abroad, "loss", "2")).lostTax, "0.00")
+          assert.deepStrictEqual(yield* books, ["0.00", "0.00", "533.00", "84.00"])
+
+          // A later change of the code does not change what was decided.
+          yield* tax.setUndeliveredTax({ ...scope, taxCodeId: ppn.id, undelivered: "review" })
+          assert.strictEqual((yield* billsOf(loss.id))[1]![4], "lost")
+
+          for (const change of [
+            () => client`update billing.missing_goods_clearing_bills set input_tax = 1`,
+            () => client`delete from billing.missing_goods_undoing_bills`,
           ]) {
             const refused = yield* Effect.flip(
               Effect.tryPromise({ try: change, catch: (error) => error }),

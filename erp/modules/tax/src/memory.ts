@@ -55,11 +55,28 @@ export const makeTaxMemoryStore = (): TaxStore => {
           rate: normalizeRate(command.rate),
           direction: command.direction,
           active: true,
+          undelivered: command.undelivered ?? "review",
         }
 
         codes.push(code)
 
         return Effect.succeed(code)
+      }),
+    setUndeliveredTax: (tenantId, taxCodeId, undelivered) =>
+      Effect.sync(() => {
+        const index = codes.findIndex(
+          (code) =>
+            code.tenantId === tenantId && code.id === taxCodeId && code.direction === "purchase",
+        )
+
+        const code = codes[index]
+
+        if (code === undefined) return undefined
+
+        const changed = { ...code, undelivered }
+        codes[index] = changed
+
+        return changed
       }),
     addTaxCodeRate: (value) =>
       Effect.suspend((): Effect.Effect<TaxCodeRate, TaxCodeNotFound | TaxCodeRateAlreadyExists> => {

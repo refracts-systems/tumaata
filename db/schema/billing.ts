@@ -759,6 +759,46 @@ export const missingGoodsClearingLines = billingSchema.table(
   ],
 )
 
+/**
+ * Which billed units a clearing is about, with their input tax and what the tax code said of it that day
+ * (ADR-0265). Rows never change.
+ */
+export const missingGoodsClearingBills = billingSchema.table(
+  "missing_goods_clearing_bills",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    invoiceLineId: uuid("invoice_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    inputTax: money("input_tax"),
+    undelivered: text("undelivered", { enum: ["review", "stays", "falls_away"] }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.clearingId, table.invoiceLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId, table.purchaseOrderLineId],
+      foreignColumns: [
+        missingGoodsClearingLines.tenantId,
+        missingGoodsClearingLines.clearingId,
+        missingGoodsClearingLines.purchaseOrderLineId,
+      ],
+      name: "missing_goods_clearing_bills_line_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "missing_goods_clearing_bills_invoice_fkey",
+    }),
+    check(
+      "missing_goods_clearing_bills_values_check",
+      sql`${table.quantity} > 0 and ${table.inputTax} >= 0 and
+        ${table.undelivered} in ('review', 'stays', 'falls_away')`,
+    ),
+  ],
+)
+
 /** Units of a clearing that came after all, were credited, or were taken back by a person. Rows never change. */
 export const missingGoodsUndoings = billingSchema.table(
   "missing_goods_undoings",
@@ -795,6 +835,40 @@ export const missingGoodsUndoings = billingSchema.table(
       "missing_goods_undoings_values_check",
       sql`${table.quantity} > 0 and ${table.cause} in ('arrival', 'credit', 'person') and
         (${table.cause} = 'person') = (${table.reason} is not null)`,
+    ),
+  ],
+)
+
+/** The billed units that an undoing put back, with the input tax that came back with them. Rows never change. */
+export const missingGoodsUndoingBills = billingSchema.table(
+  "missing_goods_undoing_bills",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    undoingId: uuid("undoing_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    invoiceLineId: uuid("invoice_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    inputTax: money("input_tax"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.undoingId, table.invoiceLineId] }),
+    index("missing_goods_undoing_bills_clearing_idx").on(
+      table.tenantId,
+      table.clearingId,
+      table.invoiceLineId,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId, table.invoiceLineId],
+      foreignColumns: [
+        missingGoodsClearingBills.tenantId,
+        missingGoodsClearingBills.clearingId,
+        missingGoodsClearingBills.invoiceLineId,
+      ],
+      name: "missing_goods_undoing_bills_bill_fkey",
+    }),
+    check(
+      "missing_goods_undoing_bills_values_check",
+      sql`${table.quantity} > 0 and ${table.inputTax} >= 0`,
     ),
   ],
 )
