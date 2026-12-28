@@ -386,6 +386,31 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 </section>
 </sc-if>
 
+<sc-if value="{{ isAgr }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="ag-h" data-g="ADR-0198 · Ada" data-k="ok">
+<div class="cardh"><h2 id="ag-h">Perjanjian layanan pelanggan</h2></div>
+<sc-if value="{{ noAgr }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Belum ada perjanjian. Semua tiket memakai target umum perusahaan.</div></sc-if>
+<div class="tbox"><table class="t"><thead><tr><th>Pelanggan</th><th>Nomor</th><th>Berlaku</th><th>Respons pertama, Tinggi</th><th>Penyelesaian, Tinggi</th><th>Jam layanan</th></tr></thead><tbody>
+<sc-for list="{{agrs}}" as="a" hint-placeholder-count="2"><tr><td>{{a.who}}</td><td class="mono">{{a.ref}}</td><td>{{a.from}} sampai {{a.to}}</td><td>{{a.resp}}</td><td>{{a.res}}</td><td>{{a.hours}}</td></tr></sc-for>
+</tbody></table></div>
+<div class="pad hint">Janji di perjanjian dipakai lebih dulu, baru target kategori, prioritas, dan target umum. Isinya tidak bisa diubah setelah dicatat; perjanjian hanya bisa diakhiri lebih awal.</div>
+</section>
+<section class="card" aria-labelledby="jj-h" style="margin-top:16px" data-g="ADR-0232 · Ada" data-k="ok">
+<div class="cardh"><h2 id="jj-h">Jatah jam di kontrak</h2></div>
+<sc-if value="{{ noAgr }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Belum ada perjanjian yang menyertakan jam kerja.</div></sc-if>
+<div class="tbox"><table class="t"><thead><tr><th>Pelanggan</th><th>Jatah</th><th>Periode</th><th class="r">Terpakai</th><th class="r">Gratis</th><th class="r">Sisa</th><th>Tiket terbanyak</th></tr></thead><tbody>
+<sc-for list="{{jat}}" as="a" hint-placeholder-count="2"><tr><td>{{a.who}}</td><td>{{a.inc}}</td><td>{{a.per}}</td><td class="r">{{a.used}}</td><td class="r">{{a.free}}</td><td class="r"><span class="st {{a.c}}">{{a.left}}</span></td><td>{{a.top}}</td></tr></sc-for>
+</tbody></table></div>
+<div class="pad hint">Terpakai dihitung dari catatan kerja di tiket pelanggan, menurut hari kerjanya. Catatan yang salah dibatalkan dengan alasan, tidak diubah. Tiket tetap dilayani walau jatah habis; kelebihannya ditagih lewat baris pesanan. Penanggung jawab kontrak dikabari saat 80% terpakai.</div>
+</section>
+<section class="card" aria-labelledby="rp-h" style="margin-top:16px" data-g="ADR-0198 · Ada" data-k="ok">
+<div class="cardh"><h2 id="rp-h">Janji yang ditepati, November 2026</h2></div>
+<div class="tbox"><table class="t"><thead><tr><th>Jam</th><th>Prioritas</th><th class="r">Selesai</th><th class="r">Tepat waktu</th><th class="r">Lewat</th></tr></thead><tbody>
+<sc-for list="{{rep}}" as="a" hint-placeholder-count="4"><tr><td>{{a.m}}</td><td>{{a.p}}</td><td class="r">{{a.n}}</td><td class="r">{{a.met}}</td><td class="r">{{a.miss}}</td></tr></sc-for>
+</tbody></table></div>
+</section>
+</sc-if>
+
 <sc-if value="{{ isInc }}" hint-placeholder-val="{{ false }}">
 <sc-if value="{{ noInc }}" hint-placeholder-val="{{ false }}"><div class="card pad" role="status" style="color:var(--mu)">Belum ada insiden. Buat dari antrean dengan memilih beberapa tiket.</div></sc-if>
 <div style="display:grid;gap:14px">
@@ -427,9 +452,9 @@ class Component extends DCLogic {
     const idr = (n) => n === null || n === undefined ? '' : 'IDR ' + Math.round(n).toLocaleString('id-ID');
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
-    const SPEC = [["POST /helpdesk/tickets · GET /helpdesk/tickets, /mine, /:id", ["number (HD/<tahun>/<nomor>), title, description (maks 5000), category, priority, status", "requester, assignee, dueAt, breached, resolution, incidentId, subjectType, subjectId", "Tiket orang lain menjawab \"tidak ditemukan\""]], ["POST /helpdesk/tickets/:id/assign, transition, resolve, close, reopen", ["transition hanya ke in_progress atau waiting", "closed tidak bisa dipindah; resolved bisa dibuka lagi", "Subjek approvals.* ditolak"]], ["POST /helpdesk/incidents, /:id/tickets, /:id/resolve · GET /helpdesk/incidents/:id", ["Menautkan tiket ke insiden dan menyelesaikannya"]]];
-    const NEEDS = ["Dua jam SLA per tiket (respons pertama dan penyelesaian), jeda dengan alasan dan waktu tinjau, dan kalender jam kerja (B-24, lihat docs/proposals/scope-sla-and-work.md)."];
-    const BS = [["G-13", "ok", "Tiket, SLA hari kerja, antrean, insiden"], ["B-18", "ok", "Judul, status, waktu, dan daftar insiden"], ["B-19", "ok", "Daftar kategori dan petugas; close hanya dari resolved"], ["B-22", "ok", "Nomor dokumen terkait tiket"], ["B-23", "ok", "Waktu dibuat tiket untuk bilah SLA"], ["B-24", "new", "Dua jam SLA dan jeda dengan alasan"]];
+    const SPEC = [["POST /helpdesk/tickets · GET /helpdesk/tickets, /mine, /:id", ["number (HD/<tahun>/<nomor>), title, description (maks 5000), category, priority, status", "requester, assignee, dueAt, breached, resolution, incidentId, subjectType, subjectId", "Tiket orang lain menjawab \"tidak ditemukan\""]], ["POST /helpdesk/tickets/:id/assign, transition, resolve, close, reopen", ["transition hanya ke in_progress atau waiting", "closed tidak bisa dipindah; resolved bisa dibuka lagi", "Subjek approvals.* ditolak"]], ["GET, POST /helpdesk/tickets/:id/time · POST /helpdesk/time/:id/withdraw", ["entryId, workedOn, minutes (1 sampai 1440), note, freeBecause", "Hanya kerja sendiri, dan harinya sudah tiba"]], ["GET /helpdesk/service-agreements/:id/use?on=", ["allowance (minutes, per: month | agreement), from, to", "usedMinutes, freeMinutes, remainingMinutes, tickets[]"]], ["POST, GET /helpdesk/service-agreements · POST /:id/end", ["customerId, reference, startsOn, endsOn, hours, targets[]", "Dua perjanjian satu pelanggan tidak boleh tumpang tindih"]], ["GET /helpdesk/legal-entities/:id/service-report", ["Jam yang selesai per ukuran dan prioritas: tepat dan lewat"]], ["POST /helpdesk/incidents, /:id/tickets, /:id/resolve · GET /helpdesk/incidents/:id", ["Menautkan tiket ke insiden dan menyelesaikannya"]]];
+    const NEEDS = ["Tidak ada lagi. Semua yang diminta layar ini sudah dibangun per 24 Desember 2026."];
+    const BS = [["G-13", "ok", "Tiket, SLA hari kerja, antrean, insiden"], ["B-18", "ok", "Judul, status, waktu, dan daftar insiden"], ["B-19", "ok", "Daftar kategori dan petugas; close hanya dari resolved"], ["B-22", "ok", "Nomor dokumen terkait tiket"], ["B-23", "ok", "Waktu dibuat tiket untuk bilah SLA"], ["B-24", "ok", "Dua jam SLA, jeda dengan alasan dan waktu tinjau, dan jam layanan"], ["ADR-0198", "ok", "Perjanjian layanan per pelanggan dan laporan janji yang ditepati"], ["ADR-0232", "ok", "Catatan jam kerja di tiket dan jatah jam di kontrak"], ["ADR-0233", "ok", "Kabar saat jatah jam hampir habis"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -479,8 +504,11 @@ class Component extends DCLogic {
       const subjApproval = /^(approvals\.|draf po|draf so)/i.test(String(s.nSubj || '').trim());
       const nextNo = 'HD/2026/' + String(58 + s.created).padStart(5, '0');
       return {
-        tabs: [['queue', 'Antrean'], ['mine', 'Tiket saya'], ['inc', 'Insiden'], ['new', 'Tiket baru']].map((x) => ({ label: x[1], on: s.tab === x[0] ? 'true' : 'false', pick: () => set({ tab: x[0], openNF: false }) })),
-        isList: s.tab === 'queue' || s.tab === 'mine', isMine: s.tab === 'mine', isNew: s.tab === 'new', isInc: s.tab === 'inc',
+        tabs: [['queue', 'Antrean'], ['mine', 'Tiket saya'], ['inc', 'Insiden'], ['agr', 'Perjanjian layanan'], ['new', 'Tiket baru']].map((x) => ({ label: x[1], on: s.tab === x[0] ? 'true' : 'false', pick: () => set({ tab: x[0], openNF: false }) })),
+        isList: s.tab === 'queue' || s.tab === 'mine', isMine: s.tab === 'mine', isNew: s.tab === 'new', isInc: s.tab === 'inc', isAgr: s.tab === 'agr', noAgr: empty,
+        jat: (empty ? [] : [['PT Sentosa Raya', '10 jam per bulan', 'November 2026', '8 jam 30 menit', '1 jam', '1 jam 30 menit', 'wa', 'HD/2026/00051 · 5 jam'], ['CV Maju Bersama', '40 jam sepanjang kontrak', 'Sejak 1 Jul 2026', '12 jam', '0', '28 jam', 'ok', 'HD/2026/00031 · 7 jam']]).map((x) => ({ who: x[0], inc: x[1], per: x[2], used: x[3], free: x[4], left: x[5], c: x[6], top: x[7] })),
+        agrs: (empty ? [] : [['PT Sentosa Raya', 'KTR-2026-014', '1 Jan 2026', '31 Des 2026', '30 menit', '4 jam', 'Setiap hari, 24 jam'], ['CV Maju Bersama', 'KTR-2026-021', '1 Jul 2026', 'Tanpa akhir', '1 jam', '8 jam', 'Jam layanan perusahaan']]).map((x) => ({ who: x[0], ref: x[1], from: x[2], to: x[3], resp: x[4], res: x[5], hours: x[6] })),
+        rep: (empty ? [] : [['Respons pertama', 'Kritis', 6, 5], ['Respons pertama', 'Tinggi', 18, 17], ['Penyelesaian', 'Kritis', 6, 4], ['Penyelesaian', 'Tinggi', 16, 15]]).map((x) => ({ m: x[0], p: x[1], n: String(x[2]), met: String(x[3]), miss: String(x[2] - x[3]) })),
         listTitle: s.tab === 'queue' ? 'Antrean tim' : 'Tiket saya',
         noRows: rows.length === 0, noRowsText: s.tab === 'queue' ? 'Antrean kosong. Tidak ada tiket terbuka.' : 'Anda belum punya tiket.',
         hasPick: picked.length > 0, pickText: picked.length + ' tiket dipilih',

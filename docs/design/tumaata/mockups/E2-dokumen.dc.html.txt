@@ -414,11 +414,11 @@ class Component extends DCLogic {
         inv: 2, invCode: 'INV/2026/01120', basis: 'DO/2026/00981', defSel: 1,
         nodes: [
           N('SO/2026/00412', ['Disetujui', 'Disetujui'], ['Disetujui. Dibuat dari penawaran QT/2026/00377 pada 21 Nov, diskon 12% disetujui Budi H.'], { done: [1, 1] }),
-          N('DO/2026/00981', ['2 dari 3 dikirim', '2 dari 3 dikirim'], ['Dikirim dari Gudang Cikarang: 2 dari 3 barang sudah berangkat, sisanya menunggu stok.'], { now: [1, 0] }),
+          N('DO/2026/00981', ['2 dari 3 dikirim', '2 dari 3 dikirim'], ['Dikirim dari Gudang Cikarang: 2 dari 3 barang sudah berangkat. Sisa 1 genset dijanjikan 27 Nov, mundur dari 24 Nov karena menunggu stok. Sisa ini bisa dilepas dengan alasan bila pelanggan tidak menunggu.'], { now: [1, 0] }),
           N('FAKTUR', ['Belum dibuat', 'Diposting'], ['Belum ada faktur. Faktur tidak disimpan sebagai draf: saat diterbitkan langsung bernomor dan diposting ke buku besar, jadi layar menampilkan pratinjau dulu.']),
           N('BAYAR', ['Belum', 'Belum'], ['Belum ada pembayaran. Muncul di sini begitu mutasi bank cocok dengan faktur.'])
         ],
-        timeline: [['24 Nov 09:12', 'Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang'], ['22 Nov 15:40', 'Diskon 12% disetujui oleh Budi H. (Manajer Sales)'], ['21 Nov 10:05', 'SO dibuat dari penawaran QT/2026/00377']],
+        timeline: [['24 Nov 09:20', 'Tanggal janji genset GN-75 diubah dari 24 Nov ke 27 Nov: menunggu stok'], ['24 Nov 09:12', 'Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang'], ['22 Nov 15:40', 'Diskon 12% disetujui oleh Budi H. (Manajer Sales)'], ['21 Nov 10:05', 'SO dibuat dari penawaran QT/2026/00377']],
         pols: {
           kirim: {
             label: 'Per pengiriman', title: 'Siap difaktur: 2 barang dari DO/2026/00981 · Rp 288,6 jt',

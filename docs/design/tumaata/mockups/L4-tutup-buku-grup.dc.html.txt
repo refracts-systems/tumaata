@@ -448,7 +448,7 @@ class Component extends DCLogic {
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET, POST /org-units", ["kind (group | business_unit), name, parentId, currency, legalEntityIds[]"]], ["POST /org-units/:id/move · POST /org-units/:id/legal-entities", ["Induk baru · daftar badan hukum unit"]], ["GET /insights/group/kpis?unitId=&period=", ["groupCurrency", "entities[]: currency, rate, previousRate, status, figures, translated", "totals dan complete per angka", "Catatan: unitId akan pindah ke /insights/kpis (ADR-0130)"]], ["GET, PUT /accounting/exchange-rates", ["fromCurrency, toCurrency, rateDate, rate"]]];
-    const NEEDS = ["Eliminasi antar perusahaan di laporan grup; di KPI grup sudah ada (ADR-0139)."];
+    const NEEDS = ["Tidak ada. Baris laba rugi grup sengaja tampil sebelum eliminasi, dan layar mengatakannya; angka setelah eliminasi ada di KPI grup (ADR-0139)."];
     const BS = [["G-11", "ok", "Unit organisasi, kurs, KPI grup dengan penanda lengkap"], ["B-12", "ok", "Nama badan hukum di hasil grup"], ["B-13", "ok", "Alasan status entitas, misalnya kurs belum diisi"], ["B-14", "ok", "Baris laba rugi grup per entitas"], ["ADR-0139", "ok", "Eliminasi antar perusahaan di KPI grup"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const blk = [

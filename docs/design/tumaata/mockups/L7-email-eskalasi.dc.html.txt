@@ -400,7 +400,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 <sc-if value="{{ specOn }}" hint-placeholder-val="{{ false }}">
 <aside class="spec" aria-labelledby="spec-h">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="spec-h">Endpoint dan field</h2><button class="b g" type="button" onClick="{{ toggleSpec }}">Tutup</button></div>
-<div class="hint">Backend di PR 290 (ADR-0141). Hanya field di bawah yang dipakai layar ini.</div>
+<div class="hint">Backend di ADR-0141 dan ADR-0204. Hanya field di bawah yang dipakai layar ini.</div>
 <sc-for list="{{spec}}" as="e" hint-placeholder-count="3"><div class="ep"><b>{{e.ep}}</b><ul><sc-for list="{{e.fields}}" as="f" hint-placeholder-count="4"><li>{{f.t}}</li></sc-for></ul></div></sc-for>
 <div class="ep"><b style="color:var(--bad)">Butuh backend dari layar ini</b><ul class="nb"><sc-for list="{{needs}}" as="n" hint-placeholder-count="2"><li>{{n.t}}</li></sc-for></ul></div>
 </aside>
@@ -431,8 +431,8 @@ class Component extends DCLogic {
       ['GET /communication/escalation-emails?waiting=&situationId=&status=&cursor=&limit≤100', ['communicationId, situationId, escalationLevel, recipientId', 'status, reason, escalatedAt', 'attempts (waktu dan hasil setiap percobaan)', 'resolution: hasil, resolvedBy, resolvedAt (kosong bila belum diputuskan)', 'nextCursor untuk halaman berikutnya']],
       ['POST /communication/escalation-emails/:id/resolution', ['resolution: delivered, informed, atau closed', 'delivered hanya untuk e-mail yang hasilnya tidak pasti', '409 bila sudah diputuskan lain, atau tidak sedang menunggu']]
     ];
-    const NEEDS = ["Penyedia e-mail dan proses pengirim (ADR-0141)."];
-    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'ok', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'ok', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'ok', 'Jumlah e-mail yang menunggu'], ['ADR-0141', 'new', 'Penyedia e-mail dan proses pengirim; sebelum dipasang, belum ada e-mail yang terkirim']];
+    const NEEDS = ["Tidak ada lagi dari sisi aplikasi. Untuk benar-benar terkirim, pemasangan perlu akun SMTP dan alamat pengirim (ADR-0204)."];
+    const BS = [['ADR-0141', 'ok', 'Daftar e-mail: status, alasan, dan percobaan kirim'], ['ADR-0141', 'ok', 'Catat satu keputusan per e-mail'], ['B-08', 'ok', 'Nomor dokumen dan pihak di setiap situasi'], ['ADR-0141', 'ok', 'Nama penerima dan nama pemutus'], ['ADR-0141', 'ok', 'Jumlah e-mail yang menunggu'], ['ADR-0204', 'ok', 'Pengirim lewat SMTP; mulai bekerja setelah akun dan alamat pengirim diisi saat pemasangan']];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const RES = { delivered: ['Ternyata sampai', 'Penerima atau log penyedia memastikan kabar ini masuk.'], informed: ['Sudah dikabari lewat cara lain', 'Misalnya lewat telepon, chat, atau bertemu langsung.'], closed: ['Tidak perlu tindakan lagi', 'Misalnya situasinya sudah ada yang menangani.'] };
     const WHY = {

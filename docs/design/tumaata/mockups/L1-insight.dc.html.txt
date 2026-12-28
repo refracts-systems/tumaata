@@ -397,9 +397,9 @@ class Component extends DCLogic {
     const idr = (n) => n === null || n === undefined ? '' : 'IDR ' + Math.round(n).toLocaleString('id-ID');
     const num = (n) => Math.round(n).toLocaleString('id-ID');
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
-    const SPEC = [["GET /insights/kpis?legalEntityId=&period=YYYY-MM", ["period, from, to, previousPeriod", "kpis.<nama>.status (ok | denied | unavailable), value, previous", "confirmedUndelivered.orders dan previousOrders"]], ["Dibutuhkan desain (belum ada)", ["currency di balasan (B-01)", "pembanding tanpa order batal (B-02)", "tren 6 bulan, target, dan rincian 5 dokumen terbesar per KPI (B-03)"]]];
-    const NEEDS = ["B-03 target per KPI: siapa yang menetapkan dan untuk cakupan apa"];
-    const BS = [["G-04", "ok", "Enam KPI per badan hukum dan periode, status per angka"], ["B-01", "ok", "Mata uang ikut di balasan KPI"], ["B-02", "ok", "Pembanding \"belum terkirim\" tanpa order batal"], ["B-03", "ok", "Tren 6 bulan dan rincian dokumen per KPI"], ["B-03", "new", "Target per KPI: perlu keputusan"]];
+    const SPEC = [["GET /insights/kpis?legalEntityId=&period=YYYY-MM", ["period, from, to, previousPeriod", "kpis.<nama>.status (ok | denied | unavailable), value, previous", "confirmedUndelivered.orders dan previousOrders"]], ["GET /insights/kpis/:kpi", ["Tren 6 bulan dan rincian dokumen per KPI"]], ["GET, POST /insights/kpi-targets", ["Target per KPI dan badan hukum; versi lama tetap tersimpan"]]];
+    const NEEDS = ["Tidak ada lagi. Semua yang diminta layar ini sudah dibangun per 24 Desember 2026."];
+    const BS = [["G-04", "ok", "Enam KPI per badan hukum dan periode, status per angka"], ["B-01", "ok", "Mata uang ikut di balasan KPI"], ["B-02", "ok", "Pembanding \"belum terkirim\" tanpa order batal"], ["B-03", "ok", "Tren 6 bulan dan rincian dokumen per KPI"], ["B-03", "ok", "Target per KPI, dengan tanggal berlaku dan riwayat perubahan (ADR-0201)"], ["ADR-0224", "ok", "Ketepatan terhadap janji pertama per pelanggan dan pemasok, sebagai hitungan baris di luar enam KPI ini"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
