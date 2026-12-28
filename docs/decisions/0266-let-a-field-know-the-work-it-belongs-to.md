@@ -43,8 +43,8 @@ The choice was free text together with a calendar.
    field asks for a choice.
 7. **A locked, hidden, or loading field says so in the same place.** A value that the person may not see is never shown as
    zero.
-8. **In a table row the field has no border,** and its sentence moves to one line below the table that follows the active
-   cell.
+8. **In a table with many rows the field has no border,** and its sentence moves to one line below the table that follows
+   the active cell. A form with a few rows, such as the lines of a new order, keeps the border and the sentence per row.
 9. **Two to seven fixed choices stay native.** Two or three choices that need comparing are shown in full. A switch is only
    for something that takes effect at once.
 
@@ -72,6 +72,10 @@ The choice was free text together with a calendar.
 17. **The value is never cut off.** When space is short, the note at the end shrinks first and the drawing goes second.
 18. **Fields do not entertain.** No jokes, sounds, or opening animations, because people use them thousands of times. Only
     a drawing whose value changed moves, for 160 ms, and not when the person prefers reduced motion.
+19. **A date that lies ahead is read ahead.** "30/6" typed on 4 December means next year in an expiry or delivery date, and
+    this year in an invoice date.
+20. **Amounts, quantities, and rates count while the person types.** Totals and limits follow each digit. Text that cannot
+    be read never leaves the old number in place.
 
 ### The test for a field
 
@@ -107,5 +111,8 @@ reliability before delight follows [Nielsen Norman Group](https://www.nngroup.co
 ## Implementation status
 
 - [x] The mockups `PR-0` to `PR-4` on the page "0_Primitif"
-- [ ] The fields of the other mockups
+- [x] The fields of the other mockups: orders, bills, prices, terms, customers, settings, approvals, group closing, lots,
+  serial numbers, cases, cash count, and the partner portal
+- [ ] The price cells of `E14-daftar-harga`, short fixed lists, search boxes, the document designer, and the login page keep
+  their own form
 - [ ] The application, from January 2027

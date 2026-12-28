@@ -1210,10 +1210,25 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+// Menu bar atas di lapisan pilihan (ADR-0267). Tampil di lapisan teratas peramban, di bawah tombolnya, dan menggulir bila layarnya pendek.
+class TmMenu {
+  constructor(h) {
+    this.taruh = () => document.querySelectorAll('.menu').forEach((m) => this.letak(m));
+    const pasang = { componentDidMount: () => { addEventListener('resize', this.taruh); this.taruh(); }, componentDidUpdate: this.taruh, componentWillUnmount: () => removeEventListener('resize', this.taruh) };
+    for (const k in pasang) { const asli = h[k]; h[k] = (...z) => { pasang[k](); return asli && asli.apply(h, z); }; }
+  }
+  letak(m) {
+    if (!m.showPopover || !m.parentElement) return;
+    if (!m.matches(':popover-open')) { m.setAttribute('popover', 'manual'); m.showPopover(); }
+    const T = 8, a = m.parentElement.getBoundingClientRect(), L = document.documentElement.clientWidth, w = Math.min((m.dataset.lebar = m.dataset.lebar || Math.max(300, parseFloat(m.style.minWidth) || 0), +m.dataset.lebar), L - 2 * T);
+    const x = m.classList.contains('left') ? a.left : a.right - w, y = Math.max(T, a.bottom + 6);
+    Object.assign(m.style, { position: 'fixed', inset: 'auto', margin: '0', boxSizing: 'border-box', width: w + 'px', minWidth: '0', left: Math.max(T, Math.min(L - T - w, x)) + 'px', top: y + 'px', maxHeight: Math.max(160, innerHeight - y - T) + 'px', overflowY: 'auto' });
+  }
+}
 class Component extends DCLogic {
   fokusDok() { setTimeout(() => { const h = document.getElementById('dok-h'); if (h) { window.scrollTo(0, 0); h.focus({ preventScroll: true }); } }, 40); }
   constructor(props) {
-    super(props);
+    super(props); new TmMenu(this);
     this.state = { crowd: true, qcrowd: true, xt: true, lang: 'id', view: 'home', place: '', rep: 'pl', doc: 'DO/2026/00990', dtab: 'sum', make: '', role: 'wh', ent: 0, per: 0, menu: '', pal: false, q: '', tabs: ['SO/2026/00412', 'DO/2026/00990'], done: {}, read: false };
   }
   renderVals() {

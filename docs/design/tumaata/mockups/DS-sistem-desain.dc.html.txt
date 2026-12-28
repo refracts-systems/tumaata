@@ -198,6 +198,94 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
+<style>/* Primitif isian, sumber: PR-1 sampai PR-4 dan PR-L */
+/* Isian tumaata (PR). Nilai dari tokens.json lewat variabel, terang dan gelap. */
+.th7{--kv:#F3F3F5;--sf:#FFFFFF;--sa:#F7F7F9;--ho:#F3F3F5;--tr:#ECECEF;--hl:#EFEFF2;--cl:#D6D6DB;--fl:#8E8E96;--ik:#1C1C1E;--is:#3A3A40;--bd:#4A4A52;--mt:#6B6B73;--ac:#2A6F5A;--oa:#FFFFFF;--se:#DCE8E3;--s2:#EEF3F1;--fo:#3E574F;--la:#B23B12;--wr:#7A4B00;--wb:#FBF1D9;--p2:#E0693B;--pt:#C9DAD2;--rg:rgba(62,87,79,.22);--sh:0 1px 3px rgba(20,20,30,.12),0 10px 34px rgba(20,20,30,.15)}
+.th7.gl{--kv:#111614;--sf:#18201D;--sa:#1F2925;--ho:#26312C;--tr:#26312C;--hl:#222C28;--cl:#42504A;--fl:#74857D;--ik:#EEF3F0;--is:#DCE5E0;--bd:#C3CFC9;--mt:#93A39B;--ac:#B9D3C8;--oa:#10201A;--se:#2F443C;--s2:#26312C;--fo:#A9D1C2;--la:#FFA48F;--wr:#E6C27A;--wb:#38301A;--p2:#EE8C62;--pt:#35504A;--rg:rgba(169,209,194,.28);--sh:0 0 0 1px #2D3833,0 10px 28px rgba(0,0,0,.35)}
+.i7{position:relative;font-size:15px;line-height:22px;color:var(--ik);font-variant-numeric:tabular-nums;container-type:inline-size}
+.i7 *{box-sizing:border-box}
+.i7 .lab{display:block;font-weight:600;font-size:14px;line-height:20px;margin-bottom:6px;color:var(--ik)}
+.i7 .f7{display:flex;align-items:center;min-height:46px;border:1px solid var(--fl);border-radius:12px;background:var(--sf);padding-block:0;padding-inline:8px 5px;gap:2px;cursor:text}
+.i7 .f7:focus-within{border-color:var(--fo);box-shadow:0 0 0 3px var(--rg)}
+.i7 .f7:has(input:disabled){background:var(--sa);border-color:var(--cl);cursor:not-allowed}
+.i7 .f7.er{border-color:var(--la)}
+.i7 .aw7{padding-inline-start:6px;color:var(--mt);flex:none}
+.i7 .hr7{margin-inline-start:auto;padding:0 6px;font-size:13px;color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 9999 auto;min-width:0}
+.i7 .bk7{flex:none;width:36px;height:36px;margin-inline-start:2px;border:0;border-radius:8px;background:var(--ho);color:var(--is);display:grid;place-items:center;position:relative;cursor:pointer}
+.i7 .bk7::after{content:"";position:absolute;inset:-5px}
+.i7 .bk7:hover,.i7 .bk7[aria-expanded=true]{background:var(--se);color:var(--ik)}
+.i7 button:focus-visible,.i7 .jp7:focus-visible{outline:3px solid var(--fo);outline-offset:2px}
+.i7 .f7 input.in7{all:unset;box-sizing:border-box;field-sizing:content;flex:1 1 auto;min-width:60px;min-height:44px;padding:0 6px;font:400 15px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ik)}
+.i7 .f7 input.in7::placeholder,.i7 textarea::placeholder{color:var(--mt);opacity:1}
+.i7 .kn7{margin:8px 0 0;font-size:13px;line-height:19px;color:var(--bd);min-height:19px}
+.i7 .kn7 b{font-weight:600;color:var(--ik)}.i7 .kn7 .ct7{display:block;color:var(--wr)}.i7 .kn7 .ct7.er{color:var(--la)}.i7 .kn7 .ct7.nt{color:var(--bd)}
+.i7 .pp7{margin-top:10px;border-radius:16px;background:var(--sf);box-shadow:var(--sh);overflow:hidden}
+.i7 .kb7{padding:10px 12px 12px}
+.i7 .kh7{display:flex;align-items:center;gap:6px;margin-bottom:4px}.i7 .kh7 strong{white-space:nowrap;font:600 15px 'Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik)}.i7 .kh7 .pr7{font-size:13px;color:var(--mt);margin-inline-end:auto}
+.i7 .kh7 button{width:44px;height:44px;border:0;background:transparent;border-radius:10px;font-size:18px;color:var(--is);cursor:pointer}.i7 .kh7 button:hover{background:var(--ho)}
+.i7 .kg7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.i7 .kg7 .hd7{height:24px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--mt)}
+.i7 .kg7 button{position:relative;height:44px;border:0;border-radius:10px;background:transparent;font:400 14px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ik);cursor:pointer;padding:0}
+.i7 .kg7 button:hover{background:var(--ho)}
+.i7 .kg7 .tt{background:var(--ho);border-radius:0}.i7 .kg7 .lr{color:var(--mt)}
+.i7 .kg7 .hi{font-weight:600;text-decoration:underline;text-underline-offset:5px}
+.i7 .kg7 .dl{background:var(--s2);border-radius:0}
+.i7 .kg7 .pl,.i7 .kg7 .pl:hover{color:var(--ik);background:var(--se);font-weight:600;border-radius:10px;box-shadow:inset 0 0 0 1.5px var(--fo)}
+.i7 .kg7 .jt{box-shadow:inset 0 0 0 1.5px var(--cl);border-radius:10px}
+.i7 .kg7 i{position:absolute;inset-inline-start:50%;bottom:6px;width:4px;height:4px;margin-inline-start:-2px;border-radius:50%;background:var(--p2)}
+.i7 .bg7{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.i7 .bg7 button{min-height:52px;border:0;border-radius:10px;background:var(--sa);font:500 14px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik);cursor:pointer;padding:6px}.i7 .bg7 button:hover{background:var(--ho)}
+.i7 .bg7 .k7k{display:block;font-size:12px;font-weight:400;color:var(--mt);line-height:16px}
+.i7 .bg7 .pl,.i7 .bg7 .pl:hover{background:var(--se);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--fo)}
+.i7 .ls7{padding:6px}.i7 .ls7 p{margin:0;padding:6px 10px;font-size:13px;color:var(--mt)}
+.i7 .ls7 button{width:100%;min-height:46px;display:flex;align-items:center;gap:12px;border:0;border-radius:10px;background:transparent;padding:5px 10px;text-align:start;font:400 15px/20px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ik);cursor:pointer}
+.i7 .ls7 button.on,.i7 .ls7 button:hover{background:var(--s2)}.i7 .ls7 .ki7{min-width:0}.i7 .ls7 .ki7 b{display:block;font-weight:600}.i7 .ls7 .ke7{display:block;font-size:13px;line-height:18px;color:var(--bd)}.i7 .ls7 .ke7.wr{color:var(--wr)}.i7 .ls7 .kt7{margin-inline-start:auto;font-size:13px;color:var(--mt);text-align:end;flex:none;max-width:48%}
+.i7 .gw7{padding:12px 14px 12px;border-top:1px solid var(--hl);user-select:none}
+.i7 .bl7{position:relative;height:20px;font-size:12px;color:var(--mt)}.i7 .bl7 span{position:absolute;white-space:nowrap}
+.i7 .rl7{position:relative;height:102px;touch-action:pan-y;cursor:ew-resize}
+.i7 .ar7{position:absolute;top:0;height:60px}.i7 .ar7.tt{background:var(--ho);border-radius:8px}
+.i7 .gs7{position:absolute;inset-inline:0;top:42px;height:2px;background:var(--cl)}
+.i7 .pt7{position:absolute;top:37px;height:12px;border-radius:6px;background:var(--pt)}
+.i7 .tn7{position:absolute;top:36px;width:2px;height:14px;margin-inline-start:-1px;background:var(--mt)}.i7 .tn7.d2{height:32px}.i7 .tn7.d3{height:46px}
+.i7 .tx7{position:absolute;font-size:12px;line-height:15px;color:var(--bd);white-space:nowrap;transform:translateX(calc(-50% * var(--ar)))}
+.i7 .tx7.tb7{font-weight:600;color:var(--ik)}
+.i7 .oj7{position:absolute;top:40px;width:6px;height:6px;margin-inline-start:-3px;border-radius:50%;background:var(--p2)}
+.i7 .jp7{position:absolute;top:30px;width:26px;height:26px;margin-inline-start:-13px;border-radius:50%;background:var(--fo);border:3px solid var(--sf);box-shadow:0 1px 5px rgba(20,20,30,.35);cursor:grab;touch-action:none}
+.i7 .jp7::after{content:"";position:absolute;inset:-12px}
+.i7 .tk7{display:inline-flex;align-items:center;gap:2px;flex:none;max-width:100%;min-height:32px;padding-block:0;padding-inline:10px 0;margin-block:5px;margin-inline:0 2px;border-radius:8px;background:var(--se);font-size:14px}.i7 .tk7 button{width:32px;height:32px;border:0;background:transparent;color:var(--is);font-size:16px;cursor:pointer;position:relative}.i7 .tk7 button::after{content:"";position:absolute;inset:-6px 0}
+.i7 .f7.wr7{flex-wrap:wrap}.i7 .f7.wr7 input.in7{min-width:120px}
+.i7 textarea{display:block;width:100%;min-height:88px;resize:vertical;padding:11px 14px;border:1px solid var(--fl);border-radius:12px;background:var(--sf);font:400 15px/22px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik)}.i7 textarea:focus{outline:0;border-color:var(--fo);box-shadow:0 0 0 3px var(--rg)}
+.i7 .bs7{display:block;height:12px;width:55%;margin-inline-start:6px;border-radius:6px;background:var(--tr);animation:kd7 1.6s ease-in-out infinite alternate}@keyframes kd7{to{opacity:.45}}
+.i7 .f7.mt7{background:var(--sa);border-color:var(--cl);cursor:default}
+/* Bila nilainya butuh tempat, gambarnya yang mengalah: turun ke baris kedua yang tidak terlihat. */
+.i7 .f7:not(.wr7):not(:has(.bk7)):not(:has(.hr7 .sc-interp:not(:empty))){flex-wrap:wrap;height:46px;overflow:hidden;align-content:flex-start}.i7 .f7:not(.wr7) input.in7{max-width:100%}.i7 .f7>.gb7{margin-block:11px}
+@container (max-width:140px){.i7 .f7>.gb7{display:none}}
+@container (max-width:240px){.i7 .f7 input.in7{padding-inline:3px}.i7 .f7>.gb7.slt{display:none}.i7 .hr7{display:none}.i7 .kh7{flex-wrap:wrap;row-gap:0}.i7 .kh7 strong{margin-inline-end:auto}.i7 .kh7 .pr7{order:9;flex-basis:100%;margin-top:-10px}.i7 .kh7 button{width:38px}.i7 .kb7{padding:12px 8px}.i7 .f7 .bk7{margin-inline-start:auto}}
+@media(prefers-reduced-motion:reduce){.i7 .bs7{animation:none}.i7 .gb7 i{transition:none}}
+/* Gambar bukti di ujung isian. Lembut, tanpa warna baru; kuning hanya bila kalimatnya juga kuning. */
+.i7 .gb7{flex:none;position:relative;display:block;height:22px;margin-inline:4px 9px;pointer-events:none}.i7 .gb7 i{position:absolute;display:block;transition:width 160ms ease-out,inset-inline-start 160ms ease-out,transform 160ms ease-out,background-color 160ms}
+.i7 .gb7.ukr{width:52px}.i7 .ukr .tr{inset-inline:0;top:7px;height:8px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--fl)}.i7 .ukr .is{inset-inline-start:0;top:7px;height:8px;border-radius:4px;background:var(--fo)}.i7 .ukr .is.lb{background:var(--wr);border-start-start-radius:0;border-end-start-radius:0}.i7 .ukr .td{top:3px;width:2px;height:16px;margin-inline-start:-1px;background:var(--ik)}
+.i7 .ukr .gs{inset-inline:0;top:10px;height:2px;background:var(--fl)}.i7 .ukr .bt{top:6px;width:10px;height:10px;margin-inline-start:-5px;border-radius:50%;background:var(--fo);box-shadow:0 0 0 2px var(--sf)}.i7 .ukr .bt.wr{background:var(--wr)}
+.i7 .gb7.slt{display:flex;direction:ltr;gap:1px;align-items:center}.i7 .slt i{position:static;width:3px;height:14px;border-radius:1.5px;background:var(--cl)}.i7 .slt i.is{background:var(--fo)}.i7 .slt i.er{background:var(--la)}
+.i7 .gb7.lbr{width:26px}.i7 .lbr i{width:15px;height:18px;top:0;border-radius:3px;border:1.5px solid var(--wr);background:var(--sf)}.i7 .lbr i.er{border-color:var(--la)}
+.i7 .gb7.tmp{width:22px}.i7 .tmp i{inset-inline:0;height:2px;border-radius:1px;background:var(--fo)}.i7 .tmp i.at{height:9px;top:0;background:transparent;border:1.5px solid var(--fo);border-radius:3px}
+.i7 .gb7.jrm{width:22px;direction:ltr}.i7 .jrm i.lk{inset:0;border:1.5px solid var(--fo);border-radius:50%}.i7 .jrm i.lk.wr{border-color:var(--wr)}.i7 .jrm i.jm,.i7 .jrm i.mn{left:10px;bottom:11px;width:2px;height:5px;border-radius:1px;background:var(--ik);transform-origin:50% 100%}.i7 .jrm i.mn{height:8px;width:1.5px}
+.i7 .gb7.thn{display:flex;gap:2px;align-items:end;height:16px}.i7 .thn i{position:static;width:2px;height:6px;border-radius:1px;background:var(--fl)}.i7 .thn i.is{height:16px;background:var(--ik)}
+.i7 .bk7.dn{width:40px;height:40px;border-radius:9px;overflow:visible}.i7 .f7:has(.bk7.dn){padding-inline-end:3px}.dn7{display:flex;flex-direction:column;width:32px;height:33px;border-radius:6px;overflow:hidden;background:var(--sf);box-shadow:inset 0 0 0 1px var(--cl);line-height:1;text-align:center}.dn7>b{font:600 10px/12px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;background:var(--fo);color:var(--oa)}.dn7>span{font:600 16px/20px 'Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik)}
+.i7 .bk7 .gb7{margin:0;height:auto}.i7 .gb7.kal{display:grid;grid-template-columns:repeat(4,5px);gap:2px}.i7 .kal i{position:static;width:5px;height:5px;border-radius:1.5px;box-shadow:inset 0 0 0 1px var(--fl)}.i7 .kal i.tp{background:var(--fl);box-shadow:none}.i7 .kal i.pl{background:var(--ik);box-shadow:0 0 0 1.5px var(--ik)}
+.i7 .gb7.rtg{width:26px;height:16px}.i7 .rtg i{top:0;width:2px;height:16px;border-radius:1px;background:var(--ik)}.i7 .rtg i.a{inset-inline-start:0}.i7 .rtg i.b{inset-inline-end:0}.i7 .rtg i.tp,.i7 .rtg i.bk{top:5px;height:6px;border-radius:0;background:var(--fl)}.i7 .rtg i.bk{background:var(--pt)}
+/* Arah baca. Yang tetap fisik hanya angka dan kode di dalam isian. */
+.zn7{display:contents;--ar:1}.zn7[dir=rtl]{--ar:-1}.zn7[dir=rtl] input.in7{text-align:right}.i7 .dp7{padding:0 0 6px;font-size:13px;color:var(--mt)}.i7 .dp7 b{font-weight:600;color:var(--is)}
+/* Lapisan pilihan: di atas bar bawah, tidak pernah dipotong wadahnya. Letaknya dihitung oleh letak(). */
+.i7 .pp7[popover]{position:fixed;inset:auto;margin:0;padding:0;border:0;color:var(--ik);overflow:auto;overscroll-behavior:contain;box-sizing:border-box}.i7 .ls7[popover]{padding:6px}
+.i7 .pp7.lw7{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.i7 .lw7 .gw7{border-top:0;border-inline-start:1px solid var(--hl);align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+.i7 .sl7{display:none}.i7 .pp7.lm7{border-radius:16px 16px 0 0;box-shadow:0 -1px 3px rgba(20,20,30,.12),0 -10px 34px rgba(20,20,30,.18);padding-bottom:env(safe-area-inset-bottom)}.i7 .lm7 .sl7{display:block;position:sticky;bottom:0;width:calc(100% - 24px);min-height:46px;margin:0 12px 12px;border:0;border-radius:10px;background:var(--tr);font:600 15px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;color:var(--ik);cursor:pointer}
+
+.i7{text-align:start;font-family:'Golos Text',Arial,sans-serif;white-space:normal;--ar:1}.i7 .f7 textarea.pj7{all:unset;box-sizing:border-box;field-sizing:content;flex:1;min-width:0;min-height:44px;max-height:180px;overflow-y:auto;padding:11px 6px;line-height:22px;white-space:pre-wrap;overflow-wrap:anywhere;font:400 15px/22px 'Golos Text',Arial,sans-serif}.i7 .f7:has(textarea){height:auto!important}.i7 .kn7:empty{display:none}
+.pk .i7 input.in7:focus-visible,.i7 input.in7:focus-visible{outline:0!important}
+/* Di dalam sel tabel: labelnya hanya untuk pembaca layar, kolomnya sudah memberi nama. */
+.rp7 .i7 .lab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}.rp7 .i7 .f7{min-height:44px;border-radius:10px}.rp7 .i7 .kn7{margin-top:4px;font-size:12px;line-height:16px;min-height:16px}.rp7 .i7{font-size:14px}
+</style><style>.dk .th7{--kv:#111614;--sf:#18201D;--sa:#1F2925;--ho:#26312C;--tr:#26312C;--hl:#222C28;--cl:#42504A;--fl:#74857D;--ik:#EEF3F0;--is:#DCE5E0;--bd:#C3CFC9;--mt:#93A39B;--ac:#B9D3C8;--oa:#10201A;--se:#2F443C;--s2:#26312C;--fo:#A9D1C2;--la:#FFA48F;--wr:#E6C27A;--wb:#38301A;--p2:#EE8C62;--pt:#35504A;--rg:rgba(169,209,194,.28);--sh:0 0 0 1px #2D3833,0 10px 28px rgba(0,0,0,.35)}</style>
 </helmet>
 <main style="max-width:1280px;margin:0 auto;padding:40px 32px 64px;display:flex;flex-direction:column;gap:24px">
 <div class="sh">
@@ -270,7 +358,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <div class="row2">
 <div class="tile"><div class="cap">Tombol: menunggu Anda, boleh, menolak</div><div class="chips"><button class="btn p" type="button">Setujui</button><button class="btn s" type="button">Simpan draf</button><button class="btn dng" type="button">Tolak</button></div></div>
 <div class="tile"><div class="cap">Pilihan bersegmen</div><div><div class="seg" role="group" aria-label="Contoh pilihan"><button type="button" class="on" aria-pressed="true">Hari ini</button><button type="button" aria-pressed="false">Minggu ini</button><button type="button" aria-pressed="false">Bulan ini</button></div></div></div>
-<div class="tile"><div class="cap">Isian: batas #8E8E96 agar mencapai 3:1</div><div class="fld"><label for="ds-pemasok">Pemasok</label><input id="ds-pemasok" type="text" value="PT Sinar Jaya"></div></div>
+<div class="tile"><div class="cap">Isian: batas #8E8E96 agar mencapai 3:1</div><div class="th7 "><div class="i7" onKeyDown="{{ dsP.esc }}"><label class="lab" for="{{dsP.id}}">Pemasok</label><div class="f7  {{dsP.er}}"><input class="in7" id="{{dsP.id}}" autocomplete="off" inputmode="text" dir="{{dsP.ar}}" placeholder="Nama atau NPWP" aria-describedby="{{dsP.id}}-k" role="combobox" aria-autocomplete="list" aria-expanded="{{dsP.exp}}" aria-controls="{{dsP.id}}-l" aria-activedescendant="{{dsP.akt}}" disabled="{{ dsP.mati }}" value="{{dsP.val}}" onInput="{{ dsP.ketik }}" onKeyDown="{{ dsP.key }}" onFocus="{{ dsP.fokus }}" onBlur="{{ dsP.lepas }}"><span class="hr7">{{dsP.baca}}</span></div><div class="kn7" role="status" id="{{dsP.id}}-k">{{dsP.k1}}<b>{{dsP.k2}}</b>{{dsP.k3}}<sc-if value="{{ dsP.cat }}" hint-placeholder-val="{{ false }}"><span class="ct7 {{dsP.catc}}">{{dsP.cat}}</span></sc-if></div><sc-if value="{{ dsP.buka }}" hint-placeholder-val="{{ false }}"><div class="pp7 ls7"><p>{{dsP.lsJ}}</p><div role="listbox" id="{{dsP.id}}-l" aria-label="Pilihan"><sc-for list="{{ dsP.ls }}" as="q" hint-placeholder-count="4"><button type="button" role="option" tabindex="-1" id="{{q.id}}" class="{{q.c}}" aria-selected="{{q.on}}" onClick="{{ q.pick }}"><span class="ki7"><b>{{q.t}}</b><sc-if value="{{ q.ket }}" hint-placeholder-val="{{ false }}"><span class="ke7 {{q.w}}">{{q.ket}}</span></sc-if></span><span class="kt7">{{q.k}}</span></button></sc-for></div></div></sc-if></div></div></div>
 <div class="tile"><div class="cap">Buka bersama: baris ini hanya ada setelah orang memilih 2 sampai 12 dokumen di daftar (ADR-0252). Halaman biasa tidak punya baris tab</div><div class="tabfr"><nav class="tabx" aria-label="Contoh tab"><div class="on"><a href="#ds" aria-current="page">SO/2026/00412</a><a class="x" href="#ds" aria-label="Tutup SO/2026/00412">×</a></div><div><a href="#ds">SO/2026/00415</a><a class="x" href="#ds" aria-label="Tutup SO/2026/00415">×</a></div></nav><div class="tabsh"></div></div></div>
 <div class="tile"><div class="cap">Status: selalu dengan kata</div><div class="chips">
 <span class="ch" style="background:#E3ECE0;color:#2F5233">Selesai</span>
@@ -353,11 +441,231 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":5660}}'>
+// Mesin isian tumaata, sama dengan PR-1 sampai PR-4 (ADR-0266) dan PR-L (ADR-0267). h: komponen layar ini.
+class TmIsian {
+  constructor(h) {
+    this.h = h; this.melayang = true;
+    for (const k of ['componentDidMount', 'componentDidUpdate', 'componentWillUnmount']) { const asli = h[k]; h[k] = (...z) => { this[k](); return asli && asli.apply(h, z); }; }
+  }
+  get state() { return { bhs: this.bahasa || 'id', neg: 'ID', v: {}, tx: {}, hi: 0, pop: '', vw: {}, cur: null, ...((this.h.state || {}).pr || {}) }; }
+  setState(o) { this.h.setState((s) => { const p = { bhs: 'id', neg: 'ID', v: {}, tx: {}, hi: 0, pop: '', vw: {}, cur: null, ...((s || {}).pr || {}) }; return { pr: { ...p, ...(typeof o === 'function' ? o(p) : o) } }; }); }
+  bersih() { this.setState({ tx: {}, v: {}, pop: '' }); }
+  // Tiga sumbu yang terpisah. BAHASA: kata dan arah baca. NEGARA badan hukum: pemisah angka, urutan tanggal, awal minggu, jam, nomor pajak. MATA UANG: banyaknya desimal.
+  get BH() { return this._bh || (this._bh = {
+    id: { arah: 'ltr', B: 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' '), BL: 'Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember'.split(' '), H: 'Minggu Senin Selasa Rabu Kamis Jumat Sabtu'.split(' '), HP: 'Min Sen Sel Rab Kam Jum Sab'.split(' '),
+      rel: [['hari ini', 0], ['kemarin', -1], ['kemarin lusa', -2], ['besok', 1], ['lusa', 2]], lalu: /^(\d{1,3})\s*hari lalu$|^h\s*-\s*(\d{1,3})$/, lagi: /^(\d{1,3})\s*hari lagi$|^h\s*\+\s*(\d{1,3})$/, dep: / depan$/, lal: / lalu$/, hari: /^(\d{1,3})\s*hari/, kali: { rb: 1e3, ribu: 1e3, jt: 1e6, juta: 1e6, m: 1e9, miliar: 1e9, t: 1e12, triliun: 1e12 }, rk: [['t', 1e12], ['m', 1e9], ['jt', 1e6], ['rb', 1e3]], ap: ['AM', 'PM'],
+      sat: { pcs: ['pcs'], dus: ['dus'], lusin: ['lusin'] }, J: { hari: '{n} hari', pcs: '{n} pcs', dus: '{n} dus', lusin: '{n} lusin', angka: '{n} angka', huruf: '{n} huruf', tagihan: '{n} tagihan terbuka', peran: '{n} peran', berkas: '{n} berkas', kali: '{n} kali', kerja: '{n} pekerjaan', meter: '{n} m' } },
+    en: { arah: 'ltr', B: 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), BL: 'January February March April May June July August September October November December'.split(' '), H: 'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '), HP: 'Sun Mon Tue Wed Thu Fri Sat'.split(' '),
+      rel: [['today', 0], ['yesterday', -1], ['tomorrow', 1]], lalu: /^(\d{1,3})\s*days? ago$|^d\s*-\s*(\d{1,3})$/, lagi: /^in (\d{1,3})\s*days?$|^d\s*\+\s*(\d{1,3})$/, dep: /^next /, lal: /^last /, hari: /^(?:last )?(\d{1,3})\s*days?/, kali: { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, bn: 1e9, b: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 }, rk: [['bn', 1e9], ['m', 1e6], ['k', 1e3]], ap: ['AM', 'PM'],
+      sat: { pcs: ['pcs', 'pieces'], dus: ['boxes', 'box'], lusin: ['dozen'] }, J: { hari: ['{n} day', '{n} days'], pcs: ['{n} pc', '{n} pcs'], dus: ['{n} box', '{n} boxes'], lusin: '{n} dozen', angka: ['{n} digit', '{n} digits'], huruf: ['{n} character', '{n} characters'], tagihan: ['{n} open bill', '{n} open bills'], peran: ['{n} role', '{n} roles'], berkas: ['{n} file', '{n} files'], kali: ['{n} time', '{n} times'], kerja: ['{n} task', '{n} tasks'], meter: '{n} m' } },
+    ja: { arah: 'ltr', B: [...Array(12).keys()].map((i) => i + 1 + '月'), BL: [...Array(12).keys()].map((i) => i + 1 + '月'), H: '日曜日 月曜日 火曜日 水曜日 木曜日 金曜日 土曜日'.split(' '), HP: '日 月 火 水 木 金 土'.split(' '),
+      rel: [['今日', 0], ['昨日', -1], ['一昨日', -2], ['明日', 1], ['明後日', 2]], lalu: /^(\d{1,3})日前$/, lagi: /^(\d{1,3})日後$/, dep: /^次の/, lal: /^前の/, hari: /^(?:過去)?(\d{1,3})日間?$/, kali: { 千: 1e3, 万: 1e4, 百万: 1e6, 億: 1e8, 兆: 1e12 }, rk: [['億', 1e8], ['万', 1e4]], ap: ['午前', '午後'],
+      sat: { pcs: ['個'], dus: ['箱'], lusin: ['ダース'] }, J: { hari: '{n}日', pcs: '{n}個', dus: '{n}箱', lusin: '{n}ダース', angka: '{n}桁', huruf: '{n}文字', tagihan: '未払いの請求書{n}件', peran: '役割{n}件', berkas: 'ファイル{n}件', kali: '{n}回', kerja: '作業{n}件', meter: '{n} m' } },
+    ar: { arah: 'rtl', B: 'يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' '), BL: 'يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر'.split(' '), H: 'الأحد الاثنين الثلاثاء الأربعاء الخميس الجمعة السبت'.split(' '), HP: 'أحد اثنين ثلاثاء أربعاء خميس جمعة سبت'.split(' '),
+      rel: [['اليوم', 0], ['أمس', -1], ['غدًا', 1], ['بعد غد', 2]], lalu: /^قبل (\d{1,3})(?: \p{L}+)?$/u, lagi: /^بعد (\d{1,3})(?: \p{L}+)?$/u, dep: / القادم$/, lal: / الماضي$/, hari: /^(?:اخر )?(\d{1,3})\s*(?:ايام|يوما?)/, kali: { الف: 1e3, مليون: 1e6, مليار: 1e9, تريليون: 1e12 }, rk: [['مليار', 1e9], ['مليون', 1e6], ['ألف', 1e3]], ap: ['ص', 'م'],
+      sat: { pcs: ['قطعة', 'قطع'], dus: ['كرتون'], lusin: ['دزينة'] }, J: { hari: { one: 'يوم واحد', two: 'يومين', few: '{n} أيام', many: '{n} يومًا', other: '{n} يوم' }, pcs: { one: 'قطعة واحدة', two: 'قطعتان', few: '{n} قطع', other: '{n} قطعة' }, dus: { one: 'كرتون واحد', two: 'كرتونان', few: '{n} كراتين', other: '{n} كرتونًا' }, lusin: { one: 'دزينة واحدة', two: 'دزينتان', few: '{n} دزينات', other: '{n} دزينة' }, angka: { one: 'رقم واحد', two: 'رقمان', few: '{n} أرقام', other: '{n} رقمًا' }, huruf: { one: 'حرف واحد', two: 'حرفان', few: '{n} أحرف', other: '{n} حرفًا' }, tagihan: { one: 'فاتورة مفتوحة واحدة', two: 'فاتورتان مفتوحتان', few: '{n} فواتير مفتوحة', other: '{n} فاتورة مفتوحة' }, peran: { one: 'دور واحد', two: 'دوران', few: '{n} أدوار', other: '{n} دورًا' }, berkas: { one: 'ملف واحد', two: 'ملفان', few: '{n} ملفات', other: '{n} ملفًا' }, kali: { one: 'مرة واحدة', two: 'مرتين', few: '{n} مرات', other: '{n} مرة' }, kerja: { one: 'مهمة واحدة', two: 'مهمتان', few: '{n} مهام', other: '{n} مهمة' }, meter: '{n} م' } },
+  }); }
+  // k: pengali data contoh supaya nilainya wajar di mata uang itu. Nomor pajak contoh sengaja dibuat mustahil terdaftar.
+  get NG() { return this._ng || (this._ng = {
+    ID: { des: ',', rib: '.', mu: 'IDR', k: 1, urut: 'DMY', minggu: 1, libur: [0], tutup: 0, jam12: false, sepJam: '.', zona: ['WIB', 1, 'WITA'], kota: [['Jakarta', 'Jakarta', 'ジャカルタ', 'جاكرتا'], ['Makassar', 'Makassar', 'マカッサル', 'ماكاسار']], lgk: 100, ppn: ['PPN', 11], batas: 1e8, pajak: { lab: ['NPWP', 'NPWP', 'NPWP', 'NPWP'], n: 16, lama: 15, awalan: '', ct: ['0012345678901000', '01.234.567.8-901.000', '0012 3456 789', '0098765432101000', 'abc'], pisah: (d) => d.replace(/(\d{4})(?=\d)/g, '$1 ') } },
+    US: { des: '.', rib: ',', mu: 'USD', k: 1 / 20000, urut: 'MDY', minggu: 0, libur: [0, 6], tutup: 0, jam12: true, sepJam: ':', zona: ['ET', -1, 'CT'], kota: [['New York', 'New York', 'ニューヨーク', 'نيويورك'], ['Chicago', 'Chicago', 'シカゴ', 'شيكاغو']], lgk: .05, ppn: ['Sales tax', 8], batas: 5000, pajak: { lab: ['EIN', 'EIN', 'EIN', 'EIN'], n: 9, awalan: '', ct: ['001234567', '00-1234567', '00-12345', '00-7654321', 'abc'], pisah: (d) => d.slice(0, 2) + '-' + d.slice(2) } },
+    DE: { des: ',', rib: '.', mu: 'EUR', k: 1 / 20000, urut: 'DMY', minggu: 1, libur: [0, 6], tutup: 0, jam12: false, sepJam: ':', zona: ['MEZ', -1, 'GMT'], kota: [['Berlin', 'Berlin', 'ベルリン', 'برلين'], ['London', 'London', 'ロンドン', 'لندن']], lgk: .05, ppn: ['USt', 19], batas: 5000, belakang: true, pajak: { lab: ['Nomor VAT (USt-IdNr.)', 'VAT number (USt-IdNr.)', 'VAT番号 (USt-IdNr.)', 'رقم ضريبة القيمة المضافة (USt-IdNr.)'], n: 9, awalan: 'DE', ct: ['000000011', 'DE000000011', 'DE 0000 000', 'DE000000012', 'abc'], pisah: (d) => 'DE' + d, cek: (d) => { let p = 10; for (const c of d.slice(0, 8)) { const s = (+c + p) % 10 || 10; p = 2 * s % 11; } return (11 - p) % 10 === +d[8]; } } },
+    JP: { des: '.', rib: ',', mu: 'JPY', k: 1 / 100, urut: 'YMD', minggu: 0, libur: [0, 6], tutup: 0, jam12: false, sepJam: ':', zona: ['JST', -1, 'SGT'], kota: [['Tokyo', 'Tokyo', '東京', 'طوكيو'], ['Singapura', 'Singapore', 'シンガポール', 'سنغافورة']], lgk: 5, ppn: ['消費税', 10], batas: 1e6, damp: 'japanese', pajak: { lab: ['Nomor registrasi pajak (T)', 'Tax registration number (T)', '登録番号 (T)', 'رقم التسجيل الضريبي (T)'], n: 13, awalan: 'T', ct: ['8000000000001', 'T8000000000001', 'T8000 0000', 'T1000000000001', 'abc'], pisah: (d) => 'T' + d, cek: (d) => 9 - [...d.slice(1)].reverse().reduce((a, c, i) => a + +c * (i % 2 ? 2 : 1), 0) % 9 === +d[0] } },
+    SA: { des: '.', rib: ',', mu: 'SAR', k: 1 / 4000, urut: 'DMY', minggu: 0, libur: [5, 6], tutup: 5, jam12: true, sepJam: ':', zona: ['AST', 1, 'GST'], kota: [['Riyadh', 'Riyadh', 'リヤド', 'الرياض'], ['Dubai', 'Dubai', 'ドバイ', 'دبي']], lgk: .25, ppn: ['VAT', 15], batas: 25000, damp: 'islamic-umalqura', pajak: { lab: ['Nomor VAT', 'VAT number', 'VAT番号', 'الرقم الضريبي'], n: 15, awalan: '', ct: ['300000000000003', '300000000000003', '3000 0000', '310000000000003', '100000000000001'], pisah: (d) => d, tiga: true } },
+  }); }
+  // d: angka desimal (ISO 4217). r: kurs contoh ke rupiah.
+  get MU() { return this._mu || (this._mu = { IDR: { d: 2, s: 'Rp', luwes: true, r: 1, n: ['rupiah', 'rupiah', 'ルピア', 'روبية إندونيسية'] }, USD: { d: 2, s: '$', r: 15850, n: ['dolar AS', 'US dollars', '米ドル', 'دولار أمريكي'] }, EUR: { d: 2, s: '€', r: 17320, n: ['euro', 'euros', 'ユーロ', 'يورو'] }, JPY: { d: 0, s: '¥', r: 104.5, n: ['yen', 'yen', '円', 'ين ياباني'] }, SGD: { d: 2, s: 'S$', r: 11940, n: ['dolar Singapura', 'Singapore dollars', 'シンガポールドル', 'دولار سنغافوري'] }, SAR: { d: 2, s: 'SAR', r: 4226, n: ['riyal', 'riyals', 'サウジリヤル', 'ريال سعودي'] }, KWD: { d: 3, s: 'KWD', r: 51600, n: ['dinar Kuwait', 'Kuwaiti dinars', 'クウェートディナール', 'دينار كويتي'] } }); }
+  get bh() { return this.BH[this.state.bhs]; }
+  get ng() { return this.NG[this.state.neg]; }
+  get rtl() { return this.bh.arah === 'rtl'; }
+  get ib() { return ['id', 'en', 'ja', 'ar'].indexOf(this.state.bhs); }
+  get asing() { return this.ng.mu === 'USD' ? 'EUR' : 'USD'; }
+  // Potongan dari bahasa lain dibungkus supaya nomor dan nama tidak teracak di kalimat Arab.
+  iso(x) { return this.rtl && x !== '' && x != null ? '\u2068' + x + '\u2069' : String(x == null ? '' : x); }
+  t(k, ...a) { const i = this.ib, s = i ? ([])[i - 1] || '⟦' + k + '⟧' : k; return s.replace(/\{(\w+)\}/g, (m, q) => (/^\d+$/.test(q) ? this.iso(a[+q]) : this.iso({ asing: this.MU[this.asing].n[i], dasar: this.MU[this.ng.mu].n[i], pajak: this.ng.ppn[0], npwp: this.ng.pajak.lab[i], n16: this.ng.pajak.n }[q]))); }
+  M(s, cat, merah) { const [a, b, c] = s.split('**'); return [a || '', b || '', c || '', cat || '', cat ? merah : 0]; }
+  J(n, u) { const p = this.bh.J[u], f = typeof p === 'string' ? p : Array.isArray(p) ? p[n === 1 ? 0 : 1] : p[new Intl.PluralRules('ar').select(n)] || p.other; return f.replace('{n}', this.angka(n)); }
+  // Angka Arab, Persia, dan lebar penuh dibaca sama dengan 0 sampai 9.
+  norm(t) { return t.replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (c) => c.charCodeAt(0) - 0x6F0).replace(/[！-～]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/٫/g, this.ng.des).replace(/٬/g, this.ng.rib).replace(/　/g, ' ').replace(/[\u2066-\u2069\u200e\u200f]/g, ''); }
+  kata(t) { return this.norm(t).trim().toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[\u064B-\u0652]/g, '').replace(/،/g, ','); }
+  tata(s, n, min, max) { const [a, b = ''] = Math.abs(n).toFixed(max).split('.'); let d = b; while (d.length > min && d.endsWith('0')) d = d.slice(0, -1); return (n < 0 ? '-' : '') + a.replace(/\B(?=(\d{3})+$)/g, s.rib) + (d ? s.des + d : ''); }
+  angka(n, max = 4) { return this.tata(this.ng, n, 0, max); }
+  bulat(n, mu = this.ng.mu) { const f = 10 ** this.MU[mu].d; return Math.round(n * f + 1e-7) / f; }
+  uang(n, mu = this.ng.mu) { const m = this.MU[mu], q = this.bulat(n, mu); return this.tata(this.ng, q, m.luwes && q % 1 === 0 ? 0 : m.d, m.d); }
+  U(n) { const s = this.MU[this.ng.mu].s; return this.ng.belakang ? this.uang(n) + '\u00a0' + s : s + (s.length > 1 ? '\u00a0' : '') + this.uang(n); }
+  // Nilai contoh dalam rupiah menjadi nilai contoh di mata uang badan hukum.
+  C(n) { return this.bulat(n * this.ng.k); }
+  ringkas(n) { const q = this.bh.rk.find(([, k]) => n >= k); return q ? this.angka(n / q[1]) + (this.state.bhs === 'ja' || this.state.bhs === 'en' ? '' : ' ') + q[0] : this.angka(n); }
+  // Hitungan sederhana tanpa eval. lebih: angka yang diketik punya desimal lebih banyak daripada mata uangnya.
+  hitung(t, dMaks = 9) {
+    const { des, rib } = this.ng, KL = Object.fromEntries(Object.entries(this.bh.kali).map(([a, b]) => [this.kata(a), b])), sb = this.MU[this.ng.mu], e = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), kl = Object.keys(KL).sort((a, b) => b.length - a.length).join('|');
+    let x = this.kata(t).split(sb.s.toLowerCase()).join('').split(this.ng.mu.toLowerCase()).join('').replace(/^\.\s*(?=\d)/, '').replace(/円|﷼/g, ''), lebih = false;
+    x = x.replace(/×|x/g, '*').replace(/:/g, '/').trim();
+    const satu = (w) => { const m = w.match(/^([\d.,]+)\s*(.*)$/); if (!m) return NaN; let a = m[1]; const g = new RegExp('^(\\d{1,3}(' + e(rib) + '\\d{3})+|\\d+)(' + e(des) + '\\d+)?$'); if (!g.test(a) && new RegExp('^\\d+' + e(rib) + '\\d{1,2}$').test(a)) a = a.replace(rib, des); if (!g.test(a)) return NaN; a = a.split(rib).join('').replace(des, '.'); if (!m[2] && (a.split('.')[1] || '').length > dMaks) lebih = true; return Math.round(+a * (m[2] ? KL[m[2]] : 1) * 1e6) / 1e6; };
+    if (this.state.bhs === 'ja') x = x.replace(/(?:[\d.,]+[兆億万])+(?:[\d.,]*\d(?![\d.,兆億万]))?/g, (g) => { const v = g.match(/[\d.,]+[兆億万]?/g).map((q) => satu(q.replace(/([兆億万])$/, ' $1').trim())); return v.some(isNaN) ? 'zz' : String(v.reduce((a, b) => a + b, 0)).replace('.', des); });
+    const tk = x.match(new RegExp('\\d[\\d.,]*\\s*(?:' + kl + ')?(?!\\p{L})|[-+*\\/]', 'gu'));
+    if (!tk || tk.join('').replace(/\s/g, '') !== x.replace(/\s/g, '')) return null;
+    const su = [], op = []; for (let i = 0; i < tk.length; i++) { if (i % 2) { if (!/^[-+*\/]$/.test(tk[i])) return null; op.push(tk[i]); } else { const q = satu(tk[i].trim()); if (isNaN(q)) return null; su.push(q); } } if (su.length !== op.length + 1) return null;
+    for (let i = 0; i < op.length;) if (op[i] === '*' || op[i] === '/') { if (op[i] === '/' && !su[i + 1]) return null; su.splice(i, 2, op[i] === '*' ? su[i] * su[i + 1] : su[i] / su[i + 1]); op.splice(i, 1); } else i++;
+    return { n: su.slice(1).reduce((a, b, i) => (op[i] === '+' ? a + b : a - b), su[0]), lebih };
+  }
+  N(y, m, d) { return Date.UTC(y, m - 1, d) / 864e5; }
+  P(n) { const t = new Date(n * 864e5); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), w: t.getUTCDay() }; }
+  akhir(y, m) { return this.P(this.N(y, m + 1, 1) - 1).d; }
+  get K() { return { ...this.bh, kini: this.hari || this.N(2026, 11, 30), buka: this.awalBuka || this.N(2026, 11, 1) }; }
+  get mdy() { return this.state.bhs === 'en' && this.ng.urut === 'MDY'; }
+  FP(n) { const p = this.P(n), b = this.bh.B[p.m - 1]; return this.state.bhs === 'ja' ? b + p.d + '日' : this.mdy ? b + ' ' + p.d : p.d + ' ' + b; }
+  F(n) { const y = this.P(n).y; return this.state.bhs === 'ja' ? y + '年' + this.FP(n) : this.FP(n) + (this.mdy ? ', ' : ' ') + y; }
+  L(n) { const w = this.P(n).w; return this.state.bhs === 'ja' ? this.F(n) + '（' + this.bh.HP[w] + '）' : this.bh.H[w] + (this.rtl ? '، ' : ', ') + this.F(n); }
+  BT(y, m) { return this.state.bhs === 'ja' ? y + '年' + m + '月' : this.bh.BL[m - 1] + ' ' + y; }
+  damping(n) { return this.ng.damp ? new Intl.DateTimeFormat(this.state.bhs + '-u-nu-latn-ca-' + this.ng.damp, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(n * 864e5)) : ''; }
+  bulan(t) { const B = this.bh, x = this.kata(t).replace(/月$/, ''); if (/^\d{1,2}$/.test(x)) return +x >= 1 && +x <= 12 ? [+x] : []; const lain = this.state.bhs === 'id' ? { aug: 8, agt: 8, oct: 10, nop: 11, dec: 12, may: 5 } : {}; return x ? B.BL.map((b, i) => i + 1).filter((i) => this.kata(B.BL[i - 1]).startsWith(x) || this.kata(B.B[i - 1]) === x || lain[x] === i) : []; }
+  // Mesin isian tumaata. Satu pola untuk semua: ketik bebas, terbaca di ujung, kalimat yang berubah di bawah, daftar bila perlu.
+  // c: { baca(teks) -> [{ v, t, k, ket, w }], tulis(v), tahu(v) -> this.M(kalimat, catatan, merah), kanan(v), kal, sering, daftar, langkah(v, arah), pilih(v), gagal }
+  bacaTgl(t, cepat) {
+    const K = this.K, B = this.bh, x = this.kata(t), out = (this.batas = '', []), add = (v, t) => { if (!out.some((o) => o.v === v)) out.push({ v, t: t || this.F(v), k: t ? this.L(v) : K.H[this.P(v).w] + (v < K.buka ? ' · ' + this.t('Ditutup') : '') }); };
+    if (!x) { cepat.forEach(([v, t]) => add(v, t)); return out; }
+    for (const [re, g] of [[B.lalu, -1], [B.lagi, 1]]) { const m = x.match(re); if (m) { add(K.kini + g * +(m[1] || m[2]), ''); return out; } }
+    for (const [w, d] of B.rel) if (this.kata(w).startsWith(x)) add(K.kini + d, w.replace(/^./, (c) => c.toUpperCase()));
+    for (const [v, t] of cepat) if (this.kata(t).startsWith(x)) add(v, t);
+    const maju = B.dep.test(x), hr = x.replace(B.dep, '').replace(B.lal, ''), pol = (s) => this.kata(s).replace(/^ال/, '');
+    if (!/\d/.test(hr)) K.H.forEach((h, i) => { if (hr && pol(h).startsWith(hr.replace(/^ال(?=.)/, ''))) { const a = maju || this.depan ? 1 : -1; let n = K.kini + a; while (this.P(n).w !== i) n += a; add(n, h + ' · ' + this.FP(n)); } });
+    const now = this.P(K.kini), thn = (s) => (s ? (+s < 100 ? 2000 + +s : +s) : 0), taruh = (y, mo, d) => { if (mo < 1 || mo > 12 || d < 1) return; if (d <= this.akhir(y, mo)) add(this.N(y, mo, d)); else this.batas = this.t('{0} hanya sampai tanggal {1}.', this.BT(y, mo), this.akhir(y, mo)); }, dekat = (b, d) => (this.depan ? now.y + (b < now.m || (b === now.m && +d < now.d) ? 1 : 0) : b - now.m > 1 ? now.y - 1 : now.y);
+    const z = x.replace(/\s*[年月]\s*/g, '/').replace(/日$/, '').replace(/,/g, ' ').replace(/\s+/g, ' ').trim(), BD = this.ng.urut !== 'DMY', dua = (a, b) => { let [mo, d] = BD ? [+a, +b] : [+b, +a]; if (mo > 12 && d <= 12) [mo, d] = [d, mo]; return [mo, d]; };
+    let m = z.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/); if (m) { taruh(+m[1], +m[2], +m[3]); return out; }
+    m = z.match(/^(\d{1,2})[\s\/.-]*(\p{L}+)\.?(?:[\s\/.-]+(\d{2}|\d{4})?)?$/u); let n = !m && z.match(/^(\p{L}+)\.?[\s\/.-]*(\d{1,2})(?:[\s\/.-]+(\d{2}|\d{4})?)?$/u);
+    if (m || n) { const [d, b, y] = m ? [m[1], m[2], m[3]] : [n[2], n[1], n[3]]; this.bulan(b).forEach((q) => taruh(thn(y) || dekat(q, d), q, +d)); return out.slice(0, 5); }
+    m = z.match(/^(\d{8}|\d{6})$/); if (m) { const s = m[1], P4 = this.ng.urut === 'YMD', a = P4 ? s.slice(-4) : s; const [mo, d] = dua(a.slice(0, 2), a.slice(2, 4)); taruh(thn(P4 ? s.slice(0, -4) : s.slice(4)), mo, d); return out; }
+    m = z.match(/^(\d{1,2})[\s\/.-]+(\d{1,2})(?:[\s\/.-]+(\d{2}|\d{4})?)?$/); if (m) { const [mo, d] = dua(m[1], m[2]); taruh(thn(m[3]) || dekat(mo, d), mo, d); return out; }
+    m = z.match(/^(\d{1,2})[\s\/.-]*$/); if (m) for (let i = 0; i < 4 && out.length < 3; i++) { const q = now.y * 12 + now.m - 1 - i; taruh(Math.floor(q / 12), q % 12 + 1, +m[1]); }
+    return out.slice(0, 5);
+  }
+  fok(i, diam) { const f = () => { const e = document.getElementById(i); if (e) { this.diam = diam; e.focus(); this.diam = false; } return e; }; if (!f()) setTimeout(f, 0); }
+  taruh(id, v, o) { this.setState((s) => ({ v: { ...s.v, [id]: v }, tx: { ...s.tx, [id]: null }, hi: 0, ...o, ...(o && o.pop === '' && s.pop && s.pop.split(':')[0] !== id ? { pop: s.pop } : {}) })); } // isian yang ditinggalkan tidak menutup daftar isian berikutnya
+  lihat(id, c, lalu) {
+    if (!this.luar) { this.luar = (e) => { const el = e.target.closest && e.target.closest('.i7'); if (!el || !el.querySelector('.pp7')) this.setState({ pop: '' }); }; document.addEventListener('click', this.luar, true); }
+    this.setState({ hi: 0, ...c }); if (lalu) lalu();
+  }
+  componentWillUnmount() { document.removeEventListener('scroll', this.geserL, true); window.removeEventListener('resize', this.ukurL); if (this.luar) document.removeEventListener('click', this.luar, true); }
+  isi(id, c) {
+    const s = this.state, v = c.v !== undefined ? c.v : s.v[id] == null ? null : s.v[id], tx = s.tx[id], tulis = tx != null, ada = tulis && !!tx.trim(), ls = tulis || c.sering ? c.baca(tulis ? tx : '') : [], hi = s.pop === id || tulis ? Math.min(s.hi, Math.max(0, ls.length - 1)) : 0, daftar = c.daftar !== false;
+    const kini = tulis ? (ada && ls.length ? ls[hi].v : null) : v, ragu = c.tegas && ada && s.lp && s.lp[id] && ls.length > 1, gagal = ragu || (ada && !ls.length), [a, b, d, cat, merah] = gagal ? ['', '', '', ragu ? c.tegas : (c.gagal && c.gagal(tx)) || this.t('Belum terbaca.'), 1] : c.salah ? ['', '', '', c.salah, 1] : kini == null ? (c.kosong ? this.M(c.kosong) : ['', '', '', '']) : c.tahu(kini), buka = s.pop === id && daftar && ls.length > 0, kal = s.pop === id + ':k';
+    (this.cf = this.cf || {})[id] = c; // keadaan layar bisa sudah berubah saat isian ditinggalkan, jadi yang dipakai selalu yang terbaru
+    const letakkan = (q, o) => { const z = this.cf[id]; if (z.simpan) z.simpan(q); this.taruh(id, q, o); }, simpan = c.pilih || ((q) => letakkan(q, { pop: '' })), pilih = (q) => { simpan(q); this.fok(id, true); };
+    const o = {
+      id, val: tulis ? tx : v == null ? '' : c.tulis(v).replace(/[\u2066-\u2069]/g, ''), er: gagal || merah === 1 ? 'er' : '', baca: ada ? (ls.length ? ((q) => (q === '' ? '' : '= ' + q))(c.artinya ? c.artinya(ls[hi].v) : ls[hi].t) : '') : v == null || !c.kanan ? '' : c.kanan(v),
+      // Angka, kode, dan nomor dokumen tetap dibaca kiri ke kanan di layar Arab. Teks biasa mengikuti hurufnya.
+      ar: c.ltr ? 'ltr' : tulis || c.auto ? 'auto' : this.bh.arah,
+      k1: a || '', k2: b || '', k3: d || '', cat: cat || '', catc: gagal || merah === 1 ? 'er' : merah || '', gb: [], gbc: '', nilai: kini, mati: !!c.mati, ada: kini != null, buka, exp: buka || kal ? 'true' : 'false', kal, akt: buka ? id + '-o' + hi : '',
+      lsJ: !ada ? c.sering || '' : ls.length > 1 ? c.banyak || this.t('Maksudnya yang mana?') : c.satu || this.t('Terbaca sebagai'),
+      ls: ls.map((q, i) => ({ id: id + '-o' + i, t: this.iso(q.t), k: this.iso(q.k), ket: this.iso(q.ket), w: q.w ? 'wr' : '', on: i === hi ? 'true' : 'false', c: i === hi && tulis ? 'on' : '', pick: () => pilih(q.v) })),
+      ketik: (e) => this.lihat(id, { tx: { ...this.state.tx, [id]: e.target.value }, pop: id, lp: { ...this.state.lp, [id]: false } }, c.hidup && c.simpan ? () => { const l = e.target.value.trim() ? c.baca(e.target.value) : []; c.simpan(l.length ? l[0].v : null, e.target.value.trim()); } : 0),
+      fokus: () => { if (!this.diam && daftar && this.state.pop !== id + ':k') this.lihat(id, { pop: id }); },
+      lepas: () => { if (tulis) setTimeout(() => { const t = this.state.tx[id]; if (t == null) return; const l = c.baca(t); if (!t.trim()) { if (c.wajib) this.setState({ tx: { ...this.state.tx, [id]: null } }); else if (c.pilih) this.taruh(id, this.state.v[id]); else letakkan(null); } else if (c.tegas && l.length > 1) this.setState({ lp: { ...this.state.lp, [id]: true } }); else if (l.length) simpan(l[0].v); }, 180); },
+      key: (e) => {
+        const k = e.key;
+        if (k === 'ArrowDown' && e.altKey && c.kal) { e.preventDefault(); o.toggle(); return; }
+        if (k === 'ArrowDown' || k === 'ArrowUp') { const g = k === 'ArrowDown' ? 1 : -1; e.preventDefault(); if (daftar) { if (s.pop !== id) this.lihat(id, { pop: id }); else if (ls.length) { if (!tulis) this.setState({ tx: { ...s.tx, [id]: '' }, hi: 0 }); else this.setState({ hi: (hi + g + ls.length) % ls.length }); } } else if (c.langkah && v != null && !tulis) letakkan(c.langkah(v, -g)); return; }
+        if (k === 'Enter' && tulis && ls.length && (ada || buka) && !(e.nativeEvent || e).isComposing) { if (daftar || c.lanjut || !c.hidup) e.preventDefault(); pilih(ls[hi].v); if (c.lanjut) setTimeout(c.lanjut, 0); return; }
+        if (k === 'Enter' && !tulis && !buka && c.lanjut) { e.preventDefault(); c.lanjut(); return; }
+        if (k === 'Backspace' && !e.target.value && c.hapus) { c.hapus(); return; }
+        if (k === 'Escape' && tulis) this.setState({ tx: { ...s.tx, [id]: null } });
+      },
+      esc: (e) => { if (e.key === 'Escape' && (buka || kal)) { e.preventDefault(); e.stopPropagation(); this.setState({ pop: '' }); this.fok(id, true); } },
+      toggle: () => c.mati || this.lihat(id, { pop: kal ? '' : id + ':k' }),
+      coba: (c.coba || []).map((t) => ({ t: this.iso(t), pick: () => { this.lihat(id, { tx: { ...this.state.tx, [id]: t }, pop: id }); this.fok(id, true); } })),
+    };
+    if (c.gb) { const g = c.gb(kini, tulis ? tx : null, !!cat && merah !== 'nt'); if (g) Object.assign(o, { gbc: g[0], gb: g[1].map(([k, z]) => ({ c: k, s: z || '' })) }); }
+    if (c.daun) Object.assign(o, { dnA: kini != null, dnK: kini == null, dnH: kini == null ? '' : this.bh.HP[this.P(kini).w], dnD: kini == null ? '' : this.P(kini).d, dnL: this.t('Buka kalender') + (kini == null ? '' : ', ' + this.L(kini)) });
+    if (kal) Object.assign(o, c.kal(id, v, pilih));
+    return o;
+  }
+  // Gambar bukti: digambar hanya bila nilainya punya pembanding. Selalu dari data, tidak pernah hiasan.
+  gBatas(v, tanda, maks, w) { const p = (q) => Math.max(0, Math.min(100, q / maks * 100)).toFixed(1) + '%'; return ['ukr', [['tr'], ['is', 'width:' + p(Math.min(v, w ? tanda : v))], ...(w && v > tanda ? [['is lb', 'inset-inline-start:' + p(tanda) + ';width:max(5px,calc(' + p(v) + ' - ' + p(tanda) + '))']] : []), ...(tanda != null ? [['td', 'inset-inline-start:' + p(tanda)]] : [])]]; }
+  gSelisih(v, acuan, w) { const x = 50 + Math.max(-46, Math.min(46, (v - acuan) / acuan * 460)); return ['ukr', [['gs'], ['td'  , 'inset-inline-start:50%'], ['bt' + (w ? ' wr' : ''), 'inset-inline-start:' + x.toFixed(1) + '%']]]; }
+  // Letak daftar dan kalender (this.melayang). Tampil di lapisan teratas peramban, jadi wadah yang menggulir dan bar bawah tidak bisa memotongnya.
+  // a: isian, b: batas layar, u(lebar): tinggi asli isi bila selebar itu. Urutannya: bawah, atas, melebar, samping, lalu menggulir di dalam.
+  tempat(a, b, u, kal, lebarW) {
+    const J = 6, T = 8, bw = b.bottom - a.bottom - J - T, at = a.top - b.top - J - T, w = Math.min(a.width, b.width - 2 * T), x = (q) => Math.max(b.left + T, Math.min(b.right - T - q, this.rtl ? a.right - q : a.left)), h = u(w);
+    if (b.width <= 600 && kal) return { cara: 'lembar', w: b.width, h: Math.min(u(b.width, 0, 'lembar'), b.height - 100), x: b.left };
+    if (h <= bw) return { cara: 'bawah', w, h, x: x(w) };
+    if (h <= at) return { cara: 'atas', w, h, x: x(w) };
+    if (lebarW && lebarW <= b.width - 2 * T) { const hl = u(lebarW, 1); if (hl <= Math.max(bw, at)) return { cara: hl <= bw ? 'bawah' : 'atas', lebar: 1, w: lebarW, h: hl, x: x(lebarW) }; }
+    const ka = b.right - a.right - J - T, ki = a.left - b.left - J - T, s = Math.min(w, Math.max(ka, ki));
+    if (kal && s >= Math.min(w, 320) && u(s) <= b.height - 2 * T) return { cara: 'samping', w: s, h: u(s), x: ka >= s ? a.right + J : a.left - J - s };
+    const wl = lebarW && lebarW <= b.width - 2 * T; return { cara: bw >= at ? 'bawah' : 'atas', lebar: wl ? 1 : 0, w: wl ? lebarW : w, h: Math.max(bw, at), x: x(wl ? lebarW : w), gulir: 1 };
+  }
+  batasLetak() { return { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: innerHeight, width: document.documentElement.clientWidth, height: innerHeight }; }
+  letak(ulang) {
+    const el = this.melayang && document.querySelector('.i7 .pp7'), kunci = el && this.state.pop; if (!el) { if (this.ganjal) { this.ganjal = false; document.body.style.paddingBottom = ''; } this.lt = null; return; }
+    const kal = /:k$/.test(kunci), k = document.getElementById(kunci.split(':')[0]).closest('.f7'), b = this.batasLetak(), a = k.getBoundingClientRect(), g = el.style;
+    if (el.showPopover && !el.matches(':popover-open')) { el.setAttribute('popover', 'manual'); el.showPopover(); }
+    if (ulang === 'gulir' && (a.bottom < b.top || a.top > b.bottom)) { this.setState({ pop: '' }); return; }
+    const kelas = (c, l) => { el.classList.toggle('lm7', c === 'lembar'); el.classList.toggle('lw7', !!l); }, u = (w, l, c) => { kelas(c, l); g.width = w + 'px'; g.maxHeight = 'none'; return el.scrollHeight; };
+    // Letaknya dipilih saat dibuka dan tidak berpindah selagi dipakai, kecuali jendelanya berubah atau isinya tidak muat lagi.
+    let t = this.lt; const diam = ulang === 'gulir' && t && t.kunci === kunci, buka = !t || t.kunci !== kunci;
+    if (!diam) { const gs = el.scrollTop, ukuran = (q) => (t.cara === 'bawah' ? q <= b.bottom - a.bottom - 14 : t.cara === 'atas' ? q <= a.top - b.top - 14 : q <= b.height - 16); if (!buka && ulang !== 'ukur' && !t.gulir && t.cara !== 'lembar') { const h = u(t.w, t.lebar); t = ukuran(h) ? { ...t, h } : null; } else t = null; if (!t) t = { ...this.tempat(a, b, u, kal, kal && el.querySelector('.gw7') ? 640 : 0), kunci }; this.lt = t; kelas(t.cara, t.lebar); g.width = t.w + 'px'; g.maxHeight = t.h + 'px'; el.scrollTop = gs; }
+    g.left = t.x + 'px'; g.top = (t.cara === 'bawah' ? a.bottom + 6 : t.cara === 'atas' ? a.top - 6 - t.h : t.cara === 'lembar' ? b.bottom - t.h : Math.max(b.top + 8, Math.min(b.bottom - 8 - t.h, a.top))) + 'px';
+    // Lembar di ponsel: gulirkan isiannya supaya tetap terlihat di atas lembar.
+    if (t.cara === 'lembar' && !diam && k.getBoundingClientRect().bottom > b.bottom - t.h - 12) { this.ganjal = true; document.body.style.paddingBottom = t.h + 'px'; for (let w = k.parentElement; w; w = w.parentElement) { const z = k.getBoundingClientRect(), g2 = Math.min(z.bottom - (b.bottom - t.h - 12), z.top - b.top - 34); if (g2 <= 0) break; if (w === document.documentElement || /auto|scroll/.test(getComputedStyle(w).overflowY)) w.scrollTop += g2; } }
+    if (this.setelahLetak) this.setelahLetak(t, a, b);
+  }
+  componentDidMount() { this.geserL = () => { if (this.state.pop) this.letak('gulir'); }; this.ukurL = () => { if (this.state.pop) this.letak('ukur'); }; document.addEventListener('scroll', this.geserL, true); window.addEventListener('resize', this.ukurL); }
+  componentDidUpdate() { this.letak(); }
+  // Panah kiri dan kanan mengikuti arah baca.
+  panah(e) { const a = this.rtl ? -1 : 1; return { ArrowLeft: -a, ArrowRight: a }[e.key] || 0; }
+  // Kalender hari. pilihan(n) -> kelas tambahan; tanda(n) -> keterangan
+  kalHari(id, awal, kelas, tanda, pick) {
+    const s = this.state, K = this.K, G = this.ng, vw = s.vw[id] != null ? s.vw[id] : (() => { const p = this.P(awal == null ? K.kini : awal); return p.y * 12 + p.m - 1; })(), y = Math.floor(vw / 12), m = vw % 12, a = this.N(y, m + 1, 1), akh = this.akhir(y, m + 1), mulai = a - (this.P(a).w + 7 - G.minggu) % 7, di = (q) => q != null && q >= a && q < a + akh, cur = di(s.cur) ? s.cur : di(awal) ? awal : a, geser = (g) => this.setState({ vw: { ...s.vw, [id]: vw + g }, cur: null });
+    return {
+      bulan: this.BT(y, m + 1), per: this.t(a + akh <= K.buka ? this.kt('Ditutup') : a > K.kini ? this.kt('Belum dibuka') : this.kt('Terbuka')), mundur: () => geser(-1), maju: () => geser(1), hd: K.HP.map((_, i) => ({ t: K.HP[(i + G.minggu) % 7] })), dampJ: G.damp ? this.t(G.damp === 'japanese' ? this.kt('Tahun kaisar') : this.kt('Hijriah')) : '', damp: this.damping(cur),
+      sel: [...Array(42).keys()].map((i) => mulai + i).filter((q, i) => i < 35 || q - i % 7 < a + akh).map((q) => { const p = this.P(q), t = tanda(q), kl = kelas(q); return { d: p.d, id: id + '-g' + q, ti: q === cur ? '0' : '-1', on: / pl/.test(' ' + kl) ? 'true' : 'false', ada: !!t, c: [q < K.buka ? 'tt' : '', p.m !== m + 1 || G.libur.includes(p.w) ? 'lr' : '', q === K.kini ? 'hi' : '', kl].join(' '), lab: [this.L(q), q < K.buka ? this.t('Ditutup') : '', t].filter(Boolean).join(', '), pick: () => pick(q) }; }),
+      gkey: (e) => { const g = this.panah(e) || { ArrowUp: -7, ArrowDown: 7 }[e.key]; let q = null; if (g) q = cur + g; else if (e.key === 'PageUp' || e.key === 'PageDown') { const z = vw + (e.key === 'PageUp' ? -1 : 1), yy = Math.floor(z / 12), mm = z % 12 + 1; q = this.N(yy, mm, Math.min(this.P(cur).d, this.akhir(yy, mm))); } if (q == null) return; e.preventDefault(); const p = this.P(q); this.setState({ cur: q, vw: { ...s.vw, [id]: p.y * 12 + p.m - 1 } }); this.fok(id + '-g' + q); },
+    };
+  }
+  kt(s) { return s; }
+  bilang(n) {
+    const b = this.state.bhs, kel = (D, s) => { let r = n, o = []; for (const [w, k] of D) { const q = Math.floor(r / k); if (q) o.push(q + (b === 'ar' ? ' ' : '') + w); r %= k; } if (r || !o.length) o.push(String(r)); return o.join(s); };
+    if (b === 'ja') return kel([['兆', 1e12], ['億', 1e8], ['万', 1e4]], '');
+    if (b === 'ar') return kel([['تريليون', 1e12], ['مليار', 1e9], ['مليون', 1e6], ['ألف', 1e3]], ' و');
+    if (b === 'en') { const S = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), T = '- - twenty thirty forty fifty sixty seventy eighty ninety'.split(' '), f = (x) => (x < 20 ? S[x] : x < 100 ? T[Math.floor(x / 10)] + (x % 10 ? '-' + S[x % 10] : '') : x < 1000 ? S[Math.floor(x / 100)] + ' hundred' + (x % 100 ? ' ' + f(x % 100) : '') : [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']].filter(([k]) => x >= k).slice(0, 1).map(([k, w]) => f(Math.floor(x / k)) + ' ' + w + (x % k ? ' ' + f(x % k) : ''))[0]); return f(n); }
+    const S = ['', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'], f = (x) => (x < 12 ? S[x] : x < 20 ? S[x - 10] + ' belas' : x < 100 ? S[Math.floor(x / 10)] + ' puluh ' + S[x % 10] : x < 200 ? 'seratus ' + f(x - 100) : x < 1000 ? S[Math.floor(x / 100)] + ' ratus ' + f(x % 100) : x < 2000 ? 'seribu ' + f(x - 1000) : x < 1e6 ? f(Math.floor(x / 1e3)) + ' ribu ' + f(x % 1e3) : x < 1e9 ? f(Math.floor(x / 1e6)) + ' juta ' + f(x % 1e6) : x < 1e12 ? f(Math.floor(x / 1e9)) + ' miliar ' + f(x % 1e9) : f(Math.floor(x / 1e12)) + ' triliun ' + f(x % 1e12)); return n === 0 ? 'nol' : f(n).replace(/\s+/g, ' ').trim();
+  }
+  terbilang(n) { const m = this.MU[this.ng.mu], f = 10 ** m.d, q = Math.round(n * f), u = Math.floor(q / f), s = q % f, w = m.n[this.ib]; if (this.state.bhs === 'en') return this.bilang(u).replace(/^./, (c) => c.toUpperCase()) + (s ? ' and ' + s + '/' + f : '') + ' ' + (q === f ? w.replace(/s$/, '') : w); return this.bilang(u).replace(/^./, (c) => c.toUpperCase()) + (this.state.bhs === 'ja' ? '' : ' ') + w + (s ? ' ' + (this.state.bhs === 'id' && this.ng.mu === 'IDR' ? this.bilang(s) + ' sen' : s + '/' + f) : ''); }
+
+  desimal(mu) { const m = this.MU[mu], w = m.n[this.ib]; return (m.d ? this.t('{0} paling banyak {1} angka di belakang koma.', w, m.d) : this.t('{0} tidak punya pecahan.', w)).replace(/^\p{L}/u, (c) => c.toUpperCase()); }
+  uangIsi(id, tahu, coba, d, lgk, gb, lain) { const t = this.t.bind(this), dm = d == null ? this.MU[this.ng.mu].d : d, tl = (n) => (d == null ? this.uang(n) : this.angka(n, d)), k = this.C(85000); return this.isi(id, { daftar: false, ltr: true, gb, coba, tulis: tl, artinya: tl, langkah: (n, g) => Math.max(0, +(n + g * (lgk || this.ng.lgk)).toFixed(dm)), gagal: (x) => { const h = this.hitung(x, dm); return h && h.lebih ? (d == null ? this.desimal(this.ng.mu) : t('Kurs paling banyak {0} angka di belakang koma.', d)) : /\d.*\p{L}|\p{L}.*\d/u.test(x) && !/[-+*x\/]/.test(x) ? t('Ada huruf di dalam angka. Coba {0}.', tl(k)) : t('Belum terbaca. Coba {0} atau {1}.', tl(k), '900 x ' + tl(k)); }, baca: (x) => { const h = this.hitung(x, dm); return h && !h.lebih && h.n >= 0 && h.n < 1e15 ? [{ v: d == null ? this.bulat(h.n) : +h.n.toFixed(d), t: '' }] : []; }, tahu, ...lain }); }
+  jumlah(id, pesan, terima, coba) {
+    const ISI = { pcs: 1, dus: 24, lusin: 12 }, SA = this.bh.sat, t = this.t.bind(this), dasar = (q) => q.n * ISI[q.s], u = (n) => this.J(n, 'pcs');
+    return this.isi(id, { daftar: false, gb: (q) => q && this.gBatas(dasar(q), terima, Math.max(pesan, dasar(q)), 1), coba, tulis: (q) => this.angka(q.n) + ' ' + SA[q.s][0], artinya: (q) => (q.s === 'pcs' ? u(q.n) : this.J(q.n, q.s) + ' = ' + u(dasar(q))), kanan: (q) => (q.s === 'pcs' ? '' : u(dasar(q))), langkah: (q, g) => ({ ...q, n: Math.max(0, q.n + g) }), gagal: () => t('Belum terbaca. Satuannya {0}, {1}, atau {2}.', SA.pcs[0], SA.lusin[0], SA.dus[0]),
+      baca: (x) => { const m = this.kata(x).match(/^([\d.,\s*x×+]+?)\s*(\p{L}*)$/u), h = m && this.hitung(m[1]), s = m && (m[2] ? ['pcs', 'dus', 'lusin'].find((k) => SA[k].some((w) => this.kata(w).startsWith(m[2]))) : 'pcs'); return h && s && Number.isInteger(h.n) ? [{ v: { n: h.n, s }, t: '' }] : []; },
+      tahu: (q) => { const d = dasar(q); return this.M(t('Dipesan {0}, diterima **{1}**', u(pesan), u(terima)), d > terima ? t('{0} lebih banyak dari yang diterima.', u(d - terima)) : d < terima ? t('{0} belum ditagih.', u(terima - d)) : '', d < terima ? 'nt' : 0); } });
+  }
+  // Jenis isian siap pakai untuk layar kerja. Semuanya berujung di isi(). v dan simpan(v) milik layar itu.
+  tanggal(id, c) { const K = this.K, cp = c.cepat || [[K.kini, 'Hari ini'], [K.kini + 1, 'Besok'], [K.kini + 7, '7 hari lagi']]; return this.isi(id, { daun: true, sering: 'Yang sering dipakai', gagal: () => this.batas || 'Belum terbaca. Coba 14/11, besok, atau 5 des.', artinya: (n) => this.L(n), tulis: (n) => this.F(n), baca: (x) => { this.depan = !!c.depan; const l = this.bacaTgl(x, cp); this.depan = false; return l; }, kal: (i, v, pilih) => this.kalHari(i, v, (q) => (q === v ? 'pl' : c.dalam && c.dalam(q) ? 'dl' : ''), c.tanda || (() => ''), pilih), ...c }); }
+  dariIso(t) { return t ? this.N(...t.split('-').map(Number)) : null; }
+  keIso(n) { return n == null ? '' : new Date(n * 864e5).toISOString().slice(0, 10); }
+  jarak(n) { const d = n - this.K.kini; return d === 0 ? 'Hari ini' : d === 1 ? 'Besok' : d === -1 ? 'Kemarin' : d > 0 ? d + ' hari lagi' : -d + ' hari lalu'; }
+  teksTgl(x) { const l = x == null || x === '' ? [] : this.bacaTgl(String(x), []); return l.length ? l[0].v : null; }
+  // opsi: [{ v, t, k, ket, w, cari }]. Bisa diketik potongan nama, kode, atau keterangannya.
+  daftar(id, c) { const pol = (x) => this.kata(String(x)).replace(/[^\p{L}\p{N}]/gu, ''), ada = (v) => c.opsi.find((o) => o.v === v); return this.isi(id, { wajib: true, sering: 'Pilih, atau ketik namanya', banyak: 'Yang cocok', satu: 'Yang cocok', tegas: 'Pilih satu dari daftar.', gagal: () => 'Tidak ada yang cocok dengan itu.', tulis: (v) => (ada(v) || { t: String(v) }).t, artinya: () => '', kanan: () => '', tahu: (v) => { const o = ada(v); return o && o.ket ? this.M(o.ket, '', 0) : ['', '', '', '']; }, ...c, baca: (x) => { const q = pol(x); if (!q) return c.opsi.slice(0, c.banyakBaris || 8); const l = c.opsi.filter((o) => pol(o.t + ' ' + (o.k || '') + ' ' + (o.ket || '') + ' ' + (o.cari || '')).includes(q)), a = l.filter((o) => pol(o.t) === q || String(o.v).toLowerCase() === x.trim().toLowerCase()); return (a.length ? a : l).slice(0, c.banyakBaris || 8); } }); }
+  persen(id, c) { const mx = c.maks == null ? 100 : c.maks, mn = c.min == null ? 0 : c.min; return this.isi(id, { daftar: false, ltr: true, hidup: true, tulis: (n) => this.angka(n, 2) + '%', artinya: (n) => this.angka(n, 2) + '%', langkah: (n, g) => Math.min(mx, Math.max(mn, Math.round((n + g * (c.lgk || .5)) * 100) / 100)), gagal: () => 'Isi angka ' + this.angka(mn) + ' sampai ' + this.angka(mx) + ' persen.', baca: (x) => { const ng = /^\s*-/.test(x), h = this.hitung(x.replace(/[%\s]|persen/g, '').replace(/^-/, '')), n = h && (ng ? -h.n : h.n); return h && n >= mn && n <= mx ? [{ v: Math.round(n * 100) / 100, t: '' }] : []; }, ...c }); }
+  cacah(id, c) { const sat = c.sat || '', mx = c.maks == null ? 1e9 : c.maks, mn = c.min == null ? 0 : c.min; return this.isi(id, { daftar: false, ltr: !sat, hidup: true, tulis: (n) => this.angka(n) + (sat ? ' ' + sat : ''), artinya: (n) => this.angka(n) + (sat ? ' ' + sat : ''), langkah: (n, g) => Math.min(mx, Math.max(mn, n + g)), gagal: () => 'Isi bilangan bulat' + (c.maks != null ? ' ' + this.angka(mn) + ' sampai ' + this.angka(mx) : mn ? ' mulai dari ' + this.angka(mn) : '') + '.', baca: (x) => { const m = this.kata(x).match(/^([\d.,\s*x+]+?)\s*(\p{L}*)$/u), h = m && this.hitung(m[1]); return h && Number.isInteger(h.n) && h.n >= mn && h.n <= mx && (!m[2] || (sat && this.kata(sat).startsWith(m[2]))) ? [{ v: h.n, t: '' }] : []; }, ...c }); }
+  rupiah(id, c) { const o = this.uangIsi(id, c.tahu, null, null, c.lgk, c.gb, { hidup: true, ...c }); return o; }
+  teks(id, c) { const mx = c.maks || 100; return this.isi(id, { daftar: false, auto: true, hidup: true, tulis: (x) => x, artinya: () => '', kanan: (x) => ([...x].length > mx * .8 ? 'sisa ' + (mx - [...x].length) + ' huruf' : ''), gagal: (x) => 'Kelebihan ' + ([...x.trim()].length - mx) + ' huruf.', baca: (x) => ([...x.trim()].length <= mx ? [{ v: x.trim(), t: '' }] : []), tahu: () => ['', '', '', ''], ...c }); }
+  npwp(id, c) {
+    const X = this.ng.pajak, inti = (x) => this.norm(x).replace(/[\s.\-]/g, ''), kel = (d) => X.pisah(d);
+    return this.isi(id, { daftar: false, ltr: true, tulis: kel, artinya: kel, gb: (v, x) => { const d = x == null ? v || '' : inti(x), z = /\D/.test(d); return ['slt', [...Array(16).keys()].map((i) => [d.length > 16 || z ? 'er' : i >= d.length ? '' : 'is'])]; }, gagal: (x) => { const d = inti(x); return /\D/.test(d) ? 'NPWP hanya berisi angka.' : d.length > 16 ? d.length + ' angka, lebih ' + (d.length - 16) + '.' : d.length + ' dari 16 angka.'; }, baca: (x) => { const d = inti(x); return /^(\d{15}|\d{16})$/.test(d) ? [{ v: d.length === 15 ? '0' + d : d, t: '' }] : []; }, tahu: (d) => this.M('16 angka, lengkap · ' + (d[0] === '0' ? 'Badan usaha' : 'Perorangan, NIK')), ...c });
+  }
+}
 class Component extends DCLogic {
+  constructor(props) { super(props); this.pr = new TmIsian(this); }
   renderVals() {
     const loading = !!this.state.load;
     const C = (name, key, hex, use, bg) => ({ name, key, hex, use, bg: bg || hex });
-    return {
+    const R = this.pr, V = R.state.v, PM = [['PT Sinar Jaya', 'BCA, akhir 4417', 3], ['PT Mitra Kabel', 'Mandiri, akhir 0921', 1], ['UD Baja Prima', 'BRI, akhir 7730', 0]];
+    const dsP = R.daftar('ds-pemasok', { v: V['ds-pemasok'] === undefined ? 'PT Sinar Jaya' : V['ds-pemasok'], opsi: PM.map(([v, r, n]) => ({ v, t: v, k: n ? n + ' tagihan terbuka' : 'tidak ada tagihan' })), tahu: (v) => { const p = PM.find((q) => q[0] === v); return R.M('Dibayar ke **' + p[1] + '**'); } });
+    return { dsP,
       loading,
       sk: loading ? 'loading' : 'shown',
       views: [['Normal', false], ['Memuat', true]].map(([label, v]) => ({ label, on: loading === v ? 'true' : 'false', cls: loading === v ? 'on' : '', pick: () => this.setState({ load: v }) })),

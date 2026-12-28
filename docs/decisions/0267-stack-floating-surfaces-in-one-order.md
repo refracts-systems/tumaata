@@ -54,5 +54,7 @@ ADR-0177 says which surfaces float. It does not say which one may cover another,
 ## Implementation status
 
 - [x] The board `PR-L-urutan-tampil` and the date field of `E23-catat-tagihan`
-- [ ] The menus and dialogs of the other mockups
+- [x] The menus of the top bar and the lists and calendars of the other mockups. On a phone they were covered by the
+  navigation rail and cut at the edge of the screen
+- [ ] The dialogs of the other mockups
 - [ ] The application, from January 2027
