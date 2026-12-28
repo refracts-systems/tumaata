@@ -154,7 +154,7 @@ The selected provider owns interactive sessions and the credential lifecycle. tu
 or BFF session profile and no password, MFA, or long-lived credential authority of its own. A
 deployment without a configured OIDC provider does not start.
 
-Three rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) complete the profile:
+These rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-deployment-model.md) complete the profile:
 
 - **Emergency issuer.** Each deployment also trusts one emergency OIDC issuer, apart from its
   provider, that signs only the tenant's designated emergency accounts (at least two, held by named
@@ -172,6 +172,10 @@ Three rules from [ADR-0169](../decisions/0169-select-the-identity-provider-by-de
   with. The endpoint carries the mark `NeedsStepUp`; without a proof it answers 403 `step_up_required` and does
   nothing. Paying, party bank accounts, opening and closing a period, reversals, and changes to roles, grants, or
   emergency accounts are marked. `TUMAATA_STEP_UP` turns it on, and is off until the web application can ask.
+- **Sign-in rules.** An administrator decides whether everybody needs a second factor and how many failed attempts
+  lock an account ([ADR-0241](../decisions/0241-let-administrators-set-the-sign-in-rules.md)). The provider keeps and
+  enforces both; tumaata changes them only in a ZITADEL run beside it, while the deployment has one tenant, with a
+  key that reaches policies and no user. A session lasts eight hours there.
 - **Algorithms.** Each issuer has a configured algorithm allow-list; the token header never chooses
   it, and `none`, `HS*`, and RSA keys under 2048 bits are rejected. ML-DSA-65 (RFC 9964) is the
   target for every issuer, and an issuer's classical algorithms leave its list in the change that

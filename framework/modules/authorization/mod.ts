@@ -76,6 +76,7 @@ export {
   RoleNameTaken,
   RoleNotFound,
   SelfGrantForbidden,
+  SignInRulesFixed,
   SelfTeamMembershipForbidden,
   TeamInUse,
   TeamMemberAlreadyAdded,
@@ -223,6 +224,14 @@ export {
   makeEmergencyAdmission,
   makeEmergencySignInService,
 } from "./src/emergency-sign-in-service.ts"
+
+export {
+  ChangeSignInRulesPayload,
+  SignInRules,
+  SignInRulesService,
+} from "./src/sign-in-rules-contract.ts"
+
+export { makeSignInRulesService, SignInRulesLive } from "./src/sign-in-rules-service.ts"
 
 export { DutyRulesLive, makeDutyRuleService } from "./src/duty-service.ts"
 

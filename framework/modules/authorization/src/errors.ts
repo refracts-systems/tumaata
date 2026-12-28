@@ -140,6 +140,12 @@ export class EmergencySignInRefused extends Schema.TaggedError<EmergencySignInRe
   },
 ) {}
 
+/** The sign-in rules cannot be changed here, or not in this way (ADR-0241). */
+export class SignInRulesFixed extends Schema.TaggedError<SignInRulesFixed>()("SignInRulesFixed", {
+  tenantId: Schema.String,
+  reason: Schema.Literals(["own_provider", "shared_with_other_tenants", "emergency_session"]),
+}) {}
+
 /** A tenant looks at its access in one review at a time (ADR-0199). */
 export class AccessReviewRefused extends Schema.TaggedError<AccessReviewRefused>()(
   "AccessReviewRefused",

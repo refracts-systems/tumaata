@@ -12,6 +12,7 @@ import {
   type IdentityProviderContract,
   SignInProofReader,
   type SignInProofReaderContract,
+  SignInRulesProvider,
 } from "../../../framework/modules/auth/mod.ts"
 import {
   ExternalProviderUnavailable,
@@ -23,6 +24,7 @@ import type {
   SigningAlgorithm,
   TumaataRuntimeConfiguration,
 } from "../config.ts"
+import { makeZitadelSignInRules } from "./zitadel.ts"
 
 type JsonObject = Schema.JsonObject
 
@@ -359,13 +361,21 @@ export const withEmergencyIssuer = (
 }
 
 const oidcLayer = (
-  { emergency, ...normal }: OidcAuthenticationConfiguration,
+  { emergency, zitadelRulesKey, ...normal }: OidcAuthenticationConfiguration,
   stepUpRequired: boolean,
 ) => {
   const provider = makeOidcIdentityProvider(normal)
   const issuers = emergency === undefined ? [normal] : [normal, emergency]
 
-  const proofs = Layer.succeed(SignInProofReader, makeSignInProofReader(issuers, stepUpRequired))
+  const proofs = Layer.merge(
+    Layer.succeed(SignInProofReader, makeSignInProofReader(issuers, stepUpRequired)),
+    zitadelRulesKey === undefined
+      ? Layer.empty
+      : Layer.succeed(
+          SignInRulesProvider,
+          makeZitadelSignInRules(normal.issuerUrl, zitadelRulesKey),
+        ),
+  )
 
   if (emergency === undefined) {
     return Layer.merge(proofs, Layer.succeed(IdentityProvider, provider))

@@ -51,6 +51,8 @@ export type OidcAuthenticationConfiguration = OidcIssuerConfiguration & {
   readonly profile: "oidc"
   /** A second issuer that signs emergency accounts only (ADR-0169 decision 8). */
   readonly emergency?: OidcIssuerConfiguration
+  /** The key with which administrators change the sign-in rules of a ZITADEL run beside tumaata (ADR-0241). */
+  readonly zitadelRulesKey?: string
 }
 
 export type AuthenticationConfiguration =
@@ -95,6 +97,12 @@ export interface RuntimeEnvironment {
 }
 
 const NonEmptyString = Schema.String.check(Schema.isPattern(/\S/))
+
+const Base64String = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z0-9+/]+={0,2}$/),
+  Schema.isMaxLength(8_192),
+)
+
 const BoundedOidcString = NonEmptyString.pipe(Schema.check(Schema.isMaxLength(4_096)))
 
 const OidcIssuerSettings = Schema.Struct({
@@ -128,6 +136,7 @@ const RawRuntimeConfiguration = Schema.Struct({
   transitionalUserAccountId: Schema.optionalKey(NonEmptyString),
   transitionalUserAccountEmail: Schema.optionalKey(NonEmptyString),
   stepUp: Schema.Literals(["off", "required"]),
+  zitadelRulesKey: Schema.optionalKey(Base64String),
   oidc: RawOidcIssuer,
   emergencyOidc: RawOidcIssuer,
   postgresReadYourWrites: Schema.optionalKey(
@@ -282,11 +291,15 @@ const parseOidcIssuer = Effect.fnUntraced(function* (raw: typeof RawOidcIssuer.T
 })
 
 const parseOidcAuthentication = Effect.fnUntraced(function* (
-  raw: Pick<RawRuntimeConfiguration, "oidc" | "emergencyOidc">,
+  raw: Pick<RawRuntimeConfiguration, "oidc" | "emergencyOidc" | "zitadelRulesKey">,
 ) {
-  const normal = yield* parseOidcIssuer(raw.oidc)
+  const normal = {
+    profile: "oidc" as const,
+    ...(yield* parseOidcIssuer(raw.oidc)),
+    ...omitUndefined({ zitadelRulesKey: raw.zitadelRulesKey }),
+  }
 
-  if (Object.keys(raw.emergencyOidc).length === 0) return { profile: "oidc" as const, ...normal }
+  if (Object.keys(raw.emergencyOidc).length === 0) return normal
 
   const emergency = yield* parseOidcIssuer(raw.emergencyOidc)
 
@@ -295,7 +308,7 @@ const parseOidcAuthentication = Effect.fnUntraced(function* (
     return yield* Effect.fail(invalid("invalid_oidc_configuration"))
   }
 
-  return { profile: "oidc" as const, ...normal, emergency }
+  return { ...normal, emergency }
 })
 
 export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
@@ -306,6 +319,7 @@ export const parseRuntimeConfiguration = (environment: RuntimeEnvironment) =>
       oidc: readOidcIssuer(environment, "TUMAATA_OIDC"),
       emergencyOidc: readOidcIssuer(environment, "TUMAATA_EMERGENCY_OIDC"),
       ...withoutUndefined({
+        zitadelRulesKey: environment.get("TUMAATA_ZITADEL_RULES_KEY"),
         authenticationProfile: environment.get("TUMAATA_AUTH_PROFILE"),
         transitionalUserAccountId: environment.get("TUMAATA_TRANSITIONAL_USER_ACCOUNT_ID"),
         transitionalUserAccountEmail: environment.get("TUMAATA_TRANSITIONAL_USER_ACCOUNT_EMAIL"),

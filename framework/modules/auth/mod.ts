@@ -38,6 +38,13 @@ export { AuthLive, makeAuthTestLayer } from "./src/layers.ts"
 export { makeAuthService } from "./src/service.ts"
 
 export {
+  type ProviderSignInRules,
+  type SignInRulesChange,
+  SignInRulesProvider,
+  type SignInRulesProvider as SignInRulesProviderContract,
+} from "./src/sign-in-rules.ts"
+
+export {
   makeStepUpService,
   type SignInProof,
   SignInProofReader,

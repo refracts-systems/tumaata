@@ -45,6 +45,7 @@ import {
   DutyConflict,
   DutyException,
   DutyRule,
+  ChangeSignInRulesPayload,
   DesignateEmergencyAccountPayload,
   EmergencyAccess,
   EmergencyAccount,
@@ -56,6 +57,7 @@ import {
   OpenEmergencyWindowPayload,
   ReviewEmergencyAccessPayload,
   ReviewEmergencySignInPayload,
+  SignInRules,
   CreateTeamPayload,
   DirectCapabilityGrant,
   GrantRolePayload,
@@ -661,6 +663,22 @@ const EmergencySignInGroup = HttpApiGroup.make("EmergencySignIn").add(
   }).middleware(BearerAuth),
 )
 
+const SignInRulesGroup = HttpApiGroup.make("SignInRules").add(
+  HttpApiEndpoint.get("getSignInRules", "/sign-in-rules", {
+    headers: tenantHeaders,
+    success: SignInRules,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("changeSignInRules", "/sign-in-rules", {
+    headers: tenantHeaders,
+    payload: ChangeSignInRulesPayload,
+    success: SignInRules,
+    error: errors,
+  })
+    .middleware(BearerAuth)
+    .annotate(NeedsStepUp, true),
+)
+
 const MembershipManagers = HttpApiGroup.make("MembershipManagers").add(
   HttpApiEndpoint.get("listManagers", "/membership-managers", {
     headers: tenantHeaders,
@@ -864,6 +882,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     DutyRules,
     EmergencyAccessGroup,
     EmergencySignInGroup,
+    SignInRulesGroup,
     AccessReviewsGroup,
     AccessRequestsGroup,
     RoleTemplatesGroup,

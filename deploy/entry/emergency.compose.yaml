@@ -36,6 +36,11 @@ services:
       ZITADEL_DATABASE_POSTGRES_DSN: postgresql://postgres:postgres@emergency-postgres:5432/zitadel?sslmode=disable
       ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWEXTERNALIDP: "false"
       ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_FORCEMFA: "true"
+      # A stranger must not be able to lock the accounts that are left in an outage; the security key guards them.
+      ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXPASSWORDATTEMPTS: 0
+      ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXOTPATTEMPTS: 0
+      # tumaata has no say over this one.
+      ZITADEL_SYSTEMAPIUSERS: "[]"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://emergency.localhost:8086/ui/v2/login/
       ZITADEL_OIDC_DEFAULTLOGINURLV2: http://emergency.localhost:8086/ui/v2/login/login?authRequest=
       ZITADEL_OIDC_DEFAULTLOGOUTURLV2: http://emergency.localhost:8086/ui/v2/login/logout?post_logout_redirect=
@@ -93,7 +98,7 @@ services:
         condition: service_healthy
 
   api:
-    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && . /identity/settings/emergency.env && exec node --run start"]
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && . /identity/api/rules.env && . /identity/settings/emergency.env && exec node --run start"]
     depends_on:
       emergency-setup:
         condition: service_completed_successfully

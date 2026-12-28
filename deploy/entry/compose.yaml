@@ -45,6 +45,7 @@ services:
       - tumaata-entry-identity-secrets:/identity/secrets
       - tumaata-entry-identity-login:/identity/login
       - tumaata-entry-identity-settings:/identity/settings
+      - tumaata-entry-identity-api:/identity/api
     command: ["node", "tooling/entry-identity.ts", "prepare"]
 
   # ZITADEL keeps its own server, so its version and its upgrades do not depend on tumaata's.
@@ -79,6 +80,21 @@ services:
       ZITADEL_EXTERNALSECURE: "false"
       ZITADEL_DATABASE_POSTGRES_DSN: postgresql://postgres:postgres@identity-postgres:5432/zitadel?sslmode=disable
       ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_ALLOWREGISTER: "false"
+      # The first sign-in rules (ADR-0241). ZITADEL reads them on its first start only.
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_IGNOREUNKNOWNUSERNAMES: "true"
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_PASSWORDCHECKLIFETIME: 8h
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_EXTERNALLOGINCHECKLIFETIME: 8h
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_SECONDFACTORCHECKLIFETIME: 8h
+      ZITADEL_DEFAULTINSTANCE_LOGINPOLICY_MULTIFACTORCHECKLIFETIME: 8h
+      ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_ACCESSTOKENLIFETIME: 8h
+      ZITADEL_DEFAULTINSTANCE_OIDCSETTINGS_IDTOKENLIFETIME: 8h
+      ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXPASSWORDATTEMPTS: 10
+      ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_MAXOTPATTEMPTS: 10
+      ZITADEL_DEFAULTINSTANCE_LOCKOUTPOLICY_SHOULDSHOWLOCKOUTFAILURE: "false"
+      # The API may change these rules, and nothing else: not a user, a client, or a provider. Only the operator,
+      # who holds the master key as well, may unlock an account.
+      ZITADEL_SYSTEMAPIUSERS: '[{"tumaata-sign-in-rules":{"Path":"/identity/secrets/sign-in-rules.pub","Memberships":[{"MemberType":"System","Roles":["SIGN_IN_RULES"]}]}},{"tumaata-operator":{"Path":"/identity/secrets/operator.pub","Memberships":[{"MemberType":"System","Roles":["UNLOCK_USERS"]}]}}]'
+      ZITADEL_SYSTEMAUTHZ_ROLEPERMISSIONMAPPINGS: '[{"Role":"SIGN_IN_RULES","Permissions":["iam.policy.read","iam.policy.write"]},{"Role":"UNLOCK_USERS","Permissions":["user.read","user.write"]}]'
       ZITADEL_DEFAULTINSTANCE_RESTRICTIONS_DISALLOWPUBLICORGREGISTRATION: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://localhost:8085/ui/v2/login/
@@ -108,6 +124,8 @@ services:
       NEXT_PUBLIC_BASE_PATH: /ui/v2/login
       ZITADEL_SERVICE_USER_TOKEN_FILE: /.env-file/login-client.pat
       CUSTOM_REQUEST_HEADERS: Host:localhost,X-Forwarded-Proto:http
+      # Otherwise the pages keep the old sign-in rules for 15 minutes, and for one sign-in more after that.
+      API_CACHE_ENABLED: "false"
     healthcheck:
       test: ["CMD", "node", "/app/healthcheck.mjs", "http://127.0.0.1:3000/ui/v2/login/healthy"]
       interval: 5s
@@ -171,7 +189,8 @@ services:
     volumes:
       - ../..:/app
       - tumaata-entry-identity-settings:/identity/settings:ro
-    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && exec node --run start"]
+      - tumaata-entry-identity-api:/identity/api:ro
+    command: ["sh", "-c", "set -a && . /identity/settings/oidc.env && . /identity/api/rules.env && exec node --run start"]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -238,6 +257,7 @@ configs:
 
 volumes:
   tumaata-entry-postgres:
+  tumaata-entry-identity-api:
   tumaata-entry-identity-postgres:
   tumaata-entry-identity-secrets:
   tumaata-entry-identity-login:
