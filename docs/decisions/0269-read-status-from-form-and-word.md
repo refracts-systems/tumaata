@@ -4,6 +4,7 @@
 - Implementation: Partial (the mockups)
 - Date: 2026-12-29
 - Compatible with: ADR-0246, ADR-0266, ADR-0267, ADR-0268
+- Amended by: ADR-0274 (seven meanings, one amber, and the place of a message)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, the mockups

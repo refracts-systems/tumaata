@@ -129,6 +129,10 @@ shows every value on one board.
 - **A status is a form and a word,** never a colored box, and says who or since when. Amber means held, close to a limit, or
   possibly wrong; red means late or failed; the rest is neutral. A detail starts with why, and a document chain shows the
   quantity at each step (ADR-0269, board `PR-6`).
+- **Seven meanings, two colors** ([ADR-0274](../decisions/0274-give-messages-seven-meanings-and-two-colors.md), board `DS-status`).
+  Failed and late are red (`status.late`), held and warning are amber (`status.warning`), and info, waiting, and done are
+  neutral. A message stands closest to its problem: field, row, box, toast, dialog, or page. One part of a page has one box.
+  A failed toast stays. A message says the fact and never "Peringatan" or "Error" as a title.
 - **What is set once and seen each day is shown at its real size first:** a photo, a logo, and a print color. A preference applies
   at once and can be undone. A password asks for length only (ADR-0270, board `PR-7`).
 - **Language, country, and currency are separate.** Language gives words and direction, the legal entity's country gives
