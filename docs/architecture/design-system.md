@@ -183,6 +183,12 @@ import ui-sdk, Tailwind, `tailwind-variants`, `cn`, or Motion
 from Phosphor through the `Icon` registry
 ([ADR-0077](../decisions/0077-adopt-tumaata-iconography-system.md)).
 
+`tooling/typed-fields.ts` (also run by `boundary:lint`) fails on a plain text box, or the browser's own
+date or number box, for a date, an amount, a quantity, a rate, a tax number, or the ID of another
+record ([ADR-0266](../decisions/0266-let-a-field-know-the-work-it-belongs-to.md)). It reads the label
+and the name of the box, in Indonesian and English. Boxes from before the rule are in
+`tooling/typed-fields-baseline.json`; the check also fails when a repaired box is still listed there.
+
 ## 5. Floors
 
 These are the only UI rules a test enforces. No test asserts an exact size, a typeface for a role,

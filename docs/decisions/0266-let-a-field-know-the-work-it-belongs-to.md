@@ -1,7 +1,7 @@
 # ADR-0266: Let a Field Know the Work It Belongs To
 
 - Status: Accepted
-- Implementation: Partial (the mockups)
+- Implementation: Partial (the mockups and the check)
 - Date: 2026-12-28
 - Compatible with: ADR-0144, ADR-0158, ADR-0247, ADR-0256
 - Amends: ADR-0142 (the rule that a native date input stays; it stays only for short fixed choices)
@@ -50,11 +50,11 @@ The choice was free text together with a calendar.
 
 10. **Three settings stay separate.** They combine freely, and no field reads one from another.
 
-    | Setting | Belongs to | Decides |
-    | --- | --- | --- |
-    | Language | the person | words, month and day names, the short words for amounts, and the reading direction |
-    | Country | the legal entity | decimal and thousands signs, the order of day and month, the first day of the week, the clock, and the tax number with its check digit |
-    | Currency | the amount | the number of decimals: 0 for JPY, 2 for IDR and USD, 3 for KWD |
+    | Setting  | Belongs to       | Decides                                                                                                                                |
+    | -------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+    | Language | the person       | words, month and day names, the short words for amounts, and the reading direction                                                     |
+    | Country  | the legal entity | decimal and thousands signs, the order of day and month, the first day of the week, the clock, and the tax number with its check digit |
+    | Currency | the amount       | the number of decimals: 0 for JPY, 2 for IDR and USD, 3 for KWD                                                                        |
 
 11. **More decimals than the currency has are refused, not rounded silently.** The result of a calculation is rounded
     and shown before it is used.
@@ -112,7 +112,8 @@ reliability before delight follows [Nielsen Norman Group](https://www.nngroup.co
 
 - [x] The mockups `PR-0` to `PR-4` on the page "0_Primitif"
 - [x] The fields of the other mockups: orders, bills, prices, terms, customers, settings, approvals, group closing, lots,
-  serial numbers, cases, cash count, and the partner portal
+      serial numbers, cases, cash count, and the partner portal
 - [ ] The price cells of `E14-daftar-harga`, short fixed lists, search boxes, the document designer, and the login page keep
-  their own form
-- [ ] The application, from January 2027
+      their own form
+- [x] A check that refuses a new plain text box for typed data (`tooling/typed-fields.ts`)
+- [ ] The application, from January 2027: its boxes from before this rule are in `tooling/typed-fields-baseline.json`
