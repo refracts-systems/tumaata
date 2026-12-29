@@ -115,7 +115,7 @@ shows every value on one board.
   `#B9D3C8` with dark text, and object-type chips keep their light colors while their dots get
   lighter. Values are `color.dark` in [`tokens.json`](./tumaata/tokens.json). A high-contrast theme
   comes later.
-- Controls and tabs are at least 44px tall.
+- Controls and tabs are at least 44px tall. A table row is 40px for a mouse and 44px on a touch screen (ADR-0273).
 - Forms: Enter adds a line, Ctrl+S saves a draft, Ctrl+Enter confirms.
 - **A field knows its work** ([ADR-0266](../decisions/0266-let-a-field-know-the-work-it-belongs-to.md), boards `PR-1` to
   `PR-4`). It takes free text ("kemarin", "76,5 jt"), shows the meaning at the right, and has one sentence below that says
@@ -151,12 +151,17 @@ shows every value on one board.
 - A new kind of setting starts under "Pengaturan lanjutan". It moves up only when most tenants
   change it.
 
+## Drawings
+
+- A message that fills a page, a panel, or a pop-up can have one small folder drawing, 48px, with the mark for held, done, empty,
+  or failed. At most one per screen, and never in a row, a button, a form, a menu, a toast, a print, or an e-mail (ADR-0273).
+
 ## Time and state
 
 - An SLA shows the share of working time used, its kind ("Respons pertama" or "Penyelesaian"), and
-  the local deadline. The percentage rounds down, so 99.99% reads 99%. Green with "Dalam SLA" below
+  the local deadline. The percentage rounds down, so 99.99% reads 99%. Green with "Dalam batas waktu" below
   50%, amber with "Mendekati batas" from 50%, ", naik ke team lead" once the 75% escalation is
-  recorded, and red with "Lewat SLA" from 100%. The ticket's main label is the open target with the
+  recorded, and red with "Lewat batas waktu" from 100%. The ticket's main label is the open target with the
   highest share; the other shows once it reaches 75%.
 - A paused SLA is grey and reads "Dijeda · menunggu pelanggan", with the share frozen and the
   next review time. It is never red.
@@ -180,13 +185,15 @@ shows every value on one board.
 
 ## Words
 
-- Indonesian first, English as a full alternative, one language per screen. Address the user as
-  "Anda".
+- Indonesian first, English as a full alternative, one language per screen.
+- **Calm, clear, and in everyday words** ([ADR-0273](../decisions/0273-speak-calmly-in-everyday-words.md), board `DS-karakter`).
+  A word with an everyday equal is replaced, such as "persetujuan" for "approval". Words from tax law stay. A supplier sends a
+  "tagihan"; we send a customer a "faktur". No "mohon" or "silakan". "Anda" only tells the reader from someone else.
 - Office verbs, not metaphors: "Perlu tindakan", "Pantau alur", "Atur alur", "Rekap hari ini".
 - Money shows its currency (Rp 1.842.500.000). Dates read "24 Nov 2026".
 - "syarat pembayaran" is payment terms; "termin" is a milestone or instalment invoice.
 - After SMTP acceptance the status is "Diserahkan ke server email".
-- A message says what happened and what comes next, without exclamation marks.
+- A message says what happened, what comes next, and why, without exclamation marks.
 - A denied or unavailable number is never shown as zero. A draft shows no document number. An action
   that cannot be undone says so before it runs.
 - Sample data is labelled "contoh".
@@ -195,7 +202,7 @@ shows every value on one board.
 
 - Glass, glow, blurred shapes, or a gradient other than the sage card.
 - Hard boxes: ink borders, square tables, or striped headers.
-- Emoji as icons, or illustrated heroes.
+- Emoji as icons, illustrated heroes, or a drawing of a person, a face, or a mascot.
 - Invented metrics, decorative charts, or figures without a source.
 - A control that does nothing: hide it, or disable it with a reason.
 - A placeholder for a screen whose data no endpoint serves.

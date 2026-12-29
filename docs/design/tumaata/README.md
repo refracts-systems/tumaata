@@ -68,11 +68,11 @@ The primary visual reference for the web application
     serials, and how each item is tracked, opened from search.
 - Page 0, "Sistem desain", holds only what applies now, one board for each concern, in reading order:
   `DS-sistem-desain` (values, components, and the three layers), `DS-header-final` (the top bar),
-  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), `DS-tombol` (buttons, the color of the main button, and the bar below a table), and `DS-sudut` (the four radii and the squircle curve). `DS-karakter` at the far right compares the character with Odoo and SAP; it is not a reference. Its note `ds_mulai`
+  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), `DS-tombol` (buttons, the color of the main button, and the bar below a table), `DS-sudut` (the four radii and the squircle curve), and `DS-karakter` (tone, words, drawings, and row height). Its note `ds_mulai`
   says how to read and change the page. `DS-spine` and `DS-skala-tipe` are only on the canvas.
 - The page "Arsip: perbandingan sistem desain" holds the options that were compared and the history of
   page 0. It is not a reference: do not copy from it, and do not bring it in line with newer rules. Its
-  boards are kept as they were when each decision was made. Five have a copy in `mockups/arsip/`:
+  boards are kept as they were when each decision was made. Six have a copy in `mockups/arsip/`:
   - `DS-header` (four top bars; "C · Dua kelompok" was chosen) and `DS-header-erp` (the top bars of six
     business systems), for
     [ADR-0165](../../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md);
@@ -80,7 +80,9 @@ The primary visual reference for the web application
     that frame; "B · Header bagian dari bingkai" was chosen), for
     [ADR-0177](../../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md);
   - `DS-sudut-pembanding` (five sets of corner radii; the suggested set was chosen, with the curve of squircle-js), for
-    [ADR-0272](../../decisions/0272-use-four-radii-with-a-squircle-curve.md).
+    [ADR-0272](../../decisions/0272-use-four-radii-with-a-squircle-curve.md);
+  - `DS-karakter-pembanding` (tumaata, Odoo, and SAP on eight scales, with points that move), for
+    [ADR-0273](../../decisions/0273-speak-calmly-in-everyday-words.md).
 
   Three are only on the canvas: `DS-pembanding-odoo-sap`, `DS-tema-gelap-arah`, and
   `DS-skala-tipe-sebelum`.

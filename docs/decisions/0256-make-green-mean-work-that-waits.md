@@ -5,6 +5,7 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0177, ADR-0252, ADR-0253, ADR-0254
 - Amends: None
+- Amended by: ADR-0273 (decision 5, the height of a table row)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/architecture/design-system.md`, `docs/design/tumaata/tokens.json`, the mockups
