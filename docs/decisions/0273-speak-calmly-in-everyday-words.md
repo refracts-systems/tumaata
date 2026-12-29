@@ -67,5 +67,6 @@ position is a judgment from 0 to 100, not a measurement.
 ## Implementation status
 
 - [x] The board `DS-karakter`
-- [ ] The screens of pages 1 and 2 and the primitives of the canvas
+- [x] The row height on the screens of the canvas
+- [ ] The words, the messages, and the folder drawing on the screens and the primitives of the canvas
 - [ ] The application, from January 2027

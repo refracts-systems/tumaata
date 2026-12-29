@@ -66,5 +66,5 @@ drawn once in blue, without a rule. No rule said where a message belongs.
 ## Implementation status
 
 - [x] The boards `DS-status`, `DS-sistem-desain`, and `DS-tema-gelap`
-- [ ] The screens of pages 1 and 2 and the primitives of the canvas
+- [x] The screens of pages 1 and 2 and the primitives of the canvas
 - [ ] The application, from January 2027
