@@ -539,9 +539,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat data persediaan</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat persediaan di gudang ini.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persediaan sedang tidak tersedia. Riwayat serial belum bisa dibaca.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Data persediaan belum bisa dimuat.</h2><p>Coba lagi sebentar lagi. Server tidak menjawab, dan tidak ada data yang berubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Persediaan di gudang ini tertutup untuk peran Anda.</h2><p>Minta aksesnya ke administrator. Izin melihat gudang ini belum diberikan.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Riwayat serial sedang tidak bisa dibuka.</h2><p>Muat ulang beberapa menit lagi. Layanan persediaan berhenti sementara.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
 <div class="grid2">
@@ -553,7 +553,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <sc-if value="{{ hasRes }}" hint-placeholder-val="{{ false }}">
 <div class="pad" style="border-top:1px solid var(--ln2)" role="region" aria-live="polite" aria-label="Hasil">
-<sc-if value="{{ notFound }}" hint-placeholder-val="{{ false }}"><div class="note mu">Serial {{shownQ}} tidak ditemukan. Pencarian mencocokkan nomor seri persis.</div></sc-if>
+<sc-if value="{{ notFound }}" hint-placeholder-val="{{ false }}"><div class="note mu">Serial {{shownQ}} tidak ditemukan. Periksa ketikannya, karena nomornya harus sama persis.</div></sc-if>
 <sc-if value="{{ found }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="mono" style="font-size:22px;font-weight:700">{{res.serial}}</span><span class="st {{res.stc}}">{{res.stt}}</span></div>
 <div style="font-size:15px;margin-top:4px" data-g="B-15 · Ada" data-k="ok">{{res.item}}</div>

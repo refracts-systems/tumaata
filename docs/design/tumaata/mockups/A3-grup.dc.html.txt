@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Arketipe 3, Grup multi-entitas</title>
+<title>Arketipe 3, Grup banyak badan hukum</title>
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -1069,7 +1069,7 @@ class Component extends DCLogic {
     const slim = s.rail === true && !s.mnav;
 
     const ENTS = [
-      [T('Grup Maju · 18 entitas', 'Maju Group · 18 entities'), 9, 'IDR', '#1C1C1E', T('Seluruh grup', 'Whole group')],
+      [T('Grup Maju · 18 badan hukum', 'Maju Group · 18 entities'), 9, 'IDR', '#1C1C1E', T('Seluruh grup', 'Whole group')],
       ['PT Maju Industri', 1, 'IDR', '#3E574F', T('BU Manufaktur', 'Manufacturing BU')],
       ['PT Maju Kimia', 0.6, 'IDR', '#3E574F', T('BU Manufaktur', 'Manufacturing BU')],
       ['PT Maju Ritel Nusantara', 1.4, 'IDR', '#784E7C', T('BU Ritel', 'Retail BU')],
@@ -1110,8 +1110,8 @@ class Component extends DCLogic {
       ['tax', ['Pajak', 'Tax'], ['Tarif dan aturan pajak, termasuk e-Faktur.', 'Tax rates and rules, including e-Faktur.']],
       ['parties', ['Pihak', 'Parties'], ['Pelanggan, pemasok, dan cabangnya.', 'Customers, suppliers, and their branches.']],
       ['import', ['Impor data', 'Data import'], ['Muat data dari berkas, Odoo, atau SAP.', 'Load data from files, Odoo, or SAP.']],
-      ['users', ['Akun pengguna', 'User accounts'], ['Akun dan keanggotaan tenant.', 'Accounts and tenant membership.']],
-      ['access', ['Akses', 'Access'], ['Siapa boleh melakukan apa, dan batas approval-nya.', 'Who may do what, and their approval limits.']]
+      ['users', ['Akun pengguna', 'User accounts'], ['Akun dan keanggotaan organisasi.', 'Accounts and tenant membership.']],
+      ['access', ['Akses', 'Access'], ['Siapa boleh melakukan apa, dan batas persetujuannya.', 'Who may do what, and their approval limits.']]
     ];
     const NEW = {
       po: [['Pesanan pembelian', 'Purchase order'], 'p2p'], journal: [['Jurnal umum', 'General journal'], 'gl'], payout: [['Pembayaran keluar', 'Payment made'], 'p2p'],
@@ -1122,14 +1122,14 @@ class Component extends DCLogic {
     const TYPES = { SAL: ['Penjualan', 'Sales'], PRC: ['Pengadaan', 'Procurement'], FIN: ['Keuangan', 'Finance'], INV: ['Persediaan', 'Inventory'] };
     const NY = ['Belum', 'Not yet'];
     const OK = ['Disetujui', 'Approved'];
-    const WAIT = ['Menunggu approval', 'Waiting for approval'];
+    const WAIT = ['Menunggu persetujuan', 'Waiting for approval'];
     const DOCS = {
       'SO/2026/00412': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Abadi Sentosa', 'Sales order PT Abadi Sentosa'], owner: 'Rina A.', status: ['Terkirim sebagian', 'Partly delivered'], amount: 'Rp 412.000.000', party: 'PT Abadi Sentosa', links: [['SO/2026/00412', OK, 'done'], ['DO/2026/00981', ['2 dari 3 dikirim', '2 of 3 shipped'], 'now'], ['INV/2026/01120', ['Draf', 'Draft'], ''], [T('BAYAR', 'PAY'), NY, '']],
         hist: [['24 Nov 09:12', ['Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang', 'Delivery note DO/2026/00981 shipped from the Cikarang warehouse']], ['22 Nov 15:40', ['Diskon 12% disetujui Budi H.', '12% discount approved by Budi H.']], ['21 Nov 10:05', ['Dibuat dari penawaran QT/2026/00377', 'Created from quotation QT/2026/00377']]] },
-      'Draf SO · Sentosa Raya': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Sentosa Raya', 'Sales order PT Sentosa Raya'], owner: 'Rina A.', status: ['Menunggu approval Direksi', 'Waiting for Executive approval'], amount: 'Rp 640.000.000', party: 'PT Sentosa Raya', links: [['QT/2026/00391', ['Diterima', 'Accepted'], 'done'], ['Draf SO · Sentosa Raya', WAIT, 'now'], ['DO', NY, ''], ['INV', NY, '']],
+      'Draf order · Sentosa Raya': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Sentosa Raya', 'Sales order PT Sentosa Raya'], owner: 'Rina A.', status: ['Menunggu persetujuan Direksi', 'Waiting for Executive approval'], amount: 'Rp 640.000.000', party: 'PT Sentosa Raya', links: [['QT/2026/00391', ['Diterima', 'Accepted'], 'done'], ['Draf order · Sentosa Raya', WAIT, 'now'], ['DO', NY, ''], ['INV', NY, '']],
         hist: [['24 Nov 11:20', ['Diajukan ke Direksi karena di atas Rp500 jt', 'Sent to the Executive because it is above Rp500 m']], ['23 Nov 14:05', ['Dibuat dari penawaran QT/2026/00391', 'Created from quotation QT/2026/00391']]] },
       'Draf PO · Sinar Jaya': { tag: 'PRC', chain: 'p2p', step: 'po', title: ['Pesanan pembelian ke Sinar Jaya', 'Purchase order to Sinar Jaya'], owner: 'Dewi K.', status: WAIT, amount: 'Rp 184.500.000', party: 'CV Sinar Jaya', links: [['PR/2026/00221', OK, 'done'], ['Draf PO · Sinar Jaya', WAIT, 'now'], ['GR', NY, ''], ['TGH', NY, '']],
-        hist: [['25 Nov 08:02', ['Diajukan Dewi K., menunggu approval Keuangan', 'Submitted by Dewi K., waiting for Finance approval']], ['24 Nov 16:30', ['Dibuat dari permintaan PR/2026/00221', 'Created from request PR/2026/00221']]] },
+        hist: [['25 Nov 08:02', ['Diajukan Dewi K., menunggu persetujuan Keuangan', 'Submitted by Dewi K., waiting for Finance approval']], ['24 Nov 16:30', ['Dibuat dari permintaan PR/2026/00221', 'Created from request PR/2026/00221']]] },
       'BILL/2026/01093': { tag: 'FIN', chain: 'p2p', step: 'bill', title: ['Tagihan pemasok Maju Logam', 'Supplier bill Maju Logam'], owner: 'Bayu S.', status: ['Selisih dengan penerimaan', 'Differs from goods received'], amount: 'Rp 12.750.000', party: 'PT Maju Logam', links: [['PO/2026/00388', OK, 'done'], [T('GR/2026/00391', 'GR/2026/00391'), ['Diterima', 'Received'], 'done'], ['BILL/2026/01093', ['Selisih Rp 2,1 jt', 'Difference Rp 2.1 m'], 'now'], [T('BAYAR', 'PAY'), NY, '']],
         hist: [['25 Nov 07:45', ['Selisih Rp 2,1 jt dengan penerimaan, ditahan untuk dicek', 'Rp 2.1 m difference with goods received, held for review']], ['24 Nov 17:10', ['Tagihan diterima dari pemasok', 'Bill received from the supplier']]] },
       'Draf jurnal · persediaan': { tag: 'FIN', chain: 'gl', step: 'journal', title: ['Jurnal penyesuaian persediaan', 'Inventory adjusting journal'], owner: 'Sari W.', status: WAIT, amount: 'Rp 12.400.000', party: T('Internal', 'Internal'), links: [['OPN/2026/00117', ['Selesai', 'Done'], 'done'], ['Draf jurnal · persediaan', WAIT, 'now']],
@@ -1138,18 +1138,18 @@ class Component extends DCLogic {
         hist: [['24 Nov 13:30', ['Dikirim dari Gudang Cikarang', 'Shipped from the Cikarang warehouse']]] },
       'DO/2026/00990': { tag: 'SAL', chain: 'o2c', step: 'ship', title: ['Surat jalan siap kirim', 'Delivery note ready to ship'], owner: 'Dimas P.', status: ['Menunggu armada', 'Waiting for a truck'], amount: T('3 baris', '3 lines'), party: 'PT Abadi Sentosa', links: [['SO/2026/00430', OK, 'done'], ['DO/2026/00990', ['Siap kirim', 'Ready to ship'], 'now'], ['INV', NY, '']],
         hist: [['25 Nov 06:50', ['Barang selesai dikemas', 'Goods packed']]] },
-      'SKU-0221': { tag: 'INV', chain: 'inv', step: 'stock', title: ['Semen 50 kg', 'Cement 50 kg'], owner: 'Dimas P.', status: ['Di bawah safety stock', 'Below safety stock'], amount: T('38 dari 120 sak', '38 of 120 bags'), party: T('Gudang Cikarang', 'Cikarang warehouse'), links: [['SKU-0221', ['Stok 38', 'Stock 38'], 'now'], ['PR', ['Belum dibuat', 'Not created yet'], '']],
+      'SKU-0221': { tag: 'INV', chain: 'inv', step: 'stock', title: ['Semen 50 kg', 'Cement 50 kg'], owner: 'Dimas P.', status: ['Di bawah stok minimum', 'Below safety stock'], amount: T('38 dari 120 sak', '38 of 120 bags'), party: T('Gudang Cikarang', 'Cikarang warehouse'), links: [['SKU-0221', ['Stok 38', 'Stock 38'], 'now'], ['PR', ['Belum dibuat', 'Not created yet'], '']],
         hist: [['25 Nov 05:00', ['Stok turun ke 38, di bawah batas 120', 'Stock fell to 38, below the limit of 120']]] }
     };
     DOCS['Draf PO · Baja Prima'] = { tag: 'PRC', chain: 'p2p', step: 'po', ent: 1, title: ['Pesanan pembelian baja ke PT Baja Prima', 'Steel purchase order to PT Baja Prima'], owner: 'Agus P. (SSC)', status: ['Menunggu CFO BU', 'Waiting for the BU CFO'], amount: 'Rp 2.000.000.000', party: 'PT Baja Prima', links: [['PR/2026/01180', OK, 'done'], ['Draf PO · Baja Prima', WAIT, 'now'], ['GR', NY, ''], [T('TGH', 'BILL'), NY, '']],
       hist: [['25 Nov 08:10', ['Diajukan oleh SSC Procurement untuk PT Maju Industri', 'Submitted by SSC Procurement for PT Maju Industri']], ['24 Nov 15:00', ['Dibuat dari permintaan PR/2026/01180', 'Created from request PR/2026/01180']]],
       appr: [['SSC Procurement', 'Agus P.', 'done'], [T('CFO BU Manufaktur', 'Manufacturing BU CFO'), 'Hendra T.', 'now'], ['Group CFO', 'Rina K.', ''], [T('Board (Dewan Komisaris)', 'Board of Commissioners'), T('rapat 4 Des', 'meets 4 Dec'), '']] };
-    DOCS['BILL/2026/00042'] = { tag: 'FIN', chain: 'p2p', step: 'bill', ent: 5, title: ['Faktur pemasok Steelco Malaysia', 'Supplier invoice Steelco Malaysia'], owner: 'Agus P. (SSC)', status: ['Belum dicocokkan', 'Not matched'], amount: T('MYR 48.500 ≈ Rp 173,6 jt', 'MYR 48,500 ≈ Rp 173.6 m'), party: 'Steelco Sdn Bhd', links: [['PO/2026/00310', OK, 'done'], ['GR/2026/00122', ['Diterima', 'Received'], 'done'], ['BILL/2026/00042', ['Belum dicocokkan', 'Not matched'], 'now']],
+    DOCS['BILL/2026/00042'] = { tag: 'FIN', chain: 'p2p', step: 'bill', ent: 5, title: ['Tagihan pemasok Steelco Malaysia', 'Supplier invoice Steelco Malaysia'], owner: 'Agus P. (SSC)', status: ['Belum dicocokkan', 'Not matched'], amount: T('MYR 48.500 ≈ Rp 173,6 jt', 'MYR 48,500 ≈ Rp 173.6 m'), party: 'Steelco Sdn Bhd', links: [['PO/2026/00310', OK, 'done'], ['GR/2026/00122', ['Diterima', 'Received'], 'done'], ['BILL/2026/00042', ['Belum dicocokkan', 'Not matched'], 'now']],
       hist: [['25 Nov 07:31', ['Dinilai dalam rupiah dengan kurs BI 24 Nov, MYR 1 = Rp 3.580', 'Valued in rupiah at the BI rate of 24 Nov, MYR 1 = Rp 3,580']], ['25 Nov 07:30', ['Diterima di kotak masuk AP Malaysia', 'Received in the Malaysia AP inbox']]] };
     DOCS['PO/VN/2026/00088'] = { tag: 'PRC', chain: 'p2p', step: 'po', ent: 8, title: ['Pesanan pembelian cetakan ke Saigon Mould', 'Mould purchase order to Saigon Mould'], owner: 'Nguyen T. (Maju Vietnam)', status: ['Menunggu CFO BU', 'Waiting for the BU CFO'], amount: T('VND 2,45 M ≈ Rp 1,57 M', 'VND 2.45 bn ≈ Rp 1.57 bn'), party: 'Saigon Mould JSC', links: [['PR/VN/2026/00140', OK, 'done'], ['PO/VN/2026/00088', WAIT, 'now'], ['GR', NY, ''], [T('TGH', 'BILL'), NY, '']],
       hist: [['25 Nov 08:20 ICT', ['Diajukan Nguyen T.: VND 2.450.000.000 = Rp 1.568.000.000 dengan kurs BI 24 Nov (VND 1 = Rp 0,64), di atas ambang grup Rp 1 M', 'Submitted by Nguyen T.: VND 2,450,000,000 = Rp 1,568,000,000 at the BI rate of 24 Nov (VND 1 = Rp 0.64), above the Rp 1 bn group threshold']], ['25 Nov 08:05 ICT', ['Catatan Nguyen T., asli dalam bahasa Inggris: "Price held until 30 Nov, then +4%."', 'Note by Nguyen T.: "Price held until 30 Nov, then +4%."']], ['24 Nov 15:40 ICT', ['Dibuat dari permintaan PR/VN/2026/00140', 'Created from request PR/VN/2026/00140']]],
       appr: [['Maju Vietnam', 'Nguyen T.', 'done'], [T('CFO BU Manufaktur', 'Manufacturing BU CFO'), 'Hendra T.', 'now'], ['Group CFO', 'Rina K.', '']] };
-    DOCS['Draf jurnal · akrual listrik'] = { tag: 'FIN', chain: 'gl', step: 'journal', ent: 3, title: ['Jurnal akrual biaya listrik November', 'November electricity accrual journal'], owner: 'Agus P. (SSC)', status: ['Siap diposting', 'Ready to post'], amount: 'Rp 312.400.000', party: T('Internal', 'Internal'), links: [['Draf jurnal · akrual listrik', ['Siap diposting', 'Ready to post'], 'now']],
+    DOCS['Draf jurnal · listrik belum ditagih'] = { tag: 'FIN', chain: 'gl', step: 'journal', ent: 3, title: ['Jurnal biaya listrik November yang belum ditagih', 'November electricity accrual journal'], owner: 'Agus P. (SSC)', status: ['Siap dicatat', 'Ready to post'], amount: 'Rp 312.400.000', party: T('Internal', 'Internal'), links: [['Draf jurnal · listrik belum ditagih', ['Siap dicatat', 'Ready to post'], 'now']],
       hist: [['24 Nov 17:20', ['Disiapkan untuk 46 toko', 'Prepared for 46 stores']]] };
     DOCS['PO/2026/00405'] = { tag: 'PRC', chain: 'p2p', step: 'po', ent: 2, title: ['Pesanan pembelian ketel uap ke PT Cipta Ketel', 'Steam boiler purchase order to PT Cipta Ketel'], owner: 'Dewi S. (PT Maju Kimia)', status: ['Menunggu Group CFO', 'Waiting for the Group CFO'], amount: 'Rp 1.350.000.000', party: 'PT Cipta Ketel', links: [['PR/2026/01164', OK, 'done'], ['PO/2026/00405', WAIT, 'now'], ['GR', NY, ''], [T('TGH', 'BILL'), NY, '']],
       hist: [['24 Nov 16:10', ['Disetujui Hendra T. (CFO BU Manufaktur)', 'Approved by Hendra T. (Manufacturing BU CFO)']], ['24 Nov 09:30', ['Diajukan Dewi S. untuk PT Maju Kimia', 'Submitted by Dewi S. for PT Maju Kimia']]],
@@ -1159,11 +1159,11 @@ class Component extends DCLogic {
     const FX = { MYR: 3580, SGD: 12250, THB: 465, VND: 0.64, PHP: 280 };
     const JOB = {
       bill: { step: 'bill', chain: 'p2p', name: ['Tagihan pemasok', 'Supplier bill'], act: ['Cocokkan', 'Match'], done: ['Dicocokkan', 'Matched'], st: ['Belum dicocokkan', 'Not matched'] },
-      pay: { step: 'payout', chain: 'p2p', name: ['Pembayaran', 'Payment'], act: ['Ajukan', 'Submit'], done: ['Diajukan', 'Submitted'], st: ['Belum diajukan', 'Not submitted'] },
-      jrn: { step: 'journal', chain: 'gl', name: ['Jurnal', 'Journal'], act: ['Posting', 'Post'], done: ['Diposting', 'Posted'], st: ['Siap diposting', 'Ready to post'] }
+      pay: { step: 'payout', chain: 'p2p', name: ['Pembayaran', 'Payment'], act: ['Ajukan', 'Ajukan'], done: ['Diajukan', 'Submitted'], st: ['Belum diajukan', 'Not submitted'] },
+      jrn: { step: 'journal', chain: 'gl', name: ['Jurnal', 'Journal'], act: ['Catat', 'Post'], done: ['Tercatat', 'Posted'], st: ['Siap dicatat', 'Ready to post'] }
     };
     const PARTY = { 1: ['PT Baja Prima', 'PT Maju Logam', 'CV Sinar Jaya'], 2: ['PT Cipta Ketel', 'PT Kimia Nusa'], 3: ['PT Boga Raya', 'PT Sentosa Raya', 'CV Tani Makmur'], 4: ['PT Griya Karya', 'PT Lift Andalan'], 5: ['Steelco Sdn Bhd', 'Penang Tools Sdn Bhd'], 6: ['Orchard Supplies Pte Ltd'], 7: ['Siam Metals Co., Ltd.'], 8: ['Saigon Mould JSC'], 9: ['Manila Foods Inc.'] };
-    const JTXT = [['Akrual sewa', 'Rent accrual'], ['Penyusutan aset', 'Asset depreciation'], ['Alokasi biaya bersama', 'Shared cost allocation'], ['Koreksi bank', 'Bank correction']];
+    const JTXT = [['Sewa yang belum ditagih', 'Rent accrual'], ['Penyusutan aset', 'Asset depreciation'], ['Alokasi biaya bersama', 'Shared cost allocation'], ['Koreksi bank', 'Bank correction']];
     // Entity per job. The first eleven bills are the foreign ones.
     const QE = { bill: [5, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4], pay: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 6, 7], jrn: [3, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 7, 8, 9] };
     const WHO = [].concat(...[['Agus P.', 12], ['Rani T.', 14], ['Bima R.', 13], ['Yoga P.', 11], ['', 14]].map(([w, n]) => Array(n).fill(w)));
@@ -1200,7 +1200,7 @@ class Component extends DCLogic {
       j.party = j.type === 'jrn' ? P(JTXT[j.i % 4]) : PARTY[j.ent][j.i % PARTY[j.ent].length];
       j.code = j.type === 'bill' ? 'BILL/2026/0' + (1100 + j.n) : j.type === 'pay' ? 'PAY/2026/00' + (400 + j.n) : 'JRN/2026/00' + (700 + j.n);
       if (j.n === 0) { j.code = 'BILL/2026/00042'; j.amt = T('MYR 48.500', 'MYR 48,500'); j.idr = T('≈ Rp 173.630.000', '≈ Rp 173,630,000'); j.party = 'Steelco Sdn Bhd'; j.home = 's2'; }
-      if (j.n === 48) { j.code = 'Draf jurnal · akrual listrik'; j.amt = T('Rp 312.400.000', 'Rp 312,400,000'); j.party = T('Akrual listrik November', 'November electricity accrual'); j.home = 's3'; }
+      if (j.n === 48) { j.code = 'Draf jurnal · listrik belum ditagih'; j.amt = T('Rp 312.400.000', 'Rp 312,400,000'); j.party = T('Listrik November yang belum ditagih', 'November electricity accrual'); j.home = 's3'; }
       if (!DOCS[j.code]) DOCS[j.code] = { tag: 'FIN', chain: t.chain, step: t.step, ent: j.ent, title: [t.name[0] + ' · ' + j.party, t.name[1] + ' · ' + j.party], owner: (j.who || T('Belum diambil', 'Unclaimed')) + ' (SSC)', status: t.st, amount: j.amt + (j.idr ? ' ' + j.idr : ''), party: j.party, links: [[j.code, t.st, 'now']], hist: [['24 Nov', ['Masuk ke antrean bersama untuk ' + ENTS[j.ent][0], 'Entered the shared queue for ' + ENTS[j.ent][0]]]] };
     });
     // The approval chain follows the decisions made on this screen: [row, role, step in the chain].
@@ -1226,9 +1226,9 @@ class Component extends DCLogic {
     });
     const ROLES = {
       ssc: { name: ['Staf SSC Keuangan', 'SSC finance staff'], depth: 'ops', depthName: ['Operasi', 'Operations'], person: 'Agus P.', initials: 'AP', approval: false, ent: 1, chains: [['p2p', ['bill', 'payout']], ['gl', ['journal', 'period']]], news: ['journal', 'payout'],
-        rows: [['s1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima siap diajukan', 'Rp 2 bn PO to PT Baja Prima ready to submit'], ['Anda pembuatnya; approval berikutnya CFO BU Manufaktur.', 'You raised it; the next approval is the Manufacturing BU CFO.'], ['Ajukan', 'Submit'], 1],
-          ['s2', 'BILL/2026/00042', ['Faktur pemasok Malaysia belum dicocokkan', 'Malaysian supplier invoice not matched'], ['Antrean SSC: AP untuk 18 entitas. Kurs BI 24 Nov, MYR 1 = Rp 3.580.', 'SSC queue: AP for 18 entities. BI rate 24 Nov, MYR 1 = Rp 3,580.'], ['Cocokkan', 'Match'], 5],
-          ['s3', 'Draf jurnal · akrual listrik', ['Jurnal akrual Ritel menunggu posting', 'Retail accrual journal waiting to post'], ['Antrean SSC: posting jurnal entitas ritel.', 'SSC queue: journal posting for retail entities.'], ['Posting', 'Post'], 3]] },
+        rows: [['s1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima siap diajukan', 'Rp 2 bn PO to PT Baja Prima ready to submit'], ['Anda pembuatnya; persetujuan berikutnya CFO BU Manufaktur.', 'You raised it; the next approval is the Manufacturing BU CFO.'], ['Ajukan', 'Ajukan'], 1],
+          ['s2', 'BILL/2026/00042', ['Tagihan pemasok Malaysia belum dicocokkan', 'Malaysian supplier invoice not matched'], ['Antrean SSC: utang untuk 18 badan hukum. Kurs BI 24 Nov, MYR 1 = Rp 3.580.', 'SSC queue: AP for 18 entities. BI rate 24 Nov, MYR 1 = Rp 3,580.'], ['Cocokkan', 'Match'], 5],
+          ['s3', 'Draf jurnal · listrik belum ditagih', ['Jurnal biaya Ritel yang belum ditagih menunggu dicatat', 'Retail accrual journal waiting to post'], ['Antrean SSC: mencatat jurnal badan hukum ritel.', 'SSC queue: journal posting for retail entities.'], ['Catat', 'Post'], 3]] },
       bucfo: { name: ['CFO BU Manufaktur', 'Manufacturing BU CFO'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Hendra T.', initials: 'HT', approval: true, ent: 1, chains: [['o2c', ['invoice', 'payin']], ['p2p', ['po', 'bill', 'payout']], ['gl', ['journal', 'report']]], news: ['journal', 'payout'],
         rows: [['b1', 'Draf PO · Baja Prima', ['PO Rp 2 miliar ke PT Baja Prima', 'Rp 2 bn PO to PT Baja Prima'], ['PO di atas Rp1 M butuh CFO BU lalu Group CFO; mulai Rp2 M juga Board.', 'POs above Rp1 bn need the BU CFO, then the Group CFO; from Rp2 bn, also the Board.'], ['Setujui', 'Approve'], 1],
           ['b2', 'PO/VN/2026/00088', ['PO VND 2,45 miliar dari Maju Vietnam', 'VND 2.45 bn PO from Maju Vietnam'], ['Ambang grup Rp1 M. Dinilai dengan kurs BI 24 Nov, VND 1 = Rp 0,64.', 'Group threshold Rp1 bn. Valued at the BI rate of 24 Nov, VND 1 = Rp 0.64.'], ['Setujui', 'Approve'], 8]] },
@@ -1273,11 +1273,11 @@ class Component extends DCLogic {
     };
     const takeJobs = (list) => { const qo = Object.assign({}, qOwn); list.forEach((j) => { qo[j.n] = R.person; }); return { qo }; };
     const goQueue = (o) => set(Object.assign({}, shut, { view: 'place', place: 'sscq', qf: qStaff ? 'mine' : 'all', qe: 'all', qt: 'all', qn: 12, qs: {}, qc: false }, o || {}));
-    const qEnts = qScope.length === 9 ? T('9 dari 18 entitas', '9 of 18 entities') : T(qScope.length + ' entitas', qScope.length + ' entities');
+    const qEnts = qScope.length === 9 ? T('9 dari 18 badan hukum', '9 of 18 entities') : T(qScope.length + ' entitas', qScope.length + ' entities');
     const inQueue = qHas && s.view === 'place' && s.place === 'sscq';
     const q = (() => {
       const FL = { mine: (j) => j.who === R.person, agus: (j) => j.who === 'Agus P.', free: (j) => !j.who, late: (j) => j.rem < 0, all: () => true };
-      const FN = { mine: T('Milik saya', 'Mine'), agus: 'Agus P.', free: T('Belum diambil', 'Unclaimed'), late: T('Lewat SLA', 'Past SLA'), all: T('Semua', 'All') };
+      const FN = { mine: T('Milik saya', 'Mine'), agus: 'Agus P.', free: T('Belum diambil', 'Unclaimed'), late: T('Lewat batas waktu', 'Past SLA'), all: T('Semua', 'All') };
       const keys = qStaff ? ['mine', 'free', 'late', 'all'] : ['all', 'late', 'free', 'agus'];
       const qf = keys.indexOf(s.qf) >= 0 ? s.qf : keys[0];
       const qe = s.qe || 'all';
@@ -1297,10 +1297,10 @@ class Component extends DCLogic {
       const reset = { qn: 12, qs: {}, qc: false };
       return {
         has: qHas, name: T('Antrean bersama', 'Shared queue'), short: T('Antre', 'Queue'), total: String(live.length), navCls: inQueue ? 'on' : '', navCur: inQueue ? 'page' : 'false', go: () => goQueue(),
-        filterAl: T('Saring antrean', 'Filter the queue'), entAl: T('Entitas', 'Entity'), typeAl: T('Jenis pekerjaan', 'Kind of work'), selAl: T('Tindakan untuk baris terpilih', 'Actions for the selected rows'),
+        filterAl: T('Saring antrean', 'Filter the queue'), entAl: T('Badan hukum', 'Entity'), typeAl: T('Jenis pekerjaan', 'Kind of work'), selAl: T('Tindakan untuk baris terpilih', 'Actions for the selected rows'),
         chips: keys.map((k) => ({ name: FN[k], n: String(base.filter(FL[k]).length), on: qf === k ? 'true' : 'false', cls: qf === k ? 'on' : '', pick: () => set(Object.assign({ qf: k }, reset)) })),
         ent: qe, onEnt: (e) => set(Object.assign({ qe: e.target.value }, reset)),
-        ents: [{ v: 'all', name: T('Semua entitas', 'All entities') }, { v: 'fx', name: T('Semua entitas valas', 'All foreign-currency entities') }].concat(qScope.map((e) => ({ v: String(e), name: ENTS[e][0] + ' (' + cntE(e) + ')' }))),
+        ents: [{ v: 'all', name: T('Semua badan hukum', 'All entities') }, { v: 'fx', name: T('Semua badan hukum valas', 'All foreign-currency entities') }].concat(qScope.map((e) => ({ v: String(e), name: ENTS[e][0] + ' (' + cntE(e) + ')' }))),
         type: qt, onType: (e) => set(Object.assign({ qt: e.target.value }, reset)),
         types: [{ v: 'all', name: T('Semua pekerjaan', 'All work') }].concat(Object.keys(JOB).map((k) => ({ v: k, name: P(JOB[k].name) }))),
         anySel: picked.length > 0, asking: !!s.qc && mine.length > 0, idle: !(s.qc && mine.length > 0),
@@ -1310,8 +1310,8 @@ class Component extends DCLogic {
         plan: entsOf(mine).map((e) => ({ ent: ENTS[e][0], what: Object.keys(JOB).map((k) => [k, mine.filter((j) => j.ent === e && j.type === k).length]).filter((x) => x[1]).map(([k, c]) => P(JOB[k].act).toLowerCase() + ' ' + c + ' ' + P(JOB[k].name).toLowerCase()).join(', ') })),
         runL: T('Jalankan di ' + entsOf(mine).length + ' entitas', 'Run in ' + entsOf(mine).length + (entsOf(mine).length === 1 ? ' entity' : ' entities')), run: () => set(Object.assign(setJobs(mine, 'ok'), { qs: {}, qc: false })),
         cancelL: T('Batal', 'Cancel'), cancel: () => set({ qc: false }), clearL: T('Batalkan pilihan', 'Clear selection'), clear: () => set({ qs: {}, qc: false }),
-        none: list.length === 0, some: list.length > 0, noneTxt: T('Tidak ada pekerjaan untuk saringan ini.', 'No work matches these filters.'),
-        hSel: T('Pilih', 'Select'), hDue: T('Tenggat', 'Due'), hDoc: T('Pekerjaan', 'Work'), hEnt: T('Entitas', 'Entity'), hAmt: T('Nilai', 'Amount'), hWho: T('Petugas', 'Assignee'), hAct: T('Tindakan', 'Action'), takeOne: T('Ambil', 'Take'),
+        none: list.length === 0, some: list.length > 0, noneTxt: T('Tidak ada pekerjaan yang cocok. Pilih saringan lain di atas.', 'No work matches these filters.'),
+        hSel: T('Pilih', 'Select'), hDue: T('Batas waktu', 'Due'), hDoc: T('Pekerjaan', 'Work'), hEnt: T('Badan hukum', 'Entity'), hAmt: T('Nilai', 'Amount'), hWho: T('Petugas', 'Assignee'), hAct: T('Tindakan', 'Action'), takeOne: T('Ambil', 'Take'),
         shown: T(page.length + ' dari ' + list.length + ' baris', page.length + ' of ' + list.length + ' rows'), more: list.length > n, moreL: T('Tampilkan ' + Math.min(12, list.length - n) + ' lagi', 'Show ' + Math.min(12, list.length - n) + ' more'), addMore: () => set({ qn: n + 12 }),
         rows: page.map((j) => {
           const t = JOB[j.type];
@@ -1439,10 +1439,10 @@ class Component extends DCLogic {
       else if (adm) p = plain({ group: T('Pengaturan', 'Settings'), name: P(adm[1]), title: P(adm[1]), desc: P(adm[2]), note: T('Layar pengaturan ini belum dirancang di mockup. Yang dibandingkan di sini adalah shell-nya.', 'This settings screen is not designed in the mockup. What is compared here is the shell.') });
       else if (s.place.indexOf('yard:') === 0) { const nm = P(CH[s.place.slice(5)].name); p = plain({ group: nm, name: T('Pantau alur', 'Flow board'), title: T('Pantau alur', 'Flow board') + ' · ' + nm, desc: T('Tumpukan dokumen per tahap untuk ' + entName + '. Satu klik dari judul alur di navigasi.', 'Documents per stage for ' + entName + '. One click from the flow title in the navigation.'), note: T('Isi layar ini adalah E3 (Pantau alur) di halaman Series E.', 'This screen is E3 (Flow board) on the Series E page.') }); }
       else if (s.place === 'studio') p = plain({ group: T('Proses', 'Processes'), name: T('Atur alur', 'Workflows'), title: T('Atur alur', 'Workflows'), desc: T('Rancang aturan yang mengirim pekerjaan ke Perlu tindakan setiap orang.', 'Design the rules that send work to everyone’s Needs action.'), note: T('Isi layar ini adalah E4 (Atur alur) di halaman Series E.', 'This screen is E4 (Workflows) on the Series E page.') });
-      else if (inQueue) p = plain({ group: T('Layanan bersama', 'Shared services'), name: q.name, title: q.name, isPlain: false, isQueue: true, desc: T(live.length + ' pekerjaan di ' + qEnts + ', ' + qLate(live) + ' lewat SLA. Tenggat terdekat di atas.', live.length + ' jobs in ' + qEnts + ', ' + qLate(live) + ' past SLA. Nearest deadline first.') });
-      else if (s.place === 'team') p = plain({ group: T('Tim', 'Team'), name: T('Antrean tim', 'Team queue'), title: T('Antrean tim', 'Team queue'), desc: T('Pekerjaan staf per orang, dengan umur dan SLA.', 'Staff work by person, with age and SLA.'), note: T('Di sini Direktur Keuangan melihat antrean Sari dan Bayu, lalu bisa mengalihkan pekerjaan antar orang. Layarnya belum dirancang di mockup.', 'Here the Finance Director sees Sari and Bayu’s queues and can reassign work between them. This screen is not designed in the mockup.') });
+      else if (inQueue) p = plain({ group: T('Layanan bersama', 'Shared services'), name: q.name, title: q.name, isPlain: false, isQueue: true, desc: T(live.length + ' pekerjaan di ' + qEnts + ', ' + qLate(live) + ' lewat batas waktu. Batas waktu terdekat di atas.', live.length + ' jobs in ' + qEnts + ', ' + qLate(live) + ' past SLA. Nearest deadline first.') });
+      else if (s.place === 'team') p = plain({ group: T('Tim', 'Team'), name: T('Antrean tim', 'Team queue'), title: T('Antrean tim', 'Team queue'), desc: T('Pekerjaan staf per orang, dengan umur dan batas waktu.', 'Staff work by person, with age and SLA.'), note: T('Di sini Direktur Keuangan melihat antrean Sari dan Bayu, lalu bisa mengalihkan pekerjaan antar orang. Layarnya belum dirancang di mockup.', 'Here the Finance Director sees Sari and Bayu’s queues and can reassign work between them. This screen is not designed in the mockup.') });
       else if (s.place === 'ext') p = plain({ group: T('Aplikasi tambahan', 'Add-ons'), name: 'Ekspedisi Kilat', title: 'Ekspedisi Kilat', desc: T('Modul partner dari folder extensions/. Ia memakai kerangka manifest dan unit grid yang sama, jadi tampil seperti modul bawaan, hanya diberi label partner.', 'Partner module from the extensions/ folder. It uses the same manifest frame and grid units, so it looks like a built-in module, only labelled partner.'), note: T('Layar modul partner belum dirancang di mockup.', 'The partner module screen is not designed in the mockup yet.') });
-      else if (stepInfo && s.place === 'report') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(REPS[s.rep]) + ' · ' + perName, desc: entName + ' · ' + perName + lockNote, note: T('Laporan untuk ' + perName + '. Ganti periode lewat tombol entitas di kanan atas.', 'Report for ' + perName + '. Change the period with the entity button at the top right.'), isReport: true });
+      else if (stepInfo && s.place === 'report') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(REPS[s.rep]) + ' · ' + perName, desc: entName + ' · ' + perName + lockNote, note: T('Laporan untuk ' + perName + '. Ganti periode lewat tombol badan hukum di kanan atas.', 'Report for ' + perName + '. Change the period with the entity button at the top right.'), isReport: true });
       else if (stepInfo && s.place === 'daily') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(stepInfo.step[1]), desc: entName + ' · ' + T('hari ini', 'today'), note: T('Isi layar ini adalah E6 (Rekap hari ini) di halaman Series E.', 'This screen is E6 (Daily close) on the Series E page.') });
       else if (stepInfo) {
         const n = cnt(stepInfo.step[2]);
@@ -1488,11 +1488,11 @@ class Component extends DCLogic {
       T('Kirim pengingat ke 12 pelanggan terbesar.', 'Send a reminder to the 12 largest customers.'), T('12 pelanggan ini menyumbang 78% nilai yang tertahan.', 'These 12 customers hold 78% of the value.'), T('Kirim pengingat', 'Send reminders'), 'ext', T('Terkirim ke 12 pelanggan', 'Sent to 12 customers'), 'invoice',
       { preview: T('12 email dengan templat pengingat standar. Penerima antara lain PT Abadi Sentosa dan PT Sentosa Raya.', '12 emails using the standard reminder template. Recipients include PT Abadi Sentosa and PT Sentosa Raya.'), sendLabel: T('Kirim 12 email', 'Send 12 emails') });
     const SITS = {
-      ssc: [S('g1', 'hi', T('Kurs MYR naik 2,1% sejak faktur dicatat', 'MYR up 2.1% since the invoices were booked'), T('4 faktur Maju Industri Sdn Bhd perlu revaluasi sebelum tutup buku.', '4 Maju Industri Sdn Bhd invoices need revaluation before close.'), T('Jalankan revaluasi untuk entitas Malaysia saja.', 'Run revaluation for the Malaysian entity only.'), T('Selisih kurs di atas 2% memicu revaluasi.', 'Exchange differences above 2% trigger revaluation.'), T('Jalankan revaluasi', 'Run revaluation'), 'int', T('Revaluasi dijalankan untuk 4 faktur', 'Revaluation run for 4 invoices'), 'bill'),
-        S('g2', 'mid', T('Jurnal antar-perusahaan belum seimbang', 'Intercompany journals do not balance'), T('PT Maju Industri mencatat ' + M(210) + ', PT Maju Ritel Nusantara mencatat ' + M(195) + '.', 'PT Maju Industri booked ' + M(210) + ', PT Maju Ritel Nusantara booked ' + M(195) + '.'), T('Tandai untuk dicek kedua entitas.', 'Flag for both entities to check.'), T('Intercompany harus sama di kedua sisi.', 'Intercompany must match on both sides.'), T('Tandai', 'Flag'), 'int', T('Ditandai ke 2 entitas', 'Flagged to 2 entities'), 'journal')],
-      bucfo: [S('g3', 'hi', T('3 PO di BU Manufaktur menunggu lebih dari 5 hari', '3 Manufacturing BU POs waiting over 5 days'), T('Total ' + M(3400) + ' di 2 entitas.', 'Total ' + M(3400) + ' across 2 entities.'), T('Delegasikan PO di bawah Rp1 M ke Finance Manager entitas.', 'Delegate POs under Rp1 bn to the entity Finance Managers.'), T('Delegasi tercatat dengan batas, masa berlaku, dan alasan.', 'Delegation is recorded with a limit, an expiry, and a reason.'), T('Delegasikan', 'Delegate'), 'int', T('Didelegasikan sampai 30 Nov', 'Delegated until 30 Nov'), 'po', { esc: T('Naik dari SSC: belum diambil 2 hari', 'Escalated from the SSC: not picked up for 2 days') })],
-      gcfo: [S('g6', 'hi', T(G(1200) + ' tertahan di tahap Faktur, BU Ritel', G(1200) + ' held at Invoice, Retail BU'), T('DSO BU Ritel naik 9 hari; BU lain stabil.', 'Retail BU DSO up 9 days; other BUs stable.'), T('Minta CFO BU Ritel menyiapkan rencana penagihan.', 'Ask the Retail BU CFO for a collection plan.'), T('Kenaikan hanya di satu BU.', 'The rise is in one BU only.'), T('Tugaskan ke CFO BU Ritel', 'Assign to the Retail BU CFO'), 'int', T('Ditugaskan ke CFO BU Ritel', 'Assigned to the Retail BU CFO'), 'yard:o2c', { esc: T('Naik dari BU Ritel: belum diambil 2 hari', 'Escalated from the Retail BU: not picked up for 2 days') })],
-      gceo: [S('g5', 'hi', T(M(1200) + ' tertahan di tahap Faktur, BU Ritel', M(1200) + ' held at Invoice, Retail BU'), T('DSO BU Ritel naik 9 hari; BU lain stabil.', 'Retail BU DSO up 9 days; other BUs stable.'), T('Minta CFO BU Ritel menyiapkan rencana penagihan.', 'Ask the Retail BU CFO for a collection plan.'), T('Kenaikan hanya di satu BU.', 'The rise is in one BU only.'), T('Tugaskan ke CFO BU Ritel', 'Assign to the Retail BU CFO'), 'int', T('Ditugaskan ke CFO BU Ritel', 'Assigned to the Retail BU CFO'), 'yard:o2c', { esc: T('Naik dari Group CFO: belum turun dalam 5 hari', 'Escalated from the Group CFO: not down in 5 days') })]
+      ssc: [S('g1', 'hi', T('Kurs MYR naik 2,1% sejak faktur dicatat', 'MYR up 2.1% since the invoices were booked'), T('4 faktur Maju Industri Sdn Bhd perlu revaluasi sebelum tutup buku.', '4 Maju Industri Sdn Bhd invoices need revaluation before close.'), T('Jalankan revaluasi untuk badan hukum Malaysia saja.', 'Run revaluation for the Malaysian entity only.'), T('Selisih kurs di atas 2% memicu revaluasi.', 'Exchange differences above 2% trigger revaluation.'), T('Jalankan revaluasi', 'Run revaluation'), 'int', T('Revaluasi dijalankan untuk 4 faktur', 'Revaluation run for 4 invoices'), 'bill'),
+        S('g2', 'mid', T('Jurnal antar-perusahaan belum seimbang', 'Intercompany journals do not balance'), T('PT Maju Industri mencatat ' + M(210) + ', PT Maju Ritel Nusantara mencatat ' + M(195) + '.', 'PT Maju Industri booked ' + M(210) + ', PT Maju Ritel Nusantara booked ' + M(195) + '.'), T('Tandai untuk dicek kedua badan hukum.', 'Flag for both entities to check.'), T('Jurnal antarperusahaan harus sama di kedua sisi.', 'Intercompany must match on both sides.'), T('Tandai', 'Flag'), 'int', T('Ditandai ke 2 badan hukum', 'Flagged to 2 entities'), 'journal')],
+      bucfo: [S('g3', 'hi', T('3 PO di BU Manufaktur menunggu lebih dari 5 hari', '3 Manufacturing BU POs waiting over 5 days'), T('Total ' + M(3400) + ' di 2 badan hukum.', 'Total ' + M(3400) + ' across 2 entities.'), T('Delegasikan PO di bawah Rp1 M ke Finance Manager badan hukum.', 'Delegate POs under Rp1 bn to the entity Finance Managers.'), T('Delegasi tercatat dengan batas, masa berlaku, dan alasan.', 'Delegation is recorded with a limit, an expiry, and a reason.'), T('Delegasikan', 'Delegate'), 'int', T('Didelegasikan sampai 30 Nov', 'Delegated until 30 Nov'), 'po', { esc: T('Naik dari SSC: belum diambil 2 hari', 'Escalated from the SSC: not picked up for 2 days') })],
+      gcfo: [S('g6', 'hi', T(G(1200) + ' tertahan di tahap Faktur, BU Ritel', G(1200) + ' held at Invoice, Retail BU'), T('Pelanggan BU Ritel membayar 9 hari lebih lama; BU lain tetap.', 'Retail BU DSO up 9 days; other BUs stable.'), T('Minta CFO BU Ritel menyiapkan rencana penagihan.', 'Ask the Retail BU CFO for a collection plan.'), T('Kenaikan hanya di satu BU.', 'The rise is in one BU only.'), T('Tugaskan ke CFO BU Ritel', 'Assign to the Retail BU CFO'), 'int', T('Ditugaskan ke CFO BU Ritel', 'Assigned to the Retail BU CFO'), 'yard:o2c', { esc: T('Naik dari BU Ritel: belum diambil 2 hari', 'Escalated from the Retail BU: not picked up for 2 days') })],
+      gceo: [S('g5', 'hi', T(M(1200) + ' tertahan di tahap Faktur, BU Ritel', M(1200) + ' held at Invoice, Retail BU'), T('Pelanggan BU Ritel membayar 9 hari lebih lama; BU lain tetap.', 'Retail BU DSO up 9 days; other BUs stable.'), T('Minta CFO BU Ritel menyiapkan rencana penagihan.', 'Ask the Retail BU CFO for a collection plan.'), T('Kenaikan hanya di satu BU.', 'The rise is in one BU only.'), T('Tugaskan ke CFO BU Ritel', 'Assign to the Retail BU CFO'), 'int', T('Ditugaskan ke CFO BU Ritel', 'Assigned to the Retail BU CFO'), 'yard:o2c', { esc: T('Naik dari Group CFO: belum turun dalam 5 hari', 'Escalated from the Group CFO: not down in 5 days') })]
     };
     const sitSt = s.sit || {};
     const sits = SITS[s.role].map((x) => {
@@ -1516,22 +1516,22 @@ class Component extends DCLogic {
     const openSits = sits.filter((x) => x.open || x.confirming).length;
     const K = (label, val, cmp, place) => ({ label: P(label), val, cmp, pick: () => goPlace(place) });
     const KP = {
-      ssc: [Object.assign(K(['Antrean bersama', 'Shared queue'], String(live.length), T('di ' + qEnts + ' · ' + qLate(live) + ' lewat SLA', 'across ' + qEnts + ' · ' + qLate(live) + ' past SLA'), 'sscq'), { pick: () => goQueue({ qf: 'all' }) }), Object.assign(K(['Faktur valas belum dicocokkan', 'Foreign-currency invoices not matched'], String(live.filter((j) => j.type === 'bill' && qFx(j)).length), T('MYR, SGD, THB, VND, PHP', 'MYR, SGD, THB, VND, PHP'), 'sscq'), { pick: () => goQueue({ qf: 'all', qe: 'fx', qt: 'bill' }) })],
-      bucfo: [K(['Belanja BU bulan ini', 'BU spend this month'], M(18400), T('5 entitas · 96% dari anggaran', '5 entities · 96% of budget'), 'po'), K(['PO menunggu Anda', 'POs waiting for you'], N(3), T('tertua 6 hari', 'oldest 6 days'), 'po'), K(['Kas tersedia BU', 'BU cash available'], M(7200), T('cukup untuk 41 hari', 'covers 41 days'), 'report')],
-      gcfo: [K(['PO menunggu Anda', 'POs waiting for you'], String(R.rows.filter((r) => !s.done[r[0]]).length), T('di atas ambang grup Rp1 M', 'above the Rp1 bn group threshold'), 'po'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], G(48000), T('18 entitas, 6 mata uang', '18 entities, 6 currencies'), 'report')],
-      gceo: [K(['Penjualan grup bulan ini', 'Group sales this month'], M(9400), T('4 BU · 94% dari target', '4 BUs · 94% of target'), 'yard:o2c'), K(['DSO grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], M(48000), T('18 entitas, 6 mata uang', '18 entities, 6 currencies'), 'report'), K(['Keputusan Board berikutnya', 'Next Board decision'], T('4 Des', '4 Dec'), T('Draf PO · Baja Prima dan 1 capex', 'Draf PO · Baja Prima and 1 capex'), 'report')]
+      ssc: [Object.assign(K(['Antrean bersama', 'Shared queue'], String(live.length), T('di ' + qEnts + ' · ' + qLate(live) + ' lewat batas waktu', 'across ' + qEnts + ' · ' + qLate(live) + ' past SLA'), 'sscq'), { pick: () => goQueue({ qf: 'all' }) }), Object.assign(K(['Faktur valas belum dicocokkan', 'Foreign-currency invoices not matched'], String(live.filter((j) => j.type === 'bill' && qFx(j)).length), T('MYR, SGD, THB, VND, PHP', 'MYR, SGD, THB, VND, PHP'), 'sscq'), { pick: () => goQueue({ qf: 'all', qe: 'fx', qt: 'bill' }) })],
+      bucfo: [K(['Belanja BU bulan ini', 'BU spend this month'], M(18400), T('5 badan hukum · 96% dari anggaran', '5 entities · 96% of budget'), 'po'), K(['PO menunggu Anda', 'POs waiting for you'], N(3), T('tertua 6 hari', 'oldest 6 days'), 'po'), K(['Kas tersedia BU', 'BU cash available'], M(7200), T('cukup untuk 41 hari', 'covers 41 days'), 'report')],
+      gcfo: [K(['PO menunggu Anda', 'POs waiting for you'], String(R.rows.filter((r) => !s.done[r[0]]).length), T('di atas ambang grup Rp1 M', 'above the Rp1 bn group threshold'), 'po'), K(['Rata-rata hari sampai dibayar, grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], G(48000), T('18 badan hukum, 6 mata uang', '18 entities, 6 currencies'), 'report')],
+      gceo: [K(['Penjualan grup bulan ini', 'Group sales this month'], M(9400), T('4 BU · 94% dari target', '4 BUs · 94% of target'), 'yard:o2c'), K(['Rata-rata hari sampai dibayar, grup', 'Group DSO'], T('52 hari', '52 days'), T('Ritel 61, lainnya 44', 'Retail 61, others 44'), 'yard:o2c'), K(['Kas grup', 'Group cash'], M(48000), T('18 badan hukum, 6 mata uang', '18 entities, 6 currencies'), 'report'), K(['Keputusan Board berikutnya', 'Next Board decision'], T('4 Des', '4 Dec'), T('Draf PO · Baja Prima dan 1 capex', 'Draf PO · Baja Prima and 1 capex'), 'report')]
     };
     const kpis = KP[s.role];
     const hid = s.hide || {};
     const hideOne = (k) => () => set({ hide: Object.assign({}, hid, { [k]: true }) });
     const watch = R.depth === 'watch';
     const team = R.depth === 'own' ? [
-      { name: 'Agus P.', role: T('Staf SSC · 18 entitas', 'SSC staff · 18 entities'), load: ((l) => T(l.length + ' di antrean · ' + qLate(l) + ' lewat SLA', l.length + ' in queue · ' + qLate(l) + ' past SLA'))(live.filter((j) => j.who === 'Agus P.')), pick: () => goQueue({ qf: 'agus' }) },
+      { name: 'Agus P.', role: T('Staf SSC · 18 badan hukum', 'SSC staff · 18 entities'), load: ((l) => T(l.length + ' di antrean · ' + qLate(l) + ' lewat batas waktu', l.length + ' in queue · ' + qLate(l) + ' past SLA'))(live.filter((j) => j.who === 'Agus P.')), pick: () => goQueue({ qf: 'agus' }) },
       { name: 'Dewi S.', role: T('Finance Manager · PT Maju Kimia', 'Finance Manager · PT Maju Kimia'), load: T('4 di antrean', '4 in queue'), pick: () => goPlace('team') }
     ] : [];
     const intro = {
       ops: T('Anda menjalankan alur ini. Pekerjaan masuk karena aturan di Atur alur, dan situasi yang tidak diambil dalam 2 hari naik ke pemilik alur.', 'You run these flows. Work arrives through rules in Workflows, and situations not picked up within 2 days go up to the flow owner.'),
-      own: T('Anda pemilik alur keuangan: approval di atas batas staf, antrean tim, dan situasi yang naik dari staf.', 'You own the finance flows: approvals above staff limits, the team queue, and situations escalated from staff.'),
+      own: T('Anda pemilik alur keuangan: persetujuan di atas batas staf, antrean tim, dan situasi yang naik dari staf.', 'You own the finance flows: approvals above staff limits, the team queue, and situations escalated from staff.'),
       watch: T('Ringkasan lintas alur. Hanya situasi Tinggi yang naik ke Anda; sisanya ditangani pemilik alur.', 'A cross-flow summary. Only High situations come up to you; the rest stay with flow owners.')
     }[R.depth];
     const title = watch
@@ -1560,7 +1560,7 @@ class Component extends DCLogic {
     const homeN = String(leftN + openSits);
     const u2 = {
       tasks: T('Perlu tindakan', 'Needs action'), tasksNote: T('Sudah ditugaskan ke Anda. Setiap baris menyebut alasannya.', 'Already assigned to you. Each row says why.'),
-      noTasks: T('Tidak ada yang menunggu Anda.', 'Nothing is waiting for you.'), noSits: T('Tidak ada situasi terbuka.', 'No open situations.'),
+      noTasks: T('Tidak ada yang menunggu Anda. Yang baru akan muncul di sini.', 'Nothing is waiting for you. New work appears here.'), noSits: T('Tidak ada situasi terbuka. Yang baru akan muncul di sini.', 'No open situations. New ones appear here.'),
       sug: T('Saran', 'Suggestion'), basis: T('Dasar', 'Basis'), take: T('Ambil sendiri', 'Take it'), dismiss: T('Abaikan', 'Dismiss'),
       preview: T('Pratinjau sebelum dikirim:', 'Preview before sending:'), noRecallWarn: T('Email yang sudah terkirim tidak bisa ditarik kembali.', 'Sent emails cannot be recalled.'), cancel: T('Batal', 'Cancel'), noRecall: T('Sudah terkirim, tidak bisa diurungkan', 'Already sent, cannot be undone'),
       insight: T('Insight', 'Insights'), pinned: T('Disematkan', 'Pinned'), activity: T('Aktivitas yang Anda ikuti', 'Activity you follow'), hide: T('Sembunyikan', 'Hide'), showAll: T('Tampilkan semua bagian', 'Show all sections'),
@@ -1576,14 +1576,14 @@ class Component extends DCLogic {
       create: T('Buat', 'Create'), createAl: T('Buat baru', 'Create new'),
       createHeader: T('Buat baru · ' + roleName, 'Create new · ' + roleName),
       createHint: T('Lainnya lewat Ctrl K, misalnya “buat PO”.', 'More through Ctrl K, for example “create PO”.'),
-      entAl: T('Entitas dan periode: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st), 'Entity and period: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st)),
-      entMenuAl: T('Pilih entitas dan periode', 'Choose entity and period'), entity: T('Entitas', 'Entity'), period: T('Periode', 'Period'),
+      entAl: T('Badan hukum dan periode: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st), 'Entity and period: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st)),
+      entMenuAl: T('Pilih badan hukum dan periode', 'Choose entity and period'), entity: T('Badan hukum', 'Entity'), period: T('Periode', 'Period'),
       notifAl: T('Notifikasi, ' + notifN + ' baru', 'Notifications, ' + notifN + ' new'), notifH: T('Notifikasi', 'Notifications'),
       accountH: T('Akun', 'Account'), viewAs: T('Lihat sebagai (data contoh)', 'View as (sample data)'), langH: T('Bahasa', 'Language'),
       settings: T('Pengaturan', 'Settings'), settingsSub: T('produk, pajak, akses', 'products, tax, access'), settingsShort: T('Atur', 'Set'),
       tabsAl: T('Dokumen terbuka', 'Open documents'),
       lockTitle: T('Periode ' + perName + ' dikunci.', 'Period ' + perName + ' closed.'),
-      lockText: T('Data bisa dibaca; approval dan posting baru masuk ke periode terbuka.', 'Data is read-only; new approvals and postings go to the open period.'),
+      lockText: T('Data bisa dibaca; persetujuan dan pencatatan baru masuk ke periode terbuka.', 'Data is read-only; new approvals and postings go to the open period.'),
       spineAl: T('Alur kerja', 'Workflow'), flowFor: T('Alur untuk ' + roleName, 'Flows for ' + roleName),
       collapseAl: T('Ciutkan menjadi rel', 'Collapse to a rail'), expandAl: T('Lebarkan navigasi', 'Expand navigation'),
       home: T('Perlu tindakan', 'Needs action'), homeShort: T('Tindak', 'Act'), homeRailAl: T('Perlu tindakan, ' + (leftN + openSits) + ' menunggu', 'Needs action, ' + (leftN + openSits) + ' waiting'),
@@ -1596,7 +1596,7 @@ class Component extends DCLogic {
       docNote: T('Kerangka yang sama untuk setiap dokumen. Untuk membandingkan beberapa dokumen, pilih dari daftar lalu tekan Buka bersama.', 'The same frame for every document. To compare several documents, select them in a list and press Open together.'),
       histAl: T('Riwayat dokumen', 'Document history'), relAl: T('Dokumen terkait', 'Related documents'), noRel: T('Belum ada dokumen terkait.', 'No related documents yet.'),
       backHome: T('Kembali ke Perlu tindakan', 'Back to Needs action'), reports: T('Laporan', 'Reports'),
-      sample: T('[DATA CONTOH] nama, nominal, entitas, dan jumlah dokumen di layar ini karangan, bukan data nyata.', '[SAMPLE DATA] names, amounts, entities, and document counts on this screen are made up, not real data.'),
+      sample: T('[DATA CONTOH] nama, nominal, badan hukum, dan jumlah dokumen di layar ini karangan, bukan data nyata.', '[SAMPLE DATA] names, amounts, entities, and document counts on this screen are made up, not real data.'),
       palAl: T('Cari (Ctrl K)', 'Search (Ctrl K)'), palHint: T('Coba: SO/2026/00412, Surabaya, laba rugi, buat PO', 'Try: SO/2026/00412, Surabaya, profit and loss, create PO'), close: T('Tutup', 'Close')
     };
     return {
@@ -1605,8 +1605,8 @@ class Component extends DCLogic {
       goHome, openPal: () => set({ pal: true, q: '', menu: '' }), closePal: () => set({ pal: false, q: '' }),
       goSettings: () => goPlace('settings'), goStudio: () => goPlace('studio'), goExt: () => goPlace('ext'),
       goYard: () => goPlace('yard:' + (chains[0] ? chains[0].key : 'o2c')), toggleRail: () => set({ rail: !s.rail, fly: '' }), nv: (() => { const spot = (on) => ({ cls: on ? 'on' : '', cur: on ? 'page' : 'false' }), at = s.view === 'place' ? s.place : ''; return { home: spot(s.view === 'home'), ext: spot(at === 'ext'), yard: spot(at.indexOf('yard:') === 0), studio: spot(at === 'studio'), settings: spot(at === 'settings' || ADMIN.some((a) => a[0] === at)) }; })(), anyFlow: chains.length > 0, flyOn: slim && !!s.fly, closeFly: () => set({ fly: '' }), wideStr: slim ? 'false' : 'true', szTxt: slim ? T('Lebarkan menu', 'Widen menu') : T('Kecilkan menu', 'Narrow menu'),
-      actas: inQueue ? { name: qEnts, bu: s.role === 'bucfo' ? T('BU Manufaktur', 'Manufacturing BU') : T('Seluruh grup', 'Whole group'), cur: T('mata uang per baris', 'currency per row'), loc: T('Tenggat dalam WIB. Kurs BI 24 Nov untuk padanan rupiah.', 'Deadlines in WIB. BI rate of 24 Nov for rupiah equivalents.'), color: '#1C1C1E', group: true, canChange: false, change: '', label: q.name, note: qStaff ? T('Setiap tindakan masuk ke entitas di barisnya, dan tombolnya menyebut entitas itu.', 'Every action goes to the entity on its row, and the button names that entity.') : T('Hanya baca: staf SSC yang mengerjakan antrean ini.', 'Read-only: SSC staff work this queue.') } : { canChange: true, name: entName, bu: ENTS[s.ent][4], cur: ENTS[s.ent][2], loc: LOC[s.ent], color: ENTS[s.ent][3], group: s.ent === 0, label: s.ent === 0 ? T('Melihat seluruh grup', 'Viewing the whole group') : T('Bertindak sebagai', 'Acting as'), note: s.ent === 0 ? T('Hanya baca: posting dan approval butuh satu entitas.', 'Read-only: posting and approval need one entity.') : T('Semua yang Anda posting dan setujui masuk ke entitas ini.', 'Everything you post or approve goes to this entity.'), change: T('Ganti entitas', 'Change entity') },
-      u3: { apprAl: T('Rantai approval', 'Approval chain') },
+      actas: inQueue ? { name: qEnts, bu: s.role === 'bucfo' ? T('BU Manufaktur', 'Manufacturing BU') : T('Seluruh grup', 'Whole group'), cur: T('mata uang per baris', 'currency per row'), loc: T('Batas waktu dalam WIB. Kurs BI 24 Nov untuk padanan rupiah.', 'Deadlines in WIB. BI rate of 24 Nov for rupiah equivalents.'), color: '#1C1C1E', group: true, canChange: false, change: '', label: q.name, note: qStaff ? T('Setiap tindakan masuk ke badan hukum di barisnya, dan tombolnya menyebut badan hukum itu.', 'Every action goes to the entity on its row, and the button names that entity.') : T('Hanya baca: staf SSC yang mengerjakan antrean ini.', 'Read-only: SSC staff work this queue.') } : { canChange: true, name: entName, bu: ENTS[s.ent][4], cur: ENTS[s.ent][2], loc: LOC[s.ent], color: ENTS[s.ent][3], group: s.ent === 0, label: s.ent === 0 ? T('Melihat seluruh grup', 'Viewing the whole group') : T('Bertindak sebagai', 'Acting as'), note: s.ent === 0 ? T('Hanya baca: pencatatan dan persetujuan butuh satu badan hukum.', 'Read-only: posting and approval need one entity.') : T('Semua yang Anda catat dan setujui masuk ke badan hukum ini.', 'Everything you post or approve goes to this entity.'), change: T('Ganti badan hukum', 'Change entity') },
+      u3: { apprAl: T('Rantai persetujuan', 'Approval chain') },
       bs: {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
@@ -1614,25 +1614,25 @@ class Component extends DCLogic {
         nOk: T('14 ada', '14 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('2 baru', '2 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Penjaga entitas: baca saja sampai pindah entitas", "Entity guard: read-only until you switch entity") },
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: approval bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Badan hukum dan periode: badan hukum per organisasi, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Penjaga badan hukum: baca saja sampai pindah badan hukum", "Entity guard: read-only until you switch entity") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: persetujuan bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Rantai dokumen lewat modul documents (ADR-0107)", "Document chain via the documents module (ADR-0107)") },
-        { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor SO, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
+        { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor order, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
         { gid: "G-02", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pantau alur: hitungan dokumen per tahap (PR #187)", "Watch flows: document counts per stage (PR #187)") },
         { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
         { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: angka KPI ada, target per KPI menunggu keputusan pemilik", "Insights: KPI figures exist, a target per KPI waits for the owner") },
         { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
         { gid: "·", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Antrean tiket lintas badan hukum sudah ada (ADR-0187); antrean gabungan untuk pekerjaan lain belum", "The ticket queue across legal entities exists (ADR-0187); a combined queue for other work does not") },
-        { gid: "G-06", kind: 'ok', word: T('Ada', 'Exists'), label: T("Approval bertingkat (D10)", "Multi-step approval (D10)") },
+        { gid: "G-06", kind: 'ok', word: T('Ada', 'Exists'), label: T("Persetujuan bertingkat (D10)", "Multi-step approval (D10)") },
         { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
         { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tindakan massal pada situasi", "Bulk action on situations") },
-        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan batas waktu", "Time-based escalation and SLA") },
         { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
         { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
         { gid: "G-11", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pita grup dan BU di atas badan hukum", "Group and BU band above legal entities") },
         { gid: "C10", kind: 'new', word: T('Baru', 'New'), label: T("Lokalisasi Malaysia, Singapura, Thailand, Vietnam, Filipina", "Malaysia, Singapore, Thailand, Vietnam, Philippines localizations") },
-        { gid: "C10", kind: 'new', word: T('Baru', 'New'), label: T("Multi mata uang: kurs bertanggal untuk ambang approval dan revaluasi", "Multi-currency: dated rates for approval thresholds and revaluation") }
+        { gid: "C10", kind: 'new', word: T('Baru', 'New'), label: T("Multi mata uang: kurs bertanggal untuk ambang persetujuan dan revaluasi", "Multi-currency: dated rates for approval thresholds and revaluation") }
         ]
       },
       mnavOpen: s.mnav ? 'true' : 'false', mnavCls: s.mnav ? 'mshow' : '', toggleMnav: () => this.setState({ mnav: !s.mnav }),
@@ -1646,7 +1646,7 @@ class Component extends DCLogic {
       notifs: [
         { t: T('Budi H. menyebut Anda di SO/2026/00412', 'Budi H. mentioned you in SO/2026/00412'), sub: T('10 menit lalu', '10 minutes ago'), pick: () => openDoc('SO/2026/00412') },
         { t: T('Impor 1.240 pelanggan dari Odoo selesai', 'Import of 1,240 customers from Odoo finished'), sub: T('12 baris perlu dicek · 1 jam lalu', '12 rows need review · 1 hour ago'), pick: () => goPlace('import') },
-        { t: T('Posting batch 214 faktur berhasil', 'Batch posting of 214 invoices succeeded'), sub: T('tadi malam 23.10', 'last night 23:10'), pick: () => goPlace('invoice') }
+        { t: T('214 faktur sudah dicatat', 'Batch posting of 214 invoices succeeded'), sub: T('tadi malam 23.10', 'last night 23:10'), pick: () => goPlace('invoice') }
       ],
       person: R.person, initials: R.initials, roleName,
       roles: Object.keys(ROLES).map((r) => ({ name: P(ROLES[r].name), sub: ROLES[r].person + ' · ' + P(ROLES[r].depthName), on: s.role === r, cls: s.role === r ? 'on' : '', pick: () => set({ role: r, op: undefined, fly: '', ent: ROLES[r].ent, menu: '', view: 'home' }) })),

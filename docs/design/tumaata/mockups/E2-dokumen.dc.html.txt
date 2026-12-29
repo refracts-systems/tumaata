@@ -826,7 +826,7 @@ class Component extends DCLogic {
   renderVals() {
     const { sel, invoiced, open, prof, pol, role } = this.state;
     const H7 = ['Barang', 'Dipesan', 'Dikirim', 'Sudah difaktur', 'Difaktur sekarang', 'Harga', 'Jumlah'];
-    const WARN = 'Setelah terbit: nomor dipakai, jurnal piutang, pendapatan, dan pajak diposting, dan isi faktur tidak bisa diubah. Salah harga atau jumlah dikoreksi dengan nota kredit.';
+    const WARN = 'Setelah terbit: nomor dipakai, jurnal piutang, pendapatan, dan pajak dicatat, dan isi faktur tidak bisa diubah. Salah harga atau jumlah dikoreksi dengan nota kredit.';
     const N = (code, st, text, o) => Object.assign({ code, st, text }, o || {});
     const KAIT = {"c3": [["QT/2026/00377", "Penawaran asal order ini"]], "c4": [["Kasir 2, Bandung 03", "Dibuka 07:55 oleh Sari W."]], "c5": [["INV/2026/01095", "Uang muka, sudah dibayar"], ["Lot L-1124", "3 panel gagal uji tegangan", "L8-lot-dan-pelacakan.dc.html"]], "c6": [["INV/2026/01017", "Tagihan November"]], "c7": [["INV/2026/00941", "Termin 1, sudah dibayar"]], "c9": [], "c10": [], "c12": [["INV/2026/00950", "Royalti September, sudah dibayar"]]};
     const P = {
@@ -841,10 +841,10 @@ class Component extends DCLogic {
         nodes: [
           N('SO/2026/00412', ['Disetujui', 'Disetujui'], ['Disetujui. Dibuat dari penawaran QT/2026/00377 pada 21 Nov, diskon 12% disetujui Budi H.'], { done: [1, 1] }),
           N('DO/2026/00981', ['2 dari 3 dikirim', '2 dari 3 dikirim'], ['Dikirim dari Gudang Cikarang: 2 dari 3 barang sudah berangkat. Sisa 1 genset dijanjikan 27 Nov, mundur dari 24 Nov karena menunggu stok. Sisa ini bisa dilepas dengan alasan bila pelanggan tidak menunggu.'], { now: [1, 0] }),
-          N('FAKTUR', ['Belum dibuat', 'Diposting'], ['Belum ada faktur. Faktur tidak disimpan sebagai draf: saat diterbitkan langsung bernomor dan diposting ke buku besar, jadi layar menampilkan pratinjau dulu.']),
+          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Belum ada faktur. Faktur tidak disimpan sebagai draf: saat diterbitkan langsung bernomor dan dicatat ke buku besar, jadi layar menampilkan pratinjau dulu.']),
           N('BAYAR', ['Belum', 'Belum'], ['Belum ada pembayaran. Muncul di sini begitu mutasi bank cocok dengan faktur.'])
         ],
-        timeline: [['24 Nov 09:20', 'Tanggal janji genset GN-75 diubah dari 24 Nov ke 27 Nov: menunggu stok'], ['24 Nov 09:12', 'Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang'], ['22 Nov 15:40', 'Diskon 12% disetujui oleh Budi H. (Manajer Sales)'], ['21 Nov 10:05', 'SO dibuat dari penawaran QT/2026/00377']],
+        timeline: [['24 Nov 09:20', 'Tanggal janji genset GN-75 diubah dari 24 Nov ke 27 Nov: menunggu stok'], ['24 Nov 09:12', 'Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang'], ['22 Nov 15:40', 'Diskon 12% disetujui oleh Budi H. (Manajer Sales)'], ['21 Nov 10:05', 'Order dibuat dari penawaran QT/2026/00377']],
         pols: {
           kirim: {
             label: 'Per pengiriman', title: 'Siap difaktur: 2 barang dari DO/2026/00981 · Rp 288,6 jt',
@@ -892,7 +892,7 @@ class Component extends DCLogic {
         inv: 1, invCode: '', basis: '', defSel: 1,
         nodes: [
           N('KERANJANG', ['6 barang', '6 barang'], ['Enam barang dipindai di kasir 2 Cabang Bandung 03. Harga dan promo dari daftar harga cabang.'], { done: [1, 1] }),
-          N('STRUK 04411', ['Terbit 14:02', 'Terbit 14:02'], ['Struk bernomor dan diposting saat dibayar: penjualan, PPN, dan stok cabang turun bersamaan. Tidak ada langkah faktur terpisah.'], { done: [1, 1], now: [1, 1] }),
+          N('STRUK 04411', ['Terbit 14:02', 'Terbit 14:02'], ['Struk bernomor dan dicatat saat dibayar: penjualan, PPN, dan stok cabang turun bersamaan. Tidak ada langkah faktur terpisah.'], { done: [1, 1], now: [1, 1] }),
           N('SETORAN', ['Tutup kasir 21:00', 'Tutup kasir 21:00'], ['Uang tunai dan QRIS hari ini disetor saat tutup kasir. Selisih kas menjadi tiket untuk manajer cabang.'])
         ],
         timeline: [['24 Nov 14:02', 'Dibayar QRIS Rp 1.287.000, struk POS/BDG03/04411 terbit'], ['24 Nov 14:01', 'Promo bundling 2 barang dipakai otomatis'], ['24 Nov 07:55', 'Kasir 2 dibuka oleh Sari W.']],
@@ -900,7 +900,7 @@ class Component extends DCLogic {
           pos: {
             label: 'Tidak diminta', notYet: true, btn: 'Buat faktur pajak dari struk', noPv: true, pajak: true,
             title: 'Tidak ada faktur terpisah: struk adalah fakturnya',
-            text: 'Penjualan kasir lunas dan diposting saat dibayar. Pelanggan yang butuh faktur pajak dengan NPWP memintanya dari struk ini, paling lambat akhir bulan.'
+            text: 'Penjualan kasir lunas dan dicatat saat dibayar. Pelanggan yang butuh faktur pajak dengan NPWP memintanya dari struk ini, paling lambat akhir bulan.'
           },
           minta: {
             label: 'Pelanggan minta faktur pajak', notYet: true, btn: 'Buat faktur pajak dari struk', noPv: true, pajak: true, tunggu: true,
@@ -944,7 +944,7 @@ class Component extends DCLogic {
         nodes: [
           N('KTR/2026/00031', ['Aktif sampai Jun 2027', 'Aktif sampai Jun 2027'], ['Kontrak 12 bulan sejak Jul 2026, 120 pengguna, harga tetap Rp 150.000 per pengguna per bulan.'], { done: [1, 1] }),
           N('PERIODE DES', ['Siap ditagih', 'Ditagih'], ['Pemakaian Desember: 120 pengguna aktif, tidak ada tambahan pengguna bulan ini.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum', 'Diposting'], ['Faktur berulang dibuat dari kontrak, bukan dari pengiriman. Pendapatan diakui per bulan.']),
+          N('FAKTUR', ['Belum', 'Tercatat'], ['Faktur berulang dibuat dari kontrak, bukan dari pengiriman. Pendapatan diakui per bulan.']),
           N('BAYAR', ['Autodebet 5 Des', 'Autodebet 5 Des'], ['Pelanggan memakai autodebet; pembayaran dicocokkan otomatis begitu mutasi bank masuk.'])
         ],
         timeline: [['24 Nov 08:00', 'Pemakaian November ditutup: 120 pengguna aktif'], ['5 Nov 09:30', 'Autodebet November diterima'], ['25 Okt 10:30', 'Tagihan November INV/2026/01017 terbit']],
@@ -974,7 +974,7 @@ class Component extends DCLogic {
         nodes: [
           N('KTR/2026/00012', ['Aktif', 'Aktif'], ['Kontrak Rp 4,8 M dalam empat termin, retensi 5% ditahan sampai serah terima akhir.'], { done: [1, 1] }),
           N('BAST-2', ['Ditandatangani', 'Ditandatangani'], ['Berita acara progres 60% ditandatangani pengawas pemilik 20 Nov. Termin 1 (30%) sudah ditagih dan dibayar.'], { now: [1, 0], done: [0, 1] }),
-          N('TERMIN 2', ['Belum ditagih', 'Diposting'], ['Termin ditagih dari BAST, bukan dari surat jalan. Setiap baris jurnal membawa proyek PRJ-021.']),
+          N('TERMIN 2', ['Belum ditagih', 'Tercatat'], ['Termin ditagih dari BAST, bukan dari surat jalan. Setiap baris jurnal membawa proyek PRJ-021.']),
           N('BAYAR', ['Belum', 'Belum'], ['Pembayaran termin biasanya 30 hari setelah faktur diterima pemilik proyek.'])
         ],
         timeline: [['20 Nov 15:00', 'BAST-2 progres 60% ditandatangani pengawas'], ['18 Okt 10:00', 'Termin 1 INV/2026/00941 dibayar'], ['1 Jul 09:00', 'Kontrak KTR/2026/00012 ditandatangani']],
@@ -997,28 +997,28 @@ class Component extends DCLogic {
         }
       },
       c9: {
-        chip: 'C8 C9 Grup', eyebrow: 'Order ke kas · Order antar perusahaan', mod: 'SAL · Penjualan', code: 'SO/2026/00733',
+        chip: 'C8 C9 Grup', eyebrow: 'Order ke kas · Order antarperusahaan', mod: 'SAL · Penjualan', code: 'SO/2026/00733',
         ent: 'PT Maju Industri · BU Manufaktur', dimK: 'Pembeli', dimV: 'PT Maju Ritel Nusantara, satu grup', owner: 'Wulan S. · SSC Penjualan', value: 'Rp 640.000.000', cust: 'PT Maju Ritel Nusantara',
-        sub: 'Antar perusahaan dalam Grup Maju · Rp 640.000.000 · semua barang sudah diterima Gudang Ritel Bekasi.',
-        head: ['SO/2026/00733 antar perusahaan terkirim, faktur belum dibuat', 'SO/2026/00733 sudah difaktur, pasangannya menunggu di PT Maju Ritel'],
+        sub: 'Antarperusahaan dalam Grup Maju · Rp 640.000.000 · semua barang sudah diterima Gudang Ritel Bekasi.',
+        head: ['SO/2026/00733 antarperusahaan terkirim, faktur belum dibuat', 'SO/2026/00733 sudah difaktur, pasangannya menunggu di PT Maju Ritel'],
         status: ['Terkirim', 'Terkirim, difaktur'],
-        roles: ['Staf SSC · terbit di PT Maju Industri', 'Group Controller · baca semua entitas'],
+        roles: ['Staf SSC · terbit di PT Maju Industri', 'Group Controller · baca semua badan hukum'],
         inv: 2, invCode: 'INV/2026/01123', basis: 'DO/2026/01002', defSel: 1,
         nodes: [
-          N('SO/2026/00733', ['Disetujui', 'Disetujui'], ['Order dari PT Maju Ritel Nusantara, satu grup. Harga transfer dari daftar harga antar perusahaan 2026.'], { done: [1, 1] }),
+          N('SO/2026/00733', ['Disetujui', 'Disetujui'], ['Order dari PT Maju Ritel Nusantara, satu grup. Harga transfer dari daftar harga antarperusahaan 2026.'], { done: [1, 1] }),
           N('DO/2026/01002', ['Diterima pembeli', 'Diterima pembeli'], ['80 rak dikirim dari Pabrik 1 Karawang dan diterima Gudang Ritel Bekasi 23 Nov.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum dibuat', 'Diposting'], ['Faktur terbit di PT Maju Industri. Pasangan tagihan pemasok di entitas pembeli dicatat terpisah oleh PT Maju Ritel.']),
-          N('PO/2026/02210', ['Pasangan · PT Maju Ritel', 'Menunggu tagihan'], ['Dokumen pasangan di entitas pembeli. Pembuatan otomatis tagihan pemasok dari faktur ini masih keputusan terbuka D11.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Dibayar lewat netting antar perusahaan di akhir bulan, atau transfer biasa.'])
+          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Faktur terbit di PT Maju Industri. Pasangan tagihan pemasok di badan hukum pembeli dicatat terpisah oleh PT Maju Ritel.']),
+          N('PO/2026/02210', ['Pasangan · PT Maju Ritel', 'Menunggu tagihan'], ['Dokumen pasangan di badan hukum pembeli. Pembuatan otomatis tagihan pemasok dari faktur ini masih keputusan terbuka D11.']),
+          N('BAYAR', ['Belum', 'Belum'], ['Dibayar lewat netting antarperusahaan di akhir bulan, atau transfer biasa.'])
         ],
-        timeline: [['23 Nov 13:40', 'DO/2026/01002 diterima Gudang Ritel Bekasi'], ['20 Nov 10:02', 'SO dibuat oleh SSC Penjualan atas nama PT Maju Industri'], ['20 Nov 09:15', 'PO/2026/02210 dibuat PT Maju Ritel Nusantara']],
+        timeline: [['23 Nov 13:40', 'DO/2026/01002 diterima Gudang Ritel Bekasi'], ['20 Nov 10:02', 'Order dibuat oleh SSC Penjualan atas nama PT Maju Industri'], ['20 Nov 09:15', 'PO/2026/02210 dibuat PT Maju Ritel Nusantara']],
         pols: {
           kirim: {
             label: 'Per pengiriman', notYet: true,
             title: 'Siap difaktur atas nama PT Maju Industri: Rp 710,4 jt',
-            text: 'Antar perusahaan: faktur terbit di PT Maju Industri, tagihan pemasok pasangannya dicatat PT Maju Ritel. Pasangan otomatis belum ada (D11).',
+            text: 'Antarperusahaan: faktur terbit di PT Maju Industri, tagihan pemasok pasangannya dicatat PT Maju Ritel. Pasangan otomatis belum ada (D11).',
             pv: {
-              title: 'Pratinjau faktur antar perusahaan untuk PT Maju Ritel Nusantara', hd: H7,
+              title: 'Pratinjau faktur antarperusahaan untuk PT Maju Ritel Nusantara', hd: H7,
               lines: [['RK-200 Rak gudang 200 kg', '80', '80', '0', '80', 'Rp 8.000.000', 'Rp 640.000.000']],
               grid: [['Diterbitkan oleh', 'PT Maju Industri'], ['Pembeli', 'PT Maju Ritel Nusantara · satu grup'], ['Jatuh tempo', '24 Des 2026 · netting akhir bulan'], ['Pasangan', 'Tagihan pemasok di PT Maju Ritel (D11)']],
               sum: 'DPP Rp 640.000.000 · PPN 11% Rp 70.400.000', tot: 'Rp 710.400.000'
@@ -1037,10 +1037,10 @@ class Component extends DCLogic {
         nodes: [
           N('SO/MY/2026/00157', ['Disetujui', 'Disetujui'], ['Disetujui Direktur Regional di Jakarta: ambang Rp 300 jt, nilai order MYR 96.000 ≈ Rp 343,7 jt dengan kurs BI 18 Nov (MYR 1 = Rp 3.580).'], { done: [1, 1] }),
           N('DO/MY/2026/00311', ['Dikirim 16:40 MYT', 'Dikirim 16:40 MYT'], ['Dikirim dari gudang Shah Alam 24 Nov 16:40 MYT, sama dengan 15:40 WIB di Jakarta.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum dibuat', 'Diposting'], ['Faktur dalam MYR dan bahasa Inggris, pajak SST Malaysia. Buku grup mencatat nilai rupiahnya dengan kurs tanggal faktur.']),
-          N('BAYAR', ['Belum', 'Belum'], ['Pembayaran MYR masuk ke rekening Maybank entitas Malaysia; selisih kurs dihitung saat pelunasan.'])
+          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Faktur dalam MYR dan bahasa Inggris, pajak SST Malaysia. Buku grup mencatat nilai rupiahnya dengan kurs tanggal faktur.']),
+          N('BAYAR', ['Belum', 'Belum'], ['Pembayaran MYR masuk ke rekening Maybank badan hukum Malaysia; selisih kurs dihitung saat pelunasan.'])
         ],
-        timeline: [['24 Nov 16:40 MYT', 'DO/MY/2026/00311 dikirim dari Shah Alam'], ['18 Nov 10:20 WIB', 'Disetujui Direktur Regional, kurs MYR 1 = Rp 3.580'], ['17 Nov 14:05 MYT', 'SO dibuat oleh Aiman Z.']],
+        timeline: [['24 Nov 16:40 MYT', 'DO/MY/2026/00311 dikirim dari Shah Alam'], ['18 Nov 10:20 WIB', 'Disetujui Direktur Regional, kurs MYR 1 = Rp 3.580'], ['17 Nov 14:05 MYT', 'Order dibuat oleh Aiman Z.']],
         pols: {
           kirim: {
             label: 'Per pengiriman', notYet: true,
@@ -1052,7 +1052,7 @@ class Component extends DCLogic {
               lines: [['CP-30 Control panel 30-way', '24', '24', '0', '24', 'MYR 4.000', 'MYR 96.000']],
               grid: [['Tanggal faktur', '24 Nov 2026 · MYT'], ['Jatuh tempo', '24 Des 2026 · 30 hari'], ['Kurs ke rupiah', 'MYR 1 = Rp 3.580 · BI, 24 Nov'], ['Nilai di buku grup', '≈ Rp 378.048.000']],
               sum: 'Subtotal MYR 96.000 · SST 10% MYR 9.600 · dicatat juga dalam IDR', tot: 'MYR 105.600',
-              warn: 'Setelah terbit: nomor seri Malaysia dipakai dan jurnal diposting di Maju Industri Sdn Bhd dalam MYR. Teks faktur mengikuti bahasa pelanggan; catatan internal tetap dalam bahasa penulisnya.'
+              warn: 'Setelah terbit: nomor seri Malaysia dipakai dan jurnal dicatat di Maju Industri Sdn Bhd dalam MYR. Teks faktur mengikuti bahasa pelanggan; catatan internal tetap dalam bahasa penulisnya.'
             }
           }
         }
@@ -1068,7 +1068,7 @@ class Component extends DCLogic {
         nodes: [
           N('LAPORAN OKT', ['Diterima 3 Nov', 'Diterima 3 Nov'], ['Dealer melaporkan penjualan Oktober Rp 168.000.000 lewat portal mitra.'], { done: [1, 1] }),
           N('KEBERATAN', ['Lewat 10 Nov', 'Lewat 10 Nov'], ['Masa keberatan 7 hari lewat tanpa keberatan dari dealer.'], { now: [1, 0], done: [0, 1] }),
-          N('FAKTUR', ['Belum dibuat', 'Diposting'], ['Faktur royalti dihitung dari penjualan yang dilaporkan, bukan dari pengiriman. Dealer melihatnya di portal mitra.']),
+          N('FAKTUR', ['Belum dibuat', 'Tercatat'], ['Faktur royalti dihitung dari penjualan yang dilaporkan, bukan dari pengiriman. Dealer melihatnya di portal mitra.']),
           N('BAYAR', ['Belum', 'Belum'], ['Dibayar dealer lewat virtual account, atau dipotong dari rabat bulan berikutnya.'])
         ],
         timeline: [['10 Nov 23:59', 'Masa keberatan royalti Oktober berakhir'], ['3 Nov 19:20', 'Laporan penjualan Oktober dikirim dari portal mitra'], ['6 Okt 10:00', 'Royalti September INV/2026/00950 dibayar']],
@@ -1101,7 +1101,7 @@ class Component extends DCLogic {
       return {
         code: isInv ? p.invCode : n.code,
         st: n.st[iv],
-        text: isInv ? 'Faktur ' + p.invCode + ' diposting dari ' + p.basis + '. Isinya tidak bisa diubah; koreksi lewat nota kredit.' : n.text[0],
+        text: isInv ? 'Faktur ' + p.invCode + ' dicatat dari ' + p.basis + '. Isinya tidak bisa diubah; koreksi lewat nota kredit.' : n.text[0],
         done: isInv || !!(n.done && n.done[iv]),
         now: !!(n.now && n.now[iv])
       };
@@ -1114,7 +1114,7 @@ class Component extends DCLogic {
       sel: s === i,
       pick: () => this.setState({ sel: i })
     }));
-    const timeline = (invoiced ? [['24 Nov 10:30', 'Faktur ' + p.invCode + ' diterbitkan atas nama ' + ent + ' dan diposting']] : []).concat(p.timeline).map(([time, what]) => ({ time, what }));
+    const timeline = (invoiced ? [['24 Nov 10:30', 'Faktur ' + p.invCode + ' diterbitkan atas nama ' + ent + ' dan dicatat']] : []).concat(p.timeline).map(([time, what]) => ({ time, what }));
     // Hijau hanya bila ada pekerjaan yang menunggu; yang boleh dilakukan tetapi tidak wajib berwarna abu.
     const buatPajak = !!po.pajak, jadi = buatPajak && !!this.state.pajak;
     const det = buatPajak ? { t: 'Faktur pajak dari struk 04411', rows: [['Pembeli', po.tunggu ? 'CV Cipta Karya' : 'Isi nama dan NPWP pelanggan'], ['Dasar pengenaan', 'Rp 1.159.459'], ['PPN', 'Rp 127.541']] } : po.det;
@@ -1139,7 +1139,7 @@ class Component extends DCLogic {
       policies: polIds.map((id) => ({ label: p.pols[id].label, on: po === p.pols[id] ? 'true' : 'false', cls: po === p.pols[id] ? 'on' : '', pick: () => this.setState(Object.assign({}, reset, { pol: id, sel: p.defSel })) })),
       roles: [['w', p.roles[0]], ['r', p.roles[1]]].map(([id, l]) => ({ label: l, on: role === id ? 'true' : 'false', cls: role === id ? 'on' : '', pick: () => this.setState({ role: id }) })),
       topEnt: TOP[prof], eyebrow: p.eyebrow, sub: p.sub, mod: p.mod, code: p.code,
-      fields: [['Badan hukum', p.ent], [p.dimK, p.dimV], ['Pemilik', p.owner], ['Status', p.status[iv]], ['Nilai', p.value], ['Customer', p.cust]].map(([k, v]) => ({ k, v })),
+      fields: [['Badan hukum', p.ent], [p.dimK, p.dimV], ['Pemilik', p.owner], ['Status', p.status[iv]], ['Nilai', p.value], ['Pelanggan', p.cust]].map(([k, v]) => ({ k, v })),
       headline: p.head[iv] || p.head[0],
       chain, timeline,
       pick: { code: nodes[s].code, text: nodes[s].text },

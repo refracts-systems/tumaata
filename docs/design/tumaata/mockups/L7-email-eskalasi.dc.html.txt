@@ -469,9 +469,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat e-mail eskalasi</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Layar ini butuh izin membaca komunikasi dan izin membaca situasi. Minta keduanya ke administrator.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Daftar e-mail eskalasi sedang tidak tersedia. Kabar di kotak masuk tumaata tetap berjalan.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>E-mail eskalasi belum bisa dimuat.</h2><p>Coba lagi sebentar lagi. Server tidak menjawab, dan tidak ada data yang berubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>E-mail eskalasi tertutup untuk peran Anda.</h2><p>Minta izin membaca komunikasi dan membaca situasi ke administrator. Layar ini membutuhkan keduanya.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Daftar e-mail sedang tidak bisa dibuka.</h2><p>Muat ulang beberapa menit lagi. Kabar di kotak masuk tumaata tetap berjalan.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
 <div class="grid2 {{pnC}}" onClick="{{ gC }}" onKeyDown="{{ gK }}">
@@ -502,7 +502,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <sc-if value="{{ d.noTry }}" hint-placeholder-val="{{ false }}"><p class="hint">Tidak pernah dicoba.</p></sc-if>
 <ul class="try"><sc-for list="{{d.tries}}" as="t" hint-placeholder-count="1"><li><span>{{t.at}}</span><span>{{t.out}}</span></li></sc-for></ul></div>
 <sc-if value="{{ d.decided }}" hint-placeholder-val="{{ false }}"><div class="note mu"><b>{{d.decision}}</b><div style="margin-top:2px" data-g="ADR-0141 · Ada" data-k="ok">Dicatat {{d.by}}, {{d.when}}. Keputusan ini tidak bisa diubah.</div></div></sc-if>
-<sc-if value="{{ d.readOnly }}" hint-placeholder-val="{{ false }}"><div class="note mu">E-mail ini menunggu keputusan, tetapi Anda hanya bisa melihat. Mencatat keputusan butuh izin mengirim komunikasi.</div></sc-if>
+<sc-if value="{{ d.readOnly }}" hint-placeholder-val="{{ false }}"><div class="note mu">E-mail ini menunggu keputusan orang lain. Untuk memutuskan, minta izin mengirim komunikasi.</div></sc-if>
 <sc-if value="{{ d.canDecide }}" hint-placeholder-val="{{ true }}">
 <fieldset style="border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px" data-g="ADR-0141 · Ada" data-k="ok"><legend class="h3" style="padding:0;margin-bottom:8px">Apa hasilnya?</legend>
 <sc-for list="{{d.opts}}" as="o" hint-placeholder-count="3"><label class="opt" for="{{o.id}}"><input type="radio" name="hasil" id="{{o.id}}" checked="{{ o.on }}" onChange="{{ o.pick }}"><span><b>{{o.label}}</b><span>{{o.hint}}</span></span></label></sc-for>
@@ -630,7 +630,7 @@ class Component extends DCLogic {
       filters: [['wait', 'Menunggu keputusan'], ['all', 'Semua']].map((x) => ({ label: x[1], on: s.f === x[0] ? 'true' : 'false', pick: () => set({ f: x[0], pick: '', toast: '' }) })),
       hasToast: !!s.toast, toast: s.toast, toastCls: s.toastCls,
       noRow: !list.length, hasRow: !!list.length,
-      noRowText: empty && s.f === 'all' ? 'Belum ada situasi yang dieskalasi lewat e-mail.' : 'Tidak ada e-mail yang menunggu keputusan.',
+      noRowText: empty && s.f === 'all' ? 'Belum ada situasi yang dieskalasi lewat e-mail.' : 'Tidak ada e-mail yang menunggu keputusan. Yang baru akan muncul di sini.',
       countText: list.length + ' e-mail ditampilkan, dari yang paling baru.',
       rows: list.map((x) => ({ cls: m && x.id === m.id ? 'on' : '', on: m && x.id === m.id ? 'true' : 'false', no: x.no, party: x.no.indexOf('Draf') === 0 ? x.type : x.party, to: x.to, level: x.role + ', ' + LV[x.lvl], stc: chip(x)[0], st: chip(x)[1], at: x.at, ...this.baris(x.id, () => set({ sel: x.id, pick: '', toast: '' })),
         open: (e) => {

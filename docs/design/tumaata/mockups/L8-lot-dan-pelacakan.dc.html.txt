@@ -540,9 +540,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat data persediaan</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat persediaan di gudang ini.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Layanan persediaan sedang tidak tersedia. Tidak ada penerimaan yang tercatat dua kali.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Data persediaan belum bisa dimuat.</h2><p>Coba lagi sebentar lagi. Server tidak menjawab, dan tidak ada data yang berubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Persediaan di gudang ini tertutup untuk peran Anda.</h2><p>Minta aksesnya ke administrator. Izin melihat gudang ini belum diberikan.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Lot dan pelacakan sedang tidak bisa dibuka.</h2><p>Muat ulang beberapa menit lagi. Layanan persediaan berhenti sementara, dan tidak ada penerimaan yang tercatat dua kali.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
 <div role="group" aria-label="Bagian" style="display:flex;gap:4px;border-bottom:1px solid var(--ln2);margin-bottom:14px">
@@ -593,7 +593,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <sc-if value="{{ isL }}" hint-placeholder-val="{{ true }}">
 <section class="card" aria-labelledby="lt-h" data-g="ADR-0140 · Ada" data-k="ok">
 <div class="cardh"><h2 id="lt-h">Lot dan kedaluwarsa</h2><div role="group" aria-label="Saring" style="display:flex;gap:6px;margin-left:auto"><sc-for list="{{lotF}}" as="x" hint-placeholder-count="3"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div></div>
-<sc-if value="{{ noLots }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Tidak ada lot dengan saringan ini.</div></sc-if>
+<sc-if value="{{ noLots }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">Tidak ada lot yang cocok. Pilih Semua untuk melihat yang lain.</div></sc-if>
 <div class="tbox"><table role="table" class="t hpt"><thead role="rowgroup"><tr><th role="columnheader">Lot</th><th role="columnheader">Barang</th><th role="columnheader">Gudang</th><th role="columnheader" class="r">Stok</th><th role="columnheader" class="r">Dipesan</th><th role="columnheader">Kedaluwarsa</th></tr></thead><tbody role="rowgroup">
 <sc-for list="{{lots}}" as="l" hint-placeholder-count="5"><tr role="row"><td class="hpu" role="cell" data-l=""><button class="chip mono" type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}">{{l.code}}</button><div class="mono" style="font-size:12px;color:var(--mu)">pemasok {{l.sup}}</div></td><td role="cell" data-l="Barang">{{l.item}}</td><td role="cell" data-l="Gudang">{{l.wh}}</td><td class="r" role="cell" data-l="Stok">{{l.qty}}</td><td class="r" role="cell" data-l="Dipesan">{{l.res}}</td><td role="cell" data-l="Kedaluwarsa"><span class="st {{l.ec}}">{{l.et}}</span><div class="mono" style="font-size:12px;color:var(--mu)">{{l.exp}}</div><div class="mono" style="font-size:12px;color:var(--mu)">uji ulang {{l.uji}}</div></td></tr></sc-for>
 </tbody></table></div>
@@ -961,7 +961,7 @@ class Component extends DCLogic {
       const UJI = { 'CP-2608-B': '1 Des 2026', 'CP-2609-A': '10 Jan 2027', 'CP-2611-A': '30 Mei 2027' };
       const MODES = [['none', 'Tanpa'], ['lot', 'Lot'], ['serial', 'Serial']];
       const gone = LOTS.filter((l) => l.days < 0).length, soon = LOTS.filter((l) => l.days >= 0 && l.days <= 60).length;
-      const head = s.tab === 'l' ? (empty ? 'Belum ada lot di stok.' : gone + ' lot sudah kedaluwarsa, ' + soon + ' lot menyusul dalam 60 hari.')
+      const head = s.tab === 'l' ? (empty ? 'Belum ada lot di stok. Lot dicatat saat barang diterima.' : gone + ' lot sudah kedaluwarsa, ' + soon + ' lot menyusul dalam 60 hari.')
         : s.tab === 'r' ? (empty ? 'Belum ada barang yang dilacak.' : s.done ? 'Barang PO/2026/00374 sudah diterima di Gudang Cikarang.' : 'Barang PO/2026/00374 siap diterima di Gudang Cikarang.')
         : s.tab === 'm' ? (empty ? 'Belum ada catatan mutu pemasok.' : 'Satu dari tiga pemasok sedang diperiksa lebih ketat.')
         : (empty ? 'Belum ada barang.' : tracked.length + ' dari ' + ITEMS.length + ' barang dilacak per lot atau per serial.');

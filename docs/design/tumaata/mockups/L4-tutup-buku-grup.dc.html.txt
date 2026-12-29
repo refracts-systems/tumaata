@@ -555,9 +555,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat data grup</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat unit organisasi atau KPI grup.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>KPI grup tidak bisa dihitung sekarang. Struktur unit tetap aman.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Data grup belum bisa dimuat.</h2><p>Coba lagi sebentar lagi. Server tidak menjawab, dan tidak ada data yang berubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Data grup tertutup untuk peran Anda.</h2><p>Minta aksesnya ke administrator. Izin melihat unit organisasi dan angka grup belum diberikan.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Angka grup belum bisa dihitung.</h2><p>Muat ulang beberapa menit lagi. Hitungannya berhenti sementara, dan susunan unit tidak berubah.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ lim }}" hint-placeholder-val="{{ false }}"><div class="card pad" role="status" style="margin-bottom:16px;font-size:15px;line-height:1.5"><b>Grup Maju · cakupan terbatas.</b> Anda melihat 3 dari 14 PT. Angka di bawah adalah subtotal cakupan Anda, bukan total grup, dan laporan grup hanya bisa diterbitkan oleh yang memegang seluruh cakupan.</div></sc-if><section class="card" aria-labelledby="blk-h" style="margin-bottom:16px"><div class="cardh"><h2 id="blk-h">Yang masih menghalangi laporan grup</h2><span class="hint" style="margin:0 0 0 auto">{{blkSum}}</span></div><div class="pad" style="padding-top:4px;padding-bottom:4px"><sc-for list="{{blk}}" as="x" hint-placeholder-count="3"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid #EFEFF2"><span class="st {{x.c}}" style="min-width:76px;justify-content:center">{{x.w}}</span><span style="flex:1 1 400px">{{x.t}}</span></div></sc-for></div></section>
 
@@ -882,12 +882,12 @@ class Component extends DCLogic {
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET, POST /org-units", ["kind (group | business_unit), name, parentId, currency, legalEntityIds[]"]], ["POST /org-units/:id/move · POST /org-units/:id/legal-entities", ["Induk baru · daftar badan hukum unit"]], ["GET /insights/group/kpis?unitId=&period=", ["groupCurrency", "entities[]: currency, rate, previousRate, status, figures, translated", "totals dan complete per angka", "Catatan: unitId akan pindah ke /insights/kpis (ADR-0130)"]], ["GET, PUT /accounting/exchange-rates", ["fromCurrency, toCurrency, rateDate, rate"]]];
     const NEEDS = ["Tidak ada. Baris laba rugi grup sengaja tampil sebelum eliminasi, dan layar mengatakannya; angka setelah eliminasi ada di KPI grup (ADR-0139)."];
-    const BS = [["G-11", "ok", "Unit organisasi, kurs, KPI grup dengan penanda lengkap"], ["B-12", "ok", "Nama badan hukum di hasil grup"], ["B-13", "ok", "Alasan status entitas, misalnya kurs belum diisi"], ["B-14", "ok", "Baris laba rugi grup per entitas"], ["ADR-0139", "ok", "Eliminasi antar perusahaan di KPI grup"]];
+    const BS = [["G-11", "ok", "Unit organisasi, kurs, KPI grup dengan penanda lengkap"], ["B-12", "ok", "Nama badan hukum di hasil grup"], ["B-13", "ok", "Alasan status badan hukum, misalnya kurs belum diisi"], ["B-14", "ok", "Baris laba rugi grup per badan hukum"], ["ADR-0139", "ok", "Eliminasi antarperusahaan di KPI grup"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const blk = [
       { c: 'ok', w: 'Selesai', t: 'PT Maju Jaya, PT Maju Retail, dan Steelco Sdn Bhd sudah menyerahkan angka November.' },
       s.sgRate ? { c: 'ok', w: 'Selesai', t: 'Kurs SGD 30 Nov sudah diisi; Maju SG Pte Ltd ikut dijumlahkan.' } : { c: 'tg', w: 'Menunggu', t: 'Kurs SGD 30 Nov belum diisi, jadi Maju SG Pte Ltd belum ikut dijumlahkan. Isi di tab Kurs.' },
-      s.elim ? { c: 'ok', w: 'Selesai', t: 'Eliminasi antar perusahaan sudah dijalankan; angka di bawah adalah hasil konsolidasi.' } : { c: 'tg', w: 'Menunggu', t: 'Eliminasi antar perusahaan belum dijalankan: penjualan PT Maju Jaya ke PT Maju Retail masih terhitung dua kali.' }
+      s.elim ? { c: 'ok', w: 'Selesai', t: 'Eliminasi antarperusahaan sudah dijalankan; angka di bawah adalah hasil konsolidasi.' } : { c: 'tg', w: 'Menunggu', t: 'Eliminasi antarperusahaan belum dijalankan: penjualan PT Maju Jaya ke PT Maju Retail masih terhitung dua kali.' }
     ];
     const base = {
       lim: !!s.lim, limPressed: s.lim ? 'true' : 'false', limToggle: () => set({ lim: !s.lim }),
@@ -969,8 +969,8 @@ class Component extends DCLogic {
         gcur: 'IDR', noEnt: rows.length === 0, rows,
         incomplete: bad.length > 0, incompleteText: bad.map((r) => r.name).join(', ') + ' tidak ikut dijumlahkan karena kursnya belum ada.',
         total: rows.length ? idr(rows.reduce((a, r) => a + r._v, 0) - (s.elim && sel.kind === 'group' ? IC[k] : 0)) : '–',
-        elimCls: s.elim ? 'ok' : '', elimPressed: s.elim ? 'true' : 'false', toggleElim: () => set({ elim: !s.elim }), elimBtn: s.elim ? 'Tampilkan tanpa eliminasi' : 'Eliminasi antar perusahaan',
-        elimText: s.elim ? 'Eliminasi aktif: penjualan PT Maju Jaya ke PT Maju Retail senilai ' + idr(IC.netSales) + ' dikurangkan dari total grup.' : 'Transaksi antar perusahaan belum dieliminasi. Total grup bisa menghitung penjualan dan piutang antar entitas dua kali.',
+        elimCls: s.elim ? 'ok' : '', elimPressed: s.elim ? 'true' : 'false', toggleElim: () => set({ elim: !s.elim }), elimBtn: s.elim ? 'Tampilkan tanpa eliminasi' : 'Eliminasi antarperusahaan',
+        elimText: s.elim ? 'Eliminasi aktif: penjualan PT Maju Jaya ke PT Maju Retail senilai ' + idr(IC.netSales) + ' dikurangkan dari total grup.' : 'Transaksi antarperusahaan belum dieliminasi. Total grup bisa menghitung penjualan dan piutang antarperusahaan dua kali.',
         tabL: s.tab === 'l' ? 'true' : 'false', isL: s.tab === 'l', toL: () => set({ tab: 'l' }),
         plCols: plLe.map((id) => ({ name: LE[id].name })),
         plRows: PL.map((r) => ({ label: r[0], w: r[2] ? '700' : '400', cells: plLe.map((id) => ({ v: STATUS[id] === 'ok' ? num(r[1][id] * RATE[LE[id].cur][0]) : '–' })), total: num(plLe.reduce((a, id) => a + (STATUS[id] === 'ok' ? r[1][id] * RATE[LE[id].cur][0] : 0), 0) - (s.elim && sel.kind === 'group' ? (r[3] || 0) : 0)) })),

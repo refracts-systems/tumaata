@@ -446,7 +446,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="f"><span class="k">Peran yang melihatnya</span><span class="v">Sales, Staf AR, Direktur Keuangan</span></div>
 <div class="f" style="flex:1 1 300px"><span class="k">Pemeriksaan</span><span id="spn-msg" class="msg" style="color:{{sp.color}}" aria-live="polite">{{sp.msg}}</span>
 <div class="try">Coba: <sc-for list="{{sp.tries}}" as="t" hint-placeholder-count="4"><button type="button" onClick="{{ t.pick }}">{{t.label}}</button></sc-for></div></div>
-<p class="rule">Kata di rel wajib, paling banyak 10 karakter, unik di tenant, dan tidak sama dengan item tetap spine. Naik versi tidak mengubahnya. Alur muncul di spine setelah dipublikasikan dan diberi ke peran, bukan saat drafnya dibuat. Peran yang punya lebih dari tujuh alur melihatnya di kelompok Penjualan, kecuali ia menyematkannya.</p>
+<p class="rule">Kata di rel wajib, paling banyak 10 karakter, unik di organisasi, dan tidak sama dengan item tetap spine. Naik versi tidak mengubahnya. Alur muncul di spine setelah dipublikasikan dan diberi ke peran, bukan saat drafnya dibuat. Peran yang punya lebih dari tujuh alur melihatnya di kelompok Penjualan, kecuali ia menyematkannya.</p>
 </section>
 
 <div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #E4E4E8;background:#FFFFFF">
@@ -504,17 +504,17 @@ class Component extends DCLogic {
     else if (len < 2 || len > 10) spMsg = 'Harus 2 sampai 10 karakter, supaya muat di rel 88 px. Sekarang ' + len + '.';
     else if (TAKEN[up]) spMsg = sv + ' sudah dipakai alur ' + TAKEN[up] + '. Pilih nama lain.';
     else if (FIXED.indexOf(up) >= 0) spMsg = sv + ' sama dengan item tetap spine. Pilih nama lain.';
-    else { spOk = true; spMsg = 'Bisa dipakai: unik di tenant ini dan muat di rel.'; }
+    else { spOk = true; spMsg = 'Bisa dipakai: unik di organisasi ini dan muat di rel.'; }
     const col = { cmd: '#5F5F67', cond: '#3A6594', appr: '#3E574F', human: '#287684' };
     const all = [
       { id: 'so', kind: 'Perintah', t: 'cmd', title: 'Sales Order', x: 30, y: 20, rule: 'Sales order dibuat dari penawaran yang sudah disetujui pelanggan.', contract: 'SalesOrder.create' },
       { id: 'kredit', kind: 'Kondisi', t: 'cond', title: 'Cek Kredit', x: 30, y: 150, rule: 'Jika total order ditambah piutang melebihi batas kredit, ikuti cabang gagal.', contract: 'Credit.check' },
-      { id: 'review', kind: 'Tugas manusia', t: 'human', title: 'Review Manual', x: 400, y: 150, rule: 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke approval.', contract: 'Task.review' },
-      { id: 'appr', kind: 'Approval', t: 'appr', title: 'Approval Manajer', x: 30, y: 280, rule: 'Jika nilai SO di atas Rp500 jt, tambahkan approval CFO.', contract: 'SalesOrder.approve' },
+      { id: 'review', kind: 'Tugas manusia', t: 'human', title: 'Tinjauan manual', x: 400, y: 150, rule: 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke persetujuan.', contract: 'Task.review' },
+      { id: 'appr', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan Manajer', x: 30, y: 280, rule: 'Jika nilai order di atas Rp500 jt, tambahkan persetujuan CFO.', contract: 'SalesOrder.approve' },
       { id: 'stok', kind: 'Perintah', t: 'cmd', title: 'Cadangkan Stok', x: 30, y: 410, rule: 'Cadangkan stok untuk baris yang tersedia di gudang asal.', contract: 'Stock.reserve' },
       { id: 'faktur', kind: 'Perintah', t: 'cmd', title: 'Terbitkan Faktur', x: 30, y: 540, rule: 'Terbitkan faktur dari barang yang sudah dikirim, dengan harga dan pajak dari order.', contract: 'Invoice.issue' }
     ];
-    if (cfo) all.push({ id: 'cfo', kind: 'Approval', t: 'appr', title: 'Approval CFO', x: 640, y: 280, rule: 'Approval CFO untuk SO di atas Rp500 jt, sebelum stok dicadangkan.', contract: 'SalesOrder.approveCfo' });
+    if (cfo) all.push({ id: 'cfo', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan CFO', x: 640, y: 280, rule: 'Persetujuan CFO untuk order di atas Rp500 jt, sebelum stok dicadangkan.', contract: 'SalesOrder.approveCfo' });
     const nodes = all.map((n) => ({
       ...n, color: col[n.t], sel: sel === n.id, cls: sel === n.id ? 'sel' : '',
       pick: () => this.setState({ sel: n.id })
@@ -526,7 +526,7 @@ class Component extends DCLogic {
       nodes, cfo, linked,
       pick: { title: cur.title, rule: cur.rule, contract: cur.contract },
       vcls: ok ? 'ok3' : '', vshort: ok ? 'Validasi lolos' : 'Validasi gagal',
-      vlong: ok ? 'Lolos: semua cabang berakhir di status final, dan nama pendek sah.' : !linked ? 'Gagal: cabang Review Manual berhenti tanpa status final. Alur belum bisa dipublikasikan.' : 'Gagal: nama pendek di spine belum sah. Alur belum bisa dipublikasikan.',
+      vlong: ok ? 'Lolos: semua cabang berakhir di status final, dan nama pendek sah.' : !linked ? 'Alur belum bisa dipublikasikan. Sambungkan Tinjauan manual ke langkah berikutnya, karena cabangnya berhenti di situ.' : 'Alur belum bisa dipublikasikan. Perbaiki dulu nama pendeknya di spine.',
       sp: {
         val: short, show: spOk ? sv : '?', bad: spOk ? 'false' : 'true', cls: spOk ? '' : 'bad', msg: spMsg, color: spOk ? '#4A4A52' : '#BA1A2B',
         onInput: (e) => this.setState({ short: e.target.value }),
@@ -534,8 +534,8 @@ class Component extends DCLogic {
       },
       vcolor: ok ? '#4A4A52' : '#BA1A2B',
       vbg: ok ? '#4A4A52' : '#BA1A2B',
-      cfoLabel: cfo ? 'Hapus approval CFO' : 'Tambahkan approval CFO',
-      cutLabel: linked ? 'Putuskan Review Manual dari Approval' : 'Sambungkan kembali Review Manual',
+      cfoLabel: cfo ? 'Hapus persetujuan CFO' : 'Tambahkan persetujuan CFO',
+      cutLabel: linked ? 'Putuskan Tinjauan manual dari Persetujuan' : 'Sambungkan kembali Tinjauan manual',
       toggleCfo: () => this.setState({ cfo: !cfo, sel: !cfo ? 'cfo' : 'appr' }),
       toggleCut: () => this.setState({ linked: !linked, sel: 'review' })
     };

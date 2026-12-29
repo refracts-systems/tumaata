@@ -476,12 +476,12 @@ class Component extends DCLogic {
       reopen: () => this.setState({ closed: false }),
       done: [
         { tag: 'FIN', color: '#5F5F67', code: 'INV/2026/01093', what: 'Pengingat jatuh tempo terkirim, Rp 72 jt' },
-        { tag: 'PRC', color: '#784E7C', code: 'Draf PO · Sinar Jaya', what: 'Approval PO Rp 184,5 jt, Sinar Jaya, disetujui' },
-        { tag: 'INV', color: '#3A6594', code: 'SKU-0221', what: 'Reorder semen dipesan, stok 38 dari 120' },
-        { tag: 'SAL', color: '#3E574F', code: 'Draf SO · Bandung', what: 'Diskon 18% ditinjau dan diteruskan ke manajer' }
+        { tag: 'PRC', color: '#784E7C', code: 'Draf PO · Sinar Jaya', what: 'Persetujuan PO Rp 184,5 jt, Sinar Jaya, disetujui' },
+        { tag: 'INV', color: '#3A6594', code: 'SKU-0221', what: 'Semen dipesan lagi, stok 38 dari 120' },
+        { tag: 'SAL', color: '#3E574F', code: 'Draf order · Bandung', what: 'Diskon 18% ditinjau dan diteruskan ke manajer' }
       ],
       next: [
-        { time: '08.00', what: 'Jawaban manajer untuk diskon Draf SO · Bandung' },
+        { time: '08.00', what: 'Jawaban manajer untuk diskon Draf order · Bandung' },
         { time: '10.00', what: 'INV/2026/01093 jatuh tempo, cek mutasi bank' },
         { time: '14.00', what: 'Gudang mengirim sisa kabel DO/2026/00981, faktur lanjutan siap' }
       ]

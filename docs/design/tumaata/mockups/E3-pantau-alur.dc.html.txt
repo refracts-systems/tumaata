@@ -459,8 +459,8 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <section style="margin-top:24px;background:#FFFFFF;border:1px solid #E4E4E8" aria-live="polite" aria-label="Dokumen di tahap terpilih">
 <div style="padding:14px 24px;border-bottom:1px solid #E4E4E8;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2 class="minc" style="font-size:22px;margin:0">{{panel.title}}</h2><span class="mono" style="font-size:14px;color:#6B6B73">{{panel.sub}}</span></div>
 <sc-if value="{{ v.loading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat dokumen…</span></sc-if>
-<sc-if value="{{ v.error }}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div><b class="minc" style="font-size:20px;color:#BA1A2B">Daftar dokumen gagal dimuat.</b><div style="font-size:15px;color:#6B6B73;margin-top:4px">Tumpukan di atas tetap benar; hanya daftar ini yang gagal.</div></div><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ v.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px;font-size:16px;color:#6B6B73">Tidak ada dokumen di tahap ini.</div></sc-if>
+<sc-if value="{{ v.error }}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between"><div><b class="minc" style="font-size:20px;color:#BA1A2B">Daftar dokumen belum bisa dimuat.</b><div style="font-size:15px;color:#6B6B73;margin-top:4px">Coba lagi sebentar lagi. Tumpukan di atas tetap benar, hanya daftar ini yang tidak terbaca.</div></div><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ v.empty }}" hint-placeholder-val="{{ false }}"><div style="padding:24px;font-size:16px;color:#6B6B73">Tidak ada dokumen di tahap ini. Pilih tahap lain di atas.</div></sc-if>
 <sc-if value="{{ v.normal }}" hint-placeholder-val="{{ true }}">
 <div data-skullet="{{ v.sk }}">
 <sc-for list="{{panel.docs}}" as="d" hint-placeholder-count="3">
@@ -485,7 +485,7 @@ class Component extends DCLogic {
   renderVals() {
     const { level, sel, br, view } = this.state;
     const L = [
-      { label: 'Grup Maju', entity: 'Grup Maju · 14 entitas', mult: 9, unit: 320 },
+      { label: 'Grup Maju', entity: 'Grup Maju · 14 badan hukum', mult: 9, unit: 320 },
       { label: 'PT Maju Jaya', entity: 'PT Maju Jaya', mult: 3.1, unit: 110 },
       { label: 'Jakarta', entity: 'PT Maju Jaya · Jakarta', mult: 1, unit: 35 }
     ][level];
@@ -524,7 +524,7 @@ class Component extends DCLogic {
     ];
     const branchByStage = [
       [],
-      [{ code: 'Draf SO · Bandung', what: 'Diskon 18% menunggu tinjauan Kepala Penjualan', age: '5 hari', c: mu }, { code: 'Draf SO · Surabaya', what: 'Diskon 15% menunggu tinjauan', age: '5 hari', c: mu }],
+      [{ code: 'Draf order · Bandung', what: 'Diskon 18% menunggu tinjauan Kepala Penjualan', age: '5 hari', c: mu }, { code: 'Draf order · Surabaya', what: 'Diskon 15% menunggu tinjauan', age: '5 hari', c: mu }],
       [{ code: 'DO/2026/00942', what: 'PT Sentosa Raya · Rp 62 jt · bukti terima belum diunggah sopir', age: '14 hari', c: mu }, { code: 'DO/2026/00938', what: 'CV Baru Jaya · Rp 48 jt · bukti terima hilang', age: '15 hari', c: mu }, { code: 'DO/2026/00931', what: 'Toko Makmur · Rp 31 jt · menunggu tanda tangan gudang pelanggan', age: '16 hari', c: mu }],
       [{ code: 'INV/2026/01093', what: 'Pelanggan contoh A, Rp 72 jt', age: 'lewat 41 hari', c: red }, { code: 'INV/2026/01071', what: 'Pelanggan contoh B, Rp 58,4 jt', age: 'lewat 37 hari', c: red }, { code: 'INV/2026/01044', what: 'Pelanggan contoh C, Rp 31,2 jt', age: 'lewat 34 hari', c: red }, { code: 'INV/2026/01019', what: 'Pelanggan contoh D, Rp 90 jt', age: 'lewat 33 hari', c: red }],
       [{ code: 'RET/2026/00031', what: 'Retur 2 unit KA-40 dari PT Abadi Sentosa · Rp 4,8 jt · Sari W.', age: 'bayar s.d. 9 Des', c: mu }, { code: 'RET/2026/00029', what: 'Salah harga INV/2026/00991 · nota kredit Rp 5,2 jt · Sari W.', age: 'bayar s.d. 11 Des', c: mu }, { code: 'RET/2026/00027', what: 'Retur 1 unit dari Toko Makmur · Rp 2 jt · faktur lunas Oktober · belum ada pemilik', age: 'bayar s.d. 12 Des', c: mu }]

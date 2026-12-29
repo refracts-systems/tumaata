@@ -68,5 +68,6 @@ position is a judgment from 0 to 100, not a measurement.
 
 - [x] The board `DS-karakter`
 - [x] The row height on the screens of the canvas
-- [ ] The words, the messages, and the folder drawing on the screens and the primitives of the canvas
+- [x] The Indonesian words and the messages on the screens and the primitives of the canvas
+- [ ] The folder drawing, and the word lists for English, Japanese, and Arabic
 - [ ] The application, from January 2027

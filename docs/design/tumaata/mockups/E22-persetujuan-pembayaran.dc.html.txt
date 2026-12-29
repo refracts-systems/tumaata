@@ -548,7 +548,7 @@ class Component extends DCLogic {
       ukuran: satuan ? { '--tb': s.rapat ? '32px' : '44px', '--ak': s.mode === 'aktif' ? '250px' : '112px' } : { '--tb': '52px', '--ak': '244px' },
       kolomAkhir: satuan ? 'Keputusan' : '',
       judul: s.buka ? 'Pembayaran ke ' + a.pem : s.saring === 'tunggu' ? D.filter((x, i) => ng(i)).length + ' pembayaran menunggu jawaban' : sisa ? sisa + ' pembayaran menunggu keputusan Anda' : 'Semua pembayaran sudah diputuskan',
-      kabar: kosong ? (s.saring === 'tunggu' ? 'Tidak ada pertanyaan yang belum dijawab.' : 'Tidak ada pembayaran di saringan ini.') : s.akhir ? s.akhir.kata + ': ' + (s.akhir.semua && s.akhir.semua.length > 1 ? s.akhir.semua.length + ' pembayaran.' : D[s.akhir.i].pem + ', Rp ' + uang(D[s.akhir.i].rp) + '.' + (({ Disetujui: ' ' + pj(s.akhir.i) + ' bisa mencatatnya sekarang.', Ditolak: ' Tidak ada yang dicatat.' })[s.akhir.kata] || '')) : '',
+      kabar: kosong ? (s.saring === 'tunggu' ? 'Tidak ada pertanyaan yang belum dijawab.' : 'Tidak ada pembayaran yang cocok. Pilih Semua untuk melihat yang lain.') : s.akhir ? s.akhir.kata + ': ' + (s.akhir.semua && s.akhir.semua.length > 1 ? s.akhir.semua.length + ' pembayaran.' : D[s.akhir.i].pem + ', Rp ' + uang(D[s.akhir.i].rp) + '.' + (({ Disetujui: ' ' + pj(s.akhir.i) + ' bisa mencatatnya sekarang.', Ditolak: ' Tidak ada yang dicatat.' })[s.akhir.kata] || '')) : '',
       bisaUrung: !!s.akhir && !kosong,
       urung: () => { const st = Object.assign({}, s.st); (s.akhir.semua || [s.akhir.i]).forEach((i) => { delete st[i]; }); set({ isi: false, tulis: '', tj: s.akhir.tj || s.tj, st, aktif: s.akhir.i, antre: s.akhir.antre, pilih: s.akhir.pilih, akhir: null }); lihat(s.akhir.i); },
       bar, aktifId: 'b' + s.aktif, banyak, satu: !banyak && !sudah,

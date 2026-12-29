@@ -598,8 +598,8 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <div class="hd"><div><h2 id="h-sec">Termin pembayaran</h2><span class="cap">Jatuh tempo dihitung dari tanggal faktur. Tanpa termin, faktur jatuh tempo pada hari terbit.</span></div><sc-if value="{{ canAdd }}" hint-placeholder-val="{{ true }}"><button class="btn s" type="button" onClick="{{ newTerm }}">+ Termin</button></sc-if></div>
 <sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><div class="ro">{{roText}}</div></sc-if>
 <sc-if value="{{ muat }}" hint-placeholder-val="{{ false }}"><div role="status" aria-label="Memuat" style="display:flex;flex-direction:column;gap:22px;padding:14px 0"><div class="skl" style="width:38%"></div><div class="skl" style="width:92%"></div><div class="skl" style="width:86%"></div><div class="skl" style="width:90%"></div><div class="skl" style="width:74%"></div></div></sc-if>
-<sc-if value="{{ gagal }}" hint-placeholder-val="{{ false }}"><div class="empty2" role="alert"><b>{{failText}}</b><span class="cap">Datanya tidak hilang. Penawaran dan faktur tetap berjalan.</span><button class="btn s" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ terminKosong }}" hint-placeholder-val="{{ false }}"><div class="empty2"><b>Belum ada termin</b><span class="cap">Semua faktur jatuh tempo pada hari terbit sampai ada termin yang dipilih di pelanggan. Order yang sudah dikonfirmasi tidak ikut berubah.</span><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="btn p" type="button" onClick="{{ newTerm }}">Buat termin pertama</button></sc-if></div></sc-if>
+<sc-if value="{{ gagal }}" hint-placeholder-val="{{ false }}"><div class="empty2" role="alert"><b>{{failText}}</b><span class="cap">Coba lagi sebentar lagi. Datanya tidak hilang, dan penawaran serta faktur tetap berjalan.</span><button class="btn s" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ terminKosong }}" hint-placeholder-val="{{ false }}"><div class="empty2"><b>Belum ada termin.</b><span class="cap">Buat satu, lalu pilih di data pelanggan. Sampai itu, semua faktur jatuh tempo pada hari terbit. Order yang sudah dikonfirmasi tidak ikut berubah.</span><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="btn p" type="button" onClick="{{ newTerm }}">Buat termin pertama</button></sc-if></div></sc-if>
 <sc-if value="{{ terminAda }}" hint-placeholder-val="{{ false }}"><div class="gt" role="table" aria-label="Termin pembayaran"><div class="gr h tr6" role="row"><span role="columnheader">Kode</span><span role="columnheader">Nama</span><span role="columnheader">Jatuh tempo</span><span role="columnheader">Contoh *</span><span role="columnheader" class="r">Pelanggan</span><span role="columnheader" class="r">Pemasok</span><span role="columnheader"><span class="sr">Aksi</span></span></div>
 <sc-for list="{{terms}}" as="t" hint-placeholder-count="4"><div class="gr tr6" role="row"><span role="cell"><code>{{t.code}}</code></span><span role="cell"><b>{{t.name}}</b></span><span role="cell" class="num">{{t.days}}</span><span role="cell" class="num">{{t.due}}</span><span role="cell" class="r">{{t.cust}}</span><span role="cell" class="r">{{t.supp}}</span><span role="cell" class="r"><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="lk" type="button" style="min-height:44px" aria-label="{{t.aria}}" onClick="{{ t.edit }}">Ubah</button></sc-if></span></div></sc-for></div>
 <span class="cap">* Jatuh tempo untuk faktur yang terbit 23 Des 2026.</span></sc-if>
@@ -923,7 +923,7 @@ class Component extends DCLogic {
 
     const E11 = 'E11-pengaturan.dc.html';
     const navOther = [
-      { name: 'Organisasi', items: ['Perusahaan', 'Entitas dan unit'] }, { name: 'Akses', items: ['Pengguna', 'Peran', 'Tim', 'Kebijakan', 'Tinjauan akses', 'Akun khusus'] },
+      { name: 'Organisasi', items: ['Perusahaan', 'Badan hukum dan unit'] }, { name: 'Akses', items: ['Pengguna', 'Peran', 'Tim', 'Kebijakan', 'Tinjauan akses', 'Akun khusus'] },
       { name: 'Keamanan', items: ['Identitas dan masuk'] },
     ].map((g) => ({ name: g.name, items: g.items.map((label) => ({ label, href: E11 })) }));
     const opt = (arr, key) => arr.map(([k, label]) => ({ label, on: s[key] === k ? 'true' : 'false', pick: set({ [key]: k, dlg: '', f: {}, tried: false, msg: '' }) }));
@@ -935,7 +935,7 @@ class Component extends DCLogic {
       nTerm: s.view === 'muat' || s.view === 'gagal' ? '' : String(terms.length),
       navDoc: ['Penomoran dokumen', 'Templat cetak', 'Pajak', 'Alur (E4)', 'Integrasi'].map((label) => ({ label, href: E11 })),
       hasMsg: !!s.msg, msg: s.msg, readOnly: !canEdit && (ada || kosong),
-      muat: s.view === 'muat', gagal: s.view === 'gagal', retry: set({ view: 'ada' }), roText: 'Anda bisa melihat, tidak bisa mengubah. Minta izin mengatur termin ke admin akses.', failText: 'Termin pembayaran tidak bisa dimuat.',
+      muat: s.view === 'muat', gagal: s.view === 'gagal', retry: set({ view: 'ada' }), roText: 'Anda bisa melihat, tidak bisa mengubah. Minta izin mengatur termin ke admin akses.', failText: 'Termin pembayaran belum bisa dimuat.',
       canEdit, canAdd: canEdit && ada,
       terminAda: ada, terminKosong: kosong,
       newTerm: open('termin', { code: '', name: '', days: '' }, 'f-code'),

@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<title>Arketipe 5, operasi tiket dan SLA</title>
+<title>Arketipe 5, operasi tiket dan batas waktu</title>
 <script src="./support.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
@@ -832,7 +832,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <div class="tkr">
 <span class="sev {{x.pcls}}">{{x.prio}}</span>
 <div style="flex:1 1 240px;min-width:0"><div><button class="tkid" type="button" aria-label="{{x.al}}" onClick="{{ x.look }}">{{x.id}}</button> <span class="kc">· {{x.kind}} · {{x.who}}</span></div><div style="font-size:16px">{{x.title}}</div></div>
-<div class="sla" role="meter" aria-label="Waktu SLA terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{x.pct}}" aria-valuetext="{{x.pct}}%, {{x.left}}"><div class="slabar"><span class="slafill {{x.cls}}" style="width:{{x.pct}}%"></span></div><span class="kc mono">{{x.left}}</span></div>
+<div class="sla" role="meter" aria-label="Batas waktu terpakai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{x.pct}}" aria-valuetext="{{x.pct}}%, {{x.left}}"><div class="slabar"><span class="slafill {{x.cls}}" style="width:{{x.pct}}%"></span></div><span class="kc mono">{{x.left}}</span></div>
 <sc-if value="{{ x.open }}" hint-placeholder-val="{{ true }}"><div style="display:flex;gap:8px"><sc-if value="{{ x.canTake }}" hint-placeholder-val="{{ true }}"><button class="b {{x.tkCls}}" type="button" onClick="{{ x.take }}">{{tk.take}}</button></sc-if><button class="b g" type="button" onClick="{{ x.esc }}">{{tk.escB}}</button></div></sc-if>
 <sc-if value="{{ x.closed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;gap:10px;align-items:center"><span class="mono" style="font-size:13px;font-weight:700">{{x.status}}</span><button class="b g" type="button" onClick="{{ x.undo }}">{{ui.undo}}</button></div></sc-if>
 </div>
@@ -1107,8 +1107,8 @@ class Component extends DCLogic {
       ['tax', ['Pajak', 'Tax'], ['Tarif dan aturan pajak, termasuk e-Faktur.', 'Tax rates and rules, including e-Faktur.']],
       ['parties', ['Pihak', 'Parties'], ['Pelanggan, pemasok, dan cabangnya.', 'Customers, suppliers, and their branches.']],
       ['import', ['Impor data', 'Data import'], ['Muat data dari berkas, Odoo, atau SAP.', 'Load data from files, Odoo, or SAP.']],
-      ['users', ['Akun pengguna', 'User accounts'], ['Akun dan keanggotaan tenant.', 'Accounts and tenant membership.']],
-      ['access', ['Akses', 'Access'], ['Siapa boleh melakukan apa, dan batas approval-nya.', 'Who may do what, and their approval limits.']]
+      ['users', ['Akun pengguna', 'User accounts'], ['Akun dan keanggotaan organisasi.', 'Accounts and tenant membership.']],
+      ['access', ['Akses', 'Access'], ['Siapa boleh melakukan apa, dan batas persetujuannya.', 'Who may do what, and their approval limits.']]
     ];
     const NEW = {
       po: [['Pesanan pembelian', 'Purchase order'], 'p2p'], journal: [['Jurnal umum', 'General journal'], 'gl'], payout: [['Pembayaran keluar', 'Payment made'], 'p2p'],
@@ -1119,14 +1119,14 @@ class Component extends DCLogic {
     const TYPES = { SAL: ['Penjualan', 'Sales'], PRC: ['Pengadaan', 'Procurement'], FIN: ['Keuangan', 'Finance'], INV: ['Persediaan', 'Inventory'] };
     const NY = ['Belum', 'Not yet'];
     const OK = ['Disetujui', 'Approved'];
-    const WAIT = ['Menunggu approval', 'Waiting for approval'];
+    const WAIT = ['Menunggu persetujuan', 'Waiting for approval'];
     const DOCS = {
       'SO/2026/00412': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Abadi Sentosa', 'Sales order PT Abadi Sentosa'], owner: 'Rina A.', status: ['Terkirim sebagian', 'Partly delivered'], amount: 'Rp 412.000.000', party: 'PT Abadi Sentosa', links: [['SO/2026/00412', OK, 'done'], ['DO/2026/00981', ['2 dari 3 dikirim', '2 of 3 shipped'], 'now'], ['INV/2026/01120', ['Draf', 'Draft'], ''], [T('BAYAR', 'PAY'), NY, '']],
         hist: [['24 Nov 09:12', ['Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang', 'Delivery note DO/2026/00981 shipped from the Cikarang warehouse']], ['22 Nov 15:40', ['Diskon 12% disetujui Budi H.', '12% discount approved by Budi H.']], ['21 Nov 10:05', ['Dibuat dari penawaran QT/2026/00377', 'Created from quotation QT/2026/00377']]] },
-      'Draf SO · Sentosa Raya': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Sentosa Raya', 'Sales order PT Sentosa Raya'], owner: 'Rina A.', status: ['Menunggu approval Direksi', 'Waiting for Executive approval'], amount: 'Rp 640.000.000', party: 'PT Sentosa Raya', links: [['QT/2026/00391', ['Diterima', 'Accepted'], 'done'], ['Draf SO · Sentosa Raya', WAIT, 'now'], ['DO', NY, ''], ['INV', NY, '']],
+      'Draf order · Sentosa Raya': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Sentosa Raya', 'Sales order PT Sentosa Raya'], owner: 'Rina A.', status: ['Menunggu persetujuan Direksi', 'Waiting for Executive approval'], amount: 'Rp 640.000.000', party: 'PT Sentosa Raya', links: [['QT/2026/00391', ['Diterima', 'Accepted'], 'done'], ['Draf order · Sentosa Raya', WAIT, 'now'], ['DO', NY, ''], ['INV', NY, '']],
         hist: [['24 Nov 11:20', ['Diajukan ke Direksi karena di atas Rp500 jt', 'Sent to the Executive because it is above Rp500 m']], ['23 Nov 14:05', ['Dibuat dari penawaran QT/2026/00391', 'Created from quotation QT/2026/00391']]] },
       'Draf PO · Sinar Jaya': { tag: 'PRC', chain: 'p2p', step: 'po', title: ['Pesanan pembelian ke Sinar Jaya', 'Purchase order to Sinar Jaya'], owner: 'Dewi K.', status: WAIT, amount: 'Rp 184.500.000', party: 'CV Sinar Jaya', links: [['PR/2026/00221', OK, 'done'], ['Draf PO · Sinar Jaya', WAIT, 'now'], ['GR', NY, ''], ['TGH', NY, '']],
-        hist: [['25 Nov 08:02', ['Diajukan Dewi K., menunggu approval Keuangan', 'Submitted by Dewi K., waiting for Finance approval']], ['24 Nov 16:30', ['Dibuat dari permintaan PR/2026/00221', 'Created from request PR/2026/00221']]] },
+        hist: [['25 Nov 08:02', ['Diajukan Dewi K., menunggu persetujuan Keuangan', 'Submitted by Dewi K., waiting for Finance approval']], ['24 Nov 16:30', ['Dibuat dari permintaan PR/2026/00221', 'Created from request PR/2026/00221']]] },
       'BILL/2026/01093': { tag: 'FIN', chain: 'p2p', step: 'bill', title: ['Tagihan pemasok Maju Logam', 'Supplier bill Maju Logam'], owner: 'Bayu S.', status: ['Selisih dengan penerimaan', 'Differs from goods received'], amount: 'Rp 12.750.000', party: 'PT Maju Logam', links: [['PO/2026/00388', OK, 'done'], [T('GR/2026/00391', 'GR/2026/00391'), ['Diterima', 'Received'], 'done'], ['BILL/2026/01093', ['Selisih Rp 2,1 jt', 'Difference Rp 2.1 m'], 'now'], [T('BAYAR', 'PAY'), NY, '']],
         hist: [['25 Nov 07:45', ['Selisih Rp 2,1 jt dengan penerimaan, ditahan untuk dicek', 'Rp 2.1 m difference with goods received, held for review']], ['24 Nov 17:10', ['Tagihan diterima dari pemasok', 'Bill received from the supplier']]] },
       'Draf jurnal · persediaan': { tag: 'FIN', chain: 'gl', step: 'journal', title: ['Jurnal penyesuaian persediaan', 'Inventory adjusting journal'], owner: 'Sari W.', status: WAIT, amount: 'Rp 12.400.000', party: T('Internal', 'Internal'), links: [['OPN/2026/00117', ['Selesai', 'Done'], 'done'], ['Draf jurnal · persediaan', WAIT, 'now']],
@@ -1135,7 +1135,7 @@ class Component extends DCLogic {
         hist: [['24 Nov 13:30', ['Dikirim dari Gudang Cikarang', 'Shipped from the Cikarang warehouse']]] },
       'DO/2026/00990': { tag: 'SAL', chain: 'o2c', step: 'ship', title: ['Surat jalan siap kirim', 'Delivery note ready to ship'], owner: 'Dimas P.', status: ['Menunggu armada', 'Waiting for a truck'], amount: T('3 baris', '3 lines'), party: 'PT Abadi Sentosa', links: [['SO/2026/00430', OK, 'done'], ['DO/2026/00990', ['Siap kirim', 'Ready to ship'], 'now'], ['INV', NY, '']],
         hist: [['25 Nov 06:50', ['Barang selesai dikemas', 'Goods packed']]] },
-      'SKU-0221': { tag: 'INV', chain: 'inv', step: 'stock', title: ['Semen 50 kg', 'Cement 50 kg'], owner: 'Dimas P.', status: ['Di bawah safety stock', 'Below safety stock'], amount: T('38 dari 120 sak', '38 of 120 bags'), party: T('Gudang Cikarang', 'Cikarang warehouse'), links: [['SKU-0221', ['Stok 38', 'Stock 38'], 'now'], ['PR', ['Belum dibuat', 'Not created yet'], '']],
+      'SKU-0221': { tag: 'INV', chain: 'inv', step: 'stock', title: ['Semen 50 kg', 'Cement 50 kg'], owner: 'Dimas P.', status: ['Di bawah stok minimum', 'Below safety stock'], amount: T('38 dari 120 sak', '38 of 120 bags'), party: T('Gudang Cikarang', 'Cikarang warehouse'), links: [['SKU-0221', ['Stok 38', 'Stock 38'], 'now'], ['PR', ['Belum dibuat', 'Not created yet'], '']],
         hist: [['25 Nov 05:00', ['Stok turun ke 38, di bawah batas 120', 'Stock fell to 38, below the limit of 120']]] }
     };
     const ROLES = {
@@ -1254,9 +1254,9 @@ class Component extends DCLogic {
       else if (adm) p = plain({ group: T('Pengaturan', 'Settings'), name: P(adm[1]), title: P(adm[1]), desc: P(adm[2]), note: T('Layar pengaturan ini belum dirancang di mockup. Yang dibandingkan di sini adalah shell-nya.', 'This settings screen is not designed in the mockup. What is compared here is the shell.') });
       else if (s.place.indexOf('yard:') === 0) { const nm = P(CH[s.place.slice(5)].name); p = plain({ group: nm, name: T('Pantau alur', 'Flow board'), title: T('Pantau alur', 'Flow board') + ' · ' + nm, desc: T('Tumpukan dokumen per tahap untuk ' + entName + '. Satu klik dari judul alur di navigasi.', 'Documents per stage for ' + entName + '. One click from the flow title in the navigation.'), note: T('Isi layar ini adalah E3 (Pantau alur) di halaman Series E.', 'This screen is E3 (Flow board) on the Series E page.') }); }
       else if (s.place === 'studio') p = plain({ group: T('Proses', 'Processes'), name: T('Atur alur', 'Workflows'), title: T('Atur alur', 'Workflows'), desc: T('Rancang aturan yang mengirim pekerjaan ke Perlu tindakan setiap orang.', 'Design the rules that send work to everyone’s Needs action.'), note: T('Isi layar ini adalah E4 (Atur alur) di halaman Series E.', 'This screen is E4 (Workflows) on the Series E page.') });
-      else if (s.place === 'team') p = plain({ group: T('Tim', 'Team'), name: T('Antrean tim', 'Team queue'), title: T('Antrean tim', 'Team queue'), desc: T('Pekerjaan staf per orang, dengan umur dan SLA.', 'Staff work by person, with age and SLA.'), note: T('Di sini Direktur Keuangan melihat antrean Sari dan Bayu, lalu bisa mengalihkan pekerjaan antar orang. Layarnya belum dirancang di mockup.', 'Here the Finance Director sees Sari and Bayu’s queues and can reassign work between them. This screen is not designed in the mockup.') });
+      else if (s.place === 'team') p = plain({ group: T('Tim', 'Team'), name: T('Antrean tim', 'Team queue'), title: T('Antrean tim', 'Team queue'), desc: T('Pekerjaan staf per orang, dengan umur dan batas waktu.', 'Staff work by person, with age and SLA.'), note: T('Di sini Direktur Keuangan melihat antrean Sari dan Bayu, lalu bisa mengalihkan pekerjaan antar orang. Layarnya belum dirancang di mockup.', 'Here the Finance Director sees Sari and Bayu’s queues and can reassign work between them. This screen is not designed in the mockup.') });
       else if (s.place === 'ext') p = plain({ group: T('Aplikasi tambahan', 'Add-ons'), name: 'Ekspedisi Kilat', title: 'Ekspedisi Kilat', desc: T('Modul partner dari folder extensions/. Ia memakai kerangka manifest dan unit grid yang sama, jadi tampil seperti modul bawaan, hanya diberi label partner.', 'Partner module from the extensions/ folder. It uses the same manifest frame and grid units, so it looks like a built-in module, only labelled partner.'), note: T('Layar modul partner belum dirancang di mockup.', 'The partner module screen is not designed in the mockup yet.') });
-      else if (stepInfo && s.place === 'report') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(REPS[s.rep]) + ' · ' + perName, desc: entName + ' · ' + perName + lockNote, note: T('Laporan untuk ' + perName + '. Ganti periode lewat tombol entitas di kanan atas.', 'Report for ' + perName + '. Change the period with the entity button at the top right.'), isReport: true });
+      else if (stepInfo && s.place === 'report') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(REPS[s.rep]) + ' · ' + perName, desc: entName + ' · ' + perName + lockNote, note: T('Laporan untuk ' + perName + '. Ganti periode lewat tombol badan hukum di kanan atas.', 'Report for ' + perName + '. Change the period with the entity button at the top right.'), isReport: true });
       else if (stepInfo && s.place === 'daily') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(stepInfo.step[1]), desc: entName + ' · ' + T('hari ini', 'today'), note: T('Isi layar ini adalah E6 (Rekap hari ini) di halaman Series E.', 'This screen is E6 (Daily close) on the Series E page.') });
       else if (stepInfo) {
         const n = cnt(stepInfo.step[2]);
@@ -1320,10 +1320,10 @@ class Component extends DCLogic {
     const mine = s.role === 'lead' ? live.filter((x) => x.pct >= 60) : tks.filter((x) => (x.grp === MYG && x.st === 'open') || (x.by === me && x.act)).sort((a, b) => (MYG === 't1' ? 0 : b.pct - a.pct));
     const mineOpen = s.role === 'lead' ? mine : mine.filter((x) => x.grp === MYG && x.st === 'open');
     const hotN = mineOpen.filter((x) => x.pct >= 75 && x.clock !== 'pause').length;
-    const slaTxt = (x) => (x.clock === 'resp' ? T('Respons pertama', 'First response') : T('Penyelesaian', 'Resolution')) + ' · ' + x.pct + '% · ' + (x.clock === 'pause' ? T('Dijeda · menunggu pengguna', 'Paused · waiting for the user') : x.pct >= 100 ? T('Lewat SLA', 'SLA breached') : x.pct >= 75 ? T('naik ke team lead', 'escalated to team lead') : x.pct >= 50 ? T('Mendekati batas', 'Near the limit') : T('Dalam SLA', 'Within SLA')) + ' · ' + x.left;
+    const slaTxt = (x) => (x.clock === 'resp' ? T('Respons pertama', 'First response') : T('Penyelesaian', 'Resolution')) + ' · ' + x.pct + '% · ' + (x.clock === 'pause' ? T('Dijeda · menunggu pengguna', 'Paused · waiting for the user') : x.pct >= 100 ? T('Lewat batas waktu', 'SLA breached') : x.pct >= 75 ? T('naik ke team lead', 'escalated to team lead') : x.pct >= 50 ? T('Mendekati batas', 'Near the limit') : T('Masih dalam batas waktu', 'Within SLA')) + ' · ' + x.left;
     const stTxt = (x) => x.st === 'res' ? T('Menunggu konfirmasi peminta', 'Waiting for the requester to confirm') : x.st === 'done' ? T('Ditutup peminta', 'Closed by the requester') : x.own ? T('Dikerjakan ', 'With ') + x.own : T('Belum diambil', 'Not picked up');
     const tkRow = (x) => ({ cells: [[x.prio + ' · ' + x.id, x.kind], [x.title, x.who], GRP[x.grp], [stTxt(x), x.st === 'open' ? slaTxt(x) : '']], acts: [[T('Buka', 'Open'), openTk(x.id), 0, T('Buka ', 'Open ') + x.id]] });
-    const tkCols = [T('Tiket', 'Ticket'), T('Masalah', 'Problem'), T('Grup penyelesai', 'Resolver group'), T('Status dan SLA', 'Status and SLA'), T('Tindakan', 'Action')];
+    const tkCols = [T('Tiket', 'Ticket'), T('Masalah', 'Problem'), T('Grup penyelesai', 'Resolver group'), T('Status dan batas waktu', 'Status and SLA'), T('Tindakan', 'Action')];
 
     let kh = [], kd = [], kp = [];
     const place = (o, blocks) => { p = plain(Object.assign({ group: P(CH.svc.name), isPlain: false }, o)); kp = blocks.map(KB); };
@@ -1339,8 +1339,8 @@ class Component extends DCLogic {
       place({ name: x.id, title: x.title, desc: x.id + ' · ' + x.kind + ' · ' + x.who }, [
         { title: T('Catatan terakhir', 'Last note'), hist: [lastEv], chip: x.prio + ' · ' + stTxt(x), chipCls: x.st !== 'open' ? 'ok' : (x.pct >= 75 ? 'hot' : '') },
         { title: T('Kenapa prioritasnya ', 'Why this is ') + x.prio, note: T('Prioritas dihitung dari dampak dan urgensi, bukan dipilih agen.', 'Priority comes from impact and urgency; the agent does not pick it.'),
-          facts: [[T('Dampak', 'Impact'), x.imp], [T('Urgensi', 'Urgency'), x.urg], [T('Grup penyelesai', 'Resolver group'), GRP[x.grp]], [T('Pemegang', 'Holder'), x.own || T('Belum diambil', 'Not picked up')], ['SLA', slaTxt(x)], [T('Shift', 'Shift'), x.desk]] },
-        canWork ? { title: T('Langkah berikutnya', 'Next step'), note: T('Catatan wajib saat menaikkan, mengembalikan, atau menyelesaikan, supaya orang berikutnya tidak mengulang dari awal. Jam SLA tidak kembali ke nol.', 'A note is required to escalate, return, or resolve, so the next person does not start over. The SLA clock does not reset.'),
+          facts: [[T('Dampak', 'Impact'), x.imp], [T('Urgensi', 'Urgency'), x.urg], [T('Grup penyelesai', 'Resolver group'), GRP[x.grp]], [T('Pemegang', 'Holder'), x.own || T('Belum diambil', 'Not picked up')], ['Batas waktu', slaTxt(x)], [T('Shift', 'Shift'), x.desk]] },
+        canWork ? { title: T('Langkah berikutnya', 'Next step'), note: T('Catatan wajib saat menaikkan, mengembalikan, atau menyelesaikan, supaya orang berikutnya tidak mengulang dari awal. Batas waktunya tidak diulang dari nol.', 'A note is required to escalate, return, or resolve, so the next person does not start over. The SLA clock does not reset.'),
           fields: [[nk, T('Yang sudah dicoba dan hasilnya', 'What was tried and what happened'), 'a']], err: kv.kerr === x.id ? T('Isi catatan dulu, satu kalimat cukup.', 'Write a note first; one sentence is enough.') : '',
           acts: [
             x.own !== me && s.role !== 'lead' ? [T('Ambil', 'Take'), () => mut(x.id, { own: me }, me + ' mengambil tiket.', me + ' took the ticket.', 'take'), 1] : null,
@@ -1356,7 +1356,7 @@ class Component extends DCLogic {
     } else if (['new', 't1', 't2', 't3'].indexOf(pl) >= 0) {
       const l = tks.filter((x) => (pl === 'new' ? !x.own && x.grp === 't1' : x.grp === pl) && x.st === 'open');
       const nm = P(stepOf(pl).step[1]);
-      place({ name: nm, title: pl === 'new' ? T('Tiket masuk yang belum diambil', 'New tickets nobody has taken') : GRP[pl], desc: T('Contoh ' + l.length + ' tiket dari antrean. Hitungan di navigasi adalah jumlah seluruh antrean.', 'A sample of ' + l.length + ' tickets. The count in the navigation is the whole queue.') }, [l.length ? { title: T('Antrean, sisa SLA paling sedikit di atas', 'Queue, least SLA time first'), cols: tkCols, trs: l.slice().sort((a, b) => b.pct - a.pct).map(tkRow) } : { title: T('Antrean kosong', 'The queue is empty'), note: T('Tidak ada tiket terbuka di sini.', 'No open tickets here.') }]);
+      place({ name: nm, title: pl === 'new' ? T('Tiket masuk yang belum diambil', 'New tickets nobody has taken') : GRP[pl], desc: T('Contoh ' + l.length + ' tiket dari antrean. Hitungan di navigasi adalah jumlah seluruh antrean.', 'A sample of ' + l.length + ' tickets. The count in the navigation is the whole queue.') }, [l.length ? { title: T('Antrean, sisa batas waktu paling sedikit di atas', 'Queue, least SLA time first'), cols: tkCols, trs: l.slice().sort((a, b) => b.pct - a.pct).map(tkRow) } : { title: T('Antrean kosong', 'The queue is empty'), note: T('Tidak ada tiket terbuka di sini.', 'No open tickets here.') }]);
     } else if (pl === 'shift') {
       const sh = s.sh || {};
       const list = live.filter((x) => x.prio !== 'P3' && x.kind !== 'Change');
@@ -1367,7 +1367,7 @@ class Component extends DCLogic {
       place({ name: T('Serah terima shift', 'Shift handover'), title: T('Serah terima shift APAC ke EMEA', 'Shift handover, APAC to EMEA'), desc: T('Sekarang 14.10 WIB. Kedua meja bertumpang tindih sampai 15.00 WIB.', 'It is 14:10 WIB now. The two desks overlap until 15:00 WIB.') }, [
         { title: T('Tiga meja, satu antrean', 'Three desks, one queue'), cols: [T('Meja', 'Desk'), 'UTC', 'WIB', T('Status', 'Status')], trs: [['APAC', '23.00–08.00', '06.00–15.00', st === 'done' ? T('Selesai menyerahkan', 'Handed over') : T('Bertugas', 'On duty')], ['EMEA', '07.00–16.00', '14.00–23.00', st === 'done' ? T('Bertugas', 'On duty') : T('Sudah masuk, menunggu serah terima', 'In, waiting for the handover')], [T('Amerika', 'Americas'), '16.00–01.00', '23.00–08.00', T('Mulai 23.00 WIB', 'Starts 23:00 WIB')]].map((c) => ({ cells: en ? c.map((q) => q.replace(/(\d\d)\.(\d\d)/g, '$1:$2')) : c })) },
         { title: T('Yang diserahkan: ' + list.length + ' tiket P1 dan P2', 'Handed over: ' + list.length + ' P1 and P2 tickets'), chip: st === 'done' ? T('Diterima Clara S. · 14.10', 'Accepted by Clara S. · 14:10') : st === 'sent' ? T('Menunggu EMEA menerima', 'Waiting for EMEA to accept') : T('Belum dikirim', 'Not sent yet'), chipCls: st === 'done' ? 'ok' : 'warn',
-          note: T('Meja berikutnya membaca catatan terakhir lebih dulu. Jam SLA tetap berjalan. Tiket P3 tetap di meja asalnya sampai besok.', 'The next desk reads the last note first. The SLA clock keeps running. P3 tickets stay with their desk until tomorrow.'),
+          note: T('Meja berikutnya membaca catatan terakhir lebih dulu. Hitungan batas waktu tetap berjalan. Tiket P3 tetap di meja asalnya sampai besok.', 'The next desk reads the last note first. The SLA clock keeps running. P3 tickets stay with their desk until tomorrow.'),
           rows: list.map((x) => ({ title: x.id + ' · ' + x.title, sub: (x.id === 'T-48211' && (sh.note || noteOf(x))) || x.hist[x.hist.length - 1][1], chip: x.prio + ' · ' + x.pct + '%', chipCls: x.pct >= 75 ? 'hot' : '', acts: [[T('Buka', 'Open'), openTk(x.id), 0, T('Buka ', 'Open ') + x.id]] })) },
         st === 'open' && s.role === 'lead' ? { title: T('Kirim serah terima', 'Send the handover'), note: miss.length ? T('T-48211 belum punya pemegang dan catatan serah terima. Isi dulu supaya EMEA tahu langkah pertamanya.', 'T-48211 has no holder and no handover note. Fill it in so EMEA knows the first move.') : T('Semua tiket punya catatan.', 'Every ticket has a note.'),
           fields: [['h:T-48211', T('Catatan untuk T-48211', 'Note for T-48211'), 'a']], err: kv.kerr === 'sh' ? T('Catatan T-48211 masih kosong.', 'The T-48211 note is still empty.') : '',
@@ -1471,15 +1471,15 @@ class Component extends DCLogic {
     ] : [];
     const intro = {
       req: T('Anda cukup tahu satu hal: kapan permintaan Anda selesai.', 'You need to know one thing: when your request will be done.'),
-      ops: T('Ambil tiket, tulis apa yang dicoba, lalu selesaikan atau naikkan. Di 75% waktu SLA, tiket naik ke team lead.', 'Take a ticket, write what you tried, then resolve or escalate it. At 75% of its SLA a ticket goes up to the team lead.'),
-      own: T('Anda memegang antrean tim: tiket yang mendekati batas SLA naik ke sini, dan Anda yang menyerahkan shift.', 'You hold the team queue: tickets close to their SLA come up here, and you hand over the shift.'),
+      ops: T('Ambil tiket, tulis apa yang dicoba, lalu selesaikan atau naikkan. Di 75% batas waktu, tiket naik ke team lead.', 'Take a ticket, write what you tried, then resolve or escalate it. At 75% of its SLA a ticket goes up to the team lead.'),
+      own: T('Anda memegang antrean tim: tiket yang mendekati batas waktu naik ke sini, dan Anda yang menyerahkan shift.', 'You hold the team queue: tickets close to their SLA come up here, and you hand over the shift.'),
       watch: T('Ringkasan lintas alur. Hanya situasi Tinggi yang naik ke Anda; sisanya ditangani pemilik alur.', 'A cross-flow summary. Only High situations come up to you; the rest stay with flow owners.')
     }[R.depth];
     const title = watch
       ? T(openSits + ' situasi perlu arahan Anda, ' + leftN + ' persetujuan', openSits + ' situations need your direction, ' + leftN + ' approval' + (leftN === 1 ? '' : 's'))
       : (leftN === 0 && openSits === 0 ? T('Semua beres untuk hari ini', 'All clear for today') : T(leftN + (R.approval ? ' perlu persetujuan Anda, ' : ' perlu tindakan Anda, ') + openSits + ' situasi tanpa pemilik', leftN + (R.approval ? ' awaiting your approval, ' : ' need your action, ') + openSits + ' unowned situation' + (openSits === 1 ? '' : 's')));
     const hm = {
-      title: s.role === 'req' ? T(reqOpen + ' permintaan sedang dikerjakan', reqOpen + (reqOpen === 1 ? ' request' : ' requests') + ' in progress') : s.role === 'emea' ? T('Serah terima shift APAC ke EMEA', 'Shift handover, APAC to EMEA') : s.role === 'lead' ? T(mineOpen.length + ' tiket berisiko lewat SLA', mineOpen.length + ' tickets at risk of breaching SLA') : T(mineOpen.length + ' tiket di antrean Anda, ' + hotN + ' hampir lewat SLA', mineOpen.length + ' tickets in your queue, ' + hotN + ' close to breaching SLA'), intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
+      title: s.role === 'req' ? T(reqOpen + ' permintaan sedang dikerjakan', reqOpen + (reqOpen === 1 ? ' request' : ' requests') + ' in progress') : s.role === 'emea' ? T('Serah terima shift APAC ke EMEA', 'Shift handover, APAC to EMEA') : s.role === 'lead' ? T(mineOpen.length + ' tiket berisiko lewat batas waktu', mineOpen.length + ' tickets at risk of breaching SLA') : T(mineOpen.length + ' tiket di antrean Anda, ' + hotN + ' hampir lewat batas waktu', mineOpen.length + ' tickets in your queue, ' + hotN + ' close to breaching SLA'), intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
       insTop: watch, insSide: !watch && !hid.ins, tasksFirst: !watch, tasksLast: watch, hasTeam: team.length > 0,
       showPin: !hid.pin, showAct: !hid.act, anyHidden: !!(hid.ins || hid.pin || hid.act),
       hideIns: hideOne('ins'), hidePin: hideOne('pin'), hideAct: hideOne('act'), showAll: () => set({ hide: {} }),
@@ -1501,7 +1501,7 @@ class Component extends DCLogic {
     const homeN = String(s.role === 'req' ? reqOpen : s.role === 'emea' ? ((s.sh || {}).st === 'sent' ? 1 : 0) : mineOpen.length);
     const u2 = {
       tasks: T('Perlu tindakan', 'Needs action'), tasksNote: T('Sudah ditugaskan ke Anda. Setiap baris menyebut alasannya.', 'Already assigned to you. Each row says why.'),
-      noTasks: T('Tidak ada yang menunggu Anda.', 'Nothing is waiting for you.'), noSits: T('Tidak ada situasi terbuka.', 'No open situations.'),
+      noTasks: T('Tidak ada yang menunggu Anda. Yang baru akan muncul di sini.', 'Nothing is waiting for you. New work appears here.'), noSits: T('Tidak ada situasi terbuka. Yang baru akan muncul di sini.', 'No open situations. New ones appear here.'),
       sug: T('Saran', 'Suggestion'), basis: T('Dasar', 'Basis'), take: T('Ambil sendiri', 'Take it'), dismiss: T('Abaikan', 'Dismiss'),
       preview: T('Pratinjau sebelum dikirim:', 'Preview before sending:'), noRecallWarn: T('Email yang sudah terkirim tidak bisa ditarik kembali.', 'Sent emails cannot be recalled.'), cancel: T('Batal', 'Cancel'), noRecall: T('Sudah terkirim, tidak bisa diurungkan', 'Already sent, cannot be undone'),
       insight: T('Insight', 'Insights'), pinned: T('Disematkan', 'Pinned'), activity: T('Aktivitas yang Anda ikuti', 'Activity you follow'), hide: T('Sembunyikan', 'Hide'), showAll: T('Tampilkan semua bagian', 'Show all sections'),
@@ -1517,14 +1517,14 @@ class Component extends DCLogic {
       create: T('Buat', 'Create'), createAl: T('Buat baru', 'Create new'),
       createHeader: T('Buat baru · ' + roleName, 'Create new · ' + roleName),
       createHint: T('Lainnya lewat Ctrl K, misalnya “buat PO”.', 'More through Ctrl K, for example “create PO”.'),
-      entAl: T('Entitas dan periode: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st), 'Entity and period: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st)),
-      entMenuAl: T('Pilih entitas dan periode', 'Choose entity and period'), entity: T('Entitas', 'Entity'), period: T('Periode', 'Period'),
+      entAl: T('Badan hukum dan periode: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st), 'Entity and period: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st)),
+      entMenuAl: T('Pilih badan hukum dan periode', 'Choose entity and period'), entity: T('Badan hukum', 'Entity'), period: T('Periode', 'Period'),
       notifAl: T('Notifikasi, ' + notifN + ' baru', 'Notifications, ' + notifN + ' new'), notifH: T('Notifikasi', 'Notifications'),
       accountH: T('Akun', 'Account'), viewAs: T('Lihat sebagai (data contoh)', 'View as (sample data)'), langH: T('Bahasa', 'Language'),
       settings: T('Pengaturan', 'Settings'), settingsSub: T('produk, pajak, akses', 'products, tax, access'), settingsShort: T('Atur', 'Set'),
       tabsAl: T('Dokumen terbuka', 'Open documents'),
       lockTitle: T('Periode ' + perName + ' dikunci.', 'Period ' + perName + ' closed.'),
-      lockText: T('Data bisa dibaca; approval dan posting baru masuk ke periode terbuka.', 'Data is read-only; new approvals and postings go to the open period.'),
+      lockText: T('Data bisa dibaca; persetujuan dan pencatatan baru masuk ke periode terbuka.', 'Data is read-only; new approvals and postings go to the open period.'),
       spineAl: T('Alur kerja', 'Workflow'), flowFor: T('Alur untuk ' + roleName, 'Flows for ' + roleName),
       collapseAl: T('Ciutkan menjadi rel', 'Collapse to a rail'), expandAl: T('Lebarkan navigasi', 'Expand navigation'),
       home: T('Perlu tindakan', 'Needs action'), homeShort: T('Tindak', 'Act'), homeRailAl: T('Perlu tindakan, ' + (leftN + openSits) + ' menunggu', 'Needs action, ' + (leftN + openSits) + ' waiting'),
@@ -1537,7 +1537,7 @@ class Component extends DCLogic {
       docNote: T('Kerangka yang sama untuk setiap dokumen. Untuk membandingkan beberapa dokumen, pilih dari daftar lalu tekan Buka bersama.', 'The same frame for every document. To compare several documents, select them in a list and press Open together.'),
       histAl: T('Riwayat dokumen', 'Document history'), relAl: T('Dokumen terkait', 'Related documents'), noRel: T('Belum ada dokumen terkait.', 'No related documents yet.'),
       backHome: T('Kembali ke Perlu tindakan', 'Back to Needs action'), reports: T('Laporan', 'Reports'),
-      sample: T('[DATA CONTOH] nama, nominal, entitas, dan jumlah dokumen di layar ini karangan, bukan data nyata.', '[SAMPLE DATA] names, amounts, entities, and document counts on this screen are made up, not real data.'),
+      sample: T('[DATA CONTOH] nama, nominal, badan hukum, dan jumlah dokumen di layar ini karangan, bukan data nyata.', '[SAMPLE DATA] names, amounts, entities, and document counts on this screen are made up, not real data.'),
       palAl: T('Cari (Ctrl K)', 'Search (Ctrl K)'), palHint: T('Coba: SO/2026/00412, Surabaya, laba rugi, buat PO', 'Try: SO/2026/00412, Surabaya, profit and loss, create PO'), close: T('Tutup', 'Close')
     };
     // Halaman dokumen memakai bentuk E2 (ADR-0254).
@@ -1585,15 +1585,15 @@ class Component extends DCLogic {
         const linked = !!s.tkBulk;
         return {
           on: s.role !== 'req' && s.role !== 'emea', off: false, isReq: s.role === 'req', isLead: s.role === 'lead',
-          qTitle: s.role === 'lead' ? T('Risiko SLA di tim Anda', 'SLA risk in your team') : T('Antrean Anda · ', 'Your queue · ') + GRP[MYG || 't1'],
-          qNote: s.role === 'lead' ? T('Hanya tiket yang sudah memakai 60% waktu SLA atau lebih. Di 75%, tiket naik ke Anda otomatis.', 'Only tickets that have used 60% or more of their SLA. At 75% they come to you automatically.') : (s.role === 'agent' ? T('Diurutkan menurut sisa waktu SLA, bukan waktu masuk.', 'Sorted by SLA time left, not by arrival.') : T('Hanya tiket yang dinaikkan ke grup Anda. Buka tiket untuk membaca apa yang sudah dicoba.', 'Only tickets escalated to your group. Open one to read what was already tried.')),
+          qTitle: s.role === 'lead' ? T('Risiko batas waktu di tim Anda', 'SLA risk in your team') : T('Antrean Anda · ', 'Your queue · ') + GRP[MYG || 't1'],
+          qNote: s.role === 'lead' ? T('Hanya tiket yang sudah memakai 60% batas waktu atau lebih. Di 75%, tiket naik ke Anda otomatis.', 'Only tickets that have used 60% or more of their SLA. At 75% they come to you automatically.') : (s.role === 'agent' ? T('Diurutkan menurut sisa batas waktu, bukan waktu masuk.', 'Sorted by SLA time left, not by arrival.') : T('Hanya tiket yang dinaikkan ke grup Anda. Buka tiket untuk membaca apa yang sudah dicoba.', 'Only tickets escalated to your group. Open one to read what was already tried.')),
           list,
           bulkShow: s.role === 'agent' || s.role === 'lead', linked, bulkTitle: T('23 tiket mirip: VPN tidak tersambung di Jakarta', '23 similar tickets: VPN not connecting in Jakarta'),
           bulkNote: linked ? T('23 tiket ditautkan ke insiden besar INC-88. Peminta mendapat satu kabar yang sama.', '23 tickets linked to major incident INC-88. Requesters get one shared update.') : T('Masuk dalam 40 menit terakhir. Tautkan ke satu insiden besar supaya dikerjakan sekali.', 'Arrived in the last 40 minutes. Link them to one major incident so the work is done once.'),
           bulkOpen: !linked, bulkDone: linked, bulkBtn: T('Tautkan 23 ke INC-88', 'Link 23 to INC-88'), bulkDo: () => set({ tkBulk: true }), bulkUndo: () => set({ tkBulk: false }),
           take: T('Ambil', 'Take'), escB: T('Buka tiket', 'Open ticket'), newReqGo: () => goPlace('reqnew'),
           teamTitle: T('Beban tim', 'Team load'), team: [['Yoga P.', T('9 tiket · 1 di atas 75%', '9 tickets · 1 above 75%')], ['Nadia F.', T('12 tiket · 3 di atas 75%', '12 tickets · 3 above 75%')], ['Ardi W.', T('6 tiket', '6 tickets')]].map((x) => ({ name: x[0], load: x[1] })),
-          notTicket: T('Bukan tiket: approval PO, faktur, dan jurnal tetap menjadi tugas di dokumennya, di Perlu tindakan.', 'Not tickets: PO, invoice, and journal approvals stay as tasks on their documents, in Needs action.'),
+          notTicket: T('Bukan tiket: persetujuan PO, faktur, dan jurnal tetap menjadi tugas di dokumennya, di Perlu tindakan.', 'Not tickets: PO, invoice, and journal approvals stay as tasks on their documents, in Needs action.'),
           reqTitle: T('Permintaan saya', 'My requests'),
           reqs: tks.filter((x) => x.who === 'Rina A.').map((x) => {
             const fin = x.st === 'res', cl = x.st === 'done';
@@ -1615,18 +1615,18 @@ class Component extends DCLogic {
         nOk: T('18 ada', '18 exist'), nAdj: T('3 sesuaikan', '3 adjust'), nNew: T('0 baru', '0 new'),
         foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
         items: [
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Entitas dan periode: badan hukum per tenant, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
-        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: approval bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Badan hukum dan periode: badan hukum per organisasi, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: persetujuan bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
         { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Rantai dokumen lewat modul documents (ADR-0107)", "Document chain via the documents module (ADR-0107)") },
-        { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor SO, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
+        { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor order, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
         { gid: "G-02", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pantau alur: hitungan dokumen per tahap (PR #187)", "Watch flows: document counts per stage (PR #187)") },
         { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
         { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: angka KPI ada, target per KPI menunggu keputusan pemilik", "Insights: KPI figures exist, a target per KPI waits for the owner") },
         { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
         { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
         { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tindakan massal pada situasi", "Bulk action on situations") },
-        { gid: "G-09", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Bilah SLA per tiket: tenggat dan tanda lewat sudah ada (ADR-0132), jam respons dan jeda menunggu keputusan pemilik", "SLA bar per ticket: due time and breach flag exist (ADR-0132), response clock and pause wait for the owner") },
-        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan SLA", "Time-based escalation and SLA") },
+        { gid: "G-09", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Bilah batas waktu per tiket: batas waktu dan tanda lewat sudah ada (ADR-0132), jam respons dan jeda menunggu keputusan pemilik", "SLA bar per ticket: due time and breach flag exist (ADR-0132), response clock and pause wait for the owner") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan batas waktu", "Time-based escalation and SLA") },
         { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
         { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") },
         { gid: "G-13", kind: 'ok', word: T('Ada', 'Exists'), label: T("Antrean tiket tanpa dokumen", "Ticket queue with no document behind it") },
@@ -1649,7 +1649,7 @@ class Component extends DCLogic {
       notifs: [
         { t: T('Budi H. menyebut Anda di SO/2026/00412', 'Budi H. mentioned you in SO/2026/00412'), sub: T('10 menit lalu', '10 minutes ago'), pick: () => openDoc('SO/2026/00412') },
         { t: T('Impor 1.240 pelanggan dari Odoo selesai', 'Import of 1,240 customers from Odoo finished'), sub: T('12 baris perlu dicek · 1 jam lalu', '12 rows need review · 1 hour ago'), pick: () => goPlace('import') },
-        { t: T('Posting batch 214 faktur berhasil', 'Batch posting of 214 invoices succeeded'), sub: T('tadi malam 23.10', 'last night 23:10'), pick: () => goPlace('invoice') }
+        { t: T('214 faktur sudah dicatat', 'Batch posting of 214 invoices succeeded'), sub: T('tadi malam 23.10', 'last night 23:10'), pick: () => goPlace('invoice') }
       ],
       person: R.person, initials: R.initials, roleName,
       roles: Object.keys(ROLES).map((r) => ({ name: P(ROLES[r].name), sub: ROLES[r].person + ' · ' + P(ROLES[r].depthName), on: s.role === r, cls: s.role === r ? 'on' : '', pick: () => set({ role: r, op: undefined, fly: '', menu: '', view: 'home' }) })),

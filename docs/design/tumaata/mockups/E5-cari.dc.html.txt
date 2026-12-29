@@ -551,7 +551,7 @@ class Component extends DCLogic {
     const R = (o) => Object.assign({ pg: true, ex: [], hlc: '', hlw: '', st: '', per: '', pk: '', be: '', tgl: '', nilai: 0, subs: [], why: 'Kata', wk: '' }, o);
     const S = (o) => Object.assign({ hlw: '' }, o);
     const D = 'E2-dokumen.dc.html';
-    const PO371 = { g: 'Dokumen', tag: 'PRC', code: 'PO/2026/00371', what: 'Sinar Jaya, Rp 184,5 jt, menunggu approval', hint: 'buka dokumen', href: D, st: 'Menunggu approval', per: 'Desember 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-12-08', nilai: 184.5 };
+    const PO371 = { g: 'Dokumen', tag: 'PRC', code: 'PO/2026/00371', what: 'Sinar Jaya, Rp 184,5 jt, menunggu persetujuan', hint: 'buka dokumen', href: D, st: 'Menunggu persetujuan', per: 'Desember 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-12-08', nilai: 184.5 };
     const B518 = { g: 'Dokumen', tag: 'FIN', code: 'BILL/2026/00518', what: 'Sinar Jaya, Rp 46,2 jt, jatuh tempo 28 Nov, lewat 12 hari', hint: 'buka dokumen', href: D, st: 'Belum dibayar', per: 'November 2026', pk: 'Sinar Jaya', be: JKT, tgl: '2026-11-14', nilai: 46.2 };
     const SJ = { g: 'Pihak', tag: 'Org', code: 'Sinar Jaya', what: 'Pemasok material, 6 PO tahun ini, utang terbuka Rp 59 jt', hint: 'buka pihak', href: D, pk: 'Sinar Jaya' };
     const SC = {
@@ -620,7 +620,7 @@ class Component extends DCLogic {
       R({ g: 'Pihak', tag: 'Org', code: 'PT Abadi Sentosa', what: 'Pelanggan, 31 order tahun ini', hint: 'buka pihak', href: D, pk: 'PT Abadi Sentosa' })
     ];
     const RECENT = ['BILL/2026/00518', 'sinar jaya', 'semen portland'];
-    const POPULAR = [['faktur jatuh tempo', 41], ['stok di bawah batas aman', 27], ['po menunggu approval', 22], ['semen portland', 15], ['sinar jaya', 12], ['sales order abadi sentosa', 9]];
+    const POPULAR = [['faktur jatuh tempo', 41], ['stok di bawah batas aman', 27], ['po menunggu persetujuan', 22], ['semen portland', 15], ['sinar jaya', 12], ['sales order abadi sentosa', 9]];
 
     const needle = q.trim().toLowerCase();
     const sc = SC[needle];
@@ -728,7 +728,7 @@ class Component extends DCLogic {
       cmd: {
         show: isCmd,
         title: 'Buat PO · pemasok Sinar Jaya',
-        detail: 'Dari permintaan PR/2026/00221, 400 sak semen. Masuk antrean approval sebelum dikirim.',
+        detail: 'Dari permintaan PR/2026/00221, 400 sak semen. Masuk antrean persetujuan sebelum dikirim.',
         ready: !ran, ran
       },
       run: () => set({ ran: true }),

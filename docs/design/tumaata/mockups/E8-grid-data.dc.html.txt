@@ -477,7 +477,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </tbody>
 <tfoot><tr><sc-for list="{{foot}}" as="f" hint-placeholder-count="6"><td class="{{f.align}}">{{f.v}}</td></sc-for></tr></tfoot>
 </table>
-<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:28px;text-align:center;color:#6B6B73">Tidak ada baris yang cocok dengan saringan.</div></sc-if>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:28px;text-align:center;color:#6B6B73">Tidak ada dokumen yang cocok. Longgarkan saringannya, atau pilih Semua.</div></sc-if>
 </div>
 
 <aside style="flex:1 1 330px;min-width:300px" aria-label="Pratinjau">
@@ -494,8 +494,8 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </sc-if>
 <sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><section style="background:#fff;border:1px solid #E4E4E8;padding:14px 16px 6px" aria-label="Ringkasan"><h2 class="minc" style="margin:0;font-size:20px;font-weight:600">{{rgT}}</h2><div class="rgl"><sc-for list="{{rgF}}" as="q" hint-placeholder-count="3"><div><span>{{q.w}}</span><em>{{q.n}}</em></div></sc-for></div></section></sc-if>
 <section style="margin-top:14px;padding:12px 14px;border:1px dashed #A3A3AB;font-size:13px;line-height:1.5;color:#6B6B73">
-<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><span class="pill ok">Kolom · ada</span><span class="pill ok">Rantai · ada</span><span class="pill ok">Nomor SO dan PO · PR #186</span></div>
-Nomor mengikuti ADR-0095: diberikan saat dokumen terbit, tanpa lubang, per badan hukum dan tahun fiskal. Draf tidak pernah bernomor. Penomoran SO, PO, dan penawaran sudah ada sejak PR #186.
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><span class="pill ok">Kolom · ada</span><span class="pill ok">Rantai · ada</span><span class="pill ok">Nomor order dan PO · PR #186</span></div>
+Nomor mengikuti ADR-0095: diberikan saat dokumen terbit, tanpa lubang, per badan hukum dan tahun fiskal. Draf tidak pernah bernomor. Penomoran order, PO, dan penawaran sudah ada sejak PR #186.
 </section>
 </aside>
 </div>

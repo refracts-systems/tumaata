@@ -451,9 +451,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat KPI</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin melihat insight untuk PT Maju Jaya. Halaman ini tidak menampilkan angka apa pun.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Server belum bisa menghitung KPI untuk badan hukum ini. Coba lagi nanti.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Angka penting belum bisa dimuat.</h2><p>Coba lagi sebentar lagi. Server tidak menjawab, dan tidak ada data yang berubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Insight PT Maju Jaya tertutup untuk peran Anda.</h2><p>Minta aksesnya ke administrator. Izin melihat insight belum diberikan, jadi tidak ada angka yang ditampilkan.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Angkanya belum selesai dihitung.</h2><p>Muat ulang beberapa menit lagi. Hitungan untuk badan hukum ini belum tersedia di server.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px" data-g="G-04 · Ada" data-k="ok">
@@ -463,7 +463,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <span class="st mu" data-g="B-01 · Ada" data-k="ok">Mata uang IDR</span>
 <span style="margin-left:auto;font-size:14px;color:var(--mu)">Dibanding {{prevName}}</span>
 </div>
-<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div class="note mu" role="status" style="margin-bottom:14px">Belum ada transaksi di {{periodName}}. Angka di bawah memang nol, bukan gagal dimuat.</div></sc-if>
+<sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><div class="note mu" role="status" style="margin-bottom:14px">Belum ada transaksi di {{periodName}}. Angka di bawah memang nol.</div></sc-if>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px">
 <sc-for list="{{kpis}}" as="k" hint-placeholder-count="6">
 <section class="card" aria-labelledby="{{k.hid}}" style="padding:16px 18px;min-height:150px;{{k.ring}}">

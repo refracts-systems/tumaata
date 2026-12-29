@@ -630,8 +630,8 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </div>
 </section>
 <section style="margin-top:20px;padding:14px 16px;border:1px dashed #A3A3AB;font-size:13px;line-height:1.5;color:#6B6B73">
-<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"><span class="chip ok">Field · ada</span><span class="chip ok">Approval satu ambang · ada</span><span class="chip ok">Batas kredit · ADR-0108</span><span class="chip ok">Nomor · PR #186</span></div>
-Ambang approval di layar ini angka contoh dan menunggu keputusan. Kuantitas bilangan bulat karena stok pecahan belum didukung.
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px"><span class="chip ok">Field · ada</span><span class="chip ok">Persetujuan satu ambang · ada</span><span class="chip ok">Batas kredit · ADR-0108</span><span class="chip ok">Nomor · PR #186</span></div>
+Ambang persetujuan di layar ini angka contoh dan menunggu keputusan. Kuantitas bilangan bulat karena stok pecahan belum didukung.
 </section>
 
 
@@ -925,8 +925,8 @@ class Component extends DCLogic {
       ? { cls: 'ok', title: 'Batas kredit cukup', short: 'sisa ' + jt(cust.limit - cust.open - total), text: 'Piutang terbuka ' + jt(cust.open) + ' + order ini ' + jt(total) + ' dari batas ' + jt(cust.limit) + '.' }
       : { cls: 'bad', short: '', title: 'Melewati batas kredit', text: 'Piutang terbuka ' + jt(cust.open) + ' + order ini ' + jt(total) + ' melebihi batas ' + jt(cust.limit) + '. Konfirmasi akan ditolak.' });
     checks.push(needAppr
-      ? { cls: 'warn', title: 'Perlu approval', short: 'ke Hendra T.', text: 'Di atas ambang ' + jt(THRESH) + '. Konfirmasi membuat permintaan approval ke ' + APPROVER + '.' }
-      : { cls: 'ok', title: 'Di bawah ambang approval', short: 'ambang ' + jt(THRESH), text: 'Ambang ' + jt(THRESH) + '. Bisa langsung dikonfirmasi.' });
+      ? { cls: 'warn', title: 'Perlu persetujuan', short: 'ke Hendra T.', text: 'Di atas ambang ' + jt(THRESH) + '. Konfirmasi membuat permintaan persetujuan ke ' + APPROVER + '.' }
+      : { cls: 'ok', title: 'Di bawah ambang persetujuan', short: 'ambang ' + jt(THRESH), text: 'Ambang ' + jt(THRESH) + '. Bisa langsung dikonfirmasi.' });
     if (quoteErr) checks.push({ cls: 'bad', short: '', title: 'Penawaran tidak cocok', text: 'Penawaran milik pelanggan lain.' });
 
     const blocking = !hasLines || !allQ || anyBad || !!quoteErr;
@@ -938,7 +938,7 @@ class Component extends DCLogic {
 
     const RES = {
       confirmed: { cls: 'ok', stamp: 'Dikonfirmasi', text: (so ? 'Order dikonfirmasi 25 Nov 13:24. Baris dibekukan, siap dibuatkan surat jalan.' : 'Pesanan dikonfirmasi 25 Nov 13:24. Harga baris dibekukan, siap menerima barang.') + ' Nomor ' + (so ? 'SO/2026/00413' : 'PO/2026/00372') + ' diberikan saat konfirmasi.' },
-      pending: { cls: '', stamp: 'Menunggu approval', text: 'Permintaan approval dibuat untuk ' + APPROVER + ' senilai ' + rp(total) + '. Dokumen terkunci sampai diputuskan. Anda tidak bisa menyetujui dokumen buatan sendiri.' },
+      pending: { cls: '', stamp: 'Menunggu persetujuan', text: 'Permintaan persetujuan dibuat untuk ' + APPROVER + ' senilai ' + rp(total) + '. Dokumen terkunci sampai diputuskan. Anda tidak bisa menyetujui dokumen buatan sendiri.' },
       credit: { cls: '', stamp: 'Ditolak', text: '' }
     };
     if (so) RES.credit.text = 'Konfirmasi ditolak: piutang ' + CUST[s.party].name + ' akan melewati batas ' + jt(CUST[s.party].limit) + '. Order tetap tersimpan sebagai draf. Kurangi baris atau minta kenaikan batas kredit.';
@@ -978,7 +978,7 @@ class Component extends DCLogic {
     const party = R.daftar('party-' + s.mode, { v: s.party, mati: frozen, simpan: (i) => i != null && set({ party: i, menu: '', result: '', saved: '' }), opsi: plist.map((p, i) => ({ v: i, t: p.name, k: so ? 'sisa kredit ' + jt(p.limit - p.open) : '' })), gb: (i) => i != null && so && R.gBatas(CUST[i].open + total, CUST[i].limit, CUST[i].limit * 1.3, 1), tahu: (i) => { if (!so) return R.M('Harga mengikuti pemasok ini'); const p = CUST[i]; return R.M('Batas kredit **' + jt(p.limit) + '**', sisaK(p) < 0 ? 'Lewat ' + jt(-sisaK(p)) + ' dengan order ini.' : 'Sisa ' + jt(sisaK(p)) + ' setelah order ini.', sisaK(p) < 0 ? 0 : 'nt'); } });
     const QL = [{ name: 'Tanpa penawaran', sub: '', v: '' }].concat(Object.keys(QUOTES).map((k) => ({ ...QUOTES[k], v: k })));
     const quoteF = R.daftar('quote', { v: s.quote, mati: frozen, simpan: (k) => k != null && set({ quote: k, saved: '', ...(k ? { kunci: (s.kunci || 0) + 1, lines: QUOTES[k].lines.map((y) => ({ ...y })), result: '' } : {}) }), opsi: QL.map((q) => ({ v: q.v, t: q.name.split(' · ')[0], k: q.sub, ket: q.name.split(' · ')[1] || '', w: q.v && q.cust !== s.party })), tahu: (k) => (k ? R.M(QUOTES[k].name.split(' · ')[1] + ', ' + QUOTES[k].sub, quoteErr ? 'Milik pelanggan lain.' : '') : R.M('Harga dari daftar harga')) });
-    const statusText = s.result === 'confirmed' ? 'status: confirmed' : s.result === 'pending' ? 'status: draft · approval pending' : 'status: draft';
+    const statusText = s.result === 'confirmed' ? 'status: confirmed' : s.result === 'pending' ? 'draf · menunggu persetujuan' : 'draf';
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       party, quote: quoteF, headline: so ? 'Order penjualan baru' : 'Pesanan pembelian baru',
@@ -1006,7 +1006,7 @@ class Component extends DCLogic {
       hasProblem: checks.some((c) => c.cls === 'bad'), problem: checks.filter((c) => c.cls === 'bad').map((c) => c.text).join(' '),
       hasResult: !!res, resultCls: res ? res.cls : '', resultStamp: res ? res.stamp : '', resultText: res ? res.text : '',
       confirm: doConfirm, cantConfirm: blocking || frozen,
-      confirmLabel: needAppr ? 'Konfirmasi dan minta approval' : 'Konfirmasi',
+      confirmLabel: needAppr ? 'Konfirmasi dan minta persetujuan' : 'Konfirmasi',
       saveDraft: () => set({ saved: 'Draf tersimpan 13:23. Draf belum punya nomor dan belum memengaruhi stok atau buku besar.' }),
       hasSaved: !!s.saved, savedText: s.saved,
       reset: () => set(this.fresh(s.mode))
