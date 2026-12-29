@@ -68,7 +68,7 @@ The primary visual reference for the web application
     serials, and how each item is tracked, opened from search.
 - Page 0, "Sistem desain", holds only what applies now, one board for each concern, in reading order:
   `DS-sistem-desain` (values, components, and the three layers), `DS-header-final` (the top bar),
-  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), and `DS-tombol` (buttons, the color of the main button, and the bar below a table). `DS-karakter` at the far right compares the character with Odoo and SAP; it is not a reference. Its note `ds_mulai`
+  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), and `DS-tombol` (buttons, the color of the main button, and the bar below a table). `DS-karakter` (character) and `DS-sudut` (corner radius) at the far right compare with Odoo and SAP; they are not references. Its note `ds_mulai`
   says how to read and change the page. `DS-spine` and `DS-skala-tipe` are only on the canvas.
 - The page "Arsip: perbandingan sistem desain" holds the options that were compared and the history of
   page 0. It is not a reference: do not copy from it, and do not bring it in line with newer rules. Its
