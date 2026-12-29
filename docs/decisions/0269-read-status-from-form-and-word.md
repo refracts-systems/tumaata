@@ -1,0 +1,55 @@
+# ADR-0269: Read Status From Form and Word, and Say Why First
+
+- Status: Accepted
+- Implementation: Partial (the mockups)
+- Date: 2026-12-29
+- Compatible with: ADR-0246, ADR-0266, ADR-0267, ADR-0268
+- Supersedes: None
+- Superseded by: None
+- Changes: `docs/design/DESIGN.md`, the mockups
+
+> **Related documents**
+>
+> - ADR index: [`./README.md`](./README.md)
+> - The fields: [`./0266-let-a-field-know-the-work-it-belongs-to.md`](./0266-let-a-field-know-the-work-it-belongs-to.md)
+> - The mockups: [`../design/tumaata/README.md`](../design/tumaata/README.md)
+
+## Context
+
+The list mockups showed each status in a colored box. With ten rows there were ten boxes, and green, amber, and red had
+the same weight, so the one row with a problem did not stand out. Amber meant "held" on one screen and "open" on another.
+A document chain showed which documents exist, but not where the quantity went missing.
+
+## Decision
+
+1. **A status is a form and a word,** without a colored box. It also says who or since when: "Menunggu Sari W., 2 hari".
+2. **Color is for what needs attention.** Amber: held, close to a limit, or possibly wrong. Red: late or failed. Waiting,
+   open, running, and done are neutral.
+3. **A priority is not a status.** It has its own sign and stays neutral, also when it is high.
+4. **The detail starts with one sentence that says why,** such as "Ditahan karena ditagih 40, diterima 38."
+5. **A document chain shows the quantity or the amount at each step.** The break is visible in the numbers.
+6. **A closed group still names its problem:** "3 tagihan, 1 ditahan". Its total stays visible.
+7. **Tabs split one object, at most five.** Things that a person compares are not split over two tabs.
+8. **A meter is for a limit, progress is for work.** A meter has marks at 50% and 75%. Progress counts items, and when it
+   stops, it says what is finished and what is not.
+9. **A long list loads more rows.** The count and the total are always for all rows, not for the loaded ones.
+10. **No colored stripe at the side of a card or a group.** A type is written in its tag. The status chip that ADR-0246
+    names is now this form and word.
+
+## Alternatives
+
+- **Keep the boxes in softer colors.** They still give each row the same weight.
+- **Color the whole row.** It hides the selected row, and it says nothing without color vision.
+- **Only words.** They are exact, but slower to scan than a word with a form.
+
+## Consequences
+
+- Problems stand out in a long list, and the list reads the same without color.
+- A new status must choose one of the forms. If none fits, the board changes first.
+
+## Implementation status
+
+- [x] The board `PR-6-membaca`, in four languages, light and dark, and at the width of a phone
+- [x] The status of the list mockups, and the side stripes of all active mockups
+- [ ] The width of some older mockups at 390 px
+- [ ] The application, from January 2027

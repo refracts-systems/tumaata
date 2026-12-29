@@ -420,6 +420,7 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
+<style data-baca>.lk{border-left:1px solid #E4E4E8!important;border-radius:8px}</style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
@@ -477,7 +478,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <div style="padding:12px 16px">
 <sc-for list="{{sel.kv}}" as="k" hint-placeholder-count="6"><div class="kv"><span class="k">{{k.label}}<sc-if value="{{ showF }}" hint-placeholder-val="{{ false }}"><i>{{k.field}}</i></sc-if></span><span class="v">{{k.v}}</span></div></sc-for>
 <div class="mono" style="font-size:12px;color:#6B6B73;margin-top:14px">Rantai dokumen · modul documents</div>
-<sc-for list="{{sel.chain}}" as="c" hint-placeholder-count="3"><button class="lk" type="button" onClick="{{ c.pick }}" style="border-left-color:{{c.color}}"><span>{{c.code}}</span><span style="font:500 12px 'Rubik',Arial,sans-serif;color:#6B6B73">{{c.rel}}</span></button></sc-for>
+<sc-for list="{{sel.chain}}" as="c" hint-placeholder-count="3"><button class="lk" type="button" onClick="{{ c.pick }}"><span>{{c.code}}</span><span style="font:500 12px 'Rubik',Arial,sans-serif;color:#6B6B73">{{c.rel}}</span></button></sc-for>
 <div style="display:flex;gap:8px;margin-top:14px"><button class="b g" type="button">Buka dokumen</button><button class="b g2" type="button" onClick="{{ clearSel }}">Tutup</button></div>
 </div>
 </section>

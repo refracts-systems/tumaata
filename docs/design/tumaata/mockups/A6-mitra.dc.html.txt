@@ -339,6 +339,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 /* Di dalam sel tabel: labelnya hanya untuk pembaca layar, kolomnya sudah memberi nama. */
 .rp7 .i7 .lab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}.rp7 .i7 .f7{min-height:44px;border-radius:10px}.rp7 .i7 .kn7{margin-top:4px;font-size:12px;line-height:16px;min-height:16px}.rp7 .i7{font-size:14px}
 </style><style>.kxform .th7{width:100%}</style>
+<style data-baca>.st.done{background:none!important;color:inherit!important;padding-inline:4px!important}.st.done::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:4px;vertical-align:-2px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4l2.6 2.6L11 4.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4l2.6 2.6L11 4.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}</style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px">
 <header class="bar">

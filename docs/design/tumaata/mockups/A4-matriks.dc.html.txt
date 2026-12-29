@@ -710,6 +710,7 @@ body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) 
 input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
+<style data-baca>.sev{background:none!important;color:inherit!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)!important}.actas,.sug{border-left:0!important}</style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">

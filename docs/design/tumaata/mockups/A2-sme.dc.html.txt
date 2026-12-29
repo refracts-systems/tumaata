@@ -793,6 +793,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 /* Di dalam sel tabel: labelnya hanya untuk pembaca layar, kolomnya sudah memberi nama. */
 .rp7 .i7 .lab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}.rp7 .i7 .f7{min-height:44px;border-radius:10px}.rp7 .i7 .kn7{margin-top:4px;font-size:12px;line-height:16px;min-height:16px}.rp7 .i7{font-size:14px}
 </style><style>.kxform .th7{width:100%}</style>
+<style data-baca>.sev{background:none!important;color:inherit!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)!important}.actas,.sug{border-left:0!important}</style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">

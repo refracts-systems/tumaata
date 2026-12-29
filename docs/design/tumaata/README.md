@@ -18,6 +18,8 @@ The primary visual reference for the web application
   ([ADR-0267](../../decisions/0267-stack-floating-surfaces-in-one-order.md)).
 - `mockups/PR-5-bertindak`: buttons, menus, dialogs, a drawer, messages, and Ctrl K on five bills, and which one an action
   needs ([ADR-0268](../../decisions/0268-undo-what-can-be-undone-and-ask-only-before-the-rest.md)).
+- `mockups/PR-6-membaca`: eight bills with groups, sorting, a detail that says why a bill is held, a document chain, tabs,
+  and the forms of status, SLA, and progress ([ADR-0269](../../decisions/0269-read-status-from-form-and-word.md)).
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.

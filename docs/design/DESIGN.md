@@ -11,10 +11,9 @@ shows every value on one board.
 - The logo is the name in its own letters, and its first "t" is the symbol
   ([ADR-0246](../decisions/0246-draw-the-name-as-the-logo.md)). The files and their limits are in
   [`tumaata/`](./tumaata/README.md).
-- A business document shows its number with tabular numerals, a status chip with a word, and its
+- A business document shows its number with tabular numerals, its status as a form and a word, and its
   chain of related documents.
-- Object types SAL, PRC, INV, FIN, and HRD each have one color, used only as a chip, a 4px left
-  accent, or a dot.
+- Object types SAL, PRC, INV, FIN, and HRD each have one color, used only as a chip or a dot.
 - Each flow has one color, used only for dots, stacks, and small boxes, never for text: Order ke kas
   sage `#6A8C80`, Beli ke bayar orange `#E0693B`, stock blue `#7FA6D0`, ledger grey `#A3A3AB`.
 
@@ -124,6 +123,9 @@ shows every value on one board.
   covers its own field; it opens below, above, wider, or beside it, and as a sheet on a phone (ADR-0267, board `PR-L`).
 - **An action that can be undone runs at once** and offers "Urungkan"; one that cannot be undone asks first and names its
   effect. A message is never the only place of an action (ADR-0268, board `PR-5`).
+- **A status is a form and a word,** never a colored box, and says who or since when. Amber means held, close to a limit, or
+  possibly wrong; red means late or failed; the rest is neutral. A detail starts with why, and a document chain shows the
+  quantity at each step (ADR-0269, board `PR-6`).
 - **Language, country, and currency are separate.** Language gives words and direction, the legal entity's country gives
   number and date formats, and the currency gives the decimals. Styles use start and end, never left and right.
 
