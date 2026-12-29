@@ -421,6 +421,12 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
 <style data-baca>.lk{border-left:1px solid #E4E4E8!important;border-radius:8px}</style>
+<style data-klik>.pnh>:not(.side){display:none!important}.pnh>.side{flex:1 1 100%!important;max-width:none}.pnh>.side .pad{max-width:820px}.t tbody tr[aria-selected],.g tbody tr[aria-selected]{cursor:default}.tk7{display:flex;gap:16px;margin-inline-start:auto}.lk7{min-height:44px;padding:0;border:0;background:none;font:500 14px/20px 'Golos Text',Arial,sans-serif;color:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#8A8A92;cursor:pointer;white-space:nowrap}.rgl{display:grid;padding-block:4px 10px!important}.rgl>*{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px;padding:0;border:0;border-bottom:1px solid #EFEFF2;background:none;font:400 14px/20px 'Golos Text',Arial,sans-serif;font-variant-numeric:tabular-nums;color:inherit;text-align:start}.rgl>button{cursor:pointer}.rgl>button:hover{background:rgba(62,87,79,.07)}.rgl>:last-child{border-bottom:0}.rgl em{font-style:normal;font-weight:500}</style>
+<style data-hp>@media (max-width:720px){.bar .hg-c{min-width:0;max-width:100%;flex-wrap:nowrap!important;gap:6px!important}.bar .hg-c .ten{flex:1 1 0!important;min-width:0}.bar .hg-c .ten-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .hg-c .ten .per{flex:none;white-space:nowrap}.bar .hg-c .hgr{display:none}.bar .hg-c .k7tb,.bar .hg-c .tb{padding:0 6px}.bar .hg-c .who{padding:0}.bar .hg-c .who>span:not(.ava){display:none}.bar .hg-c>.mwrap:first-child,.bar .hg-c>.mwrap:has(.ten){flex:1 1 0!important;min-width:0}.bar .hg-c>*{min-width:0}.bar .hg-c .mwrap .ten{max-width:100%}.menu{min-width:0!important;max-width:calc(100vw - 24px)}
+.rvw.rvw{left:16px!important;right:auto!important;max-width:calc(100vw - 32px);box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rvw>*{flex:none;white-space:nowrap}
+main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!important;overflow-wrap:anywhere}main h1.minc+p,main h1+p{font-size:15px!important}
+.tag{flex:none!important;white-space:nowrap}.cardh>*{flex-wrap:wrap}.bbar>*{margin-inline:0!important}main aside,.side{min-width:0!important}main aside>*,.side *{min-width:0}.side .mono,.side td{overflow-wrap:anywhere}.mono[style*="font-size: 34px"]{font-size:22px!important}.mono[style*="font-size: 28px"]{font-size:21px!important;white-space:nowrap}select,input{max-width:100%;min-width:0!important}.pad div[style*="display: flex"],.pad div[style*="display: flex"]{flex-wrap:wrap}main{padding:16px 14px 28px!important}main .q{flex:1 1 100%}main span[style*="margin-left: auto"]{margin-left:0!important;flex-wrap:wrap}main span[style*="margin-left: auto"]>*{flex:none;white-space:nowrap}.hpt,.hpt tbody{display:block;min-width:0!important}.hpt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hpt tbody tr{position:relative;display:grid;grid-template-columns:minmax(118px,1.3fr) minmax(0,1fr);gap:8px 12px;height:auto;padding:12px 16px;border-bottom:1px solid #EFEFF2}.hpt tbody :is(td,th){display:block;min-width:0!important;height:auto;padding:0!important;border:0!important;background:none!important;text-align:start!important;white-space:normal!important;overflow-wrap:anywhere}.hpt tr.on,.hpt tr.sel{background:color-mix(in srgb,#3E574F 10%,transparent)}.hpt [data-l]:not([data-l=""])::before{content:attr(data-l);display:block;position:static;margin:0;padding:0;border:0;background:none;font:500 12px/17px 'Golos Text',Arial,sans-serif;color:#6B6B73;text-transform:none;letter-spacing:0}.hpt .hpu,.hpt tbody td:last-child{grid-column:1/-1}.hpt tbody td.r[data-l]:not(.hpu){grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;text-align:end!important}.hpt tbody td b,.hpt tbody td .mono{font-size:13px}.side .pad{overflow-wrap:anywhere}.hpt tfoot{display:block;position:static!important}.hpt tfoot tr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:12px 16px}.hpt tfoot :is(td,th){display:block;padding:0!important;border:0!important;background:none!important;overflow-wrap:anywhere}.hpt td.hpc{position:absolute;top:10px;inset-inline-end:14px}.hpt:has(.hpc) .hpu{padding-inline-end:36px!important}.tbox:has(.hpt){overflow:visible}
+}</style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
@@ -457,13 +463,13 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <span style="margin-left:auto;display:flex;align-items:center;gap:10px"><sc-if value="{{ hasViews }}" hint-placeholder-val="{{ true }}"><span role="group" aria-label="Kolom untuk tugas" style="display:flex;gap:4px;align-items:center"><span style="font-size:14px;color:#6B6B73">Kolom</span><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button class="tg" type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.name}}</button></sc-for></span></sc-if><span style="font-size:14px;color:#6B6B73">{{shown}}</span><button class="tg" type="button" aria-pressed="{{ cozyPressed }}" onClick="{{ toggleCozy }}">Baris lega</button></span>
 </div>
 
-<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+<div onClick="{{ gC }}" onKeyDown="{{ gK }}" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
 <div class="box" style="flex:999 1 760px;min-width:0;max-height:640px">
-<table class="g {{density}}">
+<table role="table" class="g {{density}} hpt">
 <thead><tr><sc-for list="{{cols}}" as="c" hint-placeholder-count="6"><th class="{{c.align}}" aria-sort="{{c.sort}}"><button class="hb {{c.on}}" type="button" onClick="{{ c.pick }}"><span>{{c.label}}<sc-if value="{{ showF }}" hint-placeholder-val="{{ false }}"><span class="fn">{{c.field}}</span></sc-if></span><span aria-hidden="true">{{c.arrow}}</span></button></th></sc-for></tr></thead>
 <tbody>
 <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
-<tr class="{{r.cls}}"><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="6"><td class="{{x.align}}"><sc-if value="{{ x.isKey }}" hint-placeholder-val="{{ false }}"><button class="rw {{x.keyCls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{x.v}}</button></sc-if><sc-if value="{{ x.isPill }}" hint-placeholder-val="{{ false }}"><span class="pill {{x.pc}}">{{x.v}}</span></sc-if><sc-if value="{{ x.isPaid }}" hint-placeholder-val="{{ false }}"><span class="pn {{x.noteCls}}">{{x.note}}</span></sc-if><sc-if value="{{ x.isText }}" hint-placeholder-val="{{ true }}">{{x.v}}</sc-if></td></sc-for></tr>
+<tr class="{{r.cls}}" aria-selected="{{r.on}}" onMouseDown="{{ r.md }}" onClick="{{ r.ck }}" onDoubleClick="{{ r.dk }}" onKeyDown="{{ r.kk }}"><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="6"><td class="{{x.align}} {{x.hp}}" role="cell" data-l="{{x.l}}"><sc-if value="{{ x.isKey }}" hint-placeholder-val="{{ false }}"><button class="rw {{x.keyCls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{x.v}}</button></sc-if><sc-if value="{{ x.isPill }}" hint-placeholder-val="{{ false }}"><span class="pill {{x.pc}}">{{x.v}}</span></sc-if><sc-if value="{{ x.isPaid }}" hint-placeholder-val="{{ false }}"><span class="pn {{x.noteCls}}">{{x.note}}</span></sc-if><sc-if value="{{ x.isText }}" hint-placeholder-val="{{ true }}">{{x.v}}</sc-if></td></sc-for></tr>
 </sc-for>
 </tbody>
 <tfoot><tr><sc-for list="{{foot}}" as="f" hint-placeholder-count="6"><td class="{{f.align}}">{{f.v}}</td></sc-for></tr></tfoot>
@@ -479,11 +485,11 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <sc-for list="{{sel.kv}}" as="k" hint-placeholder-count="6"><div class="kv"><span class="k">{{k.label}}<sc-if value="{{ showF }}" hint-placeholder-val="{{ false }}"><i>{{k.field}}</i></sc-if></span><span class="v">{{k.v}}</span></div></sc-for>
 <div class="mono" style="font-size:12px;color:#6B6B73;margin-top:14px">Rantai dokumen · modul documents</div>
 <sc-for list="{{sel.chain}}" as="c" hint-placeholder-count="3"><button class="lk" type="button" onClick="{{ c.pick }}"><span>{{c.code}}</span><span style="font:500 12px 'Rubik',Arial,sans-serif;color:#6B6B73">{{c.rel}}</span></button></sc-for>
-<div style="display:flex;gap:8px;margin-top:14px"><button class="b g" type="button">Buka dokumen</button><button class="b g2" type="button" onClick="{{ clearSel }}">Tutup</button></div>
+<div style="display:flex;gap:8px;margin-top:14px"><a class="b g" data-buka href="E2-dokumen.dc.html" style="display:inline-flex;align-items:center;text-decoration:none">Buka dokumen</a><button class="b g2" type="button" onClick="{{ lepas }}">Tutup</button></div>
 </div>
 </section>
 </sc-if>
-<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div style="padding:18px;border:1px dashed #A3A3AB;font-size:14px;line-height:1.5;color:#6B6B73">Pilih satu baris untuk melihat field dan rantai dokumennya di sini.</div></sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><section style="background:#fff;border:1px solid #E4E4E8;padding:14px 16px 6px" aria-label="Ringkasan"><h2 class="minc" style="margin:0;font-size:20px;font-weight:600">{{rgT}}</h2><div class="rgl"><sc-for list="{{rgF}}" as="q" hint-placeholder-count="3"><div><span>{{q.w}}</span><em>{{q.n}}</em></div></sc-for></div></section></sc-if>
 <section style="margin-top:14px;padding:12px 14px;border:1px dashed #A3A3AB;font-size:13px;line-height:1.5;color:#6B6B73">
 <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px"><span class="pill ok">Kolom · ada</span><span class="pill ok">Rantai · ada</span><span class="pill ok">Nomor SO dan PO · PR #186</span></div>
 Nomor mengikuti ADR-0095: diberikan saat dokumen terbit, tanpa lubang, per badan hukum dan tahun fiskal. Draf tidak pernah bernomor. Penomoran SO, PO, dan penawaran sudah ada sejak PR #186.
@@ -502,6 +508,28 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.state = { type: 'bil', q: '', chip: 'all', sort: '', dir: 1, sel: 'INV/2026/01120', showF: false, cozy: false };
+  }
+  baris(id, pilih) {
+    const kontrol = (e, q) => e.target.closest(q);
+    return {
+      md: (e) => { if (e.detail > 1 && !kontrol(e, 'input,label')) e.preventDefault(); },
+      ck: (e) => { if (e.detail > 1 || kontrol(e, 'button,a,input,label,select')) return; const b = e.currentTarget.querySelector('button'); pilih(e); if (b) b.focus({ preventScroll: true }); },
+      dk: (e) => { if (!kontrol(e, 'input,label')) this.buka(e, pilih); },
+      kk: (e) => { if (e.key === 'Enter' && kontrol(e, 'button') && this.state.sel === id) { e.preventDefault(); this.buka(e, pilih); } },
+    };
+  }
+  buka(e, pilih) {
+    const akar = e.currentTarget.getRootNode(); pilih(e);
+    setTimeout(() => { const a = akar.querySelector('[data-buka]'); if (!a) return; a.click(); a.focus(); }, 60);
+  }
+  klik(daftar, keadaan, bawa) {
+    const s = this.state, akar = (e) => e.currentTarget.getRootNode(), balik = (e) => { const b = akar(e).querySelector('tbody tr.on button.lk, tbody tr.sel button.rw') || akar(e).querySelector('tbody button'); setTimeout(() => { if (b && b.isConnected) b.focus({ preventScroll: true }); }, 0); };
+    const lepas = (e) => { balik(e); this.setState({ sel: '', pn: false }); }, m = new Map();
+    daftar.forEach((x) => { const [c, w] = keadaan(x); if (!m.has(w)) m.set(w, { c, w, n: 0, x }); m.get(w).n++; });
+    return { pnC: s.pn ? 'pnh' : '', lepas, pT: s.pn ? 'Kembali ke daftar' : 'Buka penuh', penuh: (e) => { if (s.pn) balik(e); this.setState({ pn: !s.pn }); },
+      gC: (e) => { const k = e.target.closest('.card,.box'); if (!s.sel || s.pn || e.target.closest('tr,button,a,input,label,select,textarea,.side') || (e.target !== e.currentTarget && !(k && k.querySelector('tbody')))) return; lepas(e); },
+      gK: (e) => { if (e.key !== 'Escape' || e.defaultPrevented || e.target.closest('input,textarea,select,[role=dialog]') || !s.sel) return; e.preventDefault(); if (s.pn) { balik(e); this.setState({ pn: false }); } else lepas(e); },
+      rgL: [...m.values()].map((q) => ({ c: q.c, w: q.w, n: String(q.n), pick: (e) => { const r = akar(e), id = q.x.id; this.setState({ sel: id, ...bawa }); setTimeout(() => { const b = r.querySelector('tbody tr.on button.lk'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); } }, 40); } })) };
   }
   renderVals() {
     const s = this.state;
@@ -605,10 +633,10 @@ class Component extends DCLogic {
       rows = rows.slice().sort((a, b) => { const x = a[s.sort], y = b[s.sort]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x === null ? '' : x).localeCompare(String(y === null ? '' : y), 'id'); return c * s.dir; });
     }
     const pillCls = (v) => v === 'draft' || v === 'customer_credit_note' ? 'hot' : v === 'confirmed' || v === 'incoming' ? 'ok' : '';
-    const pickRow = (r) => set({ sel: s.sel === r.id ? '' : r.id });
+    const pickRow = (r) => set({ sel: r.id });
 
     const out = rows.map((r) => ({
-      on: s.sel === r.id ? 'true' : 'false', cls: s.sel === r.id ? 'sel' : '', pick: () => pickRow(r),
+      on: s.sel === r.id ? 'true' : 'false', cls: s.sel === r.id ? 'sel' : '', pick: () => pickRow(r), ...this.baris(r.id, () => pickRow(r)),
       cells: t.cols.map((c) => {
         const v = r[c[0]];
         const isKey = c[0] === 'key';
@@ -616,7 +644,7 @@ class Component extends DCLogic {
         const isPaid = c[4] === 'paid';
         const note = !isPaid ? '' : r.open === 0 ? 'Lunas' : rp(r.open);
         const num = c[3] === 'r';
-        return { align: num ? 'r' : '', isKey, isPill, isPaid, note, noteCls: r.open === 0 ? 'done' : r.total < 0 ? '' : 'due', isText: !isKey && !isPill && !isPaid, keyCls: isKey && v === null ? 'none' : (isKey && r.kind ? 'k-' + r.kind : ''), pc: pillCls(v), v: isKey && v === null ? NONE : (num ? (c[0] === 'nl' ? String(v) : rp(v)) : (v || '')) };
+        return { hp: isKey ? 'hpu' : '', l: isKey ? '' : c[1], align: num ? 'r' : '', isKey, isPill, isPaid, note, noteCls: r.open === 0 ? 'done' : r.total < 0 ? '' : 'due', isText: !isKey && !isPill && !isPaid, keyCls: isKey && v === null ? 'none' : (isKey && r.kind ? 'k-' + r.kind : ''), pc: pillCls(v), v: isKey && v === null ? NONE : (num ? (c[0] === 'nl' ? String(v) : rp(v)) : (v || '')) };
       })
     }));
     const foot = t.cols.map((c, i) => ({ align: c[3] === 'r' ? 'r' : '', v: i === 0 ? rows.length + ' baris' : (t.sum.indexOf(c[0]) >= 0 ? (c[0] === 'nl' ? String(rows.reduce((a, r) => a + r[c[0]], 0)) : rp(rows.reduce((a, r) => a + r[c[0]], 0))) : '') }));
@@ -649,7 +677,7 @@ class Component extends DCLogic {
       rows: out, foot, empty: rows.length === 0,
       density: s.cozy ? 'cozy' : '', cozyPressed: s.cozy ? 'true' : 'false', toggleCozy: () => set({ cozy: !s.cozy }),
       showF: !!s.showF, fieldsPressed: s.showF ? 'true' : 'false', toggleFields: () => set({ showF: !s.showF }),
-      hasSel: !!sel, noSel: !sel, sel: sel || { tag: '', color: '#1C1C1E', title: '', kv: [], chain: [] },
+      ...this.klik([], () => ['', '']), rgT: t.name, rgF: foot.map((x, i) => ({ w: i ? t.cols[i][1] : 'Jumlah', n: x.v })).filter((x) => x.n), hasSel: !!sel, noSel: !sel, sel: sel || { tag: '', color: '#1C1C1E', title: '', kv: [], chain: [] },
       clearSel: () => set({ sel: '' })
     };
   }

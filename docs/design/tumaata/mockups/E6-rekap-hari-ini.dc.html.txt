@@ -387,6 +387,10 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
+<style data-hp>@media (max-width:720px){.bar .hg-c{min-width:0;max-width:100%;flex-wrap:nowrap!important;gap:6px!important}.bar .hg-c .ten{flex:1 1 0!important;min-width:0}.bar .hg-c .ten-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .hg-c .ten .per{flex:none;white-space:nowrap}.bar .hg-c .hgr{display:none}.bar .hg-c .k7tb,.bar .hg-c .tb{padding:0 6px}.bar .hg-c .who{padding:0}.bar .hg-c .who>span:not(.ava){display:none}.bar .hg-c>.mwrap:first-child,.bar .hg-c>.mwrap:has(.ten){flex:1 1 0!important;min-width:0}.bar .hg-c>*{min-width:0}.bar .hg-c .mwrap .ten{max-width:100%}.menu{min-width:0!important;max-width:calc(100vw - 24px)}
+.rvw.rvw{left:16px!important;right:auto!important;max-width:calc(100vw - 32px);box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rvw>*{flex:none;white-space:nowrap}
+main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!important;overflow-wrap:anywhere}main h1.minc+p,main h1+p{font-size:15px!important}
+.tag{flex:none!important;white-space:nowrap}.cardh>*{flex-wrap:wrap}.bbar>*{margin-inline:0!important}main aside,.side{min-width:0!important}main aside>*,.side *{min-width:0}.side .mono,.side td{overflow-wrap:anywhere}.mono[style*="font-size: 34px"]{font-size:22px!important}.mono[style*="font-size: 28px"]{font-size:21px!important;white-space:nowrap}select,input{max-width:100%;min-width:0!important}.pad div[style*="display: flex"],.pad div[style*="display: flex"]{flex-wrap:wrap}main{padding:16px 14px 28px!important}}</style>
 </helmet>
 <div style="min-height:1000px;background:#F3F3F5;display:flex;flex-direction:column">
 <header class="bar">
