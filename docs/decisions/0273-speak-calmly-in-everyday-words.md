@@ -61,7 +61,7 @@ position is a judgment from 0 to 100, not a measurement.
 
 - The empty page keeps the stacked lines at its foot (ADR-0246); the drawing stands above, beside the text.
 - Four drawings have to be kept for the light and the dark theme. They share one shape, and only the color and the mark differ.
-- The translations need the same list. English, Japanese, and Arabic do not have it yet.
+- The translations use the same list, one word for one meaning in each language.
 - Codes, addresses, and stored values do not change. Only the words on the screen do.
 
 ## Implementation status
@@ -69,5 +69,7 @@ position is a judgment from 0 to 100, not a measurement.
 - [x] The board `DS-karakter`
 - [x] The row height on the screens of the canvas
 - [x] The Indonesian words and the messages on the screens and the primitives of the canvas
-- [ ] The folder drawing, and the word lists for English, Japanese, and Arabic
+- [x] The folder drawing on the screens of the canvas
+- [x] The word list for English, Japanese, and Arabic (`DS-karakter`), used in the primitives
+- [ ] A native reader checks the Japanese and Arabic words
 - [ ] The application, from January 2027

@@ -61,5 +61,5 @@ A native CSS squircle changes the size of the corner as well: `corner-shape: squ
 
 - [x] The boards of page 0
 - [x] The four radii on the screens of pages 1 and 2 and the primitives of the canvas
-- [ ] The squircle curve on those screens
+- [x] The squircle curve on those screens; fields, outlined buttons, and containers that clip their content keep a plain arc
 - [ ] The application, from January 2027

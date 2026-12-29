@@ -74,5 +74,5 @@ The tints and the marked items are in `tokens.json` (`color.flow.spine`, `color.
 
 - [x] The boards of page 0, and the setting in the mockup `PR-7`
 - [x] The normal-vision colors on the screens of pages 1 and 2 and the other primitives
-- [ ] The two color-vision columns on those screens
+- [x] The two color-vision columns on those screens, with the setting on the board `E11` and in `PR-7`
 - [ ] The application, from January 2027
