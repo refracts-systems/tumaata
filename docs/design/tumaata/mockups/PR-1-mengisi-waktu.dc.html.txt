@@ -87,7 +87,7 @@ body{margin:0;--ar:1;background:#F3F3F5;font-family:'Golos Text','Rubik','Noto S
 .i7 .bs7{display:block;height:12px;width:55%;margin-inline-start:6px;border-radius:6px;background:var(--tr);animation:kd7 1.6s ease-in-out infinite alternate}@keyframes kd7{to{opacity:.45}}
 .i7 .f7.mt7{background:var(--sa);border-color:var(--cl);cursor:default}
 /* Bila nilainya butuh tempat, gambarnya yang mengalah: turun ke baris kedua yang tidak terlihat. */
-.i7 .f7:not(.wr7):not(:has(.bk7)):not(:has(.hr7 .sc-interp:not(:empty))){flex-wrap:wrap;height:46px;overflow:hidden;align-content:flex-start}.i7 .f7:not(.wr7) input.in7{max-width:100%}.i7 .f7>.gb7{margin-block:11px}
+.i7 .f7:has(input.in7):not(.wr7):not(:has(.bk7)):not(:has(.hr7 .sc-interp:not(:empty))){flex-wrap:wrap;height:46px;overflow:hidden;align-content:flex-start}.i7 .f7:not(.wr7) input.in7{max-width:100%}.i7 .f7>.gb7{margin-block:11px}
 @container (max-width:140px){.i7 .f7>.gb7{display:none}}
 @container (max-width:240px){.i7 .f7 input.in7{padding-inline:3px}.i7 .f7>.gb7.slt{display:none}.i7 .hr7{display:none}.i7 .kh7{flex-wrap:wrap;row-gap:0}.i7 .kh7 strong{margin-inline-end:auto}.i7 .kh7 .pr7{order:9;flex-basis:100%;margin-top:-10px}.i7 .kh7 button{width:38px}.i7 .kb7{padding:12px 8px}.i7 .f7 .bk7{margin-inline-start:auto}}
 @media(prefers-reduced-motion:reduce){.i7 .bs7{animation:none}.i7 .gb7 i{transition:none}}
