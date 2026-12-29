@@ -38,6 +38,9 @@ A document chain showed which documents exist, but not where the quantity went m
 11. **One click looks, a double click opens.** One click shows the detail beside the list. A double click or Enter opens the
     document with all its parts on one page, and Escape goes back to the same row. A visible button does the same. A double
     click on a group closes or opens it once.
+12. **A row can be let go.** Escape in the list, "Tutup" in the detail, or a click on the empty part of the list clears the
+    active row. A second click on the row does not, because it is the start of a double click. The space of the detail then
+    shows the totals per status, and a supplier row shows its own totals. The panel never closes, so the rows do not move.
 
 ## Alternatives
 
