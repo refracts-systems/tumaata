@@ -175,7 +175,12 @@ import {
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive, MigrationSignOffLive } from "../modules/accounting/mod.ts"
-import { LegalEntityDaysLive, OrgUnitsLive, RegisteredPlacesLive } from "../modules/party/mod.ts"
+import {
+  DocumentColorsLive,
+  LegalEntityDaysLive,
+  OrgUnitsLive,
+  RegisteredPlacesLive,
+} from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 import {
@@ -448,6 +453,8 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, PrintLayoutPointsLive)),
   )
 
+  const DocumentColorServiceLive = DocumentColorsLive.pipe(Layer.provide(BusinessRequirements))
+
   // The document types whose modules released their fields to form templates (ADR-0235).
   const DocumentTemplateServiceLive = DocumentTemplatesLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, documentTemplatePointsOf(ErpModules))),
@@ -566,6 +573,7 @@ export const serviceLayers = (
       Layer.mergeAll(
         PurchaseOrderLayoutServiceLive,
         DocumentTemplateServiceLive,
+        DocumentColorServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
         ReceiptFollowUpLive,
@@ -589,6 +597,7 @@ export const serviceLayers = (
     Layer.provide(
       Layer.mergeAll(
         DocumentTemplateServiceLive,
+        DocumentColorServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
         OrderReceiptsLive,
@@ -921,6 +930,7 @@ export const serviceLayers = (
     BillingInvoiceLayoutServiceLive,
     PurchaseOrderLayoutServiceLive,
     DocumentTemplateServiceLive,
+    DocumentColorServiceLive,
     SettlementServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,

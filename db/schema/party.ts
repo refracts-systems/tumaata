@@ -121,6 +121,34 @@ export const legalEntities = partySchema.table(
   ],
 )
 
+/** The color of the printed documents of a legal entity from that moment on (ADR-0271); rows are only added. */
+export const legalEntityDocumentColors = partySchema.table(
+  "legal_entity_document_colors",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    /** Null gives the color back to each form. */
+    color: text("color"),
+    setBy: text("set_by").notNull(),
+    setAt: timestamp("set_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("legal_entity_document_colors_latest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.setAt,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "legal_entity_document_colors_entity_fkey",
+    }),
+    check("legal_entity_document_colors_color_check", sql`${table.color} ~ '^#[0-9a-f]{6}$'`),
+    check("legal_entity_document_colors_set_by_check", sql`${table.setBy} ~ '[^[:space:]]'`),
+  ],
+)
+
 /** A place of business with the number an authority gave it (ADR-0205). Only its end is ever added. */
 export const registeredPlaces = partySchema.table(
   "registered_places",

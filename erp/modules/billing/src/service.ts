@@ -47,7 +47,7 @@ import {
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { GeneralLedgerService, type LedgerLineInput } from "../../accounting/mod.ts"
-import { LegalEntityDayService, PartyService } from "../../party/mod.ts"
+import { DocumentColorService, LegalEntityDayService, PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import {
   OrderReceiptsReader,
@@ -404,6 +404,7 @@ export const makeBillingService = Effect.gen(function* () {
   const billedMatchedValues = (tenantId: string, kind: InvoiceKind, sourceLineIds: string[]) =>
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
+  const colors = yield* DocumentColorService
   const exceptions = makeBillExceptions(database, yield* LegalEntityDayService)
   const references = makeSupplierReferences(database, exceptions.current)
   const receipts = yield* OrderReceiptsReader
@@ -1626,10 +1627,17 @@ export const makeBillingService = Effect.gen(function* () {
   const printedForm = Effect.fnUntraced(function* (
     layout: PrintedDocument["layout"],
     snapshot: typeof InvoiceDocumentSnapshot.Type | null,
+    issuedAt: Date | undefined,
   ) {
     const versionId = layout?.settings.formVersionId
 
-    if (versionId == null || snapshot === null) return null
+    if (versionId == null || snapshot === null || issuedAt === undefined) return null
+
+    const accent = yield* colors.printedWith({
+      tenantId: snapshot.tenantId,
+      legalEntityId: snapshot.payload.legalEntityId,
+      issuedAt: issuedAt.toISOString(),
+    })
 
     return yield* templates.print({
       tenantId: snapshot.tenantId,
@@ -1638,6 +1646,7 @@ export const makeBillingService = Effect.gen(function* () {
       data: customerInvoiceData(snapshot.payload),
       identity: snapshot.source.id,
       issuedAt: snapshot.capturedAt,
+      accent,
     })
   })
 
@@ -1683,7 +1692,7 @@ export const makeBillingService = Effect.gen(function* () {
     return {
       document,
       layout,
-      form: yield* printedForm(layout, snapshot),
+      form: yield* printedForm(layout, snapshot, row?.issuedAt),
       issuance:
         snapshot === null || terms === undefined
           ? null

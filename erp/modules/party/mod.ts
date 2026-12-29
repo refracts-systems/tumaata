@@ -136,6 +136,14 @@ export {
   SetLegalEntityTimeZoneInput,
 } from "./src/legal-entity-day.ts"
 
+export {
+  DocumentColor,
+  DocumentColorsLive,
+  DocumentColorService,
+  GetDocumentColorInput,
+  SetDocumentColorInput,
+} from "./src/document-color.ts"
+
 export { partyReferenceTarget } from "./src/reference-target.ts"
 
 export {
@@ -151,6 +159,7 @@ export {
 
 export {
   BranchNotFound,
+  DocumentColorTooPale,
   RegisteredPlaceInvalid,
   RegisteredPlaceNotFound,
   RegisteredPlaceNumberTaken,

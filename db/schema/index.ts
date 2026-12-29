@@ -148,6 +148,7 @@ export {
   partyBankAccounts,
   partyContacts,
   partySchema,
+  legalEntityDocumentColors,
   registeredPlaces,
   relatedPartyPaths,
 } from "./party.ts"

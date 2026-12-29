@@ -35,7 +35,7 @@ export const identifiersField = {
   type: "list",
   fields: [
     { name: "scheme", label: { id: "Jenis", en: "Kind" }, type: "text" },
-    { name: "value", label: { id: "Nomor", en: "Number" }, type: "text" },
+    { name: "value", label: { id: "Nomor", en: "Number" }, type: "text", exact: true },
   ],
 } as const satisfies DocumentField
 

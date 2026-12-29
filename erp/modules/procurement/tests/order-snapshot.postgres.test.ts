@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 import * as TestClock from "effect/testing/TestClock"
 import type { Sql } from "postgres"
 
+import { startingForm } from "../../../../framework/foundation/document-template/mod.ts"
 import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
 import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { seedErpFixture, seedLegalEntity } from "../../../../tests/support/erp-fixture.ts"
@@ -506,12 +507,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             .pipe(Effect.map(({ form }) => form))
 
           assert.isNull(yield* print)
-          const { starters } = yield* templates.fields(document)
+          const { contract, frame } = yield* templates.fields(document)
 
           const template = yield* templates.create({
             ...document,
             name: "Pesanan",
-            draft: starters[0]!.template,
+            draft: startingForm(contract, frame),
           })
 
           const publish = templates.publish({
@@ -560,6 +561,21 @@ it.effect.skipIf(databaseUrl === undefined)(
           const second = yield* publish
           yield* layoutWith(second.id, 1)
           assert.deepStrictEqual(yield* printed(), [first.id, null])
+
+          // The color of the company at the confirmation, not the one it chose since (ADR-0271).
+          assert.notInclude(JSON.stringify(yield* print), "#1f5a4b")
+          yield* Effect.promise(
+            () => client`
+              insert into party.legal_entity_document_colors
+                (tenant_id, legal_entity_id, color, set_by, set_at)
+              values
+                (${tenantId}, ${legalEntityId}, '#1f5a4b', 'x', '2026-12-01'),
+                (${tenantId}, ${legalEntityId}, '#7a2e3d', 'x', '2026-12-25')
+            `,
+          )
+          const colored = JSON.stringify(yield* print)
+          assert.include(colored, "#1f5a4b")
+          assert.notInclude(colored, "#7a2e3d")
           assert.strictEqual(
             yield* refused(
               client,

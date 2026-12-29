@@ -21,6 +21,8 @@ const ValueField = Schema.Struct({
   type: ScalarType,
   /** What a code can be, for a condition. */
   values: Schema.optionalKey(Schema.Array(Schema.String)),
+  /** A text that must be read exactly, such as a document or tax number; it prints in black. */
+  exact: Schema.optionalKey(Schema.Literal(true)),
 })
 
 const ParentField = Schema.Struct({ ...FieldBase, type: Schema.Literals(["group", "list"]) })

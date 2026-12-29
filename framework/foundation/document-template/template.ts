@@ -14,7 +14,14 @@ const Name = Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(60))
 const Length = bounded(0, 420).annotate({ description: "Millimetres" })
 const Position = bounded(-420, 420).annotate({ description: "Millimetres" })
 
-export const Color = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/))
+/** The color of the company that prints the document (ADR-0271). */
+export const accentColor = "accent"
+
+export const SolidColor = Schema.String.check(Schema.isPattern(/^#[0-9a-f]{6}$/))
+
+export const Color = Schema.String.check(Schema.isPattern(/^(#[0-9a-f]{6}|accent)$/)).annotate({
+  description: "A color such as #1d1d1b, or accent for the color of the company",
+})
 
 export const NodeId = Schema.String.check(Schema.isPattern(/^[a-z0-9][a-z0-9_-]{0,39}$/))
 
@@ -455,6 +462,8 @@ export const FormTemplate = Schema.Struct({
   /** `party` is the document language of the other party, or Indonesian. */
   language: Schema.Literals(["id", "en", "party"]),
   text: Schema.optionalKey(TextStyleChange),
+  /** What `accent` prints as while the company has no color of its own. */
+  accent: Schema.optionalKey(SolidColor),
   styles: Schema.Array(NamedStyle).check(Schema.isMaxLength(40)),
   sections: Schema.Array(Section).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
 })

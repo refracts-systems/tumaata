@@ -63,7 +63,11 @@ import {
 } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
 import { ExchangeRatesLive, MigrationSignOffLive } from "../../erp/modules/accounting/mod.ts"
-import { LegalEntityDaysLive, OrgUnitsLive } from "../../erp/modules/party/mod.ts"
+import {
+  DocumentColorsLive,
+  LegalEntityDaysLive,
+  OrgUnitsLive,
+} from "../../erp/modules/party/mod.ts"
 import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
@@ -267,6 +271,8 @@ export const erpChainLayers = (
     Layer.provide(Layer.merge(platform, printLayoutPoints)),
   )
 
+  const documentColors = DocumentColorsLive.pipe(Layer.provide(platform))
+
   const documentTemplates = DocumentTemplatesLive.pipe(
     Layer.provide(Layer.merge(platform, documentTemplatePointsOf(documentModules))),
   )
@@ -304,6 +310,7 @@ export const erpChainLayers = (
       Layer.mergeAll(
         orderLayout,
         documentTemplates,
+        documentColors,
         platform,
         approvals,
         receiptFollowUp,
@@ -348,6 +355,7 @@ export const erpChainLayers = (
     Layer.provide(
       Layer.mergeAll(
         documentTemplates,
+        documentColors,
         invoiceLayout,
         platform,
         ledger,
@@ -573,5 +581,6 @@ export const erpChainLayers = (
     invoiceLayout,
     orderLayout,
     documentTemplates,
+    documentColors,
   )
 }

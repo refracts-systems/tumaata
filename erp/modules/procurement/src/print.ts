@@ -10,7 +10,7 @@ import {
 } from "../../../../db/schema/procurement.ts"
 import { Database, DatabaseFailure } from "../../../../framework/foundation/mod.ts"
 import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
-import { PartyService } from "../../party/mod.ts"
+import { DocumentColorService, PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { TaxService } from "../../tax/mod.ts"
 import { ProcurementService, type PurchaseOrder } from "./contract.ts"
@@ -65,6 +65,7 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
   const tax = yield* TaxService
   const layouts = yield* PurchaseOrderLayout
   const templates = yield* DocumentTemplateService
+  const colors = yield* DocumentColorService
 
   const loadRecord = Effect.fnUntraced(function* (query: Query) {
     const [record] = yield* database.query(
@@ -293,6 +294,15 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
     if (versionId == null) return { ...printed, form: null } satisfies PrintedPurchaseOrder
     const mark = purchaseOrderMark(printed)
 
+    const accent =
+      record.legalEntityId === null
+        ? undefined
+        : yield* colors.printedWith({
+            tenantId: query.tenantId,
+            legalEntityId: record.legalEntityId,
+            ...(printed.source === "snapshot" ? { issuedAt: printed.asOf } : undefined),
+          })
+
     const form = yield* templates.print({
       tenantId: query.tenantId,
       documentType: "procurement.purchase_order",
@@ -300,6 +310,7 @@ export const makePrintPurchaseOrder = Effect.gen(function* () {
       data: purchaseOrderData(printed),
       identity: printed.purchaseOrderId,
       issuedAt: printed.asOf,
+      accent,
       ...(mark === undefined ? undefined : { mark }),
     })
 

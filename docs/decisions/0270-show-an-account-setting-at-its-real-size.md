@@ -6,6 +6,7 @@
 - Compatible with: ADR-0058, ADR-0144, ADR-0169, ADR-0241, ADR-0249, ADR-0266
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0271 (decision 6: a pale color is refused)
 - Changes: `docs/design/DESIGN.md`, the mockups
 
 > **Related documents**
@@ -33,7 +34,7 @@ later and somewhere else: a photo that is blurred at 20px, a heading that is too
 5. **A photo is cropped by dragging, keys, or buttons,** and the circle is always filled. Under 128px it warns. Without a photo,
    the initials show.
 6. **The brand color is for headings on printed documents only,** never for buttons or states (ADR-0249). Below a contrast of
-   4.5 to 1 on white it offers a darker tone and does not force it.
+   4.5 to 1 on white it is refused, and the nearest darker tone is offered (ADR-0271).
 7. **A preference applies at once and can be undone.** Language, theme, and row density belong to the person. The format of
    numbers and dates belongs to the legal entity, and the sentence says so (ADR-0144).
 8. **A logo is checked on what a person will see:** too low when it is scaled, or almost white on the light bar. A file that is
@@ -46,7 +47,7 @@ later and somewhere else: a photo that is blurred at 20px, a heading that is too
 - **Six boxes for the code.** They look exact, but break pasting, autofill, and screen readers more easily.
 - **Require capitals, digits, and symbols.** People answer such rules in predictable ways, and the standard forbids them.
 - **A strength bar from weak to strong.** It judges without saying what is missing. The ruler shows the length that is needed.
-- **Refuse a light print color.** A company may accept it for a large heading.
+- **Accept a light print color for a large heading.** ADR-0271 says why not.
 
 ## Consequences
 

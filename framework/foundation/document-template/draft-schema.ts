@@ -4,6 +4,7 @@ import * as Schema from "effect/Schema"
 import { checkTemplate, type TemplateProblem } from "./check.ts"
 import type { DocumentContract } from "./data-contract.ts"
 import { FormEdit } from "./edit.ts"
+import { checkLegibility } from "./legibility.ts"
 import { type FormDraft, type FormFrame, isSimple, SimpleForm } from "./simple.ts"
 import { checkSimple } from "./simple-check.ts"
 import { FormTemplate } from "./template.ts"
@@ -65,7 +66,10 @@ export const checkDraft = (
 ): ReadonlyArray<TemplateProblem> =>
   isSimple(draft)
     ? checkSimple({ ...released, form: draft }, images)
-    : checkTemplate(released.contract, draft, images)
+    : [
+        ...checkTemplate(released.contract, draft, images),
+        ...checkLegibility(released.contract, draft),
+      ]
 
 /** Reads a form that may have any shape, and says what is wrong with it. */
 export const readDraft = (value: Schema.Json): Result.Result<FormDraft, TemplateProblem> => {

@@ -71,6 +71,12 @@ export class LegalEntityAlreadyExists extends Schema.TaggedError<LegalEntityAlre
   { tenantId: Uuid, organizationId: Uuid },
 ) {}
 
+/** White words on this color, or words in it on paper, cannot be read (ADR-0271). */
+export class DocumentColorTooPale extends Schema.TaggedError<DocumentColorTooPale>()(
+  "DocumentColorTooPale",
+  { tenantId: Uuid, legalEntityId: Uuid, color: Schema.String },
+) {}
+
 export class LegalEntityNotFound extends Schema.TaggedError<LegalEntityNotFound>()(
   "LegalEntityNotFound",
   { tenantId: Uuid, legalEntityId: Uuid },

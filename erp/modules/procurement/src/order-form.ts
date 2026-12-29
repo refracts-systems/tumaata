@@ -183,7 +183,7 @@ export const purchaseOrderContract: DocumentContract = {
   currency: "currency",
   language: "language",
   fields: [
-    { name: "number", label: labels.number, type: "text", optional: true },
+    { name: "number", label: labels.number, type: "text", optional: true, exact: true },
     {
       name: "status",
       label: { id: "Status", en: "Status" },

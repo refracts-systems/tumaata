@@ -215,6 +215,8 @@ export interface PrintFormInput {
   /** Identifies the document inside the PDF. */
   readonly identity: string
   readonly issuedAt: string
+  /** The color of the company that prints it (ADR-0271); without it, the form's own. */
+  readonly accent?: string | undefined
 }
 
 type CommonFailure = DatabaseFailure | Schema.SchemaError

@@ -9,7 +9,7 @@
 - Supersedes: None
 - Superseded by: None
 - Amended by: ADR-0235 (decision 9: the form designer), ADR-0237 (decision 4: where the settings of a
-  designed document live)
+  designed document live), ADR-0271 (decision 4: the accent color belongs to the company)
 - Changes: `docs/architecture/document-rendering.md`
 
 > **Related documents**

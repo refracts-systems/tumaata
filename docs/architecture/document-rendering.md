@@ -324,6 +324,11 @@ makes a new advanced form from that template. Programs read the shape of a form,
 parts by their ids under the rights of their user
 ([ADR-0238](../decisions/0238-let-programs-write-forms-by-their-parts.md)).
 
+The accent color of a form is the color of the legal entity that issues the document, as it was at the
+issuance ([ADR-0271](../decisions/0271-keep-the-color-of-a-printed-document-with-the-company.md)). Amounts,
+numbers, dates, and fields marked `exact` print in black, and a form with a word that is too pale is not
+published.
+
 Templates are declarative. They may bind to approved context fields and use the safe node/style DSL,
 but they may not execute arbitrary tenant code.
 

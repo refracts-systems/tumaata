@@ -8,6 +8,8 @@ import {
 } from "./simple.ts"
 import { type MasterPage, paperOf, type Section, type TemplateNode } from "./template.ts"
 
+const ink = "#1d1d1b"
+
 /** What stands below the totals of a simple form: a note, up to three columns, and a page of terms. */
 
 export const pageFooter = ({ contract, form }: SimpleBuild, id: string): MasterPage => {
@@ -25,7 +27,7 @@ export const pageFooter = ({ contract, form }: SimpleBuild, id: string): MasterP
         kind: "text",
         style: "small",
         at: { x: paper.margin.left, y, width: half },
-        runs: [{ field: contract.title }],
+        runs: [{ field: contract.title, color: ink }],
       },
       {
         id: `${id}-page`,
