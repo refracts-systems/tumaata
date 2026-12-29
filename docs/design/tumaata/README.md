@@ -68,7 +68,7 @@ The primary visual reference for the web application
     serials, and how each item is tracked, opened from search.
 - Page 0, "Sistem desain", holds only what applies now, one board for each concern, in reading order:
   `DS-sistem-desain` (values, components, and the three layers), `DS-header-final` (the top bar),
-  `DS-spine`, `DS-tema-gelap` (the dark theme), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), `DS-tombol` (buttons, the color of the main button, and the bar below a table), `DS-sudut` (the four radii and the squircle curve), `DS-karakter` (tone, words, drawings, and row height), and `DS-status` (the seven meanings of a status or message, their two colors, and their places). Its note `ds_mulai`
+  `DS-spine`, `DS-tema-gelap` (the dark theme, and the six columns of theme and color vision), `DS-skala-tipe` (the type scale), `DS-pop-up` (from a task to its document), `DS-ukuran-objek` (one document at four sizes), `DS-tombol` (buttons, the color of the main button, and the bar below a table), `DS-sudut` (the four radii and the squircle curve), `DS-karakter` (tone, words, drawings, and row height), and `DS-status` (the seven meanings of a status or message, their two colors, and their places). Its note `ds_mulai`
   says how to read and change the page. `DS-spine` and `DS-skala-tipe` are only on the canvas.
 - The page "Arsip: perbandingan sistem desain" holds the options that were compared and the history of
   page 0. It is not a reference: do not copy from it, and do not bring it in line with newer rules. Its

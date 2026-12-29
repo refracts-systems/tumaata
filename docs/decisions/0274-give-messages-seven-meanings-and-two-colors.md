@@ -5,6 +5,7 @@
 - Date: 2026-12-29
 - Compatible with: ADR-0256, ADR-0267, ADR-0268, ADR-0273
 - Amends: ADR-0269 (names the meanings behind its forms and colors, and adds the place of a message)
+- Amended by: ADR-0275 (the value of red, and the olive check of work that has just succeeded)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/design/tumaata/tokens.json`, the boards of page 0

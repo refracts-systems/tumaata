@@ -13,9 +13,11 @@ shows every value on one board.
   [`tumaata/`](./tumaata/README.md).
 - A business document shows its number with tabular numerals, its status as a form and a word, and its
   chain of related documents.
-- Object types SAL, PRC, INV, FIN, and HRD each have one color, used only as a chip or a dot.
+- Object types SAL, PRC, INV, FIN, and HRD take the color of their flow, used only as a chip or a dot.
 - Each flow has one color, used only for dots, stacks, and small boxes, never for text: Order ke kas
-  sage `#6A8C80`, Beli ke bayar orange `#E0693B`, stock blue `#7FA6D0`, ledger grey `#A3A3AB`.
+  sage `#6A8C80`, Beli ke bayar purple `#A57FA9`, stock blue `#7FA6D0`, ledger grey `#A3A3AB`.
+  Red, orange, and yellow belong to a status, never to a flow or an object type
+  ([ADR-0275](../decisions/0275-keep-warm-colors-for-status-and-offer-color-vision.md)).
 
 ## Frame
 
@@ -84,7 +86,7 @@ shows every value on one board.
 - Ink `#1C1C1E`, body `#4A4A52`, muted `#6B6B73`. Colour carries meaning, not decoration.
 - An object-type or flow color always comes with its name or code, so no one has to learn the
   colors.
-- Red (`#B23B12` on white or `#FFF4EF`) marks only what is late or failed. A status color always
+- Red (`#BA1A2B` on white or `#FFF0F1`) marks only what is late or failed. A status color always
   comes with a word or a glyph.
 - One sage card (`#5A7A6F` to `#3E574F`, white text) per screen holds the one thing that needs the
   user now. Focus uses the same sage at 3px.
@@ -115,6 +117,9 @@ shows every value on one board.
   `#B9D3C8` with dark text, and object-type chips keep their light colors while their dots get
   lighter. Values are `color.dark` in [`tokens.json`](./tumaata/tokens.json). A high-contrast theme
   comes later.
+- **Theme and color vision are two settings** that combine freely: light or dark, and standard, red-green, or blue-yellow. Color
+  vision changes only the colors of statuses, flows, and object types (`color.vision`). The values are chosen and checked before,
+  never recolored while the application runs. The mark and the word stay in every column (ADR-0275, board `DS-tema-gelap`).
 - Controls and tabs are at least 44px tall. A table row is 40px for a mouse and 44px on a touch screen (ADR-0273).
 - Forms: Enter adds a line, Ctrl+S saves a draft, Ctrl+Enter confirms.
 - **A field knows its work** ([ADR-0266](../decisions/0266-let-a-field-know-the-work-it-belongs-to.md), boards `PR-1` to
@@ -131,7 +136,7 @@ shows every value on one board.
   quantity at each step (ADR-0269, board `PR-6`).
 - **Seven meanings, two colors** ([ADR-0274](../decisions/0274-give-messages-seven-meanings-and-two-colors.md), board `DS-status`).
   Failed and late are red (`status.late`), held and warning are amber (`status.warning`), and info, waiting, and done are
-  neutral. A message stands closest to its problem: field, row, box, toast, dialog, or page. One part of a page has one box.
+  neutral. Only the check of a message about work that has just succeeded is olive (`status.success`). A message stands closest to its problem: field, row, box, toast, dialog, or page. One part of a page has one box.
   A failed toast stays. A message says the fact and never "Peringatan" or "Error" as a title.
 - **What is set once and seen each day is shown at its real size first:** a photo, a logo, and a print color. A preference applies
   at once and can be undone. A password asks for length only (ADR-0270, board `PR-7`).
