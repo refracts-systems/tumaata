@@ -58,6 +58,6 @@ A document chain showed which documents exist, but not where the quantity went m
 - [x] The board `PR-6-membaca`, in four languages, light and dark, and at the width of a phone
 - [x] The status of the list mockups, and the side stripes of all active mockups
 - [x] The width of all active mockups at 390 px: a table becomes one card per row, and each value keeps its column name
-- [x] No text on top of other text in the active mockups, at 390 and 1440 px, and no reviewer tool that floats over the page
+- [x] No text on top of other text in the active mockups, at 390 and 1440 px, at the start and after each button, tab, or field is used, and no reviewer tool that floats over the page
 - [x] Rules 11 and 12 in the lists with a detail: L2, L6, L7, and E8
 - [ ] The application, from January 2027

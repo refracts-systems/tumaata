@@ -446,6 +446,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .pl9 input{width:18px;height:18px;margin:0}.pl9 b{font-weight:600;color:#1C1C1E}.pl9 .s9{display:block;font-size:13px;line-height:18px;color:#5F5F67}.pl9 .k9{font-size:13px;color:#4A4A52;text-align:right}.pl9 .k9.p9{color:#1C1C1E;font-weight:600}
 .dk4 .sl4.wr{background:#FBF1D9}.dk4 .sl4 a{color:#1C1C1E;font-weight:600}.dk4 .seg9{margin-top:18px}
 @media(max-width:900px){.pl9 label{grid-template-columns:24px minmax(0,1fr)}.pl9 .k9{grid-column:2;text-align:left}}</style>
+<style data-setelah>@media (max-width:720px){.wrap[data-skullet=loading]{overflow-x:clip}}</style>
 </helmet>
 <div class="pk {{tema}}">
 <header class="bar">

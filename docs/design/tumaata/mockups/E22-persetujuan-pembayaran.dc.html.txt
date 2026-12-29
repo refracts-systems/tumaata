@@ -440,6 +440,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .r>.c-als{grid-column:2/4!important;grid-row:2!important;white-space:normal;text-align:left;font-weight:400}.r>.c-als.jg{font-weight:600}.r>.c-no{grid-column:2/4!important;grid-row:3!important;font-weight:400}.r>.c-pj{grid-column:3!important;grid-row:4!important;text-align:right}
 .r>.c-jt{grid-column:2!important;grid-row:4!important}.r>.c-sel{display:none!important}.r>.kps{grid-column:2/4!important;grid-row:5!important}.r>.kps:not(.jw):has(>.sc-interp:empty),.r>.kps:empty{display:none}.r>.ck{grid-row:1/6!important}
 .bb4 .l{grid-template-columns:1fr 1fr;padding:8px 6px;gap:0 10px}.bb4 .l>:first-child{grid-column:1/-1;font-size:13px;line-height:18px}.bb4 .l>:first-child .sc-interp:empty{display:none}.dk4 dl{grid-template-columns:1fr 1fr}.dk4 dd{overflow-wrap:anywhere}}</style>
+<style data-setelah>@media (max-width:720px){.wrap[data-skullet=loading]{overflow-x:clip}}</style>
 </helmet>
 <div class="pk {{tema}}">
 <header class="bar">
