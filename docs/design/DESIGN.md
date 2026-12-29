@@ -27,7 +27,7 @@ shows every value on one board.
 - Three layers
   ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)): the
   frame (top bar, spine) is one plane in `#E9E9EC` with no shadow and no surfaces but the flow tints; the
-  current page is one white sheet with a 16px radius; only what floats over them (palette, dialogs,
+  current page is one white sheet with an 18px radius; only what floats over them (palette, dialogs,
   menus, pickers, toasts) casts a clear shadow. Only the tab of a document opened with "Buka bersama" joins the sheet
   with concave corners, the current spine item is a darker step of its flow's color, and a screen's own section list is a column inside the sheet
   behind a hairline.
@@ -69,7 +69,7 @@ shows every value on one board.
   A label is dropped when the value names itself, such as a legal entity's name.
 - Content sits on the white sheet; rows inside it have a 14px radius on a `#F7F7F9` tile. There
   are no ink frames, stripes, or boxed tables. Pages outside the frame, such as the design canvas
-  boards and portals, keep the light grey page (`#F3F3F5`) with white 20px surfaces.
+  boards and portals, keep the light grey page (`#F3F3F5`) with white 18px surfaces.
 - Sections inside the sheet are separated by space or a `#EFEFF2` hairline, not by more white
   surfaces.
 
@@ -92,7 +92,7 @@ shows every value on one board.
   other card on that screen has. Every row opens its document
   ([ADR-0254](../decisions/0254-open-every-task-down-to-its-document.md)).
 - A pop-up is 460px to confirm one thing, 600px for a short form, or 1000px by at most 680px to check several documents, with
-  a 20px radius, and a sheet from the bottom up to 720px of screen width. One document opens as a page, not as a pop-up.
+  an 18px radius, and a sheet from the bottom up to 720px of screen width. One document opens as a page, not as a pop-up.
 - A set of files that has to be complete (period files, archives, attachments) can show as folders, always with a list as the
   other view. Work never does ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)).
 - A page that is truly empty has the stacked document lines at its foot, `#D5DEDA` on white and
@@ -104,6 +104,9 @@ shows every value on one board.
   height, and no button is red ([ADR-0256](../decisions/0256-make-green-mean-work-that-waits.md), board `DS-tombol`).
 - **Not ready to decide?** "Minta penjelasan" turns the bar into a field addressed to the requester. The row moves to
   "Menunggu jawaban" and comes back with the answer ([ADR-0257](../decisions/0257-ask-the-requester-before-deciding.md)).
+- There are four radii: 6px for a chip, 10px for a button and a field, 14px for a row, a card, and a menu, and 18px for the sheet
+  and a pop-up. An object 4px inside another has a radius 4px smaller. From 10px up the curve is a squircle, and only the
+  background is clipped, so the focus ring stays ([ADR-0272](../decisions/0272-use-four-radii-with-a-squircle-curve.md), board `DS-sudut`).
 - Black is for reading. A chosen filter is light sage `#DCE8E3` with a check, a finished step is gray with a check, and an
   avatar is gray.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),
