@@ -35,6 +35,9 @@ A document chain showed which documents exist, but not where the quantity went m
 9. **A long list loads more rows.** The count and the total are always for all rows, not for the loaded ones.
 10. **No colored stripe at the side of a card or a group.** A type is written in its tag. The status chip that ADR-0246
     names is now this form and word.
+11. **One click looks, a double click opens.** One click shows the detail beside the list. A double click or Enter opens the
+    document with all its parts on one page, and Escape goes back to the same row. A visible button does the same. A double
+    click on a group closes or opens it once.
 
 ## Alternatives
 
