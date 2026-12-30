@@ -149,6 +149,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // A total equal to the threshold needs no approval and releases directly.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "procurement.purchase_order",
             threshold: "500.00",

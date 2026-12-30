@@ -19,7 +19,8 @@ import {
   AddRecallLotsInput,
   AppliedInspectionRule,
   CategoryInspectionRule,
-  CategoryRuleInput,
+  ClearCategoryRuleInput,
+  ClearItemRuleInput,
   CloseRecallInput,
   DecideInspectionInput,
   Inspection,
@@ -51,6 +52,8 @@ const ruleFields = {
   characteristics: SetInspectionRuleInput.fields.characteristics,
   sampling: SetInspectionRuleInput.fields.sampling,
   supplierLevels: SetInspectionRuleInput.fields.supplierLevels,
+  reason: SetInspectionRuleInput.fields.reason,
+  reference: SetInspectionRuleInput.fields.reference,
 }
 
 export const QualityHttpGroup = HttpApiGroup.make("Quality")
@@ -79,9 +82,13 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
     }).middleware(BearerAuth),
   )
   .add(
-    HttpApiEndpoint.delete("clearInspectionRule", "/quality/items/:id/inspection-rule", {
+    HttpApiEndpoint.post("clearInspectionRule", "/quality/items/:id/inspection-rule/removal", {
       params: { id: Uuid },
       headers: TenantHeaders,
+      payload: Schema.Struct({
+        reason: ClearItemRuleInput.fields.reason,
+        reference: ClearItemRuleInput.fields.reference,
+      }),
       success: AppliedInspectionRule,
       error: ApiErrors,
     }).middleware(BearerAuth),
@@ -105,12 +112,20 @@ export const QualityHttpGroup = HttpApiGroup.make("Quality")
     }).middleware(BearerAuth),
   )
   .add(
-    HttpApiEndpoint.delete("clearCategoryInspectionRule", "/quality/category-inspection-rules", {
-      headers: TenantHeaders,
-      // A category is free text, so it does not go in the path.
-      query: { category: CategoryRuleInput.fields.category },
-      error: ApiErrors,
-    }).middleware(BearerAuth),
+    HttpApiEndpoint.post(
+      "clearCategoryInspectionRule",
+      "/quality/category-inspection-rules/removal",
+      {
+        headers: TenantHeaders,
+        // A category is free text, so it does not go in the path.
+        payload: Schema.Struct({
+          category: ClearCategoryRuleInput.fields.category,
+          reason: ClearCategoryRuleInput.fields.reason,
+          reference: ClearCategoryRuleInput.fields.reference,
+        }),
+        error: ApiErrors,
+      },
+    ).middleware(BearerAuth),
   )
   .add(
     HttpApiEndpoint.get("listInspections", "/quality/inspections", {
@@ -317,9 +332,9 @@ export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality
       )
       .handle(
         "clearInspectionRule",
-        Effect.fn("Http.Quality.clearInspectionRule")(function* ({ headers, params }) {
+        Effect.fn("Http.Quality.clearInspectionRule")(function* ({ headers, params, payload }) {
           return yield* QualityHttpErrors.apiEffect(
-            quality.clearRule({ ...(yield* scoped(headers)), itemId: params.id }),
+            quality.clearRule({ ...(yield* scoped(headers)), itemId: params.id, ...payload }),
           )
         }),
       )
@@ -341,9 +356,9 @@ export const QualityHttpHandlers = HttpApiBuilder.group(QualityHttpApi, "Quality
       )
       .handle(
         "clearCategoryInspectionRule",
-        Effect.fn("Http.Quality.clearCategoryInspectionRule")(function* ({ headers, query }) {
+        Effect.fn("Http.Quality.clearCategoryInspectionRule")(function* ({ headers, payload }) {
           return yield* QualityHttpErrors.apiEffect(
-            quality.clearCategoryRule({ ...(yield* scoped(headers)), ...query }),
+            quality.clearCategoryRule({ ...(yield* scoped(headers)), ...payload }),
           )
         }),
       )

@@ -277,6 +277,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* settlement.assignPartyTerm({
+            reason: "Agreed with finance",
             ...scope,
             partyId: buyer.id,
             side: "receivable",
@@ -414,6 +415,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           yield* settlement.assignPartyTerm({
+            reason: "Agreed with finance",
             ...scope,
             partyId: buyer.id,
             side: "receivable",

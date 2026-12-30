@@ -22,6 +22,8 @@ export {
   BillVarianceSubject,
   RequestBillVarianceInput,
   BillTolerance,
+  ConfigureBillLookalikeRulesPayload,
+  ConfigureBillTolerancePayload,
   BillToleranceInput,
   ConfigureBillToleranceInput,
   BillLookalike,

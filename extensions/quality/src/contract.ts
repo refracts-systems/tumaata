@@ -28,7 +28,10 @@ import type {
   ApprovalSubject,
 } from "../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
-import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationDenied,
+  RuleChangeNote,
+} from "../../../framework/modules/authorization/mod.ts"
 import { Characteristics, Finding, InspectionResult } from "./characteristics.ts"
 import { InspectionLevel, SamplingPlan, SupplierLevels } from "./sampling.ts"
 import type {
@@ -115,17 +118,29 @@ export const SetInspectionRuleInput = Schema.Struct({
   ...ScopedInput,
   itemId: Uuid,
   ...AskedRuleFields,
+  ...RuleChangeNote,
 })
 
 export const SetCategoryRuleInput = Schema.Struct({
   ...ScopedInput,
   category: Category,
   ...AskedRuleFields,
+  ...RuleChangeNote,
 })
 
 export const ItemRuleInput = Schema.Struct({ ...ScopedInput, itemId: Uuid })
 
-export const CategoryRuleInput = Schema.Struct({ ...ScopedInput, category: Category })
+export const ClearItemRuleInput = Schema.Struct({
+  ...ScopedInput,
+  itemId: Uuid,
+  ...RuleChangeNote,
+})
+
+export const ClearCategoryRuleInput = Schema.Struct({
+  ...ScopedInput,
+  category: Category,
+  ...RuleChangeNote,
+})
 
 export const ListInspectionRulesInput = Schema.Struct(ScopedInput)
 
@@ -292,7 +307,7 @@ export interface QualityService {
   ) => Effect.Effect<AppliedInspectionRule, Failure>
   /** Takes away an item's own rule, so that it follows its category; gives the rule it follows then. */
   readonly clearRule: (
-    input: Schema.Codec.Encoded<typeof ItemRuleInput>,
+    input: Schema.Codec.Encoded<typeof ClearItemRuleInput>,
   ) => Effect.Effect<AppliedInspectionRule, Failure>
   readonly listCategoryRules: (
     input: Schema.Codec.Encoded<typeof ListInspectionRulesInput>,
@@ -301,7 +316,7 @@ export interface QualityService {
     input: Schema.Codec.Encoded<typeof SetCategoryRuleInput>,
   ) => Effect.Effect<CategoryInspectionRule, InspectionCategoryUnknown | Failure>
   readonly clearCategoryRule: (
-    input: Schema.Codec.Encoded<typeof CategoryRuleInput>,
+    input: Schema.Codec.Encoded<typeof ClearCategoryRuleInput>,
   ) => Effect.Effect<void, Failure>
   /** Inspections in the warehouses the caller reaches, the oldest that still wait first. */
   readonly list: (

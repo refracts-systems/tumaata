@@ -233,6 +233,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // An approval request nobody has taken.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "test.waiting",
             threshold: "100.00",

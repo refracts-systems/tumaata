@@ -16,14 +16,16 @@ Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),
 A term is unique by its uppercase code in a tenant (`PaymentTermAlreadyExists`). `changePaymentTerm`
 (`settlement.payment_term.configure`) changes the name and the net days. Orders already confirmed
 keep the terms frozen on them, and items without a recorded due date follow the new days
-(`SET-AGING-1`). `listPaymentTerms` (`settlement.payment_term.read`) returns every term with the
+(`SET-AGING-1`). The change keeps its reason
+([ADR-0277](../../../docs/decisions/0277-keep-why-a-rule-changed.md)). `listPaymentTerms` (`settlement.payment_term.read`) returns every term with the
 number of parties on it per side.
 
 ### `SET-TERM-2` A party has one payment term per side, and an import never replaces it
 
 `assignPartyTerm` (`settlement.payment_term.configure`) sets the term of a party for `receivable` or
 `payable` and replaces an earlier one. With `onlyIfNone` it fails with `PartyTermAlreadyAssigned` instead;
-the import uses that. `clearPartyTerm` (same capability) takes the party off its term; new orders of
+the import uses that, so the first term it brings needs no reason. Every other change of a party's term keeps its reason
+(ADR-0277). `clearPartyTerm` (same capability) takes the party off its term; new orders of
 a customer without one are due at once, and confirmed orders keep their terms. `listPartyTerms` (`settlement.payment_term.read`) returns the terms of given parties.
 Why: [ADR-0115](../../../docs/decisions/0115-stage-and-apply-csv-imports-in-an-onboarding-module.md).
 

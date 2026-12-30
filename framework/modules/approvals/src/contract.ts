@@ -9,7 +9,7 @@ import {
   InstantString,
 } from "../../../foundation/mod.ts"
 import { Principal } from "../../auth/mod.ts"
-import type { AuthorizationDenied } from "../../authorization/mod.ts"
+import { type AuthorizationDenied, RuleChangeNote } from "../../authorization/mod.ts"
 import { ApprovalMeasure, MeasureTest, MeasureValues } from "./measures.ts"
 import type {
   ApprovalAlreadyDecided,
@@ -108,6 +108,9 @@ export type PolicySimulation = Schema.Schema.Type<typeof PolicySimulation>
 export const ApprovalPolicyDraft = Schema.Struct({
   id: Uuid,
   steps: Schema.Array(ApprovalPolicyStep),
+  /** Kept with the change when it is activated; null for a draft older than ADR-0277. */
+  reason: Schema.NullOr(Schema.String),
+  reference: Schema.NullOr(Schema.String),
   createdBy: Schema.String,
   createdAt: InstantString,
   simulation: Schema.NullOr(PolicySimulation),
@@ -323,6 +326,7 @@ export const PolicyStepInput = Schema.Struct({
  */
 export const ConfigurePolicyInput = Schema.Struct({
   ...ScopedInput,
+  ...RuleChangeNote,
   subjectType: SubjectType,
   steps: Schema.optionalKey(Schema.Array(PolicyStepInput).check(Schema.isMaxLength(10))),
   threshold: Schema.optionalKey(FinancialMajorAmount),
@@ -342,6 +346,7 @@ export const ListPoliciesInput = Schema.Struct(ScopedInput)
 /** Names the team that also receives a policy's exceptions, or none with null. */
 export const SetExceptionTeamInput = Schema.Struct({
   ...ScopedInput,
+  ...RuleChangeNote,
   subjectType: SubjectType,
   teamId: Schema.NullOr(Uuid),
 })
@@ -569,7 +574,7 @@ export interface ApprovalService {
     input: Schema.Codec.Encoded<typeof PolicyDraftInput>,
   ) => Effect.Effect<
     ApprovalPolicy,
-    ApprovalDraftNotFound | ApprovalSimulationRequired | CommonFailure
+    ApprovalDraftNotFound | ApprovalPolicyInvalid | ApprovalSimulationRequired | CommonFailure
   >
   /**
    * Asks the resolver again for the waiting steps that nobody can decide, after the cause is fixed.

@@ -211,6 +211,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           }
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: PaymentApprovalSubject.subjectType,
             steps: [

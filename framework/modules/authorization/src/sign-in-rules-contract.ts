@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema"
 import { type DatabaseFailure, InstantString, TrimmedText, Uuid } from "../../../foundation/mod.ts"
 import { type ExternalProviderUnavailable, Principal } from "../../auth/mod.ts"
 import type { AuthorizationDenied, SignInRulesFixed, SignInRulesInvalid } from "./errors.ts"
+import { RuleChangeNote } from "./rule-history-contract.ts"
 
 export const SignInRulesScopeInput = Schema.Struct({ principal: Principal, tenantId: Uuid })
 
@@ -41,6 +42,7 @@ export const ChangeSignInRulesPayload = Schema.Struct({
   secondFactor: SecondFactorRule,
   /** Null never pauses or locks an account. */
   failedAttempts: Schema.NullOr(FailedAttemptsRule),
+  ...RuleChangeNote,
 })
 
 export const ChangeSignInRulesInput = Schema.Struct({

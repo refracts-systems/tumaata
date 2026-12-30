@@ -16,6 +16,7 @@ import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService } from "./contract.ts"
 import { SignInRulesFixed, SignInRulesInvalid } from "./errors.ts"
 import { hasOtherTenants } from "./other-tenants.ts"
+import { recordRuleChange } from "./rule-change.ts"
 import { scopedCommand } from "./scoped-command.ts"
 import {
   ChangeSignInRulesInput,
@@ -167,7 +168,7 @@ export const makeSignInRulesService = Effect.gen(function* () {
   const change = Effect.fn("SignInRulesService.change")(function* (
     input: Schema.Codec.Encoded<typeof ChangeSignInRulesInput>,
   ) {
-    const { principal, tenantId, secondFactor, failedAttempts } = yield* authorized(
+    const { principal, tenantId, secondFactor, failedAttempts, ...note } = yield* authorized(
       ChangeSignInRulesInput,
       capability,
     )(input)
@@ -195,6 +196,7 @@ export const makeSignInRulesService = Effect.gen(function* () {
             ),
           "authorization.sign_in_rules.lock",
         )
+        const { rules: before } = yield* readRules(tenantId)
         yield* database.query(
           (db) =>
             db.insert(signInRuleChanges).values({
@@ -208,6 +210,16 @@ export const makeSignInRulesService = Effect.gen(function* () {
               changedBy: principal.userAccountId,
             }),
           "authorization.sign_in_rules.change",
+        )
+        yield* recordRuleChange(
+          database,
+          {
+            tenantId,
+            changedBy: principal.userAccountId,
+            rule: "authorization.sign_in_rules",
+            note,
+          },
+          { before, after: { ...before, secondFactor, failedAttempts } },
         )
         yield* provider.value.change({
           secondFactorRequired: requiredFor === "everyone",

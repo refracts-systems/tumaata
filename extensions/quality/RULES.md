@@ -41,7 +41,8 @@ also when it asks for nothing; nothing of the two is combined. Without one it fo
 product has at the moment of the arrival. Without either its goods arrive available. The record of a supplier
 stays that of one item (`QC-LEVEL-1`). A rule for a category that no product has fails with
 `InspectionCategoryUnknown`. `GET /quality/items/:id/inspection-rule` says which rule applies and where it comes
-from. "The rule of an item" below means the one it follows.
+from. Setting and removing a rule keep the reason
+([ADR-0277](../../docs/decisions/0277-keep-why-a-rule-changed.md)). "The rule of an item" below means the one it follows.
 
 ### `QC-DEC-1` A decision accounts for every unit
 

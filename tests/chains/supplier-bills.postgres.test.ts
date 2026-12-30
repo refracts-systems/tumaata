@@ -220,6 +220,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             "BillVariancePolicyMissing",
           )
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: BillVarianceSubject,
             threshold: "0.00",
@@ -323,7 +324,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             percent: "2.00",
             amount: "500000.00",
           })
-          yield* billing.configureBillTolerance({ ...scope, legalEntityId, ...tolerance })
+          yield* billing.configureBillTolerance({
+            reason: "Agreed with finance",
+            ...scope,
+            legalEntityId,
+            ...tolerance,
+          })
           assert.deepStrictEqual(
             yield* billing.getBillTolerance({ ...scope, legalEntityId }),
             tolerance,
@@ -462,6 +468,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- A stricter and a milder choice, from the next bill on.
           yield* billing.configureBillLookalikeRules({
+            reason: "Agreed with finance",
             ...legal,
             sameNumber: "hold",
             otherWriting: "warn",

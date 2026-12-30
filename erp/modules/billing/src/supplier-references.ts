@@ -14,6 +14,7 @@ import {
   requireExactMajorToMinor,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
+import { changeRule, type RuleChangeNote } from "../../../../framework/modules/authorization/mod.ts"
 import type { BillExceptions } from "./bill-exceptions.ts"
 import type { BillLookalike, BillLookalikeRules } from "./contract.ts"
 import { SupplierInvoiceAlreadyBilled } from "./errors.ts"
@@ -142,22 +143,39 @@ export const makeSupplierReferences = (
     tenantId: string,
     legalEntityId: string,
     configuredBy: string,
-    { sameNumber, otherWriting, oneCharacter, sameDayTotal }: BillLookalikeRules,
+    {
+      sameNumber,
+      otherWriting,
+      oneCharacter,
+      sameDayTotal,
+      reason,
+      reference,
+    }: BillLookalikeRules & RuleChangeNote,
   ) =>
-    database.query(
-      (db) =>
-        db.insert(billLookalikeRules).values({
-          id: uuidv7(),
-          tenantId,
-          legalEntityId,
-          sameNumber,
-          otherWriting,
-          oneCharacter,
-          sameDayTotal,
-          configuredBy,
-        }),
-      "billing.bill_lookalike_rules.set",
-    )
+    changeRule(database, {
+      tenantId,
+      changedBy: configuredBy,
+      rule: "billing.bill_lookalikes",
+      legalEntityId,
+      note: { reason, reference },
+      read: rules(tenantId, legalEntityId).pipe(
+        Effect.map(({ configuredBy: _by, configuredAt: _at, ...counting }) => counting),
+      ),
+      write: database.query(
+        (db) =>
+          db.insert(billLookalikeRules).values({
+            id: uuidv7(),
+            tenantId,
+            legalEntityId,
+            sameNumber,
+            otherWriting,
+            oneCharacter,
+            sameDayTotal,
+            configuredBy,
+          }),
+        "billing.bill_lookalike_rules.set",
+      ),
+    })
 
   /** The standing bills of the supplier that this one looks like, the strictest first and then the earliest. */
   const lookalikes = Effect.fnUntraced(function* (paper: SupplierPaper) {

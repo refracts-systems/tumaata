@@ -124,6 +124,7 @@ export {
   HoldRemindersInput,
   ReminderHold,
   ReminderPolicy,
+  SetReminderPolicyPayload,
   ReminderProposal,
   ReminderRun,
   ReminderRunSummary,

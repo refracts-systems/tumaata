@@ -463,7 +463,8 @@ A tenant can also name duties that one person should not hold together
 capabilities with the risk of holding both. `GET /duty-conflicts` lists the active members who hold a pair
 now, through any grant, role, or team, and in which legal entities; a tenant-wide grant counts in every
 entity, and one for a legal entity in each of its warehouses. Reading it needs `authorization.duty_rule.read`, and changing the rules
-`authorization.duty_rule.configure`. A removed rule is kept as history.
+`authorization.duty_rule.configure`. Removing one
+needs a reason (`POST /duty-rules/:id/removal`). A removed rule is kept as history.
 
 A conflict of duties stops the change that would open it
 ([ADR-0199](../decisions/0199-compose-access-from-scope-time-and-exception.md)):
@@ -623,6 +624,18 @@ expressions, or sensitive resource-existence signals.
 
 Domain-owned business history remains the authority for business facts. Authorization decision
 evidence follows the audit boundary in ADR-0037 and does not replace owner-local history.
+
+### Why a rule changed
+
+A rule that a company sets changes only with a reason
+([ADR-0277](../decisions/0277-keep-why-a-rule-changed.md)). Its owner calls `changeRule`, which keeps the value before, the
+value after, who, when, the reason, and an optional `https` link in the transaction of the change. Changes of one rule wait
+for each other, and saving the same value keeps nothing. `GET /rule-changes` lists the newest 100, by kind of rule, subject,
+legal entity, and words of the reason; it shows the kinds whose read capability the caller holds, where they hold it. The
+rows are never changed or deleted.
+
+It covers approval policies, their exception team, bill tolerances, look-alike rules, reminder policies, duty rules, the
+access policy, the sign-in rules, payment terms and who has which, inspection rules, and service targets.
 
 ## Performance and Query Safety
 

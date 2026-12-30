@@ -30,6 +30,7 @@ import {
   EmergencySignInService,
   SignInHistoryService,
   UpkeepService,
+  RuleHistoryService,
   SecondFactorRequired,
   SecondFactorService,
   SignInLockService,
@@ -775,11 +776,16 @@ export const DutyRuleHandlers = HttpApiBuilder.group(TumaataApi, "DutyRules", (h
       )
       .handle(
         "removeDutyRule",
-        Effect.fn("Http.DutyRules.removeDutyRule")(function* ({ headers, params }) {
+        Effect.fn("Http.DutyRules.removeDutyRule")(function* ({ headers, params, payload }) {
           const principal = yield* CurrentPrincipal
 
           return yield* coreApiEffect(
-            duties.remove({ principal, tenantId: headers["x-tenant-id"], ruleId: params.id }),
+            duties.remove({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ruleId: params.id,
+              ...payload,
+            }),
           )
         }),
       )
@@ -1245,6 +1251,23 @@ export const SignInHistoryHandlers = HttpApiBuilder.group(TumaataApi, "SignInHis
   }),
 )
 
+export const RuleHistoryHandlers = HttpApiBuilder.group(TumaataApi, "RuleHistory", (handlers) =>
+  Effect.gen(function* () {
+    const history = yield* RuleHistoryService
+
+    return handlers.handle(
+      "listRuleChanges",
+      Effect.fn("Http.RuleHistory.listRuleChanges")(function* ({ headers, query }) {
+        const principal = yield* CurrentPrincipal
+
+        return yield* coreApiEffect(
+          history.list({ principal, tenantId: headers["x-tenant-id"], ...query }),
+        )
+      }),
+    )
+  }),
+)
+
 export const UpkeepHandlers = HttpApiBuilder.group(TumaataApi, "Upkeep", (handlers) =>
   Effect.gen(function* () {
     const upkeep = yield* UpkeepService
@@ -1678,7 +1701,7 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               subjectType: params.subjectType,
-              steps: payload.steps,
+              ...payload,
             }),
           )
         }),
@@ -1697,7 +1720,7 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               subjectType: params.subjectType,
-              teamId: payload.teamId,
+              ...payload,
             }),
           )
         }),
@@ -1976,6 +1999,7 @@ export const ApiHandlers = Layer.mergeAll(
   SignInLockHandlers,
   SignInHistoryHandlers,
   UpkeepHandlers,
+  RuleHistoryHandlers,
   AccessReviewHandlers,
   AccessRequestHandlers,
   MemberWorkHandlers,

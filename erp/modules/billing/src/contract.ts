@@ -20,7 +20,10 @@ import {
   type ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
-import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationDenied,
+  RuleChangeNote,
+} from "../../../../framework/modules/authorization/mod.ts"
 import type { EventIdempotencyConflict } from "../../../../framework/modules/messaging/mod.ts"
 import {
   type PrintLayoutNotFound,
@@ -398,10 +401,15 @@ export const BillLookalikeRules = Schema.Struct({
 
 export type BillLookalikeRules = Schema.Schema.Type<typeof BillLookalikeRules>
 
+export const ConfigureBillLookalikeRulesPayload = Schema.Struct({
+  ...BillLookalikeRules.fields,
+  ...RuleChangeNote,
+})
+
 export const ConfigureBillLookalikeRulesInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
-  ...BillLookalikeRules.fields,
+  ...ConfigureBillLookalikeRulesPayload.fields,
 })
 
 /** The rules that count now, and who set them; nobody did while the defaults count. */
@@ -508,9 +516,14 @@ export type RecordedLookalike = Schema.Schema.Type<typeof RecordedLookalike>
 
 export const BillToleranceInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
+export const ConfigureBillTolerancePayload = Schema.Struct({
+  ...BillTolerance.fields,
+  ...RuleChangeNote,
+})
+
 export const ConfigureBillToleranceInput = Schema.Struct({
   ...BillToleranceInput.fields,
-  ...BillTolerance.fields,
+  ...ConfigureBillTolerancePayload.fields,
 })
 
 export const CreditInvoiceInput = Schema.Struct({

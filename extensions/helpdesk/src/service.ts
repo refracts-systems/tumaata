@@ -9,6 +9,7 @@ import { Database, omitUndefined, uuidv7 } from "../../../framework/foundation/m
 import {
   type AuthorizationDenied,
   AuthorizationService,
+  changeRule,
   legalEntityCommand,
   reachingCommand,
   scopedCommand,
@@ -784,8 +785,14 @@ export const makeHelpdeskService = Effect.gen(function* () {
 
     const { tenantId, legalEntityId, targets, principal } = decoded
 
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
+    return yield* changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "helpdesk.service_target",
+      legalEntityId,
+      note: decoded,
+      read: targetsOf(decoded),
+      write: Effect.gen(function* () {
         yield* database.query(
           (db) =>
             db
@@ -816,8 +823,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
 
         return yield* targetsOf(decoded)
       }),
-      "helpdesk.target.set.atomic",
-    )
+    })
   })
 
   /** The requester of the ticket, or a resolver, may close or reopen it. */

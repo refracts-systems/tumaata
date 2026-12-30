@@ -33,6 +33,10 @@ const rules = (
   failedAttempts: { pauseAfter: 10, lockAfter: 35 },
 })
 
+/** The rules as they are sent, together with why (ADR-0277). */
+const because = (body: Schema.Json) =>
+  JSON.stringify(Object.assign({ reason: "Audit asks for it" }, body))
+
 const SignInRulesBody = Schema.Struct({
   fixedBecause: Schema.NullOr(Schema.String),
   rules: Schema.Json,
@@ -99,7 +103,7 @@ it.live.skipIf(databaseUrl === undefined)(
                   "x-tenant-id": tenantId,
                   "content-type": "application/json",
                 },
-                body: body === undefined ? null : JSON.stringify(body),
+                body: body === undefined ? null : because(body),
               }),
             ),
           )
@@ -170,10 +174,26 @@ it.live.skipIf(databaseUrl === undefined)(
           () => client`select id from "authorization".sign_in_rule_changes`,
         )
 
+        const reasons = Effect.promise(
+          () => client`select reason, before -> 'secondFactor' ->> 'requiredFor' before,
+              after -> 'secondFactor' ->> 'requiredFor' after
+            from "authorization".rule_changes order by id`,
+        )
+
+        // Turning off twice changed nothing the second time.
+        assert.deepStrictEqual(
+          [...(yield* reasons)],
+          [
+            { reason: "Audit asks for it", before: "nobody", after: "everyone" },
+            { reason: "Audit asks for it", before: "everyone", after: "nobody" },
+          ],
+        )
+
         const recorded = (yield* changes).length
         zitadel.setDown(true)
         assert.strictEqual(yield* statusOf(on), 503)
         assert.strictEqual((yield* changes).length, recorded)
+        assert.lengthOf(yield* reasons, 2)
         zitadel.setDown(false)
 
         // ---- The customer's own provider keeps its rules itself.
@@ -264,7 +284,7 @@ it.live.skipIf(databaseUrl === undefined)(
 
         const statusOfRules = (body: ReturnType<typeof rules>) =>
           Effect.map(
-            send("sign-in-rules", adminToken, { method: "PUT", body: JSON.stringify(body) }),
+            send("sign-in-rules", adminToken, { method: "PUT", body: because(body) }),
             ({ status }) => status,
           )
 

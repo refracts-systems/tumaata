@@ -236,7 +236,9 @@ const makeBooks = Effect.fnUntraced(function* (
 type Books = Effect.Success<ReturnType<typeof makeBooks>>
 
 const withBooks = <A, E>(
-  use: (scenario: Scenario & Books) => Effect.Effect<A, E, Layer.Success<Scenario["layers"]>>,
+  use: (
+    scenario: Scenario & Books & { readonly client: Sql },
+  ) => Effect.Effect<A, E, Layer.Success<Scenario["layers"]>>,
 ) =>
   withTemporaryDatabase(databaseUrl!, (client) =>
     Effect.gen(function* () {
@@ -244,7 +246,7 @@ const withBooks = <A, E>(
       const scenario = yield* makeScenario(client, fixture)
 
       return yield* Effect.flatMap(makeBooks(client, scenario), (books) =>
-        use({ ...scenario, ...books }),
+        use({ ...scenario, ...books, client }),
       ).pipe(Effect.provide(scenario.layers))
     }),
   )
@@ -435,6 +437,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.strictEqual(
           yield* tagOf(
             reminders.setPolicy({
+              reason: "Agreed with finance",
               ...admin,
               legalEntityId: uuidv7(),
               levelFromDays: [1],
@@ -498,14 +501,26 @@ it.effect.skipIf(databaseUrl === undefined)(
           tagOf(reminders.withdrawRun({ ...clerk, runId: farRun.runId })),
           tagOf(reminders.hold({ ...hold, legalEntityId: elsewhere })),
           tagOf(reminders.releaseHold({ ...clerk, holdId: farHold.holdId })),
-          tagOf(reminders.setPolicy({ ...clerk, legalEntityId: here, ...policy })),
+          tagOf(
+            reminders.setPolicy({
+              reason: "Agreed with finance",
+              ...clerk,
+              legalEntityId: here,
+              ...policy,
+            }),
+          ),
         ])
 
         assert.deepStrictEqual(new Set(refused), new Set(["AuthorizationDenied"]))
         assert.lengthOf(yield* reminders.listHolds({ ...admin, legalEntityId: elsewhere }), 1)
 
         // ---- A later first level leaves the customer alone.
-        yield* reminders.setPolicy({ ...admin, legalEntityId: here, ...policy })
+        yield* reminders.setPolicy({
+          reason: "Agreed with finance",
+          ...admin,
+          legalEntityId: here,
+          ...policy,
+        })
         assert.deepStrictEqual(yield* reminders.getPolicy({ ...clerk, legalEntityId: here }), {
           legalEntityId: here,
           ...policy,
@@ -513,6 +528,23 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(yield* scenario.proposed([buyer.partyId]), [
           ["nothing-left", 0, "0.00"],
         ])
+
+        // ---- Why it changed is kept (ADR-0277).
+        const kept = yield* Effect.promise(
+          () => scenario.client`select legal_entity_id, reason, after ->> 'intervalDays' as days
+            from "authorization".rule_changes where rule = 'communication.reminder_policy'`,
+        )
+
+        assert.deepStrictEqual(
+          [...kept],
+          [
+            {
+              legal_entity_id: here,
+              reason: "Agreed with finance",
+              days: String(policy.intervalDays),
+            },
+          ],
+        )
       }),
     ),
   { timeout: 120_000 },

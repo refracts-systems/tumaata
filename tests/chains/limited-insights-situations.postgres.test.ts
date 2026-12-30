@@ -301,6 +301,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           }
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType: "test.order",
             steps: [{ above: "0.00", approverCapability: approve }],

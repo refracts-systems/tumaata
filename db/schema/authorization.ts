@@ -7,6 +7,7 @@ import {
   index,
   inet,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
@@ -624,6 +625,39 @@ export const signInRuleChanges = authorizationSchema.table(
       foreignColumns: [tenants.id],
       name: "sign_in_rule_changes_tenant_id_fkey",
     }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * What a rule was, what it became, and why (ADR-0277). The owner of the rule names it and writes both
+ * values; nobody changes a row afterwards.
+ */
+export const ruleChanges = authorizationSchema.table(
+  "rule_changes",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    rule: text("rule").notNull(),
+    subject: text("subject"),
+    legalEntityId: uuid("legal_entity_id"),
+    before: jsonb("before"),
+    after: jsonb("after"),
+    reason: text("reason").notNull(),
+    reference: text("reference"),
+    changedBy: text("changed_by").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("rule_changes_tenant_idx").on(table.tenantId, table.id),
+    check("rule_changes_rule_check", sql`${table.rule} ~ '^[a-z][a-z0-9_.]*$'`),
+    check("rule_changes_reason_check", sql`${table.reason} ~ '[^[:space:]]'`),
+    check("rule_changes_reference_check", sql`${table.reference} ~* '^https://'`),
+    check("rule_changes_values_check", sql`${table.before} is distinct from ${table.after}`),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "rule_changes_tenant_id_fkey",
+    }),
   ],
 )
 

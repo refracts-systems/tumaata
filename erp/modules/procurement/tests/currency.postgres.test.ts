@@ -154,6 +154,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             )
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "procurement.purchase_order",
             threshold: "100000.00",

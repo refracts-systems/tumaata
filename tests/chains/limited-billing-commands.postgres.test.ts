@@ -215,6 +215,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             const { partyId } = buyer
 
             yield* settlement.assignPartyTerm({
+              reason: "Agreed with finance",
               ...admin,
               partyId,
               side: "receivable",
@@ -422,8 +423,14 @@ it.effect.skipIf(databaseUrl === undefined)(
                 billId: books.invoiceId,
                 reason: "Selisih",
               }),
-              billing.configureBillTolerance({ ...legal, percent: "2", amount: "500000" }),
+              billing.configureBillTolerance({
+                reason: "Agreed with finance",
+                ...legal,
+                percent: "2",
+                amount: "500000",
+              }),
               billing.configureBillLookalikeRules({
+                reason: "Agreed with finance",
                 ...legal,
                 sameNumber: "refuse",
                 otherWriting: "hold",

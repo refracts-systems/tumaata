@@ -107,11 +107,13 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* roles.revoke({ ...admin, grantId: limitedGrant.id })
         assert.isFalse((yield* report).has(people.limited))
 
-        yield* duties.remove({ ...admin, ruleId: rule.id })
+        yield* duties.remove({ reason: "Agreed with finance", ...admin, ruleId: rule.id })
         assert.lengthOf(yield* duties.list(auditor), 0)
         assert.lengthOf(yield* duties.conflicts(auditor), 0)
         assert.strictEqual(
-          yield* refusal(duties.remove({ ...admin, ruleId: rule.id })),
+          yield* refusal(
+            duties.remove({ reason: "Agreed with finance", ...admin, ruleId: rule.id }),
+          ),
           "DutyRuleNotFound",
         )
 

@@ -144,6 +144,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             "MissingGoodsPolicyMissing",
           )
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: MissingGoodsSubject.subjectType,
             threshold: "0.00",
@@ -359,6 +360,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: MissingGoodsSubject.subjectType,
             threshold: "0.00",

@@ -106,7 +106,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           "DutyConflictOpen",
         )
         assert.lengthOf(yield* requests.waiting(admin), 1)
-        yield* duties.remove({ ...admin, ruleId: rule.id })
+        yield* duties.remove({ reason: "Agreed with finance", ...admin, ruleId: rule.id })
 
         // ---- A yes writes an ordinary grant, here for a shorter time than was asked for.
         const granted = yield* requests.grant({ ...admin, ...answer, validTo: "2999-03-31" })
@@ -234,7 +234,12 @@ it.effect.skipIf(databaseUrl === undefined)(
         )
 
         // ---- What the tenant allows now counts, not what it allowed when it was asked for.
-        yield* emergencies.setPolicy({ ...admin, emergencyHours: 2, reviewMonths: 3 })
+        yield* emergencies.setPolicy({
+          reason: "Agreed with finance",
+          ...admin,
+          emergencyHours: 2,
+          reviewMonths: 3,
+        })
         assert.strictEqual(
           yield* refusal(requests.grant({ ...guard, ...answer })),
           "EmergencyTooLong",

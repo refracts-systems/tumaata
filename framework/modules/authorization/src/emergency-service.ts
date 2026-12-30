@@ -27,6 +27,7 @@ import {
 } from "./emergency-contract.ts"
 import { EmergencyReviewRefused, RoleGrantNotFound } from "./errors.ts"
 import { makeRoleGrants } from "./role-grants.ts"
+import { changeRule } from "./rule-change.ts"
 import { scopedCommand } from "./scoped-command.ts"
 
 export const makeEmergencyAccessService = Effect.gen(function* () {
@@ -215,7 +216,7 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
   const setPolicy = Effect.fn("EmergencyAccessService.setPolicy")(function* (
     input: Schema.Codec.Encoded<typeof SetAccessPolicyInput>,
   ) {
-    const { principal, tenantId, emergencyHours, reviewMonths } = yield* authorized(
+    const { principal, tenantId, emergencyHours, reviewMonths, ...note } = yield* authorized(
       SetAccessPolicyInput,
       AuthorizationCapabilities.accessPolicyConfigure,
     )(input)
@@ -223,14 +224,21 @@ export const makeEmergencyAccessService = Effect.gen(function* () {
     const policy = { emergencyHours, reviewMonths }
     const values = { ...policy, updatedBy: principal.userAccountId, updatedAt: sql`now()` }
 
-    yield* database.query(
-      (db) =>
-        db
-          .insert(accessPolicies)
-          .values({ tenantId, ...values })
-          .onConflictDoUpdate({ target: accessPolicies.tenantId, set: values }),
-      "authorization.access_policy.set",
-    )
+    yield* changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "authorization.access_policy",
+      note,
+      read: readAccessPolicy(database, tenantId),
+      write: database.query(
+        (db) =>
+          db
+            .insert(accessPolicies)
+            .values({ tenantId, ...values })
+            .onConflictDoUpdate({ target: accessPolicies.tenantId, set: values }),
+        "authorization.access_policy.set",
+      ),
+    })
 
     return policy
   })

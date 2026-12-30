@@ -57,6 +57,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const approvals = yield* ApprovalService
           yield* TestClock.setTime(Date.parse(`${day}T03:00:00.000Z`))
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...as("lead"),
             subjectType,
             threshold: "0.00",

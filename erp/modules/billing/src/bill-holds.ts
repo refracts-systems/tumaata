@@ -15,6 +15,7 @@ import {
   formatSignedMinor,
   requireExactMajorToMinor,
 } from "../../../../framework/foundation/mod.ts"
+import { changeRule, type RuleChangeNote } from "../../../../framework/modules/authorization/mod.ts"
 import type { ApprovalServiceContract } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { OrderReceiptsReader } from "../../procurement/mod.ts"
@@ -105,7 +106,7 @@ export const makeBillHolds = (
   const setTolerance = (
     { principal, tenantId }: Scope,
     legalEntityId: string,
-    { percent, amount }: BillTolerance,
+    { percent, amount, reason, reference }: BillTolerance & RuleChangeNote,
   ) => {
     const values = {
       percent,
@@ -114,17 +115,25 @@ export const makeBillHolds = (
       configuredAt: new Date(),
     }
 
-    return database.query(
-      (db) =>
-        db
-          .insert(billTolerances)
-          .values({ tenantId, legalEntityId, ...values })
-          .onConflictDoUpdate({
-            target: [billTolerances.tenantId, billTolerances.legalEntityId],
-            set: values,
-          }),
-      "billing.bill_tolerance.set",
-    )
+    return changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "billing.bill_tolerance",
+      legalEntityId,
+      note: { reason, reference },
+      read: tolerance(tenantId, legalEntityId),
+      write: database.query(
+        (db) =>
+          db
+            .insert(billTolerances)
+            .values({ tenantId, legalEntityId, ...values })
+            .onConflictDoUpdate({
+              target: [billTolerances.tenantId, billTolerances.legalEntityId],
+              set: values,
+            }),
+        "billing.bill_tolerance.set",
+      ),
+    })
   }
 
   /** The bills that did not end their hold themselves; an approval may have ended it. */

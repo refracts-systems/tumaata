@@ -149,6 +149,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           }
 
           const rule = {
+            reason: "Temuan audit pemasok",
             ...scope,
             itemId: bolt,
             onReceipt: true,
@@ -165,9 +166,17 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(
             [
               yield* refusal(quality.setRule({ ...rule, sampling: [] })),
-              yield* refusal(quality.setRule({ ...rule, sampling: rule.sampling.slice(1) })),
               yield* refusal(
-                quality.setRule({ ...rule, sampling: [{ ...rule.sampling[0]!, acceptUpTo: "5" }] }),
+                quality.setRule({
+                  ...rule,
+                  sampling: rule.sampling.slice(1),
+                }),
+              ),
+              yield* refusal(
+                quality.setRule({
+                  ...rule,
+                  sampling: [{ ...rule.sampling[0]!, acceptUpTo: "5" }],
+                }),
               ),
               yield* refusal(
                 quality.setRule({

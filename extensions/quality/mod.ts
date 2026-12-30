@@ -10,7 +10,8 @@ export {
 export {
   AppliedInspectionRule,
   CategoryInspectionRule,
-  CategoryRuleInput,
+  ClearCategoryRuleInput,
+  ClearItemRuleInput,
   DecideInspectionInput,
   Inspection,
   InspectionDecision,

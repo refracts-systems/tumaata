@@ -16,6 +16,7 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../framework/modules/http/mod.ts"
+import { RuleChangeNote } from "../../framework/modules/authorization/mod.ts"
 import {
   AgreementUse,
   Handover,
@@ -252,7 +253,7 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     HttpApiEndpoint.put("setServiceTargets", "/helpdesk/legal-entities/:id/targets", {
       params: { id: Uuid },
       headers: TenantHeaders,
-      payload: Schema.Struct({ targets: Schema.Array(ServiceTarget) }),
+      payload: Schema.Struct({ targets: Schema.Array(ServiceTarget), ...RuleChangeNote }),
       success: Schema.Array(ServiceTarget),
       error: ApiErrors,
     }).middleware(BearerAuth),
