@@ -145,7 +145,7 @@ a server), tumaata's real application, and a translation tool opening the files.
 ## Implementation status
 
 - [ ] `packages/lingui-solid`, the Lingui configuration, and `apps/web/src/shared/i18n`, with the first screen of
-      January 2027
+      January 2027, the list of situations (ADR-0280 decision 8)
 - [ ] The CI steps and the check of placeholders and tags
 - [ ] The lint rule against literal text
 - [ ] The words of `src/words.ts` in `.po`

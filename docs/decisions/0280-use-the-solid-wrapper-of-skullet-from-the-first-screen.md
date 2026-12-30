@@ -48,36 +48,54 @@ handle it as Lingui is handled in ADR-0279, and to build both with the first scr
    boundary does this by a key; Skullet does not know scopes.
 6. **The boundary still owns** the 120ms delay, moving focus before a region locks, and one status message for
    several regions.
+7. **Skullet loads in a file of its own**, not in the file of the first screen. Until it has arrived, a loading region
+   is busy and has its status message, but no bars.
+8. **One screen comes first.** The list of situations gets Lingui, then Skullet, because its names already exist in
+   both languages. Other screens follow when that one passes its gates.
 
-It is deleted when an npm release has a Solid wrapper that passes the same tests. If the proposal is rejected, the
-owner decides again between keeping the copy and an adapter on the vanilla `Reveal`.
+### When the copy ends
+
+The copy is deleted when an npm release has a Solid wrapper that passes the same tests. **If there is no such release
+by 15 February 2027, the owner decides again** between keeping the copy and an adapter of tumaata's own on the vanilla
+`Reveal` from npm. Only the `Skeleton` boundary would change.
 
 ## What was tested
 
 On 2026-12-30, outside this repository, with Solid 2.0.0, its Vite plugin 3.0.0, and Vite 8.2.2, in Chromium. The
 proposal was developed against Solid 2.0.4.
 
-| Question                                                                          | Result                                          |
-| --------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 29 of 29, in Chromium only                 |
-| Does a first load draw bars from sample data?                                     | Yes                                             |
-| Can a control in a loading region be reached?                                     | No, the region is `inert`                       |
-| Does new data without `loading` draw a skeleton?                                  | No                                              |
-| Is anything written to `localStorage` with `remember={false}`?                    | No                                              |
-| Is text of the old scope in the first frame after a scope change, with a new key? | No                                              |
-| Does anything remain after the region is removed?                                 | No                                              |
-| Is React, Vue, or Svelte installed?                                               | No                                              |
-| What does it cost to download?                                                    | About 49 kB compressed: 62.9 kB against 14.2 kB |
+| Question                                                                          | Result                            |
+| --------------------------------------------------------------------------------- | --------------------------------- |
+| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 29 of 29, in Chromium only   |
+| Does a first load draw bars from sample data?                                     | Yes                               |
+| Can a control in a loading region be reached?                                     | No, the region is `inert`         |
+| Does new data without `loading` draw a skeleton?                                  | No                                |
+| Is anything written to `localStorage` with `remember={false}`?                    | No                                |
+| Is text of the old scope in the first frame after a scope change, with a new key? | No                                |
+| Does anything remain after the region is removed?                                 | No                                |
+| Is React, Vue, or Svelte installed?                                               | No                                |
+| What does it cost to download?                                                    | About 34 kB compressed, see below |
 
-Most of the cost is Skullet's core, not the wrapper: 39 kB and 1.4 kB compressed. The core has grown since 0.0.3, which
-is 19 kB.
+The size was measured with a small application, compressed:
+
+| Application                                                     | Size    |
+| --------------------------------------------------------------- | ------- |
+| Without Skullet, with the parts of Solid that the wrapper needs | 28.9 kB |
+| With Skullet                                                    | 62.9 kB |
+| With Skullet, and its code for remembering shapes taken out     | 56.0 kB |
+
+An application that uses none of those parts of Solid grows by 49 kB, because it also gains about 15 kB of Solid. Taking
+out the code for shapes saves 7 kB, a fifth, and the behavior in the table above stays the same. `remember={false}` does
+not save it, because it is decided when the application runs. That needs a separate entry in the package, which is a
+change to propose upstream, not one to make in the copy.
 
 Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tumaata's real screens.
 
 ## Alternatives Considered
 
-- **An adapter on the vanilla `Reveal` of 0.0.3** (ADR-0163). It is about half the size. It repeats what the wrapper
-  does and tests, and it would be replaced later.
+- **An adapter on the vanilla `Reveal` of 0.0.3** (ADR-0163). The published core is about half the size of the
+  one in the proposal: 19 kB against 39 kB as built files. It repeats what the wrapper does and tests, and it would
+  be replaced later.
 - **Wait for the merge.** Its date is unknown, and the screens start in January.
 - **Keep shapes in memory** (ADR-0163 decision 7). Skullet offers no way to do that without its store. Sample data
   gives a first shape without holding anything about a user's data.
@@ -91,8 +109,7 @@ Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tu
 
 ### Negative
 
-- About 49 kB more to download, the largest single addition to the interface so far. It must be a chunk of its own to
-  stay under the limit of 200,000 bytes per chunk.
+- About 34 kB more to download.
 - Every region needs sample data for its first load, and a sample with the wrong number of rows shifts the layout.
 - tumaata carries a second copy of code that others own.
 
@@ -107,7 +124,8 @@ Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tu
 
 ## Implementation status
 
-- [ ] `packages/skullet` and the `Skeleton` boundary, with the first screen of January 2027, together with ADR-0279
+- [ ] `packages/skullet` and the `Skeleton` boundary, with the list of situations in January 2027, together with ADR-0279
+- [ ] The decision of 15 February 2027, if upstream has not released the wrapper
 
 ## References
 
