@@ -25,7 +25,6 @@ import {
 import { ApprovalService, standsFor } from "../../../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationService,
-  changeRule,
   reachingCommand,
   reachingWarehouses,
   scopedCommand,
@@ -473,7 +472,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       SalesCapabilities.creditLimitConfigure,
     )(input)
 
-    const { principal, tenantId, customerId, creditLimit } = decoded
+    const { tenantId, customerId, creditLimit } = decoded
     const one = and(eq(customers.tenantId, tenantId), eq(customers.id, customerId))
 
     return yield* database.withTransaction(
@@ -494,24 +493,10 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
         yield* require(customer.legalEntityId)
 
-        yield* changeRule(database, {
-          tenantId,
-          changedBy: principal.userAccountId,
-          rule: "sales.credit_limit",
-          subject: customerId,
-          ...(customer.legalEntityId !== null && { legalEntityId: customer.legalEntityId }),
-          note: decoded,
-          read: database
-            .query(
-              (db) => db.select({ creditLimit: customers.creditLimit }).from(customers).where(one),
-              "sales.customer.credit_limit.current",
-            )
-            .pipe(Effect.map(([found]) => found?.creditLimit ?? null)),
-          write: database.query(
-            (db) => db.update(customers).set({ creditLimit, updatedAt: new Date() }).where(one),
-            "sales.customer.credit_limit.set",
-          ),
-        })
+        yield* database.query(
+          (db) => db.update(customers).set({ creditLimit, updatedAt: new Date() }).where(one),
+          "sales.customer.credit_limit.set",
+        )
 
         return yield* creditStanding(tenantId, customerId)
       }),

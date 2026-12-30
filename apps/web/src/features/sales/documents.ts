@@ -192,7 +192,6 @@ export type CreditStanding = Schema.Schema.Type<typeof CreditStanding>
 const SetCreditLimitInput = Schema.Struct({
   customerId: Uuid,
   creditLimit: Schema.NullOr(Schema.String.check(Schema.isPattern(/^\d+(\.\d{1,2})?$/))),
-  reason: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1000)),
 })
 
 export const getCreditStanding = Effect.fn("Frontend.Sales.getCreditStanding")(function* (
@@ -211,7 +210,7 @@ export const setCreditLimit = Effect.fn("Frontend.Sales.setCreditLimit")(functio
 
   const body = yield* mutationRequest(
     routeWithId("/sales/customers/:id/credit-limit", decoded.customerId),
-    { creditLimit: decoded.creditLimit, reason: decoded.reason },
+    { creditLimit: decoded.creditLimit },
   )
 
   return yield* decodeResponse(CreditStanding, body, "unknown-outcome")

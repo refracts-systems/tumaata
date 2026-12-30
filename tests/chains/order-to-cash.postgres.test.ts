@@ -351,7 +351,6 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // A credit limit below the order total stops the confirmation until it is raised.
           const limited = yield* salesDocuments.setCreditLimit({
-            reason: "Agreed with finance",
             ...scope,
             customerId: customer.id,
             creditLimit: "100.00",
@@ -377,7 +376,6 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.instanceOf(blocked, CreditLimitExceeded)
           yield* salesDocuments.setCreditLimit({
-            reason: "Agreed with finance",
             ...scope,
             customerId: customer.id,
             creditLimit: "1000.00",

@@ -423,7 +423,6 @@ it.effect.skipIf(databaseUrl === undefined)(
               email: `${run}-${books.newCustomer}@buyer.test`,
             }),
             selling.setCreditLimit({
-              reason: "Agreed with finance",
               ...scope,
               customerId: books.customerId,
               creditLimit: "1000000.00",
@@ -585,7 +584,6 @@ it.effect.skipIf(databaseUrl === undefined)(
           // ---- A refusal comes before the credit limit, which would name the customer's balance.
           const { id: overLimit } = yield* orderOf(admin, elsewhere.customerId)
           yield* selling.setCreditLimit({
-            reason: "Agreed with finance",
             ...admin,
             customerId: elsewhere.customerId,
             creditLimit: "1.00",

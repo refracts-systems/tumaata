@@ -1,7 +1,7 @@
 # ADR-0277: Keep Why a Rule Changed
 
 - Status: Accepted
-- Implementation: Partial (the reason shows beside a rule and in the search from January 2027)
+- Implementation: Partial (the backend, without the credit limit of a customer)
 - Date: 2026-12-30
 - Compatible with: ADR-0091, ADR-0128, ADR-0191, ADR-0220, ADR-0241, ADR-0260, ADR-0261, ADR-0264
 - Amends: None
@@ -59,8 +59,7 @@ is deferred (ADR-0091), but the rules are in use today.
 
 ## Consequences
 
-- The commands of these rules refuse a request without a reason. The one screen that sends such a command, the credit limit
-  of a customer, asks for it.
+- The commands of these rules refuse a request without a reason. No screen sends them yet.
 - What was a `DELETE` of a duty rule, an inspection rule, or the payment term of a party became a `POST` to `…/removal`,
   because it says why.
 - The first payment term that an import gives a party is loaded, not changed, so it has no record. A new payment term has
@@ -76,6 +75,6 @@ is deferred (ADR-0091), but the rules are in use today.
 - [x] The levels of payment reminders
 - [x] Duty rules, the access policy, and the sign-in rules
 - [x] `GET /rule-changes`, by kind, legal entity, and words
-- [x] The credit limit of a customer, with the reason in its form
+- [ ] The credit limit of a customer: its form exists and has no field for a reason, so it joins with the screens
 - [x] Payment terms and who has which, inspection rules, and service targets
 - [ ] The reason beside the rule, and rules in the search, from January 2027

@@ -15,7 +15,6 @@ export const RuleReadersLive = Layer.succeed(RuleReaders, {
   "helpdesk.service_target": "helpdesk.ticket.read",
   "quality.category_inspection_rule": "quality.inspection.read",
   "quality.inspection_rule": "quality.inspection.read",
-  "sales.credit_limit": "sales.customer.read",
   "settlement.party_term": "settlement.payment_term.read",
   "settlement.payment_term": "settlement.payment_term.read",
 })

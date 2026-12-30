@@ -109,14 +109,10 @@ describe("delivery payload", () => {
 
 describe("creditLimitPayload", () => {
   it("sets a limit, or removes it when the field is empty", () => {
-    assert.deepStrictEqual(creditLimitPayload({ creditLimit: " 5000.50 ", reason: " Agreed " }), {
+    assert.deepStrictEqual(creditLimitPayload({ creditLimit: " 5000.50 " }), {
       creditLimit: "5000.50",
-      reason: "Agreed",
     })
-    assert.deepStrictEqual(creditLimitPayload({ creditLimit: "", reason: "Agreed" }), {
-      creditLimit: null,
-      reason: "Agreed",
-    })
+    assert.deepStrictEqual(creditLimitPayload({ creditLimit: "" }), { creditLimit: null })
   })
 
   it("rejects what is not an amount", () => {

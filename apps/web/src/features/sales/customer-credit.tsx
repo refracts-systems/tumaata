@@ -54,22 +54,6 @@ function SetLimitDialog(props: { customerId: string; current: string | null }) {
             />
           )}
         </FormField>
-        <FormField
-          label="Reason"
-          required
-          helperText="Kept with the change, for whoever asks later."
-        >
-          {(fieldProps) => (
-            <Input
-              {...fieldProps}
-              name="reason"
-              required
-              maxlength={1000}
-              autocomplete="off"
-              disabled={mutation.isPending}
-            />
-          )}
-        </FormField>
         <CommandFeedback
           error={mutation.error}
           messages={creditFailureMessages}
