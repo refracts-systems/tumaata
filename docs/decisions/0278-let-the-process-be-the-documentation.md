@@ -30,8 +30,12 @@ What its sources support, as far as they could be read (details under [Reference
   messages and recordings [[1]](https://doi.org/10.1016/j.ijinfomgt.2023.102717). Only its abstract was read.
 - **Process views inside ERP screens are promising, not proven.** The Bentley prototype [[3]](https://cis.bentley.edu/ERP/papers/desrist14.pdf) was later tried with 12 students and
   no comparison group [[2]](https://doi.org/10.1057/s41303-017-0060-3).
-- **Hiding detail in levels has mixed results** in the reviewed studies [[4]](https://doi.org/10.1007/s12599-016-0460-2). A newer review of 47 studies still finds gaps in
-  what is known about how people understand process models [[5]](https://doi.org/10.3390/brainsci15050505).
+- **Large, dense models are harder to understand.** The review by Figl [[4]](https://doi.org/10.1007/s12599-016-0460-2)
+  links more nodes and more connections to lower accuracy, though one study found no effect of size. Cognitive load mostly
+  explains these results and was seldom measured. This is the strongest reason for levels.
+- **Hiding detail in levels has mixed results** in the same review. It spares the reader what is not needed, yet questions
+  about a part were answered better when that part was open. A newer review of 47 studies still finds gaps
+  [[5]](https://doi.org/10.3390/brainsci15050505).
 - **A tidy layout helps.** 37 people read diagrams that follow layout guidelines with less load and fewer mistakes than
   diagrams that break them on purpose [[6]](https://doi.org/10.1016/j.displa.2025.103236). Only its abstract was read.
 - **Documentation that comes from the running system** is the idea of living documentation [[7]](https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326), a book and not a study.
@@ -101,7 +105,8 @@ The process engine is deferred (ADR-0091), so a plan that starts in Process Stud
    Science 8463, 443-448. [Paper](https://cis.bentley.edu/ERP/papers/desrist14.pdf), an earlier report on the same prototype
 4. Figl, K. (2017). Comprehension of procedural visual business process models: A literature review. _Business & Information
    Systems Engineering_, 59(1), 41-67. <https://doi.org/10.1007/s12599-016-0460-2>,
-   [full text](https://link.springer.com/content/pdf/10.1007/s12599-016-0460-2.pdf)
+   [full text](https://link.springer.com/content/pdf/10.1007/s12599-016-0460-2.pdf),
+   [AIS eLibrary](https://aisel.aisnet.org/bise/vol59/iss1/4/)
 5. Möller, M., Winter, M., Reichert, M. (2025). Cognitive factors in process model comprehension: A systematic literature
    review. _Brain Sciences_, 15(5), 505. <https://doi.org/10.3390/brainsci15050505>,
    [full text](https://www.mdpi.com/2076-3425/15/5/505)
