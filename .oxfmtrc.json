@@ -6,6 +6,7 @@
   "semi": false,
   "ignorePatterns": [
     "vendor/**",
+    "packages/skullet/**",
     "**/node_modules/**",
     ".auto/**",
     "**/dist/**",

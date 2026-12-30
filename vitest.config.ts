@@ -1,7 +1,14 @@
+import { resolve } from "node:path"
+
+import { playwright } from "@vitest/browser-playwright"
 import { defineConfig } from "vitest/config"
+
+import { serve } from "./packages/skullet/vitest.serve.ts"
 
 // Browser tests that use tests/frontend/browser.ts share one web build from the global setup.
 const frontendTests = ["tests/frontend/**/*.test.{ts,tsx}", "apps/web/src/ui/accessibility.test.ts"]
+
+const skulletTestCases = resolve(import.meta.dirname, "packages/skullet/test-cases/index.ts")
 
 export default defineConfig({
   test: {
@@ -22,6 +29,7 @@ export default defineConfig({
             "erp/**/*.test.{ts,tsx}",
             "extensions/**/*.test.{ts,tsx}",
             "tests/**/*.test.{ts,tsx}",
+            "packages/skullet/src/solid/__tests__/ssr.test.ts",
           ],
           exclude: frontendTests,
         },
@@ -32,6 +40,24 @@ export default defineConfig({
           name: "frontend",
           include: frontendTests,
           globalSetup: ["./tests/frontend/global-setup.ts"],
+        },
+      },
+      // The copy of Skullet's Solid wrapper (ADR-0280): its own tests need a real layout.
+      {
+        extends: false,
+        root: "packages/skullet",
+        resolve: { alias: { "@skullet/test-cases": skulletTestCases } },
+        test: {
+          name: "skullet",
+          include: ["src/**/*.browser.test.ts"],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            screenshotFailures: false,
+            commands: { serve },
+            instances: [{ browser: "chromium" }],
+          },
         },
       },
     ],

@@ -34,6 +34,7 @@
   ],
   "ignorePatterns": [
     "vendor/**",
+    "packages/skullet/**",
     "db/migrations/**",
     "**/*.d.ts",
     ".auto/**",

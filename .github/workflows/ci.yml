@@ -99,7 +99,7 @@ jobs:
             args: --project repository --shard=2/2
             browser: false
           - name: frontend
-            args: --project frontend
+            args: --project frontend --project skullet
             browser: true
     services:
       postgres:

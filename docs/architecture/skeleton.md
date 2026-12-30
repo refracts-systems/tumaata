@@ -38,8 +38,7 @@ skullet/solid
 ```
 
 Only the `Skeleton` boundary imports `skullet`. Until upstream releases its Solid wrapper, `skullet` is a copy of
-the proposed one in `packages/skullet`, which arrives in the same change as the boundary and is deleted after the
-release ([ADR-0280](../decisions/0280-use-the-solid-wrapper-of-skullet-from-the-first-screen.md)).
+the proposed one in `packages/skullet`, which is deleted after the release ([ADR-0280](../decisions/0280-use-the-solid-wrapper-of-skullet-from-the-first-screen.md)).
 
 ## 2. What loads and what stays
 

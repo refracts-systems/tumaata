@@ -68,6 +68,7 @@ Procurement ownership, the Purchase Order lifecycle, and receipt activation gate
 - `erp/modules/`: flagship ERP business modules with public `mod.ts` entries;
 - `erp/runtime/`: ERP composition roots, API server, and workers;
 - `extensions/`: modules from other developers, empty until one exists;
+- `packages/`: copies of open-source packages that upstream has not released yet, each with an `UPSTREAM.md`;
 - `apps/web/`: the separate frontend application; and
 - `db/`: schema and migration authority.
 

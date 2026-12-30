@@ -1,14 +1,14 @@
 # ADR-0280: Use the Solid Wrapper of Skullet from the First Screen
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial (the copy; the boundary comes with the first screen)
 - Date: 2026-12-30
 - Amends: ADR-0160 (decision 4, where `skullet` comes from), ADR-0163 (decision 7, no shape is kept, and the
   consequence that the adapter uses the vanilla `Reveal`)
 - Compatible with: ADR-0072, ADR-0091, ADR-0158, ADR-0159, ADR-0279
 - Supersedes: None
 - Superseded by: None
-- Changes: `docs/architecture/skeleton.md`
+- Changes: `docs/architecture/skeleton.md`, `ARCHITECTURE.md`
 
 > **Related documents**
 >
@@ -32,11 +32,12 @@ handle it as Lingui is handled in ADR-0279, and to build both with the first scr
 
 1. **The proposed wrapper is kept in `packages/skullet`** until upstream releases it. The package keeps the name
    `skullet`, so the folder can be deleted without changing an import.
-   - It holds the core, the Solid wrapper, and their tests at one named commit, with Skullet's MIT license. The
-     React, Vue, and Svelte wrappers and the site are left out. The tested commit is
+   - It holds the core, the Solid wrapper, and the wrapper's tests at one named commit, with Skullet's MIT license. The
+     core's own tests, the React, Vue, and Svelte wrappers, and the site are left out. The tested commit is
      `32ebef2b725729134dcb0910af013a29f4b1c42a`.
    - A fix goes to the proposal first and is copied from there. tumaata adds no behavior of its own.
-   - The folder arrives with its first consumer (ADR-0091 decision 4).
+   - The folder arrives before its first consumer. ADR-0091 decision 4 would wait for it; the owner chose on 2026-12-30 to
+     have the copy in place, because the proposal is not merged and the first screen is weeks away.
 2. **tumaata's `Skeleton` boundary stays the only importer.** It wraps `skullet/solid`. The contract of features
    does not change.
 3. **The boundary passes `loading`, never `data`.** With `data`, Skullet also covers content that is on screen
@@ -127,7 +128,8 @@ Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tu
 
 ## Implementation status
 
-- [ ] `packages/skullet` and the `Skeleton` boundary, with the list of situations in January 2027, together with ADR-0279
+- [x] `packages/skullet`, with the wrapper's 31 tests in continuous integration (Chromium)
+- [ ] The `Skeleton` boundary, with the list of situations in January 2027, together with ADR-0279
 - [ ] The decision of 15 February 2027, if upstream has not released the wrapper
 
 ## References
