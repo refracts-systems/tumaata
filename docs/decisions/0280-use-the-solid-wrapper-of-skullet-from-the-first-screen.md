@@ -34,7 +34,7 @@ handle it as Lingui is handled in ADR-0279, and to build both with the first scr
    `skullet`, so the folder can be deleted without changing an import.
    - It holds the core, the Solid wrapper, and their tests at one named commit, with Skullet's MIT license. The
      React, Vue, and Svelte wrappers and the site are left out. The tested commit is
-     `4f31e80d8fa1548ac971cece2efdd945b1861cd8`.
+     `32ebef2b725729134dcb0910af013a29f4b1c42a`.
    - A fix goes to the proposal first and is copied from there. tumaata adds no behavior of its own.
    - The folder arrives with its first consumer (ADR-0091 decision 4).
 2. **tumaata's `Skeleton` boundary stays the only importer.** It wraps `skullet/solid`. The contract of features
@@ -62,11 +62,12 @@ by 15 February 2027, the owner decides again** between keeping the copy and an a
 ## What was tested
 
 On 2026-12-30, outside this repository, with Solid 2.0.0, its Vite plugin 3.0.0, and Vite 8.2.2, in Chromium. The
-proposal was developed against Solid 2.0.4.
+proposal was developed against Solid 2.0.4. The wrapper's tests and the size are of the named commit. The other rows are
+of the commit before it, `4f31e80`, which differs in how the wrapper creates elements and sends its server script.
 
 | Question                                                                          | Result                            |
 | --------------------------------------------------------------------------------- | --------------------------------- |
-| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 29 of 29, in Chromium only   |
+| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 31 of 31, in Chromium only   |
 | Does a first load draw bars from sample data?                                     | Yes                               |
 | Can a control in a loading region be reached?                                     | No, the region is `inert`         |
 | Does new data without `loading` draw a skeleton?                                  | No                                |
@@ -74,20 +75,22 @@ proposal was developed against Solid 2.0.4.
 | Is text of the old scope in the first frame after a scope change, with a new key? | No                                |
 | Does anything remain after the region is removed?                                 | No                                |
 | Is React, Vue, or Svelte installed?                                               | No                                |
-| What does it cost to download?                                                    | About 34 kB compressed, see below |
+| What does it cost to download?                                                    | About 33 kB compressed, see below |
 
 The size was measured with a small application, compressed:
 
 | Application                                                     | Size    |
 | --------------------------------------------------------------- | ------- |
-| Without Skullet, with the parts of Solid that the wrapper needs | 28.9 kB |
-| With Skullet                                                    | 62.9 kB |
-| With Skullet, and its code for remembering shapes taken out     | 56.0 kB |
+| Without Skullet, with the parts of Solid that the wrapper needs | 22.0 kB |
+| With Skullet                                                    | 55.2 kB |
 
-An application that uses none of those parts of Solid grows by 49 kB, because it also gains about 15 kB of Solid. Taking
-out the code for shapes saves 7 kB, a fifth, and the behavior in the table above stays the same. `remember={false}` does
-not save it, because it is decided when the application runs. That needs a separate entry in the package, which is a
-change to propose upstream, not one to make in the copy.
+An application that uses none of those parts of Solid starts at 13.7 kB, so it grows by about 42 kB. The wrapper itself
+adds about 1 kB to the core it is built on. Until 2026-12-30 it also brought Solid's tables of every SVG and MathML
+element, 5.5 kB, which the named commit takes out.
+
+About 7 kB of the rest is the code for remembering shapes. `remember={false}` does not save it, because it is decided when
+the application runs. That needs a separate entry in the package, which is a change to propose upstream, not one to make in
+the copy.
 
 Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tumaata's real screens.
 
@@ -109,7 +112,7 @@ Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tu
 
 ### Negative
 
-- About 34 kB more to download.
+- About 33 kB more to download.
 - Every region needs sample data for its first load, and a sample with the wrong number of rows shifts the layout.
 - tumaata carries a second copy of code that others own.
 
@@ -130,4 +133,5 @@ Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tu
 ## References
 
 Read on 2026-12-30: the source, tests, and `AGENTS.md` of the proposal's branch, and Skullet 0.0.3 on npm. The
-discussion on the pull request's page could not be read.
+owner supplied the text of the discussion on the pull request. The upstream maintainer wants Solid support, and the three
+changes asked for in the review are in the named commit.
