@@ -1,0 +1,115 @@
+# ADR-0280: Use the Solid Wrapper of Skullet from the First Screen
+
+- Status: Accepted
+- Implementation: Not built
+- Date: 2026-12-30
+- Amends: ADR-0160 (decision 4, where `skullet` comes from), ADR-0163 (decision 7, no shape is kept, and the
+  consequence that the adapter uses the vanilla `Reveal`)
+- Compatible with: ADR-0072, ADR-0091, ADR-0158, ADR-0159, ADR-0279
+- Supersedes: None
+- Superseded by: None
+- Changes: `docs/architecture/skeleton.md`
+
+> **Related documents**
+>
+> - ADR index: [`./README.md`](./README.md)
+> - Skeleton architecture: [`../architecture/skeleton.md`](../architecture/skeleton.md)
+> - Skullet for loading: [`./0160-adopt-skullet-for-skeleton-loading.md`](./0160-adopt-skullet-for-skeleton-loading.md)
+> - Scope and delay: [`./0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md`](./0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)
+> - The same approach for text: [`./0279-use-lingui-for-interface-text-from-the-first-screen.md`](./0279-use-lingui-for-interface-text-from-the-first-screen.md)
+
+## Context
+
+Every mockup draws its loading state with Skullet, and ADR-0160 makes it the rule for the application. The
+published version, 0.0.3, has no Solid wrapper, so ADR-0163 planned an adapter on the vanilla `Reveal` until one is
+released.
+
+The owner wrote that wrapper, `skullet/solid` for Solid 2, and proposed it upstream in
+[lochie/skullet#49](https://github.com/lochie/skullet/pull/49). It is not merged. On 2026-12-30 the owner decided to
+handle it as Lingui is handled in ADR-0279, and to build both with the first screens of January 2027.
+
+## Decision
+
+1. **The proposed wrapper is kept in `packages/skullet`** until upstream releases it. The package keeps the name
+   `skullet`, so the folder can be deleted without changing an import.
+   - It holds the core, the Solid wrapper, and their tests at one named commit, with Skullet's MIT license. The
+     React, Vue, and Svelte wrappers and the site are left out. The tested commit is
+     `4f31e80d8fa1548ac971cece2efdd945b1861cd8`.
+   - A fix goes to the proposal first and is copied from there. tumaata adds no behavior of its own.
+   - The folder arrives with its first consumer (ADR-0091 decision 4).
+2. **tumaata's `Skeleton` boundary stays the only importer.** It wraps `skullet/solid`. The contract of features
+   does not change.
+3. **The boundary passes `loading`, never `data`.** With `data`, Skullet also covers content that is on screen
+   while a new value loads. ADR-0160 decision 5 forbids a skeleton for a background refetch.
+4. **No shape is kept, not even in memory.** Skullet has one switch, `remember={false}`, which turns off both its
+   store in `localStorage` and its use of remembered shapes. The boundary always sets it. A first load therefore
+   needs sample data, and a reload takes its shape from what is on screen.
+5. **A change of tenant, user, or scope creates the region again**, so nothing of the previous scope remains. The
+   boundary does this by a key; Skullet does not know scopes.
+6. **The boundary still owns** the 120ms delay, moving focus before a region locks, and one status message for
+   several regions.
+
+It is deleted when an npm release has a Solid wrapper that passes the same tests. If the proposal is rejected, the
+owner decides again between keeping the copy and an adapter on the vanilla `Reveal`.
+
+## What was tested
+
+On 2026-12-30, outside this repository, with Solid 2.0.0, its Vite plugin 3.0.0, and Vite 8.2.2, in Chromium. The
+proposal was developed against Solid 2.0.4.
+
+| Question                                                                          | Result                                          |
+| --------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 29 of 29, in Chromium only                 |
+| Does a first load draw bars from sample data?                                     | Yes                                             |
+| Can a control in a loading region be reached?                                     | No, the region is `inert`                       |
+| Does new data without `loading` draw a skeleton?                                  | No                                              |
+| Is anything written to `localStorage` with `remember={false}`?                    | No                                              |
+| Is text of the old scope in the first frame after a scope change, with a new key? | No                                              |
+| Does anything remain after the region is removed?                                 | No                                              |
+| Is React, Vue, or Svelte installed?                                               | No                                              |
+| What does it cost to download?                                                    | About 49 kB compressed: 62.9 kB against 14.2 kB |
+
+Most of the cost is Skullet's core, not the wrapper: 39 kB and 1.4 kB compressed. The core has grown since 0.0.3, which
+is 19 kB.
+
+Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tumaata's real screens.
+
+## Alternatives Considered
+
+- **An adapter on the vanilla `Reveal` of 0.0.3** (ADR-0163). It is about half the size. It repeats what the wrapper
+  does and tests, and it would be replaced later.
+- **Wait for the merge.** Its date is unknown, and the screens start in January.
+- **Keep shapes in memory** (ADR-0163 decision 7). Skullet offers no way to do that without its store. Sample data
+  gives a first shape without holding anything about a user's data.
+
+## Consequences
+
+### Positive
+
+- The application and the mockups draw loading with the same library.
+- With no store of shapes, sign-out and a change of permission have nothing to clear.
+
+### Negative
+
+- About 49 kB more to download, the largest single addition to the interface so far. It must be a chunk of its own to
+  stay under the limit of 200,000 bytes per chunk.
+- Every region needs sample data for its first load, and a sample with the wrong number of rows shifts the layout.
+- tumaata carries a second copy of code that others own.
+
+### Risks
+
+- The proposal builds on upstream code that is not released, so the release may differ from the copy.
+
+## Validation
+
+- The gates in [`skeleton.md`](../architecture/skeleton.md) pass.
+- Deleting `packages/skullet` after the release changes no import.
+
+## Implementation status
+
+- [ ] `packages/skullet` and the `Skeleton` boundary, with the first screen of January 2027, together with ADR-0279
+
+## References
+
+Read on 2026-12-30: the source, tests, and `AGENTS.md` of the proposal's branch, and Skullet 0.0.3 on npm. The
+discussion on the pull request's page could not be read.

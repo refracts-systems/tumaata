@@ -8,7 +8,7 @@
 - Compatible with: ADR-0057, ADR-0072, ADR-0075, ADR-0142, ADR-0159
 - Supersedes: ADR-0080
 - Superseded by: None
-- Amended by: ADR-0163 (decision 6, where shapes are kept)
+- Amended by: ADR-0163 (decision 6, where shapes are kept), ADR-0280 (decision 4, a copy with the Solid wrapper)
 - Changes: `docs/architecture/skeleton.md`, `docs/architecture/design-system.md`,
   `docs/documentation-boundaries.md`, `docs/design/DESIGN.md`
 
