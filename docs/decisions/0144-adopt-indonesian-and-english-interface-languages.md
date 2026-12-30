@@ -8,7 +8,8 @@
 - Compatible with: ADR-0016, ADR-0111, ADR-0142
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0180 (decision 7 and its approach: who owns interface text and how it is identified)
+- Amended by: ADR-0180 (decision 7 and its approach: who owns interface text and how it is identified), ADR-0279
+  (decision 7 and its approach: Lingui replaces the own catalog)
 - Changes: `docs/architecture/frontend.md`, `docs/documentation-boundaries.md`
 
 > **Related documents**

@@ -8,6 +8,7 @@
 - Compatible with: ADR-0016, ADR-0109, ADR-0173, ADR-0176, ADR-0178
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0279 (decisions 3 and 7, and "A library": Lingui and `.po` from the first screen)
 - Changes: `docs/architecture/frontend.md`, `docs/documentation-boundaries.md`
 
 > **Related documents**
@@ -146,7 +147,7 @@ Accepted on 2026-12-24 under the owner's delegation of that day. The current rul
       the receipt.
 - [ ] The words of other modules, each when a second screen, e-mail, or report shows the same code. Until
       then one copy cannot drift.
-- [ ] Export to a translator format (decision 7), when a translator or a third language comes.
+- [ ] A translator format (decision 7): from the first screen, by ADR-0279.
 
 ADR-0144 is itself mostly unbuilt: the application is English only outside the situations feature, and
 no user language is stored.
