@@ -50,8 +50,10 @@ The interface has two languages, Indonesian (default) and English, both complete
 The user chooses, the tenant sets the default for new users, and language never affects permissions.
 Number, money, and date formats follow the entity's locale (`id-ID`), not the language. Master data
 is not translated. The server sends stable message codes with parameters and the client translates.
-Interface text lives in tumaata's typed catalog: a key missing in either language fails the build,
-with no fallback to the other. A sentence belongs to the feature that shows it. The name of a code, such as
+Interface text uses Lingui ([ADR-0279](../decisions/0279-use-lingui-for-interface-text-from-the-first-screen.md)):
+the wording lives in one `.po` file per language beside its owner, and code holds only a stable identifier, a
+comment for the translator, and values. Screens reach text only through `apps/web/src/shared/i18n`. A text
+missing in either language fails CI, with no fallback to the other. A sentence belongs to the feature that shows it. The name of a code, such as
 a status, type, or severity, belongs to the module that defines the code: it writes the name in both
 languages with a one-line definition (`src/words.ts`), and the web receives it with the generated contracts
 ([ADR-0180](../decisions/0180-let-each-module-own-the-words-of-its-codes.md)). Internal notifications use the recipient's language; outbound
@@ -59,7 +61,9 @@ documents use a language per party or template, and regulated documents follow l
 Terms and tone are in [`../design/DESIGN.md`](../design/DESIGN.md)
 ([ADR-0144](../decisions/0144-adopt-indonesian-and-english-interface-languages.md)).
 
-**Decided, not yet built:** the application is English only.
+**Decided, not yet built:** the `.po` files and Lingui's configuration arrive with the first screen
+that is built or rebuilt. Until then the application is English only, apart from the situations
+feature. Lingui's Solid 2 package is already in `packages/lingui-solid`.
 
 ## Boundaries
 

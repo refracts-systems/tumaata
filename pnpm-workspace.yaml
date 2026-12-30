@@ -1,5 +1,6 @@
 packages:
   - apps/web
+  - packages/*
 
 overrides:
   "@solidjs/signals": "2.0.0"

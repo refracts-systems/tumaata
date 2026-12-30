@@ -155,6 +155,11 @@ for (const path of files) {
     continue
   }
 
+  if (path.startsWith("packages/")) {
+    for (const test of await collectTests("packages")) tests.add(test)
+    continue
+  }
+
   if (path.startsWith("tooling/")) {
     if (isTestFile(path)) tests.add(path)
     else if (path === "tooling/load-env.ts") fullSuite = true

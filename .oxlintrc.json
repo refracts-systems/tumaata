@@ -5,6 +5,7 @@
   },
   "ignorePatterns": [
     "vendor/**",
+    "packages/**",
     "**/node_modules/**",
     ".auto/**",
     "**/dist/**",

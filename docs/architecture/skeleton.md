@@ -11,6 +11,7 @@
 > - Design system: [`./design-system.md`](./design-system.md)
 > - Skeleton decision: [`../decisions/0160-adopt-skullet-for-skeleton-loading.md`](../decisions/0160-adopt-skullet-for-skeleton-loading.md)
 > - Scope and delay: [`../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md`](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)
+> - The Solid wrapper: [`../decisions/0280-use-the-solid-wrapper-of-skullet-from-the-first-screen.md`](../decisions/0280-use-the-solid-wrapper-of-skullet-from-the-first-screen.md)
 > - Native Solid 2 and Effect integration: [`../decisions/0072-prefer-native-solid-reactivity-for-effect-integration.md`](../decisions/0072-prefer-native-solid-reactivity-for-effect-integration.md)
 > - Mockups and the canvas adapter: [`../design/tumaata/README.md`](../design/tumaata/README.md)
 > - Skullet: <https://skullet.lochie.me>
@@ -33,11 +34,11 @@ application feature
 tumaata-owned Skeleton boundary (apps/web/src/ui/)
         |
         v
-skullet (vanilla Reveal or <skullet-reveal>)
+skullet/solid
 ```
 
-Only the `Skeleton` boundary imports `skullet`. `skullet` is added to `apps/web/package.json` with an
-exact pin in the same change as the adapter.
+Only the `Skeleton` boundary imports `skullet`. Until upstream releases its Solid wrapper, `skullet` is a copy of
+the proposed one in `packages/skullet`, which is deleted after the release ([ADR-0280](../decisions/0280-use-the-solid-wrapper-of-skullet-from-the-first-screen.md)).
 
 ## 2. What loads and what stays
 
@@ -52,9 +53,8 @@ and usable ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in
 | Empty result | None; the empty state shows |
 | Failure | None; the error state shows |
 
-The skeleton takes its shape, in order, from: the data already on screen, the shape last shown
-under the same id, a remembered shape, then sample data the feature passes. Each source must belong
-to the current scope and the current user
+The skeleton takes its shape from the data already on screen, and otherwise from sample data the feature
+passes. Data on screen must belong to the current scope and the current user
 ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)); when none
 does, a sample is used.
 
@@ -84,7 +84,6 @@ enough: placeholder data reports success, and a refetch with data on screen is n
 
 ```ts
 type SkeletonProps = {
-  id?: string
   loading: boolean
   sample?: () => JSX.Element
   children: JSX.Element
@@ -92,13 +91,13 @@ type SkeletonProps = {
 }
 ```
 
-`id` lets Skullet reuse the last shape for the same view. `sample` renders the content with sample
-data when nothing better exists. The contract exposes no Skullet type, theme object, or measurement
+`sample` renders the content with sample data when none is on screen. The contract exposes no Skullet type, theme object, or measurement
 API.
 
 ## 5. Measurement and drawing
 
-While `loading` is true the adapter:
+The boundary passes `loading` to Skullet, never `data`, because with `data` Skullet also covers content during a
+background refetch. While `loading` is true, the boundary and Skullet:
 
 1. renders the children (or the sample) and lets the browser lay them out;
 2. marks the region loading, sets `aria-busy="true"` and `inert`, and appends one layer marked
@@ -134,12 +133,9 @@ content stays within the motion tokens.
 
 ## 8. Privacy
 
-Shapes are geometry, not text, but they reveal how many rows a view had. They are kept in memory
-only, never in `localStorage` or any other store, keyed by tenant, user, scope, view, width bucket,
-and language. The store is bounded (64 shapes for ten minutes to begin with) and is emptied on
-sign-out, a permission change, and a tenant change. A shape holds rectangles only: no text, HTML,
-selector, or image URL. Skullet's own `localStorage` memory is turned off; if the adapter cannot
-turn it off, the adapter does not activate
+A shape reveals how many rows a view had, so none is kept: the boundary always sets `remember={false}`, and
+nothing is written to `localStorage` or any other store. A change of tenant, user, scope, or permission creates the
+region again, so nothing of the previous one remains
 ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)).
 
 ## 9. Dependency rules
@@ -154,7 +150,8 @@ feature  -> skullet/react | skullet/vue | skullet/svelte
 Skeleton -> ManagedRuntime / domain service / Query client internals
 ```
 
-`skullet` is pre-1.0; every upgrade is reviewed and its API change stays inside the adapter.
+`skullet` is pre-1.0; every upgrade is reviewed and its API change stays inside the adapter. The copy in
+`packages/skullet` changes only to a newer commit of the proposed wrapper, never by hand (ADR-0280).
 
 ## 10. Validation gates
 
@@ -163,7 +160,7 @@ The adapter is activated only when these pass:
 - Solid typecheck and production build, with no React, Vue, or Svelte in the bundle or lockfile;
 - `Skeleton` tests for pending, ready, empty, error, and background refetch;
 - `aria-busy`, `inert`, `aria-hidden`, status announcement, zoom, and reduced-motion checks;
-- no shape in `localStorage`, and an empty shape store after sign-out or a permission change;
+- nothing of Skullet in `localStorage`;
 - no text or figure of the previous scope in the DOM after a scope change, also when the old
   response arrives last;
 - no skeleton for a read that finishes within the delay; and

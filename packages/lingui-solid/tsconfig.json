@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "target": "ES2023",
+    "noUncheckedIndexedAccess": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "types": ["vitest/globals", "node"],
+    "paths": { "@lingui/test-utils": ["./test-utils/index.ts"] }
+  },
+  "include": ["src/**/*", "macro/**/*", "vitest.config.ts"]
+}

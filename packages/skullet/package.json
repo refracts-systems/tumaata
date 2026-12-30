@@ -1,0 +1,25 @@
+{
+  "name": "skullet",
+  "version": "0.0.3",
+  "private": true,
+  "description": "Copy of Skullet with its proposed Solid wrapper, until upstream releases it (ADR-0280).",
+  "license": "MIT",
+  "author": "Lochie Axon",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./solid": "./src/solid/index.ts"
+  },
+  "browser": {
+    "./src/lib/inline.generated.ts": "./src/lib/inline.browser.ts"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "2.0.0",
+    "solid-js": "2.0.0"
+  },
+  "devDependencies": {
+    "@solidjs/web": "2.0.0",
+    "solid-js": "2.0.0"
+  }
+}
