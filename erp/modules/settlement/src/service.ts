@@ -32,6 +32,7 @@ import {
 import type { Principal as PrincipalSchema } from "../../../../framework/modules/auth/mod.ts"
 import {
   AuthorizationService,
+  changeRule,
   legalEntityCommand,
   reachingCommand,
   scopedCommand,
@@ -1196,20 +1197,39 @@ export const makeSettlementService = Effect.gen(function* () {
   const changePaymentTerm = Effect.fn("SettlementService.changePaymentTerm")(function* (
     input: Schema.Codec.Encoded<typeof ChangePaymentTermInput>,
   ) {
-    const { tenantId, paymentTermId, name, netDays } = yield* authorized(
+    const { principal, tenantId, paymentTermId, name, netDays, ...note } = yield* authorized(
       ChangePaymentTermInput,
       SettlementCapabilities.paymentTermConfigure,
     )(input)
 
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .update(paymentTerms)
-          .set({ name, netDays, updatedAt: new Date() })
-          .where(and(eq(paymentTerms.tenantId, tenantId), eq(paymentTerms.id, paymentTermId)))
-          .returning(paymentTermSelection),
-      "settlement.payment_term.change",
-    )
+    const one = and(eq(paymentTerms.tenantId, tenantId), eq(paymentTerms.id, paymentTermId))
+
+    const rows = yield* changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "settlement.payment_term",
+      subject: paymentTermId,
+      note,
+      read: database
+        .query(
+          (db) =>
+            db
+              .select({ name: paymentTerms.name, netDays: paymentTerms.netDays })
+              .from(paymentTerms)
+              .where(one),
+          "settlement.payment_term.current",
+        )
+        .pipe(Effect.map(([term]) => term ?? null)),
+      write: database.query(
+        (db) =>
+          db
+            .update(paymentTerms)
+            .set({ name, netDays, updatedAt: new Date() })
+            .where(one)
+            .returning(paymentTermSelection),
+        "settlement.payment_term.change",
+      ),
+    })
 
     if (rows[0] === undefined) {
       return yield* Effect.fail(new PaymentTermNotFound({ tenantId, paymentTermId }))
@@ -1218,26 +1238,75 @@ export const makeSettlementService = Effect.gen(function* () {
     return rows[0]
   })
 
+  /** Changes the term of a party on one side together with why (ADR-0277). */
+  const changePartyTerm = <Written, WriteError>(
+    {
+      tenantId,
+      partyId,
+      side,
+      principal,
+      reason,
+      reference,
+    }: Schema.Schema.Type<typeof ClearPartyTermInput>,
+    write: Effect.Effect<Written, WriteError>,
+  ) =>
+    changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "settlement.party_term",
+      subject: `${partyId}/${side}`,
+      note: { reason, reference },
+      read: database
+        .query(
+          (db) =>
+            db
+              .select({ paymentTermId: paymentTerms.id, code: paymentTerms.code })
+              .from(partyPaymentTerms)
+              .innerJoin(
+                paymentTerms,
+                and(
+                  eq(paymentTerms.tenantId, partyPaymentTerms.tenantId),
+                  eq(paymentTerms.id, partyPaymentTerms.paymentTermId),
+                ),
+              )
+              .where(
+                and(
+                  eq(partyPaymentTerms.tenantId, tenantId),
+                  eq(partyPaymentTerms.partyId, partyId),
+                  eq(partyPaymentTerms.side, side),
+                ),
+              ),
+          "settlement.party_term.current",
+        )
+        .pipe(Effect.map(([term]) => term ?? null)),
+      write,
+    })
+
   const clearPartyTerm = Effect.fn("SettlementService.clearPartyTerm")(function* (
     input: Schema.Codec.Encoded<typeof ClearPartyTermInput>,
   ) {
-    const { tenantId, partyId, side } = yield* authorized(
+    const decoded = yield* authorized(
       ClearPartyTermInput,
       SettlementCapabilities.paymentTermConfigure,
     )(input)
 
-    yield* database.query(
-      (db) =>
-        db
-          .delete(partyPaymentTerms)
-          .where(
-            and(
-              eq(partyPaymentTerms.tenantId, tenantId),
-              eq(partyPaymentTerms.partyId, partyId),
-              eq(partyPaymentTerms.side, side),
+    const { tenantId, partyId, side } = decoded
+
+    yield* changePartyTerm(
+      decoded,
+      database.query(
+        (db) =>
+          db
+            .delete(partyPaymentTerms)
+            .where(
+              and(
+                eq(partyPaymentTerms.tenantId, tenantId),
+                eq(partyPaymentTerms.partyId, partyId),
+                eq(partyPaymentTerms.side, side),
+              ),
             ),
-          ),
-      "settlement.party_term.clear",
+        "settlement.party_term.clear",
+      ),
     )
   })
 
@@ -1251,7 +1320,7 @@ export const makeSettlementService = Effect.gen(function* () {
 
     const { tenantId, partyId, side, paymentTermId } = decoded
 
-    const rows = yield* database
+    const assign = database
       .query((db) => {
         const insert = db
           .insert(partyPaymentTerms)
@@ -1264,7 +1333,7 @@ export const makeSettlementService = Effect.gen(function* () {
         ]
 
         return (
-          decoded.onlyIfNone === true
+          "onlyIfNone" in decoded
             ? insert.onConflictDoNothing({ target })
             : insert.onConflictDoUpdate({
                 target,
@@ -1291,6 +1360,8 @@ export const makeSettlementService = Effect.gen(function* () {
           return error
         }),
       )
+
+    const rows = yield* "onlyIfNone" in decoded ? assign : changePartyTerm(decoded, assign)
 
     if (rows[0] === undefined) {
       return yield* Effect.fail(new PartyTermAlreadyAssigned({ tenantId, partyId, side }))

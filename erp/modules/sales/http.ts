@@ -26,6 +26,7 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
+import { RuleChangeNote } from "../../../framework/modules/authorization/mod.ts"
 import {
   CustomFieldDefinition,
   ChangeOptionsPayload,
@@ -309,7 +310,10 @@ export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
   HttpApiEndpoint.post("setCreditLimit", "/sales/customers/:id/credit-limit", {
     params: { id: Uuid },
     headers: tenantHeaders,
-    payload: Schema.Struct({ creditLimit: Schema.NullOr(FinancialMajorAmount) }),
+    payload: Schema.Struct({
+      creditLimit: Schema.NullOr(FinancialMajorAmount),
+      ...RuleChangeNote,
+    }),
     success: CreditStanding,
     error: errors,
   }).middleware(BearerAuth),

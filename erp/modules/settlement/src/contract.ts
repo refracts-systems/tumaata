@@ -17,7 +17,10 @@ import {
   ApprovalRequest,
   type ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
-import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationDenied,
+  RuleChangeNote,
+} from "../../../../framework/modules/authorization/mod.ts"
 import type {
   AccountingLegalEntityNotFound,
   AccountNotFound,
@@ -215,21 +218,28 @@ export const ChangePaymentTermInput = Schema.Struct({
   paymentTermId: Uuid,
   name: CreatePaymentTermInput.fields.name,
   netDays: CreatePaymentTermInput.fields.netDays,
+  ...RuleChangeNote,
 })
 
-export const AssignPartyTermInput = Schema.Struct({
+const TermOfParty = {
   ...ScopedInput,
   partyId: Uuid,
   side: SettlementSide,
   paymentTermId: Uuid,
+}
+
+/** A choice of a person says why; an import only brings the first term of a side (ADR-0277). */
+export const AssignPartyTermInput = Schema.Union([
   /** Fails with `PartyTermAlreadyAssigned` instead of replacing the term of the side. */
-  onlyIfNone: Schema.optionalKey(Schema.Boolean),
-})
+  Schema.Struct({ ...TermOfParty, onlyIfNone: Schema.Literal(true) }),
+  Schema.Struct({ ...TermOfParty, ...RuleChangeNote }),
+])
 
 export const ClearPartyTermInput = Schema.Struct({
   ...ScopedInput,
   partyId: Uuid,
   side: SettlementSide,
+  ...RuleChangeNote,
 })
 
 export const ListPartyTermsInput = Schema.Struct({

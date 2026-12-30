@@ -635,7 +635,7 @@ legal entity, and words of the reason; it shows the kinds whose read capability 
 rows are never changed or deleted.
 
 It covers approval policies, their exception team, bill tolerances, look-alike rules, reminder policies, duty rules, the
-access policy, and the sign-in rules.
+access policy, the sign-in rules, credit limits, payment terms and who has which, inspection rules, and service targets.
 
 ## Performance and Query Safety
 

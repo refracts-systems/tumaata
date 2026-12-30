@@ -15,6 +15,7 @@ import { omitUndefined, uuidv7 } from "../../framework/foundation/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
 import { qualityChainLayers } from "../support/quality-layers.ts"
+import { ruleChangesOf } from "../support/rule-changes.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const person = (name: string) => ({ userAccountId: name, sessionId: `${name}-session` })
@@ -128,17 +129,29 @@ it.effect.skipIf(databaseUrl === undefined)(
           // ---- A rule for a category that no product has would never apply.
           const setting = { ...scope, ...rule }
           assert.strictEqual(
-            yield* refusal(quality.setCategoryRule({ ...setting, category: "Pengikatt" })),
+            yield* refusal(
+              quality.setCategoryRule({
+                reason: "Agreed with finance",
+                ...setting,
+                category: "Pengikatt",
+              }),
+            ),
             "InspectionCategoryUnknown",
           )
           assert.strictEqual(
             yield* refusal(
-              quality.setCategoryRule({ ...inspecting, ...rule, category: "Pengikat" }),
+              quality.setCategoryRule({
+                reason: "Agreed with finance",
+                ...inspecting,
+                ...rule,
+                category: "Pengikat",
+              }),
             ),
             "AuthorizationDenied",
           )
 
           yield* quality.setCategoryRule({
+            reason: "Agreed with finance",
             ...setting,
             category: "Pengikat",
             supplierLevels: {
@@ -180,6 +193,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- An item's own rule replaces the whole rule of its category, also to ask for nothing.
           yield* quality.setRule({
+            reason: "Agreed with finance",
             ...scope,
             itemId: nut,
             onReceipt: false,
@@ -206,12 +220,41 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* applied(loose), ["none", null, null, null])
 
           // ---- Without its own rule the item follows its category again.
-          assert.strictEqual((yield* quality.clearRule({ ...scope, itemId: nut })).from, "category")
+          assert.strictEqual(
+            (yield* quality.clearRule({ reason: "Agreed with finance", ...scope, itemId: nut }))
+              .from,
+            "category",
+          )
           yield* receive([nut])
           assert.lengthOf(yield* waiting(nut), 3)
 
           // ---- Taking the category's rule away leaves what is waiting as it was.
-          yield* quality.clearCategoryRule({ ...scope, category: "Pengikat" })
+          yield* quality.clearCategoryRule({
+            reason: "Agreed with finance",
+            ...scope,
+            category: "Pengikat",
+          })
+
+          // ADR-0277: each step of a rule keeps what it asked before and since, without who set it.
+          for (const [kind, subject] of [
+            ["quality.category_inspection_rule", "Pengikat"],
+            ["quality.inspection_rule", nut],
+          ] as const) {
+            const [set, cleared, ...more] = yield* ruleChangesOf(client, kind)
+            assert.deepStrictEqual(
+              [set!.subject, set!.before, cleared!.after, more],
+              [subject, null, null, []],
+            )
+            assert.deepStrictEqual(cleared!.before, set!.after)
+            assert.hasAllKeys(set!.after, [
+              "characteristics",
+              "onReceipt",
+              "sampling",
+              "secondRelease",
+              "supplierLevels",
+            ])
+          }
+
           assert.deepStrictEqual(yield* quality.listCategoryRules(inspecting), [])
           assert.deepStrictEqual(yield* applied(nut), ["none", "Pengikat", null, null])
           assert.deepStrictEqual(

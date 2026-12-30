@@ -8,6 +8,7 @@ import { runMigrations } from "../../framework/platform/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
+import { ruleChangesOf } from "../support/rule-changes.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const person = (name: string) => ({ userAccountId: name, sessionId: `${name}-session` })
@@ -95,13 +96,29 @@ it.effect.skipIf(databaseUrl === undefined)(
             },
           ] as const
 
-          assert.deepStrictEqual(yield* helpdesk.setTargets({ ...entity, targets }), [...targets])
+          assert.deepStrictEqual(
+            yield* helpdesk.setTargets({ reason: "Agreed with finance", ...entity, targets }),
+            [...targets],
+          )
           assert.strictEqual(
-            yield* refusal(helpdesk.setTargets({ ...entity, principal: agent, targets })),
+            yield* refusal(
+              helpdesk.setTargets({
+                reason: "Agreed with finance",
+                ...entity,
+                principal: agent,
+                targets,
+              }),
+            ),
             "AuthorizationDenied",
           )
           assert.strictEqual(
-            yield* refusal(helpdesk.setTargets({ ...entity, targets: [targets[0], targets[0]] })),
+            yield* refusal(
+              helpdesk.setTargets({
+                reason: "Agreed with finance",
+                ...entity,
+                targets: [targets[0], targets[0]],
+              }),
+            ),
             "SchemaError",
           )
 
@@ -157,11 +174,25 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...entity,
             hours: { ...around, weekly: [{ weekday: 1, start: "08:00", end: "09:00" }] },
           })
-          yield* helpdesk.setTargets({ ...entity, targets: [] })
+          yield* helpdesk.setTargets({ reason: "Agreed with finance", ...entity, targets: [] })
           assert.strictEqual((yield* clocksOf(ticket.id))[1]!.dueAt, ticket.dueAt)
 
           yield* situations.publishServiceHours({ ...entity, hours: around })
-          yield* helpdesk.setTargets({ ...entity, targets })
+          yield* helpdesk.setTargets({ reason: "Agreed with finance", ...entity, targets })
+
+          // ADR-0277
+          assert.deepStrictEqual(
+            (yield* ruleChangesOf(client, "helpdesk.service_target")).map((change) => [
+              change.legalEntityId,
+              change.before,
+              change.after,
+            ]),
+            [
+              [legalEntityId, [], targets],
+              [legalEntityId, targets, []],
+              [legalEntityId, [], targets],
+            ],
+          )
 
           // ---- Waiting for a colleague does not stop the clock.
           const on = { ...scope, principal: agent, ticketId: ticket.id }

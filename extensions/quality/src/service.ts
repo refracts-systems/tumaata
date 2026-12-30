@@ -17,7 +17,8 @@ import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
 import { inspectionDecisionParts, inspectionDecisions, inspections } from "../db/schema.ts"
 import { QualityCapabilities } from "./capabilities.ts"
 import {
-  CategoryRuleInput,
+  ClearCategoryRuleInput,
+  ClearItemRuleInput,
   DecideInspectionInput,
   type Inspection,
   type InspectionDecision,
@@ -124,24 +125,27 @@ export const makeQualityService = Effect.gen(function* () {
       itemId,
       sampling = null,
       supplierLevels = null,
+      reason,
+      reference,
       ...asked
     } = yield* authorized(SetInspectionRuleInput, QualityCapabilities.ruleConfigure)(input)
 
     return yield* rules.set(
       { tenantId, itemId },
       { ...asked, sampling, supplierLevels, updatedBy: principal.userAccountId },
+      { reason, reference },
     )
   })
 
   const clearRule = Effect.fn("QualityService.clearRule")(function* (
-    input: Schema.Codec.Encoded<typeof ItemRuleInput>,
+    input: Schema.Codec.Encoded<typeof ClearItemRuleInput>,
   ) {
-    const { tenantId, itemId } = yield* authorized(
-      ItemRuleInput,
+    const { principal, tenantId, itemId, ...note } = yield* authorized(
+      ClearItemRuleInput,
       QualityCapabilities.ruleConfigure,
     )(input)
 
-    yield* rules.clear(tenantId, itemId)
+    yield* rules.clear({ tenantId, itemId }, principal.userAccountId, note)
 
     return yield* appliedRule(tenantId, itemId)
   })
@@ -155,6 +159,8 @@ export const makeQualityService = Effect.gen(function* () {
       category,
       sampling = null,
       supplierLevels = null,
+      reason,
+      reference,
       ...asked
     } = yield* authorized(SetCategoryRuleInput, QualityCapabilities.ruleConfigure)(input)
 
@@ -165,18 +171,19 @@ export const makeQualityService = Effect.gen(function* () {
     return yield* rules.setCategory(
       { tenantId, category },
       { ...asked, sampling, supplierLevels, updatedBy: principal.userAccountId },
+      { reason, reference },
     )
   })
 
   const clearCategoryRule = Effect.fn("QualityService.clearCategoryRule")(function* (
-    input: Schema.Codec.Encoded<typeof CategoryRuleInput>,
+    input: Schema.Codec.Encoded<typeof ClearCategoryRuleInput>,
   ) {
-    const { tenantId, category } = yield* authorized(
-      CategoryRuleInput,
+    const { principal, tenantId, category, ...note } = yield* authorized(
+      ClearCategoryRuleInput,
       QualityCapabilities.ruleConfigure,
     )(input)
 
-    yield* rules.clearCategory(tenantId, category)
+    yield* rules.clearCategory({ tenantId, category }, principal.userAccountId, note)
   })
 
   const list = Effect.fn("QualityService.list")(function* (

@@ -54,7 +54,7 @@ export type RuleChange = Schema.Schema.Type<typeof RuleChange>
 
 export const RuleHistoryQuery = Schema.Struct({
   rule: Schema.optionalKey(DottedName),
-  subject: Schema.optionalKey(TrimmedText(200)),
+  subject: Schema.optionalKey(TrimmedText(256)),
   legalEntityId: Schema.optionalKey(Uuid),
   /** Words of the reason. */
   text: Schema.optionalKey(TrimmedText(200)),

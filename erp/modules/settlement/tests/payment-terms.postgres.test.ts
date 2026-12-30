@@ -8,6 +8,7 @@ import { erpChainLayers } from "../../../../tests/support/erp-layers.ts"
 import { withTemporaryDatabase } from "../../../../tests/support/postgres-database.ts"
 import { PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { PaymentTermNotFound, SettlementCapabilities, SettlementService } from "../mod.ts"
+import { ruleChangesOf } from "../../../../tests/support/rule-changes.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const principal = { userAccountId: "terms-admin", sessionId: "terms-admin-session" }
@@ -42,6 +43,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const party = yield* PartyService
           const settlement = yield* SettlementService
           const scope = { principal, tenantId }
+          const reason = "Rapat keuangan"
 
           const net30 = yield* settlement.createPaymentTerm({
             ...scope,
@@ -70,29 +72,47 @@ it.effect.skipIf(databaseUrl === undefined)(
             [trader.id, "payable"],
             [buyer.id, "receivable"],
           ] as const) {
-            yield* settlement.assignPartyTerm({ ...scope, partyId, side, paymentTermId: net30.id })
+            yield* settlement.assignPartyTerm({
+              ...scope,
+              reason,
+              partyId,
+              side,
+              paymentTermId: net30.id,
+            })
           }
 
           // SET-TERM-2: a party can be taken off its term, on one side only, and given one again.
-          const supplierSide = { ...scope, partyId: trader.id, side: "payable" as const }
+          const supplierSide = { ...scope, reason, partyId: trader.id, side: "payable" as const }
 
           const termsOf = settlement
             .listPartyTerms({ ...scope, partyIds: [trader.id] })
             .pipe(Effect.map((terms) => terms.map((term) => term.side).toSorted()))
 
           assert.instanceOf(
-            yield* Effect.flip(settlement.clearPartyTerm({ ...supplierSide, principal: reader })),
+            yield* Effect.flip(
+              settlement.clearPartyTerm({
+                ...supplierSide,
+                principal: reader,
+              }),
+            ),
             AuthorizationDenied,
           )
           yield* settlement.clearPartyTerm(supplierSide)
           yield* settlement.clearPartyTerm(supplierSide)
           assert.deepStrictEqual(yield* termsOf, ["receivable"])
-          yield* settlement.assignPartyTerm({ ...supplierSide, paymentTermId: net30.id })
+          yield* settlement.assignPartyTerm({
+            ...supplierSide,
+            paymentTermId: net30.id,
+          })
 
-          const change = { paymentTermId: net30.id, name: "45 hari", netDays: 45 }
+          const change = { reason, paymentTermId: net30.id, name: "45 hari", netDays: 45 }
 
           const refusedChange = yield* Effect.flip(
-            settlement.changePaymentTerm({ principal: reader, tenantId, ...change }),
+            settlement.changePaymentTerm({
+              principal: reader,
+              tenantId,
+              ...change,
+            }),
           )
 
           assert.instanceOf(refusedChange, AuthorizationDenied)
@@ -105,15 +125,49 @@ it.effect.skipIf(databaseUrl === undefined)(
           const foreign = { principal, tenantId: otherTenantId }
           assert.deepStrictEqual(yield* settlement.listPaymentTerms(foreign), [])
           assert.instanceOf(
-            yield* Effect.flip(settlement.changePaymentTerm({ ...foreign, ...change })),
+            yield* Effect.flip(
+              settlement.changePaymentTerm({
+                ...foreign,
+                ...change,
+              }),
+            ),
             PaymentTermNotFound,
           )
 
-          assert.deepStrictEqual(yield* settlement.changePaymentTerm({ ...scope, ...change }), {
-            ...net30,
-            name: "45 hari",
-            netDays: 45,
-          })
+          assert.deepStrictEqual(
+            yield* settlement.changePaymentTerm({
+              ...scope,
+              ...change,
+            }),
+            {
+              ...net30,
+              name: "45 hari",
+              netDays: 45,
+            },
+          )
+
+          // ADR-0277: both keep why; taking a term away twice is one change.
+          assert.deepStrictEqual(yield* ruleChangesOf(client, "settlement.payment_term"), [
+            {
+              subject: net30.id,
+              legalEntityId: null,
+              before: { name: "30 hari", netDays: 30 },
+              after: { name: "45 hari", netDays: 45 },
+              reason,
+            },
+          ])
+
+          const held = { paymentTermId: net30.id, code: net30.code }
+          assert.deepStrictEqual(
+            (yield* ruleChangesOf(client, "settlement.party_term"))
+              .filter(({ subject }) => subject === `${trader.id}/payable`)
+              .map(({ before, after }) => [before, after]),
+            [
+              [null, held],
+              [held, null],
+              [null, held],
+            ],
+          )
           assert.deepStrictEqual(
             yield* settlement.listPaymentTerms({ principal: reader, tenantId }),
             [

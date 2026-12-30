@@ -262,6 +262,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // Two orders that each fit the credit limit but not together: one is confirmed, the other
           // is refused, because confirming locks the customer.
           yield* salesDocuments.setCreditLimit({
+            reason: "Agreed with finance",
             ...scope,
             customerId: customer.id,
             creditLimit: "250.00",

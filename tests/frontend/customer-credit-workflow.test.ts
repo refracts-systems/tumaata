@@ -73,6 +73,7 @@ it.effect(
         await dialog.waitFor()
         assert.isTrue(await entranceFinished(page))
         await dialog.getByLabel("Credit limit").fill("5000.555")
+        await dialog.getByLabel("Reason").fill("Pays on time")
         await dialog.getByRole("button", { name: "Save limit", exact: true }).click()
         await dialog.getByText("Enter an amount such as 5000.00, or leave it empty.").waitFor()
         assert.deepEqual(posted, [])
@@ -81,18 +82,20 @@ it.effect(
         await dialog.getByRole("button", { name: "Save limit", exact: true }).click()
         await dialog.waitFor({ state: "hidden" })
         await credit.getByText("348.56").waitFor()
-        assert.deepEqual(posted, [{ creditLimit: "500.00" }])
+        const set = { creditLimit: "500.00", reason: "Pays on time" }
+        assert.deepEqual(posted, [set])
 
         // Emptying the field removes the limit.
         await credit.getByRole("button", { name: "Set credit limit" }).click()
         await dialog.waitFor()
         assert.isTrue(await entranceFinished(page))
+        await dialog.getByLabel("Reason").fill("Moved to a bank guarantee")
         // Clearing presses Delete on the focused element; the focus trap must be done moving focus.
         await dialog.getByLabel("Credit limit").fill("")
         await dialog.getByRole("button", { name: "Save limit", exact: true }).click()
         await dialog.waitFor({ state: "hidden" })
         await credit.getByText("No limit").waitFor()
-        assert.deepEqual(posted, [{ creditLimit: "500.00" }, { creditLimit: null }])
+        assert.deepEqual(posted, [set, { creditLimit: null, reason: "Moved to a bank guarantee" }])
       })
 
       assert.deepEqual(errors, [])
@@ -132,6 +135,7 @@ const openLimitDialog = async (page: Page, url: string, save: RouteHandler) => {
   return {
     dialog,
     field: dialog.getByLabel("Credit limit"),
+    reason: dialog.getByLabel("Reason"),
     save: dialog.getByRole("button", { name: "Save limit", exact: true }),
   }
 }
@@ -147,7 +151,7 @@ it.effect(
       const responseReleased = new Promise<void>((resolve) => (release = resolve))
 
       yield* Effect.promise(async () => {
-        const { dialog, field, save } = await openLimitDialog(page, url, async (route) => {
+        const { dialog, field, reason, save } = await openLimitDialog(page, url, async (route) => {
           arrived()
           // Hold the save in flight so the pending state can be observed.
           await responseReleased
@@ -163,6 +167,7 @@ it.effect(
 
         try {
           await field.fill("500.00")
+          await reason.fill("Pays on time")
           await save.click()
           await requestArrived
           // The field is disabled while the request is pending and still shows what was typed.
@@ -190,13 +195,14 @@ it.effect(
       let requests = 0
 
       yield* Effect.promise(async () => {
-        const { dialog, field, save } = await openLimitDialog(page, url, (route) => {
+        const { dialog, field, reason, save } = await openLimitDialog(page, url, (route) => {
           requests += 1
 
           return fulfillJson(route, 500, { code: "unexpected_test_request" })
         })
 
         await field.fill("5000.555")
+        await reason.fill("Pays on time")
         await save.click()
         await dialog.getByText("Enter an amount such as 5000.00, or leave it empty.").waitFor()
         // The error appears beside the field; the field is the same input, flagged invalid.

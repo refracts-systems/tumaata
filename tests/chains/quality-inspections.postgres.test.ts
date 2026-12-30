@@ -152,10 +152,12 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- Only who sets the rules may, and only an item with a rule waits.
           assert.strictEqual(
-            yield* refusal(quality.setRule({ ...inspecting, ...rule })),
+            yield* refusal(
+              quality.setRule({ reason: "Agreed with finance", ...inspecting, ...rule }),
+            ),
             "AuthorizationDenied",
           )
-          yield* quality.setRule({ ...scope, ...rule })
+          yield* quality.setRule({ reason: "Agreed with finance", ...scope, ...rule })
           assert.deepStrictEqual(
             (yield* quality.listRules(inspecting)).map(({ itemId }) => itemId),
             [milk],
@@ -358,6 +360,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- An item that asks for a second function never falls back to one person.
           yield* quality.setRule({
+            reason: "Agreed with finance",
             ...scope,
             itemId: laptop,
             onReceipt: true,

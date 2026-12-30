@@ -74,11 +74,13 @@ const amount = /^\d+(\.\d{1,2})?$/
 /**
  * The credit limit command from the `creditLimit` field: a non-negative amount with at most two
  * decimals, or null when the field is empty, which removes the limit. Undefined when malformed.
+ * The `reason` says why (ADR-0277).
  */
 export const creditLimitPayload = (value: FormValue) => {
   const limit = formText(value.creditLimit)
+  const reason = formText(value.reason)
 
-  if (limit === "") return { creditLimit: null }
+  if (limit === "") return { creditLimit: null, reason }
 
-  return amount.test(limit) ? { creditLimit: limit } : undefined
+  return amount.test(limit) ? { creditLimit: limit, reason } : undefined
 }

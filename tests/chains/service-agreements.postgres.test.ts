@@ -86,7 +86,11 @@ it.effect.skipIf(databaseUrl === undefined)(
             ...entity,
             hours: { ...allDay("Asia/Jakarta"), nominalDayMinutes: 480 },
           })
-          yield* helpdesk.setTargets({ ...entity, targets: [promise(null, "high", null, 480)] })
+          yield* helpdesk.setTargets({
+            reason: "Agreed with finance",
+            ...entity,
+            targets: [promise(null, "high", null, 480)],
+          })
 
           // ---- Terms are signed by whoever may, for a customer, and never overlap.
           const terms = {

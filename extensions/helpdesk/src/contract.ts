@@ -9,7 +9,10 @@ import {
   Uuid,
 } from "../../../framework/foundation/mod.ts"
 import { Principal } from "../../../framework/modules/auth/mod.ts"
-import type { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationDenied,
+  RuleChangeNote,
+} from "../../../framework/modules/authorization/mod.ts"
 import type { ServiceAgreements } from "./agreement-contract.ts"
 import type { TicketTime } from "./time-contract.ts"
 import type {
@@ -291,6 +294,7 @@ export const SetTargetsInput = Schema.Struct({
   ...ScopedInput,
   legalEntityId: Uuid,
   targets: ServiceTargets,
+  ...RuleChangeNote,
 })
 
 export const GetTargetsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })

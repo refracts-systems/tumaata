@@ -3,7 +3,12 @@ import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
 import type { ProductCategories } from "../../../erp/modules/product/mod.ts"
-import type { DatabaseService, DrizzleDatabase } from "../../../framework/foundation/mod.ts"
+import type {
+  DatabaseFailure,
+  DatabaseService,
+  DrizzleDatabase,
+} from "../../../framework/foundation/mod.ts"
+import { changeRule, type RuleChangeNote } from "../../../framework/modules/authorization/mod.ts"
 import { categoryInspectionRules, inspectionRules } from "../db/schema.ts"
 import { CategoryInspectionRule, InspectionRule, RuleTerms } from "./contract.ts"
 
@@ -32,6 +37,14 @@ const toCategoryRule = (row: typeof categoryInspectionRules.$inferSelect) =>
   categoryRule({ category: row.category, ...termsOf(row) })
 
 const toTerms = (row: StoredTerms) => ruleTerms(termsOf(row))
+
+/** What a rule asks, without who set it and when; null when there is no rule. */
+const askedOf = (row: StoredTerms | undefined) => {
+  if (row === undefined) return null
+  const { updatedBy: _updatedBy, updatedAt: _updatedAt, ...asked } = termsOf(row)
+
+  return asked
+}
 
 type NewTerms = Pick<
   typeof inspectionRules.$inferInsert,
@@ -134,9 +147,54 @@ export const makeRuleStore = (database: DatabaseService, categories: ProductCate
       )
       .pipe(Effect.map((rows) => rows.map(toCategoryRule)))
 
-  const set = (key: { readonly tenantId: string; readonly itemId: string }, terms: NewTerms) =>
-    database
-      .query(
+  type ItemKey = { readonly tenantId: string; readonly itemId: string }
+
+  type CategoryKey = { readonly tenantId: string; readonly category: string }
+
+  /** Changes the rule of an item together with why (ADR-0277). */
+  const changeItem = <Written>(
+    { tenantId, itemId }: ItemKey,
+    changedBy: string,
+    note: RuleChangeNote,
+    write: Effect.Effect<Written, DatabaseFailure>,
+  ) =>
+    changeRule(database, {
+      tenantId,
+      changedBy,
+      rule: "quality.inspection_rule",
+      subject: itemId,
+      note,
+      read: database
+        .query((db) => itemRules(db, tenantId, [itemId]), "quality.rule.current")
+        .pipe(Effect.map(([row]) => askedOf(row))),
+      write,
+    })
+
+  /** The same for the rule of a category. */
+  const changeCategory = <Written>(
+    { tenantId, category }: CategoryKey,
+    changedBy: string,
+    note: RuleChangeNote,
+    write: Effect.Effect<Written, DatabaseFailure>,
+  ) =>
+    changeRule(database, {
+      tenantId,
+      changedBy,
+      rule: "quality.category_inspection_rule",
+      subject: category,
+      note,
+      read: database
+        .query((db) => categoryRules(db, tenantId, [category]), "quality.category_rule.current")
+        .pipe(Effect.map(([row]) => askedOf(row))),
+      write,
+    })
+
+  const set = (key: ItemKey, terms: NewTerms, note: RuleChangeNote) =>
+    changeItem(
+      key,
+      terms.updatedBy,
+      note,
+      database.query(
         (db) =>
           db
             .insert(inspectionRules)
@@ -147,15 +205,15 @@ export const makeRuleStore = (database: DatabaseService, categories: ProductCate
             })
             .returning(),
         "quality.rule.set",
-      )
-      .pipe(Effect.map(([row]) => toItemRule(row!)))
+      ),
+    ).pipe(Effect.map(([row]) => toItemRule(row!)))
 
-  const setCategory = (
-    key: { readonly tenantId: string; readonly category: string },
-    terms: NewTerms,
-  ) =>
-    database
-      .query(
+  const setCategory = (key: CategoryKey, terms: NewTerms, note: RuleChangeNote) =>
+    changeCategory(
+      key,
+      terms.updatedBy,
+      note,
+      database.query(
         (db) =>
           db
             .insert(categoryInspectionRules)
@@ -166,30 +224,45 @@ export const makeRuleStore = (database: DatabaseService, categories: ProductCate
             })
             .returning(),
         "quality.category_rule.set",
-      )
-      .pipe(Effect.map(([row]) => toCategoryRule(row!)))
+      ),
+    ).pipe(Effect.map(([row]) => toCategoryRule(row!)))
 
-  const clear = (tenantId: string, itemId: string) =>
-    database.query(
-      (db) =>
-        db
-          .delete(inspectionRules)
-          .where(and(eq(inspectionRules.tenantId, tenantId), eq(inspectionRules.itemId, itemId))),
-      "quality.rule.clear",
+  const clear = (key: ItemKey, clearedBy: string, note: RuleChangeNote) =>
+    changeItem(
+      key,
+      clearedBy,
+      note,
+      database.query(
+        (db) =>
+          db
+            .delete(inspectionRules)
+            .where(
+              and(
+                eq(inspectionRules.tenantId, key.tenantId),
+                eq(inspectionRules.itemId, key.itemId),
+              ),
+            ),
+        "quality.rule.clear",
+      ),
     )
 
-  const clearCategory = (tenantId: string, category: string) =>
-    database.query(
-      (db) =>
-        db
-          .delete(categoryInspectionRules)
-          .where(
-            and(
-              eq(categoryInspectionRules.tenantId, tenantId),
-              eq(categoryInspectionRules.category, category),
+  const clearCategory = (key: CategoryKey, clearedBy: string, note: RuleChangeNote) =>
+    changeCategory(
+      key,
+      clearedBy,
+      note,
+      database.query(
+        (db) =>
+          db
+            .delete(categoryInspectionRules)
+            .where(
+              and(
+                eq(categoryInspectionRules.tenantId, key.tenantId),
+                eq(categoryInspectionRules.category, key.category),
+              ),
             ),
-          ),
-      "quality.category_rule.clear",
+        "quality.category_rule.clear",
+      ),
     )
 
   return { appliedTo, list, listCategories, set, setCategory, clear, clearCategory }

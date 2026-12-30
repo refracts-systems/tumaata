@@ -1,7 +1,7 @@
 # ADR-0277: Keep Why a Rule Changed
 
 - Status: Accepted
-- Implementation: Partial (the backend of eight kinds of rules)
+- Implementation: Partial (the reason shows beside a rule and in the search from January 2027)
 - Date: 2026-12-30
 - Compatible with: ADR-0091, ADR-0128, ADR-0191, ADR-0220, ADR-0241, ADR-0260, ADR-0261, ADR-0264
 - Amends: None
@@ -59,8 +59,12 @@ is deferred (ADR-0091), but the rules are in use today.
 
 ## Consequences
 
-- The commands of these rules refuse a request without a reason. No screen sends them yet. `DELETE /duty-rules/:id` became
-  `POST /duty-rules/:id/removal`, because it says why.
+- The commands of these rules refuse a request without a reason. The one screen that sends such a command, the credit limit
+  of a customer, asks for it.
+- What was a `DELETE` of a duty rule, an inspection rule, or the payment term of a party became a `POST` to `…/removal`,
+  because it says why.
+- The first payment term that an import gives a party is loaded, not changed, so it has no record. A new payment term has
+  none either: it counts for nobody until a party gets it.
 - Changes made before this have no reason, and none is made up for them.
 - Another kind of rule joins by calling `changeRule` and naming its read capability in `erp/runtime/adapters/rule-readers.ts`.
 - The record of sign-in rules and the rows of look-alike rules stay, because the running rules are read from them.
@@ -72,6 +76,6 @@ is deferred (ADR-0091), but the rules are in use today.
 - [x] The levels of payment reminders
 - [x] Duty rules, the access policy, and the sign-in rules
 - [x] `GET /rule-changes`, by kind, legal entity, and words
-- [ ] The credit limit of a customer: its form exists and has no field for a reason, so it joins with the screens
-- [ ] Payment terms, inspection rules, and service targets
+- [x] The credit limit of a customer, with the reason in its form
+- [x] Payment terms and who has which, inspection rules, and service targets
 - [ ] The reason beside the rule, and rules in the search, from January 2027

@@ -215,6 +215,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             const { partyId } = buyer
 
             yield* settlement.assignPartyTerm({
+              reason: "Agreed with finance",
               ...admin,
               partyId,
               side: "receivable",

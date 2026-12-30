@@ -23,6 +23,7 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
+import { RuleChangeNote } from "../../../framework/modules/authorization/mod.ts"
 import {
   AgingReport,
   Allocation,
@@ -165,6 +166,7 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
     payload: Schema.Struct({
       name: CreatePaymentTermInput.fields.name,
       netDays: CreatePaymentTermInput.fields.netDays,
+      ...RuleChangeNote,
     }),
     success: PaymentTerm,
     error: ApiErrors,
@@ -172,12 +174,13 @@ export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
   HttpApiEndpoint.put("assignPartyTerm", "/settlement/parties/:id/payment-terms/:side", {
     params: { id: Uuid, side: SettlementSide },
     headers: TenantHeaders,
-    payload: Schema.Struct({ paymentTermId: Uuid }),
+    payload: Schema.Struct({ paymentTermId: Uuid, ...RuleChangeNote }),
     error: ApiErrors,
   }).middleware(BearerAuth),
-  HttpApiEndpoint.delete("clearPartyTerm", "/settlement/parties/:id/payment-terms/:side", {
+  HttpApiEndpoint.post("clearPartyTerm", "/settlement/parties/:id/payment-terms/:side/removal", {
     params: { id: Uuid, side: SettlementSide },
     headers: TenantHeaders,
+    payload: Schema.Struct(RuleChangeNote),
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("receivePayment", "/settlement/receipts", {
@@ -640,7 +643,7 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
         )
         .handle(
           "clearPartyTerm",
-          Effect.fn("Http.Settlement.clearPartyTerm")(function* ({ headers, params }) {
+          Effect.fn("Http.Settlement.clearPartyTerm")(function* ({ headers, params, payload }) {
             const principal = yield* CurrentPrincipal
 
             return yield* SettlementHttpErrors.apiEffect(
@@ -649,6 +652,7 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
                 tenantId: headers["x-tenant-id"],
                 partyId: params.id,
                 side: params.side,
+                ...payload,
               }),
             )
           }),
@@ -665,7 +669,7 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
                   tenantId: headers["x-tenant-id"],
                   partyId: params.id,
                   side: params.side,
-                  paymentTermId: payload.paymentTermId,
+                  ...payload,
                 })
                 .pipe(Effect.asVoid),
             )

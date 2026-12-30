@@ -247,6 +247,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             partyId: two,
             side: "receivable" as const,
             paymentTermId: net30!,
+            reason: "Kesepakatan baru",
           }
 
           yield* contacts.addAddress(byHand)
@@ -270,7 +271,10 @@ it.effect.skipIf(databaseUrl === undefined)(
             PartyTermAlreadyAssigned,
           )
           assert.deepStrictEqual(
-            yield* settlement.assignPartyTerm({ ...assignment, paymentTermId: cod! }),
+            yield* settlement.assignPartyTerm({
+              ...assignment,
+              paymentTermId: cod!,
+            }),
             assigned,
           )
 

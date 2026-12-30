@@ -10,6 +10,7 @@ import { PartyCapabilities, PartyService } from "../../party/mod.ts"
 import { ProductCapabilities, ProductService } from "../../product/mod.ts"
 import { TaxCapabilities, TaxService } from "../../tax/mod.ts"
 import { SalesCapabilities, SalesDocumentService } from "../mod.ts"
+import { ruleChangesOf } from "../../../../tests/support/rule-changes.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 const admin = { userAccountId: "sales-auth-admin", sessionId: "sales-auth-admin-session" }
@@ -68,6 +69,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // The credit limit gates order confirmation, so reading orders must not set it.
           const deniedLimit = yield* Effect.flip(
             documents.setCreditLimit({
+              reason: "Agreed with finance",
               principal: reader,
               tenantId,
               customerId: customer.id,
@@ -85,6 +87,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(unchanged.creditLimit, null)
 
           const standing = yield* documents.setCreditLimit({
+            reason: "Agreed with finance",
             principal: configurer,
             tenantId,
             customerId: customer.id,
@@ -92,6 +95,17 @@ it.effect.skipIf(databaseUrl === undefined)(
           })
 
           assert.strictEqual(standing.creditLimit, "1000000.00")
+
+          // ADR-0277: the refused change left nothing, and this one keeps why.
+          assert.deepStrictEqual(yield* ruleChangesOf(client, "sales.credit_limit"), [
+            {
+              subject: customer.id,
+              legalEntityId: relationship.legalEntityId,
+              before: null,
+              after: "1000000.00",
+              reason: "Agreed with finance",
+            },
+          ])
 
           // Price lists are configured only with their own capability.
           const deniedList = yield* Effect.flip(

@@ -70,7 +70,8 @@ message and the reason; messages are never edited.
 
 A legal entity sets working minutes to the first response, which may be none, and to the resolution, for a
 priority and, when it promises something else, for a category and priority
-(`helpdesk.target.configure`). A new clock takes the category's, else the priority's, else 1, 2, 5, or 10
+(`helpdesk.target.configure`), and says why
+([ADR-0277](../../docs/decisions/0277-keep-why-a-rule-changed.md)). A new clock takes the category's, else the priority's, else 1, 2, 5, or 10
 working days to resolve a critical, high, normal, or low ticket, without a first response. The clock keeps
 its target and which of the three it was. An agreement with the customer comes first (`HD-AGR-1`).
 

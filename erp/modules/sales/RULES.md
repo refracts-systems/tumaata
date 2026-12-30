@@ -110,7 +110,8 @@ Enforced by: `reachingCommand` in `src/service.ts` and `src/documents.ts`;
 ### `SAL-CREDIT-1` A draft order past the customer's credit limit is not confirmed
 
 A customer's credit limit is a non-negative amount (null means no limit) set by `setCreditLimit`
-behind `sales.credit_limit.configure`. Confirming a draft order fails with `CreditLimitExceeded`,
+behind `sales.credit_limit.configure`, which keeps the reason of each change
+([ADR-0277](../../../docs/decisions/0277-keep-why-a-rule-changed.md)). Confirming a draft order fails with `CreditLimitExceeded`,
 before the order changes, when the customer's open receivables plus their confirmed orders not yet
 invoiced (never below zero) plus the order total exceed the limit. Billing answers the receivables
 and invoiced amounts through the `CreditExposure` port. A retried confirmation of a confirmed order

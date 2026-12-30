@@ -243,14 +243,14 @@ it.live.skipIf(databaseUrl === undefined)(
           api.Settlement.changePaymentTerm({
             headers,
             params: { id },
-            payload: { name: "Net 30 days", netDays: 30 },
+            payload: { reason: "Agreed with finance", name: "Net 30 days", netDays: 30 },
           })
 
         const assignTerm = (partyId: string, paymentTermId: string) =>
           api.Settlement.assignPartyTerm({
             headers,
             params: { id: partyId, side: "receivable" },
-            payload: { paymentTermId },
+            payload: { reason: "Agreed with finance", paymentTermId },
           })
 
         const configurePolicyOf = (subjectType: string) =>

@@ -17,7 +17,10 @@ import type {
   ApprovalLegalEntityMismatch,
   ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
-import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
+import {
+  type AuthorizationDenied,
+  RuleChangeNote,
+} from "../../../../framework/modules/authorization/mod.ts"
 import type { PartyNotFound, PartyRelationshipNotFound } from "../../party/mod.ts"
 import type { ProductInactive } from "../../product/mod.ts"
 import { OrderCurrency } from "./contract.ts"
@@ -358,6 +361,7 @@ export const SetCreditLimitInput = Schema.Struct({
   customerId: Uuid,
   /** Null removes the limit. */
   creditLimit: Schema.NullOr(FinancialMajorAmount),
+  ...RuleChangeNote,
 })
 
 export const QuotationCommandInput = Schema.Struct({ ...ScopedInput, quotationId: Uuid })
