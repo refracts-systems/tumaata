@@ -36,6 +36,8 @@ What its sources support, as far as they could be read (details under [Reference
 - **Hiding detail in levels has mixed results** in the same review. It spares the reader what is not needed, yet questions
   about a part were answered better when that part was open. A newer review of 47 studies still finds gaps
   [[5]](https://doi.org/10.3390/brainsci15050505).
+- **A diagram helps only a trained reader.** In two experiments of the review, process models beat written text for trained or
+  experienced people and made no difference for others.
 - **A tidy layout helps.** 37 people read diagrams that follow layout guidelines with less load and fewer mistakes than
   diagrams that break them on purpose [[6]](https://doi.org/10.1016/j.displa.2025.103236). Only its abstract was read.
 - **Documentation that comes from the running system** is the idea of living documentation [[7]](https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326), a book and not a study.
@@ -61,7 +63,8 @@ The process engine is deferred (ADR-0091), so a plan that starts in Process Stud
    | 5     | 4. Summaries and walkthroughs            | Text made from the process model                                                               | Phase 2            |
 
 5. **The panel is piloted on the supplier bill and the sales order.** It reads the chain of documents and the open approval, so
-   it needs no process engine. It names a person only to someone who may see that, and says when a next step is unknown.
+   it needs no process engine. It names a person only to someone who may see that, and says when a next step is unknown. It speaks in short
+   sentences and steps, not in the symbols of a process model, because most of its readers never learned them.
 6. **A level or a role filter hides detail, never a restriction.** A reader can always open the full process they may see, and
    is told that something is hidden.
 7. **A summary names the version it was made from,** and is made again when that changes. It is never edited by hand, or it
