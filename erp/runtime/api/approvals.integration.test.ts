@@ -72,8 +72,10 @@ const request: ApprovalRequestType = {
   decidedBy: null,
   steps: [],
   questions: [],
+  takenBack: [],
   decidedAt: null,
   withdrawnAt: null,
+  actedOnAt: null,
 }
 
 const TestHttpServices = Layer.mergeAll(Path.layer, Etag.layerWeak, HttpPlatform.layer).pipe(

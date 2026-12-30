@@ -123,11 +123,11 @@ export const makeQuestions = (
     }
   })
 
-  /** Closes what is still open, when the step was decided or the request ended. */
+  /** Closes what is still open: the step was decided, the one before it waits again, or the request ended. */
   const close = Effect.fnUntraced(function* (
     tenantId: string,
     requestId: string,
-    closedAs: "decided" | "withdrawn",
+    closedAs: "decided" | "withdrawn" | "reopened",
   ) {
     const closedAt = yield* now
 

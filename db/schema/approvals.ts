@@ -217,6 +217,8 @@ export const approvalRequests = approvalsSchema.table(
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     // When the requester took it back; the subject may then be submitted again (ADR-0174).
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    // When the owner of the document first acted on the decision; it stands from then on (ADR-0276).
+    actedOnAt: timestamp("acted_on_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (table) => [
@@ -227,6 +229,10 @@ export const approvalRequests = approvalsSchema.table(
     check(
       "approval_requests_withdrawn_check",
       sql`(${table.status}::text = 'withdrawn') = (${table.withdrawnAt} is not null)`,
+    ),
+    check(
+      "approval_requests_acted_on_check",
+      sql`${table.actedOnAt} is null or ${table.decidedAt} is not null`,
     ),
     check("approval_requests_amount_check", sql`${table.amount} >= 0`),
     check(
@@ -311,7 +317,8 @@ export const approvalRequestSteps = approvalsSchema.table(
 
 /**
  * Who agreed so far in a step that needs everyone it names (ADR-0195). `member` is the person the
- * agreement counts for: the one who gave it, or the delegator. Rows are only added.
+ * agreement counts for: the one who gave it, or the delegator. Rows are added, and leave only when their
+ * giver takes them back (ADR-0276).
  */
 export const approvalStepAgreements = approvalsSchema.table(
   "approval_step_agreements",
@@ -431,7 +438,7 @@ export const approvalQuestions = approvalsSchema.table(
     /** By the person who asked for the approval; nobody else can answer. */
     answer: text("answer"),
     answeredAt: timestamp("answered_at", { withTimezone: true }),
-    closedAs: text("closed_as", { enum: ["taken_back", "decided", "withdrawn"] }),
+    closedAs: text("closed_as", { enum: ["taken_back", "decided", "withdrawn", "reopened"] }),
     closedAt: timestamp("closed_at", { withTimezone: true }),
   },
   (table) => [
@@ -448,7 +455,7 @@ export const approvalQuestions = approvalsSchema.table(
       sql`(${table.answer} is null) = (${table.answeredAt} is null) and
         (${table.closedAs} is null) = (${table.closedAt} is null) and
         (${table.answeredAt} is null or ${table.closedAt} is null) and
-        coalesce(${table.closedAs} in ('taken_back', 'decided', 'withdrawn'), true)`,
+        coalesce(${table.closedAs} in ('taken_back', 'decided', 'withdrawn', 'reopened'), true)`,
     ),
     foreignKey({
       columns: [table.tenantId, table.requestId, table.stepNumber],
@@ -458,6 +465,43 @@ export const approvalQuestions = approvalsSchema.table(
         approvalRequestSteps.stepNumber,
       ],
       name: "approval_questions_step_fkey",
+    }).onDelete("cascade"),
+  ],
+)
+
+/**
+ * A decision that its own approver took back before anything used it (ADR-0276). The step then waits again
+ * and this row keeps what it said. Rows are only added.
+ */
+export const approvalTakenBackDecisions = approvalsSchema.table(
+  "approval_taken_back_decisions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    requestId: uuid("request_id").notNull(),
+    stepNumber: integer("step_number").notNull(),
+    decision: text("decision", { enum: ["approved", "rejected"] }).notNull(),
+    decidedBy: text("decided_by").notNull(),
+    onBehalfOf: text("on_behalf_of"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }).notNull(),
+    decisionReason: text("decision_reason"),
+    /** When it was taken back, by the person who decided. */
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("approval_taken_back_decisions_request_idx").on(table.tenantId, table.requestId),
+    check(
+      "approval_taken_back_decisions_decision_check",
+      sql`${table.decision} in ('approved', 'rejected')`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.requestId, table.stepNumber],
+      foreignColumns: [
+        approvalRequestSteps.tenantId,
+        approvalRequestSteps.requestId,
+        approvalRequestSteps.stepNumber,
+      ],
+      name: "approval_taken_back_decisions_step_fkey",
     }).onDelete("cascade"),
   ],
 )

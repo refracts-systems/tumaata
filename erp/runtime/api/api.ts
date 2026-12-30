@@ -856,6 +856,12 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     success: ApprovalRequest,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.post("takeBackApprovalDecision", "/approvals/requests/:id/decision/withdraw", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: ApprovalRequest,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("askApprovalQuestion", "/approvals/requests/:id/questions", {
     params: { id: Uuid },
     headers: tenantHeaders,

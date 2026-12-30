@@ -257,13 +257,15 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           assert.instanceOf(selfApproval, SelfApprovalForbidden)
-          yield* approvals.decide({
-            principal: approver,
-            tenantId,
-            requestId: drafted.approval!.id,
-            decision: "approve",
-          })
+          const asked = { principal: approver, tenantId, requestId: drafted.approval!.id }
+          yield* approvals.decide({ ...asked, decision: "approve" })
+          yield* approvals.takeBackDecision(asked)
+          const undone = yield* Effect.flip(purchasing.releasePurchaseOrder(release))
+          assert.instanceOf(undone, PurchaseOrderApprovalRequired)
+          yield* approvals.decide({ ...asked, decision: "approve" })
           const released = yield* purchasing.releasePurchaseOrder(release)
+          const used = yield* Effect.flip(approvals.takeBackDecision(asked))
+          assert.strictEqual(used._tag, "ApprovalDecisionUsed")
           assert.strictEqual(released.status, "confirmed")
           const line = released.lines[0]!
           assert.strictEqual(line.taxCodeId, inputVat.id)

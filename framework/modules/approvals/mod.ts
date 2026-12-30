@@ -40,6 +40,8 @@ export {
   SubmitApprovalInput,
   WaitingApproval,
   WaitingInput,
+  TakeBackDecisionInput,
+  UseDecisionInput,
   WithdrawApprovalInput,
 } from "./src/contract.ts"
 
@@ -57,6 +59,8 @@ export { ApprovalMeasure, standsFor } from "./src/measures.ts"
 
 export {
   ApprovalAlreadyDecided,
+  ApprovalDecisionUsed,
+  ApprovalTakeBackForbidden,
   ApprovalDraftNotFound,
   ApprovalReasonRequired,
   ApprovalLegalEntityMismatch,
@@ -77,6 +81,8 @@ export {
   DistinctApproverRequired,
   SelfApprovalForbidden,
 } from "./src/errors.ts"
+
+export { useApproval } from "./src/take-back.ts"
 
 export { ApprovalCapabilities } from "./src/capabilities.ts"
 

@@ -6,7 +6,7 @@ import * as Schema from "effect/Schema"
 import { StockConditionService } from "../../../erp/modules/inventory/mod.ts"
 import { ProductCategories } from "../../../erp/modules/product/mod.ts"
 import { Database, omitNullish, omitUndefined, uuidv7 } from "../../../framework/foundation/mod.ts"
-import { ApprovalService } from "../../../framework/modules/approvals/mod.ts"
+import { ApprovalService, useApproval } from "../../../framework/modules/approvals/mod.ts"
 import {
   AuthorizationService,
   reachingWarehouses,
@@ -482,6 +482,16 @@ export const makeQualityService = Effect.gen(function* () {
           )
         }
 
+        // The proposal that this one replaces keeps its answer: taking that back would ask about nothing.
+        if (status === "proposed") {
+          yield* approvals.closeForSubject({
+            principal,
+            tenantId,
+            subjectType: InspectionReleaseSubject.subjectType,
+            subjectId: decisions[0]!.id,
+          })
+        }
+
         const recorded = yield* record(decoded, judged)
 
         if (yield* askRelease(decoded, recorded, judged)) {
@@ -520,13 +530,12 @@ export const makeQualityService = Effect.gen(function* () {
           subjectId: decisions[0]!.id,
         })
 
-        if (approval?.status !== "approved") {
+        // Its approver may take it back until this transaction changes the stock (ADR-0276).
+        const waits = yield* useApproval(approvals, { principal, tenantId }, approval)
+
+        if (waits !== undefined) {
           return yield* Effect.fail(
-            new InspectionReleaseRequired({
-              tenantId,
-              inspectionId,
-              status: approval?.status ?? "withdrawn",
-            }),
+            new InspectionReleaseRequired({ tenantId, inspectionId, status: waits ?? "withdrawn" }),
           )
         }
 

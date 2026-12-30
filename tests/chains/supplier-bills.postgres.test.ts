@@ -303,14 +303,19 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const asked = yield* askedFor(dear.id)
           assert.strictEqual(asked?.amount, "100.00")
-          yield* approvals.decide({
-            principal: manager,
-            tenantId,
-            requestId: asked!.id,
-            decision: "approve",
-          })
+          const release = { principal: manager, tenantId, requestId: asked!.id }
+          yield* approvals.decide({ ...release, decision: "approve" })
           assert.deepStrictEqual(yield* held, [])
+
+          // Taken back, it holds the bill again; once the bill is paid the release stands.
+          yield* approvals.takeBackDecision(release)
+          assert.lengthOf(yield* held, 1)
+          yield* approvals.decide({ ...release, decision: "approve" })
           yield* pay(dear.id, "1100.00")
+          assert.strictEqual(
+            yield* refusal(approvals.takeBackDecision(release)),
+            "ApprovalDecisionUsed",
+          )
 
           // ---- A legal entity sets its own tolerance for the bills that come after.
           const tolerance = { percent: "20.00", amount: "1000.00" }

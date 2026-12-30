@@ -100,7 +100,8 @@ item that asks for a second function without a policy that covers it fails with
 needs no release.
 
 Once approved, `complete` changes the stock. A decision that was refused stays as it is, and the inspector
-decides again with a new decision, which asks for a release of its own.
+decides again with a new decision, which asks for a release of its own. An approval can be taken back until `complete` runs,
+and the refusal of a replaced decision stands ([ADR-0276](../../docs/decisions/0276-let-an-approver-take-back-a-decision-until-it-is-used.md)).
 
 ### `QC-RECALL-2` An open recall without news is told
 

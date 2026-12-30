@@ -145,7 +145,18 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const approved = yield* decide(manager, request.id, "approve")
           assert.strictEqual(approved.steps[0]?.decisionReason, "Target bulan ini")
+
+          const undo = approvals.takeBackDecision({
+            principal: manager,
+            tenantId,
+            requestId: request.id,
+          })
+
+          yield* undo
+          assert.strictEqual(yield* send(high.id), "needs: pending")
+          yield* decide(manager, request.id, "approve")
           assert.strictEqual(yield* send(high.id), "sent")
+          assert.strictEqual((yield* Effect.flip(undo))._tag, "ApprovalDecisionUsed")
 
           // A rejected quotation stays a draft.
           const refused = yield* draft("50")
@@ -337,8 +348,13 @@ it.effect.skipIf(databaseUrl === undefined)(
             (yield* Effect.flip(decide(seller, high)))._tag,
             "SelfApprovalForbidden",
           )
+          const { id: requestId } = yield* decide(manager, high)
+          const undo = approvals.takeBackDecision({ principal: manager, tenantId, requestId })
+          yield* undo
+          assert.strictEqual(yield* confirm(high), "needs: pending")
           yield* decide(manager, high)
           assert.strictEqual(yield* confirm(high), "confirmed")
+          assert.strictEqual((yield* Effect.flip(undo))._tag, "ApprovalDecisionUsed")
           assert.strictEqual((yield* Effect.flip(ask(high)))._tag, "SalesOrderInvalidState")
 
           // ---- A price that nothing can be compared with is not a discount of zero.

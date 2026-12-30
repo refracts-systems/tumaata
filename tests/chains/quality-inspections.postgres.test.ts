@@ -437,12 +437,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- Refused: the goods still wait, and the inspector decides again.
-          yield* answer("reject")
+          const undo = ({ id: requestId }: { readonly id: string }) =>
+            refusal(approvals.takeBackDecision({ principal: director, tenantId, requestId }))
+
+          const turnedDown = yield* answer("reject")
           assert.strictEqual(yield* refusal(complete()), "InspectionReleaseRequired")
           const again = yield* propose(["accept", "reject"])
           assert.deepStrictEqual([again.status, again.decisions.length], ["proposed", 2])
-          yield* answer("approve")
+          // [QC-REL-1] The refusal of a replaced proposal stands; the release can come back until it is used.
+          assert.strictEqual(yield* undo(turnedDown), "ApprovalDecisionUsed")
+          assert.isNull(yield* undo(yield* answer("approve")))
+          assert.strictEqual(yield* refusal(complete()), "InspectionReleaseRequired")
+          const release = yield* answer("approve")
           const done = yield* complete()
+          assert.strictEqual(yield* undo(release), "ApprovalDecisionUsed")
           assert.strictEqual(done.status, "decided")
           assert.deepStrictEqual(yield* complete(), done)
           assert.deepStrictEqual(yield* balance(laptop), [2, 0, 1])

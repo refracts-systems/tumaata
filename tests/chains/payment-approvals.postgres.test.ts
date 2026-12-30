@@ -214,6 +214,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(refused, "PaymentApprovalRequired")
           yield* decide(manager, approval!.id, "approve")
 
+          // An approval that was taken back lets nothing be paid.
+          const undo = approvals.takeBackDecision({
+            principal: manager,
+            tenantId,
+            requestId: approval!.id,
+          })
+
+          yield* undo
+          assert.strictEqual(
+            yield* refusal(settlement.makePayment(large)),
+            "PaymentApprovalRequired",
+          )
+          yield* decide(manager, approval!.id, "approve")
+
           // The approval is for this payment: not another amount, payee, or an earlier day.
           for (const other of [
             { ...large, amount: "1000.02" },
@@ -228,6 +242,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const paid = yield* settlement.makePayment({ ...large, paymentDate: "2026-12-21" })
           assert.strictEqual(paid.id, large.paymentId)
+          assert.strictEqual(yield* refusal(undo), "ApprovalDecisionUsed")
           assert.strictEqual(
             (yield* settlement.makePayment({ ...large, paymentDate: "2026-12-21" })).id,
             paid.id,

@@ -429,13 +429,16 @@ it.effect.skipIf(databaseUrl === undefined)(
             subjectId: large.id,
           })
 
-          yield* approvals.decide({
-            principal: director,
-            tenantId,
-            requestId: pending!.id,
-            decision: "approve",
-          })
+          const reviewed = { principal: director, tenantId, requestId: pending!.id }
+          yield* approvals.decide({ ...reviewed, decision: "approve" })
+          yield* approvals.takeBackDecision(reviewed)
+          assert.strictEqual(yield* refusal(accept), "ReturnApprovalRequired")
+          yield* approvals.decide({ ...reviewed, decision: "approve" })
           assert.strictEqual((yield* accept).status, "accepted")
+          assert.strictEqual(
+            yield* refusal(approvals.takeBackDecision(reviewed)),
+            "ApprovalDecisionUsed",
+          )
           // Units on the way back cannot be asked for twice.
           assert.strictEqual(
             yield* refusal(ask(first, delivery, "customer", "6", "none", false)),

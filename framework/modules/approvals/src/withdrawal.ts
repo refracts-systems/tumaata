@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import * as Clock from "effect/Clock"
 import * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
@@ -13,6 +13,7 @@ import {
   ApprovalWithdrawalForbidden,
 } from "./errors.ts"
 import type { Questions } from "./questions.ts"
+import { useDecision } from "./take-back.ts"
 
 /** Closes a locked pending request and the steps that still wait. */
 const close = Effect.fnUntraced(function* (
@@ -54,7 +55,8 @@ const close = Effect.fnUntraced(function* (
 
 /**
  * Closes what still waits about a document because its question is gone, such as goods that arrived. The
- * module that owns the document calls this in its own transaction; a decided request stays as it is.
+ * module that owns the document calls this in its own transaction. A decided request keeps its decision, and
+ * nobody takes that back afterwards, or it would ask again about nothing.
  */
 export const makeSubjectClosing = (database: DatabaseService, questions: Questions) =>
   Effect.fn("ApprovalService.closeForSubject")(function* (
@@ -65,7 +67,7 @@ export const makeSubjectClosing = (database: DatabaseService, questions: Questio
 
     yield* database.withTransaction(
       Effect.gen(function* () {
-        const waiting = yield* database.query(
+        const counted = yield* database.query(
           (db) =>
             db
               .select()
@@ -75,14 +77,21 @@ export const makeSubjectClosing = (database: DatabaseService, questions: Questio
                   eq(approvalRequests.tenantId, tenantId),
                   eq(approvalRequests.subjectType, subjectType),
                   eq(approvalRequests.subjectId, subjectId),
-                  eq(approvalRequests.status, "pending"),
+                  isNull(approvalRequests.withdrawnAt),
                 ),
               )
               .for("update"),
           "approvals.request.close.lock",
         )
 
-        yield* Effect.forEach(waiting, (row) => close(database, questions, row), { discard: true })
+        yield* Effect.forEach(
+          counted,
+          (row) =>
+            row.status === "pending"
+              ? close(database, questions, row).pipe(Effect.asVoid)
+              : useDecision(database, row.tenantId, row.id).pipe(Effect.asVoid),
+          { discard: true },
+        )
       }),
       "approvals.request.close.atomic",
     )

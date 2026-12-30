@@ -234,6 +234,7 @@ when the bill looks like an earlier one of the supplier and the legal entity hol
   A request that still waits is closed.
 - **By approval.** `billing.supplier_bill_variance` is asked in the transaction that posts the bill, for the difference, or
   for the whole bill when it may be a second one. The requester cannot approve it. A rejection leaves the hold.
+  Its approver can take it back, and the bill is held again, until a payment settles the bill ([ADR-0276](../../../docs/decisions/0276-let-an-approver-take-back-a-decision-until-it-is-used.md)).
 
 When no policy step covers the amount nobody is asked, and `requestBillVariance` asks later; until a step exists it fails
 with `BillVariancePolicyMissing`. A bill posted before this rule has no hold.

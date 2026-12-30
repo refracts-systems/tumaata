@@ -1446,7 +1446,7 @@ export const makeBillingService = Effect.gen(function* () {
         yield* require(document.legalEntityId)
 
         if (document.kind === "supplier_bill") {
-          yield* holds.requirePayable(decoded, document.id)
+          yield* holds.pay(decoded, document.id)
         }
 
         return yield* settle(

@@ -329,7 +329,8 @@ export const makeSalesDocumentService = Effect.gen(function* () {
 
   /**
    * Refuses a quotation whose policy asks for an approval it does not have. Its lines never change
-   * after the draft, so this runs before the transition, and the request it makes is kept.
+   * after the draft, so this runs before the transition, and the request it makes is kept. Gives the approved
+   * request, for the transition to use.
    */
   const requireApproval = Effect.fnUntraced(function* (
     { principal, tenantId, quotationId }: Schema.Schema.Type<typeof QuotationCommandInput>,
@@ -338,7 +339,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
     const quotation = yield* loadQuotation(tenantId, quotationId, false)
     yield* mayChange(quotation.legalEntityId)
 
-    if (quotation.status !== "draft") return
+    if (quotation.status !== "draft") return undefined
 
     const scope = { principal, tenantId }
     const { subjectType } = QuotationApprovalSubject
@@ -348,7 +349,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
       measures: { discount_percent: highestDiscount(quotation.lines) },
     }
 
-    if (!(yield* approvals.isRequired({ ...scope, subjectType, ...facts }))) return
+    if (!(yield* approvals.isRequired({ ...scope, subjectType, ...facts }))) return undefined
 
     const subject = { subjectType, subjectId: quotationId }
 
@@ -378,7 +379,7 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         reason: `Quotation with a discount of up to ${facts.measures.discount_percent}%`,
       }))
 
-    if (request.status === "approved" && standsFor(request, facts)) return
+    if (request.status === "approved" && standsFor(request, facts)) return request.id
 
     return yield* Effect.fail(
       new QuotationApprovalRequired({ tenantId, quotationId, status: request.status }),
@@ -1520,9 +1521,25 @@ export const makeSalesDocumentService = Effect.gen(function* () {
         SalesCapabilities.quotationSend,
       )(input)
 
-      yield* requireApproval(decoded, require)
+      const requestId = yield* requireApproval(decoded, require)
+      const { principal, tenantId, quotationId } = decoded
 
-      return yield* transition(decoded, "draft", "sent", require)
+      // Its approver may have taken it back since it was read (ADR-0276).
+      return yield* transition(decoded, "draft", "sent", require, () =>
+        requestId === undefined
+          ? Effect.void
+          : approvals
+              .useDecision({ principal, tenantId, requestId })
+              .pipe(
+                Effect.flatMap((stands) =>
+                  stands
+                    ? Effect.void
+                    : Effect.fail(
+                        new QuotationApprovalRequired({ tenantId, quotationId, status: "pending" }),
+                      ),
+                ),
+              ),
+      )
     }),
     acceptQuotation: Effect.fn("SalesDocumentService.acceptQuotation")(function* (
       input: Schema.Codec.Encoded<typeof AcceptQuotationInput>,

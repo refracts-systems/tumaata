@@ -41,6 +41,18 @@ export class ApprovalWithdrawalForbidden extends Schema.TaggedError<ApprovalWith
   { tenantId: Uuid, requestId: Uuid },
 ) {}
 
+/** Only an active member takes back a decision, and only their own (ADR-0276). */
+export class ApprovalTakeBackForbidden extends Schema.TaggedError<ApprovalTakeBackForbidden>()(
+  "ApprovalTakeBackForbidden",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
+/** The next step was decided, the document used the decision, or the request was withdrawn. */
+export class ApprovalDecisionUsed extends Schema.TaggedError<ApprovalDecisionUsed>()(
+  "ApprovalDecisionUsed",
+  { tenantId: Uuid, requestId: Uuid },
+) {}
+
 /** A step has one open question; the person who asked it takes it back before deciding without the answer. */
 export class ApprovalQuestionOpen extends Schema.TaggedError<ApprovalQuestionOpen>()(
   "ApprovalQuestionOpen",

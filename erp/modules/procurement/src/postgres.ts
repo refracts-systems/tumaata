@@ -195,7 +195,12 @@ export const makeProcurementService = Effect.gen(function* () {
 
       const granted = yield* approvals.getForSubject({ ...scope, ...subject })
 
-      if (ApprovalCover.$is("Covered")(decideApprovalCover(granted, total))) return undefined
+      if (granted !== null && ApprovalCover.$is("Covered")(decideApprovalCover(granted, total))) {
+        // Its approver may have taken it back since it was read; the order is confirmed right after this.
+        return (yield* approvals.useDecision({ ...scope, requestId: granted.id }))
+          ? undefined
+          : "pending"
+      }
 
       // Leave a pending request so an approver can act on it.
       const request =

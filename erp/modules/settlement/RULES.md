@@ -207,7 +207,8 @@ Enforced by: `src/payment-approvals.ts`; `tests/chains/payment-approvals.postgre
 The party, amount, cash account, order, and allocations are those that were asked, and the day is the one asked or a later
 one. The named bank account has the same bank, number, and holder; without a name the party has the same accounts. It gives no more reason to look than it did then. Anything else fails with
 `PaymentRequestChanged`: the payment is asked for again under a new id, or after the request is withdrawn.
-PostgreSQL refuses to change what was asked.
+PostgreSQL refuses to change what was asked. The approver can take the approval back until the payment is recorded
+([ADR-0276](../../../docs/decisions/0276-let-an-approver-take-back-a-decision-until-it-is-used.md)).
 
 ### `SET-PAYEE-1` A payment to an account the payer entered is found, and a second person confirms the account
 

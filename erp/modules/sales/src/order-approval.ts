@@ -80,7 +80,10 @@ type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
 /** Whether an order still misses the approval that its policy asks for. */
 export interface OrderApprovalCheck {
-  /** Null when nothing is missing, else the status of its request, or `missing` without one. */
+  /**
+   * Null when nothing is missing, else the status of its request, or `missing` without one. Asked in the
+   * transaction that confirms the order, which uses the approval.
+   */
   readonly missing: (order: {
     readonly principal: Schema.Schema.Type<typeof Principal>
     readonly tenantId: string
@@ -176,9 +179,11 @@ const makeOrderApprovalCheck = Effect.gen(function* () {
 
       if (request === null) return "missing"
 
-      return request.status === "approved" && standsFor(request, factsOf(order))
-        ? null
-        : request.status
+      if (request.status !== "approved" || !standsFor(request, factsOf(order)))
+        return request.status
+
+      // Its approver may have taken it back since it was read; from here on nobody does (ADR-0276).
+      return (yield* approvals.useDecision({ ...scope, requestId: request.id })) ? null : "pending"
     }),
   } satisfies OrderApprovalCheck
 })

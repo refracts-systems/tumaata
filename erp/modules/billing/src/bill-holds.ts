@@ -210,12 +210,30 @@ export const makeBillHolds = (
       : { billId: invoiceId, amount, approval }
   })
 
+  /** The approval that lets a held bill be paid; none when nothing holds the bill. */
   const requirePayable = Effect.fnUntraced(function* (scope: Scope, invoiceId: string) {
     const [hold] = yield* open(scope.tenantId, eq(billHolds.invoiceId, invoiceId))
 
-    if (hold === undefined || approves(yield* approvalOf(scope, invoiceId), hold)) return
+    if (hold === undefined) return undefined
 
-    return yield* Effect.fail(new BillPaymentHeld({ tenantId: scope.tenantId, invoiceId }))
+    const approval = yield* approvalOf(scope, invoiceId)
+
+    return approval !== null && approves(approval, hold)
+      ? approval.id
+      : yield* Effect.fail(new BillPaymentHeld({ tenantId: scope.tenantId, invoiceId }))
+  })
+
+  /** Asked in the transaction that settles the bill, after which nobody takes the approval back. */
+  const pay = Effect.fnUntraced(function* (scope: Scope, invoiceId: string) {
+    const { principal, tenantId } = scope
+    const requestId = yield* requirePayable(scope, invoiceId)
+
+    if (
+      requestId !== undefined &&
+      !(yield* approvals.useDecision({ principal, tenantId, requestId }))
+    ) {
+      return yield* Effect.fail(new BillPaymentHeld({ tenantId, invoiceId }))
+    }
   })
 
   const list = Effect.fnUntraced(function* (scope: Scope, legalEntityId: string) {
@@ -349,17 +367,18 @@ export const makeBillHolds = (
 
       if ((left.get(invoiceId) ?? 0n) > minor(hold.tolerance)) continue
 
-      // An approval ended this one before.
-      if (approves(yield* approvalOf(scope, invoiceId), hold)) continue
+      // An approval ended this one before; closing below keeps it from being taken back for nothing.
+      const approved = approves(yield* approvalOf(scope, invoiceId), hold)
 
-      yield* database.query(
-        (db) =>
-          db
-            .update(billHolds)
-            .set({ releasedAt: new Date(), releasedBy })
-            .where(and(eq(billHolds.tenantId, tenantId), eq(billHolds.invoiceId, invoiceId))),
-        "billing.bill_hold.release",
-      )
+      if (!approved)
+        yield* database.query(
+          (db) =>
+            db
+              .update(billHolds)
+              .set({ releasedAt: new Date(), releasedBy })
+              .where(and(eq(billHolds.tenantId, tenantId), eq(billHolds.invoiceId, invoiceId))),
+          "billing.bill_hold.release",
+        )
 
       yield* approvals.closeForSubject({
         principal: scope.principal,
@@ -416,6 +435,7 @@ export const makeBillHolds = (
     place,
     askAgain,
     requirePayable,
+    pay,
     list,
     review,
     reviewCredited,
