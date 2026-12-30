@@ -61,8 +61,9 @@ documents use a language per party or template, and regulated documents follow l
 Terms and tone are in [`../design/DESIGN.md`](../design/DESIGN.md)
 ([ADR-0144](../decisions/0144-adopt-indonesian-and-english-interface-languages.md)).
 
-**Decided, not yet built:** Lingui, its Solid 2 package, and the `.po` files arrive with the first screen that is
-built or rebuilt. Until then the application is English only, apart from the situations feature.
+**Decided, not yet built:** the `.po` files and Lingui's configuration arrive with the first screen
+that is built or rebuilt. Until then the application is English only, apart from the situations
+feature. Lingui's Solid 2 package is already in `packages/lingui-solid`.
 
 ## Boundaries
 

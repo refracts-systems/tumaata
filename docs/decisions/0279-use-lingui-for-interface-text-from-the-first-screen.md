@@ -1,7 +1,7 @@
 # ADR-0279: Use Lingui for Interface Text from the First Screen
 
 - Status: Accepted
-- Implementation: Not built
+- Implementation: Partial (the copy of the Solid package; the rest comes with the first screen)
 - Date: 2026-12-30
 - Amends: ADR-0144 (decision 7 and its approach: tumaata's own typed catalog), ADR-0180 (decisions 3 and 7,
   and "A library": how text is written, and when `.po` starts)
@@ -65,7 +65,8 @@ Until Lingui releases a version for Solid 2, its Solid package is kept in this r
   `5837903f08f035868d4a98809bab4b8c092876e5`.
 - A fix goes to the draft first and is copied from there. tumaata adds no behavior of its own.
 - Every other Lingui package comes from npm.
-- The folder arrives with its first consumer, not before (ADR-0091 decision 4).
+- The folder arrives before its first consumer. ADR-0091 decision 4 would wait for it; the owner chose on 2026-12-30 to
+  have the copy in place, as with Skullet (ADR-0280).
 
 It is deleted when an npm release of `@lingui/solid` accepts Solid 2 and passes the same tests. If the draft is
 rejected, the owner decides again between keeping the copy and binding `@lingui/core` directly.
@@ -144,7 +145,8 @@ a server), tumaata's real application, and a translation tool opening the files.
 
 ## Implementation status
 
-- [ ] `packages/lingui-solid`, the Lingui configuration, and `apps/web/src/shared/i18n`, with the first screen of
+- [x] `packages/lingui-solid`, with its 58 unit tests in continuous integration
+- [ ] The Lingui configuration and `apps/web/src/shared/i18n`, with the first screen of
       January 2027, the list of situations (ADR-0280 decision 8)
 - [ ] The CI steps and the check of placeholders and tags
 - [ ] The lint rule against literal text

@@ -42,6 +42,8 @@ export default defineConfig({
           globalSetup: ["./tests/frontend/global-setup.ts"],
         },
       },
+      // The copy of Lingui's Solid package (ADR-0279), with its own configuration.
+      "packages/lingui-solid/vitest.config.ts",
       // The copy of Skullet's Solid wrapper (ADR-0280): its own tests need a real layout.
       {
         extends: false,

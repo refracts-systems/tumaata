@@ -93,10 +93,10 @@ jobs:
       matrix:
         include:
           - name: repository 1/2
-            args: --project repository --shard=1/2
+            args: --project repository --project lingui-solid --shard=1/2
             browser: false
           - name: repository 2/2
-            args: --project repository --shard=2/2
+            args: --project repository --project lingui-solid --shard=2/2
             browser: false
           - name: frontend
             args: --project frontend --project skullet

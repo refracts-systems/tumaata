@@ -1,0 +1,42 @@
+{
+  "name": "@lingui/solid",
+  "version": "6.13.0",
+  "private": true,
+  "description": "Copy of Lingui's Solid package with its draft for Solid 2, until upstream releases it (ADR-0279).",
+  "license": "MIT",
+  "author": "Huliiiiii",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts",
+    "./macro": {
+      "browser": "./macro/browser.mjs",
+      "types": "./macro/index.d.mts",
+      "default": "./macro/index.mjs"
+    }
+  },
+  "dependencies": {
+    "@lingui/babel-plugin-lingui-macro": "6.13.0",
+    "@lingui/conf": "6.13.0",
+    "@lingui/core": "6.13.0"
+  },
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@solidjs/testing-library": "1.0.0-rc.2",
+    "@solidjs/vite-plugin": "3.0.0",
+    "@solidjs/web": "2.0.0",
+    "@types/babel__core": "7.20.5",
+    "babel-plugin-macros": "3.1.0",
+    "happy-dom": "20.14.6",
+    "solid-js": "2.0.0"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "2.0.0",
+    "babel-plugin-macros": "3.1.0",
+    "solid-js": "2.0.0"
+  },
+  "peerDependenciesMeta": {
+    "babel-plugin-macros": { "optional": true }
+  }
+}
