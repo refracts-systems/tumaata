@@ -12,6 +12,7 @@ import {
   DetermineTaxCodesInput,
   ListTaxCodesInput,
   SetProductTaxDefaultInput,
+  SetUndeliveredTaxInput,
   type TaxService,
 } from "./contract.ts"
 import { TaxCodeNotFound } from "./errors.ts"
@@ -40,6 +41,19 @@ export const makeTaxServiceFromStore = <R>(storeEffect: Effect.Effect<TaxStore, 
       const { principal: _principal, ...command } = decoded
 
       return yield* store.createTaxCode({ ...command, code: command.code.toUpperCase() })
+    })
+
+    const setUndeliveredTax = Effect.fn("TaxService.setUndeliveredTax")(function* (
+      input: Schema.Codec.Encoded<typeof SetUndeliveredTaxInput>,
+    ) {
+      const { tenantId, taxCodeId, undelivered } = yield* authorized(
+        SetUndeliveredTaxInput,
+        TaxCapabilities.taxCodeCreate,
+      )(input)
+
+      const code = yield* store.setUndeliveredTax(tenantId, taxCodeId, undelivered)
+
+      return code ?? (yield* Effect.fail(new TaxCodeNotFound({ tenantId, taxCodeId })))
     })
 
     const addTaxCodeRate = Effect.fn("TaxService.addTaxCodeRate")(function* (
@@ -121,6 +135,7 @@ export const makeTaxServiceFromStore = <R>(storeEffect: Effect.Effect<TaxStore, 
     return {
       listTaxCodes,
       createTaxCode,
+      setUndeliveredTax,
       addTaxCodeRate,
       setProductTaxDefault,
       determineTaxCodes,

@@ -70,6 +70,7 @@ import {
   SupplierPriceNotFound,
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
+import { ReceiptFollowUp } from "./receipt-follow-up.ts"
 import { makeFindReferences } from "./references.ts"
 import { makePurchaseDates } from "./order-dates.ts"
 import { makeArrivalPunctuality } from "./punctuality.ts"
@@ -186,6 +187,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
   const stock = yield* StockKeepingService
   const procurement = yield* ProcurementService
   const ledger = yield* GeneralLedgerService
+  const followReceipt = yield* ReceiptFollowUp
 
   const loadSupplier = (principal: Principal, tenantId: string, supplierAccountId: string) =>
     Effect.gen(function* () {
@@ -1145,6 +1147,8 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
             })),
           }),
         )
+
+        if (recorded === undefined) yield* followReceipt(decoded)
 
         return {
           id: receiptId,

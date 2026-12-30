@@ -1,15 +1,18 @@
 import { sql } from "drizzle-orm"
 import {
   bigint,
+  boolean,
   bytea,
   check,
   date,
   foreignKey,
   index,
   integer,
+  numeric,
   pgSchema,
   primaryKey,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -426,8 +429,241 @@ export const importedArtifacts = billingSchema.table(
 )
 
 /**
- * The supplier bill an approval of its variance was asked for (BIL-BILL-2). The approval covers this
- * content only. Rows are never changed; an approval request is Approvals' own, so it has no key here.
+ * The standing bill that holds a supplier's invoice number (ADR-0259). The key refuses a second one, unless the
+ * legal entity takes repeated numbers and holds their payment (ADR-0261). The row goes when the bill is credited
+ * in full.
+ */
+export const supplierReferences = billingSchema.table(
+  "supplier_references",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    /** The number in capital letters and without spaces. */
+    referenceKey: text("reference_key").notNull(),
+    /** The number without punctuation and leading zeros, to find one that looks alike (ADR-0260). */
+    looseKey: text("loose_key").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    /** An earlier standing bill has the number too. */
+    repeated: boolean("repeated").notNull().default(false),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.invoiceId] }),
+    uniqueIndex("supplier_references_number_key")
+      .on(table.tenantId, table.legalEntityId, table.partyId, table.referenceKey)
+      .where(sql`not ${table.repeated}`),
+    index("supplier_references_loose_key_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.partyId,
+      table.looseKey,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "supplier_references_invoice_fkey",
+    }),
+    check(
+      "supplier_references_key_check",
+      sql`${table.referenceKey} <> '' and ${table.referenceKey} !~ '[[:space:]]'`,
+    ),
+  ],
+)
+
+/**
+ * Why the payment of a posted bill waits (BIL-BILL-2), and what ended that. PostgreSQL lets a row change
+ * once, when the hold ends by itself; an approval is Approvals' own and leaves the row as it is.
+ */
+export const billHolds = billingSchema.table(
+  "bill_holds",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    /** Units that were not here at the time, at the billed price. */
+    quantityDifference: money("quantity_difference"),
+    /** What the units that were here cost more than on the order. */
+    priceDifference: money("price_difference"),
+    tolerance: money("tolerance"),
+    /** Another bill of the supplier whose number looks like this one. */
+    similarInvoiceId: uuid("similar_invoice_id"),
+    createdAt: createdAt(),
+    releasedAt: timestamp("released_at", { withTimezone: true }),
+    releasedBy: text("released_by", { enum: ["arrival", "credit"] }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.invoiceId] }),
+    index("bill_holds_open_idx")
+      .on(table.tenantId)
+      .where(sql`${table.releasedAt} is null`),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_holds_invoice_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.similarInvoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_holds_similar_invoice_fkey",
+    }),
+    check(
+      "bill_holds_reason_check",
+      sql`${table.quantityDifference} >= 0 and ${table.priceDifference} >= 0 and ${table.tolerance} >= 0 and
+        (${table.similarInvoiceId} is not null or
+          ${table.quantityDifference} + ${table.priceDifference} > ${table.tolerance})`,
+    ),
+    check(
+      "bill_holds_released_check",
+      sql`(${table.releasedAt} is null) = (${table.releasedBy} is null) and
+        coalesce(${table.releasedBy} in ('arrival', 'credit'), true)`,
+    ),
+  ],
+)
+
+/** The earlier bills that a posted bill looked like, and what was done about it (ADR-0261). Rows never change. */
+export const billLookalikes = billingSchema.table(
+  "bill_lookalikes",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    earlierInvoiceId: uuid("earlier_invoice_id").notNull(),
+    kind: text("kind", {
+      enum: ["same_number", "other_writing", "one_character", "same_day_total"],
+    }).notNull(),
+    action: text("action", { enum: ["warn", "hold"] }).notNull(),
+    /** The exception for the supplier that chose the action; null when the legal entity's setting did. */
+    exceptionId: uuid("exception_id"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.invoiceId, table.earlierInvoiceId] }),
+    index("bill_lookalikes_earlier_idx").on(table.tenantId, table.earlierInvoiceId),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_lookalikes_invoice_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.earlierInvoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "bill_lookalikes_earlier_invoice_fkey",
+    }),
+    check(
+      "bill_lookalikes_values_check",
+      sql`${table.kind} in ('same_number', 'other_writing', 'one_character', 'same_day_total') and
+        ${table.action} in ('warn', 'hold') and (${table.kind} <> 'same_number' or ${table.action} = 'hold')`,
+    ),
+  ],
+)
+
+const lookalikeAction = (name: string) => text(name, { enum: ["warn", "hold", "refuse"] }).notNull()
+
+/** What a legal entity does with a bill that looks like another. Every change is a row; the last one counts. */
+export const billLookalikeRules = billingSchema.table(
+  "bill_lookalike_rules",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    sameNumber: text("same_number", { enum: ["hold", "refuse"] }).notNull(),
+    otherWriting: lookalikeAction("other_writing"),
+    oneCharacter: lookalikeAction("one_character"),
+    sameDayTotal: lookalikeAction("same_day_total"),
+    configuredBy: text("configured_by").notNull(),
+    configuredAt: timestamp("configured_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("bill_lookalike_rules_latest_idx").on(table.tenantId, table.legalEntityId, table.id),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "bill_lookalike_rules_tenant_id_fkey",
+    }),
+    check(
+      "bill_lookalike_rules_values_check",
+      sql`${table.sameNumber} in ('hold', 'refuse') and
+        ${table.otherWriting} in ('warn', 'hold', 'refuse') and
+        ${table.oneCharacter} in ('warn', 'hold', 'refuse') and
+        ${table.sameDayTotal} in ('warn', 'hold', 'refuse')`,
+    ),
+  ],
+)
+
+/**
+ * What a legal entity decided for one supplier instead of its own settings (ADR-0264). Every change is a row, and
+ * the last one of a supplier counts through its last day; a row without one ends the exception. A case that is null
+ * follows the legal entity. Another setting, such as the tolerance, can become a column here.
+ */
+export const billExceptions = billingSchema.table(
+  "bill_exceptions",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    sameNumber: text("same_number", { enum: ["hold", "refuse"] }),
+    otherWriting: text("other_writing", { enum: ["warn", "hold", "refuse"] }),
+    oneCharacter: text("one_character", { enum: ["warn", "hold", "refuse"] }),
+    sameDayTotal: text("same_day_total", { enum: ["warn", "hold", "refuse"] }),
+    validTo: date("valid_to", { mode: "string" }),
+    reason: text("reason").notNull(),
+    configuredBy: text("configured_by").notNull(),
+    configuredAt: timestamp("configured_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("bill_exceptions_latest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.partyId,
+      table.id,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.partyId],
+      foreignColumns: [parties.tenantId, parties.id],
+      name: "bill_exceptions_party_fkey",
+    }),
+    check(
+      "bill_exceptions_values_check",
+      sql`${table.reason} <> '' and coalesce(${table.sameNumber} in ('hold', 'refuse'), true) and
+        coalesce(${table.otherWriting} in ('warn', 'hold', 'refuse'), true) and
+        coalesce(${table.oneCharacter} in ('warn', 'hold', 'refuse'), true) and
+        coalesce(${table.sameDayTotal} in ('warn', 'hold', 'refuse'), true)`,
+    ),
+    check(
+      "bill_exceptions_content_check",
+      sql`(${table.validTo} is not null) =
+        (num_nonnulls(${table.sameNumber}, ${table.otherWriting}, ${table.oneCharacter}, ${table.sameDayTotal}) > 0)`,
+    ),
+  ],
+)
+
+/** How far a bill of a legal entity may differ before its payment waits; without a row the defaults count. */
+export const billTolerances = billingSchema.table(
+  "bill_tolerances",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    percent: numeric("percent", { precision: 5, scale: 2 }).notNull(),
+    amount: money("amount"),
+    configuredBy: text("configured_by").notNull(),
+    configuredAt: timestamp("configured_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.legalEntityId] }),
+    foreignKey({
+      columns: [table.tenantId],
+      foreignColumns: [tenants.id],
+      name: "bill_tolerances_tenant_id_fkey",
+    }).onDelete("cascade"),
+    check(
+      "bill_tolerances_values_check",
+      sql`${table.percent} between 0 and 100 and ${table.amount} >= 0`,
+    ),
+  ],
+)
+
+/**
+ * The bill an approval was asked for before bills were posted with their difference (ADR-0260). Kept as
+ * evidence; nothing writes here any more. Rows are never changed; an approval request is Approvals' own, so it has no key here.
  */
 export const billVarianceRequests = billingSchema.table(
   "bill_variance_requests",
@@ -447,5 +683,192 @@ export const billVarianceRequests = billingSchema.table(
       name: "bill_variance_requests_tenant_id_fkey",
     }).onDelete("cascade"),
     check("bill_variance_requests_content_check", sql`${table.content} <> ''`),
+  ],
+)
+
+/**
+ * What is done with goods that were billed and never came (ADR-0263). A row changes once, when it is posted
+ * after its approval; the approval itself is Approvals' own.
+ */
+export const missingGoodsClearings = billingSchema.table(
+  "missing_goods_clearings",
+  {
+    id: uuid("id").primaryKey(),
+    tenantId: uuid("tenant_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    partyId: uuid("party_id").notNull(),
+    /** The supplier owes the value, or it is lost. */
+    outcome: text("outcome", { enum: ["claim", "loss"] }).notNull(),
+    reason: text("reason").notNull(),
+    value: money("value"),
+    /** Input tax of the units, for whoever reviews the tax return; nothing is posted for it. */
+    inputTax: money("input_tax"),
+    requestedBy: text("requested_by").notNull(),
+    createdAt: createdAt(),
+    postingDate: date("posting_date", { mode: "string" }),
+    journalEntryId: uuid("journal_entry_id"),
+    postedBy: text("posted_by"),
+  },
+  (table) => [
+    unique("missing_goods_clearings_tenant_id_id_key").on(table.tenantId, table.id),
+    index("missing_goods_clearings_entity_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+    ),
+    index("missing_goods_clearings_order_idx").on(table.tenantId, table.purchaseOrderId),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "missing_goods_clearings_legal_entity_fkey",
+    }),
+    check(
+      "missing_goods_clearings_values_check",
+      sql`${table.outcome} in ('claim', 'loss') and ${table.reason} <> '' and ${table.value} >= 0 and
+        ${table.inputTax} >= 0`,
+    ),
+    check(
+      "missing_goods_clearings_posted_check",
+      sql`num_nonnulls(${table.postingDate}, ${table.journalEntryId}, ${table.postedBy}) in (0, 3)`,
+    ),
+  ],
+)
+
+/** The units of a clearing at the price of the order. Rows never change. */
+export const missingGoodsClearingLines = billingSchema.table(
+  "missing_goods_clearing_lines",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    unitPrice: money("unit_price"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.clearingId, table.purchaseOrderLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId],
+      foreignColumns: [missingGoodsClearings.tenantId, missingGoodsClearings.id],
+      name: "missing_goods_clearing_lines_clearing_fkey",
+    }),
+    check(
+      "missing_goods_clearing_lines_values_check",
+      sql`${table.quantity} > 0 and ${table.unitPrice} >= 0`,
+    ),
+  ],
+)
+
+/**
+ * Which billed units a clearing is about, with their input tax and what the tax code said of it that day
+ * (ADR-0265). Rows never change.
+ */
+export const missingGoodsClearingBills = billingSchema.table(
+  "missing_goods_clearing_bills",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    invoiceLineId: uuid("invoice_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    inputTax: money("input_tax"),
+    undelivered: text("undelivered", { enum: ["review", "stays", "falls_away"] }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.clearingId, table.invoiceLineId] }),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId, table.purchaseOrderLineId],
+      foreignColumns: [
+        missingGoodsClearingLines.tenantId,
+        missingGoodsClearingLines.clearingId,
+        missingGoodsClearingLines.purchaseOrderLineId,
+      ],
+      name: "missing_goods_clearing_bills_line_fkey",
+    }),
+    foreignKey({
+      columns: [table.tenantId, table.invoiceId],
+      foreignColumns: [invoices.tenantId, invoices.id],
+      name: "missing_goods_clearing_bills_invoice_fkey",
+    }),
+    check(
+      "missing_goods_clearing_bills_values_check",
+      sql`${table.quantity} > 0 and ${table.inputTax} >= 0 and
+        ${table.undelivered} in ('review', 'stays', 'falls_away')`,
+    ),
+  ],
+)
+
+/** Units of a clearing that came after all, were credited, or were taken back by a person. Rows never change. */
+export const missingGoodsUndoings = billingSchema.table(
+  "missing_goods_undoings",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    undoingId: uuid("undoing_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    purchaseOrderLineId: uuid("purchase_order_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    cause: text("cause", { enum: ["arrival", "credit", "person"] }).notNull(),
+    reason: text("reason"),
+    postingDate: date("posting_date", { mode: "string" }).notNull(),
+    undoneBy: text("undone_by").notNull(),
+    journalEntryId: uuid("journal_entry_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.undoingId, table.purchaseOrderLineId] }),
+    index("missing_goods_undoings_line_idx").on(
+      table.tenantId,
+      table.clearingId,
+      table.purchaseOrderLineId,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId, table.purchaseOrderLineId],
+      foreignColumns: [
+        missingGoodsClearingLines.tenantId,
+        missingGoodsClearingLines.clearingId,
+        missingGoodsClearingLines.purchaseOrderLineId,
+      ],
+      name: "missing_goods_undoings_line_fkey",
+    }),
+    check(
+      "missing_goods_undoings_values_check",
+      sql`${table.quantity} > 0 and ${table.cause} in ('arrival', 'credit', 'person') and
+        (${table.cause} = 'person') = (${table.reason} is not null)`,
+    ),
+  ],
+)
+
+/** The billed units that an undoing put back, with the input tax that came back with them. Rows never change. */
+export const missingGoodsUndoingBills = billingSchema.table(
+  "missing_goods_undoing_bills",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    undoingId: uuid("undoing_id").notNull(),
+    clearingId: uuid("clearing_id").notNull(),
+    invoiceLineId: uuid("invoice_line_id").notNull(),
+    quantity: bigint("quantity", { mode: "string" }).notNull(),
+    inputTax: money("input_tax"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.undoingId, table.invoiceLineId] }),
+    index("missing_goods_undoing_bills_clearing_idx").on(
+      table.tenantId,
+      table.clearingId,
+      table.invoiceLineId,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.clearingId, table.invoiceLineId],
+      foreignColumns: [
+        missingGoodsClearingBills.tenantId,
+        missingGoodsClearingBills.clearingId,
+        missingGoodsClearingBills.invoiceLineId,
+      ],
+      name: "missing_goods_undoing_bills_bill_fkey",
+    }),
+    check(
+      "missing_goods_undoing_bills_values_check",
+      sql`${table.quantity} > 0 and ${table.inputTax} >= 0`,
+    ),
   ],
 )

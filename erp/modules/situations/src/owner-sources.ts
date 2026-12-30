@@ -39,22 +39,13 @@ export const makeOwnerSources = Effect.gen(function* () {
 
   const mismatches = (scope: SituationScope<string>) =>
     Effect.gen(function* () {
-      const bills = yield* billing.listBillMismatches(scope)
+      const bills = yield* billing.listHeldBills(scope)
       const found = new Map<string, { subjectType: string; severity: Severity }>()
 
       for (const bill of bills) {
-        const gap = bill.difference.replace(/^-/, "")
-
-        const needsApproval = yield* approvals.isRequired({
-          principal: scope.principal,
-          tenantId: scope.tenantId,
-          subjectType: "billing.supplier_bill_variance",
-          amount: gap,
-        })
-
         found.set(bill.invoiceId, {
           subjectType: "billing.document",
-          severity: mismatchSeverity(needsApproval),
+          severity: mismatchSeverity(bill.approval !== null),
         })
       }
 
@@ -89,8 +80,11 @@ export const makeOwnerSources = Effect.gen(function* () {
                       subjectType: "approvals.request",
                       severity: approvalSeverity(item.reachesLastStep),
                       flow: approvalFlow(item.subjectType),
-                      // Whoever can decide it hears first; escalation goes to others later.
-                      tell: item.candidates,
+                      // Whoever can decide it hears first; escalation goes to others later. A requester
+                      // who owes an answer hears it too (ADR-0257).
+                      tell: item.waitsForAnswer
+                        ? [...item.candidates, item.requestedBy]
+                        : item.candidates,
                     },
               ]),
             ),

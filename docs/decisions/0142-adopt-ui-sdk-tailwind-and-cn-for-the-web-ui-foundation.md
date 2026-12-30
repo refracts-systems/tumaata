@@ -10,6 +10,7 @@
 - Supersedes: on cutover only, ADR-0056 for the styling substrate; ADR-0074 and ADR-0114 for the
   accessible primitive source
 - Superseded by: None
+- Amended by: ADR-0266
 - Changes: `docs/architecture/design-system.md`
 
 > **Related documents**

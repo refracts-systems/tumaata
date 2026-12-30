@@ -143,6 +143,9 @@ and records the source (a Settlement payment or a credit note). More than the op
 `SettlementExceedsOpenAmount`; the same source again returns the document when the amount is the
 same and fails with `SettlementConflict` otherwise.
 
+A held supplier bill (`BIL-BILL-2`) is not settled by a payment, an advance, or a withholding
+(`BillPaymentHeld`). A credit note is applied to it.
+
 `releaseSettlement` opens again what one source settled, when the module that owns the source cancels it:
 the settlement stays, and an opposite one is added under the same id, on or after its day. Releasing twice
 changes nothing (ADR-0208).
@@ -206,44 +209,121 @@ Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),
 [ADR-0103](../../../docs/decisions/0103-adopt-threshold-approvals-with-separation-of-duties.md),
 [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
-### `BIL-BILL-1` A supplier bill is matched against received, returned, and billed quantity
+### `BIL-BILL-1` A supplier bill on an order is posted, whatever it asks
 
-`billPurchaseOrder` (`billing.supplier_bill.create`) locks the confirmed purchase order and, per
-line, treats as billable the received quantity less returned less net billed (billed on supplier
-bills less credited on supplier credit notes), from Procurement's matching view. A line not on the
-order, or more than billable without a covering variance approval, fails with
-`BillExceedsReceipt`. A repeated bill id returns the posted bill.
+`billPurchaseOrder` (`billing.supplier_bill.create`) locks the confirmed purchase order and matches each line against
+Procurement's view of it: received less returned, less what earlier bills took net of supplier credit notes. What the
+supplier asks is a debt from the day of the bill, so a unit that is not here or costs more is posted too. Only a line
+that is not on the order is refused (`BillLineNotOnOrder`). A repeated bill id returns the posted bill.
+Why: [ADR-0260](../../../docs/decisions/0260-post-a-bill-that-differs-and-hold-its-payment.md).
 Enforced by: `src/matching.ts` (`matchBill`); property tests in `tests/matching.test.ts`; the
 procure-to-pay chain test.
 
-Phase 5 outcome (2026-11-24): this rule stays on its PostgreSQL transaction (ADR-0124). Its staged
-Alchemy model was removed on 2026-11-24; it is in git history at `f157dc5b`.
+### `BIL-BILL-2` The payment of a bill that differs or looks like another is held
 
-### `BIL-BILL-2` Billing beyond receipt needs an approved variance for that bill
+The difference of a bill is the value of the units that are not here, at the billed price, plus what the units that are
+here cost more than on the order. A lower price is no difference. The payment is held when the difference is above the
+tolerance: the smaller of a percentage of the order value of the billed lines and an amount
+(`billing.bill_control.configure`, for each legal entity; 2 percent and 500,000 until it is set). It is held as well
+when the bill looks like an earlier one of the supplier and the legal entity holds such a bill (`BIL-BILL-5`).
 
-Excess quantity is valued at the bill's price and needs an approved
-`billing.supplier_bill_variance` request for the bill id whose amount is at least that value; the
-approver must not be the requester, and must hold the step's capability in the purchase order's legal
-entity or in the whole tenant.
+`billing.bill_holds` keeps the reasons, and PostgreSQL lets a row change once, when the hold ends:
 
-`requestBillVariance` (`billing.supplier_bill.create`) submits that request before the bill is posted: it
-matches the bill as `BIL-BILL-1` does, asks for exactly the excess value, and gives the approver the
-supplier's reference and a reason. It returns the request that counts when there is one, and none when
-nothing is in excess. When no policy step covers the excess it fails with `BillVariancePolicyMissing`,
-because nobody could decide the request. An excess priced at zero can never be approved and fails with
-`BillExcessWithoutValue`: the goods are received first, or the line leaves the bill.
+- **By itself.** A receipt (`BillingFollowsReceiptsLive`) or a credit note brings the difference within the tolerance that
+  counted at posting, and no bill it looked like is left. Units go to the bills of an order in the order they were posted.
+  A request that still waits is closed.
+- **By approval.** `billing.supplier_bill_variance` is asked in the transaction that posts the bill, for the difference, or
+  for the whole bill when it may be a second one. The requester cannot approve it. A rejection leaves the hold.
 
-The approval covers that bill only: its purchase order, date, supplier's reference, and lines with
-their quantities and prices, in any order. Asking or posting with other content under the same bill id
-fails with `BillVarianceContentChanged`. A pending request can be withdrawn and asked for again
-([ADR-0174](../../../docs/decisions/0174-narrow-approval-steps-with-resolvers.md)); after a decision
-the changed bill needs a new id.
+When no policy step covers the amount nobody is asked, and `requestBillVariance` asks later; until a step exists it fails
+with `BillVariancePolicyMissing`. A bill posted before this rule has no hold.
+Why: [ADR-0260](../../../docs/decisions/0260-post-a-bill-that-differs-and-hold-its-payment.md).
+Enforced by: `src/bill-holds.ts`; `tests/chains/supplier-bills.postgres.test.ts`.
 
 ### `BIL-BILL-3` A supplier bill posts GRNI at the purchase price and the rest to variance
 
-The journal debits `goods_received_not_invoiced` with the matched quantity at the purchase order
-price, debits (or credits) `purchase_price_variance` with the subtotal less that matched value,
-debits `input_tax` with the tax, and credits `payable` with the total.
+The journal debits `goods_received_not_invoiced` with every billed unit at the purchase order price, debits (or
+credits) `purchase_price_variance` with the subtotal less that value, debits `input_tax` with the tax, and credits
+`payable` with the total. Units billed before they are received stay there as a debit until their receipt clears it.
+
+### `BIL-BILL-4` One supplier's invoice number stands on one bill
+
+Within a legal entity a second bill of the same supplier with the same number fails with
+`SupplierInvoiceAlreadyBilled`, which names the bill that has it. Capital letters and spaces make no difference. The key of
+`billing.supplier_references` decides between two bills posted at once. A bill loaded at the cutover holds its number too,
+so loading one that is already billed fails with `OpeningItemAlreadyLoaded`, and the dry run says so. Crediting the bill in
+full frees the number. Where two bills shared a number before this rule, the earliest one holds it. A legal entity can hold
+the payment of the second bill instead of refusing it (`BIL-BILL-5`); then the row of the second says that it is repeated,
+and the number is free when both are credited in full. An opening item is always refused.
+Why: [ADR-0259](../../../docs/decisions/0259-refuse-the-same-supplier-invoice-twice.md).
+
+### `BIL-BILL-5` A legal entity chooses what happens with a bill that looks like another
+
+A bill is compared with the bills of the supplier in the legal entity that are not credited in full. Every case has one
+action: `warn` posts the bill, `hold` posts it and holds its payment (`BIL-BILL-2`), `refuse` fails with
+`SupplierInvoiceAlreadyBilled`, which names the other bill and the case. The strictest action counts.
+
+- `same_number`: the same number as in `BIL-BILL-4`. Refused by default, and at least held.
+- `other_writing`: the same number without punctuation and leading zeros. Held by default.
+- `one_character`: the same date and total, and a number one character apart. Held by default.
+- `same_day_total`: the same date and total, and any other number. A warning by default.
+
+`configureBillLookalikeRules` (`billing.bill_control.configure`) adds a row to `billing.bill_lookalike_rules`; the last row
+counts from the next bill on. `billing.bill_lookalikes` keeps every likeness that did not refuse the bill, with at most five
+warnings for one bill. PostgreSQL lets no row of the two tables change. `checkSupplierInvoice`
+(`billing.supplier_bill.create`) gives the same answer before posting.
+Why: [ADR-0261](../../../docs/decisions/0261-choose-what-happens-with-a-bill-that-looks-like-another.md).
+Enforced by: `src/supplier-references.ts`; the `bill_lookalike_rules_values_check` constraint;
+`tests/chains/supplier-bills.postgres.test.ts`.
+
+### `BIL-BILL-6` One supplier can be treated differently until a day
+
+`setBillException` (`billing.bill_control.configure`) sets one or more of the four cases of `BIL-BILL-5` for one supplier
+in one legal entity, with a reason and a last day. It wins over the setting of the legal entity, and a case it leaves out
+follows that setting. The limits are the same: the same number is at least held, and no case is ignored. The last day is
+today or later, and at most 366 days away (`BillExceptionPeriodInvalid`), by the clock of the legal entity; after it the
+setting counts again without anybody doing anything. `endBillException` ends it at once, with a reason.
+
+Every change is a row in `billing.bill_exceptions` that PostgreSQL lets nobody change, and the last one of a supplier
+counts. A likeness that was found names the exception that chose its action.
+Why: [ADR-0264](../../../docs/decisions/0264-treat-one-supplier-differently-until-a-day.md).
+Enforced by: `src/bill-exceptions.ts`, `src/supplier-references.ts`; the `bill_exceptions_values_check` constraint;
+`tests/chains/supplier-bills.postgres.test.ts`.
+
+### `BIL-MISSING-1` Goods that were billed and never came are decided by two people
+
+`listMissingGoods` (`billing.document.read`) shows the units of an order that are billed, less credit notes, and not here,
+less what went back, with the oldest bill they wait on. Their value at the price of the order is a debit on goods received
+not invoiced, and nothing else takes it off. Goods that went back to the supplier without a credit note are among them.
+
+`requestMissingGoods` (`billing.missing_goods.clear`) says for each line how many units are a `claim` on the supplier or a
+`loss`, and why. More than is open is refused (`GoodsNotMissing`). It is the approval subject `billing.missing_goods` with
+the measure `outcome`; without a step that covers it, it is refused (`MissingGoodsPolicyMissing`), because nobody takes
+value out of the books alone. `clearMissingGoods` posts it once it is approved (`MissingGoodsApprovalRequired`) and when
+the units are still missing, from goods received not invoiced to the role `supplier_claim` or `goods_not_received`.
+
+The debt to the supplier and the hold on its payment do not change.
+Why: [ADR-0263](../../../docs/decisions/0263-decide-about-goods-that-never-come.md).
+Enforced by: `src/missing-goods.ts`; `billing.protect_missing_goods`; `tests/chains/missing-goods.postgres.test.ts`.
+
+### `BIL-MISSING-2` Goods that come, or a credit note, undo the decision
+
+A receipt or a credit note on the order puts back the units it explains, the newest decision first, on its own day and in
+its own transaction, so it posts as if nothing had been decided. A request that asks for more than is missing then is
+closed. `takeBackMissingGoods` puts back what is left with a reason, such as a claim that the supplier refuses; the units
+are open again and can be decided anew. PostgreSQL refuses to change what was asked, posted, or put back.
+Enforced by: `src/missing-goods.ts`, `src/receipts.ts`; `tests/chains/missing-goods.postgres.test.ts`.
+
+### `BIL-MISSING-3` The tax code decides about the input tax of goods that never came
+
+A clearing keeps which bills its units are from, the oldest first, with their input tax and what the tax code says of it
+(`TAX-SUPPLY-1`), read when it is asked for. `review` and `stays` post nothing. With `falls_away` a claim is marked
+`awaits_document`, and the credit note of the supplier takes the tax back; a loss posts the tax from `input_tax` to
+`goods_not_received` together with the value, and the amount to approve is both. Units that are put back give their tax
+back, first to the bill that is no longer short, and the parts add up to the whole.
+Why: [ADR-0265](../../../docs/decisions/0265-let-a-tax-code-say-what-happens-without-a-supply.md).
+Enforced by: `src/missing-goods-tax.ts`, `src/missing-goods.ts`; `billing.protect_missing_goods`;
+`tests/chains/missing-goods.postgres.test.ts`.
 
 ### `BIL-CREDIT-1` A credit note credits at most what is left and reverses its document
 

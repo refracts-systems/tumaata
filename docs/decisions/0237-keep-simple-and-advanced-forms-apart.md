@@ -10,7 +10,7 @@
 - Compatible with: ADR-0109, ADR-0144, ADR-0173, ADR-0186
 - Supersedes: None
 - Superseded by: None
-- Amended by: None
+- Amended by: ADR-0271 (what the look of a simple form holds)
 - Changes: `docs/architecture/document-rendering.md`, `docs/design/tumaata/README.md`,
   `docs/document-designer/05-roadmap.md`, `erp/modules/billing/RULES.md`
 
@@ -106,4 +106,4 @@ Compared with the code on 2026-12-25.
 
 - [x] Decisions 1 to 10 for the customer invoice and the purchase order
 - [ ] Receipt rolls, both languages on one page, copies, QR codes, conditional notes, and grouped lines have
-  no closed setting yet. An advanced form has them.
+      no closed setting yet. An advanced form has them.

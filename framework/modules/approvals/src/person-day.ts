@@ -14,6 +14,7 @@ import { type AuthorizationServiceContract, reachingCommand } from "../../author
 import { type Approvers, stepKey, type StepRow } from "./approvers.ts"
 import { ApprovalCapabilities } from "./capabilities.ts"
 import { type ApprovalRequest, type PersonDay, PersonDayInput } from "./contract.ts"
+import { isOpen, type Questions } from "./questions.ts"
 
 type RequestRow = typeof approvalRequests.$inferSelect
 
@@ -34,6 +35,7 @@ type Shared<Failure> = {
   readonly withSteps: (
     rows: ReadonlyArray<RequestRow>,
   ) => Effect.Effect<ReadonlyArray<ApprovalRequest>, Failure>
+  readonly questionsOf: Questions["of"]
   /** Whether separation of duties or distinct approvers would refuse this decision. */
   readonly refuses: (
     row: RequestRow,
@@ -203,6 +205,12 @@ export const makePersonDay = <Failure>(
       )
     }
 
+    const asked = new Set(
+      (yield* shared.questionsOf(tenantId, ids))
+        .filter((question) => isOpen(question) && question.askedBy === person)
+        .map(({ requestId }) => requestId),
+    )
+
     const mine = pending.filter((row) => {
       const own = byRequest.get(row.id) ?? []
       const current = own.find((step) => step.status === "pending")
@@ -220,9 +228,13 @@ export const makePersonDay = <Failure>(
       )
     })
 
+    const waiting = mine.filter(({ id }) => !asked.has(id))
+    const waitingForAnswer = mine.filter(({ id }) => asked.has(id))
+
     return {
-      waiting: yield* shared.withSteps(mine.slice(0, shownRequests)),
-      moreWaiting: mine.length > shownRequests || pending.length === scannedRequests,
+      waiting: yield* shared.withSteps(waiting.slice(0, shownRequests)),
+      waitingForAnswer: yield* shared.withSteps(waitingForAnswer.slice(0, shownRequests)),
+      moreWaiting: waiting.length > shownRequests || pending.length === scannedRequests,
     }
   })
 

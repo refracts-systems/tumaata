@@ -105,6 +105,8 @@ export {
   PartyBankAccountNotFound,
 } from "./src/errors.ts"
 
+export { PayeeAccountReader, PayeeAccountReaderLive } from "./src/payee-accounts.ts"
+
 export { PartyModule } from "./manifest.ts"
 
 export { IdentifierSchemes } from "./src/identifier-schemes.ts"
@@ -134,6 +136,14 @@ export {
   SetLegalEntityTimeZoneInput,
 } from "./src/legal-entity-day.ts"
 
+export {
+  DocumentColor,
+  DocumentColorsLive,
+  DocumentColorService,
+  GetDocumentColorInput,
+  SetDocumentColorInput,
+} from "./src/document-color.ts"
+
 export { partyReferenceTarget } from "./src/reference-target.ts"
 
 export {
@@ -149,6 +159,7 @@ export {
 
 export {
   BranchNotFound,
+  DocumentColorTooPale,
   RegisteredPlaceInvalid,
   RegisteredPlaceNotFound,
   RegisteredPlaceNumberTaken,

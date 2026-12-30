@@ -2,6 +2,7 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Result from "effect/Result"
 
+import { startingForm } from "../../../../framework/foundation/document-template/mod.ts"
 import { uuidv7 } from "../../../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import { DocumentTemplateService } from "../../../../framework/modules/document-templates/mod.ts"
@@ -13,7 +14,12 @@ import {
 import { runMigrations } from "../../../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../accounting/mod.ts"
 import { InventoryCapabilities, StockKeepingService } from "../../inventory/mod.ts"
-import { PartyCapabilities, PartyContactService, PartyService } from "../../party/mod.ts"
+import {
+  DocumentColorService,
+  PartyCapabilities,
+  PartyContactService,
+  PartyService,
+} from "../../party/mod.ts"
 import { OrderToCashService } from "../../process/mod.ts"
 import { ProductCapabilities, ProductService } from "../../product/mod.ts"
 import {
@@ -252,12 +258,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.isNull(printedBefore.form)
           const templates = yield* DocumentTemplateService
           const document = { ...scope, documentType: "billing.customer_invoice" }
-          const { starters } = yield* templates.fields(document)
+          const { contract, frame } = yield* templates.fields(document)
 
           const template = yield* templates.create({
             ...document,
             name: "Faktur",
-            draft: starters[0]!.template,
+            draft: startingForm(contract, frame),
           })
 
           const published = yield* templates.publish({
@@ -274,12 +280,22 @@ it.effect.skipIf(databaseUrl === undefined)(
             settings: { ...settings, formVersionId: published.id },
           })
 
+          const colors = yield* DocumentColorService
+          yield* colors.set({ ...scope, legalEntityId, color: "#1f5a4b" })
           const designed = yield* invoiceAnOrder("2026-10-07")
           const { form } = yield* billing.getPrintedDocument({ ...scope, invoiceId: designed.id })
 
           assert.deepStrictEqual(formFacts(form), [published.id, designed.id, ["sans"], []])
           assert.include(printedWords(form), designed.number)
           assert.include(printedWords(form), "Dua puluh rupiah")
+          assert.include(printedWords(form), "#1f5a4b")
+
+          // The issued invoice reprints in the color of its day (ADR-0271).
+          yield* colors.set({ ...scope, legalEntityId, color: "#7a2e3d" })
+          assert.deepStrictEqual(
+            (yield* billing.getPrintedDocument({ ...scope, invoiceId: designed.id })).form,
+            form,
+          )
           yield* layouts.removeLayout({ ...scope, legalEntityId, layoutId: withForm.id })
 
           // A layout may name only what Billing released.

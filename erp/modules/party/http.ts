@@ -44,6 +44,8 @@ import {
   OrgUnit,
   OrgUnitKind,
   OrgUnitService,
+  DocumentColor,
+  DocumentColorService,
   LegalEntityDay,
   LegalEntityDayService,
   RegisteredPlace,
@@ -243,6 +245,19 @@ export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
     success: LegalEntityDay,
     error: errors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("getDocumentColor", "/legal-entities/:id/document-color", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    success: DocumentColor,
+    error: errors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.put("setDocumentColor", "/legal-entities/:id/document-color", {
+    params: { id: Uuid },
+    headers: tenantHeaders,
+    payload: Schema.Struct({ color: DocumentColor.fields.color }),
+    success: DocumentColor,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.get("listRegisteredPlaces", "/parties/:id/registered-places", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -316,6 +331,7 @@ export const PartyHttpErrors = apiErrorMapping({
   ExternalIdentifierAlreadyAssigned: "conflict",
   ExternalIdentifierInvalid: "conflict",
   LegalEntityAlreadyExists: "conflict",
+  DocumentColorTooPale: "conflict",
   LegalEntityNotFound: "not_found",
   OrganizationRequired: "conflict",
   TenantTimeZoneUnknown: "service_unavailable",
@@ -346,6 +362,7 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
     const orgUnits = yield* OrgUnitService
     const legalEntityDays = yield* LegalEntityDayService
     const places = yield* RegisteredPlaceService
+    const documentColors = yield* DocumentColorService
 
     const partyScope = (headers: { "x-tenant-id": string }, params: { id: string }) =>
       Effect.gen(function* () {
@@ -376,6 +393,35 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
 
           return yield* coreApiEffect(
             legalEntityDays.setTimeZone({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "getDocumentColor",
+        Effect.fn("Http.Parties.getDocumentColor")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documentColors.get({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              legalEntityId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "setDocumentColor",
+        Effect.fn("Http.Parties.setDocumentColor")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            documentColors.set({
               principal,
               tenantId: headers["x-tenant-id"],
               legalEntityId: params.id,

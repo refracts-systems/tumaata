@@ -184,21 +184,24 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     ],
   ),
   extended(
-    first("payables", "legal_entity", [
-      "accounting.document_journal.post",
-      "billing.document.read",
-      "billing.settlement.apply",
-      "billing.supplier_bill.create",
-      "procurement.purchase_order.read",
-      "settlement.payment.make",
-      "settlement.report.read",
-    ]),
-    // Whoever credits a customer does not also send the money (ADR-0200).
-    [
-      "settlement.refund.pay",
-      "localization_id.withholding.read",
-      "localization_id.withholding.record",
-    ],
+    extended(
+      first("payables", "legal_entity", [
+        "accounting.document_journal.post",
+        "billing.document.read",
+        "billing.settlement.apply",
+        "billing.supplier_bill.create",
+        "procurement.purchase_order.read",
+        "settlement.payment.make",
+        "settlement.report.read",
+      ]),
+      // Whoever credits a customer does not also send the money (ADR-0200).
+      [
+        "settlement.refund.pay",
+        "localization_id.withholding.read",
+        "localization_id.withholding.record",
+      ],
+    ),
+    ["billing.missing_goods.clear"],
   ),
   first("accountant", "legal_entity", [
     "accounting.journal.post",
@@ -208,42 +211,53 @@ export const RoleTemplates: ReadonlyArray<RoleTemplate> = [
     "accounting.period.read",
   ]),
   extended(
-    first("finance_manager", "legal_entity", [
-      "accounting.journal.read",
-      "accounting.ledger.read",
-      "accounting.legal_entity.read",
-      "accounting.period.close",
-      "accounting.period.open",
-      "accounting.period.read",
-      "approvals.request.read",
-      "procurement.purchase_order.approve",
-      "procurement.purchase_order.read",
-      "sales.credit_limit.configure",
-      "settlement.report.read",
-    ]),
+    // Whoever pays a supplier does not approve it (ADR-0258).
+    extended(
+      first("finance_manager", "legal_entity", [
+        "accounting.journal.read",
+        "accounting.ledger.read",
+        "accounting.legal_entity.read",
+        "accounting.period.close",
+        "accounting.period.open",
+        "accounting.period.read",
+        "approvals.request.read",
+        "procurement.purchase_order.approve",
+        "procurement.purchase_order.read",
+        "sales.credit_limit.configure",
+        "settlement.report.read",
+      ]),
 
-    [
-      "communication.reminder.read",
-      "communication.reminder_policy.configure",
-      // Whoever records money does not also undo it (ADR-0209).
-      "accounting.document_journal.post",
-      "billing.document.read",
-      "billing.settlement.apply",
-      "settlement.payment.reverse",
-    ],
+      [
+        "communication.reminder.read",
+        "communication.reminder_policy.configure",
+        // Whoever records money does not also undo it (ADR-0209).
+        "accounting.document_journal.post",
+        "billing.document.read",
+        "billing.settlement.apply",
+        "settlement.payment.reverse",
+      ],
+    ),
+    ["settlement.payment.approve", "billing.missing_goods.approve"],
   ),
   extended(
-    first("finance_director", "legal_entity", [
-      "accounting.ledger.read",
-      "accounting.legal_entity.read",
-      "accounting.opening_balance.post",
-      "approvals.request.read",
-      "procurement.purchase_order.approve",
-      "procurement.purchase_order.read",
-      "settlement.report.read",
-    ]),
+    extended(
+      first("finance_director", "legal_entity", [
+        "accounting.ledger.read",
+        "accounting.legal_entity.read",
+        "accounting.opening_balance.post",
+        "approvals.request.read",
+        "procurement.purchase_order.approve",
+        "procurement.purchase_order.read",
+        "settlement.report.read",
+      ]),
 
-    ["accounting.migration.sign_off"],
+      ["accounting.migration.sign_off"],
+    ),
+    [
+      "billing.bill_control.configure",
+      "settlement.payment.approve",
+      "billing.missing_goods.approve",
+    ],
   ),
   extended(
     extended(

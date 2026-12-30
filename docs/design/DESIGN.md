@@ -11,12 +11,13 @@ shows every value on one board.
 - The logo is the name in its own letters, and its first "t" is the symbol
   ([ADR-0246](../decisions/0246-draw-the-name-as-the-logo.md)). The files and their limits are in
   [`tumaata/`](./tumaata/README.md).
-- A business document shows its number with tabular numerals, a status chip with a word, and its
+- A business document shows its number with tabular numerals, its status as a form and a word, and its
   chain of related documents.
-- Object types SAL, PRC, INV, FIN, and HRD each have one color, used only as a chip, a 4px left
-  accent, or a dot.
+- Object types SAL, PRC, INV, FIN, and HRD take the color of their flow, used only as a chip or a dot.
 - Each flow has one color, used only for dots, stacks, and small boxes, never for text: Order ke kas
-  sage `#6A8C80`, Beli ke bayar orange `#E0693B`, stock blue `#7FA6D0`, ledger grey `#A3A3AB`.
+  sage `#6A8C80`, Beli ke bayar purple `#A57FA9`, stock blue `#7FA6D0`, ledger grey `#A3A3AB`.
+  Red, orange, and yellow belong to a status, never to a flow or an object type
+  ([ADR-0275](../decisions/0275-keep-warm-colors-for-status-and-offer-color-vision.md)).
 
 ## Frame
 
@@ -28,7 +29,7 @@ shows every value on one board.
 - Three layers
   ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)): the
   frame (top bar, spine) is one plane in `#E9E9EC` with no shadow and no surfaces but the flow tints; the
-  current page is one white sheet with a 16px radius; only what floats over them (palette, dialogs,
+  current page is one white sheet with an 18px radius; only what floats over them (palette, dialogs,
   menus, pickers, toasts) casts a clear shadow. Only the tab of a document opened with "Buka bersama" joins the sheet
   with concave corners, the current spine item is a darker step of its flow's color, and a screen's own section list is a column inside the sheet
   behind a hairline.
@@ -70,7 +71,7 @@ shows every value on one board.
   A label is dropped when the value names itself, such as a legal entity's name.
 - Content sits on the white sheet; rows inside it have a 14px radius on a `#F7F7F9` tile. There
   are no ink frames, stripes, or boxed tables. Pages outside the frame, such as the design canvas
-  boards and portals, keep the light grey page (`#F3F3F5`) with white 20px surfaces.
+  boards and portals, keep the light grey page (`#F3F3F5`) with white 18px surfaces.
 - Sections inside the sheet are separated by space or a `#EFEFF2` hairline, not by more white
   surfaces.
 
@@ -85,22 +86,62 @@ shows every value on one board.
 - Ink `#1C1C1E`, body `#4A4A52`, muted `#6B6B73`. Colour carries meaning, not decoration.
 - An object-type or flow color always comes with its name or code, so no one has to learn the
   colors.
-- Red (`#B23B12` on white or `#FFF4EF`) marks only what is late or failed. A status color always
+- Red (`#BA1A2B` on white or `#FFF0F1`) marks only what is late or failed. A status color always
   comes with a word or a glyph.
 - One sage card (`#5A7A6F` to `#3E574F`, white text) per screen holds the one thing that needs the
   user now. Focus uses the same sage at 3px.
+- The sage card on the home screen, "Perlu tindakan", is a folder with up to three sheets of paper behind it, one shape that no
+  other card on that screen has. Every row opens its document
+  ([ADR-0254](../decisions/0254-open-every-task-down-to-its-document.md)).
+- A pop-up is 460px to confirm one thing, 600px for a short form, or 1000px by at most 680px to check several documents, with
+  an 18px radius, and a sheet from the bottom up to 720px of screen width. One document opens as a page, not as a pop-up.
+- A set of files that has to be complete (period files, archives, attachments) can show as folders, always with a list as the
+  other view. Work never does ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)).
 - A page that is truly empty has the stacked document lines at its foot, `#D5DEDA` on white and
   `#2E3B36` on dark, at least 40px below the text. No other work screen has them (ADR-0246).
-- One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
-  button.
+- A document has one form at four sizes: a block that stands for many documents, a row, a card, and a page. The number is
+  on the left and the value on the right at every size. A smaller size drops content, not text size (board `DS-ukuran-objek`).
+- A filled green button (`#2A6F5A`, 10px radius) means that this work waits for the person: at most one per decision, and
+  none when nothing waits. What a person may do but does not have to is gray. Reject and delete have an outline and the same
+  height, and no button is red ([ADR-0256](../decisions/0256-make-green-mean-work-that-waits.md), board `DS-tombol`).
+- **Not ready to decide?** "Minta penjelasan" turns the bar into a field addressed to the requester. The row moves to
+  "Menunggu jawaban" and comes back with the answer ([ADR-0257](../decisions/0257-ask-the-requester-before-deciding.md)).
+- There are four radii: 6px for a chip, 10px for a button and a field, 14px for a row, a card, and a menu, and 18px for the sheet
+  and a pop-up. An object 4px inside another has a radius 4px smaller. From 10px up the curve is a squircle, and only the
+  background is clipped, so the focus ring stays ([ADR-0272](../decisions/0272-use-four-radii-with-a-squircle-curve.md), board `DS-sudut`).
+- Black is for reading. A chosen filter is light sage `#DCE8E3` with a check, a finished step is gray with a check, and an
+  avatar is gray.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),
   surfaces are separated by a 1px line instead of a shadow, the frame is the page color and the sheet
   the surface color, the primary button is light sage
   `#B9D3C8` with dark text, and object-type chips keep their light colors while their dots get
   lighter. Values are `color.dark` in [`tokens.json`](./tumaata/tokens.json). A high-contrast theme
   comes later.
-- Controls and tabs are at least 44px tall.
+- **Theme and color vision are two settings** that combine freely: light or dark, and standard, red-green, or blue-yellow. Color
+  vision changes only the colors of statuses, flows, and object types (`color.vision`). The values are chosen and checked before,
+  never recolored while the application runs. The mark and the word stay in every column (ADR-0275, board `DS-tema-gelap`).
+- Controls and tabs are at least 44px tall. A table row is 40px for a mouse and 44px on a touch screen (ADR-0273).
 - Forms: Enter adds a line, Ctrl+S saves a draft, Ctrl+Enter confirms.
+- **A field knows its work** ([ADR-0266](../decisions/0266-let-a-field-know-the-work-it-belongs-to.md), boards `PR-1` to
+  `PR-4`). It takes free text ("kemarin", "76,5 jt"), shows the meaning at the right, and has one sentence below that says
+  what follows from the value. An unusual value is warned about and accepted. A plain text field is for names and free text.
+- **A field draws its evidence only when there is something to compare with,** and its sentence says the same. Amber means
+  held or possibly wrong. Test a form by covering its labels (board `PR-0`).
+- **Floating surfaces have one order:** sheet, bars, choices, dialogs, messages. A calendar or list is never cut off and never
+  covers its own field; it opens below, above, wider, or beside it, and as a sheet on a phone (ADR-0267, board `PR-L`).
+- **An action that can be undone runs at once** and offers "Urungkan"; one that cannot be undone asks first and names its
+  effect. A message is never the only place of an action (ADR-0268, board `PR-5`).
+- **A status is a form and a word,** never a colored box, and says who or since when. Amber means held, close to a limit, or
+  possibly wrong; red means late or failed; the rest is neutral. A detail starts with why, and a document chain shows the
+  quantity at each step (ADR-0269, board `PR-6`).
+- **Seven meanings, two colors** ([ADR-0274](../decisions/0274-give-messages-seven-meanings-and-two-colors.md), board `DS-status`).
+  Failed and late are red (`status.late`), held and warning are amber (`status.warning`), and info, waiting, and done are
+  neutral. Only the check of a message about work that has just succeeded is olive (`status.success`). A message stands closest to its problem: field, row, box, toast, dialog, or page. One part of a page has one box.
+  A failed toast stays. A message says the fact and never "Peringatan" or "Error" as a title.
+- **What is set once and seen each day is shown at its real size first:** a photo, a logo, and a print color. A preference applies
+  at once and can be undone. A password asks for length only (ADR-0270, board `PR-7`).
+- **Language, country, and currency are separate.** Language gives words and direction, the legal entity's country gives
+  number and date formats, and the currency gives the decimals. Styles use start and end, never left and right.
 
 ## Show by tenant shape
 
@@ -119,12 +160,17 @@ shows every value on one board.
 - A new kind of setting starts under "Pengaturan lanjutan". It moves up only when most tenants
   change it.
 
+## Drawings
+
+- A message that fills a page, a panel, or a pop-up can have one small folder drawing, 48px, with the mark for held, done, empty,
+  or failed. At most one per screen, and never in a row, a button, a form, a menu, a toast, a print, or an e-mail (ADR-0273).
+
 ## Time and state
 
 - An SLA shows the share of working time used, its kind ("Respons pertama" or "Penyelesaian"), and
-  the local deadline. The percentage rounds down, so 99.99% reads 99%. Green with "Dalam SLA" below
+  the local deadline. The percentage rounds down, so 99.99% reads 99%. Green with "Dalam batas waktu" below
   50%, amber with "Mendekati batas" from 50%, ", naik ke team lead" once the 75% escalation is
-  recorded, and red with "Lewat SLA" from 100%. The ticket's main label is the open target with the
+  recorded, and red with "Lewat batas waktu" from 100%. The ticket's main label is the open target with the
   highest share; the other shows once it reaches 75%.
 - A paused SLA is grey and reads "Dijeda · menunggu pelanggan", with the share frozen and the
   next review time. It is never red.
@@ -148,13 +194,15 @@ shows every value on one board.
 
 ## Words
 
-- Indonesian first, English as a full alternative, one language per screen. Address the user as
-  "Anda".
+- Indonesian first, English as a full alternative, one language per screen.
+- **Calm, clear, and in everyday words** ([ADR-0273](../decisions/0273-speak-calmly-in-everyday-words.md), board `DS-karakter`).
+  A word with an everyday equal is replaced, such as "persetujuan" for "approval". Words from tax law stay. A supplier sends a
+  "tagihan"; we send a customer a "faktur". No "mohon" or "silakan". "Anda" only tells the reader from someone else.
 - Office verbs, not metaphors: "Perlu tindakan", "Pantau alur", "Atur alur", "Rekap hari ini".
 - Money shows its currency (Rp 1.842.500.000). Dates read "24 Nov 2026".
 - "syarat pembayaran" is payment terms; "termin" is a milestone or instalment invoice.
 - After SMTP acceptance the status is "Diserahkan ke server email".
-- A message says what happened and what comes next, without exclamation marks.
+- A message says what happened, what comes next, and why, without exclamation marks.
 - A denied or unavailable number is never shown as zero. A draft shows no document number. An action
   that cannot be undone says so before it runs.
 - Sample data is labelled "contoh".
@@ -163,7 +211,7 @@ shows every value on one board.
 
 - Glass, glow, blurred shapes, or a gradient other than the sage card.
 - Hard boxes: ink borders, square tables, or striped headers.
-- Emoji as icons, or illustrated heroes.
+- Emoji as icons, illustrated heroes, or a drawing of a person, a face, or a mascot.
 - Invented metrics, decorative charts, or figures without a source.
 - A control that does nothing: hide it, or disable it with a reason.
 - A placeholder for a screen whose data no endpoint serves.

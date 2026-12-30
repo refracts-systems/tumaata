@@ -16,6 +16,8 @@ import {
 import {
   type ApprovalLegalEntityMismatch,
   ApprovalRequest,
+  ApprovalStatus,
+  type ApprovalSubject,
 } from "../../../../framework/modules/approvals/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
@@ -33,10 +35,15 @@ import type {
   SalesOrderInvalidState,
   SalesOrderNotFound,
 } from "../../sales/mod.ts"
-import { DocumentBillingAddress, type PartyRelationshipNotFound } from "../../party/mod.ts"
+import {
+  DocumentBillingAddress,
+  type PartyNotFound,
+  type PartyRelationshipNotFound,
+} from "../../party/mod.ts"
 import type { PurchaseOrderInvalidState, PurchaseOrderNotFound } from "../../procurement/mod.ts"
 import type { TaxCodeNotFound } from "../../tax/mod.ts"
 import type * as BillingErrors from "./errors.ts"
+import { LookalikeAction, LookalikeKind } from "./lookalikes.ts"
 
 const Quantity = PositiveQuantity
 const SourceType = DottedName
@@ -205,7 +212,7 @@ export const PostCombinedInvoiceInput = Schema.Struct({
 const SupplierBillFields = {
   purchaseOrderId: Uuid,
   billDate: CalendarDate,
-  supplierReference: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(128)),
+  supplierReference: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(128)),
   lines: Schema.Array(
     Schema.Struct({
       purchaseOrderLineId: Uuid,
@@ -223,26 +230,288 @@ export const BillPurchaseOrderInput = Schema.Struct({
   ...SupplierBillFields,
 })
 
-/** Approval subject for billing more than was received. */
+/** Approval subject for paying a bill that differs from its order or looks like another (BIL-BILL-2). */
 export const BillVarianceSubject = "billing.supplier_bill_variance"
 
 export const RequestBillVarianceInput = Schema.Struct({
   ...ScopedInput,
-  /** The id the bill is posted with once its variance is approved. */
+  /** A posted bill whose payment is held. */
   billId: Uuid,
-  ...SupplierBillFields,
-  /** Why the supplier billed more than was received, for the approver. */
+  /** Why it should be paid as it is, for the approver. */
   reason: TrimmedText(300),
 })
 
-/** What the bill claims beyond receipt, and the request that counts for it; null when nothing. */
+/** What the approver answers for, and the request that counts; no request when nothing holds the bill. */
 export const BillVarianceRequest = Schema.Struct({
   billId: Uuid,
-  excess: FinancialMajorAmount,
+  amount: FinancialMajorAmount,
   approval: Schema.NullOr(ApprovalRequest),
 })
 
 export type BillVarianceRequest = Schema.Schema.Type<typeof BillVarianceRequest>
+
+/** Where the value goes of goods that never came: the supplier owes it, or it is lost (ADR-0263). */
+export const MissingGoodsOutcome = Schema.Literals(["claim", "loss"])
+
+export type MissingGoodsOutcome = Schema.Schema.Type<typeof MissingGoodsOutcome>
+
+/**
+ * What happens to the input tax of units that never came (ADR-0265): a person looks at it, it stays deducted, it
+ * waits for the supplier to change its document, or it is lost with the goods.
+ */
+export const InputTaxOutcome = Schema.Literals(["review", "stays", "awaits_document", "lost"])
+
+export type InputTaxOutcome = Schema.Schema.Type<typeof InputTaxOutcome>
+
+export const MissingGoodsSubject = {
+  subjectType: "billing.missing_goods",
+  measures: [{ name: "outcome", kind: "choice", choices: MissingGoodsOutcome.literals }],
+} as const satisfies ApprovalSubject
+
+/** Units of an order line that a supplier billed, that are not here, and that nobody decided about. */
+export const MissingGoods = Schema.Struct({
+  purchaseOrderId: Uuid,
+  purchaseOrderLineId: Uuid,
+  partyId: Uuid,
+  productId: Schema.NullOr(Uuid),
+  description: Schema.String,
+  /** What the bills charged, less credit notes. */
+  billed: Schema.String,
+  /** What came, less what went back. */
+  here: Schema.String,
+  missing: Quantity,
+  unitPrice: FinancialMajorAmount,
+  /** The missing units at the price of the order, as goods received not invoiced holds them. */
+  value: FinancialMajorAmount,
+  /** Input tax that the bills declared on the missing units. */
+  inputTax: FinancialMajorAmount,
+  /** What happens to that tax with each outcome; `review` as soon as one of the tax codes says so. */
+  inputTaxOutcomes: Schema.Struct({ claim: InputTaxOutcome, loss: InputTaxOutcome }),
+  /** The day of the oldest bill whose units are not here. */
+  since: CalendarDate,
+  bills: Schema.Array(
+    Schema.Struct({
+      invoiceId: Uuid,
+      number: Schema.String,
+      supplierReference: Schema.NullOr(Schema.String),
+      /** What is still to be paid; a credit note is the first remedy while it is not zero. */
+      openAmount: FinancialMajorAmount,
+    }),
+  ),
+})
+
+export type MissingGoods = Schema.Schema.Type<typeof MissingGoods>
+
+export const MissingGoodsClearing = Schema.Struct({
+  id: Uuid,
+  legalEntityId: Uuid,
+  purchaseOrderId: Uuid,
+  partyId: Uuid,
+  outcome: MissingGoodsOutcome,
+  reason: Schema.String,
+  value: FinancialMajorAmount,
+  /** Input tax of the units. */
+  inputTax: FinancialMajorAmount,
+  /** The part of it that is lost with the goods, and is posted with them. */
+  lostTax: FinancialMajorAmount,
+  requestedBy: Schema.String,
+  /** Null until it is approved and posted. */
+  postingDate: Schema.NullOr(CalendarDate),
+  lines: Schema.Array(
+    Schema.Struct({
+      purchaseOrderLineId: Uuid,
+      quantity: Quantity,
+      unitPrice: FinancialMajorAmount,
+      /** Units it still explains: not those that came, were credited, or were taken back. */
+      left: Schema.String,
+    }),
+  ),
+  /** The bills of the units, and what happens to the input tax of each: the tax return of its day is concerned. */
+  bills: Schema.Array(
+    Schema.Struct({
+      invoiceId: Uuid,
+      number: Schema.String,
+      supplierReference: Schema.NullOr(Schema.String),
+      billDate: CalendarDate,
+      purchaseOrderLineId: Uuid,
+      quantity: Quantity,
+      left: Schema.String,
+      inputTax: FinancialMajorAmount,
+      inputTaxOutcome: InputTaxOutcome,
+    }),
+  ),
+  approval: Schema.NullOr(Schema.Struct({ requestId: Uuid, status: ApprovalStatus })),
+})
+
+export type MissingGoodsClearing = Schema.Schema.Type<typeof MissingGoodsClearing>
+
+export const MissingGoodsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+
+export const MissingGoodsClearingInput = Schema.Struct({ ...ScopedInput, clearingId: Uuid })
+
+export const RequestMissingGoodsInput = Schema.Struct({
+  ...MissingGoodsClearingInput.fields,
+  purchaseOrderId: Uuid,
+  outcome: MissingGoodsOutcome,
+  /** Why, for the approver and for whoever reads the books later. */
+  reason: TrimmedText(300),
+  lines: Schema.Array(Schema.Struct({ purchaseOrderLineId: Uuid, quantity: Quantity }))
+    .check(Schema.isMinLength(1))
+    .check(
+      Schema.makeFilter(
+        (lines) => new Set(lines.map((line) => line.purchaseOrderLineId)).size === lines.length,
+        { expected: "each order line once" },
+      ),
+    ),
+})
+
+export const ClearMissingGoodsInput = Schema.Struct({
+  ...MissingGoodsClearingInput.fields,
+  postingDate: CalendarDate,
+})
+
+export const TakeBackMissingGoodsInput = Schema.Struct({
+  ...ClearMissingGoodsInput.fields,
+  reason: RequestMissingGoodsInput.fields.reason,
+})
+
+/** How far a bill may differ before its payment waits: the smaller of the two counts. */
+export const BillTolerance = Schema.Struct({
+  /** Of what the billed lines cost on the order. */
+  percent: Schema.String.check(Schema.isPattern(/^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/)),
+  amount: FinancialMajorAmount,
+})
+
+export type BillTolerance = Schema.Schema.Type<typeof BillTolerance>
+
+/** What a legal entity does with a bill that looks like an earlier one of the supplier (ADR-0261). */
+export const BillLookalikeRules = Schema.Struct({
+  /** The same number. A warning is not enough for the strongest sign of a second bill. */
+  sameNumber: Schema.Literals(["hold", "refuse"]),
+  /** The same number without punctuation and leading zeros. */
+  otherWriting: LookalikeAction,
+  /** The same date and total, and a number that is one character apart. */
+  oneCharacter: LookalikeAction,
+  /** The same date and total, and any other number. */
+  sameDayTotal: LookalikeAction,
+})
+
+export type BillLookalikeRules = Schema.Schema.Type<typeof BillLookalikeRules>
+
+export const ConfigureBillLookalikeRulesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  ...BillLookalikeRules.fields,
+})
+
+/** The rules that count now, and who set them; nobody did while the defaults count. */
+export const BillLookalikeSettings = Schema.Struct({
+  ...BillLookalikeRules.fields,
+  configuredBy: Schema.NullOr(Schema.String),
+  configuredAt: Schema.NullOr(Schema.String),
+})
+
+export type BillLookalikeSettings = Schema.Schema.Type<typeof BillLookalikeSettings>
+
+/** The cases that one supplier is treated differently in; at least one. The limits are the same. */
+export const BillLookalikeOverrides = Schema.Struct({
+  sameNumber: Schema.optionalKey(BillLookalikeRules.fields.sameNumber),
+  otherWriting: Schema.optionalKey(LookalikeAction),
+  oneCharacter: Schema.optionalKey(LookalikeAction),
+  sameDayTotal: Schema.optionalKey(LookalikeAction),
+})
+
+export type BillLookalikeOverrides = Schema.Schema.Type<typeof BillLookalikeOverrides>
+
+/** What a legal entity decided for one supplier instead of its own settings (ADR-0264). */
+export const BillException = Schema.Struct({
+  id: Uuid,
+  partyId: Uuid,
+  lookalikes: BillLookalikeOverrides,
+  /** Its last day; null on the row that ended the exception before. */
+  validTo: Schema.NullOr(CalendarDate),
+  reason: Schema.String,
+  configuredBy: Schema.String,
+  configuredAt: Schema.String,
+  /** Whether it counts now, a later row took its place, its last day is over, or it is an end itself. */
+  state: Schema.Literals(["counts", "replaced", "expired", "ending"]),
+})
+
+export type BillException = Schema.Schema.Type<typeof BillException>
+
+export const BillExceptionsInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Schema.optionalKey(Uuid),
+})
+
+export const EndBillExceptionInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  /** Why this supplier, for whoever reads the bills later. */
+  reason: TrimmedText(300),
+})
+
+export const SetBillExceptionInput = Schema.Struct({
+  ...EndBillExceptionInput.fields,
+  validTo: CalendarDate,
+  lookalikes: BillLookalikeOverrides.check(
+    Schema.makeFilter((cases) => Object.values(cases).length > 0, {
+      expected: "at least one case",
+    }),
+  ),
+})
+
+/** What is on the paper, before it is posted. */
+export const CheckSupplierInvoiceInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  partyId: Uuid,
+  supplierReference: SupplierBillFields.supplierReference,
+  billDate: CalendarDate,
+  /** With tax, as the supplier asks. */
+  total: FinancialMajorAmount,
+})
+
+/** An earlier bill that this one looks like, the strictest first. */
+export const BillLookalike = Schema.Struct({
+  billId: Uuid,
+  number: Schema.String,
+  supplierReference: Schema.NullOr(Schema.String),
+  kind: LookalikeKind,
+  action: LookalikeAction,
+  /** The exception for the supplier that chose the action; null when the legal entity's setting did. */
+  exceptionId: Schema.NullOr(Uuid),
+})
+
+export type BillLookalike = Schema.Schema.Type<typeof BillLookalike>
+
+export const BillLookalikesInput = Schema.Struct({
+  ...ScopedInput,
+  legalEntityId: Uuid,
+  /** Only those of this bill. */
+  billId: Schema.optionalKey(Uuid),
+})
+
+/** A posted bill that looked like an earlier one. */
+export const RecordedLookalike = Schema.Struct({
+  billId: Uuid,
+  number: Schema.String,
+  partyId: Uuid,
+  supplierReference: Schema.NullOr(Schema.String),
+  total: FinancialMajorAmount,
+  earlier: BillLookalike,
+})
+
+export type RecordedLookalike = Schema.Schema.Type<typeof RecordedLookalike>
+
+export const BillToleranceInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+
+export const ConfigureBillToleranceInput = Schema.Struct({
+  ...BillToleranceInput.fields,
+  ...BillTolerance.fields,
+})
 
 export const CreditInvoiceInput = Schema.Struct({
   ...ScopedInput,
@@ -375,20 +644,31 @@ export type DocumentFacts = Schema.Schema.Type<typeof DocumentFacts>
 
 export const PipelineFactsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-export const BillMismatchInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
+export const HeldBillsInput = Schema.Struct({ ...ScopedInput, legalEntityId: Uuid })
 
-/** An open supplier bill whose billed value differs from the value cleared against receipts. */
-export const BillMismatch = Schema.Struct({
+/** A posted supplier bill whose payment waits, and why (BIL-BILL-2). */
+export const HeldBill = Schema.Struct({
   invoiceId: Uuid,
   number: Schema.String,
   partyId: Uuid,
   invoiceDate: CalendarDate,
-  billed: FinancialMajorAmount,
-  matched: FinancialMajorAmount,
-  difference: SignedAmount,
+  supplierReference: Schema.NullOr(Schema.String),
+  total: FinancialMajorAmount,
+  openAmount: FinancialMajorAmount,
+  /** Units billed that were not here when the bill was posted, at the billed price. */
+  quantityDifference: FinancialMajorAmount,
+  /** What the units that were here cost more than on the order. */
+  priceDifference: FinancialMajorAmount,
+  tolerance: FinancialMajorAmount,
+  /** An earlier bill of the supplier with a number that looks like this one. */
+  similarInvoiceId: Schema.NullOr(Uuid),
+  /** What the approver answers for: the difference, or the whole bill when it may be a second one. */
+  atStake: FinancialMajorAmount,
+  /** Null when nobody was asked, because no step of the policy covers it. */
+  approval: Schema.NullOr(Schema.Struct({ requestId: Uuid, status: ApprovalStatus })),
 })
 
-export type BillMismatch = Schema.Schema.Type<typeof BillMismatch>
+export type HeldBill = Schema.Schema.Type<typeof HeldBill>
 
 export const NetSalesInput = Schema.Struct({
   ...ScopedInput,
@@ -606,14 +886,18 @@ export interface BillingService {
   readonly postCombinedInvoice: (
     input: Schema.Codec.Encoded<typeof PostCombinedInvoiceInput>,
   ) => Effect.Effect<BillingDocument, BillingErrors.CombinedInvoiceChanged | InvoiceFailure>
-  /** Bills received purchase order quantities; the price difference posts as variance. */
+  /**
+   * Posts what the supplier asks for purchase order lines; a difference in price posts as variance. The
+   * payment of a bill that differs by more than allowed, or looks like another, is held.
+   */
   readonly billPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
   ) => Effect.Effect<
     BillingDocument,
     | BillingErrors.BillingDocumentIdInUse
-    | BillingErrors.BillExceedsReceipt
-    | BillingErrors.BillVarianceContentChanged
+    | BillingErrors.SupplierInvoiceAlreadyBilled
+    | BillingErrors.BillLineNotOnOrder
+    | ApprovalLegalEntityMismatch
     | BillingErrors.NothingToInvoice
     | PurchaseOrderNotFound
     | PurchaseOrderInvalidState
@@ -623,25 +907,99 @@ export interface BillingService {
     | PostEntryFailure
     | CommonFailure
   >
-  /**
-   * Asks for the approval that a bill beyond receipt needs, for the value in excess at the bill's
-   * prices. Posts nothing: once approved, the same bill, unchanged, is posted with
-   * `billPurchaseOrder`.
-   */
+  /** Asks for the payment of a held bill as it is, when the policy named nobody at posting. */
   readonly requestBillVariance: (
     input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,
   ) => Effect.Effect<
     BillVarianceRequest,
     | ApprovalLegalEntityMismatch
-    | BillingErrors.BillingDocumentIdInUse
-    | BillingErrors.BillExceedsReceipt
-    | BillingErrors.BillExcessWithoutValue
-    | BillingErrors.BillVarianceContentChanged
+    | BillingErrors.BillingDocumentNotFound
     | BillingErrors.BillVariancePolicyMissing
-    | PurchaseOrderNotFound
-    | PurchaseOrderInvalidState
-    | PartyRelationshipNotFound
     | CommonFailure
+  >
+  /** What was billed and is not here, the longest waiting first (BIL-MISSING-1). */
+  readonly listMissingGoods: (
+    input: Schema.Codec.Encoded<typeof MissingGoodsInput>,
+  ) => Effect.Effect<ReadonlyArray<MissingGoods>, CommonFailure>
+  /** What was asked and decided about missing goods, the newest first. */
+  readonly listMissingGoodsClearings: (
+    input: Schema.Codec.Encoded<typeof MissingGoodsInput>,
+  ) => Effect.Effect<ReadonlyArray<MissingGoodsClearing>, CommonFailure>
+  readonly getMissingGoodsClearing: (
+    input: Schema.Codec.Encoded<typeof MissingGoodsClearingInput>,
+  ) => Effect.Effect<MissingGoodsClearing, BillingErrors.BillingDocumentNotFound | CommonFailure>
+  /** Asks somebody else to agree that units are claimed from the supplier or lost. */
+  readonly requestMissingGoods: (
+    input: Schema.Codec.Encoded<typeof RequestMissingGoodsInput>,
+  ) => Effect.Effect<
+    MissingGoodsClearing,
+    | ApprovalLegalEntityMismatch
+    | BillingErrors.BillingDocumentIdInUse
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.GoodsNotMissing
+    | BillingErrors.MissingGoodsPolicyMissing
+    | CommonFailure
+  >
+  /** Posts an approved clearing, when its units are still missing. */
+  readonly clearMissingGoods: (
+    input: Schema.Codec.Encoded<typeof ClearMissingGoodsInput>,
+  ) => Effect.Effect<
+    MissingGoodsClearing,
+    | BillingErrors.BillingDocumentNotFound
+    | BillingErrors.GoodsNotMissing
+    | BillingErrors.MissingGoodsApprovalRequired
+    | PostEntryFailure
+    | CommonFailure
+  >
+  /** Puts back what is left of a posted clearing, so that something else can be decided. */
+  readonly takeBackMissingGoods: (
+    input: Schema.Codec.Encoded<typeof TakeBackMissingGoodsInput>,
+  ) => Effect.Effect<
+    MissingGoodsClearing,
+    BillingErrors.BillingDocumentNotFound | PostEntryFailure | CommonFailure
+  >
+  readonly getBillTolerance: (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) => Effect.Effect<BillTolerance, CommonFailure>
+  /** Sets it for the bills posted from now on. */
+  readonly getBillLookalikeRules: (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) => Effect.Effect<BillLookalikeSettings, CommonFailure>
+  /** What happens with a bill that looks like an earlier one, from the next bill on. */
+  readonly configureBillLookalikeRules: (
+    input: Schema.Codec.Encoded<typeof ConfigureBillLookalikeRulesInput>,
+  ) => Effect.Effect<BillLookalikeSettings, CommonFailure>
+  /** The exceptions for single suppliers, the newest first, with those that no longer count. */
+  readonly listBillExceptions: (
+    input: Schema.Codec.Encoded<typeof BillExceptionsInput>,
+  ) => Effect.Effect<ReadonlyArray<BillException>, CommonFailure>
+  /** Treats the bills of one supplier differently until a day; returns the rows of the supplier. */
+  readonly setBillException: (
+    input: Schema.Codec.Encoded<typeof SetBillExceptionInput>,
+  ) => Effect.Effect<
+    ReadonlyArray<BillException>,
+    BillingErrors.BillExceptionPeriodInvalid | PartyNotFound | CommonFailure
+  >
+  readonly endBillException: (
+    input: Schema.Codec.Encoded<typeof EndBillExceptionInput>,
+  ) => Effect.Effect<ReadonlyArray<BillException>, PartyNotFound | CommonFailure>
+  /** The earlier bills that this paper looks like, before it is posted. */
+  readonly checkSupplierInvoice: (
+    input: Schema.Codec.Encoded<typeof CheckSupplierInvoiceInput>,
+  ) => Effect.Effect<ReadonlyArray<BillLookalike>, CommonFailure>
+  /** The posted bills that looked like an earlier one, the newest first. */
+  readonly listBillLookalikes: (
+    input: Schema.Codec.Encoded<typeof BillLookalikesInput>,
+  ) => Effect.Effect<ReadonlyArray<RecordedLookalike>, CommonFailure>
+  readonly configureBillTolerance: (
+    input: Schema.Codec.Encoded<typeof ConfigureBillToleranceInput>,
+  ) => Effect.Effect<BillTolerance, CommonFailure>
+  /** Fails when the payment of this document is held; needs the document-read capability. */
+  readonly requirePayable: (
+    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
+  ) => Effect.Effect<
+    void,
+    BillingErrors.BillingDocumentNotFound | BillingErrors.BillPaymentHeld | CommonFailure
   >
   /** Credits invoice lines and applies the credit to the invoice's open amount. */
   readonly creditInvoice: (
@@ -697,6 +1055,7 @@ export interface BillingService {
     | BillingErrors.BillingDocumentNotFound
     | BillingErrors.SettlementExceedsOpenAmount
     | BillingErrors.SettlementConflict
+    | BillingErrors.BillPaymentHeld
     | CommonFailure
   >
   /**
@@ -745,10 +1104,10 @@ export interface BillingService {
   readonly listStage: (
     input: Schema.Codec.Encoded<typeof BillingStageInput>,
   ) => Effect.Effect<ReadonlyArray<StagedDocument>, CommonFailure>
-  /** Open supplier bills that differ from what was received, largest difference first. */
-  readonly listBillMismatches: (
-    input: Schema.Codec.Encoded<typeof BillMismatchInput>,
-  ) => Effect.Effect<ReadonlyArray<BillMismatch>, CommonFailure>
+  /** Open supplier bills whose payment is held, the largest amount at stake first. */
+  readonly listHeldBills: (
+    input: Schema.Codec.Encoded<typeof HeldBillsInput>,
+  ) => Effect.Effect<ReadonlyArray<HeldBill>, CommonFailure>
   /** What was sold in a period: invoice subtotals less credit note subtotals, by document date. */
   readonly netSales: (
     input: Schema.Codec.Encoded<typeof NetSalesInput>,

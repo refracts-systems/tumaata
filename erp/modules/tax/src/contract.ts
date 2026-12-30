@@ -35,6 +35,14 @@ export const TaxDirection = Schema.Literals(["sales", "purchase"])
 
 export type TaxDirection = Schema.Schema.Type<typeof TaxDirection>
 
+/**
+ * What the law of a tax says about input tax when the supply it was charged on never takes place (ADR-0265). A
+ * person looks at it (`review`), the right to deduct it stays, or it falls away.
+ */
+export const UndeliveredTax = Schema.Literals(["review", "stays", "falls_away"])
+
+export type UndeliveredTax = Schema.Schema.Type<typeof UndeliveredTax>
+
 export const TaxCode = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
@@ -44,6 +52,8 @@ export const TaxCode = Schema.Struct({
   rate: Schema.String,
   direction: TaxDirection,
   active: Schema.Boolean,
+  /** Only a purchase code has another value than `review`. */
+  undelivered: UndeliveredTax,
 })
 
 export type TaxCode = Schema.Schema.Type<typeof TaxCode>
@@ -102,6 +112,18 @@ export const CreateTaxCodeInput = Schema.Struct({
   name: Text,
   rate: TaxRate,
   direction: TaxDirection,
+  undelivered: Schema.optionalKey(UndeliveredTax),
+}).check(
+  Schema.makeFilter(
+    ({ direction, undelivered = "review" }) => direction === "purchase" || undelivered === "review",
+    { expected: "a purchase code, when input tax stays or falls away" },
+  ),
+)
+
+export const SetUndeliveredTaxInput = Schema.Struct({
+  ...ScopedInput,
+  taxCodeId: Uuid,
+  undelivered: UndeliveredTax,
 })
 
 export const AddTaxCodeRateInput = Schema.Struct({
@@ -152,6 +174,10 @@ export interface TaxService {
   readonly createTaxCode: (
     input: Schema.Codec.Encoded<typeof CreateTaxCodeInput>,
   ) => Effect.Effect<TaxCode, TaxCodeAlreadyExists | CommonFailure>
+  /** Says what happens to the input tax of a purchase code without a supply; what was decided before stays. */
+  readonly setUndeliveredTax: (
+    input: Schema.Codec.Encoded<typeof SetUndeliveredTaxInput>,
+  ) => Effect.Effect<TaxCode, TaxCodeNotFound | CommonFailure>
   /** Adds a dated rate to a code. A period is never changed: a rate change is a later period. */
   readonly addTaxCodeRate: (
     input: Schema.Codec.Encoded<typeof AddTaxCodeRateInput>,

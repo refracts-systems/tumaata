@@ -35,6 +35,10 @@ export interface TemplateProblem {
     | "too_many_nodes"
     /** The columns of a simple form need more room than its paper has. */
     | "too_narrow"
+    /** A word that does not stand out from what is behind it (ADR-0271). */
+    | "too_pale"
+    /** An amount, a quantity, a date, or a number to read exactly that is not black. */
+    | "not_black"
   /** The node, column, section, or style. */
   readonly node: string
   readonly detail: string

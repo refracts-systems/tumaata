@@ -41,6 +41,29 @@ export class ApprovalWithdrawalForbidden extends Schema.TaggedError<ApprovalWith
   { tenantId: Uuid, requestId: Uuid },
 ) {}
 
+/** A step has one open question; the person who asked it takes it back before deciding without the answer. */
+export class ApprovalQuestionOpen extends Schema.TaggedError<ApprovalQuestionOpen>()(
+  "ApprovalQuestionOpen",
+  { tenantId: Uuid, requestId: Uuid, askedBy: Schema.String },
+) {}
+
+export class ApprovalQuestionNotFound extends Schema.TaggedError<ApprovalQuestionNotFound>()(
+  "ApprovalQuestionNotFound",
+  { tenantId: Uuid, questionId: Uuid },
+) {}
+
+/** The question was answered or taken back, or the request was decided or withdrawn. */
+export class ApprovalQuestionClosed extends Schema.TaggedError<ApprovalQuestionClosed>()(
+  "ApprovalQuestionClosed",
+  { tenantId: Uuid, questionId: Uuid },
+) {}
+
+/** Only the requester answers, and only the person who asked takes a question back. */
+export class ApprovalQuestionForbidden extends Schema.TaggedError<ApprovalQuestionForbidden>()(
+  "ApprovalQuestionForbidden",
+  { tenantId: Uuid, questionId: Uuid },
+) {}
+
 /** A step names a legal entity, or the steps are not a valid policy. */
 export class ApprovalPolicyInvalid extends Schema.TaggedError<ApprovalPolicyInvalid>()(
   "ApprovalPolicyInvalid",

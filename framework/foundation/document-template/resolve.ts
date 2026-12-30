@@ -15,6 +15,7 @@ import {
   sumDecimals,
 } from "./format.ts"
 import {
+  accentColor,
   type Box,
   type Condition,
   defaultTextStyle,
@@ -480,14 +481,25 @@ export interface ResolveOptions {
   readonly mark?: LocalizedText
   /** Prints the name of each field in place of its value, for a person who designs the template. */
   readonly names?: boolean
+  /** The color of the company that prints; without it, the template's own. */
+  readonly accent?: string
 }
+
+const colorKeys = new Set(["color", "fill", "stripe"])
+
+/** The template with the color of the company in every place that names it. */
+const withAccent = (template: FormTemplate, accent: string): FormTemplate =>
+  JSON.parse(JSON.stringify(template), (key, value) =>
+    colorKeys.has(key) && value === accentColor ? accent : value,
+  )
 
 export const resolveTemplate = (
   contract: DocumentContract,
-  template: FormTemplate,
+  source: FormTemplate,
   data: DocumentData,
   options: ResolveOptions = {},
 ): ResolvedDocument => {
+  const template = withAccent(source, options.accent ?? source.accent ?? defaultTextStyle.color)
   const place: Place = { fields: [contract.fields], data: [data] }
   const language = template.language === "party" ? partyLanguage(contract, data) : template.language
 

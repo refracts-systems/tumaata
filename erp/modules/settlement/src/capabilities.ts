@@ -4,6 +4,7 @@ export const SettlementCapabilities = {
   paymentTermRead: "settlement.payment_term.read",
   paymentReceive: "settlement.payment.receive",
   paymentMake: "settlement.payment.make",
+  paymentApprove: "settlement.payment.approve",
   refundPay: "settlement.refund.pay",
   paymentReverse: "settlement.payment.reverse",
   reportRead: "settlement.report.read",

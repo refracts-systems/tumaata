@@ -600,6 +600,8 @@ export const problemWords = {
   too_deep: word("Terlalu banyak grup bertumpuk", "Too many groups inside each other"),
   too_many_nodes: word("Terlalu banyak bagian", "Too many parts"),
   too_narrow: word("Kolom tidak muat di kertas", "The columns do not fit the paper"),
+  too_pale: word("Warnanya terlalu pucat untuk dibaca", "This color is too pale to read"),
+  not_black: word("Angka dan nomor harus hitam", "Amounts and numbers must be black"),
   overflow: word("Isi lebih tinggi dari bingkainya", "The content is taller than its frame"),
   outside_page: word("Isi keluar dari halaman", "The content leaves the page"),
   missing_glyph: word("Tidak ada huruf untuk karakter ini", "No typeface has this character"),

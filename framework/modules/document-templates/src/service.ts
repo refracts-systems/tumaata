@@ -621,7 +621,7 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
 
   /** The owner of the document authorized the reader, and a layout named the version. */
   const print = Effect.fn("DocumentTemplateService.print")(
-    function* ({ versionId, data, mark, identity, issuedAt, ...scope }: PrintFormInput) {
+    function* ({ versionId, data, mark, identity, issuedAt, accent, ...scope }: PrintFormInput) {
       const { contract } = yield* pointOf(scope)
       const row = yield* findVersion(scope, versionId)
 
@@ -632,7 +632,10 @@ export const makeDocumentTemplateService = Effect.gen(function* () {
         versionId,
         version: published.version,
         name: published.name,
-        document: resolveTemplate(contract, content, data, mark === undefined ? {} : { mark }),
+        document: resolveTemplate(contract, content, data, {
+          ...(mark === undefined ? undefined : { mark }),
+          ...(accent === undefined ? undefined : { accent }),
+        }),
         identity,
         issuedAt,
         fonts: [...familiesOf(content)],

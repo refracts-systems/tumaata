@@ -17,10 +17,18 @@ import { identifierRejection, placeRejection } from "./identifiers.ts"
 /**
  * The PPN codes of 2026: 11 percent on sales and on purchases. The effective rate is the statutory
  * 12 percent applied to a tax base of 11/12 of the price; the tax module takes the resulting 11.
+ * PPN is deducted for a supply that took place, so without one it falls away: SE-45/PJ/2021 tests the flow of
+ * goods, and PER-11/PJ/2025 (articles 48 to 50) has the seller replace or cancel the tax invoice.
  */
 const ppnCodes = [
   { code: "PPN_KELUARAN_11", name: "PPN keluaran 11%", rate: "11", direction: "sales" },
-  { code: "PPN_MASUKAN_11", name: "PPN masukan 11%", rate: "11", direction: "purchase" },
+  {
+    code: "PPN_MASUKAN_11",
+    name: "PPN masukan 11%",
+    rate: "11",
+    direction: "purchase",
+    undelivered: "falls_away",
+  },
 ] as const
 
 export const makeLocalizationIdService = Effect.gen(function* () {

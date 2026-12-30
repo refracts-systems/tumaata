@@ -27,7 +27,7 @@ Formulir sederhana:
   "expectedRevision": 3,
   "edits": [
     { "edit": "change", "id": "title", "values": { "id": "TAGIHAN" } },
-    { "edit": "change", "id": "look", "values": { "style": "band", "accent": "#2e5a87" } },
+    { "edit": "change", "id": "look", "values": { "style": "band" } },
     { "edit": "change", "id": "facts.currency", "values": { "shown": true } },
     { "edit": "move", "id": "closing.2", "place": 1 }
   ]

@@ -122,6 +122,32 @@ explain a row and never compete in one score. A row finished by another event ch
 and keeps focus and order. A ratio such as "3 dari 240" needs the same scope, period, and cohort
 on both sides.
 
+Every task opens down to its document
+([ADR-0254](../decisions/0254-open-every-task-down-to-its-document.md)):
+
+- the whole row is the target, and one task goes straight to its document page;
+- documents of one kind, source, and decision share one row, whose button says "Periksa N" and opens a pop-up with the list
+  on the left and one document on the right; no button approves documents that nobody could see;
+- the unusual ones come first with a reason and without a checkbox;
+- every document page has the shape of E2, and a decision there offers the next one; and
+- a pop-up keeps focus inside, closes with Escape, returns focus to what opened it, and never opens another.
+
+Actions of a table are in one bar below it, which follows the active row or the checked rows and repeats the name and the
+amount. The filled green button is only for work that waits for the person
+([ADR-0256](../decisions/0256-make-green-mean-work-that-waits.md)). A list whose rows each need a different action, such as
+"Perlu tindakan", keeps its buttons in the rows.
+
+A row shows the evidence for its reason, such as "Ditagih 40, diterima 38", so it can be decided from the list. Only a row
+that needs a comparison, such as an invoice that looks like another one or a new bank account, has the button "Buka" and is
+opened before it can be approved.
+
+A decision that needs more information uses "Minta penjelasan": the bar becomes a field addressed to the requester, and the
+row waits under "Menunggu jawaban" while every deadline runs on
+([ADR-0257](../decisions/0257-ask-the-requester-before-deciding.md)).
+
+Period files, archives, and attachments offer "Map" and "Daftar" over the same data, and the list comes first above 24
+folders ([ADR-0255](../decisions/0255-keep-sets-of-files-in-folders.md)). Work is always rows.
+
 The tabs of a set recover ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)):
 
 - one document opens in one tab of the set;
@@ -156,6 +182,12 @@ import ui-sdk, Tailwind, `tailwind-variants`, `cn`, or Motion
 ([ADR-0142](../decisions/0142-adopt-ui-sdk-tailwind-and-cn-for-the-web-ui-foundation.md)). Icons come
 from Phosphor through the `Icon` registry
 ([ADR-0077](../decisions/0077-adopt-tumaata-iconography-system.md)).
+
+`tooling/typed-fields.ts` (also run by `boundary:lint`) fails on a plain text box, or the browser's own
+date or number box, for a date, an amount, a quantity, a rate, a tax number, or the ID of another
+record ([ADR-0266](../decisions/0266-let-a-field-know-the-work-it-belongs-to.md)). It reads the label
+and the name of the box, in Indonesian and English. Boxes from before the rule are in
+`tooling/typed-fields-baseline.json`; the check also fails when a repaired box is still listed there.
 
 ## 5. Floors
 

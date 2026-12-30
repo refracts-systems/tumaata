@@ -1,10 +1,10 @@
-import { and, desc, eq, gte, isNotNull, lte, max } from "drizzle-orm"
+import { and, desc, eq, getColumns, gte, isNotNull, lte, max } from "drizzle-orm"
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
-import { payments } from "../../../../db/schema/settlement.ts"
+import { paymentPayees, payments } from "../../../../db/schema/settlement.ts"
 import {
   CalendarDate,
   Database,
@@ -39,7 +39,7 @@ export const PaymentToOwnEntry = Schema.Struct({
   partyId: Uuid,
   amount: FinancialMajorAmount,
   madeBy: Schema.String,
-  /** The accounts this person had entered before the payment. */
+  /** The accounts this person had entered before the payment; only the named one when it names one. */
   bankAccounts: Schema.Array(
     Schema.Struct({
       id: Uuid,
@@ -121,9 +121,11 @@ const makePayeeAccountCheck = Effect.gen(function* () {
     accounts: ReadonlyArray<PartyBankAccount> | undefined,
     payer: string | null,
     paidAt: Date,
+    named: string | null,
   ) =>
     (accounts ?? []).filter(
-      ({ createdBy, createdAt }) => createdBy === payer && new Date(createdAt) <= paidAt,
+      ({ id, createdBy, createdAt }) =>
+        createdBy === payer && new Date(createdAt) <= paidAt && (named === null || named === id),
     )
 
   const paymentsToOwnEntry = Effect.fn("PayeeAccountCheckService.paymentsToOwnEntry")(function* (
@@ -135,8 +137,15 @@ const makePayeeAccountCheck = Effect.gen(function* () {
     const paid = yield* database.query(
       (db) =>
         db
-          .select()
+          .select({ ...getColumns(payments), named: paymentPayees.bankAccountId })
           .from(payments)
+          .leftJoin(
+            paymentPayees,
+            and(
+              eq(paymentPayees.tenantId, payments.tenantId),
+              eq(paymentPayees.paymentId, payments.id),
+            ),
+          )
           .where(
             and(paidOut(scope), gte(payments.paymentDate, from), lte(payments.paymentDate, to)),
           )
@@ -150,7 +159,12 @@ const makePayeeAccountCheck = Effect.gen(function* () {
     )
 
     return paid.flatMap((payment) => {
-      const own = enteredBy(accounts.get(payment.partyId), payment.createdBy, payment.createdAt)
+      const own = enteredBy(
+        accounts.get(payment.partyId),
+        payment.createdBy,
+        payment.createdAt,
+        payment.named,
+      )
 
       return own.length === 0
         ? []
@@ -188,11 +202,19 @@ const makePayeeAccountCheck = Effect.gen(function* () {
           .select({
             partyId: payments.partyId,
             createdBy: payments.createdBy,
+            named: paymentPayees.bankAccountId,
             lastPaidAt: max(payments.createdAt),
           })
           .from(payments)
+          .leftJoin(
+            paymentPayees,
+            and(
+              eq(paymentPayees.tenantId, payments.tenantId),
+              eq(paymentPayees.paymentId, payments.id),
+            ),
+          )
           .where(paidOut(scope))
-          .groupBy(payments.partyId, payments.createdBy),
+          .groupBy(payments.partyId, payments.createdBy, paymentPayees.bankAccountId),
       "settlement.payee_account.payers",
     )
 
@@ -201,8 +223,8 @@ const makePayeeAccountCheck = Effect.gen(function* () {
       payers.map(({ partyId }) => partyId),
     )
 
-    const waiting = payers.flatMap(({ partyId, createdBy, lastPaidAt }) =>
-      enteredBy(accounts.get(partyId), createdBy, lastPaidAt!).some(
+    const waiting = payers.flatMap(({ partyId, createdBy, named, lastPaidAt }) =>
+      enteredBy(accounts.get(partyId), createdBy, lastPaidAt!, named).some(
         ({ confirmedAt }) => confirmedAt === null,
       )
         ? [partyId]

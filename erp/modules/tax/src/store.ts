@@ -7,6 +7,7 @@ import type {
   TaxCode,
   TaxCodeRate,
   TaxDirection,
+  UndeliveredTax,
 } from "./contract.ts"
 import type {
   TaxCodeAlreadyExists,
@@ -28,6 +29,12 @@ export interface TaxStore {
   readonly createTaxCode: (
     command: CreateTaxCodeCommand,
   ) => Effect.Effect<TaxCode, TaxCodeAlreadyExists | DatabaseFailure>
+  /** Undefined when the tenant has no such purchase code. */
+  readonly setUndeliveredTax: (
+    tenantId: string,
+    taxCodeId: string,
+    undelivered: UndeliveredTax,
+  ) => Effect.Effect<TaxCode | undefined, DatabaseFailure>
   readonly addTaxCodeRate: (
     value: TaxCodeRate,
   ) => Effect.Effect<TaxCodeRate, TaxCodeNotFound | TaxCodeRateAlreadyExists | DatabaseFailure>

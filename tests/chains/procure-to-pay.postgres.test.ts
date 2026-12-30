@@ -2,7 +2,6 @@ import { assert, it } from "@effect/vitest"
 import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 
-import { uuidv7 } from "../../framework/foundation/mod.ts"
 import {
   ApprovalCapabilities,
   ApprovalService,
@@ -11,10 +10,7 @@ import {
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import {
-  BillExceedsReceipt,
-  BillExcessWithoutValue,
-  BillVarianceContentChanged,
-  BillVariancePolicyMissing,
+  BillPaymentHeld,
   BillingCapabilities,
   BillingService,
   BillVarianceSubject,
@@ -40,7 +36,6 @@ import { TaxCapabilities, TaxService } from "../../erp/modules/tax/mod.ts"
 import { seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
 import { withTemporaryDatabase } from "../support/postgres-database.ts"
-import { postgresConstraint } from "../support/postgres-error.ts"
 
 const databaseUrl = process.env["DATABASE_URL"]
 
@@ -49,9 +44,6 @@ const documentNumberParts = (number: string | null | undefined) => [
   number?.split("/")[0],
   number?.split("/")[2],
 ]
-
-const postgresFailure = <A>(effect: () => Promise<A>) =>
-  Effect.flip(Effect.tryPromise({ try: effect, catch: (error) => error }))
 
 const buyer = { userAccountId: "p2p-buyer", sessionId: "p2p-buyer-session" }
 const approver = { userAccountId: "p2p-approver", sessionId: "p2p-approver-session" }
@@ -311,25 +303,30 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.instanceOf(overReturn, PurchaseReturnExceedsReceipt)
 
-          // Three-way match: a bill cannot exceed received quantity net of returns.
-          const overBill = yield* Effect.flip(
-            billing.billPurchaseOrder({
-              ...scope,
-              purchaseOrderId: drafted.purchaseOrderId,
-              billDate: "2026-10-05",
-              supplierReference: "SUP-INV-001",
-              lines: [
-                {
-                  purchaseOrderLineId: line.purchaseOrderLineId,
-                  quantity: "60",
-                  unitPrice: "6.20",
-                },
-              ],
-            }),
-          )
+          // Paying a bill that differs from its order needs an approval.
+          yield* approvals.configurePolicy({
+            ...scope,
+            subjectType: BillVarianceSubject,
+            threshold: "0.00",
+            approverCapability: ProcurementCapabilities.purchaseOrderApprove,
+          })
 
-          assert.instanceOf(overBill, BillExceedsReceipt)
-          assert.strictEqual(overBill.billable, "55")
+          const approvePaying = Effect.fnUntraced(function* (billId: string) {
+            const request = yield* approvals.getForSubject({
+              ...scope,
+              subjectType: BillVarianceSubject,
+              subjectId: billId,
+            })
+
+            yield* approvals.decide({
+              principal: approver,
+              tenantId,
+              requestId: request!.id,
+              decision: "approve",
+            })
+
+            return [request!.amount, request!.reason]
+          })
 
           const firstBill = yield* billing.billPurchaseOrder({
             ...scope,
@@ -367,129 +364,23 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.instanceOf(overReceipt, PurchaseReceiptQuantityExceeded)
 
-          // Billing five units beyond receipt needs an approved variance.
-          const billId = uuidv7()
-
-          const varianceBill = {
+          // A bill for five units that did not come is a debt from its day; only paying it waits.
+          const secondBill = yield* billing.billPurchaseOrder({
             ...scope,
-            billId,
             purchaseOrderId: drafted.purchaseOrderId,
             billDate: "2026-10-12",
-            supplierReference: "SUP-INV-002",
+            supplierReference: "SUP-INV-9002",
             lines: [
               { purchaseOrderLineId: line.purchaseOrderLineId, quantity: "45", unitPrice: "6.00" },
             ],
-          }
-
-          const unapprovedVariance = yield* Effect.flip(billing.billPurchaseOrder(varianceBill))
-          assert.instanceOf(unapprovedVariance, BillExceedsReceipt)
-
-          // [BIL-BILL-2] Billing asks for exactly the excess, once a policy names who decides it.
-          const request = { ...varianceBill, reason: "Five units shipped separately" }
-
-          assert.instanceOf(
-            yield* Effect.flip(billing.requestBillVariance(request)),
-            BillVariancePolicyMissing,
-          )
-          yield* approvals.configurePolicy({
-            ...scope,
-            subjectType: BillVarianceSubject,
-            threshold: "0.00",
-            approverCapability: ProcurementCapabilities.purchaseOrderApprove,
           })
 
-          const fitting = yield* billing.requestBillVariance({
-            ...request,
-            billId: uuidv7(),
-            lines: [{ ...varianceBill.lines[0]!, quantity: "40" }],
-          })
-
-          assert.deepStrictEqual([fitting.excess, fitting.approval], ["0.00", null])
-
-          // Free goods beyond receipt have no value to approve, whatever the policy says.
-          assert.instanceOf(
-            yield* Effect.flip(
-              billing.requestBillVariance({
-                ...request,
-                lines: [{ ...varianceBill.lines[0]!, unitPrice: "0.00" }],
-              }),
-            ),
-            BillExcessWithoutValue,
-          )
-
-          const asked = yield* billing.requestBillVariance(request)
-          assert.deepStrictEqual(yield* billing.requestBillVariance(request), asked)
-          const variance = asked.approval!
-
-          // A pending request follows a changed bill only when it is withdrawn and asked for again.
-          const corrected = { ...request, billId: uuidv7(), supplierReference: "SUP-INV-009" }
-
-          const typo = yield* billing.requestBillVariance({
-            ...corrected,
-            supplierReference: "SUP-INV-900",
-          })
-
-          assert.instanceOf(
-            yield* Effect.flip(billing.requestBillVariance(corrected)),
-            BillVarianceContentChanged,
-          )
-          yield* approvals.withdraw({ ...scope, requestId: typo.approval!.id })
-          assert.strictEqual(
-            (yield* billing.requestBillVariance(corrected)).approval?.status,
-            "pending",
-          )
-          assert.deepStrictEqual(
-            [asked.excess, variance.amount, variance.subjectId, variance.reason],
-            ["30.00", "30.00", billId, "SUP-INV-002: Five units shipped separately"],
-          )
-
-          yield* approvals.decide({
-            principal: approver,
-            tenantId,
-            requestId: variance.id,
-            decision: "approve",
-          })
-
-          // The approval is for the bill that was shown: nothing else passes under its id.
-          const changedBills = [
-            { ...varianceBill, supplierReference: "SUP-INV-003" },
-            { ...varianceBill, billDate: "2026-10-13" },
-            { ...varianceBill, lines: [{ ...varianceBill.lines[0]!, quantity: "44" }] },
-            { ...varianceBill, lines: [{ ...varianceBill.lines[0]!, unitPrice: "5.99" }] },
-          ]
-
-          for (const changed of changedBills) {
-            assert.instanceOf(
-              yield* Effect.flip(billing.billPurchaseOrder(changed)),
-              BillVarianceContentChanged,
-            )
-          }
-
-          assert.instanceOf(
-            yield* Effect.flip(
-              billing.requestBillVariance({ ...request, supplierReference: "SUP-INV-003" }),
-            ),
-            BillVarianceContentChanged,
-          )
-
-          const rewritten = yield* postgresFailure(
-            () => client`update billing.bill_variance_requests set content = 'other'`,
-          )
-
-          assert.strictEqual(
-            postgresConstraint(rewritten),
-            "billing_bill_variance_request_immutable",
-          )
-
-          const secondBill = yield* billing.billPurchaseOrder(varianceBill)
           assert.deepStrictEqual(
             [secondBill.subtotal, secondBill.taxTotal, secondBill.total],
             ["270.00", "29.70", "299.70"],
           )
-          assert.isNull((yield* billing.requestBillVariance(request)).approval)
 
-          // Outgoing payments and payables aging.
-          const paid = yield* settlement.makePayment({
+          const pay = settlement.makePayment({
             ...scope,
             legalEntityId,
             partyId: vendor.id,
@@ -500,6 +391,15 @@ it.effect.skipIf(databaseUrl === undefined)(
               { invoiceId: secondBill.id, amount: "200.00" },
             ],
           })
+
+          // [BIL-SET-1] The first costs 11.00 more than ordered, the second has 30.00 not received.
+          assert.instanceOf(yield* Effect.flip(pay), BillPaymentHeld)
+          assert.deepStrictEqual(yield* approvePaying(firstBill.id), ["11.00", "SUP-INV-001"])
+          assert.instanceOf(yield* Effect.flip(pay), BillPaymentHeld)
+          assert.deepStrictEqual(yield* approvePaying(secondBill.id), ["30.00", "SUP-INV-9002"])
+
+          // Outgoing payments and payables aging.
+          const paid = yield* pay
 
           assert.strictEqual(paid.number, "PAY/2026/00001")
           assert.strictEqual(paid.unallocatedAmount, "0.00")
@@ -579,7 +479,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(agingBefore.totals.total, "678.21")
           assert.strictEqual(payableBefore.balance, "-678.21")
 
-          // Stock valuation equals the inventory account; GRNI clears; variance is visible.
+          // Stock valuation equals the inventory account; five units are billed and never came.
           const valuation = yield* stock.valuation({ ...scope, legalEntityId })
           assert.deepStrictEqual(valuation.rows, [
             { itemId: widget.id, quantity: "95", value: "570.00" },
@@ -597,8 +497,8 @@ it.effect.skipIf(databaseUrl === undefined)(
               .pipe(Effect.map((result) => result.balance))
 
           assert.strictEqual(yield* balance("inventory"), valuation.totalValue)
-          assert.strictEqual(yield* balance("goods_received_not_invoiced"), "0.00")
-          assert.strictEqual(yield* balance("purchase_price_variance"), "41.00")
+          assert.strictEqual(yield* balance("goods_received_not_invoiced"), "30.00")
+          assert.strictEqual(yield* balance("purchase_price_variance"), "11.00")
           assert.strictEqual(yield* balance("input_tax"), "67.21")
 
           // A supplier credit note for the whole first bill, billed at 6.20 against a 6.00 purchase
@@ -613,8 +513,8 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.strictEqual(credit.total, "378.51")
           assert.strictEqual(credit.lines[0]!.matchedValue, "330.00")
-          assert.strictEqual(yield* balance("goods_received_not_invoiced"), "-330.00")
-          assert.strictEqual(yield* balance("purchase_price_variance"), "30.00")
+          assert.strictEqual(yield* balance("goods_received_not_invoiced"), "-300.00")
+          assert.strictEqual(yield* balance("purchase_price_variance"), "0.00")
           assert.strictEqual(yield* balance("input_tax"), "29.70")
 
           const agingAfterCredit = yield* settlement.aging({

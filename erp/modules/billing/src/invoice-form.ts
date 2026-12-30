@@ -124,7 +124,7 @@ export const customerInvoiceContract: DocumentContract = {
   author: "issuer.name",
   currency: "currency",
   fields: [
-    { name: "number", label: labels.number, type: "text" },
+    { name: "number", label: labels.number, type: "text", exact: true },
     { name: "invoiceDate", label: labels.invoiceDate, type: "date" },
     { name: "dueDate", label: labels.dueDate, type: "date", optional: true },
     { name: "paymentTerms", label: labels.paymentTerms, type: "text", optional: true },

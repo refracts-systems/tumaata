@@ -1,4 +1,4 @@
-// Pure supplier bill arithmetic (BIL-BILL-1, BIL-CREDIT-1): the three-way match of a bill against
+// Pure supplier bill arithmetic (BIL-BILL-1, BIL-BILL-2, BIL-CREDIT-1): the three-way match of a bill against
 // received, returned, and billed quantity, and the matched value a credit note returns.
 import { requireExactMajorToMinor } from "../../../../framework/foundation/mod.ts"
 import type { PurchaseMatchingType } from "../../procurement/mod.ts"
@@ -14,25 +14,55 @@ export type RequestedBillLine = {
   readonly unitPrice: string
 }
 
-export type BillMatch = {
+/** Why the payment of a bill may have to wait: what is not here yet, and what costs more than agreed. */
+export type BillDifference = {
+  readonly quantity: bigint
+  readonly price: bigint
+}
+
+export type BillMatch = BillDifference & {
   readonly matched: ReadonlyArray<{
     readonly line: MatchingLine
     readonly requested: RequestedBillLine
-    /** Received value this line clears from goods received not invoiced, at the purchase price. */
+    /** What the line takes off goods received not invoiced: every unit, at the purchase price. */
     readonly matchedValue: bigint
   }>
-  /** Billed value beyond what was received, which needs an approved variance. */
-  readonly excessValue: bigint
-  readonly excess: ReadonlyArray<{
-    readonly lineId: string
-    readonly billable: bigint
-    readonly requested: bigint
-  }>
+  /** What the billed units cost on the order. */
+  readonly orderValue: bigint
+}
+
+/** Hands out the units of each order line that are here; a line gives no more than it has. */
+export const makeArrived = (here: ReadonlyMap<string, bigint>) => {
+  const left = new Map(here)
+
+  return (lineId: string, wanted: bigint) => {
+    const available = left.get(lineId) ?? 0n
+    const taken = available <= 0n ? 0n : available < wanted ? available : wanted
+    left.set(lineId, available - taken)
+
+    return taken
+  }
+}
+
+/** The difference of `billed` units of which `arrived` are here (BIL-BILL-2). A lower price is none. */
+export const differenceOf = (line: {
+  readonly billed: bigint
+  readonly arrived: bigint
+  readonly billPrice: string
+  readonly orderPrice: string
+}): BillDifference => {
+  const increase = minor(line.billPrice) - minor(line.orderPrice)
+
+  return {
+    quantity: (line.billed - line.arrived) * minor(line.billPrice),
+    price: increase > 0n ? line.arrived * increase : 0n,
+  }
 }
 
 /**
- * Three-way match: each line may bill what was received, net of returns, minus what was billed
- * net of supplier credits. Returns the unknown line id when a line is not on the order.
+ * Three-way match: every billed unit clears at the purchase price, and what was received, net of
+ * returns, minus what was billed net of supplier credits, says how much of the bill is not here yet.
+ * Returns the unknown line id when a line is not on the order.
  */
 export const matchBill = (
   requestedLines: ReadonlyArray<RequestedBillLine>,
@@ -42,51 +72,48 @@ export const matchBill = (
 ): BillMatch | { readonly unknownLineId: string } => {
   const byLine = new Map(orderLines.map((line) => [line.purchaseOrderLineId, line]))
 
-  const match = {
-    matched: new Array<BillMatch["matched"][number]>(),
-    excessValue: 0n,
-    excess: new Array<BillMatch["excess"][number]>(),
-  }
+  const take = makeArrived(
+    new Map(
+      orderLines.map(({ purchaseOrderLineId: id, received, returned }) => [
+        id,
+        BigInt(received) - BigInt(returned) - (billed.get(id) ?? 0n) + (credited.get(id) ?? 0n),
+      ]),
+    ),
+  )
+
+  const match = { matched: new Array<BillMatch["matched"][number]>(), quantity: 0n, price: 0n }
 
   for (const requested of requestedLines) {
     const line = byLine.get(requested.purchaseOrderLineId)
 
     if (line === undefined) return { unknownLineId: requested.purchaseOrderLineId }
 
-    const netBilled =
-      (billed.get(line.purchaseOrderLineId) ?? 0n) - (credited.get(line.purchaseOrderLineId) ?? 0n)
-
-    const billable = BigInt(line.received) - BigInt(line.returned) - netBilled
     const quantity = BigInt(requested.quantity)
-    const matched = quantity < billable ? quantity : billable > 0n ? billable : 0n
 
-    if (quantity > matched) {
-      match.excess.push({ lineId: line.purchaseOrderLineId, billable, requested: quantity })
-      match.excessValue += (quantity - matched) * minor(requested.unitPrice)
-    }
+    const difference = differenceOf({
+      billed: quantity,
+      arrived: take(line.purchaseOrderLineId, quantity),
+      billPrice: requested.unitPrice,
+      orderPrice: line.unitPrice,
+    })
 
-    match.matched.push({ line, requested, matchedValue: matched * minor(line.unitPrice) })
+    match.quantity += difference.quantity
+    match.price += difference.price
+    match.matched.push({ line, requested, matchedValue: quantity * minor(line.unitPrice) })
   }
 
-  return match
+  return { ...match, orderValue: match.matched.reduce((sum, line) => sum + line.matchedValue, 0n) }
 }
 
-/**
- * The first excess line a bill cannot post with (BIL-BILL-2): excess needs an approved variance
- * request for the bill whose amount is at least the excess valued at the bill's price. Undefined
- * when nothing is in excess or the approval covers it. Who may approve is the approval service's.
- */
-export const firstUncoveredExcess = (
-  match: BillMatch,
-  approval: { readonly status: string; readonly amount: string } | null,
+/** The smaller of a percentage of the order value, rounded down to the cent, and an amount. */
+export const toleranceOf = (
+  orderValue: bigint,
+  { percent, amount }: { readonly percent: string; readonly amount: string },
 ) => {
-  const first = match.excess[0]
+  const share = (orderValue * minor(percent)) / 10_000n
+  const most = minor(amount)
 
-  if (first === undefined) return undefined
-
-  return approval?.status === "approved" && minor(approval.amount) >= match.excessValue
-    ? undefined
-    : first
+  return share < most ? share : most
 }
 
 /** The matched value of `units` of a line's `total` units, rounded half up to the cent. */

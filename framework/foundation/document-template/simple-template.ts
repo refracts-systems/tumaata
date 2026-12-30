@@ -9,16 +9,16 @@ import {
   startingForm,
 } from "./simple.ts"
 import { closingParts, notePart, pageFooter, termsSection } from "./simple-closing.ts"
-import type {
-  FieldFormat,
-  FormTemplate,
-  Stroke,
-  TableColumn,
-  TemplateNode,
-  TextStyleChange,
+import {
+  accentColor,
+  type FieldFormat,
+  type FormTemplate,
+  type Stroke,
+  type TableColumn,
+  type TemplateNode,
+  type TextStyleChange,
 } from "./template.ts"
 
-const ink = "#1d1d1b"
 const pale = "#b9b4a8"
 const quiet = "#6b6860"
 const hair: Stroke = { width: 0.4, color: "#c9c5bb", dash: "solid" }
@@ -40,9 +40,7 @@ const headingText = ({ look }: SimpleForm): TextStyleChange =>
   look.style === "band" ? { color: "#ffffff" } : {}
 
 const titleText = ({ look }: SimpleForm): Pick<TemplateNode, "text"> => {
-  if (look.style === "band") return { text: { color: "#ffffff" } }
-
-  return look.accent === ink ? {} : { text: { color: look.accent } }
+  return { text: { color: look.style === "band" ? "#ffffff" : accentColor } }
 }
 
 const logoPart = (build: SimpleBuild): ReadonlyArray<TemplateNode> => {
@@ -127,19 +125,45 @@ const senderPart = (build: SimpleBuild): TemplateNode => {
       }
 }
 
+/** The number of the document is always black, so on a band it stands below it (ADR-0271). */
 const heading = (build: SimpleBuild): TemplateNode => {
   const { contract, form } = build
   const isBand = form.look.style === "band"
-  const rule: Stroke = { width: 1, color: form.look.accent, dash: "solid" }
+
+  const number: TemplateNode = {
+    id: "number",
+    kind: "text",
+    text: { align: "end" },
+    runs: [{ field: contract.title }],
+  }
+
+  const row = headingRow(build, isBand ? [] : [number])
+
+  return isBand
+    ? {
+        id: "heading",
+        name: "Kepala dokumen",
+        kind: "group",
+        layout: "flow",
+        gap: 2,
+        children: [row, number],
+      }
+    : row
+}
+
+const headingRow = (build: SimpleBuild, number: ReadonlyArray<TemplateNode>): TemplateNode => {
+  const { form } = build
+  const isBand = form.look.style === "band"
+  const rule: Stroke = { width: 1, color: accentColor, dash: "solid" }
 
   return {
-    id: "heading",
-    name: "Kepala dokumen",
+    id: isBand ? "heading-band" : "heading",
+    name: isBand ? "Pita judul" : "Kepala dokumen",
     kind: "group",
     layout: "row",
     gap: 8,
     box: isBand
-      ? { fill: form.look.accent, padding: { top: 4, right: 5, bottom: 4, left: 5 } }
+      ? { fill: accentColor, padding: { top: 4, right: 5, bottom: 4, left: 5 } }
       : { border: { bottom: rule }, padding: { top: 0, right: 0, bottom: 3, left: 0 } },
     children: [
       ...(form.logo.at === "beside" ? logoPart(build) : []),
@@ -159,12 +183,7 @@ const heading = (build: SimpleBuild): TemplateNode => {
             ...titleText(form),
             runs: [{ text: form.title }],
           },
-          {
-            id: "number",
-            kind: "text",
-            text: { align: "end", ...headingText(form) },
-            runs: [{ field: contract.title }],
-          },
+          ...number,
         ],
       },
     ],
@@ -364,6 +383,7 @@ export const templateOfSimple = (build: SimpleBuild): FormTemplate => {
     format: 1,
     contract: form.contract,
     language: form.language,
+    accent: form.look.accent,
     ...(form.look.font === "sans" ? undefined : { text: { font: form.look.font } }),
     styles: [
       { id: "title", name: "Judul", text: { size: 17, bold: true, align: "end", lineHeight: 1.2 } },

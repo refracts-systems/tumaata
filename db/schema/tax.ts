@@ -32,6 +32,10 @@ export const taxCodes = taxSchema.table(
     rate: numeric("rate", { precision: 7, scale: 4 }).notNull(),
     direction: taxDirection("direction").notNull(),
     active: boolean("active").notNull().default(true),
+    /** What happens to input tax when the supply it was charged on never takes place (ADR-0265). */
+    undelivered: text("undelivered", { enum: ["review", "stays", "falls_away"] })
+      .notNull()
+      .default("review"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -46,6 +50,11 @@ export const taxCodes = taxSchema.table(
     check(
       "tax_codes_name_check",
       sql`${table.name} = btrim(${table.name}) and ${table.name} ~ '[^[:space:]]'`,
+    ),
+    check(
+      "tax_codes_undelivered_check",
+      sql`${table.undelivered} = 'review' or
+        (${table.undelivered} in ('stays', 'falls_away') and ${table.direction} = 'purchase')`,
     ),
     check("tax_codes_rate_check", sql`${table.rate} >= 0 and ${table.rate} <= 100`),
     foreignKey({

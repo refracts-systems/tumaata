@@ -10,6 +10,7 @@ import * as Path from "effect/Path"
 
 import { makeAuthorizationTestLayer } from "../../../framework/modules/authorization/mod.ts"
 import {
+  DocumentColorService,
   LegalEntityDayService,
   makePartyContactsTestLayer,
   makePartyTestLayer,
@@ -89,6 +90,15 @@ const legalEntityDays = Layer.succeed(
   }),
 )
 
+const documentColors = Layer.succeed(
+  DocumentColorService,
+  DocumentColorService.of({
+    printedWith: () => Effect.die("not used by the routes"),
+    get: ({ legalEntityId }) => Effect.succeed({ legalEntityId, color: null, changes: [] }),
+    set: ({ legalEntityId, color }) => Effect.succeed({ legalEntityId, color, changes: [] }),
+  }),
+)
+
 const capabilities = [
   PartyCapabilities.partyRead,
   PartyCapabilities.partyCreate,
@@ -134,6 +144,7 @@ it.layer(TestHttpServices)("Party API", (it) => {
         Layer.provide(contacts),
         Layer.provide(orgUnitStub.layer),
         Layer.provide(legalEntityDays),
+        Layer.provide(documentColors),
         Layer.provide(
           Layer.succeed(RegisteredPlaceService, unusedService<RegisteredPlaceService>("places")),
         ),
@@ -194,6 +205,16 @@ it.layer(TestHttpServices)("Party API", (it) => {
         }),
         dayInZone("Asia/Jayapura", true),
       )
+
+      const uncolored = yield* client.Parties.getDocumentColor(entityScope)
+      assert.isNull(uncolored.color)
+
+      const colored = yield* client.Parties.setDocumentColor({
+        ...entityScope,
+        payload: { color: "#1f5a4b" },
+      })
+
+      assert.strictEqual(colored.color, "#1f5a4b")
 
       const organization = yield* client.Parties.create({
         headers: { "x-tenant-id": tenantId },

@@ -413,3 +413,51 @@ export const approvalDelegations = approvalsSchema.table(
     }).onDelete("cascade"),
   ],
 )
+
+/**
+ * What somebody who can decide a step asks the requester before deciding (ADR-0257). A question ends once: with
+ * the answer, or without one when it is taken back, the step is decided, or the request ends.
+ */
+export const approvalQuestions = approvalsSchema.table(
+  "approval_questions",
+  {
+    id: id(),
+    tenantId: uuid("tenant_id").notNull(),
+    requestId: uuid("request_id").notNull(),
+    stepNumber: integer("step_number").notNull(),
+    askedBy: text("asked_by").notNull(),
+    question: text("question").notNull(),
+    createdAt: createdAt(),
+    /** By the person who asked for the approval; nobody else can answer. */
+    answer: text("answer"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    closedAs: text("closed_as", { enum: ["taken_back", "decided", "withdrawn"] }),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex("approval_questions_open_key")
+      .on(table.tenantId, table.requestId)
+      .where(sql`${table.answeredAt} is null and ${table.closedAt} is null`),
+    index("approval_questions_request_idx").on(table.tenantId, table.requestId),
+    check(
+      "approval_questions_text_check",
+      sql`${table.question} ~ '[^[:space:]]' and (${table.answer} is null or ${table.answer} ~ '[^[:space:]]')`,
+    ),
+    check(
+      "approval_questions_end_check",
+      sql`(${table.answer} is null) = (${table.answeredAt} is null) and
+        (${table.closedAs} is null) = (${table.closedAt} is null) and
+        (${table.answeredAt} is null or ${table.closedAt} is null) and
+        coalesce(${table.closedAs} in ('taken_back', 'decided', 'withdrawn'), true)`,
+    ),
+    foreignKey({
+      columns: [table.tenantId, table.requestId, table.stepNumber],
+      foreignColumns: [
+        approvalRequestSteps.tenantId,
+        approvalRequestSteps.requestId,
+        approvalRequestSteps.stepNumber,
+      ],
+      name: "approval_questions_step_fkey",
+    }).onDelete("cascade"),
+  ],
+)

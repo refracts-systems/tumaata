@@ -13,7 +13,7 @@
 <style>
 
 body{margin:0}
-.rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#4A4A52;--ln:#D6D6DB;--ln2:#EFEFF2;--ac:#B23B12;--act:#B23B12;--ok:#2F5233;--okb:#E3ECE0;--okl:#4A6E4D;--wa:#6E4E00;--wab:#F5E7C4;--wal:#6E4E00;--bad:#B23B12;--badb:#FFF4EF;--sal:#AE522C;--prc:#2E5A87;--inv:#4A6E4D;--fin:#7A2E3D;--hd:#1C1C1E;--sel:#EEF2F0;--sk:#EFEFF2;
+.rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#4A4A52;--ln:#D6D6DB;--ln2:#EFEFF2;--ac:var(--m-gagal,#BA1A2B);--act:var(--m-gagal,#BA1A2B);--ok:#4A4A52;--okb:#F3F3F5;--okl:#4A6E4D;--wa:var(--m-tahan,#7A4B00);--wab:#FBF1D9;--wal:var(--m-tahan,#7A4B00);--bad:var(--m-gagal,#BA1A2B);--badb:#FFF0F1;--sal:#3E574F;--prc:var(--m-p2p,#784E7C);--inv:var(--m-stok,#3A6594);--fin:#5F5F67;--hd:#1C1C1E;--sel:#EEF2F0;--sk:#EFEFF2;
 min-height:1000px;background:var(--bg);color:var(--ink);font-family:'Golos Text',Arial,sans-serif}
 .rt button,.rt label[for]{cursor:pointer}
 .rt button:disabled{cursor:not-allowed}
@@ -21,23 +21,23 @@ min-height:1000px;background:var(--bg);color:var(--ink);font-family:'Golos Text'
 .mono{font-family:'Golos Text',Arial,sans-serif}
 .bar{background:var(--hd);display:flex;flex-wrap:wrap;align-items:center;gap:16px 20px;padding:12px 28px}
 .brand{font:700 22px 'Rubik',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5}
-.cmd{flex:1 1 280px;min-height:44px;display:flex;align-items:center;background:#FFFFFF;color:#6B6B73;font:500 14px 'Golos Text',Arial,sans-serif;padding:0 16px;border-radius:4px}
-.ws{font:600 14px 'Golos Text',Arial,sans-serif;color:#F3F3F5;padding:6px 12px;border:1px solid #D6D6DB;border-radius:16px}
+.cmd{flex:1 1 280px;min-height:44px;display:flex;align-items:center;background:#FFFFFF;color:#6B6B73;font:500 14px 'Golos Text',Arial,sans-serif;padding:0 16px;border-radius:10px}
+.ws{font:600 14px 'Golos Text',Arial,sans-serif;color:#F3F3F5;padding:6px 12px;border:1px solid #D6D6DB;border-radius:14px}
 .ent{color:#F3F3F5;font-size:14px}
 .mockbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 28px;border-bottom:1px dashed var(--ln);background:var(--sf);font-size:13px;color:var(--mu)}
 .mockbar .lab{font:600 12px 'Golos Text',Arial,sans-serif;text-transform:uppercase;letter-spacing:.5px}
-.mb{min-height:32px;padding:0 10px;background:transparent;border:1px solid var(--ln);border-radius:16px;font:600 12px 'Golos Text',Arial,sans-serif;color:var(--ink)}
+.mb{min-height:32px;padding:0 10px;background:transparent;border:1px solid var(--ln);border-radius:999px;font:600 12px 'Golos Text',Arial,sans-serif;color:var(--ink)}
 .mb[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .wrap{max-width:1380px;margin:0 auto;padding:22px 28px 36px;box-sizing:border-box}
 .kick{font:600 14px 'Golos Text',Arial,sans-serif;color:var(--act)}
 .h1{margin:6px 0 0;font:600 34px/1.15 'Rubik',Arial,sans-serif}
 .sub{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--mu);max-width:860px}
-.contoh{display:inline-block;font:600 12px 'Golos Text',Arial,sans-serif;padding:3px 8px;border:1px dashed var(--mu);color:var(--mu);border-radius:3px}
+.contoh{display:inline-block;font:600 12px 'Golos Text',Arial,sans-serif;padding:3px 8px;border:1px dashed var(--mu);color:var(--mu);border-radius:6px}
 .card{background:var(--sf);border:1px solid var(--ink)}
 .cardh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 16px;border-bottom:1px solid var(--ln2)}
 .cardh h2{margin:0;font:600 19px 'Rubik',Arial,sans-serif}
 .pad{padding:14px 16px}
-.b{font:600 14px 'Golos Text',Arial,sans-serif;min-height:40px;padding:0 16px;border-radius:4px;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
+.b{font:600 14px 'Golos Text',Arial,sans-serif;min-height:40px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);border:1px solid var(--ink)}
 .b:hover{background:var(--ac);border-color:var(--ac);color:#fff}
 .b.g{background:transparent;color:var(--ink)}
 .b.g:hover{background:var(--ink);color:var(--bg)}
@@ -46,16 +46,16 @@ min-height:1000px;background:var(--bg);color:var(--ink);font-family:'Golos Text'
 .b:disabled,.b:disabled:hover{background:var(--ln2);border-color:var(--ln2);color:var(--mu)}
 .tab{min-height:40px;padding:0 14px;background:transparent;border:0;border-bottom:3px solid transparent;font:600 15px 'Golos Text',Arial,sans-serif;color:var(--mu)}
 .tab[aria-pressed="true"]{color:var(--ink);border-bottom-color:var(--ac)}
-.chip{min-height:34px;padding:0 12px;background:transparent;border:1px solid var(--ln);border-radius:17px;font:600 13px 'Golos Text',Arial,sans-serif;color:var(--ink)}
+.chip{min-height:34px;padding:0 12px;background:transparent;border:1px solid var(--ln);border-radius:999px;font:600 13px 'Golos Text',Arial,sans-serif;color:var(--ink)}
 .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.in{min-height:40px;box-sizing:border-box;padding:0 10px;border:1px solid var(--ln);border-radius:3px;background:var(--in);color:var(--ink);font:500 15px 'Golos Text',Arial,sans-serif;width:100%}
+.in{min-height:40px;box-sizing:border-box;padding:0 10px;border:1px solid var(--ln);border-radius:10px;background:var(--in);color:var(--ink);font:500 15px 'Golos Text',Arial,sans-serif;width:100%}
 textarea.in{padding:8px 10px;min-height:90px;resize:vertical;font-family:'Golos Text',Arial,sans-serif}
 .in.mono{font-family:'Golos Text',Arial,sans-serif}
 .in.bad{border-color:var(--bad);background:var(--badb)}
 .fl{display:block;font:600 12px 'Golos Text',Arial,sans-serif;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
 .hint{font-size:13px;color:var(--mu);margin-top:4px}
 .err{font-size:13px;color:var(--bad);margin-top:4px}
-.st{display:inline-flex;align-items:center;gap:6px;font:600 12px 'Golos Text',Arial,sans-serif;padding:3px 8px;border-radius:3px;border:1px solid var(--ln);white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:6px;font:600 12px 'Golos Text',Arial,sans-serif;padding:3px 8px;border-radius:6px;border:1px solid var(--ln);white-space:nowrap}
 .st.ok{background:var(--okb);color:var(--ok);border-color:var(--okl)}
 .st.wa{background:var(--wab);color:var(--wa);border-color:var(--wal)}
 .st.bad{background:var(--badb);color:var(--bad);border-color:var(--bad)}
@@ -74,7 +74,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .grid2{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
 .main{flex:999 1 640px;min-width:0}
 .side{flex:1 1 320px;min-width:0}
-.sk{background:var(--sk);border-radius:3px;height:14px;margin:8px 0}
+.sk{background:var(--sk);border-radius:6px;height:14px;margin:8px 0}
 .state{padding:40px 24px;text-align:center;border:1px solid var(--ink);background:var(--sf)}
 .state h2{margin:0 0 8px;font:600 22px 'Rubik',Arial,sans-serif}
 .state p{margin:0 auto 14px;max-width:560px;color:var(--mu);line-height:1.5}
@@ -88,11 +88,11 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .sr{position:absolute;left:-9999px}
 
 .cmd{justify-content:space-between;gap:10px}
-.kbd{font:500 12px 'Golos Text',Arial,sans-serif;border:1px solid #D6D6DB;border-bottom-width:2px;border-radius:3px;padding:1px 6px;color:#F3F3F5}
+.kbd{font:500 12px 'Golos Text',Arial,sans-serif;border:1px solid #D6D6DB;border-bottom-width:2px;border-radius:6px;padding:1px 6px;color:#F3F3F5}
 .ten{display:flex;flex-direction:column;color:#F3F3F5;font-size:14px;line-height:1.25;margin-left:auto}
 .ten-n{font-weight:600}.per{font:500 12px 'Golos Text',Arial,sans-serif;color:#6B6B73}
 .who{display:flex;align-items:center;gap:8px;color:#F3F3F5}
-.ava{width:34px;height:34px;border-radius:50%;background:#AE522C;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 13px 'Golos Text',Arial,sans-serif}
+.ava{width:34px;height:34px;border-radius:50%;background:#3E574F;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:700 13px 'Golos Text',Arial,sans-serif}
 .who-n{display:block;font-weight:600;font-size:14px}.who-r{display:block;font-size:12px;color:#6B6B73}
 .bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Golos Text',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
 .bsw[aria-pressed="true"]{background:#F3F3F5;color:#1C1C1E}
@@ -107,7 +107,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .bsk{font:600 12px 'Golos Text',Arial,sans-serif}.bsk.ok{color:var(--ok)}.bsk.adj{color:var(--wa)}.bsk.new{color:var(--bad)}
 .stOn [data-g]{position:relative;outline:2px dashed var(--okl);outline-offset:2px}
 .stOn [data-k="adj"]{outline-color:var(--wal)}.stOn [data-k="new"]{outline-color:var(--ac)}
-.stOn [data-g]::after{content:attr(data-g);position:absolute;top:-10px;right:6px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:var(--okb);color:var(--ok);border:1px solid var(--okl);pointer-events:none;white-space:nowrap}
+.stOn [data-g]::after{content:attr(data-g);position:absolute;top:-10px;right:6px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:var(--okb);color:var(--ok);border:1px solid var(--okl);pointer-events:none;white-space:nowrap}
 .stOn [data-k="adj"]::after{background:var(--wab);color:var(--wa);border-color:var(--wal)}
 .stOn [data-k="new"]::after{background:var(--badb);color:var(--bad);border-color:var(--ac)}
 @media (max-width:720px){.ten{margin-left:0}}
@@ -131,24 +131,24 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 
 
 /* 4 · bahan halaman 0 dan kerangka halaman 1 (5 Des 2026). Lapisan ini menimpa Kontainer v2 di atas. */
-.rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#6B6B73;--ln:#D6D6DB;--ln2:#EFEFF2;--lns:#EFEFF2;--ac:#1C1C1E;--act:#3E574F;--ok:#2F5233;--okb:#E3ECE0;--okl:#E3ECE0;--wa:#6E4E00;--wab:#F5E7C4;--wal:#F5E7C4;--bad:#B23B12;--badb:#FFF4EF;--hd:#F3F3F5;--sel:#EEF2F0;--sk:#ECECEF;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif;display:flex;flex-direction:column}
+.rt{--bg:#F3F3F5;--sf:#FFFFFF;--in:#FFFFFF;--ink:#1C1C1E;--mu:#6B6B73;--ln:#D6D6DB;--ln2:#EFEFF2;--lns:#EFEFF2;--ac:#1C1C1E;--act:#3E574F;--ok:#4A4A52;--okb:#F3F3F5;--okl:#E3ECE0;--wa:var(--m-tahan,#7A4B00);--wab:#FBF1D9;--wal:#FBF1D9;--bad:var(--m-gagal,#BA1A2B);--badb:#FFF0F1;--hd:#F3F3F5;--sel:#EEF2F0;--sk:#ECECEF;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif;display:flex;flex-direction:column}
 .mono,.t .r,.lk{font-family:'Golos Text',Arial,sans-serif;font-variant-numeric:tabular-nums}
 .bar{background:#F3F3F5;padding:12px 20px;gap:10px 12px}
 .bar .brand{color:#1C1C1E;font:700 18px 'Rubik',Arial,sans-serif;letter-spacing:-.02em;text-decoration:none}
-.bar .cmd{flex:1 1 200px;min-width:300px;background:#fff;border:0;border-radius:12px;color:#6B6B73;font:500 15px 'Rubik',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.bar .cmd{flex:1 1 200px;min-width:300px;background:#fff;border:0;border-radius:10px;color:#6B6B73;font:500 15px 'Rubik',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .bar .cmd:hover{background:#FAFAFB}
 .kbd{border:0;background:#F3F3F5;color:#3A3A40;border-radius:6px;font:500 12px 'Golos Text',Arial,sans-serif}
 .ten,.who,.ten-n,.who-n{color:#1C1C1E}
 .per,.who-r{color:#6B6B73;font-family:'Golos Text',Arial,sans-serif}
 .ava{background:#1C1C1E;color:#fff}
-.k7tb{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:#fff;color:#1C1C1E;border-radius:12px;font:600 15px 'Rubik',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.k7tb{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;background:#fff;color:#1C1C1E;border-radius:10px;font:600 15px 'Rubik',Arial,sans-serif;text-decoration:none;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .k7tb:hover{background:#FAFAFB}
 .k7badge{font:700 12px 'Rubik',Arial,sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
-.bsw{min-height:44px;border:0;border-radius:12px;background:#fff;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.bsw{min-height:44px;border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .bsw:hover{background:#FAFAFB}
 .bsw[aria-pressed="true"]{background:#1C1C1E;color:#fff}
 .bsd.ok{background:#5A7A6F}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
-.bsp{background:#fff;border:0;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
+.bsp{background:#fff;border:0;border-radius:18px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
 .bsp h2,.spec h2{font:600 17px 'Rubik',Arial,sans-serif}
 .bsc,.bsg{font-family:'Golos Text',Arial,sans-serif}
 .stOn [data-g]{outline-color:#2F5233}.stOn [data-k="adj"]{outline-color:#6E4E00}.stOn [data-k="new"]{outline-color:#B23B12}
@@ -167,7 +167,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .k7body{display:flex;align-items:flex-start;flex:1 1 auto}
 .k7body>main{flex:1 1 0;min-width:0}
 .k7rt{position:absolute;opacity:0;pointer-events:none}
-.k7spine{flex:0 0 88px;box-sizing:border-box;align-self:flex-start;display:flex;flex-direction:column;gap:4px;padding:14px 8px;margin:0 0 20px 20px;background:#fff;border-radius:20px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.k7spine{flex:0 0 88px;box-sizing:border-box;align-self:flex-start;display:flex;flex-direction:column;gap:4px;padding:14px 8px;margin:0 0 20px 20px;background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .k7rbtn{display:grid;place-items:center;min-height:44px;background:#F3F3F5;border-radius:10px;font:600 13px 'Rubik',Arial,sans-serif;color:#1C1C1E;cursor:pointer}
 .k7rbtn .c{display:none}
 .k7rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;border-radius:10px;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;text-decoration:none;text-align:center}
@@ -188,10 +188,10 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .h1{font:600 34px/1.2 'Rubik',Arial,sans-serif;letter-spacing:-.02em}
 .sub{font-size:16px;color:#4A4A52}
 .contoh{border:0;border-radius:999px;background:#ECECEF;color:#4A4A52;font:600 12px 'Rubik',Arial,sans-serif;padding:4px 10px}
-.card{background:#fff;border:0;border-radius:20px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.card{background:#fff;border:0;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
 .cardh{border-bottom-color:#EFEFF2}
 .cardh h2,h2.minc{font:600 18px 'Rubik',Arial,sans-serif;letter-spacing:-.01em}
-.state{background:#fff;border:0;border-radius:20px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.state{background:#fff;border:0;border-radius:18px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
 .state h2{font:600 22px 'Rubik',Arial,sans-serif}
 .b{min-height:44px;border:0;border-radius:10px;background:#1C1C1E;color:#fff;font:600 15px 'Golos Text',Arial,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .b:hover{background:#3A3A40;color:#fff}
@@ -206,7 +206,7 @@ table.t{width:100%;border-collapse:collapse;font-size:14px}
 .chip{min-height:44px;border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .chip:hover{background:#FAFAFB}
 .chip[aria-pressed="true"],.chip[aria-pressed="true"]:hover{background:#1C1C1E;color:#fff}
-.in{min-height:44px;border:1px solid #8E8E96;border-radius:12px;font:500 15px 'Golos Text',Arial,sans-serif}
+.in{min-height:44px;border:1px solid #8E8E96;border-radius:10px;font:500 15px 'Golos Text',Arial,sans-serif}
 textarea.in{font-family:'Golos Text',Arial,sans-serif}
 .fl{font:600 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E;text-transform:none;letter-spacing:0}
 .st{border:0;border-radius:999px;padding:3px 10px;background:#F3F3F5;color:#4A4A52;font:600 12px 'Rubik',Arial,sans-serif}
@@ -216,17 +216,17 @@ textarea.in{font-family:'Golos Text',Arial,sans-serif}
 .t th{background:transparent;border-bottom:1px solid #EFEFF2;font:600 12px/16px 'Golos Text',Arial,sans-serif;color:#6B6B73;text-transform:none;letter-spacing:.01em}
 .t td{border-bottom-color:#EFEFF2}
 .lk{font-weight:600}
-.spec{background:#fff;border-left:0;border-radius:20px 0 0 20px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
+.spec{background:#fff;border-left:0;border-radius:18px 0 0 18px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 18px 48px rgba(20,20,30,.16)}
 .spec .ep b{font:700 13px 'Golos Text',Arial,sans-serif}
 .rt :focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .k7sr{position:absolute;left:-9999px}
-.k7scope{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 12px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);margin-left:auto}
+.k7scope{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 12px 4px 12px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);margin-left:auto}
 .k7sl{font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73;margin-right:4px}
 .k7scope button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif}
 .k7scope button[aria-pressed="true"]{background:#1C1C1E;color:#fff}
 .k7scope button:disabled{color:#6B6B73;cursor:not-allowed}
 .k7scope .per{margin-left:8px;font-size:12px}
-.st.ok{background:#E3ECE0;color:#2F5233}.st.wa{background:#F5E7C4;color:#6E4E00}
+.st.ok{background:#E3ECE0;color:#2F5233}.st.wa{background:#FBF1D9;color:var(--m-tahan,#7A4B00)}
 
 /* ADR-0165 top bar: a work group and a context group */
 .bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
@@ -262,7 +262,7 @@ body{background:#E9E9EC!important}
 .bar .hg .cmd:hover,.bar .hg .launch:hover{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #C9C9D0!important}
 .bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:rgba(20,20,30,.06)!important}
 .k7tabs{background:#E9E9EC!important;padding:0 16px 0 104px!important;gap:4px!important;align-items:flex-end}
-.k7wt.on{background:#FFFFFF!important;box-shadow:none!important;border-radius:12px 12px 0 0!important;position:relative}
+.k7wt.on{background:#FFFFFF!important;box-shadow:none!important;border-radius:10px 10px 0 0!important;position:relative}
 .k7wt.on::before,.k7wt.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
 .k7wt.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,#FFFFFF 12px)}
 .k7wt.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,#FFFFFF 12px)}
@@ -276,7 +276,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:248px!important}
 .k7rbtn:hover,.k7rb:hover{background:rgba(20,20,30,.06)!important}
 .k7rb.on,.k7rb.on:hover{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8}
 .k7sep{background:#D6D6DB!important}
-.k7body>main{background:#FFFFFF;border-radius:16px;box-shadow:0 1px 2px rgba(20,20,30,.05);max-width:none!important}
+.k7body>main{background:#FFFFFF;border-radius:18px;box-shadow:0 1px 2px rgba(20,20,30,.05);max-width:none!important}
 .k7body>main section[style*="background:#FFFFFF"]{box-shadow:none!important;border:1px solid #EBEBEF!important}
 .bar>.k7demo{margin-left:16px}
 .k7body>main{padding-left:24px!important;padding-right:24px!important}
@@ -312,9 +312,9 @@ body:has(.k7rt:checked) .k7tabs{padding-left:104px!important}
 <style>
 /* Spine seragam (ADR-0253): warna mengelompokkan alur, satu penanda, 216 atau 88 px. Sumber: UT-beranda-nyata */
 .nv3{--fk:#D2D3D9;--ink3:#1C1C1E;--mut3:#5F5F67;--sub3:#4A4A52;--hov:rgba(20,20,30,.05);--rule:#D5D6DB;--pop:#fff;--popl:#E0E0E5;--foc:#3E574F}
-.nv3 .fl-o2c{--fi:#3E574F;--fls:#DCE8E3;--nva:#B7CFC4}.nv3 .fl-p2p{--fi:#A34A24;--fls:#FAE3D8;--nva:#F1C3AD}.nv3 .fl-inv{--fi:#3A6594;--fls:#DCE8F6;--nva:#B6CFEA}.nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#5F5190;--fls:#E8E3F3;--nva:#CFC5E6}.nv3 .fl-gl{--fi:#5F5F67;--fls:#F4F4F6;--nva:#D9DADF}
+.nv3 .fl-o2c{--fi:#3E574F;--fls:#DCE8E3;--nva:#B7CFC4}.nv3 .fl-p2p{--fi:var(--m-p2p,#784E7C);--fls:#ECE2ED;--nva:#D5C2D7}.nv3 .fl-inv{--fi:var(--m-stok,#3A6594);--fls:#DCE8F6;--nva:#B6CFEA}.nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:var(--m-lain,#287684);--fls:#D9E9EC;--nva:#B5D2D8}.nv3 .fl-gl{--fi:#5F5F67;--fls:#F4F4F6;--nva:#D9DADF}
 .dk .nv3{--fk:#38433E;--ink3:#F1F4F2;--mut3:#A9B5B0;--sub3:#C6D0CB;--hov:rgba(255,255,255,.07);--rule:#36423D;--pop:#26312C;--popl:#3B4742;--foc:#8FB3A5}
-.dk .nv3 .fl-o2c{--fi:#8FB3A5;--fls:#22332C;--nva:#35504A}.dk .nv3 .fl-p2p{--fi:#F2A17E;--fls:#38281F;--nva:#5A3B2B}.dk .nv3 .fl-inv{--fi:#9CC0E6;--fls:#212F3E;--nva:#33495F}.dk .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#C3B6E8;--fls:#2D2838;--nva:#483F5E}.dk .nv3 .fl-gl{--fi:#B9C2BE;--fls:#252B28;--nva:#3C4541}
+.dk .nv3 .fl-o2c{--fi:#8FB3A5;--fls:#22332C;--nva:#35504A}.dk .nv3 .fl-p2p{--fi:var(--g-p2p,#CFB5D3);--fls:#2E2730;--nva:#4B3E4E}.dk .nv3 .fl-inv{--fi:var(--g-stok,#9CC0E6);--fls:#212F3E;--nva:#33495F}.dk .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:var(--g-lain,#94C5CF);--fls:#1E2F33;--nva:#2F4A50}.dk .nv3 .fl-gl{--fi:#B9C2BE;--fls:#252B28;--nva:#3C4541}
 .lgt2{display:none;color:#3E574F}.dk .lgt2{color:#8FB3A5}
 .nv3,.nv3 *{box-sizing:border-box}
 .nv3 .stk{display:flex;flex-direction:column;position:sticky;top:0;min-height:max(560px,calc(100vh - 128px))}
@@ -327,7 +327,7 @@ body:has(.k7rt:checked) .k7tabs{padding-left:104px!important}
 .nv3 .sg{min-height:40px;padding:0 10px 0 40px;justify-content:space-between;gap:4px;font:400 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--sub3)}.nv3 .sg span{white-space:nowrap;font:inherit!important}
 .nv3 .ni:hover,.nv3 .sg:hover{background:var(--hov)}
 .nv3 .on,.nv3 .on:hover,.nv3 .sg.now,.nv3 .sg.now:hover{background:var(--nva,var(--fk));color:var(--ink3);font-weight:600!important}.nv3 .on i,.nv3 .now i{color:var(--ink3)!important}
-.nv3 .nfg{position:relative;border-radius:12px;padding:2px;margin:0 0 6px;background:var(--fls);box-shadow:none}.nv3 .nfg .ni{gap:9px;padding:0 8px 0 10px}.nv3 .nfg .ncv{margin-left:-5px}.nv3 .nfg .nic{color:var(--fi)}.nv3 .nfg i{color:var(--sub3)}
+.nv3 .nfg{position:relative;border-radius:10px;padding:2px;margin:0 0 6px;background:var(--fls);box-shadow:none}.nv3 .nfg .ni{gap:9px;padding:0 8px 0 10px}.nv3 .nfg .ncv{margin-left:-5px}.nv3 .nfg .nic{color:var(--fi)}.nv3 .nfg i{color:var(--sub3)}
 .nv3 .hotn{color:var(--ink3)!important;font-weight:600!important}
 .nv3 .ngl{margin:16px 0 4px;padding:0 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--mut3)}
 .nv3 .low{margin-top:auto;padding-top:16px}.nv3 .nq{font:400 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--sub3);min-height:40px}.nv3 .nq.on{color:var(--ink3)}
@@ -344,7 +344,7 @@ nav.nv3.nv3,#spine-nav.nv3{flex:0 0 216px!important;width:216px;margin:0!importa
 body:has(.nv3>.n3t:checked) .lgn{display:none!important}body:has(.nv3>.n3t:checked) .lgt2{display:block}
 .nv3:has(>.n3t:checked) .shd{justify-content:center;padding:0 0 4px}.nv3:has(>.n3t:checked) .shd>span{display:none}
 .nv3:has(>.n3t:checked) .ni{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--ink3)}.nv3:has(>.n3t:checked) .nm,.nv3:has(>.n3t:checked) .ncv,.nv3:has(>.n3t:checked) .ni i{display:none}.nv3:has(>.n3t:checked) .ns{display:block}
-.nv3:has(>.n3t:checked) .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
+.nv3:has(>.n3t:checked) .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
 .nv3:has(>.n3t:checked) .ngl{height:1px;margin:8px 16px;padding:0;background:var(--rule);font-size:0!important}
 .nv3:has(>.n3t:checked) .stg{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:var(--pop);border-radius:14px;padding:8px;box-shadow:0 0 0 1px var(--popl),0 12px 32px rgba(20,20,30,.16)}
 .nv3:has(>.n3t:checked) .stg p{margin:4px 10px 6px;font:600 14px/20px 'Rubik',Arial,sans-serif!important;color:var(--ink3)}.nv3:has(>.n3t:checked) .stg .sg{padding-left:10px}
@@ -360,7 +360,7 @@ nav.nv3.nv3.nv3{flex:0 0 88px!important;width:88px;padding:0 8px 16px!important}
 .zz .lgn{display:none!important}.zz .lgt2{display:block}
 nav.nv3 .shd{justify-content:center;padding:0 0 4px}nav.nv3 .shd>span{display:none}
 nav.nv3 .ni{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--ink3)}nav.nv3 .nm,nav.nv3 .ncv,nav.nv3 .ni i{display:none}nav.nv3 .ns{display:block}
-nav.nv3 .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
+nav.nv3 .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:999px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
 nav.nv3 .ngl{height:1px;margin:8px 16px;padding:0;background:var(--rule);font-size:0!important}
 nav.nv3 .stg{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:var(--pop);border-radius:14px;padding:8px;box-shadow:0 0 0 1px var(--popl),0 12px 32px rgba(20,20,30,.16)}
 nav.nv3 .stg p{margin:4px 10px 6px;font:600 14px/20px 'Rubik',Arial,sans-serif!important;color:var(--ink3)}nav.nv3 .stg .sg{padding-left:10px}
@@ -375,6 +375,60 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 <style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
 .nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
+<style>.rvw{bottom:104px!important}</style>
+<style id="cta-256">
+/* Warna CTA (ADR-0256): hijau = pekerjaan yang menunggu; sage muda + centang = pilihan aktif; abu + centang = langkah selesai. */
+:root{--btn:#2A6F5A;--btnHover:#225C4A;--pick:#DCE8E3;--pickInk:#1C1C1E;--dn:#ECECEF}
+.dk{--pick:#2F443C;--pickInk:#EEF3F0;--dn:#2C2C31}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off),.pu,.qdo:not(.g),button.done:not(.ghostb):not(.node):not(.sim):not(.ln){background:#2A6F5A!important;color:#fff!important;border-color:#2A6F5A}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off):hover,.pu:hover,.qdo:not(.g):hover,button.done:not(.ghostb):not(.node):not(.sim):not(.ln):hover{background:#225C4A!important;border-color:#225C4A}
+.b.g:not(.dng):hover,.b.g2:hover{background:#ECECEF!important;color:#1C1C1E!important}
+.b.dng,.btn.dng,.b.g.dng{background:#fff!important;color:#1C1C1E!important;text-decoration:none!important;box-shadow:inset 0 0 0 1px #8E8E96!important}
+.b.dng:hover,.btn.dng:hover{background:#F3F3F5!important}
+.g .btn.dng{background:transparent!important;color:#EEF3F0!important;box-shadow:inset 0 0 0 1px #74857D!important}
+.dk .btn.dng{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--field)!important}
+.k7s.on,.pchip.on,.review button[aria-pressed="true"],.bsw[aria-pressed="true"],.chip[aria-pressed="true"],.fc[aria-pressed="true"],.fc.on,.tg[aria-pressed="true"],.mb[aria-pressed="true"],.k7scope button[aria-pressed="true"],.seg button.on,button.seg.on,.seg[aria-pressed="true"],.seg2[aria-pressed="true"],button.st.on:not(.k7),.ot.on,.lg.on,.fa.on,.fv.on,.try.on,.qchip.on,.xchip.on,.exb button[aria-pressed=true],.exb label:has(:checked),.pil label:has(:checked),.k7s.on:hover,.pchip.on:hover,.review button[aria-pressed="true"]:hover,.bsw[aria-pressed="true"]:hover,.chip[aria-pressed="true"]:hover,.fc[aria-pressed="true"]:hover,.fc.on:hover,.tg[aria-pressed="true"]:hover,.mb[aria-pressed="true"]:hover,.k7scope button[aria-pressed="true"]:hover,.seg button.on:hover,button.seg.on:hover,.seg[aria-pressed="true"]:hover,.seg2[aria-pressed="true"]:hover,button.st.on:not(.k7):hover,.ot.on:hover,.lg.on:hover,.fa.on:hover,.fv.on:hover,.try.on:hover,.qchip.on:hover,.xchip.on:hover,.exb button[aria-pressed=true]:hover,.exb label:has(:checked):hover,.pil label:has(:checked):hover{background:var(--pick)!important;color:var(--pickInk)!important;border-color:transparent!important}
+.k7s.on::before,.pchip.on::before,.review button[aria-pressed="true"]::before,.bsw[aria-pressed="true"]::before,.chip[aria-pressed="true"]::before,.fc[aria-pressed="true"]::before,.fc.on::before,.tg[aria-pressed="true"]::before,.mb[aria-pressed="true"]::before,.k7scope button[aria-pressed="true"]::before,.seg button.on::before,button.seg.on::before,.seg[aria-pressed="true"]::before,.seg2[aria-pressed="true"]::before,button.st.on:not(.k7)::before,.ot.on::before,.lg.on::before,.fa.on::before,.fv.on::before,.try.on::before,.qchip.on::before,.xchip.on::before,.exb button[aria-pressed=true]::before,.exb label:has(:checked)::before,.pil label:has(:checked)::before{content:""!important;display:inline-block;position:static;flex:0 0 14px;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-2px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat!important}
+.dk .k7s.on::before,.dk .pchip.on::before,.dk .review button[aria-pressed="true"]::before,.dk .bsw[aria-pressed="true"]::before,.dk .chip[aria-pressed="true"]::before,.dk .fc[aria-pressed="true"]::before,.dk .fc.on::before,.dk .tg[aria-pressed="true"]::before,.dk .mb[aria-pressed="true"]::before,.dk .k7scope button[aria-pressed="true"]::before,.dk .seg button.on::before,.dk button.seg.on::before,.dk .seg[aria-pressed="true"]::before,.dk .seg2[aria-pressed="true"]::before,.dk button.st.on:not(.k7)::before,.dk .ot.on::before,.dk .lg.on::before,.dk .fa.on::before,.dk .fv.on::before,.dk .try.on::before,.dk .qchip.on::before,.dk .xchip.on::before,.dk .exb button[aria-pressed=true]::before,.dk .exb label:has(:checked)::before,.dk .pil label:has(:checked)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23B9D3C8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+.node.done,.ln.done,.sim.done{background:var(--dn)!important;color:#1C1C1E!important;border-left-color:transparent!important}
+.node.done,.ln.done{position:relative;padding-right:34px!important}
+.node.done::after,.ln.done::after{content:"";position:absolute;right:12px;top:12px;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.sim.done b::after{content:"";display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.lnl,.dqr i,.steps:before{background:#C9C9D0!important}
+.st3.now{background:var(--pick)!important;color:#1C1C1E!important;border-color:transparent!important}
+.ava{background:#DCDDE2!important;color:#1C1C1E!important}
+.badge:not(.k7badge){background:#E4E4E8!important;color:#1C1C1E!important}
+.bar .hg .badge{background:#1C1C1E!important;color:#fff!important}
+.dk .badge{background:var(--track)!important;color:var(--ink)!important}
+.bulk{background:var(--surf,#fff)!important;color:var(--ink,#1C1C1E)!important;box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.12)}
+.bulk .btn.s{background:#F3F3F5!important;color:#1C1C1E!important}
+.dk .bulk{box-shadow:0 0 0 1px var(--line)}.dk .bulk .btn.s{background:var(--btn2)!important;color:var(--ink)!important}
+.b.o{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #D6D6DB!important;border-color:transparent}.b.o:hover{background:#F3F3F5!important}
+.dq .pt{background:#fff!important;box-shadow:inset 0 0 0 1px #8E8E96}.dq .pt:hover{background:#F3F3F5!important}
+.k7demo button.st.on,.k7demo button.st.on:hover{background:var(--pick)!important;color:#1C1C1E!important}
+.fa.on *,.lg.on *{color:#4A4A52!important}
+.card[aria-labelledby^="pt-h"] .rava.tmp,.rava.tmp,.qlist .rava.qn{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #8A8C95,2px -2px 0 -.5px #fff,2px -2px 0 .5px #8A8C95,4px -4px 0 -.5px #fff,4px -4px 0 .5px #8A8C95!important}
+.node.done span{color:#4A4A52!important}.node.done>span:first-child,.node.done>span:first-child *{color:#1C1C1E!important}
+.node.sel,.sim.sel{box-shadow:0 0 0 2px #fff,0 0 0 5px #3E574F!important}
+.av{background:#DCDDE2!important;color:#1C1C1E!important}.dk .av{background:var(--track)!important;color:var(--ink)!important}
+.bbar{position:sticky;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 18px;border-radius:14px;background:var(--surf,#fff);color:var(--ink,#1C1C1E);box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.14)}.bbar .is{flex:1 1 240px;min-width:0;font-size:14px;line-height:20px}.bbar .is b{display:block;font-size:15px;font-weight:600}.bbar .is>span{color:var(--body,#4A4A52)}
+.dk .bbar{box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(0,0,0,.4)}
+.vchip.ok3{background:#DCE8E3!important;color:#1C1C1E!important}
+input[type=checkbox],input[type=radio]{accent-color:#3E574F}
+.ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
+</style>
+<style data-baca>span.st.wa,span.st.ok,span.st.bad,span.st.tg,span.st.jw,span.st.mu{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important;min-height:0;font-weight:500!important;font-size:13px!important;line-height:1.35!important;white-space:normal!important;text-align:start;display:inline-flex;align-items:center;gap:6px;justify-content:flex-start!important}span.st.wa::before,span.st.ok::before,span.st.bad::before,span.st.tg::before,span.st.jw::before{content:"";flex:0 0 14px;width:14px;height:14px;background:currentColor}span.st.wa::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.8 3.5v7M9.2 3.5v7' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M4.8 3.5v7M9.2 3.5v7' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}span.st.ok::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4l2.6 2.6L11 4.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4l2.6 2.6L11 4.4' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}span.st.bad::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 2.6v5.2M7 10.9v.2' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 2.6v5.2M7 10.9v.2' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}span.st.tg::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 3a4 4 0 1 0 .01 0z' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 3a4 4 0 1 0 .01 0z' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}span.st.jw::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.8a5.2 5.2 0 1 0 .01 0zM7 4.2V7l1.9 1.3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.8a5.2 5.2 0 1 0 .01 0zM7 4.2V7l1.9 1.3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}span.st.ok,span.st.tg,span.st.jw,span.st.pr{color:inherit!important}span.st.wa.jm::before{-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.8a5.2 5.2 0 1 0 .01 0zM7 4.2V7l1.9 1.3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M7 1.8a5.2 5.2 0 1 0 .01 0zM7 4.2V7l1.9 1.3' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}td span.st:not(.bad):not(.wa),[role=cell] span.st:not(.bad):not(.wa),[role=gridcell] span.st:not(.bad):not(.wa){font-weight:400!important}span.st.pr::before{display:none!important}span.st.pr{white-space:nowrap!important;font-weight:400!important}span.st.bad:not(.pr){font-weight:600!important}</style>
+<style data-hp>@media (max-width:720px){.bar .hg-c{min-width:0;max-width:100%;flex-wrap:nowrap!important;gap:6px!important}.bar .hg-c .ten{flex:1 1 0!important;min-width:0}.bar .hg-c .ten-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .hg-c .ten .per{flex:none;white-space:nowrap}.bar .hg-c .hgr{display:none}.bar .hg-c .k7tb,.bar .hg-c .tb{padding:0 6px}.bar .hg-c .who{padding:0}.bar .hg-c .who>span:not(.ava){display:none}.bar .hg-c>.mwrap:first-child,.bar .hg-c>.mwrap:has(.ten){flex:1 1 0!important;min-width:0}.bar .hg-c>*{min-width:0}.bar .hg-c .mwrap .ten{max-width:100%}.menu{min-width:0!important;max-width:calc(100vw - 24px)}
+.rvw.rvw{left:16px!important;right:auto!important;max-width:calc(100vw - 32px);box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rvw>*{flex:none;white-space:nowrap}
+main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!important;overflow-wrap:anywhere}main h1.minc+p,main h1+p{font-size:15px!important}
+.tag{flex:none!important;white-space:nowrap}.cardh>*{flex-wrap:wrap}.bbar>*{margin-inline:0!important}main aside,.side{min-width:0!important}main aside>*,.side *{min-width:0}.side .mono,.side td{overflow-wrap:anywhere}.mono[style*="font-size: 34px"]{font-size:22px!important}.mono[style*="font-size: 28px"]{font-size:21px!important;white-space:nowrap}select,input{max-width:100%;min-width:0!important}.pad div[style*="display: flex"],.pad div[style*="display: flex"]{flex-wrap:wrap}.wrap{padding:6px 10px 28px 4px!important}.tabs,[role=tablist],:has(>.tab){flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.tab{flex:none;white-space:nowrap}.hpt,.hpt tbody{display:block;min-width:0!important}.hpt thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hpt tbody tr{position:relative;display:grid;grid-template-columns:minmax(118px,1.3fr) minmax(0,1fr);gap:8px 12px;height:auto;padding:12px 16px;border-bottom:1px solid #EFEFF2}.hpt tbody :is(td,th){display:block;min-width:0!important;height:auto;padding:0!important;border:0!important;background:none!important;text-align:start!important;white-space:normal!important;overflow-wrap:anywhere}.hpt tr.on,.hpt tr.sel{background:color-mix(in srgb,#3E574F 10%,transparent)}.hpt [data-l]:not([data-l=""])::before{content:attr(data-l);display:block;position:static;margin:0;padding:0;border:0;background:none;font:500 12px/17px 'Golos Text',Arial,sans-serif;color:#6B6B73;text-transform:none;letter-spacing:0}.hpt .hpu,.hpt tbody td:last-child{grid-column:1/-1}.hpt tbody td.r[data-l]:not(.hpu){grid-column:1/-1;display:flex;justify-content:space-between;gap:12px;text-align:end!important}.hpt tbody td b,.hpt tbody td .mono{font-size:13px}.side .pad{overflow-wrap:anywhere}.hpt tfoot{display:block;position:static!important}.hpt tfoot tr{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;padding:12px 16px}.hpt tfoot :is(td,th){display:block;padding:0!important;border:0!important;background:none!important;overflow-wrap:anywhere}.hpt td.hpc{position:absolute;top:10px;inset-inline-end:14px}.hpt:has(.hpc) .hpu{padding-inline-end:36px!important}.tbox:has(.hpt){overflow:visible}
+}</style>
+<style data-timpa>.rvw.rvw.rvw.rvw{position:static!important;inset:auto!important;transform:none!important;flex:none;align-self:stretch;width:auto;max-width:none!important;margin:0 12px 8px;padding:0;gap:6px;flex-wrap:wrap;overflow:visible;box-shadow:none;background:transparent}@media (min-width:721px){.nv3.nv3 .stk{min-height:max(500px,calc(100vh - 252px))}}.bar>.rvw.rvw.rvw.rvw{flex:1 0 100%;order:99;margin:0}.rvw.rvw .bsw{background:#fff}.rvw.rvw .k7demo.k7demo{flex:0 1 auto!important;flex-wrap:wrap;overflow:visible;max-width:100%;row-gap:4px}@media (max-width:720px){.bbar.bbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:44px 10px 8px;gap:8px}.bbar.bbar .is{position:absolute;inset-inline:14px;top:6px;overflow:hidden;font-size:12px;line-height:16px}.bbar.bbar .is>b,.bbar.bbar .is>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bbar.bbar .is b{font-size:13px;line-height:17px}.bbar.bbar>*{flex:none}.bbar.bbar .b{padding-inline:12px}.bbar.bbar .b:not(.g):not(.o):not(.dng){order:-1}}</style>
+<style data-setelah>@media (max-width:720px){.bsp.bsp{position:fixed;inset:auto 12px 12px;width:auto;max-height:70vh;border-radius:14px}.bsp.bsp li{grid-template-columns:12px 40px minmax(0,1fr);overflow-wrap:anywhere}.bsp.bsp li>:nth-child(n+4){grid-column:3}.wrap[data-skullet=loading]{overflow-x:clip}}</style>
+<style data-mata>:root[data-mata=m]{--m-o2c:#2D5845;--m-gagal:#840028;--m-tahan:#AC4D07;--m-beres:#437967;--m-p2p:#59406E;--m-stok:#236BA5;--m-lain:#2D6C71;--g-gagal:#E4856E;--g-tahan:#FFD54F;--g-beres:#7AEDC5;--g-p2p:#DEBAD0;--g-stok:#92CAFF;--g-lain:#54ABC9;--m-p2p-k:#59406E;--m-stok-k:#236BA5}:root[data-mata=m] .nv3 .fl-o2c{--fls:#DDE8E2;--nva:#B8CFC3;--fi:#2D5845}:root[data-mata=m] .nv3 .fl-p2p{--fls:#EAE2EE;--nva:#D1C3DA;--fi:#59406E}:root[data-mata=m] .nv3 .fl-inv{--fls:#DEE7F6;--nva:#BBCEEA;--fi:#236BA5}:root[data-mata=m] .nv3 .fl-gl{--fls:#F4F4F6;--nva:#D9DADF;--fi:#43444B}:root[data-mata=m] .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fls:#D9E9EA;--nva:#B5D2D5;--fi:#2D6C71}:root[data-mata=k]{--m-o2c:#214D44;--m-gagal:#CC273B;--m-tahan:#714C19;--m-beres:#677243;--m-p2p:#6A4C7F;--m-stok:#576885;--m-lain:#0C747E;--g-gagal:#FF818C;--g-tahan:#F2D579;--g-beres:#B5DB95;--g-p2p:#C993B0;--g-stok:#94C3EF;--g-lain:#51ADBB;--m-p2p-k:#6A4C7F;--m-stok-k:#576885}:root[data-mata=k] .nv3 .fl-o2c{--fls:#DBE8E5;--nva:#B4CFC8;--fi:#214D44}:root[data-mata=k] .nv3 .fl-p2p{--fls:#EAE2EE;--nva:#D1C3DA;--fi:#6A4C7F}:root[data-mata=k] .nv3 .fl-inv{--fls:#E0E7F6;--nva:#BECDEA;--fi:#576885}:root[data-mata=k] .nv3 .fl-gl{--fls:#F4F4F6;--nva:#D9DADF;--fi:#48454C}:root[data-mata=k] .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fls:#D9E9EB;--nva:#B5D2D6;--fi:#0C747E}:root[data-mata] :is(.kertas,.paper,.pg,.sheet,.lembar,[data-cetak]){--m-o2c:#3E574F;--m-gagal:#BA1A2B;--m-tahan:#7A4B00;--m-beres:#506E2C;--m-p2p:#784E7C;--m-stok:#3A6594;--m-lain:#287684;--g-gagal:#FF9AA2;--g-tahan:#E6C27A;--g-beres:#B3CC8E;--g-p2p:#CFB5D3;--g-stok:#9CC0E6;--g-lain:#94C5CF;--m-p2p-k:#A57FA9;--m-stok-k:#7FA6D0}</style><style data-sudut>@media screen and (forced-colors:none){[data-sq]{isolation:isolate;background-clip:text!important;-webkit-background-clip:text!important}[data-sq~=st]{position:relative}
+[data-sq]::before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;width:auto!important;height:auto!important;margin:0!important;box-sizing:border-box;border-radius:inherit;background:inherit!important;background-clip:border-box!important;-webkit-background-clip:border-box!important;clip-path:var(--sqp);opacity:1;transform:none;pointer-events:none}
+[data-sq~=tp]{border-image:linear-gradient(transparent,transparent) 1!important}[data-sq~=tp]::before{inset:calc(var(--sqt)*-1)!important;background:none!important;border:var(--sqb) solid;border-color:inherit}
+[data-sq~=tp]::after{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;border-radius:calc(var(--sqr) - var(--sqt));background:inherit!important;background-clip:border-box!important;-webkit-background-clip:border-box!important;clip-path:var(--sqq);pointer-events:none}}</style><style data-29des>.mp{display:block;flex:none;width:48px;height:48px}.state .mp{margin:0 auto 14px}.mpk{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-block:32px!important}</style>
 </helmet>
 <div class="rt {{themeCls}} {{bsCls}}">
 <header class="bar">
@@ -397,14 +451,14 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 <nav class="nv3" aria-label="Alur kerja"><input type="checkbox" class="n3t" id="n3" aria-label="Kecilkan menu"><div class="stk"><a class="ni  on" href="S7-W8-beranda-normal.dc.html" aria-current="page"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">Perlu tindakan</span><span class="ns">Tindakan</span><i class="hotn">2</i></a><p class="ngl">Alur</p><details class="nfg fl-o2c" name="n3-alur"><summary class="ni"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.500 8h5M9.500 12h5"/></svg><span class="nm">Order ke kas</span><span class="ns">Order</span><i>306</i><svg class="ncv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></summary><div class="stg"><p>Order ke kas</p><a class="sg" href="E10-tindakan-massal.dc.html"><span>Faktur</span><i>214</i></a><a class="sg" href="E8-grid-data.dc.html"><span>Pembayaran masuk</span><i>92</i></a></div></details><details class="nfg fl-p2p" name="n3-alur"><summary class="ni"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500l2.200 11h10L20 7.500H6.200"/><circle cx="9" cy="19" r="1.400"/><circle cx="16.500" cy="19" r="1.400"/></svg><span class="nm">Beli ke bayar</span><span class="ns">Beli</span><i>47</i><svg class="ncv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></summary><div class="stg"><p>Beli ke bayar</p><a class="sg" href="E8-grid-data.dc.html"><span>Tagihan pemasok</span><i>29</i></a><a class="sg" href="E8-grid-data.dc.html"><span>Pembayaran keluar</span><i>18</i></a></div></details><details class="nfg fl-gl" name="n3-alur"><summary class="ni"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500z"/><path d="M5 19.500A1.500 1.500 0 0 0 6.500 21H19"/></svg><span class="nm">Pembukuan</span><span class="ns">Buku</span><svg class="ncv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></summary><div class="stg"><p>Pembukuan</p><a class="sg" href="E8-grid-data.dc.html"><span>Jurnal</span></a><a class="sg" href="L4-tutup-buku-grup.dc.html"><span>Periode</span></a><a class="sg" href="L1-insight.dc.html"><span>Laporan</span></a><a class="sg" href="E6-rekap-hari-ini.dc.html"><span>Rekap hari ini</span></a></div></details><p class="ngl">Aplikasi tambahan</p><a class="ni " href="S7-W12-aplikasi-flow.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/></svg><span class="nm">Ekspedisi Kilat</span><span class="ns">Ekspedisi</span></a><div class="low"><a class="ni nq" href="E3-pantau-alur.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.500" height="16" rx="1"/><rect x="10" y="4" width="4.500" height="11" rx="1"/><rect x="16" y="4" width="4" height="7" rx="1"/></svg><span class="nm">Pantau alur</span><span class="ns">Pantau</span></a><a class="ni nq" href="E4-atur-alur.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M6.500 9v8.500H14"/></svg><span class="nm">Atur alur</span><span class="ns">Atur</span></a><a class="ni nq" href="E11-pengaturan.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="nm">Pengaturan</span><span class="ns">Pengaturan</span></a></div><div class="shd"><span>Direktur Keuangan</span><label class="szb" for="n3" title="Lebarkan atau kecilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></label></div></div></nav>
 <main class="wrap" data-skullet="{{ k7sk }}">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px">
-<div><div class="eyebrow">Perlu tindakan · Semua situasi</div><h1 class="h1">Sepuluh situasi terbuka, enam belum punya pemilik.</h1><p class="sub">Yang paling mendesak: faktur INV/2026/01019 milik PT Sentosa Raya, sudah naik ke level 1. Situasi yang selesai tetap bisa dibuka dengan riwayat penanganannya.</p></div>
+<div><div class="eyebrow">Perlu tindakan · Semua situasi</div><sc-if value="{{ adaIsi }}" hint-placeholder-val="{{ true }}"><h1 class="h1">Sepuluh situasi terbuka, enam belum punya pemilik.</h1><p class="sub">Yang paling mendesak: faktur INV/2026/01019 milik PT Sentosa Raya, sudah naik ke level 1. Situasi yang selesai tetap bisa dibuka dengan riwayat penanganannya.</p></sc-if><sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}"><h1 class="h1">Tidak ada situasi yang terbuka.</h1><p class="sub">Situasi yang selesai tetap bisa dibuka dengan riwayat penanganannya.</p></sc-if><sc-if value="{{ tanpaIsi }}" hint-placeholder-val="{{ false }}"><h1 class="h1">Semua situasi</h1><p class="sub">Situasi yang terbuka dan yang sudah selesai.</p></sc-if></div>
 <span class="contoh">Data contoh</span>
 </div>
 <div style="margin-top:18px">
 <sc-if value="{{ isLoading }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
-<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Gagal memuat situasi</h2><p>Server tidak menjawab (contoh: 503). Data yang tampil sebelumnya tidak diubah.</p><button class="b" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
-<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><h2>Anda tidak punya akses</h2><p>Anda tidak punya izin membaca situasi di badan hukum ini. Kotak masuk pribadi Anda tetap bisa dibuka dari bilah atas.</p></div></sc-if>
-<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><h2>Data tidak tersedia</h2><p>Daftar situasi sedang tidak tersedia. Deteksi tetap berjalan di latar.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
+<sc-if value="{{ isError }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="var(--m-gagal,#BA1A2B)"/><path d="M19 26l10 10M29 26L19 36" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Situasi belum bisa dimuat.</h2><p>Coba lagi sebentar lagi. Server tidak menjawab, dan tidak ada data yang berubah.</p><button class="b o" type="button" onClick="{{ retry }}">Coba lagi</button></div></sc-if>
+<sc-if value="{{ isDenied }}" hint-placeholder-val="{{ false }}"><div class="state" role="alert"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="var(--m-tahan,#7A4B00)"/><path d="M21 25v11M28 25v11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Situasi di badan hukum ini tertutup untuk peran Anda.</h2><p>Minta aksesnya ke administrator. Kotak masuk Anda sendiri tetap bisa dibuka dari bar atas.</p></div></sc-if>
+<sc-if value="{{ isUnavail }}" hint-placeholder-val="{{ false }}"><div class="state" role="status"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="var(--m-tahan,#7A4B00)"/><path d="M21 25v11M28 25v11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><h2>Daftar situasi sedang tidak bisa dibuka.</h2><p>Muat ulang beberapa menit lagi. Pemeriksaannya tetap berjalan, jadi tidak ada yang terlewat.</p><button class="b g" type="button" onClick="{{ retry }}">Muat ulang</button></div></sc-if>
 <sc-if value="{{ hasBody }}" hint-placeholder-val="{{ true }}">
 
 <div class="grid2">
@@ -415,30 +469,25 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 <label class="sr" for="f-type">Jenis situasi</label><select id="f-type" class="in" style="width:auto;min-width:230px" value="{{ft}}" onChange="{{ onType }}"><sc-for list="{{fType}}" as="x" hint-placeholder-count="4"><option value="{{x.v}}">{{x.label}}</option></sc-for></select>
 <label class="sr" for="f-own">Pemilik</label><select id="f-own" class="in" style="width:auto;min-width:180px" value="{{fo}}" onChange="{{ onOwner }}"><sc-for list="{{fOwner}}" as="x" hint-placeholder-count="3"><option value="{{x.v}}">{{x.label}}</option></sc-for></select>
 </div>
-<sc-if value="{{ hasPick }}" hint-placeholder-val="{{ false }}">
-<div class="pad" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--sel);border-bottom:1px solid var(--ln2)" role="region" aria-label="Tindakan massal">
-<b>{{pickCount}}</b>
-<label class="sr" for="as-u">Tugaskan ke</label><select id="as-u" class="in" style="width:200px" onChange="{{ onAssignee }}" data-g="B-11 · Ada" data-k="ok"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select>
-<button class="b" type="button" onClick="{{ assign }}" disabled="{{ overMax }}">Tugaskan</button>
-<button class="b g" type="button" onClick="{{ clearPick }}">Batal pilih</button>
-<sc-if value="{{ overMax }}" hint-placeholder-val="{{ false }}"><span class="err" role="alert">Maksimal 100 situasi sekali tugaskan.</span></sc-if>
-</div>
-</sc-if>
 <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="note ok" role="status" style="margin:12px 16px 0">{{toast}}</div></sc-if>
 <sc-if value="{{ hasPrev }}" hint-placeholder-val="{{ false }}"><div class="note" role="alertdialog" aria-label="Pratinjau pengingat" style="margin:12px 16px 0" data-g="G-05 · Ada" data-k="ok"><b>Pratinjau pengingat ke {{prev.party}}</b><div class="mono" style="font-size:13px;margin-top:6px">Kepada: {{prev.to}}</div><div style="font-size:14px;margin-top:6px;line-height:1.5;color:var(--ink)">{{prev.body}}</div><div style="font-size:13px;margin-top:6px">Setelah dikirim tidak bisa dibatalkan. Pengiriman tercatat di log dokumen.</div><div style="display:flex;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ sendPrev }}">Kirim sekarang</button><button class="b g" type="button" onClick="{{ cancelPrev }}">Batal</button></div></div></sc-if>
-<sc-if value="{{ noSit }}" hint-placeholder-val="{{ false }}"><div class="pad" role="status" style="color:var(--mu)">{{noSitText}}</div></sc-if>
-<div class="tbox"><table class="t"><thead><tr><th style="width:36px"><span class="sr">Pilih</span></th><th>Situasi</th><th>Dokumen</th><th>Tingkat</th><th>Pemilik</th><th>Eskalasi</th><th>Tindakan</th></tr></thead><tbody>
-<sc-for list="{{sits}}" as="r" hint-placeholder-count="6"><tr class="{{r.cls}}">
-<td><input type="checkbox" id="{{r.cid}}" checked="{{ r.picked }}" onChange="{{ r.toggle }}" disabled="{{ r.resolved }}" style="width:20px;height:20px"><label class="sr" for="{{r.cid}}">Pilih {{r.label}}</label></td>
-<td><b>{{r.label}}</b><sc-if value="{{ r.resolved }}" hint-placeholder-val="{{ false }}"><div class="hint">Selesai {{r.resolvedAt}}</div></sc-if></td>
-<td data-g="{{r.gNo}}" data-k="ok"><span class="mono" style="font-weight:700">{{r.no}}</span><div style="font-size:13px;color:var(--mu)">{{r.party}}</div></td>
-<td><span class="st {{r.svc}}">{{r.svt}}</span></td>
-<td>{{r.owner}}</td>
-<td style="font-size:13px;line-height:1.45" data-g="{{r.gEsc}}" data-k="ok">{{r.esc}}<div class="mono" style="color:var(--mu)">terdeteksi {{r.det}}</div></td>
-<td><div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center"><sc-if value="{{ r.hasAct }}" hint-placeholder-val="{{ true }}"><button class="b o" type="button" onClick="{{ r.act }}" style="min-height:34px;font-size:13px" data-g="{{r.gAct}}" data-k="{{r.kAct}}">{{r.actLabel}}</button></sc-if><button class="b g" type="button" onClick="{{ r.follow }}" aria-pressed="{{ r.fPressed }}" style="min-height:34px;font-size:13px">{{r.fLabel}}</button></div></td>
+<sc-if value="{{ noSit }}" hint-placeholder-val="{{ false }}"><div class="pad mpk" role="status" style="color:var(--mu)"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#3E574F"/><path d="M17 31h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>{{noSitText}}</span></div></sc-if>
+<div class="tbox"><table role="table" class="t hpt"><thead role="rowgroup"><tr><th role="columnheader" style="width:36px"><span class="sr">Pilih</span></th><th role="columnheader">Situasi</th><th role="columnheader">Dokumen</th><th role="columnheader">Tingkat</th><th role="columnheader">Pemilik</th><th role="columnheader">Eskalasi</th></tr></thead><tbody role="rowgroup">
+<sc-for list="{{sits}}" as="r" hint-placeholder-count="6"><tr role="row" class="{{r.cls}}">
+<td class="hpc" role="cell" data-l=""><input type="checkbox" id="{{r.cid}}" checked="{{ r.picked }}" onChange="{{ r.toggle }}" disabled="{{ r.resolved }}" style="width:20px;height:20px"><label class="sr" for="{{r.cid}}">Pilih {{r.label}}</label></td>
+<td class="hpu" role="cell" data-l=""><b>{{r.label}}</b><sc-if value="{{ r.resolved }}" hint-placeholder-val="{{ false }}"><div class="hint">Selesai {{r.resolvedAt}}</div></sc-if></td>
+<td data-g="{{r.gNo}}" data-k="ok" role="cell" data-l="Dokumen"><span class="mono" style="font-weight:700">{{r.no}}</span><div style="font-size:13px;color:var(--mu)">{{r.party}}</div></td>
+<td role="cell" data-l="Tingkat"><span class="st {{r.svc}}">{{r.svt}}</span></td>
+<td role="cell" data-l="Pemilik">{{r.owner}}</td>
+<td style="font-size:13px;line-height:1.45" data-g="{{r.gEsc}}" data-k="ok" role="cell" data-l="Eskalasi">{{r.esc}}<div class="mono" style="color:var(--mu)">terdeteksi {{r.det}}</div></td>
+
 </tr></sc-for>
 </tbody></table></div>
-<div class="pad hint">{{countText}}</div>
+<div class="pad hint">{{countText}} Centang situasi untuk menindaknya.</div>
+<sc-if value="{{ hasPick }}" hint-placeholder-val="{{ false }}"><div class="bbar" role="toolbar" aria-label="Tindakan untuk situasi terpilih"><div class="is"><b>{{barT}}</b><span>{{barS}}</span></div>
+<button class="b g" type="button" onClick="{{ clearPick }}">Batal pilih</button>
+<sc-if value="{{ satu.on }}" hint-placeholder-val="{{ false }}"><button class="b g" type="button" onClick="{{ satu.follow }}">{{satu.fLabel}}</button><button class="b o" type="button" onClick="{{ satu.act }}">{{satu.actLabel}}</button></sc-if>
+<label class="sr" for="as-u">Tugaskan ke</label><select id="as-u" class="in" style="width:150px;margin-left:auto" onChange="{{ onAssignee }}" data-g="B-11 · Ada" data-k="ok"><sc-for list="{{people}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.v}}</option></sc-for></select><button class="b" type="button" onClick="{{ assign }}">Tugaskan</button></div></sc-if>
 </section>
 
 <div class="side" style="display:grid;gap:16px">
@@ -455,7 +504,7 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 <div class="cardh"><h2 id="fo-h">Yang Anda ikuti</h2></div>
 <div class="pad" style="display:grid;gap:10px">
 <div class="hint" style="margin:0">Mengikuti hanya memberi kabar, tidak memberi hak bertindak. Satu langganan untuk satu jenis alur atau satu dokumen.</div>
-<div style="display:flex;gap:8px" data-g="B-10 · Ada" data-k="ok"><label class="sr" for="fo-t">Jenis alur</label><select id="fo-t" class="in" onChange="{{ onFlow }}"><sc-for list="{{flowOpts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.label}}</option></sc-for></select><button class="b" type="button" onClick="{{ addFlow }}" disabled="{{ flowDup }}">Ikuti</button></div>
+<div style="display:flex;gap:8px" data-g="B-10 · Ada" data-k="ok"><label class="sr" for="fo-t">Jenis alur</label><select id="fo-t" class="in" onChange="{{ onFlow }}"><sc-for list="{{flowOpts}}" as="o" hint-placeholder-count="3"><option value="{{o.v}}">{{o.label}}</option></sc-for></select><button class="b o" type="button" onClick="{{ addFlow }}" disabled="{{ flowDup }}">Ikuti</button></div>
 <sc-if value="{{ flowDup }}" hint-placeholder-val="{{ false }}"><div class="hint" style="margin:0">Alur ini sudah Anda ikuti.</div></sc-if>
 <ul style="list-style:none;margin:0;padding:0">
 <sc-for list="{{follows}}" as="f" hint-placeholder-count="3"><li style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--ln2);font-size:14px"><span>{{f.label}}</span><button class="b g" type="button" onClick="{{ f.remove }}" style="min-height:32px;font-size:13px">Berhenti</button></li></sc-for>
@@ -490,10 +539,81 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+// Penglihatan warna milik akun. Contoh di sini menyimpannya di peramban, supaya semua layar ikut.
+(() => {
+  if (typeof window === 'undefined' || window.__mata) return;
+  const K = 'tumaata.penglihatan', R = document.documentElement;
+  const baca = () => { try { return localStorage.getItem(K) || 'b'; } catch (e) { return 'b'; } };
+  const pasang = (v) => { if (v === 'm' || v === 'k') R.dataset.mata = v; else delete R.dataset.mata; };
+  window.__mata = { baca, pilih: (v) => { try { localStorage.setItem(K, v); } catch (e) {} pasang(v); } };
+  pasang(baca()); addEventListener('storage', (e) => { if (e.key === K) pasang(baca()); });
+})();
+// Sudut squircle (ADR-0272): hanya lapisan latar yang dipotong, jadi garis fokus dan bayangan tetap utuh.
+(() => {
+  if (typeof window === 'undefined' || window.__sudut || typeof ResizeObserver === 'undefined') return;
+  window.__sudut = 1; const HALUS = 0.6;
+  const jalur = (w, h, r0) => {
+    const m = Math.min(w, h) / 2, r = Math.min(r0, m), s = Math.min(HALUS, m / r - 1), p = Math.min((1 + HALUS) * r, m), rad = Math.PI / 180;
+    const l = Math.sin(45 * (1 - s) * rad) * r * Math.SQRT2, e = r * Math.tan(22.5 * s * rad), c = e * Math.cos(45 * s * rad), d = c * Math.tan(45 * s * rad), b = (p - l - c - d) / 3, a = 2 * b;
+    const f = (...x) => x.map((v) => v.toFixed(3)).join(' '), k = 'a' + f(r, r) + ' 0 0 1 ';
+    return 'path("M' + f(w - p, 0) + 'c' + f(a, 0, a + b, 0, a + b + c, d) + k + f(l, l) + 'c' + f(d, c, d, b + c, d, a + b + c) + 'L' + f(w, h - p) + 'c' + f(0, a, 0, a + b, -d, a + b + c) + k + f(-l, l) + 'c' + f(-c, d, -b - c, d, -a - b - c, d) + 'L' + f(p, h) + 'c' + f(-a, 0, -a - b, 0, -a - b - c, -d) + k + f(-l, -l) + 'c' + f(-d, -c, -d, -b - c, -d, -a - b - c) + 'L' + f(0, p) + 'c' + f(0, -a, 0, -a - b, d, -a - b - c) + k + f(l, -l) + 'c' + f(c, -d, b + c, -d, a + b + c, -d) + 'Z")';
+  };
+  const GANTI = /^(INPUT|SELECT|TEXTAREA|IMG|TABLE|TR|TD|TH|THEAD|TBODY|VIDEO|CANVAS|IFRAME|HR)$/;
+  const buram = (c) => /^rgb\(/.test(c) || /, 1\)$/.test(c), beda = (x, k, v) => { if (x.style.getPropertyValue(k) !== v) x.style.setProperty(k, v); };
+  const lepas = (x) => { x.removeAttribute('data-sq'); ['--sqp', '--sqq', '--sqb', '--sqt', '--sqr'].forEach((k) => x.style.removeProperty(k)); };
+  const ro = new ResizeObserver((l) => l.forEach((e) => { if (e.target.hasAttribute('data-sq')) ukur(e.target); }));
+  const ukur = (x) => {
+    const w = x.offsetWidth, h = x.offsetHeight; if (!w || !h) return;
+    const r = +x.dataset.sqr; beda(x, '--sqp', jalur(w, h, r));
+    if (x.dataset.sq.includes('tp')) { const t = +x.dataset.sqt; beda(x, '--sqq', jalur(w - 2 * t, h - 2 * t, r - t)); beda(x, '--sqt', t + 'px'); beda(x, '--sqr', r + 'px'); beda(x, '--sqb', Math.floor(Math.min(20, w / 2, h / 2)) + 'px'); }
+  };
+  const semua = () => {
+    const C = [], buruk = new Set();
+    for (const x of document.body.querySelectorAll('*')) {
+      if (x.ownerSVGElement || x.tagName === 'SCRIPT' || x.tagName === 'STYLE') continue;
+      const z = getComputedStyle(x), ada = x.dataset.sq || '';
+      if (z.display === 'none') continue;
+      if ((z.position === 'absolute' || z.position === 'fixed') && !/inset|rect/.test(z.clipPath + z.clip)) {
+        const atas = z.position === 'fixed' || +z.zIndex > 0;
+        for (let a = x.parentElement; a && a !== document.body; a = a.parentElement) {
+          const asli = getComputedStyle(a).position === 'static' || (a.dataset.sq || '').includes('st');
+          if (asli || atas) buruk.add(a); else break;
+        }
+      }
+      const r = parseFloat(z.borderTopLeftRadius), t = parseFloat(z.borderTopWidth);
+      if (!(r === 10 || r === 14 || r === 18) || GANTI.test(x.tagName) || z.borderTopLeftRadius !== z.borderBottomRightRadius || z.borderTopLeftRadius !== z.borderTopRightRadius || z.borderTopLeftRadius !== z.borderBottomLeftRadius || z.overflow !== 'visible' || !/^(block|flex|grid|inline-block|inline-flex|inline-grid|list-item)$/.test(z.display) || z.backdropFilter !== 'none' || x.closest('[data-cetak],.kertas,.paper')) { if (ada) lepas(x); continue; }
+      if (/inset/.test(z.boxShadow) || x.__tetap) { if (ada) lepas(x); continue; }
+      if (!ada) { const a = getComputedStyle(x, '::after'); if (getComputedStyle(x, '::before').content !== 'none' || (a.content !== 'none' && +a.zIndex < 0)) continue; }
+      let m = 'p';
+      if (t > 0) {
+        if (!ada && getComputedStyle(x, '::after').content !== 'none') continue;
+        if (z.borderTopStyle !== 'solid' || !buram(z.backgroundColor) || new Set([z.borderTopColor, z.borderRightColor, z.borderBottomColor, z.borderLeftColor]).size > 1 || new Set([z.borderTopWidth, z.borderRightWidth, z.borderBottomWidth, z.borderLeftWidth]).size > 1) { if (ada) lepas(x); continue; }
+        m = 'tp';
+      } else if (parseFloat(z.borderBottomWidth) || parseFloat(z.borderLeftWidth) || parseFloat(z.borderRightWidth)) { if (ada) lepas(x); continue; }
+      if (z.position === 'static' || ada.includes('st')) m += ' st';
+      C.push([x, m, r, t]);
+    }
+    for (const [x, m, r, t] of C) {
+      if (buruk.has(x)) { if (x.dataset.sq) lepas(x); continue; }
+      if (x.dataset.sqr !== String(r)) x.dataset.sqr = r; if (t && x.dataset.sqt !== String(t)) x.dataset.sqt = t;
+      if (x.dataset.sq !== m) { x.dataset.sq = m; if (getComputedStyle(x).position === 'static') { x.__tetap = 1; lepas(x); continue; } ro.observe(x); }
+      ukur(x);
+    }
+  };
+  let akhir = 0, lalu = 0;
+  const semuaAman = () => { const n = performance.now(); if (n - lalu < 30) return; semua(); lalu = performance.now(); mo.takeRecords(); };
+  // Kalau keadaan tombol berganti, tanda bawaannya (misalnya centang) dibaca ulang dulu.
+  const mo = new MutationObserver((l) => {
+    for (const r of l) if (r.type === 'attributes' && r.attributeName !== 'style' && r.target !== document.body && r.target.querySelectorAll) { if (r.target.dataset.sq) lepas(r.target); r.target.querySelectorAll('[data-sq]').forEach(lepas); }
+    clearTimeout(akhir); akhir = setTimeout(semuaAman, 80); semuaAman();
+  });
+  const mulai = () => { mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-pressed', 'aria-selected'] }); semua(); mo.takeRecords(); setTimeout(semuaAman, 300); addEventListener('load', semuaAman); };
+  if (document.body) mulai(); else addEventListener('DOMContentLoaded', mulai);
+})();
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"fs": "open", "ft": "all", "fo": "all", "pick": [], "assignee": "Sari W.", "toast": "", "onlyUnread": false, "flow": "o2c", "sits": [{"id": "s1", "no": "INV/2026/01019", "party": "PT Sentosa Raya", "mail": "ar@sentosaraya.co.id", "type": "receivable_overdue", "subjectType": "billing.document", "sid": "0193e4a0…11c2", "sev": "high", "owner": null, "lvl": 1, "due": "2 Des 09:00", "det": "26 Nov 08:00", "status": "open"}, {"id": "s2", "no": "INV/2026/00997", "party": "PT Abadi Sentosa", "mail": "keuangan@abadisentosa.co.id", "type": "receivable_overdue", "subjectType": "billing.document", "sid": "0193e3ff…9a04", "sev": "medium", "owner": "Sari W.", "lvl": 0, "due": "1 Des 09:00", "det": "27 Nov 08:00", "status": "open"}, {"id": "s3", "no": "BILL/2026/00388", "party": "PT Baja Prima", "mail": "", "type": "bill_mismatch", "subjectType": "billing.document", "sid": "0193f0b2…7e55", "sev": "medium", "owner": null, "lvl": 0, "due": "1 Des 09:00", "det": "27 Nov 08:00", "status": "open"}, {"id": "s4", "no": "Draf PO · Sinar Jaya", "party": "CV Sinar Jaya", "mail": "", "type": "approval_waiting", "subjectType": "approvals.request", "sid": "0193f2c1…a41e", "sev": "high", "owner": "Hendra T.", "lvl": 2, "due": null, "det": "24 Nov 08:00", "status": "open"}, {"id": "s5", "no": "INV/2026/01071", "party": "CV Sinar Baru", "mail": "finance@sinarbaru.id", "type": "receivable_overdue", "subjectType": "billing.document", "sid": "0193e1c7…44d9", "sev": "low", "owner": null, "lvl": 0, "due": "3 Des 09:00", "det": "28 Nov 08:00", "status": "open"}, {"id": "s6", "no": "Draf PO · Baja Prima", "party": "PT Baja Prima", "mail": "", "type": "approval_waiting", "subjectType": "approvals.request", "sid": "0193f1aa…92d0", "sev": "medium", "owner": null, "lvl": 0, "due": "2 Des 09:00", "det": "28 Nov 08:00", "status": "open"}, {"id": "s7", "no": "BILL/2026/00381", "party": "CV Kemasan Jaya", "mail": "", "type": "bill_mismatch", "subjectType": "billing.document", "sid": "0193dd90…0b17", "sev": "low", "owner": "Rina D.", "lvl": 0, "due": null, "det": "20 Nov 08:00", "status": "resolved", "resolvedAt": "25 Nov 11:30"}, {"id": "s8", "no": "SO/2026/00412", "party": "PT Abadi Sentosa", "mail": "", "type": "delivery_late", "subjectType": "sales.order", "sid": "0193e6b1…2f70", "sev": "medium", "owner": "Rina D.", "lvl": 0, "due": "1 Des 09:00", "det": "28 Nov 08:00", "status": "open", "why": "Dijanjikan 27 Nov, sisa 1 genset belum dikirim"}, {"id": "s9", "no": "PO/2026/00374", "party": "PT Warna Prima", "mail": "", "type": "arrival_late", "subjectType": "procurement.purchase_order", "sid": "0193e7d4…b81c", "sev": "low", "owner": null, "lvl": 0, "due": "2 Des 09:00", "det": "28 Nov 08:00", "status": "open", "why": "Dijanjikan 26 Nov, sisa 12 kaleng belum datang"}, {"id": "s10", "no": "RC/2026/00003", "party": "Cat primer 20 L", "mail": "", "type": "recall_quiet", "subjectType": "quality.recall", "sid": "0193e8a1…6c2d", "sev": "medium", "owner": null, "lvl": 0, "due": "2 Des 09:00", "det": "28 Nov 08:00", "status": "open", "why": "Tidak ada kontak dengan pelanggan sejak 21 Nov"}, {"id": "s11", "no": "KTR-2026-014", "party": "PT Sentosa Raya", "mail": "", "type": "allowance_used", "subjectType": "helpdesk.service_agreement", "sid": "0193e8b4…10fa", "sev": "medium", "owner": "Sari W.", "lvl": 0, "due": "2 Des 09:00", "det": "29 Nov 08:00", "status": "open", "why": "Terpakai 8 jam 30 menit dari 10 jam bulan ini"}], "inbox": [{"id": "m1", "no": "Draf PO · Sinar Jaya", "kind": "escalated", "type": "approval_waiting", "sev": "high", "lvl": 2, "at": "29 Nov 08:00", "readAt": null}, {"id": "m2", "no": "INV/2026/01071", "kind": "opened", "type": "receivable_overdue", "sev": "low", "lvl": 0, "at": "28 Nov 08:00", "readAt": null}, {"id": "m3", "no": "INV/2026/01019", "kind": "escalated", "type": "receivable_overdue", "sev": "high", "lvl": 1, "at": "28 Nov 08:00", "readAt": "28 Nov 09:14"}, {"id": "m4", "no": "BILL/2026/00381", "kind": "resolved", "type": "bill_mismatch", "sev": "low", "lvl": 0, "at": "25 Nov 11:30", "readAt": "25 Nov 13:02"}], "follows": [{"id": "f1", "kind": "flow", "v": "p2p"}], "prev": "", "mail": false});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"fs": "open", "ft": "all", "fo": "all", "pick": ["s1"], "assignee": "Sari W.", "toast": "", "onlyUnread": false, "flow": "o2c", "sits": [{"id": "s1", "no": "INV/2026/01019", "party": "PT Sentosa Raya", "mail": "ar@sentosaraya.co.id", "type": "receivable_overdue", "subjectType": "billing.document", "sid": "0193e4a0…11c2", "sev": "high", "owner": null, "lvl": 1, "due": "2 Des 09:00", "det": "26 Nov 08:00", "status": "open"}, {"id": "s2", "no": "INV/2026/00997", "party": "PT Abadi Sentosa", "mail": "keuangan@abadisentosa.co.id", "type": "receivable_overdue", "subjectType": "billing.document", "sid": "0193e3ff…9a04", "sev": "medium", "owner": "Sari W.", "lvl": 0, "due": "1 Des 09:00", "det": "27 Nov 08:00", "status": "open"}, {"id": "s3", "no": "BILL/2026/00388", "party": "PT Baja Prima", "mail": "", "type": "bill_mismatch", "subjectType": "billing.document", "sid": "0193f0b2…7e55", "sev": "medium", "owner": null, "lvl": 0, "due": "1 Des 09:00", "det": "27 Nov 08:00", "status": "open"}, {"id": "s4", "no": "Draf PO · Sinar Jaya", "party": "CV Sinar Jaya", "mail": "", "type": "approval_waiting", "subjectType": "approvals.request", "sid": "0193f2c1…a41e", "sev": "high", "owner": "Hendra T.", "lvl": 2, "due": null, "det": "24 Nov 08:00", "status": "open"}, {"id": "s5", "no": "INV/2026/01071", "party": "CV Sinar Baru", "mail": "finance@sinarbaru.id", "type": "receivable_overdue", "subjectType": "billing.document", "sid": "0193e1c7…44d9", "sev": "low", "owner": null, "lvl": 0, "due": "3 Des 09:00", "det": "28 Nov 08:00", "status": "open"}, {"id": "s6", "no": "Draf PO · Baja Prima", "party": "PT Baja Prima", "mail": "", "type": "approval_waiting", "subjectType": "approvals.request", "sid": "0193f1aa…92d0", "sev": "medium", "owner": null, "lvl": 0, "due": "2 Des 09:00", "det": "28 Nov 08:00", "status": "open"}, {"id": "s7", "no": "BILL/2026/00381", "party": "CV Kemasan Jaya", "mail": "", "type": "bill_mismatch", "subjectType": "billing.document", "sid": "0193dd90…0b17", "sev": "low", "owner": "Rina D.", "lvl": 0, "due": null, "det": "20 Nov 08:00", "status": "resolved", "resolvedAt": "25 Nov 11:30"}, {"id": "s8", "no": "SO/2026/00412", "party": "PT Abadi Sentosa", "mail": "", "type": "delivery_late", "subjectType": "sales.order", "sid": "0193e6b1…2f70", "sev": "medium", "owner": "Rina D.", "lvl": 0, "due": "1 Des 09:00", "det": "28 Nov 08:00", "status": "open", "why": "Dijanjikan 27 Nov, sisa 1 genset belum dikirim"}, {"id": "s9", "no": "PO/2026/00374", "party": "PT Warna Prima", "mail": "", "type": "arrival_late", "subjectType": "procurement.purchase_order", "sid": "0193e7d4…b81c", "sev": "low", "owner": null, "lvl": 0, "due": "2 Des 09:00", "det": "28 Nov 08:00", "status": "open", "why": "Dijanjikan 26 Nov, sisa 12 kaleng belum datang"}, {"id": "s10", "no": "RC/2026/00003", "party": "Cat primer 20 L", "mail": "", "type": "recall_quiet", "subjectType": "quality.recall", "sid": "0193e8a1…6c2d", "sev": "medium", "owner": null, "lvl": 0, "due": "2 Des 09:00", "det": "28 Nov 08:00", "status": "open", "why": "Tidak ada kontak dengan pelanggan sejak 21 Nov"}, {"id": "s11", "no": "KTR-2026-014", "party": "PT Sentosa Raya", "mail": "", "type": "allowance_used", "subjectType": "helpdesk.service_agreement", "sid": "0193e8b4…10fa", "sev": "medium", "owner": "Sari W.", "lvl": 0, "due": "2 Des 09:00", "det": "29 Nov 08:00", "status": "open", "why": "Terpakai 8 jam 30 menit dari 10 jam bulan ini"}], "inbox": [{"id": "m1", "no": "Draf PO · Sinar Jaya", "kind": "escalated", "type": "approval_waiting", "sev": "high", "lvl": 2, "at": "29 Nov 08:00", "readAt": null}, {"id": "m2", "no": "INV/2026/01071", "kind": "opened", "type": "receivable_overdue", "sev": "low", "lvl": 0, "at": "28 Nov 08:00", "readAt": null}, {"id": "m3", "no": "INV/2026/01019", "kind": "escalated", "type": "receivable_overdue", "sev": "high", "lvl": 1, "at": "28 Nov 08:00", "readAt": "28 Nov 09:14"}, {"id": "m4", "no": "BILL/2026/00381", "kind": "resolved", "type": "bill_mismatch", "sev": "low", "lvl": 0, "at": "25 Nov 11:30", "readAt": "25 Nov 13:02"}], "follows": [{"id": "f1", "kind": "flow", "v": "p2p"}], "prev": "", "mail": false});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;
@@ -503,7 +623,7 @@ class Component extends DCLogic {
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET /situations?legalEntityId=&type=&owner=&status=open|resolved&limit≤200", ["type, severity, subjectType, subjectId, ownerId (bisa kosong)", "escalationLevel, escalationDueAt, detectedAt, resolvedAt"]], ["POST /situations/assign", ["situationIds (maks 100), ownerId"]], ["GET /situations/inbox?unreadOnly=", ["kind (opened | escalated | resolved), severity, escalationLevel, createdAt, readAt"]], ["POST /situations/inbox/read", ["Menandai dibaca (satu atau semua)"]], ["GET, POST /situations/follows · DELETE /situations/follows/:id", ["Satu jenis alur, ATAU satu dokumen (subjectType + subjectId)"]], ["POST /sales/orders/:id/close-rest · /procurement/purchase-orders/:id/close-rest", ["reason, baris tertentu atau semua", "Yang dilepas hanya sisa yang belum dikirim atau diterima"]]];
     const NEEDS = ["Tidak ada lagi dari sisi aplikasi. Untuk benar-benar terkirim, pemasangan perlu akun SMTP dan alamat pengirim (ADR-0204)."];
-    const BS = [["ADR-0233", "ok", "Penarikan yang diam dan jatah jam yang hampir habis"], ["ADR-0229", "ok", "Situasi kembali tanpa pemilik saat pemiliknya dinonaktifkan"], ["G-08", "ok", "Deteksi tiga jenis situasi, tugaskan massal maks 100"], ["G-09", "ok", "Eskalasi menurut kalender kerja dan kotak masuk"], ["G-10", "ok", "Ikuti alur atau satu dokumen"], ["G-05", "ok", "Pratinjau pengingat massal, tahan per pelanggan, dan log kirim"], ["B-08", "ok", "Nomor dokumen dan pihak di setiap situasi"], ["B-09", "ok", "Jenis dan dokumen di item kotak masuk"], ["B-10", "ok", "Alur yang bisa diikuti: O2C dan P2P"], ["B-11", "ok", "Waktu deteksi dan daftar orang yang bisa ditugaskan"], ["ADR-0204", "ok", "E-mail eskalasi dikirim lewat SMTP, dengan antrean, percobaan ulang, dan catatan"], ["ADR-0201", "ok", "Pilihan per orang: kabar lewat e-mail"], ["ADR-0198", "ok", "Tenggat dihitung dengan jam layanan yang diterbitkan"], ["ADR-0199", "ok", "Rekening penerima yang belum dikonfirmasi orang kedua tampil sebagai situasi; pembayaran tidak ditahan"], ["ADR-0221", "ok", "Pengiriman dan kedatangan yang lewat tanggal janji, dengan riwayat setiap perubahan tanggal"], ["ADR-0222", "ok", "Melepas sisa pesanan dengan alasan, supaya tidak terlambat selamanya"], ["ADR-0223", "ok", "Permintaan akses yang menunggu jawaban, dikabari lagi setelah tiga hari"], ["ADR-0226", "ok", "Lot yang harus diuji ulang sebelum boleh keluar"], ["ADR-0227", "ok", "Stok yang mendekati tanggal terakhirnya, satu situasi per gudang"]];
+    const BS = [["ADR-0233", "ok", "Penarikan yang diam dan jatah jam yang hampir habis"], ["ADR-0229", "ok", "Situasi kembali tanpa pemilik saat pemiliknya dinonaktifkan"], ["G-08", "ok", "Deteksi tiga jenis situasi, tugaskan massal maks 100"], ["G-09", "ok", "Eskalasi menurut kalender kerja dan kotak masuk"], ["G-10", "ok", "Ikuti alur atau satu dokumen"], ["G-05", "ok", "Pratinjau pengingat massal, tahan per pelanggan, dan log kirim"], ["B-08", "ok", "Nomor dokumen dan pihak di setiap situasi"], ["B-09", "ok", "Jenis dan dokumen di item kotak masuk"], ["B-10", "ok", "Alur yang bisa diikuti: O2C dan P2P"], ["B-11", "ok", "Waktu deteksi dan daftar orang yang bisa ditugaskan"], ["ADR-0204", "ok", "E-mail eskalasi dikirim lewat SMTP, dengan antrean, percobaan ulang, dan catatan"], ["ADR-0201", "ok", "Pilihan per orang: kabar lewat e-mail"], ["ADR-0198", "ok", "Batas waktu dihitung dengan jam layanan yang diterbitkan"], ["ADR-0199", "ok", "Rekening penerima yang belum dikonfirmasi orang kedua tampil sebagai situasi; pembayaran tidak ditahan"], ["ADR-0221", "ok", "Pengiriman dan kedatangan yang lewat tanggal janji, dengan riwayat setiap perubahan tanggal"], ["ADR-0222", "ok", "Melepas sisa pesanan dengan alasan, supaya tidak terlambat selamanya"], ["ADR-0223", "ok", "Permintaan akses yang menunggu jawaban, dikabari lagi setelah tiga hari"], ["ADR-0226", "ok", "Lot yang harus diuji ulang sebelum boleh keluar"], ["ADR-0227", "ok", "Stok yang mendekati tanggal terakhirnya, satu situasi per gudang"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -515,7 +635,7 @@ class Component extends DCLogic {
       spec: SPEC.map((e) => ({ ep: e[0], fields: e[1].map((t) => ({ t })) })),
       needs: NEEDS.map((t) => ({ t })),
       isLoading: this.state.st === 'loading', isError: s.st === 'error', isDenied: s.st === 'denied', isUnavail: s.st === 'unavailable',
-      isEmpty: s.st === 'empty', isData: s.st === 'data', hasBody: s.st === 'data' || s.st === 'empty',
+      isEmpty: s.st === 'empty', isData: s.st === 'data', hasBody: s.st === 'data' || s.st === 'empty', adaIsi: s.st === 'data', tanpaIsi: s.st !== 'data' && s.st !== 'empty',
       retry: () => set({ st: 'data' }),
       bsOn: !!s.bs, bsCls: s.bs ? 'stOn' : '', bsPressed: s.bs ? 'true' : 'false', bsToggle: () => set({ bs: !s.bs }),
       bsItems: BS.map((x) => ({ code: x[0], kind: x[1], word: BW[x[1]], label: x[2] })),
@@ -529,7 +649,7 @@ class Component extends DCLogic {
       const prevR = s.prev ? s.sits.find((x) => x.id === s.prev) : null;
       const TY = { receivable_overdue: 'Piutang lewat jatuh tempo', bill_mismatch: 'Tagihan beda dengan penerimaan', approval_waiting: 'Persetujuan tertahan', delivery_late: 'Pengiriman lewat tanggal janji', arrival_late: 'Kedatangan lewat tanggal janji', recall_quiet: 'Penarikan barang tidak bergerak', allowance_used: 'Jatah jam kontrak hampir habis' };
       const SUBJ = { 'billing.document': 'Dokumen penagihan', 'approvals.request': 'Permintaan persetujuan', 'sales.order': 'Order penjualan', 'procurement.purchase_order': 'Pesanan pembelian' };
-      const SV = { high: ['bad', '▲▲ Tinggi'], medium: ['wa', '▲ Sedang'], low: ['mu', '· Rendah'] };
+      const SV = { high: ['bad pr', '▲▲ Tinggi'], medium: ['wa pr', '▲ Sedang'], low: ['mu pr', '· Rendah'] };
       const LV = ['level 0, staf', 'level 1, pemilik alur', 'level 2, pengawas'];
       const empty = s.st === 'empty';
       const all = empty ? [] : s.sits;
@@ -550,7 +670,7 @@ class Component extends DCLogic {
         assign: () => { const who = s.assignee || 'Sari W.'; set({ sits: s.sits.map((r) => picked.indexOf(r.id) >= 0 ? Object.assign({}, r, { owner: who }) : r), pick: [], toast: picked.length + ' situasi ditugaskan ke ' + who + '. Mereka menerima kabar di kotak masuk.' }); },
         clearPick: () => set({ pick: [] }),
         hasToast: !!s.toast, toast: s.toast || '',
-        noSit: list.length === 0, noSitText: empty ? 'Tidak ada situasi terbuka. Detektor terakhir berjalan 08:00.' : 'Tidak ada situasi yang cocok dengan saringan.',
+        noSit: list.length === 0, noSitText: empty ? 'Tidak ada situasi terbuka. Yang baru akan muncul di sini. Terakhir diperiksa 08:00.' : 'Tidak ada situasi yang cocok. Longgarkan saringannya.',
         sits: list.map((r) => {
           const on = picked.indexOf(r.id) >= 0;
           const f = isFollowed(r);
@@ -566,7 +686,7 @@ class Component extends DCLogic {
             follow: () => set({ follows: f ? s.follows.filter((x) => !(x.kind === 'doc' && x.sid === r.sid)) : s.follows.concat([{ id: 'f' + Date.now(), kind: 'doc', sid: r.sid, st: r.subjectType, no: r.no }]) }) };
         }),
         countText: list.length + ' situasi ditampilkan. Satu muat paling banyak 200.',
-        unreadCls: unread ? 'wa' : 'mu', unreadText: unread + ' belum dibaca',
+        unreadCls: unread ? 'tg' : 'mu', unreadText: unread + ' belum dibaca',
         onlyUnread: s.onlyUnread ? 'true' : 'false', toggleUnread: () => set({ onlyUnread: !s.onlyUnread }),
         noUnread: unread === 0, readAll: () => set({ inbox: s.inbox.map((m) => Object.assign({}, m, { readAt: m.readAt || '08:12' })) }),
         noInbox: ib.length === 0,
@@ -575,7 +695,7 @@ class Component extends DCLogic {
           bg: m.readAt ? 'transparent' : 'var(--sel)', dot: m.readAt ? 'transparent' : 'var(--ac)',
           read: () => set({ inbox: s.inbox.map((x) => x.id === m.id ? Object.assign({}, x, { readAt: x.readAt || '08:12' }) : x) }) })),
         mail: !!s.mail, toggleMail: () => set({ mail: !s.mail }),
-        hasPrev: !!prevR, prev: prevR ? { party: prevR.party, to: prevR.mail, body: 'Yth. ' + prevR.party + ', faktur ' + prevR.no + ' telah lewat jatuh tempo. Mohon konfirmasi jadwal pembayarannya.' } : { party: '', to: '', body: '' },
+        hasPrev: !!prevR, prev: prevR ? { party: prevR.party, to: prevR.mail, body: 'Yth. ' + prevR.party + ', faktur ' + prevR.no + ' sudah lewat jatuh tempo. Kapan akan dibayar?' } : { party: '', to: '', body: '' },
         sendPrev: () => { if (!prevR) return; set({ prev: '', toast: 'Pengingat terkirim ke ' + prevR.party + ' dan tercatat di log ' + prevR.no + '.' }); }, cancelPrev: () => set({ prev: '' }),
         flowOpts: Object.keys(FLOW).map((k) => ({ v: k, label: FLOW[k] })), onFlow: (e) => set({ flow: e.target.value }),
         flowDup, addFlow: () => set({ follows: s.follows.concat([{ id: 'f' + Date.now(), kind: 'flow', v: s.flow }]) }),
@@ -584,6 +704,9 @@ class Component extends DCLogic {
       };
 
     })();
+    const pk = (own.sits || []).filter((r) => r.picked), p1 = pk.length === 1 ? pk[0] : null;
+    own.satu = p1 ? { on: true, follow: p1.follow, fLabel: p1.fLabel, act: p1.act, actLabel: p1.actLabel } : { on: false };
+    own.barT = p1 ? p1.label + ' · ' + p1.no : pk.length + ' situasi dipilih'; own.barS = p1 ? p1.party + ' · ' + p1.owner : 'Ditugaskan sekaligus ke satu orang.';
     return Object.assign(base, own);
   }
 }

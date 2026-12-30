@@ -65,6 +65,7 @@ import { ErpModules } from "./modules.gen.ts"
 import {
   partyReferenceTarget,
   PartyContactsLive,
+  PayeeAccountReaderLive,
   PartyGrantLegalEntitiesLive,
   PartyEventPublisherLive,
   PartyLive as PartyServiceLayer,
@@ -77,6 +78,7 @@ import {
   ProcessStudioLive,
 } from "../modules/process/mod.ts"
 import {
+  OrderReceiptsReaderLive,
   ProcurementLive,
   PurchaseApprovalSubject,
   PurchaseDocumentsLive,
@@ -129,6 +131,8 @@ import {
   BillingLive,
   BillingOpeningLive,
   BillVarianceSubject,
+  MissingGoodsSubject,
+  BillingFollowsReceiptsLive,
 } from "../modules/billing/mod.ts"
 import {
   CashAccountDaysLive,
@@ -138,6 +142,7 @@ import {
   SettlementOrderAdvancesLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
+  PaymentApprovalSubject,
   SettlementLive,
 } from "../modules/settlement/mod.ts"
 import { DocumentsLive } from "../modules/documents/mod.ts"
@@ -170,7 +175,12 @@ import {
 } from "../modules/communication/mod.ts"
 import { InsightsLive } from "../modules/insights/mod.ts"
 import { ExchangeRatesLive, MigrationSignOffLive } from "../modules/accounting/mod.ts"
-import { LegalEntityDaysLive, OrgUnitsLive, RegisteredPlacesLive } from "../modules/party/mod.ts"
+import {
+  DocumentColorsLive,
+  LegalEntityDaysLive,
+  OrgUnitsLive,
+  RegisteredPlacesLive,
+} from "../modules/party/mod.ts"
 import { OnboardingLive } from "../modules/onboarding/mod.ts"
 import { XlsxReaderLive } from "./spreadsheet/xlsx-reader.ts"
 import {
@@ -301,10 +311,12 @@ export const serviceLayers = (
       Layer.succeed(ApprovalSubjects, [
         { subjectType: PurchaseApprovalSubject, measures: [] },
         { subjectType: BillVarianceSubject, measures: [] },
+        MissingGoodsSubject,
         OrderApprovalSubject,
         QuotationApprovalSubject,
         ReturnApprovalSubject,
         InspectionReleaseSubject,
+        PaymentApprovalSubject,
       ]),
     ),
   )
@@ -441,6 +453,8 @@ export const serviceLayers = (
     Layer.provide(Layer.merge(BusinessRequirements, PrintLayoutPointsLive)),
   )
 
+  const DocumentColorServiceLive = DocumentColorsLive.pipe(Layer.provide(BusinessRequirements))
+
   // The document types whose modules released their fields to form templates (ADR-0235).
   const DocumentTemplateServiceLive = DocumentTemplatesLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, documentTemplatePointsOf(ErpModules))),
@@ -457,6 +471,13 @@ export const serviceLayers = (
     ),
   )
 
+  const OrderReceiptsLive = OrderReceiptsReaderLive.pipe(Layer.provide(DatabaseLive))
+
+  // Goods that arrive end the hold on their bills, and what was decided while they were missing (ADR-0260, ADR-0263).
+  const ReceiptFollowUpLive = BillingFollowsReceiptsLive.pipe(
+    Layer.provide(Layer.mergeAll(DatabaseLive, ApprovalServiceLive, OrderReceiptsLive, LedgerLive)),
+  )
+
   const ProcurementLiveWithRequirements = ProcurementLive.pipe(
     Layer.provide(
       Layer.mergeAll(
@@ -466,6 +487,7 @@ export const serviceLayers = (
         InventoryLive,
         MessagingLive,
         ApprovalServiceLive,
+        ReceiptFollowUpLive,
         NumberingServiceLive,
         ExchangeRateServiceLive,
         ProductServiceLive,
@@ -551,8 +573,10 @@ export const serviceLayers = (
       Layer.mergeAll(
         PurchaseOrderLayoutServiceLive,
         DocumentTemplateServiceLive,
+        DocumentColorServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
+        ReceiptFollowUpLive,
         NumberingServiceLive,
         PartyLive,
         ProductServiceLive,
@@ -565,12 +589,19 @@ export const serviceLayers = (
     ),
   )
 
+  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
+  )
+
   const BillingServiceLive = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
         DocumentTemplateServiceLive,
+        DocumentColorServiceLive,
         BusinessRequirements,
         ApprovalServiceLive,
+        OrderReceiptsLive,
+        LegalEntityDayServiceLive,
         PurchaseDocumentServiceLive,
         LedgerLive,
         NumberingServiceLive,
@@ -595,6 +626,8 @@ export const serviceLayers = (
         LedgerLive,
         BillingServiceLive,
         NumberingServiceLive,
+        ApprovalServiceLive,
+        PayeeAccountReaderLive.pipe(Layer.provide(DatabaseLive)),
         XlsxReaderLive,
       ),
     ),
@@ -625,10 +658,6 @@ export const serviceLayers = (
 
   const RegisteredPlaceServiceLive = RegisteredPlacesLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, IndonesianIdentifierSchemesLive)),
-  )
-
-  const LegalEntityDayServiceLive = LegalEntityDaysLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, AuthLive)),
   )
 
   const CashCloseServiceLive = CashClosesLive.pipe(
@@ -901,6 +930,7 @@ export const serviceLayers = (
     BillingInvoiceLayoutServiceLive,
     PurchaseOrderLayoutServiceLive,
     DocumentTemplateServiceLive,
+    DocumentColorServiceLive,
     SettlementServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,

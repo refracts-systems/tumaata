@@ -1,3 +1,5 @@
+import * as Clock from "effect/Clock"
+import * as Effect from "effect/Effect"
 import * as Layer from "effect/Layer"
 import type { Sql } from "postgres"
 
@@ -15,6 +17,8 @@ import {
   UpkeepLive,
   makeAuthorizationTestLayer,
 } from "../../framework/modules/authorization/mod.ts"
+import { AuthService, type AuthServiceContract } from "../../framework/modules/auth/mod.ts"
+import { partial } from "./partial.ts"
 import { NumberingLive } from "../../framework/modules/numbering/mod.ts"
 import { ApprovalDeadlinesLive } from "../../erp/runtime/adapters/approval-deadlines.ts"
 import { ApprovalMemberWorkLive, ApprovalsLive } from "../../framework/modules/approvals/mod.ts"
@@ -39,6 +43,7 @@ import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
   BillingLive,
+  BillingFollowsReceiptsLive,
   BillingModule,
   BillingOpeningLive,
 } from "../../erp/modules/billing/mod.ts"
@@ -58,7 +63,11 @@ import {
 } from "../../erp/modules/situations/mod.ts"
 import { InsightsLive } from "../../erp/modules/insights/mod.ts"
 import { ExchangeRatesLive, MigrationSignOffLive } from "../../erp/modules/accounting/mod.ts"
-import { OrgUnitsLive } from "../../erp/modules/party/mod.ts"
+import {
+  DocumentColorsLive,
+  LegalEntityDaysLive,
+  OrgUnitsLive,
+} from "../../erp/modules/party/mod.ts"
 import {
   IndonesianChartTemplatesLive,
   IndonesianIdentifierSchemesLive,
@@ -68,6 +77,7 @@ import {
   PartyGrantLegalEntitiesLive,
   partyReferenceTarget,
   PartyContactsLive,
+  PayeeAccountReaderLive,
   PartyLive,
 } from "../../erp/modules/party/mod.ts"
 import {
@@ -90,6 +100,7 @@ import {
   ProductLive,
 } from "../../erp/modules/product/mod.ts"
 import {
+  OrderReceiptsReaderLive,
   ProcurementLive,
   ProcurementModule,
   PurchaseDocumentsLive,
@@ -260,12 +271,20 @@ export const erpChainLayers = (
     Layer.provide(Layer.merge(platform, printLayoutPoints)),
   )
 
+  const documentColors = DocumentColorsLive.pipe(Layer.provide(platform))
+
   const documentTemplates = DocumentTemplatesLive.pipe(
     Layer.provide(Layer.merge(platform, documentTemplatePointsOf(documentModules))),
   )
 
   const orderLayout = PurchaseOrderLayoutLive.pipe(
     Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party)),
+  )
+
+  const orderReceipts = OrderReceiptsReaderLive.pipe(Layer.provide(database))
+
+  const receiptFollowUp = BillingFollowsReceiptsLive.pipe(
+    Layer.provide(Layer.mergeAll(database, approvals, orderReceipts, ledger)),
   )
 
   const procurement = ProcurementLive.pipe(
@@ -277,6 +296,7 @@ export const erpChainLayers = (
         inventory,
         messaging,
         approvals,
+        receiptFollowUp,
         numbering,
         exchangeRates,
         product,
@@ -290,8 +310,10 @@ export const erpChainLayers = (
       Layer.mergeAll(
         orderLayout,
         documentTemplates,
+        documentColors,
         platform,
         approvals,
+        receiptFollowUp,
         numbering,
         party,
         product,
@@ -310,10 +332,30 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, printLayouts, printLayoutPoints, party, customerGroups)),
   )
 
+  // A tenant of a chain test has no row in Auth, so its days are those of UTC; fresh, because a test may bring its own.
+  const legalEntityDays = Layer.fresh(LegalEntityDaysLive).pipe(
+    Layer.provide(
+      Layer.merge(
+        platform,
+        Layer.succeed(
+          AuthService,
+          partial<AuthServiceContract>()({
+            currentTenantDay: () =>
+              Effect.map(Clock.currentTimeMillis, (now) => ({
+                date: new Date(now).toISOString().slice(0, 10),
+                timeZone: "UTC",
+              })),
+          }),
+        ),
+      ),
+    ),
+  )
+
   const billing = BillingLive.pipe(
     Layer.provide(
       Layer.mergeAll(
         documentTemplates,
+        documentColors,
         invoiceLayout,
         platform,
         ledger,
@@ -323,6 +365,8 @@ export const erpChainLayers = (
         party,
         product,
         purchasing,
+        orderReceipts,
+        legalEntityDays,
         approvals,
         messaging,
       ),
@@ -334,7 +378,17 @@ export const erpChainLayers = (
   )
 
   const settlement = SettlementLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, ledger, billing, numbering, XlsxReaderLive)),
+    Layer.provide(
+      Layer.mergeAll(
+        platform,
+        ledger,
+        billing,
+        numbering,
+        approvals,
+        PayeeAccountReaderLive.pipe(Layer.provide(database)),
+        XlsxReaderLive,
+      ),
+    ),
   )
 
   const documents = DocumentsLive.pipe(
@@ -527,5 +581,6 @@ export const erpChainLayers = (
     invoiceLayout,
     orderLayout,
     documentTemplates,
+    documentColors,
   )
 }

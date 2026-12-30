@@ -5,7 +5,7 @@
 - Implementation: Not built (decided and drawn in the mockups)
 - Amends: ADR-0165 (points 1 and 2, the two top-bar surfaces and the 20px rule)
 - Amended by: ADR-0250 (point 5, the bar on a phone), ADR-0252 (point 2, a tab joins the sheet only in an open set),
-  ADR-0253 (point 1, one tint per flow in the spine)
+  ADR-0253 (point 1, one tint per flow in the spine), ADR-0272 (the radius of the sheet)
 - Compatible with: ADR-0158, ADR-0159, ADR-0162, ADR-0168
 - Supersedes: None
 - Superseded by: None

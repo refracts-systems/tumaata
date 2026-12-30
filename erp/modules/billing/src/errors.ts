@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema"
 
+import { LookalikeKind } from "./lookalikes.ts"
+
 export class InvoiceIssuanceFactsMissing extends Schema.TaggedError<InvoiceIssuanceFactsMissing>()(
   "InvoiceIssuanceFactsMissing",
   { reason: Schema.Literals(["billing_address", "payment_terms"]) },
@@ -70,35 +72,70 @@ export class SettlementConflict extends Schema.TaggedError<SettlementConflict>()
   { tenantId: Uuid, invoiceId: Uuid, sourceId: Uuid },
 ) {}
 
-/** A bill beyond receipt needs an approval, and no approval policy covers its excess. */
+/** No step of the approval policy covers the payment of this held bill, so nobody could decide it. */
 export class BillVariancePolicyMissing extends Schema.TaggedError<BillVariancePolicyMissing>()(
   "BillVariancePolicyMissing",
-  { tenantId: Uuid, billId: Uuid, excess: Schema.String },
+  { tenantId: Uuid, billId: Uuid, amount: Schema.String },
 ) {}
 
-/**
- * The approval of this bill id was asked for a bill with other content. A pending request can be
- * withdrawn and asked for again; after a decision the changed bill needs a new id.
- */
-export class BillVarianceContentChanged extends Schema.TaggedError<BillVarianceContentChanged>()(
-  "BillVarianceContentChanged",
-  { tenantId: Uuid, billId: Uuid, requestId: Uuid },
+/** The bill differs from its order or looks like another one, and nobody has approved paying it. */
+export class BillPaymentHeld extends Schema.TaggedError<BillPaymentHeld>()("BillPaymentHeld", {
+  tenantId: Uuid,
+  invoiceId: Uuid,
+}) {}
+
+/** Fewer units of this order line are billed and not here than were asked to be cleared (BIL-MISSING-1). */
+export class GoodsNotMissing extends Schema.TaggedError<GoodsNotMissing>()("GoodsNotMissing", {
+  tenantId: Uuid,
+  purchaseOrderLineId: Uuid,
+  missing: Schema.String,
+}) {}
+
+/** No step of the approval policy covers clearing missing goods, so nobody could agree. */
+export class MissingGoodsPolicyMissing extends Schema.TaggedError<MissingGoodsPolicyMissing>()(
+  "MissingGoodsPolicyMissing",
+  { tenantId: Uuid, amount: Schema.String },
 ) {}
 
-/** The excess is priced at zero, which no approval can cover: receive the goods or drop the line. */
-export class BillExcessWithoutValue extends Schema.TaggedError<BillExcessWithoutValue>()(
-  "BillExcessWithoutValue",
-  { tenantId: Uuid, billId: Uuid, purchaseOrderLineId: Uuid },
+/** Nobody has approved this clearing yet; null when its request was withdrawn or closed. */
+export class MissingGoodsApprovalRequired extends Schema.TaggedError<MissingGoodsApprovalRequired>()(
+  "MissingGoodsApprovalRequired",
+  {
+    tenantId: Uuid,
+    clearingId: Uuid,
+    status: Schema.NullOr(Schema.Literals(["pending", "approved", "rejected"])),
+  },
 ) {}
 
-/** Billing more than was received (net of returns and earlier bills) without an approved variance. */
-export class BillExceedsReceipt extends Schema.TaggedError<BillExceedsReceipt>()(
-  "BillExceedsReceipt",
+/** An exception starts today and has to end, so that somebody looks at it again. */
+export class BillExceptionPeriodInvalid extends Schema.TaggedError<BillExceptionPeriodInvalid>()(
+  "BillExceptionPeriodInvalid",
+  { tenantId: Uuid, earliest: Schema.String, latest: Schema.String },
+) {}
+
+/** The bill names a line that is not on the order. */
+export class BillLineNotOnOrder extends Schema.TaggedError<BillLineNotOnOrder>()(
+  "BillLineNotOnOrder",
   {
     tenantId: Uuid,
     purchaseOrderLineId: Uuid,
-    billable: Schema.String,
-    requested: Schema.String,
+  },
+) {}
+
+/**
+ * Another standing bill of this supplier has the number, or looks like this one where the legal entity refuses that
+ * (ADR-0259, ADR-0261).
+ */
+export class SupplierInvoiceAlreadyBilled extends Schema.TaggedError<SupplierInvoiceAlreadyBilled>()(
+  "SupplierInvoiceAlreadyBilled",
+  {
+    tenantId: Uuid,
+    partyId: Uuid,
+    supplierReference: Schema.String,
+    kind: LookalikeKind,
+    /** The bill that has it. */
+    billId: Uuid,
+    number: Schema.String,
   },
 ) {}
 

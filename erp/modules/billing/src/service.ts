@@ -19,7 +19,6 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import {
-  billingSources,
   importedArtifacts,
   invoiceLines,
   invoices,
@@ -48,19 +47,27 @@ import {
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { MessagingService } from "../../../../framework/modules/messaging/mod.ts"
 import { GeneralLedgerService, type LedgerLineInput } from "../../accounting/mod.ts"
-import { PartyService } from "../../party/mod.ts"
+import { DocumentColorService, LegalEntityDayService, PartyService } from "../../party/mod.ts"
 import { ProductService } from "../../product/mod.ts"
-import { PurchaseDocumentService, PurchaseOrderInvalidState } from "../../procurement/mod.ts"
+import {
+  OrderReceiptsReader,
+  PurchaseDocumentService,
+  PurchaseOrderInvalidState,
+} from "../../procurement/mod.ts"
 import {
   type OrderFulfillment,
   SalesDocumentService,
   SalesOrderInvalidState,
 } from "../../sales/mod.ts"
-import { TaxService } from "../../tax/mod.ts"
+import { TaxService, UndeliveredTaxReader } from "../../tax/mod.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
-import { billContent, makeBillVarianceRequests } from "./bill-variance.ts"
-import { type BillMatch, creditShare, firstUncoveredExcess, matchBill } from "./matching.ts"
+import { makeBillExceptions } from "./bill-exceptions.ts"
+import { makeBillHolds } from "./bill-holds.ts"
+import { makeMissingGoods } from "./missing-goods.ts"
+import { creditShare, matchBill } from "./matching.ts"
+import { makeSourceLock } from "./sources.ts"
+import { makeSupplierReferences } from "./supplier-references.ts"
 import { makeCombinedProposals } from "./combined-proposals.ts"
 import {
   makeReturnCredits,
@@ -74,9 +81,21 @@ import {
   ReleaseSettlementInput,
   ApplySettlementInput,
   BilledQuantitiesInput,
-  BillMismatchInput,
+  BillToleranceInput,
+  ConfigureBillToleranceInput,
+  ConfigureBillLookalikeRulesInput,
+  CheckSupplierInvoiceInput,
+  BillLookalikesInput,
+  BillExceptionsInput,
+  ClearMissingGoodsInput,
+  EndBillExceptionInput,
+  SetBillExceptionInput,
+  HeldBillsInput,
+  MissingGoodsClearingInput,
+  MissingGoodsInput,
+  RequestMissingGoodsInput,
+  TakeBackMissingGoodsInput,
   BillPurchaseOrderInput,
-  BillVarianceSubject,
   RequestBillVarianceInput,
   CounterpartyTradeInput,
   type BillingDocument,
@@ -105,10 +124,7 @@ import {
   sideOf,
 } from "./contract.ts"
 import {
-  BillExceedsReceipt,
-  BillExcessWithoutValue,
-  BillVarianceContentChanged,
-  BillVariancePolicyMissing,
+  BillLineNotOnOrder,
   BillingDocumentNotFound,
   CreditExceedsInvoice,
   DocumentNotIssuedHere,
@@ -139,7 +155,6 @@ type Principal = Schema.Schema.Type<typeof PrincipalSchema>
 type LedgerLine = Schema.Schema.Type<typeof LedgerLineInput>
 
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
-const absolute = (value: bigint) => (value < 0n ? -value : value)
 const major = (value: bigint) => formatSignedMinor(value, 2)
 const normalize = (value: string) => major(minor(value))
 
@@ -210,7 +225,7 @@ export type DraftDocument = {
   }) => ReadonlyArray<LedgerLine>
 }
 
-/** Goods received not invoiced clears at the purchase price; the rest posts as price variance. */
+/** Goods received not invoiced takes every unit at the purchase price; the rest is price variance. */
 const supplierBillJournal: DraftDocument["journal"] = ({ subtotal, taxTotal, total, matched }) => {
   const variance = minor(subtotal) - minor(matched)
 
@@ -339,25 +354,7 @@ export const makeBillingService = Effect.gen(function* () {
         posted.supplierReference === bill.supplierReference,
     )
 
-  /** Locks a billed source so concurrent documents for it serialize. */
-  const lockSource = (tenantId: string, sourceType: string, sourceId: string) =>
-    database.transaction(async (tx) => {
-      await tx
-        .insert(billingSources)
-        .values({ tenantId, sourceType, sourceId })
-        .onConflictDoNothing()
-      await tx
-        .select()
-        .from(billingSources)
-        .where(
-          and(
-            eq(billingSources.tenantId, tenantId),
-            eq(billingSources.sourceType, sourceType),
-            eq(billingSources.sourceId, sourceId),
-          ),
-        )
-        .for("update")
-    }, "billing.source.lock")
+  const lockSource = makeSourceLock(database)
 
   /** A column of the lines already billed per source line by documents of the given kind. */
   const billedSums = (
@@ -407,6 +404,13 @@ export const makeBillingService = Effect.gen(function* () {
   const billedMatchedValues = (tenantId: string, kind: InvoiceKind, sourceLineIds: string[]) =>
     billedSums(tenantId, kind, sourceLineIds, invoiceLines.matchedValue, minor)
 
+  const colors = yield* DocumentColorService
+  const exceptions = makeBillExceptions(database, yield* LegalEntityDayService)
+  const references = makeSupplierReferences(database, exceptions.current)
+  const receipts = yield* OrderReceiptsReader
+  const holds = makeBillHolds(database, approvals, receipts)
+  const missingGoods = makeMissingGoods(database, approvals, receipts, ledger)
+  const readUndelivered = yield* UndeliveredTaxReader
   const returnCredits = makeReturnCredits(database)
   const combinedProposals = makeCombinedProposals(database, sales)
 
@@ -960,54 +964,6 @@ export const makeBillingService = Effect.gen(function* () {
           )
   }
 
-  /** Fails unless an approved variance covers the value billed beyond receipts. */
-  const varianceRequests = makeBillVarianceRequests(database)
-
-  /** An approval covers the bill that was shown to the approver, not another under the same id. */
-  const requireSameBill = Effect.fnUntraced(function* (
-    tenantId: string,
-    billId: string,
-    requestId: string,
-    content: string,
-  ) {
-    if (yield* varianceRequests.isFor(tenantId, requestId, content)) return
-
-    return yield* Effect.fail(new BillVarianceContentChanged({ tenantId, billId, requestId }))
-  })
-
-  const requireVariance = (
-    scope: { readonly principal: Principal; readonly tenantId: string },
-    billId: string,
-    match: BillMatch,
-    content: string,
-  ) =>
-    Effect.gen(function* () {
-      if (match.excess.length === 0) return
-
-      const approval = yield* approvals.getForSubject({
-        ...scope,
-        subjectType: BillVarianceSubject,
-        subjectId: billId,
-      })
-
-      if (approval?.status === "approved") {
-        yield* requireSameBill(scope.tenantId, billId, approval.id, content)
-      }
-
-      const first = firstUncoveredExcess(match, approval)
-
-      if (first === undefined) return
-
-      return yield* Effect.fail(
-        new BillExceedsReceipt({
-          tenantId: scope.tenantId,
-          purchaseOrderLineId: first.lineId,
-          billable: (first.billable > 0n ? first.billable : 0n).toString(),
-          requested: first.requested.toString(),
-        }),
-      )
-    })
-
   /** Locks a confirmed purchase order and matches the bill's lines against its receipts. */
   const matchToReceipts = Effect.fnUntraced(function* (
     decoded: Pick<
@@ -1047,11 +1003,9 @@ export const makeBillingService = Effect.gen(function* () {
 
     if ("unknownLineId" in match) {
       return yield* Effect.fail(
-        new BillExceedsReceipt({
+        new BillLineNotOnOrder({
           tenantId: decoded.tenantId,
           purchaseOrderLineId: match.unknownLineId,
-          billable: "0",
-          requested: "0",
         }),
       )
     }
@@ -1067,62 +1021,133 @@ export const makeBillingService = Effect.gen(function* () {
       BillingCapabilities.supplierBillCreate,
     )(input)
 
-    const { principal, tenantId, billId } = decoded
+    const { principal, tenantId, billId, reason } = decoded
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        const posted = yield* existing(tenantId, billId)
+        const bill = yield* loadDocument(tenantId, billId, true)
+        yield* require(bill.legalEntityId)
 
-        // A posted bill claims nothing more.
-        if (posted !== undefined) {
-          yield* require(posted.legalEntityId)
-          yield* requireSameBillDocument(posted, decoded)
-
-          return { billId, excess: "0.00", approval: null }
-        }
-
-        const { matching, match } = yield* matchToReceipts(decoded, require)
-        const excess = major(match.excessValue)
-
-        const first = match.excess[0]
-
-        if (first === undefined) return { billId, excess, approval: null }
-
-        // Policy steps cover amounts above zero, so nobody could approve this one.
-        if (match.excessValue === 0n) {
-          return yield* Effect.fail(
-            new BillExcessWithoutValue({ tenantId, billId, purchaseOrderLineId: first.lineId }),
-          )
-        }
-
-        const subject = { principal, tenantId, subjectType: BillVarianceSubject, amount: excess }
-
-        // Without a step nobody could decide the request, and the bill would wait for good.
-        if (!(yield* approvals.isRequired(subject))) {
-          return yield* Effect.fail(new BillVariancePolicyMissing({ tenantId, billId, excess }))
-        }
-
-        const approval = yield* approvals.submit({
-          ...subject,
-          subjectId: billId,
-          legalEntityId: matching.legalEntityId,
-          // The bill does not exist yet, so the approver knows it by the supplier's number.
-          reason: `${decoded.supplierReference}: ${decoded.reason}`,
-        })
-
-        const content = billContent(decoded)
-
-        // Before a decision only: an older approval was given without a recorded content.
-        if (approval.status === "pending") {
-          yield* varianceRequests.record(tenantId, approval.id, billId, content)
-        }
-
-        yield* requireSameBill(tenantId, billId, approval.id, content)
-
-        return { billId, excess, approval }
+        return yield* holds.askAgain({ principal, tenantId }, billId, reason)
       }),
       "billing.supplier_bill_variance.atomic",
     )
+  })
+
+  const requirePayable = Effect.fn("BillingService.requirePayable")(function* (
+    input: Schema.Codec.Encoded<typeof GetBillingDocumentInput>,
+  ) {
+    const { principal, tenantId, id } = {
+      principal: input.principal,
+      ...(yield* getDocument(input)),
+    }
+
+    yield* holds.requirePayable({ principal, tenantId }, id)
+  })
+
+  const getBillTolerance = Effect.fn("BillingService.getBillTolerance")(function* (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) {
+    const decoded = yield* readsEntity(BillToleranceInput, BillingCapabilities.documentRead)(input)
+
+    return yield* holds.tolerance(decoded.tenantId, decoded.legalEntityId)
+  })
+
+  const configureBillTolerance = Effect.fn("BillingService.configureBillTolerance")(function* (
+    input: Schema.Codec.Encoded<typeof ConfigureBillToleranceInput>,
+  ) {
+    const decoded = yield* readsEntity(
+      ConfigureBillToleranceInput,
+      BillingCapabilities.billControlConfigure,
+    )(input)
+
+    yield* holds.setTolerance(decoded, decoded.legalEntityId, decoded)
+
+    return yield* holds.tolerance(decoded.tenantId, decoded.legalEntityId)
+  })
+
+  const getBillLookalikeRules = Effect.fn("BillingService.getBillLookalikeRules")(function* (
+    input: Schema.Codec.Encoded<typeof BillToleranceInput>,
+  ) {
+    const decoded = yield* readsEntity(BillToleranceInput, BillingCapabilities.documentRead)(input)
+
+    return yield* references.rules(decoded.tenantId, decoded.legalEntityId)
+  })
+
+  const configureBillLookalikeRules = Effect.fn("BillingService.configureBillLookalikeRules")(
+    function* (input: Schema.Codec.Encoded<typeof ConfigureBillLookalikeRulesInput>) {
+      const decoded = yield* readsEntity(
+        ConfigureBillLookalikeRulesInput,
+        BillingCapabilities.billControlConfigure,
+      )(input)
+
+      const { principal, tenantId, legalEntityId } = decoded
+      yield* references.setRules(tenantId, legalEntityId, principal.userAccountId, decoded)
+
+      return yield* references.rules(tenantId, legalEntityId)
+    },
+  )
+
+  const listBillExceptions = Effect.fn("BillingService.listBillExceptions")(function* (
+    input: Schema.Codec.Encoded<typeof BillExceptionsInput>,
+  ) {
+    const { tenantId, legalEntityId, partyId } = yield* readsEntity(
+      BillExceptionsInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    return yield* exceptions.list(tenantId, legalEntityId, partyId)
+  })
+
+  const setBillException = Effect.fn("BillingService.setBillException")(function* (
+    input: Schema.Codec.Encoded<typeof SetBillExceptionInput>,
+  ) {
+    const decoded = yield* readsEntity(
+      SetBillExceptionInput,
+      BillingCapabilities.billControlConfigure,
+    )(input)
+
+    const { tenantId, legalEntityId, partyId, principal, validTo, reason, lookalikes } = decoded
+
+    yield* exceptions.set(decoded, principal.userAccountId, {
+      validTo,
+      reason,
+      overrides: lookalikes,
+    })
+
+    return yield* exceptions.list(tenantId, legalEntityId, partyId)
+  })
+
+  const endBillException = Effect.fn("BillingService.endBillException")(function* (
+    input: Schema.Codec.Encoded<typeof EndBillExceptionInput>,
+  ) {
+    const decoded = yield* readsEntity(
+      EndBillExceptionInput,
+      BillingCapabilities.billControlConfigure,
+    )(input)
+
+    yield* exceptions.end(decoded, decoded.principal.userAccountId, decoded.reason)
+
+    return yield* exceptions.list(decoded.tenantId, decoded.legalEntityId, decoded.partyId)
+  })
+
+  const checkSupplierInvoice = Effect.fn("BillingService.checkSupplierInvoice")(function* (
+    input: Schema.Codec.Encoded<typeof CheckSupplierInvoiceInput>,
+  ) {
+    const { billDate, ...paper } = yield* readsEntity(
+      CheckSupplierInvoiceInput,
+      BillingCapabilities.supplierBillCreate,
+    )(input)
+
+    return yield* references.lookalikes({ ...paper, invoiceDate: billDate })
+  })
+
+  const listBillLookalikes = Effect.fn("BillingService.listBillLookalikes")(function* (
+    input: Schema.Codec.Encoded<typeof BillLookalikesInput>,
+  ) {
+    const decoded = yield* readsEntity(BillLookalikesInput, BillingCapabilities.documentRead)(input)
+
+    return yield* references.recorded(decoded.tenantId, decoded.legalEntityId, decoded.billId)
   })
 
   const billPurchaseOrder = Effect.fn("BillingService.billPurchaseOrder")(function* (
@@ -1151,7 +1176,6 @@ export const makeBillingService = Effect.gen(function* () {
 
         const billId = decoded.billId ?? uuidv7()
         const { matching, match } = yield* matchToReceipts(decoded, require)
-        yield* requireVariance(scope, billId, match, billContent(decoded))
         const lines: DraftLine[] = []
 
         for (const { line, requested, matchedValue } of match.matched) {
@@ -1167,7 +1191,7 @@ export const makeBillingService = Effect.gen(function* () {
           })
         }
 
-        return yield* post({
+        const bill = yield* post({
           principal: decoded.principal,
           tenantId: decoded.tenantId,
           invoiceId: billId,
@@ -1182,6 +1206,21 @@ export const makeBillingService = Effect.gen(function* () {
           lines,
           journal: supplierBillJournal,
         })
+
+        const numbered = {
+          tenantId: bill.tenantId,
+          legalEntityId: bill.legalEntityId,
+          partyId: bill.partyId,
+          invoiceId: bill.id,
+          supplierReference: decoded.supplierReference,
+          invoiceDate: bill.invoiceDate,
+          total: bill.total,
+        }
+
+        const similar = yield* references.enter(numbered)
+        yield* holds.place(scope, bill, match, similar)
+
+        return bill
       }),
       "billing.supplier_bill.atomic",
     )
@@ -1275,6 +1314,22 @@ export const makeBillingService = Effect.gen(function* () {
       lines: built.lines,
       journal: creditJournal(receivable),
     })
+
+    const creditedInFull = invoice.lines.every(({ id, quantity }) => {
+      const now = asked.lines.find(({ invoiceLineId }) => invoiceLineId === id)?.quantity ?? "0"
+
+      return (credited.get(id) ?? 0n) + BigInt(now) === BigInt(quantity)
+    })
+
+    if (invoice.kind === "supplier_bill") {
+      if (creditedInFull) yield* references.free(tenantId, invoice.id)
+
+      if (invoice.sourceId !== null) {
+        yield* missingGoods.review({ principal, tenantId }, invoice.sourceId, "credit", creditDate)
+      }
+
+      yield* holds.reviewCredited({ principal, tenantId }, invoice)
+    }
 
     return yield* applyNewCredit(invoice, creditNote)
   })
@@ -1389,6 +1444,10 @@ export const makeBillingService = Effect.gen(function* () {
       Effect.gen(function* () {
         const document = yield* loadDocument(decoded.tenantId, decoded.invoiceId, true)
         yield* require(document.legalEntityId)
+
+        if (document.kind === "supplier_bill") {
+          yield* holds.requirePayable(decoded, document.id)
+        }
 
         return yield* settle(
           decoded.tenantId,
@@ -1568,10 +1627,17 @@ export const makeBillingService = Effect.gen(function* () {
   const printedForm = Effect.fnUntraced(function* (
     layout: PrintedDocument["layout"],
     snapshot: typeof InvoiceDocumentSnapshot.Type | null,
+    issuedAt: Date | undefined,
   ) {
     const versionId = layout?.settings.formVersionId
 
-    if (versionId == null || snapshot === null) return null
+    if (versionId == null || snapshot === null || issuedAt === undefined) return null
+
+    const accent = yield* colors.printedWith({
+      tenantId: snapshot.tenantId,
+      legalEntityId: snapshot.payload.legalEntityId,
+      issuedAt: issuedAt.toISOString(),
+    })
 
     return yield* templates.print({
       tenantId: snapshot.tenantId,
@@ -1580,6 +1646,7 @@ export const makeBillingService = Effect.gen(function* () {
       data: customerInvoiceData(snapshot.payload),
       identity: snapshot.source.id,
       issuedAt: snapshot.capturedAt,
+      accent,
     })
   })
 
@@ -1625,7 +1692,7 @@ export const makeBillingService = Effect.gen(function* () {
     return {
       document,
       layout,
-      form: yield* printedForm(layout, snapshot),
+      form: yield* printedForm(layout, snapshot, row?.issuedAt),
       issuance:
         snapshot === null || terms === undefined
           ? null
@@ -1892,65 +1959,98 @@ export const makeBillingService = Effect.gen(function* () {
     }))
   })
 
-  const listBillMismatches = Effect.fn("BillingService.listBillMismatches")(function* (
-    input: Schema.Codec.Encoded<typeof BillMismatchInput>,
+  const listHeldBills = Effect.fn("BillingService.listHeldBills")(function* (
+    input: Schema.Codec.Encoded<typeof HeldBillsInput>,
   ) {
-    const decoded = yield* readsEntity(BillMismatchInput, BillingCapabilities.documentRead)(input)
+    const decoded = yield* readsEntity(HeldBillsInput, BillingCapabilities.documentRead)(input)
 
-    const rows = yield* database.query(
-      (db) =>
-        db
-          .select({
-            invoiceId: invoices.id,
-            number: invoices.number,
-            partyId: invoices.partyId,
-            invoiceDate: invoices.invoiceDate,
-            billed: sum(invoiceLines.netAmount),
-            matched: sum(invoiceLines.matchedValue),
-          })
-          .from(invoices)
-          .innerJoin(
-            invoiceLines,
-            and(
-              eq(invoiceLines.tenantId, invoices.tenantId),
-              eq(invoiceLines.invoiceId, invoices.id),
-            ),
-          )
-          .where(
-            and(
-              eq(invoices.tenantId, decoded.tenantId),
-              eq(invoices.legalEntityId, decoded.legalEntityId),
-              eq(invoices.kind, "supplier_bill"),
-              sql`${invoices.openAmount} > 0`,
-            ),
-          )
-          .groupBy(invoices.id)
-          .having(sql`sum(${invoiceLines.netAmount}) <> sum(${invoiceLines.matchedValue})`)
-          .limit(500),
-      "billing.bill_mismatches",
+    return yield* holds.list(decoded, decoded.legalEntityId)
+  })
+
+  const listMissingGoods = Effect.fn("BillingService.listMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof MissingGoodsInput>,
+  ) {
+    const decoded = yield* readsEntity(MissingGoodsInput, BillingCapabilities.documentRead)(input)
+
+    return yield* missingGoods.list(decoded.tenantId, decoded.legalEntityId, readUndelivered)
+  })
+
+  const listMissingGoodsClearings = Effect.fn("BillingService.listMissingGoodsClearings")(
+    function* (input: Schema.Codec.Encoded<typeof MissingGoodsInput>) {
+      const decoded = yield* readsEntity(MissingGoodsInput, BillingCapabilities.documentRead)(input)
+
+      return yield* missingGoods.clearings(decoded, decoded.legalEntityId)
+    },
+  )
+
+  const getMissingGoodsClearing = Effect.fn("BillingService.getMissingGoodsClearing")(function* (
+    input: Schema.Codec.Encoded<typeof MissingGoodsClearingInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      MissingGoodsClearingInput,
+      BillingCapabilities.documentRead,
+    )(input)
+
+    const lines = yield* missingGoods.load(decoded.tenantId, decoded.clearingId)
+    yield* require(lines[0].clearing.legalEntityId)
+
+    return yield* missingGoods.viewOf(decoded, lines)
+  })
+
+  const requestMissingGoods = Effect.fn("BillingService.requestMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof RequestMissingGoodsInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      RequestMissingGoodsInput,
+      BillingCapabilities.missingGoodsClear,
+    )(input)
+
+    return yield* database.withTransaction(
+      missingGoods.request(decoded, decoded, readUndelivered, require),
+      "billing.missing_goods_request.atomic",
     )
+  })
 
-    return rows
-      .map((row) => {
-        const billed = minor(row.billed ?? "0")
-        const matched = minor(row.matched ?? "0")
+  const clearMissingGoods = Effect.fn("BillingService.clearMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof ClearMissingGoodsInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      ClearMissingGoodsInput,
+      BillingCapabilities.missingGoodsClear,
+    )(input)
 
-        return {
-          invoiceId: row.invoiceId,
-          number: row.number,
-          partyId: row.partyId,
-          invoiceDate: row.invoiceDate,
-          billed: major(billed),
-          matched: major(matched),
-          difference: major(billed - matched),
-        }
-      })
-      .toSorted((left, right) => {
-        const gap = (row: { billed: string; matched: string }) =>
-          minor(row.billed) - minor(row.matched)
+    const { tenantId, clearingId, postingDate } = decoded
 
-        return Number(absolute(gap(right)) - absolute(gap(left)))
-      })
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const [{ clearing }] = yield* missingGoods.load(tenantId, clearingId)
+        yield* require(clearing.legalEntityId)
+
+        return yield* missingGoods.clear(decoded, clearingId, postingDate)
+      }),
+      "billing.missing_goods_clearing.atomic",
+    )
+  })
+
+  const takeBackMissingGoods = Effect.fn("BillingService.takeBackMissingGoods")(function* (
+    input: Schema.Codec.Encoded<typeof TakeBackMissingGoodsInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      TakeBackMissingGoodsInput,
+      BillingCapabilities.missingGoodsClear,
+    )(input)
+
+    const { tenantId, clearingId } = decoded
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const [{ clearing }] = yield* missingGoods.load(tenantId, clearingId)
+        yield* require(clearing.legalEntityId)
+
+        return yield* missingGoods.takeBack(decoded, clearingId, decoded)
+      }),
+      "billing.missing_goods_undoing.atomic",
+    )
   })
 
   const getPipelineFacts = Effect.fn("BillingService.getPipelineFacts")(function* (
@@ -2293,6 +2393,13 @@ export const makeBillingService = Effect.gen(function* () {
     proposeCombinedInvoices,
     postCombinedInvoice,
     requestBillVariance,
+    requirePayable,
+    getBillTolerance,
+    configureBillTolerance,
+    getBillLookalikeRules,
+    configureBillLookalikeRules,
+    checkSupplierInvoice,
+    listBillLookalikes,
     billPurchaseOrder,
     creditInvoice,
     creditReturn,
@@ -2305,7 +2412,16 @@ export const makeBillingService = Effect.gen(function* () {
     listOpenItems,
     getPipelineFacts,
     listStage,
-    listBillMismatches,
+    listHeldBills,
+    listBillExceptions,
+    setBillException,
+    endBillException,
+    listMissingGoods,
+    listMissingGoodsClearings,
+    getMissingGoodsClearing,
+    requestMissingGoods,
+    clearMissingGoods,
+    takeBackMissingGoods,
     netSales,
     largestInvoices,
     counterpartyTrade,

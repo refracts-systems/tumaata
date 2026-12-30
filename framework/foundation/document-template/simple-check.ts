@@ -1,4 +1,5 @@
 import { checkTemplate, type TemplateProblem } from "./check.ts"
+import { checkLegibility } from "./legibility.ts"
 import { roomOf, type SimpleBuild, simpleLimits } from "./simple.ts"
 import { byPart } from "./simple-parts.ts"
 import { printedColumns, releasedAt, templateOfSimple } from "./simple-template.ts"
@@ -27,12 +28,16 @@ export const checkSimple = (
   )
 
   const missing = missingRoom(build)
+  const template = templateOfSimple(build)
 
   return [
     ...unknown,
     ...(missing > 0
       ? [{ kind: "too_narrow" as const, node: "lines", detail: String(missing) }]
       : []),
-    ...byPart(build.form, checkTemplate(build.contract, templateOfSimple(build), images)),
+    ...byPart(build.form, [
+      ...checkTemplate(build.contract, template, images),
+      ...checkLegibility(build.contract, template),
+    ]),
   ]
 }

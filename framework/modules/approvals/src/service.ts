@@ -33,6 +33,7 @@ import {
   ApprovalDeadlines,
   ApprovalResolvers,
   ApprovalSubjects,
+  AskApprovalQuestionInput,
   CreateDelegationInput,
   DecideApprovalInput,
   type Delegation,
@@ -40,6 +41,7 @@ import {
   type SubjectApproval,
   type WithdrawApprovalInput,
   ListDelegationsInput,
+  QuestionsToAnswerInput,
   RequestSubjectsInput,
   RequirementInput,
   ResolveApproversInput,
@@ -64,8 +66,9 @@ import {
 import { covers, type MeasureValues, normalizeMeasures } from "./measures.ts"
 import { makePersonDay } from "./person-day.ts"
 import { makePolicies } from "./policies.ts"
+import { makeQuestions, toQuestion } from "./questions.ts"
 import { makeWaiting } from "./waiting.ts"
-import { makeWithdrawal } from "./withdrawal.ts"
+import { makeSubjectClosing, makeWithdrawal } from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
 
@@ -137,6 +140,7 @@ const toStep = (
 const toRequest = (
   row: typeof approvalRequests.$inferSelect,
   steps: ReadonlyArray<ApprovalRequestStep>,
+  questions: ApprovalRequest["questions"],
 ): ApprovalRequest => ({
   id: row.id,
   tenantId: row.tenantId,
@@ -153,7 +157,13 @@ const toRequest = (
   decidedAt: row.decidedAt?.toISOString() ?? null,
   withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
   steps,
+  questions,
 })
+
+type DecisionScope = Pick<
+  Schema.Schema.Type<typeof DecideApprovalInput>,
+  "principal" | "tenantId" | "requestId"
+>
 
 /** What the owner stated, as it is stored and compared. */
 const factsOf = (input: {
@@ -191,6 +201,7 @@ export const makeApprovalService = Effect.gen(function* () {
   const deadlines = yield* ApprovalDeadlines
   const approvers = makeApprovers(database, authorization, resolvers)
   const reaching = reachingCommand(authorization)
+  const questions = makeQuestions(database, authorization)
 
   const { activeSteps, exceptionTeams, ...policies } = makePolicies(
     database,
@@ -291,6 +302,11 @@ export const makeApprovalService = Effect.gen(function* () {
         rows.map((row) => row.id),
       )
 
+      const asked = yield* questions.of(
+        rows[0]!.tenantId,
+        rows.map((row) => row.id),
+      )
+
       const named = yield* approvers.approversOf(steps)
 
       const delegations = yield* inForce(
@@ -316,6 +332,7 @@ export const makeApprovalService = Effect.gen(function* () {
           steps
             .filter((step) => step.requestId === row.id)
             .map((step) => toStep(step, usable(step), named.get(stepKey(step)))),
+          asked.filter((question) => question.requestId === row.id).map(toQuestion),
         ),
       )
     })
@@ -442,13 +459,11 @@ export const makeApprovalService = Effect.gen(function* () {
     return request
   })
 
-  const withdrawRow = makeWithdrawal(database, authorization)
+  const closeForSubject = makeSubjectClosing(database, questions)
+  const withdrawRow = makeWithdrawal(database, authorization, questions)
 
   const withdraw = (input: Schema.Codec.Encoded<typeof WithdrawApprovalInput>) =>
-    withdrawRow(input).pipe(
-      Effect.flatMap((row) => withSteps([row])),
-      Effect.map((requests) => requests[0]!),
-    )
+    asRequest(withdrawRow(input))
 
   /**
    * Who a decision counts as: the caller themself when they hold the step's capability in the
@@ -456,7 +471,7 @@ export const makeApprovalService = Effect.gen(function* () {
    * When a resolver named the approvers, the caller or that delegator has to be one of them.
    */
   const actingFor = Effect.fn("ApprovalService.actingFor")(function* (
-    decoded: Schema.Schema.Type<typeof DecideApprovalInput>,
+    decoded: DecisionScope,
     step: StepRow,
     named: StepApprovers | undefined,
     day: string,
@@ -654,6 +669,8 @@ export const makeApprovalService = Effect.gen(function* () {
       "approvals.request.step.decide",
     )
 
+    yield* questions.close(row.tenantId, row.id, "decided")
+
     if (!endsRequest(status, steps, stepNumber)) {
       yield* startNextStep(row, steps, stepNumber, decidedAt)
 
@@ -692,6 +709,60 @@ export const makeApprovalService = Effect.gen(function* () {
     return yield* closeStep(row, steps, current.stepNumber, decision)
   })
 
+  /** The locked request, for somebody who can decide its current step now. */
+  const lockForDecider = Effect.fnUntraced(function* (decoded: DecisionScope) {
+    const { principal, tenantId, requestId } = decoded
+    const { row, steps, current } = yield* lockRequest(decoded)
+    const named = (yield* approvers.approversOf(steps)).get(stepKey(current))
+    const onBehalfOf = yield* actingFor(decoded, current, named, yield* today)
+
+    if (row.status !== "pending" || current.status !== "pending") {
+      return yield* Effect.fail(
+        new ApprovalAlreadyDecided({ tenantId, requestId, status: row.status }),
+      )
+    }
+
+    const tookPart = (yield* approvers.participants(row.tenantId, [row.id])).get(row.id)
+    const conflict = conflictOf(row, steps, principal.userAccountId, onBehalfOf, tookPart ?? [])
+
+    if (conflict !== undefined) return yield* Effect.fail(conflict)
+
+    return { row, steps, current, named, onBehalfOf }
+  })
+
+  const askQuestion = Effect.fn("ApprovalService.askQuestion")(function* (
+    input: Schema.Codec.Encoded<typeof AskApprovalQuestionInput>,
+  ) {
+    const decoded = yield* Schema.decodeUnknownEffect(AskApprovalQuestionInput)(input)
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const { row, current } = yield* lockForDecider(decoded)
+        yield* questions.ask(current, decoded.principal.userAccountId, decoded.question)
+
+        return (yield* withSteps([row]))[0]!
+      }),
+      "approvals.question.ask.atomic",
+    )
+  })
+
+  const asRequest = <Failure>(
+    ended: Effect.Effect<typeof approvalRequests.$inferSelect, Failure>,
+  ) =>
+    ended.pipe(
+      Effect.flatMap((row) => withSteps([row])),
+      Effect.map((requests) => requests[0]!),
+    )
+
+  const questionsToAnswer = Effect.fn("ApprovalService.questionsToAnswer")(function* (
+    input: Schema.Codec.Encoded<typeof QuestionsToAnswerInput>,
+  ) {
+    const { principal, tenantId } = yield* Schema.decodeUnknownEffect(QuestionsToAnswerInput)(input)
+
+    // Everybody reads the questions about their own requests, and nobody else's.
+    return yield* withSteps(yield* questions.toAnswer(tenantId, principal.userAccountId))
+  })
+
   const decide = Effect.fn("ApprovalService.decide")(function* (
     input: Schema.Codec.Encoded<typeof DecideApprovalInput>,
   ) {
@@ -703,30 +774,12 @@ export const makeApprovalService = Effect.gen(function* () {
       return yield* Effect.fail(new ApprovalReasonRequired({ tenantId, requestId }))
     }
 
-    const day = yield* today
     const decider = decoded.principal.userAccountId
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
-        const { row, steps, current } = yield* lockRequest(decoded)
-
-        const named = (yield* approvers.approversOf(steps)).get(stepKey(current))
-        const onBehalfOf = yield* actingFor(decoded, current, named, day)
-
-        if (row.status !== "pending" || current.status !== "pending") {
-          return yield* Effect.fail(
-            new ApprovalAlreadyDecided({
-              tenantId: decoded.tenantId,
-              requestId: decoded.requestId,
-              status: row.status,
-            }),
-          )
-        }
-
-        const tookPart = (yield* approvers.participants(row.tenantId, [row.id])).get(row.id)
-        const conflict = conflictOf(row, steps, decider, onBehalfOf, tookPart ?? [])
-
-        if (conflict !== undefined) return yield* Effect.fail(conflict)
+        const { row, steps, current, named, onBehalfOf } = yield* lockForDecider(decoded)
+        yield* questions.requireNoneBy(row.tenantId, row.id, decider)
 
         const decided = yield* recordDecision(row, steps, current, named, {
           status: decoded.decision === "approve" ? "approved" : "rejected",
@@ -832,12 +885,14 @@ export const makeApprovalService = Effect.gen(function* () {
     exceptionTeams,
     inForce,
     today,
+    questionsOf: questions.of,
   })
 
   const personDay = makePersonDay(database, authorization, approvers, {
     today,
     stepsOf,
     withSteps,
+    questionsOf: questions.of,
     refuses: (...decision) => conflictOf(...decision) !== undefined,
   })
 
@@ -1034,6 +1089,11 @@ export const makeApprovalService = Effect.gen(function* () {
     isRequired,
     submit,
     withdraw,
+    closeForSubject,
+    askQuestion,
+    answerQuestion: (input) => asRequest(questions.answer(input)),
+    takeBackQuestion: (input) => asRequest(questions.takeBack(input)),
+    questionsToAnswer,
     decide,
     list,
     personDay,

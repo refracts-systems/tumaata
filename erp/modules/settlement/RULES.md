@@ -185,18 +185,56 @@ Enforced by: `src/allocation-releases.ts`; `settlement.assert_payment_balance`;
 An id of a payment with another direction, legal entity, party, date, or amount is refused
 (`SettlementIdInUse`). Allocations are not compared: the reply shows them.
 
+### `SET-APPROVE-1` Money to a supplier waits for the approval that the policy asks for
+
+A payment (`makePayment`) and an advance for a purchase order (`payForPurchaseOrder`) are the approval subject
+`settlement.payment`. Beside the amount, a step can test `payee` (`known`, or `new` when this legal entity never paid
+the party, or only by payments that were undone) and `bank_account` (`settled`, `changed` when it was not
+paid before and is newer than the last payment or replaces the account that was paid, `unconfirmed` when no second
+person confirmed it). The account is the one the payment names (`SET-PAYEE-2`); without a name every account of the
+party counts. Without a step that covers it, the payment is
+recorded at once. Otherwise it fails with `PaymentApprovalRequired`, and nothing has a number or a journal yet.
+
+`requestPayment` and `requestForPurchaseOrder` (`settlement.payment.make`) ask first, under the id that the payment gets
+later. They refuse what could not be recorded as things stand. The requester does not decide, nor does the person who
+entered an account that nobody confirmed. `getPaymentRequest` (`settlement.report.read`) shows the approver what was
+asked. A refund to a customer is not covered.
+Why: [ADR-0258](../../../docs/decisions/0258-approve-a-payment-before-it-is-recorded.md).
+Enforced by: `src/payment-approvals.ts`; `tests/chains/payment-approvals.postgres.test.ts`.
+
+### `SET-APPROVE-2` An approval stands for one payment to the bank accounts of that moment
+
+The party, amount, cash account, order, and allocations are those that were asked, and the day is the one asked or a later
+one. The named bank account has the same bank, number, and holder; without a name the party has the same accounts. It gives no more reason to look than it did then. Anything else fails with
+`PaymentRequestChanged`: the payment is asked for again under a new id, or after the request is withdrawn.
+PostgreSQL refuses to change what was asked.
+
 ### `SET-PAYEE-1` A payment to an account the payer entered is found, and a second person confirms the account
 
 `PayeeAccountCheckService.paymentsToOwnEntry` (`settlement.report.read` and `party.read`) lists the outgoing
 payments of a period made by the person who had entered a bank account of the paid party before that. It
-reads the documents, so it also finds what an exception to a duty rule allowed. A payment names no bank
-account, so every account that person had entered for the party is shown.
+reads the documents, so it also finds what an exception to a duty rule allowed. Of a payment that names its bank
+account only that one counts; of any other, every account that person had entered for the party is shown.
 
 While nobody has confirmed such an account, the party is a situation (`payee_account_unconfirmed`, high) for
-whoever may confirm it (`party.party_bank_account.confirm`). Party refuses the person who entered it. No
-payment is held back, and one recorded before 2026-12-24 names no person and is not found.
+whoever may confirm it (`party.party_bank_account.confirm`). Party refuses the person who entered it. A
+payment is held back only when an approval policy asks for it (`SET-APPROVE-1`), and one recorded before 2026-12-24 names no person and is not found.
 Enforced by: `src/payee-account-check.ts` and `../party/src/contact-book.ts`; `tests/chains/payee-account-check.postgres.test.ts`.
 See [ADR-0199](../../../docs/decisions/0199-compose-access-from-scope-time-and-exception.md).
+
+### `SET-PAYEE-2` A payment names the bank account it goes to, and keeps it as it was
+
+`payeeAccountId` on a payment, an advance for a purchase order, a refund, and a request for one names a bank account of
+the paid party. Money to a supplier out of an account that has bank statements, or that the cash of a drawer is brought
+to, must name one; cash from a drawer needs none. `PayeeAccountRefused` says why it is refused: `missing`, `not_theirs`,
+or `money_comes_in`. A request that leaves the cash account to the posting rule learns it when the payment is recorded. The bank, number, and holder are copied to the payment, and PostgreSQL refuses to change the copy, so
+a later correction in Party does not rewrite where the money went. The same payment id with another account is
+`SettlementIdInUse`.
+
+`listPayeeAccounts` (`settlement.payment.make`) shows the accounts to choose from and proposes the one that was paid last,
+or else the only confirmed one. A proposal is never filled in by the system on its own.
+Why: [ADR-0262](../../../docs/decisions/0262-name-the-bank-account-a-payment-goes-to.md).
+Enforced by: `src/payees.ts`; `settlement.protect_payment_payee`; `tests/chains/payment-payees.postgres.test.ts`.
 
 ### `SET-READ-1` Payments and reports are read in their own legal entity
 

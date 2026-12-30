@@ -63,6 +63,6 @@ ADR-0163 decisions 4 and 6 to 8 do not change.
 
 ## Implementation status
 
-- [x] The mockup: `UT-beranda-nyata` on the canvas, which can be clicked
+- [x] The mockup: `E20-buka-bersama` on the canvas, which can be clicked
 - [x] The other mockups: only `E9-keadaan-tab`, which draws the open set, has a row
 - [ ] The application: the shell is not built yet (ADR-0159)

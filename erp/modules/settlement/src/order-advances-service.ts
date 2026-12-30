@@ -26,11 +26,18 @@ import {
   SalesOrderInvalidState,
   type SalesOrderNotFound,
 } from "../../sales/mod.ts"
-import { Payment, type PaymentFailure, RecordAdvanceInput, SettlementService } from "./contract.ts"
+import {
+  Payment,
+  type PaymentApproval,
+  type PaymentFailure,
+  RecordAdvanceInput,
+  RequestAdvanceInput,
+  SettlementService,
+} from "./contract.ts"
 import { AdvanceExceedsOrder } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
-const { paymentId, paymentDate, amount, cashAccountId } = RecordAdvanceInput.fields
+const { paymentId, paymentDate, amount, cashAccountId, payeeAccountId } = RecordAdvanceInput.fields
 
 export const OrderAdvanceInput = Schema.Struct({
   principal: Principal,
@@ -40,6 +47,13 @@ export const OrderAdvanceInput = Schema.Struct({
   paymentDate,
   amount,
   cashAccountId,
+  payeeAccountId,
+})
+
+export const RequestOrderAdvanceInput = Schema.Struct({
+  ...OrderAdvanceInput.fields,
+  paymentId: RequestAdvanceInput.fields.paymentId,
+  reason: RequestAdvanceInput.fields.reason,
 })
 
 export const OrderAdvancesInput = Schema.Struct({
@@ -76,6 +90,12 @@ type SalesFailure = SalesOrderNotFound | CustomerLegalEntityRequired
 
 type PurchaseFailure = PurchaseOrderNotFound | PartyRelationshipNotFound
 
+type AdvanceFailure =
+  | AdvanceExceedsOrder
+  | PurchaseFailure
+  | PurchaseOrderInvalidState
+  | PaymentFailure
+
 /**
  * Advances of orders: the owner of the order says whose it is and whether it stands, and Settlement
  * records the money. Each authorizes its own part.
@@ -86,10 +106,11 @@ export interface OrderAdvancesService {
   ) => Effect.Effect<Payment, SalesFailure | SalesOrderInvalidState | PaymentFailure>
   readonly payForPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof OrderAdvanceInput>,
-  ) => Effect.Effect<
-    Payment,
-    AdvanceExceedsOrder | PurchaseFailure | PurchaseOrderInvalidState | PaymentFailure
-  >
+  ) => Effect.Effect<Payment, AdvanceFailure>
+  /** Asks for the approval that the policy wants for an advance to a supplier (ADR-0258). */
+  readonly requestForPurchaseOrder: (
+    input: Schema.Codec.Encoded<typeof RequestOrderAdvanceInput>,
+  ) => Effect.Effect<PaymentApproval, AdvanceFailure>
   readonly ofSalesOrder: (
     input: Schema.Codec.Encoded<typeof OrderAdvancesInput>,
   ) => Effect.Effect<OrderAdvances, SalesFailure | CommonFailure>
@@ -194,63 +215,85 @@ export const makeOrderAdvancesService = Effect.gen(function* () {
       "settlement.order_advance.lock",
     )
 
+  /** Locks a confirmed order and says how the advance is recorded when it stays within the order. */
+  const advanceOf = Effect.fnUntraced(function* ({
+    orderId,
+    ...money
+  }: Schema.Schema.Type<typeof OrderAdvanceInput>) {
+    const { principal, tenantId } = money
+    const scope = { principal, tenantId }
+    yield* lockOrder(tenantId, orderId)
+    const order = yield* purchasing.getMatching({ ...scope, purchaseOrderId: orderId })
+
+    if (order.status !== "confirmed") {
+      return yield* Effect.fail(
+        new PurchaseOrderInvalidState({
+          tenantId,
+          purchaseOrderId: orderId,
+          status: order.status,
+        }),
+      )
+    }
+
+    const paid = yield* paidFor(scope, order.legalEntityId, orderId)
+
+    const others = paid.filter(
+      ({ id, reversal }) => id !== money.paymentId && reversal === undefined,
+    )
+
+    const standing = others.reduce(
+      (sum, payment) => sum + minor(payment.amount) - minor(payment.refundedAmount),
+      0n,
+    )
+
+    const ordered = minor(order.total)
+
+    if (standing + minor(money.amount) > ordered) {
+      return yield* Effect.fail(
+        new AdvanceExceedsOrder({
+          tenantId,
+          orderId,
+          available: major(ordered - standing),
+          requested: money.amount,
+        }),
+      )
+    }
+
+    return {
+      ...money,
+      legalEntityId: order.legalEntityId,
+      partyId: order.partyId,
+      direction: "outgoing" as const,
+      source: { type: "procurement.purchase_order", id: orderId },
+    }
+  })
+
   const payForPurchaseOrder = Effect.fn("OrderAdvancesService.payForPurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof OrderAdvanceInput>,
   ) {
-    const { orderId, ...money } = yield* Schema.decodeUnknownEffect(OrderAdvanceInput)(input)
-    const { principal, tenantId } = money
-    const scope = { principal, tenantId }
+    const asked = yield* Schema.decodeUnknownEffect(OrderAdvanceInput)(input)
 
     return yield* database.withTransaction(
-      Effect.gen(function* () {
-        yield* lockOrder(tenantId, orderId)
-        const order = yield* purchasing.getMatching({ ...scope, purchaseOrderId: orderId })
-
-        if (order.status !== "confirmed") {
-          return yield* Effect.fail(
-            new PurchaseOrderInvalidState({
-              tenantId,
-              purchaseOrderId: orderId,
-              status: order.status,
-            }),
-          )
-        }
-
-        const paid = yield* paidFor(scope, order.legalEntityId, orderId)
-
-        const others = paid.filter(
-          ({ id, reversal }) => id !== money.paymentId && reversal === undefined,
-        )
-
-        const standing = others.reduce(
-          (sum, payment) => sum + minor(payment.amount) - minor(payment.refundedAmount),
-          0n,
-        )
-
-        const ordered = minor(order.total)
-
-        if (standing + minor(money.amount) > ordered) {
-          return yield* Effect.fail(
-            new AdvanceExceedsOrder({
-              tenantId,
-              orderId,
-              available: major(ordered - standing),
-              requested: money.amount,
-            }),
-          )
-        }
-
-        return yield* settlement.recordAdvance({
-          ...money,
-          legalEntityId: order.legalEntityId,
-          partyId: order.partyId,
-          direction: "outgoing",
-          source: { type: "procurement.purchase_order", id: orderId },
-        })
-      }),
+      advanceOf(asked).pipe(Effect.flatMap(settlement.recordAdvance)),
       "settlement.order_advance.pay",
     )
   })
+
+  const requestForPurchaseOrder = Effect.fn("OrderAdvancesService.requestForPurchaseOrder")(
+    function* (input: Schema.Codec.Encoded<typeof RequestOrderAdvanceInput>) {
+      const { reason, ...asked } =
+        yield* Schema.decodeUnknownEffect(RequestOrderAdvanceInput)(input)
+
+      const { paymentId } = asked
+
+      return yield* database.withTransaction(
+        advanceOf(asked).pipe(
+          Effect.flatMap((advance) => settlement.requestAdvance({ ...advance, paymentId, reason })),
+        ),
+        "settlement.order_advance.request",
+      )
+    },
+  )
 
   const ofSalesOrder = Effect.fn("OrderAdvancesService.ofSalesOrder")(function* (
     input: Schema.Codec.Encoded<typeof OrderAdvancesInput>,
@@ -275,6 +318,7 @@ export const makeOrderAdvancesService = Effect.gen(function* () {
   return {
     receiveForSalesOrder,
     payForPurchaseOrder,
+    requestForPurchaseOrder,
     ofSalesOrder,
     ofPurchaseOrder,
   } satisfies OrderAdvancesService

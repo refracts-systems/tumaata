@@ -28,6 +28,14 @@ period, or when the caller passes no date, the code charges its own rate; Tax ne
 current date. A second period with the same start date fails with `TaxCodeRateAlreadyExists`. Tax
 offers no command that changes or deletes a period; a rate change is a later period.
 
+### `TAX-SUPPLY-1` A purchase code says what happens to its input tax without a supply
+
+`undelivered` is `review` (a person looks at it, the start of every code), `stays` (the right to deduct it stays), or
+`falls_away`. It is a fact about the law of a country, so a localization gives it with its codes, and
+`setUndeliveredTax` (`tax.tax_code.create`) changes it for a country without one. A sales code has none. Tax only says it;
+the document owner acts on it and keeps what it was that day.
+Why: [ADR-0265](../../../docs/decisions/0265-let-a-tax-code-say-what-happens-without-a-supply.md).
+
 ### `TAX-AUTH-1` Tax capabilities are denied by default
 
 Every operation needs its capability in the tenant, and scheduling a rate period needs

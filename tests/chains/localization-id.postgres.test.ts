@@ -51,7 +51,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const first = yield* localization.setup({ ...scope, legalEntityId })
 
           assert.strictEqual(first.chart.template, "indonesia_trading")
-          assert.strictEqual(first.chart.accounts, 24)
+          assert.strictEqual(first.chart.accounts, 26)
           assert.deepStrictEqual(first.taxCodes, [
             { code: "PPN_KELUARAN_11", created: true },
             { code: "PPN_MASUKAN_11", created: true },
@@ -75,7 +75,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               ["cash_over_short", "5-1400"],
               ["cost_of_goods_sold", "5-1100"],
               ["customer_advance", "2-1400"],
-              ["goods_received_not_invoiced", "2-1300"],
+              ["goods_not_received", "5-1600"],
             ],
           )
 
@@ -90,12 +90,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           // Running it again changes nothing that exists.
           const again = yield* localization.setup({ ...scope, legalEntityId })
 
-          assert.strictEqual(again.chart.accounts, 24)
+          assert.strictEqual(again.chart.accounts, 26)
           assert.deepStrictEqual(
             again.taxCodes.map((code) => code.created),
             [false, false],
           )
-          assert.strictEqual((yield* ledger.listChart(scope)).length, 24)
+          assert.strictEqual((yield* ledger.listChart(scope)).length, 26)
 
           assert.instanceOf(
             yield* Effect.flip(ledger.applyChartTemplate({ ...scope, template: "no_such_chart" })),

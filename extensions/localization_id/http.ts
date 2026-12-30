@@ -189,6 +189,7 @@ export const LocalizationIdHttpErrors = apiErrorMapping({
   MigrationSignedOff: "conflict",
   PostingRuleNotFound: "conflict",
   SettlementConflict: "conflict",
+  BillPaymentHeld: "conflict",
   SettlementExceedsOpenAmount: "conflict",
   UnbalancedJournal: "conflict",
   LineAlreadyWithheld: "conflict",

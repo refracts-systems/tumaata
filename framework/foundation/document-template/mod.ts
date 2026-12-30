@@ -8,6 +8,8 @@ export * from "./edit.ts"
 
 export * from "./format.ts"
 
+export { checkLegibility, contrastOf, isReadableAccent } from "./legibility.ts"
+
 export * from "./needs.ts"
 
 export * from "./resolve.ts"

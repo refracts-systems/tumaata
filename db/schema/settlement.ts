@@ -350,6 +350,59 @@ export const paymentReversals = settlementSchema.table(
   ],
 )
 
+/**
+ * The payment an approval was asked for (SET-APPROVE-1). The approval covers this content only. Rows are
+ * never changed; an approval request is Approvals' own, so it has no key here.
+ */
+export const paymentRequests = settlementSchema.table(
+  "payment_requests",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    approvalRequestId: uuid("approval_request_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    legalEntityId: uuid("legal_entity_id").notNull(),
+    paymentDate: date("payment_date", { mode: "string" }).notNull(),
+    /** Everything else the payment states, written the same way every time. */
+    content: text("content").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.approvalRequestId] }),
+    index("payment_requests_payment_idx").on(table.tenantId, table.paymentId),
+    foreignKey({
+      columns: [table.tenantId, table.legalEntityId],
+      foreignColumns: [legalEntities.tenantId, legalEntities.id],
+      name: "payment_requests_legal_entity_fkey",
+    }),
+    check("payment_requests_content_check", sql`${table.content} <> ''`),
+  ],
+)
+
+/**
+ * The bank account of the party that a payment went to, as it was on that day (ADR-0262). A row never changes.
+ * The account itself belongs to Party, which may correct or drop it, so there is no key to it.
+ */
+export const paymentPayees = settlementSchema.table(
+  "payment_payees",
+  {
+    tenantId: uuid("tenant_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    bankAccountId: uuid("bank_account_id").notNull(),
+    bankName: text("bank_name").notNull(),
+    accountNumber: text("account_number").notNull(),
+    accountHolder: text("account_holder").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.paymentId] }),
+    index("payment_payees_account_idx").on(table.tenantId, table.bankAccountId),
+    foreignKey({
+      columns: [table.tenantId, table.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+      name: "payment_payees_payment_fkey",
+    }),
+  ],
+)
+
 /** What a refund gives back: the open rest of a credit note, or money that was not used (ADR-0200). */
 export const refundClaims = settlementSchema.table(
   "refund_claims",

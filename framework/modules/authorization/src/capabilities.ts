@@ -132,6 +132,9 @@ export const CapabilityIds = [
   "billing.customer_invoice.create",
   "billing.credit_note.create",
   "billing.supplier_bill.create",
+  "billing.missing_goods.clear",
+  "billing.missing_goods.approve",
+  "billing.bill_control.configure",
   "billing.document.read",
   "billing.settlement.apply",
   "billing.imported_artifact.import",
@@ -143,6 +146,7 @@ export const CapabilityIds = [
   "settlement.payment_term.read",
   "settlement.payment.receive",
   "settlement.payment.make",
+  "settlement.payment.approve",
   "settlement.refund.pay",
   "settlement.payment.reverse",
   "settlement.report.read",
@@ -690,6 +694,18 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "tenant",
     "legal_entity",
   ]),
+  definition("billing.missing_goods.clear", "billing", "missing_goods", "clear", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("billing.missing_goods.approve", "billing", "missing_goods", "approve", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("billing.bill_control.configure", "billing", "bill_control", "configure", [
+    "tenant",
+    "legal_entity",
+  ]),
   definition("billing.document.read", "billing", "document", "read", ["tenant", "legal_entity"]),
   definition("billing.settlement.apply", "billing", "settlement", "apply", [
     "tenant",
@@ -713,6 +729,10 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
     "legal_entity",
   ]),
   definition("settlement.payment.make", "settlement", "payment", "make", [
+    "tenant",
+    "legal_entity",
+  ]),
+  definition("settlement.payment.approve", "settlement", "payment", "approve", [
     "tenant",
     "legal_entity",
   ]),

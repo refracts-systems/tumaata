@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>DS-sudut · Sudut: 6, 10, 14, 18</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
+h1,h2,h3{font-family:'Rubik',Arial,sans-serif;margin:0;letter-spacing:-.02em}p{margin:0}
+.page{max-width:1440px;box-sizing:border-box;margin:0 auto;padding:40px 32px;display:flex;flex-direction:column;gap:24px}
+.eyebrow{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}.lead{font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px}
+.sec{background:#fff;border-radius:18px;padding:28px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);display:flex;flex-direction:column;gap:18px;min-width:0}
+.sec>p{font-size:15px;line-height:1.5;color:#4A4A52;max-width:820px}.cap{font-size:13px;line-height:1.45;color:#5F5F67}
+.leg{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;font-size:14px}.leg span{display:inline-flex;align-items:center;gap:8px}
+.sb{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:13px;line-height:18px;color:#4A4A52}.sb span:last-child{text-align:end}
+.sb input{grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:#3E574F;cursor:pointer}.sb input:focus-visible{outline:3px solid #3E574F;outline-offset:-6px;border-radius:10px}
+.sb output{grid-column:1/-1;font-weight:600;color:#1C1C1E;margin-top:-4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#F3F3F5;color:#1C1C1E;font:600 14px 'Golos Text',Arial,sans-serif;cursor:pointer}.seg button:hover{background:#E9E9EC}.seg button[aria-pressed=true]{background:#DCE8E3}.seg button[aria-pressed=true]::before{content:"✓ "}.seg button:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.lk{position:sticky;top:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.kat{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}.kat li{padding:10px 12px;border-radius:10px;background:#F7F7F9}.kat li.w{background:#FBF3DF;color:#6A4A00}
+.angka{font-size:14px;line-height:1.5;background:#F7F7F9;border-radius:10px;padding:12px 14px;user-select:all;overflow-wrap:anywhere}
+.bk{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}.bk th{font:600 12px 'Golos Text',Arial,sans-serif;color:#5F5F67;text-align:start;padding:8px 14px 8px 0}.bk td{vertical-align:top;padding:12px 14px 12px 0;border-top:1px solid #EFEFF2}.bk td:first-child{font-weight:600;width:17%}.bk td:not(:first-child){width:27.6%}
+.src{font-size:13px;line-height:1.6;color:#4A4A52}.src a{color:#1C1C1E;text-underline-offset:3px}
+.dua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.dua>div{background:#F7F7F9;border-radius:14px;padding:16px;font-size:14px;line-height:1.5}.dua b{display:block;font:600 15px/22px 'Rubik',Arial,sans-serif}
+@media (max-width:1000px){.atur,.wrk{grid-template-columns:minmax(0,1fr)!important}.mini{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:720px){.page{padding:24px 12px}.sec{padding:18px}.dua,.gs,.lens{grid-template-columns:minmax(0,1fr)}.bk,.bk tbody,.bk tr,.bk td{display:block;width:auto!important}.bk thead{display:none}.bk tr{border-top:1px solid #EFEFF2;padding:12px 0}.bk td{border:0;padding:4px 0}.bk td[data-n]::before{content:attr(data-n);display:block;font-size:12px;font-weight:600;color:#5F5F67}}
+
+.sq{position:relative;isolation:isolate;border-radius:calc(var(--r)*1px)}
+.sq::before,.sq.gt::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bg);clip-path:var(--p,none)}
+.sq.gt::before{background:var(--gr)}.sq.gt::after{inset:1px;border-radius:calc(var(--r)*1px - 1px);clip-path:var(--q,none)}
+.bus .sq::before,.bus .sq::after{clip-path:none}
+.r6{border-radius:6px}.r10{--r:10}.r14{--r:14}.r18{--r:18}
+.fr{background:#E9E9EC;padding:12px;font-size:14px;line-height:20px}.wrk{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}.kol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lb{--bg:#fff;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}.br{display:flex;flex-wrap:wrap;gap:8px}
+.is{--bg:#fff;--gr:#8E8E96;flex:1 1 220px;min-width:0;height:44px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 12px 0 4px;color:#5F5F67;white-space:nowrap}
+.ch{background:#DCE8E3;color:#1C1C1E;height:36px;display:inline-flex;align-items:center;padding:0 10px;font-weight:600}
+.tm{--bg:#ECECEF;height:44px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;box-sizing:border-box;color:#1C1C1E}.tm.u{--bg:#2A6F5A;color:#fff}.fk{outline:3px solid #3E574F;outline-offset:2px}
+.bs{--bg:#F7F7F9;min-height:44px;padding:6px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box}.bs b{font-weight:600}
+.gr{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}.gr th{font-size:12px;font-weight:600;color:#5F5F67;text-align:start;height:28px;padding:0 8px}.gr td{height:43px;padding:0 8px;border-top:1px solid #EFEFF2;white-space:nowrap}.gr :is(th,td).n{text-align:end}.ck{display:inline-block;width:18px;height:18px;border:1.5px solid #6B6B73;box-sizing:border-box;vertical-align:middle}.ck.y{background:#3E574F;border-color:#3E574F}
+.mn{--bg:#fff;padding:4px;box-shadow:0 0 0 1px #DCDCE1,0 8px 22px rgba(20,20,30,.12);display:flex;flex-direction:column}.mn span{min-height:44px;padding:0 12px;display:flex;align-items:center}.mn .a{--bg:#DCE8E3;font-weight:600}
+.dg{--bg:#fff;padding:20px;box-shadow:0 0 0 1px #DCDCE1,0 14px 34px rgba(20,20,30,.16);display:flex;flex-direction:column;gap:12px}.dg b{font:600 17px/23px 'Rubik',Arial,sans-serif}
+.tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.tiga figure,.dw figure{margin:0;display:flex;flex-direction:column;gap:12px;min-width:0}.tiga figcaption,.dw figcaption{font-size:14px;line-height:1.5;color:#4A4A52}.tiga figcaption b,.dw figcaption b{display:block;color:#1C1C1E;font-weight:600}
+.lu{padding:12px;height:132px;box-sizing:border-box;font:600 14px/20px 'Golos Text',Arial,sans-serif}
+.dw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.pg{background:#F7F7F9;border-radius:14px;height:132px;display:grid;place-items:center}.by{box-shadow:0 8px 20px rgba(20,20,30,.35)}
+.nl{width:100%;border-collapse:collapse;font-size:14px;line-height:1.45}.nl th,.nl td{text-align:start;vertical-align:middle;padding:12px 12px 12px 0;border-top:1px solid #EFEFF2}.nl thead th{border:0;font-size:12px;color:#5F5F67;font-weight:600}.nl td:nth-child(2){font:600 20px 'Rubik',Arial,sans-serif}.nl code{font:inherit;color:#5F5F67;font-size:13px;overflow-wrap:anywhere}.ct{--bg:#DCE8E3;width:72px;height:44px;display:block;box-sizing:border-box}.ct.r6{background:#DCE8E3}
+.no{margin:0;padding-inline-start:20px;font-size:15px;line-height:1.6;max-width:900px}
+@media (max-width:1000px){.wrk{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:720px){.fr{padding:8px}.gr .hs{display:none}.gr :is(th,td){padding:0 4px;font-size:13px}.gr td{white-space:normal;line-height:17px}.gr :is(td.n,td:last-child){white-space:nowrap}.gr th:first-child{font-size:0}.dg,.lb{padding:12px}.tiga,.dw{grid-template-columns:minmax(0,1fr)}.nl .hs{display:none}.ct{width:52px}}
+</style>
+</helmet>
+<main class="page">
+<div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Sistem desain · sudut</span><h1 style="font-size:34px;line-height:1.15">Empat angka sudut, dengan lengkung squircle</h1><p class="lead">6, 10, 14, dan 18. Setiap tingkat naik 4 px. Berlaku sama di tema terang dan gelap, di komputer dan di HP.</p></div>
+<section class="sec"><h2 style="font-size:20px">Di layar yang padat</h2><div class="seg" role="group" aria-label="Bentuk lengkung"><sc-for list="{{ pil }}" as="q" hint-placeholder-count="2"><button type="button" aria-pressed="{{q.on}}" onClick="{{ q.pick }}">{{q.n}}</button></sc-for></div><p class="cap">{{ ket }}</p>
+<div class="{{ kls }}"><div class="fr sq r18" style="--bg:#E9E9EC;background:none"><div class="wrk"><div class="lb sq r18"><div class="br"><div class="is sq gt r10"><span class="ch r6">Desember</span>Cari pemasok</div><span class="tm sq r10">Ekspor</span><span class="tm u sq r10">Bayar 2</span></div><div class="bs sq r14"><b>Rekening BCA 1234</b><span>Cukup untuk 6 tagihan</span></div><table class="gr"><thead><tr><th scope="col">Pilih</th><th scope="col">Pemasok</th><th scope="col" class="hs">Tanggal</th><th scope="col" class="n">Nilai</th><th scope="col">Status</th></tr></thead><tbody><tr style=background:#F1F6F4><td><i class="ck r6 y"></i></td><td>CV Sinar Jaya</td><td class="hs">12 Des</td><td class="n">41.200.000</td><td>Telat 5 hari</td></tr><tr style=background:#F1F6F4><td><i class="ck r6 y"></i></td><td>PT Baja Prima</td><td class="hs">18 Des</td><td class="n">184.500.000</td><td>Ditahan</td></tr><tr><td><i class="ck r6"></i></td><td>UD Makmur</td><td class="hs">20 Des</td><td class="n">9.750.000</td><td>Terbit</td></tr><tr><td><i class="ck r6"></i></td><td>PT Kemasan Asri</td><td class="hs">21 Des</td><td class="n">27.300.000</td><td>Draf</td></tr><tr><td><i class="ck r6"></i></td><td>PT Logam Nusantara</td><td class="hs">23 Des</td><td class="n">1.284.000.000</td><td>Terbit</td></tr><tr><td><i class="ck r6"></i></td><td>PT Samudra Raya</td><td class="hs">28 Des</td><td class="n">316.900.000</td><td>Terbit</td></tr></tbody></table></div>
+<div class="kol"><div class="mn sq r14"><span class="a sq r10">Terbaru dulu</span><span>Nilai terbesar</span><span>Nama pemasok</span></div><div class="dg sq r18"><b>Bayar 2 tagihan?</b><span>Rp 225.700.000 keluar dari BCA 1234 hari ini.</span><div class="br"><span class="tm u sq r10 fk">Bayar</span><span class="tm sq r10">Batal</span></div></div></div></div></div></div></section>
+<section class="sec"><h2 style="font-size:20px">Angkanya</h2><table class="nl"><thead><tr><th scope="col">Bentuk</th><th scope="col">px</th><th scope="col">Dipakai di</th><th scope="col">Lengkung</th><th scope="col" class="hs">Kunci di tokens.json</th></tr></thead><tbody><tr><td><span class="ct r6"></span></td><td>6</td><td>Chip, kotak centang, penanda</td><td>Busur biasa</td><td class="hs"><code>radiusPx.chip</code></td></tr><tr><td><span class="ct sq r10"></span></td><td>10</td><td>Tombol, kotak isian, pilihan di dalam menu</td><td>Squircle</td><td class="hs"><code>radiusPx.button, radiusPx.control</code></td></tr><tr><td><span class="ct sq r14"></span></td><td>14</td><td>Baris, kartu, menu, pemilih</td><td>Squircle</td><td class="hs"><code>radiusPx.row</code></td></tr><tr><td><span class="ct sq r18"></span></td><td>18</td><td>Lembar putih, pop-up</td><td>Squircle</td><td class="hs"><code>radiusPx.surface</code></td></tr><tr><td><span class="ct" style="background:#DCE8E3;border-radius:999px"></span></td><td>Penuh</td><td>Angka hitungan, foto orang, saklar</td><td>Setengah lingkaran</td><td class="hs"><code>radiusPx.pill</code></td></tr><tr><td><span class="ct" style="background:#DCE8E3"></span></td><td>0</td><td>Sel tabel, dan sisi yang menempel ke tepi layar</td><td>Siku</td><td class="hs"><code>-</code></td></tr></tbody></table></section>
+<section class="sec"><h2 style="font-size:20px">Yang menempel di dalam, 4 px lebih kecil</h2><p>Benda yang menempel di dalam wadah berjarak 4 px dari tepinya. Sudut wadah sama dengan sudut isinya ditambah jarak itu, jadi kedua lengkung sejajar.</p><div class="tiga">
+<figure><div class="lu sq r10" style="--bg:#CFE0D9;padding:4px"><div class="r6" style="background:#fff;height:100%;display:grid;place-items:center">6</div></div><figcaption><b>Chip di dalam isian</b>6 + 4 = 10</figcaption></figure>
+<figure><div class="lu sq r14" style="--bg:#CFE0D9;padding:4px"><div class="sq r10" style="--bg:#fff;height:100%;display:grid;place-items:center">10</div></div><figcaption><b>Pilihan di dalam menu</b>10 + 4 = 14</figcaption></figure>
+<figure><div class="lu sq r18" style="--bg:#CFE0D9;padding:4px"><div class="sq r14" style="--bg:#fff;height:100%;display:grid;place-items:center">14</div></div><figcaption><b>Baris di dalam pop-up yang rapat</b>14 + 4 = 18</figcaption></figure></div><p>Kalau jaraknya lebih dari 8 px, tidak perlu dihitung. Pakai angka dari tabel di atas.</p></section>
+<section class="sec"><h2 style="font-size:20px">Cara memasang squircle</h2><p>Yang dipotong hanya lapisan latarnya. Kalau seluruh tombol dipotong, tanda fokus dan bayangannya ikut hilang, padahal pengguna papan ketik membutuhkannya.</p><div class="dw">
+<figure><div class="pg"><span class="tm u sq r10 fk by">Bayar 2</span></div><figcaption><b>Benar: latarnya yang dipotong</b>Tanda fokus dan bayangan tetap terlihat.</figcaption></figure>
+<figure><div class="pg"><span class="tm u fk by ptg" style="background:#2A6F5A">Bayar 2</span></div><figcaption><b>Jangan: seluruh tombol dipotong</b>Tanda fokus dan bayangannya sama, tetapi tidak terlihat.</figcaption></figure></div>
+<ul class="no"><li>Bentuknya dari squircle-js dengan kehalusan 0,6. Sama di Chrome, Safari, dan Firefox.</li><li>Angkanya tidak perlu diubah. Dengan squircle-js, 10 px tetap terasa 10 px.</li><li>Sebelum skripnya jalan, sudutnya memakai busur biasa dengan angka yang sama.</li><li>Yang 6 px tetap busur biasa. Bedanya di bawah 0,1 px, sedangkan jumlahnya bisa ratusan di satu layar.</li></ul></section>
+<section class="sec"><h2 style="font-size:20px">Yang tidak boleh</h2><ul class="no"><li>Angka lain, seperti 8, 12, 16, atau 20.</li><li>Tombol dan isian yang bersebelahan dengan sudut berbeda.</li><li>Sel tabel yang melengkung.</li><li>CSS corner-shape: squircle dengan angka yang sama. Hasilnya lebih tajam dan berbeda di Firefox.</li><li>Sudut yang lebih besar untuk menandai hal penting. Penting ditandai dengan warna tombol.</li></ul></section>
+<section class="sec"><h2 style="font-size:20px">Asalnya</h2><p class="src">Dipilih 29 Des 2026 setelah dibandingkan dengan Odoo, SAP, dan usul dari luar; pembandingnya ada di halaman Arsip, papan DS-sudut-pembanding. Keputusan: ADR-0272. Bentuk: <a href="https://github.com/bring-shrubbery/squircle-js#why-not-use-css-superellipse-">squircle-js</a>, yang memakai hitungan <a href="https://www.npmjs.com/package/figma-squircle">figma-squircle</a> 1.1.0; papan ini memakai hitungan yang sama. Nama dan nilai di contoh adalah karangan.</p></section>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+// Hitungan sudut dari figma-squircle 1.1.0 (MIT, Tien Pham), untuk empat sudut yang sama.
+const HALUS = 0.6;
+const jalur = (w, h, r0) => {
+  const m = Math.min(w, h) / 2, r = Math.min(r0, m), s = Math.min(HALUS, m / r - 1), p = Math.min((1 + HALUS) * r, m), rad = Math.PI / 180;
+  const l = Math.sin(45 * (1 - s) * rad) * r * Math.SQRT2, e = r * Math.tan(22.5 * s * rad), c = e * Math.cos(45 * s * rad), d = c * Math.tan(45 * s * rad), b = (p - l - c - d) / 3, a = 2 * b;
+  const f = (...x) => x.map((v) => v.toFixed(3)).join(' '), k = 'a' + f(r, r) + ' 0 0 1 ';
+  return 'path("M' + f(w - p, 0) + 'c' + f(a, 0, a + b, 0, a + b + c, d) + k + f(l, l) + 'c' + f(d, c, d, b + c, d, a + b + c) + 'L' + f(w, h - p) + 'c' + f(0, a, 0, a + b, -d, a + b + c) + k + f(-l, l) + 'c' + f(-c, d, -b - c, d, -a - b - c, d) + 'L' + f(p, h) + 'c' + f(-a, 0, -a - b, 0, -a - b - c, -d) + k + f(-l, -l) + 'c' + f(-d, -c, -d, -b - c, -d, -a - b - c) + 'L' + f(0, p) + 'c' + f(0, -a, 0, -a - b, d, -a - b - c) + k + f(l, -l) + 'c' + f(c, -d, b + c, -d, a + b + c, -d) + 'Z")';
+};
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { bus: false }; }
+  pasang(x) {
+    const w = x.offsetWidth, h = x.offsetHeight; if (!w || !h) return;
+    if (x.classList.contains('ptg')) { x.style.clipPath = jalur(w, h, 10); return; }
+    const r = +getComputedStyle(x).getPropertyValue('--r');
+    x.style.setProperty('--p', jalur(w, h, r));
+    if (x.classList.contains('gt')) x.style.setProperty('--q', jalur(w - 2, h - 2, r - 1));
+  }
+  semua() { document.querySelectorAll('.sq,.ptg').forEach((x) => { this.pasang(x); if (this.ro) this.ro.observe(x); }); }
+  componentDidMount() { if (typeof ResizeObserver !== 'undefined') this.ro = new ResizeObserver((l) => l.forEach((x) => this.pasang(x.target))); this.semua(); this.jeda = setTimeout(() => this.semua(), 300); }
+  componentDidUpdate() { this.semua(); }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); clearTimeout(this.jeda); }
+  renderVals() {
+    const b = this.state.bus;
+    return { kls: b ? 'bus' : 'squ', ket: b ? 'Terlihat sebelum skripnya jalan. Angkanya sama, dan bedanya paling banyak sekitar 0,3 px.' : 'Tombol Bayar di pop-up sedang mendapat fokus papan ketik.',
+      pil: [[false, 'Squircle, yang dipakai'], [true, 'Busur biasa, cadangannya']].map(([v, n]) => ({ n, on: v === b ? 'true' : 'false', pick: () => this.setState({ bus: v }) })) };
+  }
+}
+</script>
+</body>
+</html>

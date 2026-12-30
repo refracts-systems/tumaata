@@ -44,7 +44,7 @@
     "release:check": "pnpm run fmt:check && pnpm run lint && pnpm run check && pnpm run db:check && pnpm run skills:check && pnpm run boundary:test && pnpm run boundary:lint && pnpm run test && pnpm run fallow:audit",
     "tumaata": "tsx tooling/tumaata.ts",
     "architecture:check": "varlock run -- tsx tooling/architecture.ts",
-    "boundary:lint": "varlock run -- ast-grep scan apps framework erp extensions tooling tests && pnpm run fallow:boundaries && pnpm run architecture:check && varlock run -- tsx tooling/schema-ownership.ts && varlock run -- tsx tooling/tailwind-classes.ts",
+    "boundary:lint": "varlock run -- ast-grep scan apps framework erp extensions tooling tests && pnpm run fallow:boundaries && pnpm run architecture:check && varlock run -- tsx tooling/schema-ownership.ts && varlock run -- tsx tooling/tailwind-classes.ts && varlock run -- tsx tooling/typed-fields.ts",
     "postgres19:rehearse": "varlock run -- tsx tooling/postgresql-19/rehearse.ts",
     "production:artifacts": "varlock run -- tsx tooling/production/artifacts.ts",
     "boundary:test": "ast-grep test --skip-snapshot-tests",

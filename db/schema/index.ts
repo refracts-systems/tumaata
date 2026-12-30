@@ -148,6 +148,7 @@ export {
   partyBankAccounts,
   partyContacts,
   partySchema,
+  legalEntityDocumentColors,
   registeredPlaces,
   relatedPartyPaths,
 } from "./party.ts"
@@ -237,6 +238,12 @@ export { productTaxDefaults, taxCodeRates, taxCodes, taxDirection, taxSchema } f
 export {
   billingSchema,
   billingSources,
+  supplierReferences,
+  billExceptions,
+  billHolds,
+  billLookalikeRules,
+  billLookalikes,
+  billTolerances,
   billVarianceRequests,
   importedArtifacts,
   invoiceKind,
@@ -245,6 +252,11 @@ export {
   invoiceRenderInputs,
   invoices,
   invoiceSettlements,
+  missingGoodsClearingLines,
+  missingGoodsClearings,
+  missingGoodsClearingBills,
+  missingGoodsUndoingBills,
+  missingGoodsUndoings,
 } from "./billing.ts"
 
 export {
@@ -260,6 +272,8 @@ export {
   paymentAllocations,
   paymentDirection,
   paymentPurpose,
+  paymentPayees,
+  paymentRequests,
   paymentReversals,
   payments,
   paymentTerms,
@@ -274,6 +288,7 @@ export {
   approvalDelegations,
   approvalPolicies,
   approvalPolicySteps,
+  approvalQuestions,
   approvalRequests,
   approvalRequestSteps,
   approvalPolicyActivations,

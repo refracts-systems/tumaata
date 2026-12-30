@@ -4,7 +4,11 @@ import * as Effect from "effect/Effect"
 import { AccountingCapabilities, GeneralLedgerService } from "../../erp/modules/accounting/mod.ts"
 import { BillingCapabilities, BillingService } from "../../erp/modules/billing/mod.ts"
 import { InventoryCapabilities, InventoryService } from "../../erp/modules/inventory/mod.ts"
-import { PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
+import {
+  PartyCapabilities,
+  PartyContactService,
+  PartyService,
+} from "../../erp/modules/party/mod.ts"
 import {
   ProcurementCapabilities,
   ProcurementService,
@@ -106,6 +110,17 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const vendor = yield* party.create({ ...scope, kind: "organization", name: "PT Jasa" })
           yield* party.assignRole({ ...scope, partyId: vendor.id, role: "supplier" })
+
+          const contacts = yield* PartyContactService
+
+          const { id: payeeAccountId } = yield* contacts.addBankAccount({
+            ...scope,
+            partyId: vendor.id,
+            bankName: "Bank Central",
+            accountNumber: "111",
+            accountHolder: "PT Jasa",
+            currency: "IDR",
+          })
 
           const relationship = yield* party.createRelationship({
             ...scope,
@@ -287,11 +302,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           // ---- The bill is paid again, by an advance that is partly used and partly given back.
-          const next = yield* ordered("J-2")
+          const next = yield* ordered("J-202")
           const orderId = next.purchaseOrderId
 
           const advance = yield* advances.payForPurchaseOrder({
             ...scope,
+            payeeAccountId,
             orderId,
             paymentDate: day,
             amount: "100.00",
@@ -313,15 +329,23 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           assert.strictEqual(yield* openOf(credit.id), "70.00")
 
-          const refund = yield* settlement.refund({
+          const givenBack = {
             ...entity,
-            direction: "incoming",
+            direction: "incoming" as const,
             paymentDate: later,
             claims: [
               { paymentId: advance.id, amount: "30.00" },
               { creditNoteId: credit.id, amount: "70.00" },
             ],
-          })
+          }
+
+          // [SET-PAYEE-2] Money that comes in goes to no account of the supplier.
+          assert.strictEqual(
+            yield* refusal(settlement.refund({ ...givenBack, payeeAccountId })),
+            "money_comes_in",
+          )
+
+          const refund = yield* settlement.refund(givenBack)
 
           assert.deepStrictEqual(yield* books(), ["0.00", "-111.00", "0.00", "111.00"])
 
@@ -353,6 +377,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* books(), ["0.00", "-111.00", "0.00", "111.00"])
           yield* advances.payForPurchaseOrder({
             ...scope,
+            payeeAccountId,
             orderId,
             paymentDate: later,
             amount: "111.00",
@@ -386,7 +411,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* statement(day), [["payment", "-50.00"], "-50.00"])
 
           // ---- One bill is taken off a payment that stays, and settled again with the right amount.
-          const third = yield* ordered("J-3")
+          const third = yield* ordered("J-3303")
           const cashBefore = (yield* books())[0]
 
           const release = (paymentId: string, invoiceId: string, releasedOn = later) =>
@@ -408,6 +433,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const joint = yield* settlement.makePayment({
             ...entity,
+            payeeAccountId,
             paymentDate: later,
             amount: "111.00",
             allocations: [
@@ -465,6 +491,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // An advance goes back to the advances of the supplier.
           const early = yield* advances.payForPurchaseOrder({
             ...scope,
+            payeeAccountId,
             orderId: third.purchaseOrderId,
             paymentDate: later,
             amount: "50.00",

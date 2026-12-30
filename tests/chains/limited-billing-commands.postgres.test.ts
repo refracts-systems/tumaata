@@ -418,9 +418,32 @@ it.effect.skipIf(databaseUrl === undefined)(
             return [
               billing.invoiceSalesOrder({ ...scope, orderId: books.orderId, invoiceDate: day }),
               billing.requestBillVariance({
-                ...billOf(scope, books),
-                billId: uuidv7(),
+                ...scope,
+                billId: books.invoiceId,
                 reason: "Selisih",
+              }),
+              billing.configureBillTolerance({ ...legal, percent: "2", amount: "500000" }),
+              billing.configureBillLookalikeRules({
+                ...legal,
+                sameNumber: "refuse",
+                otherWriting: "hold",
+                oneCharacter: "hold",
+                sameDayTotal: "warn",
+              }),
+              billing.setBillException({
+                ...legal,
+                partyId: books.partyId,
+                validTo: "1970-06-30",
+                reason: "Nomor berurutan",
+                lookalikes: { oneCharacter: "warn" },
+              }),
+              billing.endBillException({ ...legal, partyId: books.partyId, reason: "Selesai" }),
+              billing.checkSupplierInvoice({
+                ...legal,
+                partyId: books.partyId,
+                supplierReference: "INV-LAMA",
+                billDate: day,
+                total: "50",
               }),
               billing.billPurchaseOrder(billOf(scope, books)),
               billing.creditInvoice(creditOf(scope, books)),
@@ -453,6 +476,7 @@ it.effect.skipIf(databaseUrl === undefined)(
                 partyId: books.supplierPartyId,
                 allocations: [],
               }),
+              settlement.listPayeeAccounts({ ...legal, partyId: books.supplierPartyId }),
               settlement.allocatePayment({
                 ...scope,
                 paymentId: books.paymentId,
@@ -484,6 +508,20 @@ it.effect.skipIf(databaseUrl === undefined)(
           const denied = done.map(() => "AuthorizationDenied")
 
           assert.deepStrictEqual(yield* refusals(commandsOf(clerk, elsewhere, "clerk")), denied)
+          // [BIL-MISSING-1] Nor whether goods of another entity are missing.
+          assert.deepStrictEqual(
+            yield* refusals([
+              billing.requestMissingGoods({
+                ...clerk,
+                clearingId: uuidv7(),
+                purchaseOrderId: elsewhere.purchaseOrderId,
+                outcome: "loss",
+                reason: "Hilang",
+                lines: [{ purchaseOrderLineId: elsewhere.purchaseOrderLineId, quantity: "1" }],
+              }),
+            ]),
+            ["AuthorizationDenied"],
+          )
           assert.deepStrictEqual(
             yield* refusals(commandsOf(as(people.stranger), here, "stranger")),
             denied,
@@ -498,11 +536,6 @@ it.effect.skipIf(databaseUrl === undefined)(
               invoiceId: elsewhere.invoiceId,
             }),
             billing.billPurchaseOrder({ ...billOf(scope, here), billId: elsewhere.invoiceId }),
-            billing.requestBillVariance({
-              ...billOf(scope, here),
-              billId: elsewhere.invoiceId,
-              reason: "Selisih",
-            }),
             billing.creditInvoice({
               ...creditOf(scope, here),
               creditNoteId: elsewhere.creditNoteId,
@@ -541,7 +574,6 @@ it.effect.skipIf(databaseUrl === undefined)(
           // may read both.
           assert.deepStrictEqual(yield* refusals(repeated(admin)), [
             "InvoiceIssuanceConflict",
-            "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
             "BillingDocumentIdInUse",
             "OpeningItemConflict",

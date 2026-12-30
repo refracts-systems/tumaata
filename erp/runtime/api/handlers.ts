@@ -79,6 +79,10 @@ const coreApiErrorPolicy = {
   ApprovalDraftNotFound: "not_found",
   ApprovalSimulationRequired: "conflict",
   ApprovalWithdrawalForbidden: "forbidden",
+  ApprovalQuestionForbidden: "forbidden",
+  ApprovalQuestionNotFound: "not_found",
+  ApprovalQuestionClosed: "conflict",
+  ApprovalQuestionOpen: "conflict",
   ApproverNotDesignated: "conflict",
   ApproversAlreadyResolved: "conflict",
   ManagedMemberNotFound: "not_found",
@@ -1758,6 +1762,67 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
               principal,
               tenantId: headers["x-tenant-id"],
               requestId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "askApprovalQuestion",
+        Effect.fn("Http.Approvals.askApprovalQuestion")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.askQuestion({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              requestId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listApprovalQuestionsToAnswer",
+        Effect.fn("Http.Approvals.listApprovalQuestionsToAnswer")(function* ({ headers }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.questionsToAnswer({
+              principal,
+              tenantId: headers["x-tenant-id"],
+            }),
+          )
+        }),
+      )
+      .handle(
+        "answerApprovalQuestion",
+        Effect.fn("Http.Approvals.answerApprovalQuestion")(function* ({
+          headers,
+          params,
+          payload,
+        }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.answerQuestion({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              questionId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "takeBackApprovalQuestion",
+        Effect.fn("Http.Approvals.takeBackApprovalQuestion")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.takeBackQuestion({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              questionId: params.id,
             }),
           )
         }),

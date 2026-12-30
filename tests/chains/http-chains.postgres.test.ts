@@ -29,7 +29,11 @@ import { IdentityCapabilities, UserAccountService } from "../../framework/module
 import { runAllMigrations } from "../../erp/runtime/migrator/extensions.ts"
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import { expireQuotationsOnce } from "../../erp/runtime/worker/quotation-expiry.ts"
-import { BillingCapabilities, BillVarianceSubject } from "../../erp/modules/billing/mod.ts"
+import {
+  BillingCapabilities,
+  BillVarianceSubject,
+  MissingGoodsSubject,
+} from "../../erp/modules/billing/mod.ts"
 import { InventoryCapabilities } from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import {
@@ -43,7 +47,7 @@ import {
   ReturnApprovalSubject,
   SalesCapabilities,
 } from "../../erp/modules/sales/mod.ts"
-import { SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
+import { PaymentApprovalSubject, SettlementCapabilities } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { AuthSession, TumaataApi } from "../../erp/runtime/api/api.ts"
 import { makeApiRoutes, serviceLayers } from "../../erp/runtime/api/mod.ts"
@@ -437,6 +441,13 @@ it.live.skipIf(databaseUrl === undefined)(
         assert.deepStrictEqual(yield* listPolicies, [
           {
             tenantId,
+            ...MissingGoodsSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
+          {
+            tenantId,
             subjectType: BillVarianceSubject,
             steps: [],
             draft: null,
@@ -468,6 +479,13 @@ it.live.skipIf(databaseUrl === undefined)(
           {
             tenantId,
             ...QuotationApprovalSubject,
+            steps: [],
+            draft: null,
+            exceptionTeamId: null,
+          },
+          {
+            tenantId,
+            ...PaymentApprovalSubject,
             steps: [],
             draft: null,
             exceptionTeamId: null,

@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>S7-W8 · Beranda normal</title>
+<!-- S7-W8 · Beranda normal
+Halaman kanvas: 1 · Beranda per peran (S7). Catatan kanvas untuk layar ini: s7_w8; ringkasan halaman: s7_ringkasan (project/canvas.json).
+Sebelumnya: tidak ada (layar pertama). Berikutnya: S7-W11-beranda-ramai.dc.html.
+Data contoh dan logika ada di kelas Component (renderVals). Label W5, W7, W9, W10 di komentar CSS menandai asal tiap lapisan; papan W5, W9, W10 ada di halaman Arsip: shell. -->
+<script src="./support.js"></script>
+<script src="./skullet-tumaata.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Rubik:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
+button,input{cursor:pointer;font:inherit}
+.minc{font-family:'Shippori Mincho',Georgia,serif}
+.mono{font-family:'IBM Plex Mono','Courier New',monospace}
+.bar{background:#1C1C1E;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 24px}
+.brand{font:600 22px 'Shippori Mincho',Georgia,serif;letter-spacing:6px;color:#F3F3F5;background:none;border:0;min-height:44px;padding:0 6px 0 0}
+.launch{flex:1 1 280px;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;box-sizing:border-box;padding:0 8px 0 16px;background:#3A3A40;color:#A3A3AB;border:1px solid #3A3A40;border-radius:10px;font:400 15px 'Golos Text',sans-serif;text-align:left}
+.launch:hover{border-color:#A3A3AB}
+.kbd{font:500 13px 'Golos Text',Arial,sans-serif;color:#F3F3F5;border:1px solid #4A4A52;border-radius:6px;padding:3px 8px}
+.mwrap{position:relative}
+.tb{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:10px;font:600 15px 'Golos Text',sans-serif}
+.tb:hover{border-color:#F3F3F5}
+.ten{min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:2px 14px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:10px;text-align:left}
+.ten:hover{border-color:#F3F3F5}
+.ten-n{font:500 14px 'Golos Text',Arial,sans-serif}
+.per{font:500 12px 'Golos Text',Arial,sans-serif;color:#A3A3AB}
+.per.lock{color:var(--m-gagal,#BA1A2B)}
+.badge{font:700 12px 'Golos Text',Arial,sans-serif;background:var(--m-gagal,#BA1A2B);color:#FFFFFF;border-radius:10px;padding:1px 7px}
+.who{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:10px;text-align:left}
+.who:hover{border-color:#F3F3F5}
+.ava{width:32px;height:32px;border-radius:999px;background:var(--m-gagal,#BA1A2B);color:#1C1C1E;font:700 13px 'Golos Text',Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.who-n{font:600 14px 'Golos Text',sans-serif;display:block}
+.who-r{font:500 12px 'Golos Text',Arial,sans-serif;color:#A3A3AB;display:block}
+.menu{position:absolute;right:0;top:52px;z-index:8;min-width:300px;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 14px 32px rgba(27,38,56,.18);padding:8px}
+.menu.left{left:0;right:auto}
+.mh{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-transform:uppercase;margin:8px 8px 4px}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:44px;padding:6px 10px;background:none;border:0;text-align:left;font:400 15px 'Golos Text',sans-serif;color:#1C1C1E}
+.mi:hover{background:#ECECEF}
+.mi.on{font-weight:600;background:#ECECEF}
+.mi-s{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.tabsbar{display:flex;flex-wrap:wrap;gap:4px;padding:6px 24px 0;background:#ECECEF;border-bottom:1px solid #1C1C1E}
+.wt{display:flex;align-items:center;background:#ECECEF;border:1px solid #D6D6DB;border-bottom:0}
+.wt.on{background:#F3F3F5;border-color:#1C1C1E;margin-bottom:-1px}
+.wtb{min-height:40px;padding:0 12px;background:none;border:0;font:500 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.wtx{min-height:40px;min-width:36px;background:none;border:0;font:400 18px 'Golos Text',sans-serif;color:#4A4A52}
+.wtx:hover{color:var(--m-gagal,#BA1A2B)}
+.lockbar{background:#FFF0F1;border-bottom:1px solid var(--m-gagal,#BA1A2B);padding:10px 24px;font-size:15px;color:#1C1C1E}
+.spine{flex:0 0 280px;box-sizing:border-box;background:#ECECEF;border-right:1px solid #1C1C1E;padding:14px 14px 28px}
+.spine.rail{flex:0 0 88px;padding:14px 8px}
+.sl{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-transform:uppercase;margin:18px 0 6px;padding:0 8px}
+.chead{display:flex;justify-content:space-between;align-items:center}
+.yl{min-height:32px;padding:0 8px;background:none;border:1px solid #D6D6DB;border-radius:10px;font:500 12px 'Golos Text',Arial,sans-serif;color:#1C1C1E;margin-top:12px}
+.yl:hover{border-color:#1C1C1E}
+.steps{list-style:none;margin:0;padding:0 0 0 20px;position:relative}
+.steps:before{content:"";position:absolute;left:11px;top:22px;bottom:22px;width:2px;background:#1C1C1E}
+.steps li{position:relative}
+.st{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;padding:0 10px 0 14px;background:none;border:0;text-align:left;font:400 16px 'Golos Text',sans-serif;color:#1C1C1E}
+.st:before{content:"";position:absolute;left:-14px;top:50%;width:12px;height:12px;margin-top:-6px;background:#ECECEF;border:2px solid #1C1C1E}
+.st:hover{background:#ECECEF}
+.st.on{font-weight:600;background:#FFFFFF;outline:1px solid #1C1C1E}
+.st.on:before{background:var(--m-gagal,#BA1A2B);border-color:var(--m-gagal,#BA1A2B)}
+.ct{font:500 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.ct.hot{font-weight:700;color:var(--m-gagal,#BA1A2B)}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;min-height:44px;padding:0 12px;background:none;border:0;font:400 16px 'Golos Text',sans-serif;color:#1C1C1E}
+.pl:hover{background:#ECECEF}
+.pl.on{font-weight:600;background:#FFFFFF;outline:1px solid #1C1C1E}
+.pl.quiet{font-size:14px;color:#4A4A52}
+.ptag{font:700 11px 'Golos Text',Arial,sans-serif;color:#4A4A52;border:1px solid #D6D6DB;border-radius:6px;padding:1px 6px}
+.rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:56px;background:none;border:0;border-radius:10px;color:#1C1C1E;font:600 13px 'Golos Text',Arial,sans-serif}
+.rb:hover{background:#ECECEF}
+.rb.on{background:#FFFFFF;outline:1px solid #1C1C1E}
+.rb-n{font:700 12px 'Golos Text',Arial,sans-serif;color:var(--m-gagal,#BA1A2B)}
+.railbtn{min-height:44px;min-width:44px;background:#FFFFFF;border:1px solid #1C1C1E;border-radius:10px;font:600 13px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.card{background:#FFFFFF;border:1px solid #1C1C1E;padding:22px 26px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 0;border-top:1px solid #E4E4E8}
+.tag{font:700 14px 'Golos Text',Arial,sans-serif;letter-spacing:1px;width:56px;text-align:center;padding:4px 0;color:#FFFFFF;flex:0 0 auto;border-radius:6px}
+.codeb{font:700 15px 'Golos Text',Arial,sans-serif;color:#1C1C1E;background:none;border:0;padding:0;min-height:28px;text-decoration:underline;text-underline-offset:3px}
+.codeb:hover{color:var(--m-gagal,#BA1A2B)}
+.sub{font-size:14px;color:#4A4A52}
+.b{font:600 15px 'Golos Text',sans-serif;min-height:44px;padding:0 20px;border-radius:10px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
+.b:hover{background:var(--m-gagal,#BA1A2B);border-color:var(--m-gagal,#BA1A2B)}
+.b.g{background:transparent;color:#1C1C1E}
+.b.g:hover{background:#1C1C1E;color:#F3F3F5}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:500 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.crb{font:500 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E;background:none;border:0;min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.mf{display:flex;flex-wrap:wrap;border:1px solid #1C1C1E;background:#FFFFFF}
+.mfid{border-left:10px solid #3E574F;border-right:1px solid #E4E4E8;padding:18px 24px;display:flex;flex-direction:column;gap:4px}
+.mff{flex:1 1 380px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding:18px 24px}
+.fk{font:500 13px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.fv{font-size:17px;font-weight:600}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:0;padding:20px 24px;border:1px solid #1C1C1E;border-top:0;background:#FFFFFF}
+.ln{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid #1C1C1E}
+.ln.done{background:#1C1C1E;color:#F3F3F5}
+.ln.now{border:2px solid var(--m-gagal,#BA1A2B)}
+.lnl{flex:1 1 24px;min-width:16px;height:1px;background:#1C1C1E}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.adm{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:18px;min-height:110px;background:#FFFFFF;border:1px solid #1C1C1E;font:400 14px 'Golos Text',sans-serif;color:#4A4A52}
+.adm:hover{border-color:var(--m-gagal,#BA1A2B)}
+.veil{position:absolute;left:0;top:0;right:0;bottom:0;z-index:20;background:rgba(27,38,56,.45);display:flex;justify-content:center;align-items:flex-start;padding-top:80px}
+.pal{width:640px;max-width:92%;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 24px 48px rgba(27,38,56,.3);padding:12px}
+.pin{width:100%;box-sizing:border-box;min-height:52px;padding:0 16px;font:400 18px 'Golos Text',sans-serif;border:2px solid #1C1C1E;border-radius:10px;background:#F3F3F5;color:#1C1C1E;cursor:text}
+.launch:focus-visible,.tb:focus-visible,.ten:focus-visible,.who:focus-visible,.brand:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.mi:focus-visible,.st:focus-visible,.pl:focus-visible,.rb:focus-visible,.b:focus-visible,.wtb:focus-visible,.wtx:focus-visible,.codeb:focus-visible,.crb:focus-visible,.yl:focus-visible,.adm:focus-visible,.railbtn:focus-visible,.pin:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.hgrid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.hcol{display:flex;flex-direction:column;gap:16px;min-width:0}
+.kband{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 20px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.sht{margin:0;font-size:22px;font-weight:600}
+.sit{padding:16px 0;border-top:1px solid #E4E4E8}
+.sev{font:700 12px 'Golos Text',Arial,sans-serif;padding:2px 8px;border-radius:6px;color:#FFFFFF;background:var(--m-gagal,#BA1A2B)}
+.sev.mid{background:var(--m-tahan,#7A4B00)}
+.esc{display:inline-block;margin-top:6px;font:500 13px 'Golos Text',Arial,sans-serif;color:#4A4A52;border:1px solid #D6D6DB;border-radius:6px;padding:2px 8px}
+.sug{margin-top:10px;background:#F3F3F5;border-left:3px solid var(--m-gagal,#BA1A2B);padding:12px 14px;font-size:15px}
+.conf{margin-top:10px;background:#FFFFFF;border:2px solid var(--m-gagal,#BA1A2B);padding:12px 14px;font-size:15px}
+.hide{min-height:32px;background:none;border:0;font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-decoration:underline}
+.kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #E4E4E8;padding:12px 0;color:#1C1C1E}
+.kpi:hover .kv{color:var(--m-gagal,#BA1A2B)}
+.kv{font-size:24px;font-weight:700}
+.kc{font-size:13px;color:#4A4A52}
+.pinc{display:inline-flex;min-height:40px;align-items:center;padding:0 12px;margin:6px 6px 0 0;border:1px solid #1C1C1E;border-radius:10px;background:#FFFFFF;font:500 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.pinc:hover{border-color:var(--m-gagal,#BA1A2B)}
+.actr{padding:10px 0;border-top:1px solid #E4E4E8}
+.cht{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-height:44px;margin-top:10px;padding:0 8px;background:none;border:0;text-align:left;font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-transform:uppercase}
+.cht:hover{background:#ECECEF}
+.cc{font:700 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E;width:12px}
+.hide:focus-visible,.kpi:focus-visible,.pinc:focus-visible,.cht:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.dtabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #1C1C1E;margin:18px 0}
+.dtab{min-height:44px;padding:0 18px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;font:600 15px 'Golos Text',sans-serif;color:#4A4A52}
+.dtab:hover{color:#1C1C1E;background:#ECECEF}
+.dtab.on{color:#1C1C1E;border-bottom-color:var(--m-gagal,#BA1A2B)}
+.dtab:focus-visible,.lg:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.tl{list-style:none;margin:0;padding:0;border:1px solid #1C1C1E;background:#FFFFFF}
+.tl li{display:flex;flex-wrap:wrap;gap:6px 20px;padding:14px 22px;border-top:1px solid #E4E4E8;font-size:16px}
+.tl li:first-child{border-top:0}
+.tl .tt{flex:0 0 150px;font:500 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.lg{min-height:44px;padding:0 18px;background:#FFFFFF;border:1px solid #1C1C1E;border-radius:10px;font:600 15px 'Golos Text',sans-serif;color:#1C1C1E}
+.lg.on{background:#1C1C1E;color:#F3F3F5}
+/* status backend layer */
+.bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Golos Text',sans-serif;display:inline-flex;align-items:center;gap:6px}
+.bsw:hover{background:#3A3A40}.bsw[aria-pressed="true"]{background:#F3F3F5;color:#1C1C1E}
+.bsw:focus-visible,.bsx:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.bsd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.bsd.ok{background:#4A6E4D}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
+.bsp{position:absolute;left:16px;bottom:16px;z-index:60;width:460px;max-height:620px;overflow:auto;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 8px 24px rgba(27,38,56,.18);padding:16px 18px;font:400 14px/1.4 'Golos Text',sans-serif;color:#1C1C1E}
+.bsp h2{margin:0;font:700 17px 'Shippori Mincho',serif}
+.bsp .bsc{display:flex;gap:14px;margin:8px 0 10px;font:500 13px 'Golos Text',Arial,sans-serif}
+.bsp .bsc span{display:inline-flex;align-items:center;gap:6px}
+.bsp ul{list-style:none;margin:0;padding:0;border-top:1px solid #E4E4E8}
+.bsp li{display:grid;grid-template-columns:12px 46px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #EFEFF2}
+.bsp .bsg{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.bsp .bsk{font:600 12px 'Golos Text',sans-serif}
+.bsp .bsk.ok{color:#2F5233}.bsp .bsk.adj{color:#6E4E00}.bsp .bsk.new{color:#B23B12}
+.bsp .bsf{margin-top:10px;font-size:13px;color:#4A4A52}
+.bsx{min-height:32px;padding:0 10px;background:none;border:1px solid #1C1C1E;border-radius:10px;font:600 13px 'Golos Text',sans-serif;color:#1C1C1E}
+.stOn .launch{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .launch::after{content:"G-03 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .ten{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .ten::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .kband{outline:2px dashed #6E4E00;outline-offset:2px;position:relative}
+.stOn .kband::after{content:"G-04 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
+.stOn [aria-labelledby="pt-h"],.stOn [aria-labelledby="pt-h2"]{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn [aria-labelledby="pt-h"]::after,.stOn [aria-labelledby="pt-h2"]::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .spine .steps{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .spine .steps::after{content:"G-02 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .spine .pl.quiet{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .spine .pl.quiet::after{content:"G-10 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .sit{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .sit::after{content:"G-08 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .esc{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .esc::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .conf{outline:2px dashed #6E4E00;outline-offset:2px;position:relative}
+.stOn .conf::after{content:"G-05 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
+.stOn [aria-labelledby="tm-h"]{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .mf{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .mf::after{content:"G-01 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .chain{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .chain::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:6px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+
+/* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
+.card{border-color:#E4E4E8}
+.spine{border-right-color:#E4E4E8}
+.tabsbar{border-bottom-color:#E4E4E8}
+.menu,.pal,.tl,.adm,.pinc,.mf .mff{border-color:#E4E4E8}
+.adm:hover,.pinc:hover{border-color:#1C1C1E}
+.railbtn,.lg,.bsx,.yl{border-color:#D6D6DB}
+.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.pinc,.cht,.esc,.ptag,.bsp .bsg,.bsp .bsc,.kbd{font-family:'Golos Text',Arial,sans-serif}
+.sl,.mh,.cht,.fk{letter-spacing:.04em}
+.card .sht.minc,.bsp h2{font-family:'Golos Text',Arial,sans-serif;font-size:19px;font-weight:600}
+.eyebrow{font:600 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.ct.hot,.rb-n{color:#1C1C1E}
+.badge{background:#F3F3F5;color:#1C1C1E}
+.codeb:hover,.wtx:hover,.kpi:hover .kv{color:#1C1C1E}
+.kv{font-size:21px;font-weight:600}
+.esc{color:#4A4A52;border-color:#D6D6DB}
+.sug{border:1px solid #E4E4E8;border-left-width:1px}
+.ln.now{border-color:#1C1C1E}
+.st.on:before{background:#1C1C1E;border-color:#1C1C1E}
+.b.g{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding:0 12px}
+.b.g:hover{background:#ECECEF;color:#1C1C1E;border-color:transparent}
+.b:active{transform:scale(.98)}
+.b{transition:background-color 120ms ease-out,transform 120ms ease-out}
+.mnav,.mclose{display:none}
+@media (max-width:720px){
+.bar{padding:10px 14px;gap:10px}
+.launch{flex-basis:100%;max-width:none;order:9}
+.mnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:transparent;border:1px solid #F3F3F5;border-radius:10px;color:#F3F3F5;font:600 14px 'Golos Text',Arial,sans-serif}
+.spine,.spine.rail{display:none}
+.spine.mshow{display:block;position:fixed;top:0;left:0;bottom:0;width:86%;max-width:340px;z-index:45;overflow:auto;box-shadow:0 0 0 100vmax rgba(27,38,56,.45)}
+.mclose{display:flex;width:100%;justify-content:flex-end;margin-bottom:8px}
+.kband,.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tabsbar{padding:6px 12px 0;overflow-x:auto;flex-wrap:nowrap}
+}
+@media (prefers-reduced-motion:reduce){.b{transition:none}.b:active{transform:none}}
+/* W5 bahan dari referensi folder (4 Des 2026): lapisan di atas S7. Bahan tenang: putih, bayangan lembut, satu objek berwarna per alur. */
+body{background:#F3F3F5;color:#1C1C1E;font-family:'Rubik',Arial,sans-serif}
+.minc,.card .sht.minc,.sht,.bsp h2{font-family:'Rubik',Arial,sans-serif!important;font-weight:600!important;letter-spacing:-.02em}
+h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!important}
+.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.cht,.esc,.ptag,.eyebrow,.sub,.kc,.mi,.st,.pl,.b,.lg,.dtab,.sev,.ct,.launch,.tb,.who-n{font-family:'Rubik',Arial,sans-serif}
+.sub,.kc,.eyebrow,.mi-s,.per{color:#6B6B73}
+.lift,.launch,.tb,.ten,.who,.card,.spine,.wt.on{box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.bar{background:#F3F3F5;padding:12px 20px}
+.brand{color:#1C1C1E;font:700 18px 'Rubik',sans-serif;letter-spacing:-.02em}
+.launch{background:#fff;border:0;border-radius:10px;color:#6B6B73}
+.launch:hover{background:#FAFAFB}
+.kbd{border:0;background:#F3F3F5;color:#3A3A40;border-radius:6px}
+.tb,.ten,.who{background:#fff;color:#1C1C1E;border:0;border-radius:10px}
+.tb:hover,.ten:hover,.who:hover{background:#FAFAFB}
+.ten-n{font-weight:600}
+.per.lock{color:var(--m-gagal,#BA1A2B)}
+.ava{background:#1C1C1E!important;color:#fff!important;border:0!important;border-radius:50%!important}
+.badge{background:#1C1C1E;color:#fff;border-radius:999px}
+.bsw{border-color:rgba(20,20,30,.16);color:#1C1C1E;border-radius:10px;min-height:44px}
+.bsw:hover{background:#fff}.bsw[aria-pressed="true"]{background:#1C1C1E;color:#fff}
+.mnav{border-color:rgba(20,20,30,.16)!important;color:#1C1C1E!important;border-radius:10px!important}
+.menu,.pal{border:0;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.06),0 20px 48px rgba(20,20,30,.14)}
+.mi{border-radius:10px}.mi:hover,.mi.on{background:#F3F3F5}
+.pin{border:0;border-radius:10px;background:#F3F3F5}
+.tabsbar{background:#F3F3F5;border:0;padding:0 20px 8px;gap:6px}
+.wt{background:transparent;border:0;border-radius:10px}
+.wt.on{background:#fff;margin-bottom:0}
+.lockbar{background:#FFF0F1;color:var(--m-gagal,#BA1A2B);border:0;margin:0 20px 8px;border-radius:14px}
+.spine{background:#fff;border:0!important;border-radius:18px;margin:0 0 20px 20px;align-self:flex-start}
+.spine .steps:before{background:#E4E4E8}
+.st,.pl,.rb,.cht{border-radius:10px}
+.st:hover,.pl:hover,.rb:hover,.cht:hover{background:#F3F3F5}
+.st.on,.pl.on,.rb.on{background:#F3F3F5;outline:0;font-weight:600}
+.st:before{background:#fff;border:2px solid #D6D6DB;border-radius:50%}
+.st.on:before{background:#1C1C1E!important;border-color:#1C1C1E!important}
+.ct.hot,.rb-n{color:#1C1C1E;font-weight:700}
+.railbtn,.yl{border:0;background:#F3F3F5;border-radius:10px}
+.card{background:#fff;border:0!important;border-radius:18px}
+.sht{font-size:18px!important}
+.row{border-top:1px solid #EFEFF2}
+.tag{border-radius:6px}
+.b{background:#1C1C1E;border:0;border-radius:10px;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:background-color 140ms ease-out,transform 120ms ease-out}
+.b:hover{background:#3A3A40}
+.b.g{background:#F3F3F5;color:#1C1C1E;text-decoration:none;box-shadow:none;padding:0 16px}
+.b.g:hover{background:#ECECEF;color:#1C1C1E}
+.codeb{text-decoration:none}.codeb:hover{text-decoration:underline}
+.sev,.esc,.ptag{border-radius:6px}
+.sug{background:#F7F7F9;border:0!important;border-radius:14px}
+.conf{border-radius:14px}
+.kpi{border-top:1px solid #EFEFF2}
+.kv{font-family:'Rubik',sans-serif!important;font-weight:600;font-size:24px;letter-spacing:-.02em}
+.pinc{border:0!important;border-radius:10px;background:#F3F3F5}
+.pinc:hover{background:#ECECEF}
+.actr{border-top:1px solid #EFEFF2}
+.mf{border:0;border-radius:18px 18px 0 0;overflow:hidden}
+.mfid{border-right:1px solid #EFEFF2}
+.chain{border:0;border-top:1px solid #EFEFF2;border-radius:0 0 18px 18px}
+.ln{border:0;background:#F3F3F5;border-radius:10px}
+.ln.done{background:#1C1C1E;color:#fff}
+.ln.now{background:#fff;box-shadow:inset 0 0 0 2px #1C1C1E}
+.lnl{background:#D6D6DB}
+.tl,.adm{border:0;border-radius:18px}
+.tl li{border-top-color:#EFEFF2}
+.lg{border:0;border-radius:10px}
+.dtabs{border-bottom-color:#E4E4E8}
+.dtab.on{border-bottom-color:#1C1C1E}
+.bsp{border:0;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.b{transition:none}}
+/* Bahan dari referensi folder: permukaan terangkat dengan sorot tepi atas, satu permukaan kaca sage untuk Perlu tindakan, kertas putih di atasnya, chip buram untuk metadata, tumpukan avatar. Warna alur hanya di spine. */
+.card{box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.card[aria-labelledby^="pt-h"]{background:linear-gradient(180deg,#5A7A6F,#3E574F);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 32px rgba(62,87,79,.30)}
+.card[aria-labelledby^="pt-h"] .sht{color:#fff}
+.card[aria-labelledby^="pt-h"]>.sub{color:#fff!important}
+.card[aria-labelledby^="pt-h"] .sh .ct.hot{background:rgba(255,255,255,.92);color:#1C1C1E;border-radius:999px;padding:3px 11px;font-size:13px}
+.card[aria-labelledby^="pt-h"]>p{color:#fff}
+.card[aria-labelledby^="pt-h"] .row{background:#fff;color:#1C1C1E;border:0;border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:0 2px 10px rgba(20,30,25,.18)}
+.card[aria-labelledby^="pt-h"] .row:first-of-type{margin-top:14px}
+.row>.mono{font:600 13px 'Rubik',sans-serif!important;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:inset 0 0 0 1px #E4E4E8,0 1px 2px rgba(20,20,30,.06)}
+.rava{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#EEF2F0;color:#2E4740;font:700 11px 'Rubik',sans-serif;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(20,20,30,.15);flex:0 0 auto}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.spine [class*="fl-"]{border-radius:14px;padding:2px 6px 6px;margin-top:8px;background:var(--fls);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.spine [class*="fl-"] .cht{color:#1C1C1E;font-weight:600;text-transform:none;letter-spacing:0;font-size:14px}
+.spine [class*="fl-"] .cht:before{content:"";width:14px;height:11px;border-radius:3px 4px 2px 2px;background:var(--fl);flex:0 0 14px;box-shadow:inset 0 -4px 0 rgba(255,255,255,.35)}
+.spine [class*="fl-"] .st:hover{background:rgba(255,255,255,.7)}
+.spine [class*="fl-"] .st.on{background:#fff;box-shadow:0 1px 3px rgba(20,20,30,.1)}
+.spine [class*="fl-"] .st.on:before{background:var(--fl)!important;border-color:var(--fl)!important}
+.fl-o2c{--fl:#6A8C80;--fls:#EAF1EE}
+.fl-p2p{--fl:var(--m-p2p-k,#A57FA9);--fls:#F5EEF6}
+.fl-inv{--fl:var(--m-stok-k,#7FA6D0);--fls:#EAF2FB}
+.fl-gl{--fl:#A3A3AB;--fls:#F2F2F4}
+.sit{border-top:0;background:#F7F7F9;border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:inset 0 1px 0 #fff}
+.sev{background:var(--m-gagal,#BA1A2B);color:#fff}
+.sev.mid{background:#fff;color:#1C1C1E;box-shadow:inset 0 0 0 1px #E4E4E8}
+.esc{background:#fff;color:#3A3A40;border:0;box-shadow:inset 0 0 0 1px #E4E4E8}
+.sug{background:#fff;box-shadow:inset 0 0 0 1px #EFEFF2}
+.kpi{border-top:0;background:#F7F7F9;border-radius:14px;padding:12px 14px;margin-top:8px;box-shadow:inset 0 1px 0 #fff;transition:box-shadow 160ms ease-out}
+.kband .kpi{margin-top:0}
+.kband{gap:10px}
+.kpi:hover{box-shadow:inset 0 0 0 1px #D6D6DB}
+.kpi .kc{align-self:flex-start;background:#fff;border-radius:999px;padding:3px 10px;box-shadow:inset 0 0 0 1px #E4E4E8;margin-top:4px}
+.actr{border-top:0;margin-top:6px;background:#F7F7F9;border-radius:14px;padding:10px 12px}
+@media (prefers-reduced-motion:reduce){.kpi{transition:none}}
+/* W7 kepadatan per peran: Ringkas untuk yang bekerja di alur setiap hari, Lapang untuk yang memantau. Pengguna bisa menggantinya di menu akun. */
+.row>.mono,.kv,.kc,.ct{font-variant-numeric:tabular-nums}
+main{max-width:none!important}
+.hgrid{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,.82fr);align-items:start}
+.hgrid>.hcol:first-child{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:inherit}
+.whyd{margin-top:4px}
+.whyd summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:13px;color:#3A3A40;list-style:none}
+.whyd summary::-webkit-details-marker{display:none}
+.whyd summary:before{content:"+";display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F3F3F5;font-weight:700}
+.whyd[open] summary:before{content:"−"}
+.whyd summary:focus-visible{outline:3px solid #1C1C1E;outline-offset:2px}
+/* Ringkas */
+.d-compact .bar{padding:8px 16px}
+.d-compact .tabsbar{padding:0 16px 6px}
+.d-compact .spine{flex-basis:248px;margin:0 0 16px 16px;padding:10px 10px 18px}
+.d-compact main{padding:18px 20px 32px!important}
+.d-compact h1.minc{font-size:26px!important;margin:4px 0 4px!important}
+.d-compact main p{font-size:14px!important;margin-bottom:12px!important}
+.d-compact .hgrid{gap:14px}
+.d-compact .card{padding:16px 18px;border-radius:14px}
+.d-compact .sh{margin-bottom:6px}
+.d-compact .sht{font-size:16px!important}
+.d-compact .sub{font-size:13px}
+.d-compact .card[aria-labelledby^="pt-h"] .row{margin-top:0;border-radius:0;box-shadow:none;border-top:1px solid #EFEFF2;padding:8px 12px;gap:10px;flex-wrap:nowrap;align-items:center}
+.d-compact .card[aria-labelledby^="pt-h"] .row:first-of-type{margin-top:10px;border-top:0;border-radius:10px 10px 0 0}
+.d-compact .card[aria-labelledby^="pt-h"] .row:last-of-type{border-radius:0 0 10px 10px;box-shadow:0 2px 10px rgba(20,30,25,.18)}
+.d-compact .card[aria-labelledby^="pt-h"] .row:first-of-type:last-of-type{border-radius:14px}
+.d-compact .row>div[style*="flex:1 1 300px"]{flex:1 1 0!important}
+.d-compact .row>div[style*="flex:1 1 300px"] .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-compact .row>div[style*="flex:1 1 300px"]>div[style]{font-size:14px!important}
+.d-compact .row .b{padding:0 12px;font-size:14px}
+.d-compact .row .b.g{padding:0 10px}
+.d-compact .row>.mono{padding:3px 9px}
+.d-compact .rava{width:24px;height:24px;font-size:10px}
+.d-compact .tag{font-size:12px;padding:2px 0;width:44px}
+.d-compact .sit{background:none;box-shadow:none;border-radius:0;border-top:1px solid #EFEFF2;padding:10px 0;margin-top:0}
+.d-compact .sit:first-of-type{border-top:0}
+.d-compact .sit b[style]{font-size:15px!important}
+.d-compact .sug{padding:10px 12px;margin-top:8px}
+.d-compact .kpi{background:none;box-shadow:none;border-radius:0;border-top:1px solid #EFEFF2;padding:8px 0;margin-top:0;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:baseline}
+.d-compact .kpi .sub{grid-column:1}
+.d-compact .kpi .kv{grid-column:2;grid-row:1;font-size:18px;text-align:right}
+.d-compact .kpi .kc{grid-column:1/3;background:none;box-shadow:none;padding:0;margin:0}
+.d-compact .kband{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px!important}
+.d-compact .actr{background:none;border-top:1px solid #EFEFF2;border-radius:0;padding:8px 0;margin-top:0}
+.d-compact .pinc{min-height:44px;margin:6px 6px 0 0}
+/* Lapang */
+.d-roomy .bar{padding:20px 32px}
+.d-roomy .tabsbar{padding:0 32px 16px}
+.d-roomy .spine{margin:8px 0 32px 32px;padding:20px 14px 28px}
+.d-roomy main{padding:44px 48px 72px!important}
+.d-roomy h1.minc{font-size:38px!important;margin:10px 0 12px!important}
+.d-roomy main p{line-height:1.6}
+.d-roomy .hgrid{gap:28px}
+.d-roomy .card{padding:30px 32px;border-radius:18px}
+.d-roomy .card[aria-labelledby^="pt-h"] .row{padding:18px 20px;margin-top:14px}
+.d-roomy .sit{padding:18px 20px;margin-top:14px}
+@media (max-width:1180px){.hgrid>.hcol:first-child{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+/* W8 keterbacaan: kolom tetap untuk baris tugas, alasan dua baris, Golos Text untuk data, Tolak sebagai tombol teks, spine ringkas di mode Ringkas. */
+main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.eyebrow,.whyd summary{font-family:'Golos Text',Arial,sans-serif}
+.sub{letter-spacing:0}
+.row .b.g{background:transparent;box-shadow:none;text-decoration:underline;text-underline-offset:3px;color:#3A3A40;padding:0 10px;margin-left:8px}
+.row .b.g:hover{background:#F3F3F5}
+.d-compact .hgrid>.hcol:first-child{grid-template-columns:minmax(0,1fr)}
+.d-compact .card[aria-labelledby="si-h"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;align-items:start}
+.d-compact .card[aria-labelledby="si-h"]>:not(.sit){grid-column:1/-1}
+.d-compact .card[aria-labelledby="si-h"] .sit:nth-of-type(2){border-top:0}
+.d-compact .card[aria-labelledby^="pt-h"] .row{display:grid;grid-template-columns:24px 48px minmax(0,1fr) 140px minmax(184px,auto);align-items:center;column-gap:12px}
+.d-compact .card[aria-labelledby^="pt-h"] .row>.mono{justify-self:end}
+.d-compact .card[aria-labelledby^="pt-h"] .row>:last-child{justify-self:end;display:flex;align-items:center}
+.d-compact .row>div[style*="flex:1 1 300px"] .sub{white-space:normal!important;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.45}
+.d-compact .row>div[style*="flex:1 1 300px"]>div[style]{font-size:14px!important;font-weight:500}
+.d-compact .sub{font-size:13px;line-height:1.45}
+.d-compact .spine.rail{flex:0 0 84px;margin:0 0 16px 16px}
+@media (max-width:1180px){.d-compact .card[aria-labelledby="si-h"]{grid-template-columns:minmax(0,1fr)}}
+/* Header: satu ritme jarak. Kolom cari mengisi ruang di antara brand dan aksi, jadi tidak ada lompatan jarak. */
+.launch{flex:1 1 320px!important;max-width:none!important}
+.bar>.mwrap[style*="margin-left:auto"]{margin-left:0!important}
+/* Pantau alur jadi ikon: nama alur tetap paling menonjol di spine; label lengkap ada di tooltip dan aria-label. */
+.chead .yl{display:grid;place-items:center;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;margin-top:6px;color:#4A4A52;border-radius:10px}
+.chead .yl:hover{color:#1C1C1E;background:#ECECEF}
+
+/* Keadaan memuat: Skullet. Kontrol ini hanya untuk peninjau kanvas, seperti Status backend. */
+.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
+.k7s:hover{background:#F3F3F5}
+.k7s.on,.k7s.on:hover{background:#1C1C1E;color:#fff}
+.k7s:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.k7sr{position:absolute;left:-9999px}
+
+/* Sisa huruf mono dari lapisan awal: angka memakai Golos Text dengan angka tabular, seperti layar E. */
+.mono{font-family:'Golos Text',Arial,sans-serif!important;font-variant-numeric:tabular-nums}
+
+/* ADR-0165 top bar: a work group and a context group */
+.bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
+.bar .hg-w{flex:1 1 440px;min-width:0;max-width:680px}
+.bar .hg-c{margin-left:auto!important}
+.bar .hgr{width:1px;height:20px;background:#E4E4E8;margin:0 4px;flex:none}
+.bar .hg .launch,.bar .hg .cmd{flex:1 1 auto!important;max-width:none!important;min-width:0!important;min-height:44px;background:#F7F7F9!important;box-shadow:none!important;border:0!important;border-radius:10px!important}
+.bar .hg .launch:hover,.bar .hg .cmd:hover{background:#F3F3F5!important}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
+.bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
+.bar .hg .ten-n{font:600 14px 'Rubik',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Rubik',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
+.bar .hg .per:not(.lock) .pst{display:none}
+.bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}
+.bar .hg .who{padding:0 5px!important;gap:0!important}
+.bar .hg .who>span:not(.ava){position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar .hg .k7scope{box-shadow:none!important;background:transparent!important;margin:0!important;padding:0 4px!important}
+.bar .hg .mwrap{margin-left:0!important}
+.bar .hg .launch>span:first-child,.bar .hg .cmd>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bar .hg .tb,.bar .hg .k7tb,.bar .hg .kbd{white-space:nowrap}
+@media (max-width:720px){.bar .hg-w,.bar .hg-c{flex:1 1 100%;max-width:none;margin-left:0!important}.bar .hg .ten{flex:1 1 auto;min-width:0}.bar .hg .ten-n{overflow:hidden;text-overflow:ellipsis}}
+</style>
+<style>
+/* Bingkai dan lembar kerja (ADR-0177): bingkai satu bidang, satu lembar putih, header tanpa kotak */
+body,[class*="d-"]{background:#E9E9EC}
+.bar,.tabsbar,.bar+*{background:#E9E9EC!important}
+.bar .hg{background:transparent!important;box-shadow:none!important;padding:0!important;gap:6px!important}
+.bar .hgr{display:none!important}
+.bar .hg .launch,.bar .hg .cmd{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8!important}
+.bar .hg .launch:hover,.bar .hg .cmd:hover{box-shadow:inset 0 0 0 1px #C9C9D0!important}
+.bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:rgba(20,20,30,.06)!important}
+.wt.on{background:#FFFFFF!important;box-shadow:none!important;border-radius:10px 10px 0 0!important;position:relative}
+.wt.on::before,.wt.on::after{content:"";position:absolute;bottom:0;width:12px;height:12px;pointer-events:none}
+.wt.on::before{left:-12px;background:radial-gradient(circle at 0 0,transparent 11.5px,#FFFFFF 12px)}
+.wt.on::after{right:-12px;background:radial-gradient(circle at 100% 0,transparent 11.5px,#FFFFFF 12px)}
+.wt:not(.on) button:hover{background:rgba(20,20,30,.06)}
+#spine-nav~main{background:#FFFFFF;border-radius:18px;box-shadow:0 1px 2px rgba(20,20,30,.05);max-width:none!important}
+#spine-nav~main .card:not([aria-labelledby^="pt-h"]){box-shadow:inset 0 0 0 1px #EBEBEF!important}
+#spine-nav .rb.on,#spine-nav .pl.on{background:#FFFFFF!important;box-shadow:inset 0 0 0 1px #E4E4E8!important}
+#spine-nav .rb:not(.on):hover,#spine-nav .pl:not(.on):hover{background:rgba(20,20,30,.06)}
+@media (min-width:721px){
+.bar,[class*="d-"] .bar{padding:10px 16px 6px 0!important;gap:8px!important}
+.bar>.brand{flex:0 0 104px;box-sizing:border-box;padding-left:20px;margin-right:-8px;text-align:left}
+.tabsbar,[class*="d-"] .tabsbar{padding:0 16px 0 104px!important;gap:4px!important;align-items:flex-end}
+[class*="d-"]:has(#spine-nav:not(.rail)) .tabsbar{padding-left:248px!important}
+.wt button{min-height:44px}
+.lockbar{margin:0 16px 8px 104px!important}
+#spine-nav{background:transparent!important;box-shadow:none!important;border-radius:0!important;margin:0!important;flex:0 0 248px!important;padding:6px 8px 16px 16px!important;align-self:stretch!important}
+#spine-nav.rail{flex-basis:104px!important}
+#spine-nav~main{margin:0 16px 16px 0}
+}
+
+
+/* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
+.lgn{display:block;flex:none;color:#3E574F}
+.bar>.brand{display:flex;align-items:center}
+@media (min-width:721px){
+.bar>.brand{flex:0 0 184px;padding-left:28px}
+.bar .hg-w{flex-basis:340px}
+[class*="d-"]:has(#spine-nav:not(.rail)) .bar>.brand{flex-basis:248px}
+.tabsbar,[class*="d-"] .tabsbar{padding-left:184px!important}
+.lockbar{margin-left:184px!important}
+.tabsbar~.actas{margin-left:184px!important}
+#spine-nav.rail{flex:0 0 184px!important}
+#spine-nav.rail .rb{white-space:nowrap;flex-direction:row;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;font-weight:500;font-size:14px;text-align:left}
+#spine-nav.rail .rb.on{font-weight:600}
+#spine-nav.rail .rb-n{font-weight:500;font-size:13px;color:#5F5F67;font-variant-numeric:tabular-nums}
+#spine-nav.rail .railbtn{text-align:right;padding-right:12px;background:transparent}
+[class*="d-"]:has(#spine-nav:not(.rail)) .tabsbar{padding-left:248px!important}
+}
+</style>
+<style>
+/* Percobaan 2: satu bentuk satu arti. Pil = tempat sekarang. Lengkung = dokumen yang dibuka bersama. */
+.lgt2{display:none;color:#3E574F}
+.nv3 .ni,.nv3 .sg{position:relative;width:100%;box-sizing:border-box;display:flex;align-items:center;border:0;background:none;color:#1C1C1E;text-align:left;cursor:pointer;border-radius:10px}
+.nv3 .ni{min-height:44px;gap:10px;padding:0 10px;font:500 14px/18px 'Rubik',Arial,sans-serif}.nv3 .ic{flex:none;color:#5F5F67}
+.nv3 .nm{flex:1;min-width:0;white-space:nowrap}.nv3 .ns{display:none}
+.nv3 i{font:500 13px/18px 'Golos Text',Arial,sans-serif;color:#5F5F67;font-variant-numeric:tabular-nums}.nv3 .cv{flex:none;color:#85858D;margin-left:-4px;transition:transform 140ms ease-out}.nv3 .cv.dn{transform:rotate(90deg)}
+.nv3 .sg{min-height:40px;padding:0 10px 0 40px;justify-content:space-between;gap:6px;font:400 13px/18px 'Golos Text',Arial,sans-serif;color:#4A4A52}.nv3 .sg span{white-space:nowrap}
+.nv3 .ni:hover,.nv3 .sg:hover{background:rgba(20,20,30,.05)}
+.nv3 .on,.nv3 .on:hover,.nv3 .sg.now,.nv3 .sg.now:hover{background:var(--ac,#D2D3D9);color:#1C1C1E;font-weight:600}.nv3 .on i,.nv3 .now i{color:#1C1C1E!important}.nv3 .on .ic{color:#3E574F}
+.nv3 .fg[class*="fl-"]{border-radius:10px;padding:2px;margin:0 0 6px;background:var(--fls);box-shadow:none}.nv3 .fg .ic,.nv3 .fg .on .ic{color:var(--fi)}
+.nv3 .fl-o2c{--fi:#3E574F;--fls:#DCE8E3;--ac:#B7CFC4}.nv3 .fl-p2p{--fi:var(--m-p2p,#784E7C);--fls:#ECE2ED;--ac:#D5C2D7}.nv3 .fl-inv{--fi:var(--m-stok,#3A6594);--fls:#DCE8F6;--ac:#B6CFEA}.nv3 .fl-gl{--fi:#5F5F67;--fls:#F4F4F6;--ac:#D9DADF}
+.nv3 .fg i{color:#4A4A52}.nv3 .fg .cv{color:#5F5F67}
+.nv3 .hotn{color:#1C1C1E;font-weight:600}
+.nv3 .gl{margin:16px 0 4px;padding:0 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif;color:#5F5F67}
+.nv3 .low{margin-top:auto;padding-top:16px}.nv3 .q{font:400 13px/18px 'Golos Text',Arial,sans-serif;color:#4A4A52;min-height:40px}
+.nv3 button:focus-visible,.wback:focus-visible,.szb:focus-visible{outline:2px solid #3E574F;outline-offset:-2px}
+.shd{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 0 4px 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif;color:#5F5F67}.shd span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.szb{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:#4A4A52;cursor:pointer}.szb:hover{background:rgba(20,20,30,.06)}
+.wback{margin-left:auto;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:#4A4A52;font:500 14px/18px 'Rubik',Arial,sans-serif;cursor:pointer}
+.ivb{display:flex;align-items:center;gap:12px;min-height:48px;margin:4px 0 8px}.ivb>div{display:flex;gap:2px;padding:3px;border-radius:14px;background:#F3F3F5}.ivf{min-height:38px;padding:0 14px;border:0;border-radius:10px;background:none;color:#4A4A52;font:500 14px/18px 'Golos Text',Arial,sans-serif;cursor:pointer}.ivf.on{background:#fff;color:#1C1C1E;font-weight:600;box-shadow:0 1px 2px rgba(20,20,30,.12)}.ivh{flex:1;font-size:14px;color:#4A4A52}
+.iv{display:grid;grid-template-columns:44px 150px minmax(0,1fr) 120px 110px 140px 150px;align-items:center;min-height:42px;border-top:1px solid #EFEFF2;font:400 14px/20px 'Golos Text',Arial,sans-serif;font-variant-numeric:tabular-nums}.iv>:nth-child(6){text-align:right;padding-right:28px}.iv.ivt{border:0;min-height:34px;background:#F7F7F9;border-radius:10px;font-size:12px;font-weight:600;color:#5F5F67}.iv.sel{background:#EEF3F1}.iv:not(.ivt):not(.sel):hover{background:#FAFAFB}.iv label{display:grid;place-items:center;height:42px;cursor:pointer}.iv input{width:18px;height:18px;margin:0;accent-color:#3E574F}.ivn{border:0;background:none;padding:0;min-height:42px;text-align:left;font:600 14px/20px 'Golos Text',Arial,sans-serif;color:#3E574F;cursor:pointer}.ivn:hover{text-decoration:underline}.iv .late{color:var(--m-gagal,#BA1A2B);font-weight:600}
+.ptr{display:flex;align-items:center;gap:10px}
+.shade{position:fixed;inset:0;z-index:20;border:0;background:none;cursor:default}
+@media (min-width:721px){
+.body3{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr}
+#spine-nav.nv3{grid-column:1;grid-row:1/3;width:216px;padding:0 8px 16px 12px!important}
+.nv3 .stk{position:sticky;top:0;display:flex;flex-direction:column;min-height:max(560px,calc(100vh - 80px))}
+[class*="d-"]:has(#spine-nav.nv3) .body3 .tabsbar,[class*="d-"]:has(#spine-nav.nv3:not(.rail)) .body3 .tabsbar{grid-column:2;grid-row:1;padding:0 16px 0 0!important}.body3>main{grid-column:2;grid-row:2}
+#spine-nav.nv3~main{box-shadow:none!important}
+[class*="d-"]:has(#spine-nav.nv3) .bar>.brand{flex-basis:216px!important;padding-left:22px!important}
+[class*="d-"]:has(#spine-nav.nv3) .bar .hg-w{margin-left:0}
+.lockbar{margin-left:216px!important}
+.tabsbar .wt:first-child.on::before{display:none}.body3:has(.tabsbar .wt:first-child.on)>main{border-top-left-radius:0!important}
+/* kecil: ikon dan satu kata */
+.slim .shd{justify-content:center;padding:0 0 4px}.slim .shd span{display:none}
+#spine-nav.nv3.slim{width:88px;padding:0 8px 16px!important}
+[class*="d-"]:has(#spine-nav.slim) .bar>.brand{flex-basis:88px!important;padding-left:31px!important}
+[class*="d-"]:has(#spine-nav.slim) .lgn{display:none}[class*="d-"]:has(#spine-nav.slim) .lgt2{display:block}
+.slim .ni,.slim .q{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font:500 12px/16px 'Golos Text',Arial,sans-serif}.slim .nm,.slim .cv,.slim .ni i{display:none}.slim .ns{display:block}
+.slim .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;box-sizing:border-box;padding:0 4px;border-radius:999px;background:#1C1C1E;color:#fff;font-size:11px;line-height:18px}
+.slim .gl{height:1px;margin:8px 16px;padding:0;background:#D5D6DB;font-size:0}
+.slim .fg{position:relative}.slim .fly{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 0 0 1px #E0E0E5,0 12px 32px rgba(20,20,30,.16)}
+.slim .fly p{margin:4px 10px 6px;font:600 14px/20px 'Rubik',Arial,sans-serif}.slim .fly .sg{padding-left:10px}
+}
+@media (prefers-reduced-motion:reduce){.nv3 .cv{transition:none}}
+@media (max-width:720px){.shd{display:none}.mshow.nv3{background:#E9E9EC!important;padding:12px 16px 24px!important}}
+</style>
+<style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
+.nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
+</style>
+<style>/* ADR-0254: kartu Perlu tindakan berbentuk map; kertas = yang menunggu, paling banyak tiga */
+.card.mk[aria-labelledby^="pt-h"]{position:relative;margin-top:52px!important;overflow:visible!important;isolation:auto;background:linear-gradient(180deg,#56766B 0%,#537267 14%,#4E6D62 29%,#4A675D 43%,#466158 57%,#415C53 71%,#3D574F 86%,#3A534B 100%);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 4px rgba(62,87,79,.18),0 18px 36px -8px rgba(62,87,79,.38)}
+:has(>.card.mk[aria-labelledby^="pt-h"]){isolation:isolate}
+.card.mk[aria-labelledby^="pt-h"]::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:-40px;height:70px;pointer-events:none}
+.card.mk.mk0[aria-labelledby^="pt-h"]::before{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22730%22 height=%2270%22 viewBox=%220 0 730 70%22%3E%3Cdefs%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234C6A60%22/%3E%3Cstop offset=%221%22 stop-color=%22%232F463E%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22p%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23EDEDF2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 70V20Q0 2 18 2H168Q178 2 183 10L188 17Q193 25 203 25H215V70Z%22 fill=%22%233F5A50%22/%3E%3C/svg%3E") 0 0/730px 70px no-repeat,radial-gradient(circle at 0 100%,#3F5A50 17.5px,transparent 18px) 100% 25px/18px 18px no-repeat,linear-gradient(#3F5A50,#3F5A50) 0 25px/calc(100% - 18px) 45px no-repeat,linear-gradient(#3F5A50,#3F5A50) 100% 43px/18px 27px no-repeat}
+.card.mk.mk1[aria-labelledby^="pt-h"]::before{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22730%22 height=%2270%22 viewBox=%220 0 730 70%22%3E%3Cdefs%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234C6A60%22/%3E%3Cstop offset=%221%22 stop-color=%22%232F463E%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22p%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23EDEDF2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 70V20Q0 2 18 2H168Q178 2 183 10L188 17Q193 25 203 25H215V70Z%22 fill=%22%233F5A50%22/%3E%3Cg transform=%22rotate(-2.5 289 70)%22%3E%3Crect x=%22214%22 y=%228%22 width=%22150%22 height=%2290%22 rx=%229%22 fill=%22url(%23p)%22 stroke=%22%2314141E%22 stroke-opacity=%22.07%22/%3E%3Crect x=%22227%22 y=%2219%22 width=%2226%22 height=%229%22 rx=%223%22 fill=%22%232E5A87%22/%3E%3Crect x=%22262%22 y=%2221%22 width=%2280%22 height=%225%22 rx=%222.5%22 fill=%22%23DFE0E6%22/%3E%3C/g%3E%3C/svg%3E") 0 0/730px 70px no-repeat,radial-gradient(circle at 0 100%,#3F5A50 17.5px,transparent 18px) 100% 25px/18px 18px no-repeat,linear-gradient(#3F5A50,#3F5A50) 0 25px/calc(100% - 18px) 45px no-repeat,linear-gradient(#3F5A50,#3F5A50) 100% 43px/18px 27px no-repeat}
+.card.mk.mk2[aria-labelledby^="pt-h"]::before{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22730%22 height=%2270%22 viewBox=%220 0 730 70%22%3E%3Cdefs%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234C6A60%22/%3E%3Cstop offset=%221%22 stop-color=%22%232F463E%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22p%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23EDEDF2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 70V20Q0 2 18 2H168Q178 2 183 10L188 17Q193 25 203 25H215V70Z%22 fill=%22%233F5A50%22/%3E%3Cg transform=%22rotate(-2.5 289 70)%22%3E%3Crect x=%22214%22 y=%228%22 width=%22150%22 height=%2290%22 rx=%229%22 fill=%22url(%23p)%22 stroke=%22%2314141E%22 stroke-opacity=%22.07%22/%3E%3Crect x=%22227%22 y=%2219%22 width=%2226%22 height=%229%22 rx=%223%22 fill=%22%232E5A87%22/%3E%3Crect x=%22262%22 y=%2221%22 width=%2280%22 height=%225%22 rx=%222.5%22 fill=%22%23DFE0E6%22/%3E%3C/g%3E%3Cg transform=%22rotate(2 459 70)%22%3E%3Crect x=%22384%22 y=%2214%22 width=%22150%22 height=%2290%22 rx=%229%22 fill=%22url(%23p)%22 stroke=%22%2314141E%22 stroke-opacity=%22.07%22/%3E%3Crect x=%22397%22 y=%2225%22 width=%2226%22 height=%229%22 rx=%223%22 fill=%22%237A2E3D%22/%3E%3Crect x=%22432%22 y=%2227%22 width=%2280%22 height=%225%22 rx=%222.5%22 fill=%22%23DFE0E6%22/%3E%3C/g%3E%3C/svg%3E") 0 0/730px 70px no-repeat,radial-gradient(circle at 0 100%,#3F5A50 17.5px,transparent 18px) 100% 25px/18px 18px no-repeat,linear-gradient(#3F5A50,#3F5A50) 0 25px/calc(100% - 18px) 45px no-repeat,linear-gradient(#3F5A50,#3F5A50) 100% 43px/18px 27px no-repeat}
+.card.mk.mk3[aria-labelledby^="pt-h"]::before{background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22730%22 height=%2270%22 viewBox=%220 0 730 70%22%3E%3Cdefs%3E%3ClinearGradient id=%22b%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%234C6A60%22/%3E%3Cstop offset=%221%22 stop-color=%22%232F463E%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22p%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23fff%22/%3E%3Cstop offset=%221%22 stop-color=%22%23EDEDF2%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d=%22M0 70V20Q0 2 18 2H168Q178 2 183 10L188 17Q193 25 203 25H215V70Z%22 fill=%22%233F5A50%22/%3E%3Cg transform=%22rotate(-2.5 289 70)%22%3E%3Crect x=%22214%22 y=%228%22 width=%22150%22 height=%2290%22 rx=%229%22 fill=%22url(%23p)%22 stroke=%22%2314141E%22 stroke-opacity=%22.07%22/%3E%3Crect x=%22227%22 y=%2219%22 width=%2226%22 height=%229%22 rx=%223%22 fill=%22%232E5A87%22/%3E%3Crect x=%22262%22 y=%2221%22 width=%2280%22 height=%225%22 rx=%222.5%22 fill=%22%23DFE0E6%22/%3E%3C/g%3E%3Cg transform=%22rotate(2 459 70)%22%3E%3Crect x=%22384%22 y=%2214%22 width=%22150%22 height=%2290%22 rx=%229%22 fill=%22url(%23p)%22 stroke=%22%2314141E%22 stroke-opacity=%22.07%22/%3E%3Crect x=%22397%22 y=%2225%22 width=%2226%22 height=%229%22 rx=%223%22 fill=%22%237A2E3D%22/%3E%3Crect x=%22432%22 y=%2227%22 width=%2280%22 height=%225%22 rx=%222.5%22 fill=%22%23DFE0E6%22/%3E%3C/g%3E%3Cg transform=%22rotate(-1.5 627 70)%22%3E%3Crect x=%22552%22 y=%228%22 width=%22150%22 height=%2290%22 rx=%229%22 fill=%22url(%23p)%22 stroke=%22%2314141E%22 stroke-opacity=%22.07%22/%3E%3Crect x=%22565%22 y=%2219%22 width=%2226%22 height=%229%22 rx=%223%22 fill=%22%23AE522C%22/%3E%3Crect x=%22600%22 y=%2221%22 width=%2280%22 height=%225%22 rx=%222.5%22 fill=%22%23DFE0E6%22/%3E%3C/g%3E%3C/svg%3E") 0 0/730px 70px no-repeat,radial-gradient(circle at 0 100%,#3F5A50 17.5px,transparent 18px) 100% 25px/18px 18px no-repeat,linear-gradient(#3F5A50,#3F5A50) 0 25px/calc(100% - 18px) 45px no-repeat,linear-gradient(#3F5A50,#3F5A50) 100% 43px/18px 27px no-repeat}
+.card.mk[aria-labelledby^="pt-h"] .row{position:relative}.card.mk[aria-labelledby^="pt-h"] .row .codeb::after{content:"";position:absolute;inset:0;border-radius:14px}.card.mk[aria-labelledby^="pt-h"] .row .codeb:focus-visible{outline:0}.card.mk[aria-labelledby^="pt-h"] .row .codeb:focus-visible::after{outline:3px solid #3E574F;outline-offset:-3px}
+.card.mk[aria-labelledby^="pt-h"] .row:hover{background:#F4F8F6}.card.mk[aria-labelledby^="pt-h"] .row:hover .codeb{text-decoration:underline}.card.mk[aria-labelledby^="pt-h"] .row :is(.b,a,summary){position:relative;z-index:1}
+</style>
+<style>/* Dokumen bentuk E2 */
+.dq,.dq *{box-sizing:border-box}.dq h1{margin:6px 0;font-weight:600;outline:0}.dqs{margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px}
+.dqc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-10px 0 8px;font-size:14px;color:#5F5F67}.dqc button{min-height:44px;padding:0;border:0;background:none;color:#3E574F;font:600 14px 'Golos Text',Arial,sans-serif;text-decoration:underline;text-underline-offset:3px}.dqc b{font-weight:600;color:#1C1C1E}
+.dqg{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dqm{flex:2 1 640px;min-width:0;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
+.dqh{display:flex;flex-wrap:wrap;border-bottom:1px solid #E4E4E8}.dqk{padding:18px 26px;border-right:1px solid #E4E4E8}.dqk>span{display:block;font-size:14px;font-weight:700}.dqk b{display:block;font:700 30px/1.15 'Rubik',Arial,sans-serif!important}
+.dqh dl{flex:1 1 400px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:0;padding:18px 26px}.dqh dt{font-size:12px;color:#5F5F67}.dqh dd{margin:2px 0 0;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.dqr{display:flex;flex-wrap:wrap;align-items:center;row-gap:12px;padding:22px 26px;border-bottom:1px solid #E4E4E8}.dqr i{flex:0 0 22px;height:1px;background:#1C1C1E}
+.sim{min-height:64px;min-width:112px;padding:10px 16px;border:0;border-radius:14px;background:#fff;color:#1C1C1E;text-align:left;box-shadow:0 1px 2px rgba(20,20,30,.06),0 6px 18px rgba(20,20,30,.07)}.sim b{display:block;font-size:14px;font-weight:700}.sim>span{display:block;font-size:14px;color:#5F5F67}.sim.now>span{color:var(--m-gagal,#BA1A2B)}.sim.done{background:#1C1C1E;color:#fff}.sim.done>span{color:#C9C9CF}.sim.sel{box-shadow:0 0 0 3px #3E574F,0 6px 18px rgba(20,20,30,.07)}.sim.done.sel{box-shadow:0 0 0 2px #fff,0 0 0 5px #3E574F}
+.dqp{margin:0;padding:16px 26px;background:#F3F3F5;border-bottom:1px solid #E4E4E8;font-size:15px;line-height:1.5}.dqp b{font-size:14px}
+.dqj{padding:10px 26px;border-bottom:1px solid #E4E4E8}.dqj table{width:100%;border-collapse:collapse;font-size:15px}.dqj th{font:600 12px 'Golos Text',Arial,sans-serif;color:#5F5F67;text-align:right;height:32px}.dqj td{height:42px;border-top:1px solid #EFEFF2;text-align:right;font-weight:600;white-space:nowrap}.dqj :is(th,td):first-child{text-align:left;white-space:normal}.dqj .kd{padding-left:24px}
+.dqa{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:18px 26px;border-bottom:1px solid #E4E4E8}.dqa>div{flex:1 1 260px}.dqa b{display:block;font-size:17px;font-weight:600}.dqa>div>span{display:block;font-size:14px;color:#5F5F67;margin-top:2px}.dqa button{padding:0 18px}
+.dqt{padding:16px 26px 20px}.dqt h2{margin:0 0 6px;font:500 13px 'Golos Text',Arial,sans-serif!important;color:#5F5F67}.dqt>div{display:flex;gap:20px;padding:5px 0;font-size:15px}.dqt>div>span:first-child{flex:0 0 120px;font-size:14px;color:#5F5F67}
+.dql{flex:1 1 280px;min-width:0}.dql h2{margin:0 0 8px;font:600 16px 'Rubik',Arial,sans-serif}.dql i{font-style:normal;font-weight:500;color:#5F5F67;margin-left:8px}.dql ul{list-style:none;margin:0;padding:6px;border-radius:14px;background:#F7F7F9}.dql li button{width:100%;min-height:60px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 12px;border:0;border-radius:14px;background:none;text-align:left;font:inherit;color:inherit}.dql li button:hover{background:#EBEBEF}.dql li b{display:block;font-size:14px;font-weight:600}.dql small{display:block;font-size:13px;color:#4A4A52}.dql .mrh{color:var(--m-gagal,#BA1A2B);font-weight:600}.dql .ka b{white-space:nowrap}.dqx{min-height:44px;padding:0 12px;border:0;background:none;color:#3E574F;font:600 14px 'Golos Text',Arial,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.dq button:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+@media (max-width:720px){.dqk{border-right:0;padding:16px 16px 0}.dqh dl{grid-template-columns:1fr 1fr;padding:14px 16px}.dqr,.dqp,.dqj,.dqa,.dqt{padding-left:16px;padding-right:16px}.dqr{flex-direction:column;align-items:stretch}.dqr i{flex:0 0 12px;width:1px;height:12px;margin:-12px 0 -12px 24px}.dqt>div{flex-direction:column;gap:0}.dqt>div>span:first-child{flex:none}}
+.dq .pt,.dq .pu{min-height:44px;min-width:104px;border:0;border-radius:10px;font:600 15px 'Golos Text',Arial,sans-serif}.pt{background:#F1F1F4;color:#1C1C1E}.pt:hover{background:#E6E6EB}.pu{background:#1C1C1E;color:#fff}.pu:hover{background:#3A3A40}.dq button{cursor:pointer}.dql .ka{text-align:right}.dql ul+h2{margin-top:22px}.dqe{margin-top:24px}
+</style>
+<style id="cta-256">
+/* Warna CTA (ADR-0256): hijau = pekerjaan yang menunggu; sage muda + centang = pilihan aktif; abu + centang = langkah selesai. */
+:root{--btn:#2A6F5A;--btnHover:#225C4A;--pick:#DCE8E3;--pickInk:#1C1C1E;--dn:#ECECEF}
+.dk{--pick:#2F443C;--pickInk:#EEF3F0;--dn:#2C2C31}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off),.pu,.qdo:not(.g),button.done:not(.ghostb):not(.node):not(.sim):not(.ln){background:#2A6F5A!important;color:#fff!important;border-color:#2A6F5A}
+:is(button,a).b:not(.g):not(.g2):not(.o):not(.dng):not(.off):hover,.pu:hover,.qdo:not(.g):hover,button.done:not(.ghostb):not(.node):not(.sim):not(.ln):hover{background:#225C4A!important;border-color:#225C4A}
+.b.g:not(.dng):hover,.b.g2:hover{background:#ECECEF!important;color:#1C1C1E!important}
+.b.dng,.btn.dng,.b.g.dng{background:#fff!important;color:#1C1C1E!important;text-decoration:none!important;box-shadow:inset 0 0 0 1px #8E8E96!important}
+.b.dng:hover,.btn.dng:hover{background:#F3F3F5!important}
+.g .btn.dng{background:transparent!important;color:#EEF3F0!important;box-shadow:inset 0 0 0 1px #74857D!important}
+.dk .btn.dng{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--field)!important}
+.k7s.on,.pchip.on,.review button[aria-pressed="true"],.bsw[aria-pressed="true"],.chip[aria-pressed="true"],.fc[aria-pressed="true"],.fc.on,.tg[aria-pressed="true"],.mb[aria-pressed="true"],.k7scope button[aria-pressed="true"],.seg button.on,button.seg.on,.seg[aria-pressed="true"],.seg2[aria-pressed="true"],button.st.on:not(.k7),.ot.on,.lg.on,.fa.on,.fv.on,.try.on,.qchip.on,.xchip.on,.exb button[aria-pressed=true],.exb label:has(:checked),.pil label:has(:checked),.k7s.on:hover,.pchip.on:hover,.review button[aria-pressed="true"]:hover,.bsw[aria-pressed="true"]:hover,.chip[aria-pressed="true"]:hover,.fc[aria-pressed="true"]:hover,.fc.on:hover,.tg[aria-pressed="true"]:hover,.mb[aria-pressed="true"]:hover,.k7scope button[aria-pressed="true"]:hover,.seg button.on:hover,button.seg.on:hover,.seg[aria-pressed="true"]:hover,.seg2[aria-pressed="true"]:hover,button.st.on:not(.k7):hover,.ot.on:hover,.lg.on:hover,.fa.on:hover,.fv.on:hover,.try.on:hover,.qchip.on:hover,.xchip.on:hover,.exb button[aria-pressed=true]:hover,.exb label:has(:checked):hover,.pil label:has(:checked):hover{background:var(--pick)!important;color:var(--pickInk)!important;border-color:transparent!important}
+.k7s.on::before,.pchip.on::before,.review button[aria-pressed="true"]::before,.bsw[aria-pressed="true"]::before,.chip[aria-pressed="true"]::before,.fc[aria-pressed="true"]::before,.fc.on::before,.tg[aria-pressed="true"]::before,.mb[aria-pressed="true"]::before,.k7scope button[aria-pressed="true"]::before,.seg button.on::before,button.seg.on::before,.seg[aria-pressed="true"]::before,.seg2[aria-pressed="true"]::before,button.st.on:not(.k7)::before,.ot.on::before,.lg.on::before,.fa.on::before,.fv.on::before,.try.on::before,.qchip.on::before,.xchip.on::before,.exb button[aria-pressed=true]::before,.exb label:has(:checked)::before,.pil label:has(:checked)::before{content:""!important;display:inline-block;position:static;flex:0 0 14px;width:14px;height:14px;margin:0 6px 0 0;vertical-align:-2px;border:0;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat!important}
+.dk .k7s.on::before,.dk .pchip.on::before,.dk .review button[aria-pressed="true"]::before,.dk .bsw[aria-pressed="true"]::before,.dk .chip[aria-pressed="true"]::before,.dk .fc[aria-pressed="true"]::before,.dk .fc.on::before,.dk .tg[aria-pressed="true"]::before,.dk .mb[aria-pressed="true"]::before,.dk .k7scope button[aria-pressed="true"]::before,.dk .seg button.on::before,.dk button.seg.on::before,.dk .seg[aria-pressed="true"]::before,.dk .seg2[aria-pressed="true"]::before,.dk button.st.on:not(.k7)::before,.dk .ot.on::before,.dk .lg.on::before,.dk .fa.on::before,.dk .fv.on::before,.dk .try.on::before,.dk .qchip.on::before,.dk .xchip.on::before,.dk .exb button[aria-pressed=true]::before,.dk .exb label:has(:checked)::before,.dk .pil label:has(:checked)::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%23B9D3C8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
+.node.done,.ln.done,.sim.done{background:var(--dn)!important;color:#1C1C1E!important;border-left-color:transparent!important}
+.node.done,.ln.done{position:relative;padding-right:34px!important}
+.node.done::after,.ln.done::after{content:"";position:absolute;right:12px;top:12px;width:16px;height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+.sim.done b::after{content:"";display:inline-block;width:12px;height:12px;margin-left:5px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M2.5 7.5l3 3 6-7' fill='none' stroke='%233E574F' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.lnl,.dqr i,.steps:before{background:#C9C9D0!important}
+.st3.now{background:var(--pick)!important;color:#1C1C1E!important;border-color:transparent!important}
+.ava{background:#DCDDE2!important;color:#1C1C1E!important}
+.badge:not(.k7badge){background:#E4E4E8!important;color:#1C1C1E!important}
+.bar .hg .badge{background:#1C1C1E!important;color:#fff!important}
+.dk .badge{background:var(--track)!important;color:var(--ink)!important}
+.bulk{background:var(--surf,#fff)!important;color:var(--ink,#1C1C1E)!important;box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.12)}
+.bulk .btn.s{background:#F3F3F5!important;color:#1C1C1E!important}
+.dk .bulk{box-shadow:0 0 0 1px var(--line)}.dk .bulk .btn.s{background:var(--btn2)!important;color:var(--ink)!important}
+.b.o{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #D6D6DB!important;border-color:transparent}.b.o:hover{background:#F3F3F5!important}
+.dq .pt{background:#fff!important;box-shadow:inset 0 0 0 1px #8E8E96}.dq .pt:hover{background:#F3F3F5!important}
+.k7demo button.st.on,.k7demo button.st.on:hover{background:var(--pick)!important;color:#1C1C1E!important}
+.fa.on *,.lg.on *{color:#4A4A52!important}
+.card[aria-labelledby^="pt-h"] .rava.tmp,.rava.tmp,.qlist .rava.qn{background:#fff!important;color:#1C1C1E!important;box-shadow:inset 0 0 0 1px #8A8C95,2px -2px 0 -.5px #fff,2px -2px 0 .5px #8A8C95,4px -4px 0 -.5px #fff,4px -4px 0 .5px #8A8C95!important}
+.node.done span{color:#4A4A52!important}.node.done>span:first-child,.node.done>span:first-child *{color:#1C1C1E!important}
+.node.sel,.sim.sel{box-shadow:0 0 0 2px #fff,0 0 0 5px #3E574F!important}
+.av{background:#DCDDE2!important;color:#1C1C1E!important}.dk .av{background:var(--track)!important;color:var(--ink)!important}
+.bbar{position:sticky;bottom:12px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 10px 10px 18px;border-radius:14px;background:var(--surf,#fff);color:var(--ink,#1C1C1E);box-shadow:0 0 0 1px #D6D6DB,0 10px 28px rgba(20,20,30,.14)}.bbar .is{flex:1 1 240px;min-width:0;font-size:14px;line-height:20px}.bbar .is b{display:block;font-size:15px;font-weight:600}.bbar .is>span{color:var(--body,#4A4A52)}
+.dk .bbar{box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(0,0,0,.4)}
+.vchip.ok3{background:#DCE8E3!important;color:#1C1C1E!important}
+input[type=checkbox],input[type=radio]{accent-color:#3E574F}
+.ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
+</style>
+<style data-baca>.sev{background:none!important;color:inherit!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)!important}.actas,.sug{border-left:0!important}</style>
+<style data-hp>@media (max-width:720px){.bar .hg-c{min-width:0;max-width:100%;flex-wrap:nowrap!important;gap:6px!important}.bar .hg-c .ten{flex:1 1 0!important;min-width:0}.bar .hg-c .ten-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .hg-c .ten .per{flex:none;white-space:nowrap}.bar .hg-c .hgr{display:none}.bar .hg-c .k7tb,.bar .hg-c .tb{padding:0 6px}.bar .hg-c .who{padding:0}.bar .hg-c .who>span:not(.ava){display:none}.bar .hg-c>.mwrap:first-child,.bar .hg-c>.mwrap:has(.ten){flex:1 1 0!important;min-width:0}.bar .hg-c>*{min-width:0}.bar .hg-c .mwrap .ten{max-width:100%}.menu{min-width:0!important;max-width:calc(100vw - 24px)}
+.rvw.rvw{left:16px!important;right:auto!important;max-width:calc(100vw - 32px);box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rvw>*{flex:none;white-space:nowrap}
+main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!important;overflow-wrap:anywhere}main h1.minc+p,main h1+p{font-size:15px!important}
+.d-compact .card[aria-labelledby^="pt-h"] .row,.card[aria-labelledby^="pt-h"] .qlist .row{display:grid!important;grid-template-columns:auto auto minmax(0,1fr)!important;gap:8px 10px!important;align-items:center;padding:14px!important;height:auto!important}.d-compact .card[aria-labelledby^="pt-h"] .row>:nth-child(3){grid-column:1/-1;grid-row:2}.d-compact .card[aria-labelledby^="pt-h"] .row>:nth-child(4){grid-column:3;grid-row:1;justify-self:end}.d-compact .card[aria-labelledby^="pt-h"] .row>:nth-child(n+5){grid-column:1/-1;justify-self:start}
+.tag{flex:none!important;white-space:nowrap}.cardh>*{flex-wrap:wrap}.bbar>*{margin-inline:0!important}main aside,.side{min-width:0!important}main aside>*,.side *{min-width:0}.side .mono,.side td{overflow-wrap:anywhere}.mono[style*="font-size: 34px"]{font-size:22px!important}.mono[style*="font-size: 28px"]{font-size:21px!important;white-space:nowrap}select,input{max-width:100%;min-width:0!important}.pad div[style*="display: flex"],.pad div[style*="display: flex"]{flex-wrap:wrap}main{padding:16px 14px 40px!important}.ivb{flex-direction:column;align-items:stretch!important;gap:8px}.ivh{max-width:none!important}.iv{display:grid!important;grid-template-columns:32px minmax(0,1fr) auto!important;gap:2px 10px!important;padding:10px 4px!important;height:auto!important;align-items:center}.iv>:nth-child(1){grid-column:1;grid-row:1/4}.iv>:nth-child(2){grid-column:2;grid-row:1;justify-self:start}.iv>:nth-child(6){grid-column:3;grid-row:1;font-weight:600}.iv>:nth-child(3){grid-column:2/4;grid-row:2}.iv>:nth-child(4){grid-column:2;grid-row:3}.iv>:nth-child(7){grid-column:3;grid-row:3}.iv>:nth-child(5),.iv.ivt{display:none!important}}</style>
+<style data-setelah>@media (max-width:720px){.bsp.bsp{position:fixed;inset:auto 12px 12px;width:auto;max-height:70vh;border-radius:14px}.bsp.bsp li{grid-template-columns:12px 40px minmax(0,1fr);overflow-wrap:anywhere}.bsp.bsp li>:nth-child(n+4){grid-column:3}.wrap[data-skullet=loading]{overflow-x:clip}}</style>
+<style data-mata>:root[data-mata=m]{--m-o2c:#2D5845;--m-gagal:#840028;--m-tahan:#AC4D07;--m-beres:#437967;--m-p2p:#59406E;--m-stok:#236BA5;--m-lain:#2D6C71;--g-gagal:#E4856E;--g-tahan:#FFD54F;--g-beres:#7AEDC5;--g-p2p:#DEBAD0;--g-stok:#92CAFF;--g-lain:#54ABC9;--m-p2p-k:#59406E;--m-stok-k:#236BA5}:root[data-mata=m] .nv3 .fl-o2c{--fls:#DDE8E2;--nva:#B8CFC3;--fi:#2D5845}:root[data-mata=m] .nv3 .fl-p2p{--fls:#EAE2EE;--nva:#D1C3DA;--fi:#59406E}:root[data-mata=m] .nv3 .fl-inv{--fls:#DEE7F6;--nva:#BBCEEA;--fi:#236BA5}:root[data-mata=m] .nv3 .fl-gl{--fls:#F4F4F6;--nva:#D9DADF;--fi:#43444B}:root[data-mata=m] .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fls:#D9E9EA;--nva:#B5D2D5;--fi:#2D6C71}:root[data-mata=k]{--m-o2c:#214D44;--m-gagal:#CC273B;--m-tahan:#714C19;--m-beres:#677243;--m-p2p:#6A4C7F;--m-stok:#576885;--m-lain:#0C747E;--g-gagal:#FF818C;--g-tahan:#F2D579;--g-beres:#B5DB95;--g-p2p:#C993B0;--g-stok:#94C3EF;--g-lain:#51ADBB;--m-p2p-k:#6A4C7F;--m-stok-k:#576885}:root[data-mata=k] .nv3 .fl-o2c{--fls:#DBE8E5;--nva:#B4CFC8;--fi:#214D44}:root[data-mata=k] .nv3 .fl-p2p{--fls:#EAE2EE;--nva:#D1C3DA;--fi:#6A4C7F}:root[data-mata=k] .nv3 .fl-inv{--fls:#E0E7F6;--nva:#BECDEA;--fi:#576885}:root[data-mata=k] .nv3 .fl-gl{--fls:#F4F4F6;--nva:#D9DADF;--fi:#48454C}:root[data-mata=k] .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fls:#D9E9EB;--nva:#B5D2D6;--fi:#0C747E}:root[data-mata] :is(.kertas,.paper,.pg,.sheet,.lembar,[data-cetak]){--m-o2c:#3E574F;--m-gagal:#BA1A2B;--m-tahan:#7A4B00;--m-beres:#506E2C;--m-p2p:#784E7C;--m-stok:#3A6594;--m-lain:#287684;--g-gagal:#FF9AA2;--g-tahan:#E6C27A;--g-beres:#B3CC8E;--g-p2p:#CFB5D3;--g-stok:#9CC0E6;--g-lain:#94C5CF;--m-p2p-k:#A57FA9;--m-stok-k:#7FA6D0}</style><style data-sudut>@media screen and (forced-colors:none){[data-sq]{isolation:isolate;background-clip:text!important;-webkit-background-clip:text!important}[data-sq~=st]{position:relative}
+[data-sq]::before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;width:auto!important;height:auto!important;margin:0!important;box-sizing:border-box;border-radius:inherit;background:inherit!important;background-clip:border-box!important;-webkit-background-clip:border-box!important;clip-path:var(--sqp);opacity:1;transform:none;pointer-events:none}
+[data-sq~=tp]{border-image:linear-gradient(transparent,transparent) 1!important}[data-sq~=tp]::before{inset:calc(var(--sqt)*-1)!important;background:none!important;border:var(--sqb) solid;border-color:inherit}
+[data-sq~=tp]::after{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;border-radius:calc(var(--sqr) - var(--sqt));background:inherit!important;background-clip:border-box!important;-webkit-background-clip:border-box!important;clip-path:var(--sqq);pointer-events:none}}</style><style data-29des></style>
+</helmet>
+<div class="{{bs.cls}} {{densCls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
+<header class="bar">
+<button class="brand" type="button" onClick="{{ goHome }}" aria-label="{{ui.brandAl}}"><svg class="lgn" role="img" aria-label="tumaata" width="124.6" height="20" viewBox="0 5 535.8 86"><path fill="currentColor" fill-rule="evenodd" d="M14.85 11.12Q14.85 5 20.97 5L28.73 5Q34.85 5 34.85 11.12L34.85 20.77Q34.85 28 42.08 28L53.8 28Q59.92 28 59.92 34.12L59.92 38.68Q59.92 44.8 53.8 44.8L6.12 44.8Q0 44.8 0 38.68L0 34.12Q0 28 6.12 28L7.62 28Q14.85 28 14.85 20.77ZM70.62 34.12Q70.62 28 76.74 28L84.5 28Q90.62 28 90.62 34.12L90.62 66.97Q90.62 74.2 97.85 74.2L107.15 74.2Q114.38 74.2 114.38 66.97L114.38 34.12Q114.38 28 120.5 28L128.26 28Q134.38 28 134.38 34.12L134.38 84.88Q134.38 91 128.26 91L94.62 91Q70.62 91 70.62 67ZM145.08 34.12Q145.08 28 151.2 28L220.08 28Q244.08 28 244.08 52L244.08 84.88Q244.08 91 237.96 91L230.2 91Q224.08 91 224.08 84.88L224.08 52.03Q224.08 44.8 216.85 44.8L211.81 44.8Q204.58 44.8 204.58 52.03L204.58 84.88Q204.58 91 198.46 91L190.7 91Q184.58 91 184.58 84.88L184.58 52.03Q184.58 44.8 177.35 44.8L172.31 44.8Q165.08 44.8 165.08 52.03L165.08 84.88Q165.08 91 158.96 91L151.2 91Q145.08 91 145.08 84.88ZM258.77 34.12Q258.77 28 264.89 28L293.77 28Q317.77 28 317.77 52L317.77 84.88Q317.77 91 311.65 91L272.77 91Q254.77 91 254.77 73L254.77 70.65Q254.77 54.65 270.77 54.65L293.77 54.65Q297.77 54.65 297.77 50.65L297.77 49.73Q297.77 44.8 291.46 44.8L264.89 44.8Q258.77 44.8 258.77 38.68ZM272.92 72.45Q272.92 66.53 278.85 66.53L293.77 66.53Q297.77 66.53 297.77 70.53L297.77 75.12Q297.77 79.12 293.77 79.12L278.85 79.12Q272.92 79.12 272.92 73.2ZM332.46 34.12Q332.46 28 338.58 28L367.46 28Q391.46 28 391.46 52L391.46 84.88Q391.46 91 385.34 91L346.46 91Q328.46 91 328.46 73L328.46 70.65Q328.46 54.65 344.46 54.65L367.46 54.65Q371.46 54.65 371.46 50.65L371.46 49.73Q371.46 44.8 365.15 44.8L338.58 44.8Q332.46 44.8 332.46 38.68ZM346.62 72.45Q346.62 66.53 352.54 66.53L367.46 66.53Q371.46 66.53 371.46 70.53L371.46 75.12Q371.46 79.12 367.46 79.12L352.54 79.12Q346.62 79.12 346.62 73.2ZM417 11.12Q417 5 423.12 5L430.88 5Q437 5 437 11.12L437 20.77Q437 28 444.23 28L511.77 28Q535.77 28 535.77 52L535.77 84.88Q535.77 91 529.65 91L490.77 91Q472.77 91 472.77 73L472.77 70.65Q472.77 54.65 488.77 54.65L511.77 54.65Q515.77 54.65 515.77 50.65L515.77 49.73Q515.77 44.8 509.46 44.8L408.27 44.8Q402.15 44.8 402.15 38.68L402.15 34.12Q402.15 28 408.27 28L409.77 28Q417 28 417 20.77ZM490.92 72.45Q490.92 66.53 496.85 66.53L511.77 66.53Q515.77 66.53 515.77 70.53L515.77 75.12Q515.77 79.12 511.77 79.12L496.85 79.12Q490.92 79.12 490.92 73.2Z"/><path fill="currentColor" d="M14.85 55.47Q14.85 51.8 18.52 51.8L31.17 51.8Q34.85 51.8 34.85 55.47L34.85 66.2Q34.85 74.2 42.85 74.2L53.8 74.2Q59.92 74.2 59.92 80.32L59.92 84.88Q59.92 91 53.8 91L37.38 91Q14.85 91 14.85 71.4ZM417 55.47Q417 51.8 420.67 51.8L433.33 51.8Q437 51.8 437 55.47L437 66.2Q437 74.2 445 74.2L455.96 74.2Q462.08 74.2 462.08 80.32L462.08 84.88Q462.08 91 455.96 91L439.54 91Q417 91 417 71.4Z"/></svg><svg class="lgt2" width="26" height="26" viewBox="-18 0 96 96" aria-hidden="true"><path fill="currentColor" d="M14.85 11.12Q14.85 5 20.97 5L28.73 5Q34.85 5 34.85 11.12L34.85 20.77Q34.85 28 42.08 28L53.8 28Q59.92 28 59.92 34.12L59.92 38.68Q59.92 44.8 53.8 44.8L6.12 44.8Q0 44.8 0 38.68L0 34.12Q0 28 6.12 28L7.62 28Q14.85 28 14.85 20.77Z"/><path fill="currentColor" d="M14.85 55.47Q14.85 51.8 18.52 51.8L31.17 51.8Q34.85 51.8 34.85 55.47L34.85 66.2Q34.85 74.2 42.85 74.2L53.8 74.2Q59.92 74.2 59.92 80.32L59.92 84.88Q59.92 91 53.8 91L37.38 91Q14.85 91 14.85 71.4Z"/></svg></button>
+<button class="mnav" type="button" aria-expanded="{{ mnavOpen }}" aria-controls="spine-nav" onClick="{{ toggleMnav }}">Alur</button>
+<div class="hg hg-w"><button class="launch" type="button" aria-haspopup="dialog" onClick="{{ openPal }}"><span>{{ui.launch}}</span><span class="kbd">Ctrl K</span></button><span class="hgr" aria-hidden="true"></span>
+<div class="mwrap">
+<button class="tb" type="button" aria-expanded="{{ m.newOpen }}" onClick="{{ toggleNew }}">+ {{ui.create}}</button>
+<sc-if value="{{ m.isNew }}" hint-placeholder-val="{{ false }}">
+<div class="menu left" role="region" aria-label="{{ui.createAl}}">
+<div class="mh">{{ui.createHeader}}</div>
+<sc-for list="{{news}}" as="n" hint-placeholder-count="3"><button class="mi" type="button" onClick="{{ n.pick }}"><span>{{n.name}}</span><span class="mi-s">{{n.sub}}</span></button></sc-for>
+<div class="mh" style="text-transform:none">{{ui.createHint}}</div>
+</div>
+</sc-if>
+</div>
+</div>
+<div class="hg hg-c">
+<div class="mwrap">
+<button class="ten" type="button" aria-expanded="{{ m.entOpen }}" aria-label="{{ui.entAl}}" onClick="{{ toggleEnt }}"><span class="ten-n">{{entName}}</span><span class="per {{perCls}}">{{perName}}<span class="pst"> · {{perState}}</span></span></button>
+<sc-if value="{{ m.isEnt }}" hint-placeholder-val="{{ false }}">
+<div class="menu" role="region" aria-label="{{ui.entMenuAl}}">
+<div class="mh">{{ui.entity}}</div>
+<sc-for list="{{ents}}" as="e" hint-placeholder-count="5"><button class="mi {{e.cls}}" type="button" aria-pressed="{{ e.on }}" onClick="{{ e.pick }}"><span>{{e.name}}</span><span class="mi-s">{{e.mark}}</span></button></sc-for>
+<div class="mh">{{ui.period}}</div>
+<sc-for list="{{pers}}" as="p" hint-placeholder-count="2"><button class="mi {{p.cls}}" type="button" aria-pressed="{{ p.on }}" onClick="{{ p.pick }}"><span>{{p.name}}</span><span class="mi-s">{{p.st}}</span></button></sc-for>
+</div>
+</sc-if>
+</div>
+<span class="hgr" aria-hidden="true"></span><div class="mwrap">
+<button class="tb" type="button" aria-expanded="{{ m.notifOpen }}" aria-label="{{ui.notifAl}}" onClick="{{ toggleNotif }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"></path></svg><sc-if value="{{ hasNotif }}" hint-placeholder-val="{{ true }}"><span class="badge">{{notifN}}</span></sc-if></button>
+<sc-if value="{{ m.isNotif }}" hint-placeholder-val="{{ false }}">
+<div class="menu" role="region" aria-label="{{ui.notifH}}" style="min-width:360px">
+<div class="mh">{{ui.notifH}}</div>
+<sc-for list="{{notifs}}" as="n" hint-placeholder-count="3"><button class="mi" type="button" onClick="{{ n.pick }}" style="flex-direction:column;align-items:flex-start;gap:2px"><span>{{n.t}}</span><span class="mi-s">{{n.sub}}</span></button></sc-for>
+</div>
+</sc-if>
+</div>
+<div class="mwrap">
+<button class="who" type="button" aria-expanded="{{ m.userOpen }}" onClick="{{ toggleUser }}"><span class="ava" aria-hidden="true">{{initials}}</span><span><span class="who-n">{{person}}</span><span class="who-r">{{roleName}}</span></span></button>
+<sc-if value="{{ m.isUser }}" hint-placeholder-val="{{ false }}">
+<div class="menu" role="region" aria-label="{{ui.accountH}}">
+<div class="mh">{{ui.viewAs}}</div>
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="3"><button class="mi {{r.cls}}" type="button" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}"><span>{{r.name}}</span><span class="mi-s">{{r.sub}}</span></button></sc-for>
+<div class="mh">{{densH}}</div>
+<sc-for list="{{densList}}" as="dn" hint-placeholder-count="3"><button class="mi {{dn.cls}}" type="button" aria-pressed="{{ dn.on }}" onClick="{{ dn.pick }}"><span>{{dn.name}}</span><span class="mi-s">{{dn.mark}}</span></button></sc-for>
+<div class="mh">{{ui.langH}}</div>
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button class="mi {{l.cls}}" type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><span>{{l.name}}</span></button></sc-for>
+<div class="mh">{{ui.accountH}}</div>
+<button class="mi" type="button" onClick="{{ goSettings }}"><span>{{ui.settings}}</span><span class="mi-s">{{ui.settingsSub}}</span></button>
+</div>
+</sc-if>
+</div>
+</div>
+<sc-if value="{{ k7.on }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
+</header>
+
+<sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}">
+<div class="lockbar" role="status"><b>{{ui.lockTitle}}</b> {{ui.lockText}}</div>
+</sc-if>
+<div class="body3" style="display:flex;flex-wrap:wrap;align-items:stretch;flex:1 1 auto">
+<nav id="spine-nav" class="spine nv3 {{spineCls}} {{mnavCls}}" aria-label="{{ui.spineAl}}">
+<div class="mclose"><button class="b g" type="button" onClick="{{ toggleMnav }}">Tutup</button></div>
+<div class="stk">
+<button class="ni  {{nv.home.cls}}" type="button" aria-current="{{nv.home.cur}}" onClick="{{ goHome }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">{{ui.home}}</span><span class="ns">Tindakan</span><i class="hotn">{{homeN}}</i></button>
+<p class="gl">Alur</p>
+<sc-for list="{{chains}}" as="c" hint-placeholder-count="3"><div class="fg fl-{{c.key}}" role="group" aria-label="{{c.name}}">
+<button class="ni {{c.gcls}}" type="button" aria-expanded="{{ c.exp }}" aria-label="{{c.name}}" onClick="{{ c.press }}"><sc-if value="{{c.i_o2c}}" hint-placeholder-val="{{ false }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.500 8h5M9.500 12h5"/></svg></sc-if><sc-if value="{{c.i_p2p}}" hint-placeholder-val="{{ false }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500l2.200 11h10L20 7.500H6.200"/><circle cx="9" cy="19" r="1.400"/><circle cx="16.500" cy="19" r="1.400"/></svg></sc-if><sc-if value="{{c.i_inv}}" hint-placeholder-val="{{ false }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></svg></sc-if><sc-if value="{{c.i_gl}}" hint-placeholder-val="{{ false }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500z"/><path d="M5 19.500A1.500 1.500 0 0 0 6.500 21H19"/></svg></sc-if><span class="nm">{{c.name}}</span><span class="ns">{{c.word}}</span><i>{{c.sum}}</i><svg class="cv {{c.cv}}" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></button>
+<sc-if value="{{ c.show }}" hint-placeholder-val="{{ false }}"><div class="stg {{c.fly}}"><sc-if value="{{ c.isFly }}" hint-placeholder-val="{{ false }}"><p>{{c.name}}</p></sc-if><sc-for list="{{c.steps}}" as="s" hint-placeholder-count="3"><button class="sg {{s.cls}}" type="button" aria-current="{{s.cur}}" onClick="{{ s.pick }}"><span>{{s.name}}</span><i>{{s.count}}</i></button></sc-for></div></sc-if>
+</div></sc-for>
+<p class="gl">Aplikasi tambahan</p>
+<button class="ni  {{nv.ext.cls}}" type="button" aria-current="{{nv.ext.cur}}" onClick="{{ goExt }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/></svg><span class="nm">Ekspedisi Kilat</span><span class="ns">Ekspedisi</span></button>
+<div class="low">
+<button class="ni q {{nv.yard.cls}}" type="button" aria-current="{{nv.yard.cur}}" onClick="{{ goYard }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.500" height="16" rx="1"/><rect x="10" y="4" width="4.500" height="11" rx="1"/><rect x="16" y="4" width="4" height="7" rx="1"/></svg><span class="nm">{{ui.yard}}</span><span class="ns">Pantau</span></button><button class="ni q {{nv.studio.cls}}" type="button" aria-current="{{nv.studio.cur}}" onClick="{{ goStudio }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M6.500 9v8.500H14"/></svg><span class="nm">{{ui.studio}}</span><span class="ns">Atur</span></button><button class="ni q {{nv.settings.cls}}" type="button" aria-current="{{nv.settings.cur}}" onClick="{{ goSettings }}"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="nm">{{ui.settings}}</span><span class="ns">Pengaturan</span></button>
+</div><div class="shd"><span>{{roleName}}</span><button class="szb" type="button" aria-expanded="{{ wideStr }}" aria-label="{{szTxt}} menu" title="{{szTxt}} menu" onClick="{{ toggleRail }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></button></div></div>
+<sc-if value="{{ flyOn }}" hint-placeholder-val="{{ false }}"><button class="shade" type="button" tabindex="-1" aria-label="Tutup menu tahap" onClick="{{ closeFly }}"></button></sc-if>
+</nav>
+<sc-if value="{{ many }}" hint-placeholder-val="{{ false }}"><div class="tabsbar" role="group" aria-label="Dokumen yang dibuka bersama">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<div class="wt {{t.cls}}"><button class="wtb" type="button" aria-current="{{t.cur}}" onClick="{{ t.pick }}">{{t.name}}</button><button class="wtx" type="button" aria-label="{{t.al}}" onClick="{{ t.close }}">×</button></div>
+</sc-for>
+<button class="wback" type="button" onClick="{{ goBack }}">{{backTxt}}</button>
+</div></sc-if>
+<main data-skullet="{{ k7.sk }}" style="flex:999 1 560px;min-width:0;max-width:1160px;padding:28px 28px 40px;box-sizing:border-box">
+<sc-if value="{{ v.home }}" hint-placeholder-val="{{ true }}">
+<div class="eyebrow">{{homeEyebrow}}</div>
+<h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">{{hm.title}}</h1>
+<p style="margin:0 0 18px;font-size:16px;color:#4A4A52;max-width:820px">{{hm.intro}}</p>
+<sc-if value="{{ hm.insTop }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="it-h" style="margin-bottom:16px"><div class="sh"><h2 id="it-h" class="sht minc">{{u2.insight}}</h2><span class="kc mono">{{hm.kpiCtx}}</span></div>
+<div class="kband"><sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><button class="kpi" type="button" onClick="{{ k.pick }}"><span class="sub">{{k.label}}</span><span class="kv mono">{{k.val}}</span><span class="kc">{{k.cmp}}</span></button></sc-for></div>
+</section>
+</sc-if>
+<div class="hgrid">
+<div class="hcol" style="flex:2 1 520px">
+<sc-if value="{{ hm.tasksFirst }}" hint-placeholder-val="{{ true }}">
+<section class="card mk {{mk}}" aria-labelledby="pt-h">
+<div class="sh"><h2 id="pt-h" class="sht minc">{{u2.tasks}}</h2><span class="ptr"><span class="ct hot">{{leftN}}</span></span></div>
+<p class="sub" style="margin:0 0 4px">{{u2.tasksNote}}</p>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:16px">{{u2.noTasks}}</p></sc-if>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div class="row">
+<span class="rava" aria-hidden="true">{{r.ownI}}</span><span class="tag" style="background:{{r.bg}}">{{r.tag}}</span>
+<div style="flex:1 1 300px;min-width:0"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button><div style="font-size:16px">{{r.what}}<span class="vh"> · {{r.own}}</span></div><div class="sub"><b style="color:#1C1C1E">{{ui.why}}:</b> {{r.why}}</div></div>
+<div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
+<sc-if value="{{ r.canAct }}"><div style="display:flex;gap:8px"><button class="b" type="button" aria-label="{{r.alOk}}" onClick="{{ r.approve }}">{{r.act}}</button><button class="b g dng" type="button" aria-label="{{r.alNo}}" onClick="{{ r.reject }}">{{ui.reject}}</button></div></sc-if>
+<sc-if value="{{ r.isLocked }}"><span class="mono" style="font-size:13px;color:var(--m-gagal,#BA1A2B)">{{ui.periodClosed}}</span></sc-if>
+<sc-if value="{{ r.closed }}"><div style="display:flex;gap:12px;align-items:center"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><button class="b g" type="button" aria-label="{{r.alUndo}}" onClick="{{ r.undo }}">{{ui.undo}}</button></div></sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+<section class="card" aria-labelledby="si-h">
+<div class="sh"><h2 id="si-h" class="sht minc">{{hm.sitTitle}}</h2><span class="ct hot">{{hm.openSits}}</span></div>
+<p class="sub" style="margin:0 0 4px">{{hm.sitNote}}</p>
+<sc-if value="{{ hm.noSits }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:16px">{{u2.noSits}}</p></sc-if>
+<sc-for list="{{sits}}" as="x" hint-placeholder-count="2">
+<div class="sit">
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="sev {{x.sevCls}}">{{x.sev}}</span><b style="font-size:17px">{{x.title}}</b></div>
+<sc-if value="{{ x.hasEsc }}" hint-placeholder-val="{{ false }}"><div class="esc">{{x.esc}}</div></sc-if>
+<div class="sub" style="margin-top:4px">{{x.data}}</div>
+<sc-if value="{{ x.open }}" hint-placeholder-val="{{ true }}">
+<div class="sug"><div><b>{{u2.sug}}:</b> {{x.sug}}</div><details class="whyd"><summary>{{u2.whyQ}}</summary><div class="sub">{{x.basis}}</div></details>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="b o" type="button" onClick="{{ x.doIt }}">{{x.act}}</button><button class="b g" type="button" onClick="{{ x.take }}">{{u2.take}}</button><button class="b g" type="button" onClick="{{ x.dismiss }}">{{u2.dismiss}}</button></div></div>
+</sc-if>
+<sc-if value="{{ x.confirming }}" hint-placeholder-val="{{ false }}">
+<div class="conf" role="group" aria-label="{{u2.preview}}"><div><b>{{u2.preview}}</b> {{x.preview}}</div><div class="sub" style="margin-top:4px;color:var(--m-gagal,#BA1A2B)">{{u2.noRecallWarn}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="b" type="button" onClick="{{ x.send }}">{{x.sendLabel}}</button><button class="b g" type="button" onClick="{{ x.cancel }}">{{u2.cancel}}</button></div></div>
+</sc-if>
+<sc-if value="{{ x.closed }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px"><span class="mono" style="font-size:14px;font-weight:700">{{x.status}}</span><sc-if value="{{ x.canUndo }}"><button class="b g" type="button" aria-label="{{x.alUndo}}" onClick="{{ x.undo }}">{{ui.undo}}</button></sc-if><sc-if value="{{ x.noRecall }}"><span class="sub">{{u2.noRecall}}</span></sc-if></div></sc-if>
+</div>
+</sc-for>
+</section>
+<sc-if value="{{ hm.tasksLast }}" hint-placeholder-val="{{ false }}">
+<section class="card mk {{mk}}" aria-labelledby="pt-h2">
+<div class="sh"><h2 id="pt-h2" class="sht minc">{{u2.tasks}}</h2><span class="ct hot">{{leftN}}</span></div>
+<p class="sub" style="margin:0 0 4px">{{u2.tasksNote}}</p>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><p style="margin:12px 0 0;font-size:16px">{{u2.noTasks}}</p></sc-if>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div class="row">
+<span class="rava" aria-hidden="true">{{r.ownI}}</span><span class="tag" style="background:{{r.bg}}">{{r.tag}}</span>
+<div style="flex:1 1 300px;min-width:0"><button class="codeb" type="button" aria-label="{{r.alOpen}}" onClick="{{ r.open }}">{{r.code}}</button><div style="font-size:16px">{{r.what}}<span class="vh"> · {{r.own}}</span></div><div class="sub"><b style="color:#1C1C1E">{{ui.why}}:</b> {{r.why}}</div></div>
+<div class="mono" style="font-size:16px;font-weight:700">{{r.amount}}</div>
+<sc-if value="{{ r.canAct }}"><div style="display:flex;gap:8px"><button class="b" type="button" aria-label="{{r.alOk}}" onClick="{{ r.approve }}">{{r.act}}</button><button class="b g dng" type="button" aria-label="{{r.alNo}}" onClick="{{ r.reject }}">{{ui.reject}}</button></div></sc-if>
+<sc-if value="{{ r.isLocked }}"><span class="mono" style="font-size:13px;color:var(--m-gagal,#BA1A2B)">{{ui.periodClosed}}</span></sc-if>
+<sc-if value="{{ r.closed }}"><div style="display:flex;gap:12px;align-items:center"><span class="mono" style="font-size:14px;font-weight:700">{{r.status}}</span><button class="b g" type="button" aria-label="{{r.alUndo}}" onClick="{{ r.undo }}">{{ui.undo}}</button></div></sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</div>
+<div class="hcol" style="flex:1 1 280px">
+<sc-if value="{{ hm.hasTeam }}" hint-placeholder-val="{{ false }}">
+<section class="card" aria-labelledby="tm-h"><div class="sh"><h2 id="tm-h" class="sht minc">{{u2.team}}</h2></div>
+<p class="sub" style="margin:0 0 4px">{{u2.teamNote}}</p>
+<sc-for list="{{team}}" as="m" hint-placeholder-count="2"><div class="actr" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:15px">{{m.name}}</b><div class="kc">{{m.role}}</div><div class="kc" style="color:var(--m-gagal,#BA1A2B)">{{m.load}}</div></div><button class="b g" type="button" onClick="{{ m.pick }}">{{u2.see}}</button></div></sc-for>
+</section>
+</sc-if>
+<sc-if value="{{ hm.insSide }}" hint-placeholder-val="{{ true }}">
+<section class="card" aria-labelledby="in-h"><div class="sh"><h2 id="in-h" class="sht minc">{{u2.insight}}</h2><button class="hide" type="button" onClick="{{ hm.hideIns }}">{{u2.hide}}</button></div>
+<div class="kc mono">{{hm.kpiCtx}}</div>
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="3"><button class="kpi" type="button" onClick="{{ k.pick }}"><span class="sub">{{k.label}}</span><span class="kv mono">{{k.val}}</span><span class="kc">{{k.cmp}}</span></button></sc-for>
+</section>
+</sc-if>
+<sc-if value="{{ hm.showPin }}" hint-placeholder-val="{{ true }}">
+<section class="card" aria-labelledby="pn-h"><div class="sh"><h2 id="pn-h" class="sht minc">{{u2.pinned}}</h2><button class="hide" type="button" onClick="{{ hm.hidePin }}">{{u2.hide}}</button></div>
+<div style="display:flex;flex-wrap:wrap"><sc-for list="{{pins}}" as="n" hint-placeholder-count="3"><button class="pinc" type="button" onClick="{{ n.pick }}">{{n.name}}</button></sc-for></div>
+</section>
+</sc-if>
+<sc-if value="{{ hm.showAct }}" hint-placeholder-val="{{ true }}">
+<section class="card" aria-labelledby="ac-h"><div class="sh"><h2 id="ac-h" class="sht minc">{{u2.activity}}</h2><button class="hide" type="button" onClick="{{ hm.hideAct }}">{{u2.hide}}</button></div>
+<sc-for list="{{acts}}" as="a" hint-placeholder-count="3"><div class="actr"><button class="codeb" type="button" style="font:400 15px 'Golos Text',sans-serif;text-align:left" onClick="{{ a.pick }}">{{a.t}}</button><div class="kc">{{a.when}}</div></div></sc-for>
+</section>
+</sc-if>
+<sc-if value="{{ hm.anyHidden }}" hint-placeholder-val="{{ false }}"><button class="pl quiet" type="button" onClick="{{ hm.showAll }}">{{u2.showAll}}</button></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ v.doc }}" hint-placeholder-val="{{ false }}"><div class="dq">
+<nav class="dqc" aria-label="{{ui.location}}"><button type="button" onClick="{{ dq.home }}">{{dq.lHome}}</button><span aria-hidden="true">›</span><b aria-current="page">{{dq.kini}}</b></nav>
+<div class="eyebrow">{{dq.alur}}</div>
+<h1 id="dok-h" tabindex="-1" class="minc">{{dq.judul}}</h1>
+<p class="dqs">{{dq.sub}}</p>
+<div class="dqg"><section class="dqm" aria-label="{{dq.kini}}">
+<div class="dqh"><div class="dqk"><span style="color:{{dq.wm}}">{{dq.mod}}</span><b>{{dq.kode}}</b></div><dl><sc-for list="{{dq.ruas}}" as="f" hint-placeholder-count="6"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl></div>
+<div class="dqr" role="group" aria-label="{{ui.chainAl}}"><sc-for list="{{dq.rantai}}" as="c" hint-placeholder-count="4"><button class="sim {{c.kls}}" type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.pick }}"><b>{{c.kode}}</b><span>{{c.ket}}</span></button><sc-if value="{{ c.lagi }}"><i aria-hidden="true"></i></sc-if></sc-for></div>
+<p class="dqp"><b>{{dq.pk}}</b> · {{dq.pt}}</p>
+<sc-if value="{{ dq.tunggu }}" hint-placeholder-val="{{ true }}"><div class="dqa"><div><b>{{dq.aT}}</b><span>{{dq.aK}}</span></div><sc-if value="{{ dq.adaNo }}" hint-placeholder-val="{{ true }}"><button class="pt" type="button" onClick="{{ dq.no }}">{{dq.lNo}}</button></sc-if><button class="pu" type="button" onClick="{{ dq.ok }}">{{dq.btn}}</button></div></sc-if>
+<sc-if value="{{ dq.sudah }}" hint-placeholder-val="{{ false }}"><div class="dqa"><div role="status"><b>{{dq.aT}}</b><span>{{dq.aK}}</span></div><button class="pt" type="button" onClick="{{ dq.urung }}">{{ui.undo}}</button><sc-if value="{{ dq.adaN }}"><button class="pu" type="button" onClick="{{ dq.nP }}">{{dq.nT}}</button></sc-if></div></sc-if>
+<div class="dqt"><h2>{{dq.lWaktu}}</h2><sc-for list="{{dq.waktu}}" as="w" hint-placeholder-count="2"><div><span>{{w.t}}</span><span>{{w.w}}</span></div></sc-for></div>
+</section>
+<sc-if value="{{ dq.adaS }}" hint-placeholder-val="{{ true }}"><aside class="dql" aria-label="{{dq.lSamping}}"><sc-if value="{{ dq.adaL }}"><h2>{{dq.lLain}}<i>{{dq.nL}}</i></h2><ul><sc-for list="{{dq.lain}}" as="l" hint-placeholder-count="2"><li><button type="button" onClick="{{ l.pick }}"><span><b>{{l.nm}}</b><small>{{l.ket}}</small></span><span class="ka"><b>{{l.rp}}</b></span></button></li></sc-for></ul></sc-if><sc-if value="{{ dq.adaR }}"><h2>{{dq.lKait}}</h2><ul><sc-for list="{{dq.kait}}" as="l" hint-placeholder-count="2"><li><button type="button" onClick="{{ l.pick }}"><span><b>{{l.nm}}</b><small>{{l.ket}}</small></span><span class="ka"><b>{{l.rp}}</b></span></button></li></sc-for></ul></sc-if></aside></sc-if>
+</div></div></sc-if>
+<sc-if value="{{ v.place }}" hint-placeholder-val="{{ false }}">
+<nav class="crumb" aria-label="{{ui.location}}"><span>{{p.group}}</span><span aria-hidden="true">›</span><span style="color:#1C1C1E;font-weight:700" aria-current="page">{{p.name}}</span><sc-if value="{{ yardLink.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="margin:0 4px">·</span><button class="crb" type="button" onClick="{{ yardLink.go }}">{{yardLink.label}}</button></sc-if></nav>
+<h1 class="minc" style="margin:8px 0 6px;font-size:38px;font-weight:600;line-height:1.15">{{p.title}}</h1>
+<p style="margin:0 0 20px;font-size:16px;color:#4A4A52">{{p.desc}}</p>
+<sc-if value="{{ yardPick.on }}" hint-placeholder-val="{{ false }}"><div class="dtabs" role="group" aria-label="{{yardPick.al}}"><sc-for list="{{yardPick.list}}" as="y" hint-placeholder-count="4"><button class="dtab {{y.cls}}" type="button" aria-pressed="{{ y.on }}" onClick="{{ y.pick }}">{{y.name}}</button></sc-for></div></sc-if>
+<sc-if value="{{ p.isSettings }}" hint-placeholder-val="{{ false }}">
+<h2 class="mono" style="font-size:12px;font-weight:500;color:#4A4A52;text-transform:uppercase;margin:0 0 8px">{{ui.langH}}</h2>
+<div role="group" aria-label="{{ui.langH}}" style="display:flex;gap:8px;margin-bottom:24px">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button class="lg {{l.cls}}" type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}">{{l.name}}</button></sc-for>
+</div>
+<div class="grid3">
+<sc-for list="{{admin}}" as="a" hint-placeholder-count="6"><button class="adm" type="button" onClick="{{ a.pick }}"><b class="minc" style="font-size:20px;color:#1C1C1E">{{a.name}}</b><span>{{a.desc}}</span></button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ p.isReport }}" hint-placeholder-val="{{ false }}">
+<div class="dtabs" role="group" aria-label="{{ui.reports}}">
+<sc-for list="{{reps}}" as="t" hint-placeholder-count="3"><button class="dtab {{t.cls}}" type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}">{{t.name}}</button></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ inv.on }}" hint-placeholder-val="{{ false }}">
+<div class="ivb"><div role="group" aria-label="Saringan faktur"><sc-for list="{{inv.filters}}" as="q" hint-placeholder-count="2"><button class="ivf {{q.cls}}" type="button" aria-pressed="{{ q.on }}" onClick="{{ q.pick }}">{{q.name}}</button></sc-for></div><span class="ivh" role="status">{{inv.hint}}</span></div>
+<div class="iv ivt"><span></span><span>Nomor</span><span>Pelanggan</span><span>Jatuh tempo</span><span>Penjual</span><span>Sisa (Rp)</span><span>Keadaan</span></div>
+<sc-for list="{{inv.rows}}" as="r" hint-placeholder-count="8"><div class="iv {{r.cls}}"><label><input type="checkbox" checked="{{r.sel}}" onChange="{{ r.pick }}" aria-label="Pilih {{r.no}}"></label><button class="ivn" type="button" onClick="{{ r.open }}">{{r.no}}</button><span>{{r.cust}}</span><span>{{r.due}}</span><span>{{r.sales}}</span><span>{{r.amt}}</span><span class="{{r.scls}}">{{r.state}}</span></div></sc-for>
+<sc-if value="{{ inv.some }}" hint-placeholder-val="{{ false }}"><div class="bbar" role="toolbar" aria-label="Tindakan untuk faktur terpilih"><div class="is"><b>{{inv.n}} dipilih</b><span>{{inv.ket}}</span></div><button class="b g" type="button" onClick="{{ inv.clear }}">Batalkan pilihan</button><sc-if value="{{ inv.many }}" hint-placeholder-val="{{ false }}"><button class="b o" type="button" onClick="{{ inv.open }}">Buka bersama ({{inv.n}})</button></sc-if></div></sc-if>
+</sc-if>
+<sc-if value="{{ p.isPlain }}" hint-placeholder-val="{{ true }}">
+<section class="card"><p style="margin:0 0 16px;font-size:16px;line-height:1.5">{{p.note}}</p><button class="b" type="button" onClick="{{ goHome }}">{{ui.backHome}}</button></section>
+</sc-if>
+</sc-if>
+<div class="mono" style="font-size:13px;color:#4A4A52;margin-top:32px">{{ui.sample}}</div>
+</main>
+</div>
+<sc-if value="{{ pal }}" hint-placeholder-val="{{ false }}">
+<div class="veil">
+<div class="pal" role="dialog" aria-label="{{ui.palAl}}">
+<label for="pq" style="position:absolute;left:-9999px">{{ui.palAl}}</label>
+<input id="pq" class="pin" type="text" value="{{q}}" onInput="{{ onQ }}" placeholder="{{ui.palHint}}" autocomplete="off">
+<sc-for list="{{sections}}" as="s" hint-placeholder-count="3">
+<div role="group" aria-label="{{s.name}}"><h2 class="mh" style="font-weight:500">{{s.name}}</h2>
+<sc-for list="{{s.items}}" as="h" hint-placeholder-count="3"><button class="mi" type="button" onClick="{{ h.pick }}"><span>{{h.name}}</span><span class="mi-s">{{h.sub}}</span></button></sc-for>
+</div>
+</sc-for>
+<sc-if value="{{ noHits }}" hint-placeholder-val="{{ false }}"><div role="status" style="padding:12px;font-size:16px;color:#4A4A52">{{noHitsText}}</div></sc-if>
+<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="b g" type="button" onClick="{{ closePal }}">{{ui.close}}</button></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ bs.on }}" hint-placeholder-val="{{ false }}">
+<aside class="bsp" aria-labelledby="bs-h">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 id="bs-h">{{bs.title}}</h2><div class="sub">{{bs.sub}}</div></div><button class="bsx" type="button" onClick="{{ bs.toggle }}">{{bs.close}}</button></div>
+<div class="bsc"><span><i class="bsd ok"></i>{{bs.nOk}}</span><span><i class="bsd adj"></i>{{bs.nAdj}}</span><span><i class="bsd new"></i>{{bs.nNew}}</span></div>
+<ul><sc-for list="{{bs.items}}" as="b" hint-placeholder-count="6"><li><i class="bsd {{b.kind}}"></i><span class="bsg">{{b.gid}}</span><span>{{b.label}}</span><span class="bsk {{b.kind}}">{{b.word}}</span></li></sc-for></ul>
+<div class="bsf">{{bs.foot}}</div>
+</aside>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+// Menu bar atas di lapisan pilihan (ADR-0267). Tampil di lapisan teratas peramban, di bawah tombolnya, dan menggulir bila layarnya pendek.
+class TmMenu {
+  constructor(h) {
+    this.taruh = () => document.querySelectorAll('.menu').forEach((m) => this.letak(m));
+    const pasang = { componentDidMount: () => { addEventListener('resize', this.taruh); this.taruh(); }, componentDidUpdate: this.taruh, componentWillUnmount: () => removeEventListener('resize', this.taruh) };
+    for (const k in pasang) { const asli = h[k]; h[k] = (...z) => { pasang[k](); return asli && asli.apply(h, z); }; }
+  }
+  letak(m) {
+    if (!m.showPopover || !m.parentElement) return;
+    if (!m.matches(':popover-open')) { m.setAttribute('popover', 'manual'); m.showPopover(); }
+    const T = 8, a = m.parentElement.getBoundingClientRect(), L = document.documentElement.clientWidth, w = Math.min((m.dataset.lebar = m.dataset.lebar || Math.max(300, parseFloat(m.style.minWidth) || 0), +m.dataset.lebar), L - 2 * T);
+    const x = m.classList.contains('left') ? a.left : a.right - w, y = Math.max(T, a.bottom + 6);
+    Object.assign(m.style, { position: 'fixed', inset: 'auto', margin: '0', boxSizing: 'border-box', width: w + 'px', minWidth: '0', left: Math.max(T, Math.min(L - T - w, x)) + 'px', top: y + 'px', maxHeight: Math.max(160, innerHeight - y - T) + 'px', overflowY: 'auto' });
+  }
+}
+// Pop-up di lapisan teratas peramban (ADR-0267). Esc menutup yang paling atas, fokus kembali ke pembukanya, isi panjang menggulir di dalam.
+class TmDialog {
+  constructor(h) {
+    this.T = [];
+    this.kunci = (e) => this.tekan(e); this.klik = (e) => { const t = this.T[this.T.length - 1]; if (t && e.target === t.e && (t.e.matches('.veil') || !t.e.querySelector('input,textarea,select'))) this.tutup(t.e); };
+    const pasang = { componentDidMount: () => { document.addEventListener('keydown', this.kunci); document.addEventListener('mousedown', this.klik); this.lihat(); }, componentDidUpdate: () => this.lihat(), componentWillUnmount: () => { document.removeEventListener('keydown', this.kunci); document.removeEventListener('mousedown', this.klik); } };
+    for (const k in pasang) { const asli = h[k]; h[k] = (...z) => { pasang[k](); return asli && asli.apply(h, z); }; }
+  }
+  lihat() {
+    const D = [...document.querySelectorAll('.dlg,.veil,.scr:has(>.pop)')];
+    for (const t of this.T.filter((t) => !D.includes(t.e))) { this.T.splice(this.T.indexOf(t), 1); setTimeout(() => { const a = document.activeElement; if ((!a || a === document.body) && t.asal && t.asal.isConnected) t.asal.focus({ preventScroll: true }); }, 80); }
+    for (const e of D) {
+      if (!e.showPopover || e.matches(':popover-open')) continue;
+      const p = e.firstElementChild; this.T.push({ e, asal: document.activeElement });
+      e.setAttribute('popover', 'manual'); e.showPopover();
+      Object.assign(e.style, { position: 'fixed', inset: '0', width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none', margin: '0', border: '0', paddingInline: '16px', boxSizing: 'border-box', color: 'inherit', overflow: 'hidden', zIndex: 'auto' });
+      if (!p.matches('.pop')) { const atas = parseFloat(getComputedStyle(e).paddingTop) || 0, jarak = innerHeight < 700 ? 16 : Math.min(atas, 140); if (atas > 16) e.style.paddingTop = jarak + 'px'; Object.assign(p.style, { boxSizing: 'border-box', maxWidth: '100%', maxHeight: 'calc(100dvh - ' + (atas > 16 ? jarak + 16 : 32) + 'px)', overflowY: 'auto', overscrollBehavior: 'contain' }); }
+      else p.style.maxHeight = innerWidth > 720 ? 'calc(100dvh - 48px)' : '94dvh';
+      if (p.matches('.pal')) p.setAttribute('aria-modal', 'true');
+      setTimeout(() => { if (!e.isConnected || e.contains(document.activeElement)) return; const f = p.matches('.pal') ? p.querySelector('input') : p.querySelector('h2,h3'); if (f) { if (!f.matches('input')) { f.tabIndex = -1; f.style.outline = '0'; } f.focus({ preventScroll: true }); } }, 90);
+    }
+  }
+  tutup(e) { const b = [...e.querySelectorAll('button')].find((b) => /^(Tutup|Batal|Close|Cancel)$/.test((b.getAttribute('aria-label') || b.textContent).trim())); if (b) b.click(); }
+  tekan(e) {
+    const t = this.T[this.T.length - 1]; if (e.defaultPrevented) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { const c = !t && [...document.querySelectorAll('button')].find((b) => /Ctrl ?K/.test(b.textContent)); if (c) { e.preventDefault(); c.click(); } return; }
+    if (!t) return;
+    const p = t.e, b = [...p.querySelectorAll('a[href],button,input,select,textarea,[tabindex="0"]')].filter((x) => x.offsetWidth && !x.disabled && x.tabIndex >= 0), i = b.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); this.tutup(p); }
+    else if (e.key === 'Tab' && b.length && (e.shiftKey ? i <= 0 : i === b.length - 1)) { e.preventDefault(); b[e.shiftKey ? b.length - 1 : 0].focus(); }
+    else if (p.matches('.veil')) { const m = b.filter((x) => x.matches('.mi')), j = m.indexOf(document.activeElement); if (/^Arrow(Up|Down)$/.test(e.key) && m.length) { e.preventDefault(); const n = j + (e.key === 'ArrowDown' ? 1 : -1); (n < 0 ? p.querySelector('input') || m[0] : m[Math.min(n, m.length - 1)]).focus(); } else if (e.key === 'Enter' && j < 0 && document.activeElement.matches('input') && m[0]) { e.preventDefault(); m[0].click(); } }
+  }
+}
+// Penglihatan warna milik akun. Contoh di sini menyimpannya di peramban, supaya semua layar ikut.
+(() => {
+  if (typeof window === 'undefined' || window.__mata) return;
+  const K = 'tumaata.penglihatan', R = document.documentElement;
+  const baca = () => { try { return localStorage.getItem(K) || 'b'; } catch (e) { return 'b'; } };
+  const pasang = (v) => { if (v === 'm' || v === 'k') R.dataset.mata = v; else delete R.dataset.mata; };
+  window.__mata = { baca, pilih: (v) => { try { localStorage.setItem(K, v); } catch (e) {} pasang(v); } };
+  pasang(baca()); addEventListener('storage', (e) => { if (e.key === K) pasang(baca()); });
+})();
+// Sudut squircle (ADR-0272): hanya lapisan latar yang dipotong, jadi garis fokus dan bayangan tetap utuh.
+(() => {
+  if (typeof window === 'undefined' || window.__sudut || typeof ResizeObserver === 'undefined') return;
+  window.__sudut = 1; const HALUS = 0.6;
+  const jalur = (w, h, r0) => {
+    const m = Math.min(w, h) / 2, r = Math.min(r0, m), s = Math.min(HALUS, m / r - 1), p = Math.min((1 + HALUS) * r, m), rad = Math.PI / 180;
+    const l = Math.sin(45 * (1 - s) * rad) * r * Math.SQRT2, e = r * Math.tan(22.5 * s * rad), c = e * Math.cos(45 * s * rad), d = c * Math.tan(45 * s * rad), b = (p - l - c - d) / 3, a = 2 * b;
+    const f = (...x) => x.map((v) => v.toFixed(3)).join(' '), k = 'a' + f(r, r) + ' 0 0 1 ';
+    return 'path("M' + f(w - p, 0) + 'c' + f(a, 0, a + b, 0, a + b + c, d) + k + f(l, l) + 'c' + f(d, c, d, b + c, d, a + b + c) + 'L' + f(w, h - p) + 'c' + f(0, a, 0, a + b, -d, a + b + c) + k + f(-l, l) + 'c' + f(-c, d, -b - c, d, -a - b - c, d) + 'L' + f(p, h) + 'c' + f(-a, 0, -a - b, 0, -a - b - c, -d) + k + f(-l, -l) + 'c' + f(-d, -c, -d, -b - c, -d, -a - b - c) + 'L' + f(0, p) + 'c' + f(0, -a, 0, -a - b, d, -a - b - c) + k + f(l, -l) + 'c' + f(c, -d, b + c, -d, a + b + c, -d) + 'Z")';
+  };
+  const GANTI = /^(INPUT|SELECT|TEXTAREA|IMG|TABLE|TR|TD|TH|THEAD|TBODY|VIDEO|CANVAS|IFRAME|HR)$/;
+  const buram = (c) => /^rgb\(/.test(c) || /, 1\)$/.test(c), beda = (x, k, v) => { if (x.style.getPropertyValue(k) !== v) x.style.setProperty(k, v); };
+  const lepas = (x) => { x.removeAttribute('data-sq'); ['--sqp', '--sqq', '--sqb', '--sqt', '--sqr'].forEach((k) => x.style.removeProperty(k)); };
+  const ro = new ResizeObserver((l) => l.forEach((e) => { if (e.target.hasAttribute('data-sq')) ukur(e.target); }));
+  const ukur = (x) => {
+    const w = x.offsetWidth, h = x.offsetHeight; if (!w || !h) return;
+    const r = +x.dataset.sqr; beda(x, '--sqp', jalur(w, h, r));
+    if (x.dataset.sq.includes('tp')) { const t = +x.dataset.sqt; beda(x, '--sqq', jalur(w - 2 * t, h - 2 * t, r - t)); beda(x, '--sqt', t + 'px'); beda(x, '--sqr', r + 'px'); beda(x, '--sqb', Math.floor(Math.min(20, w / 2, h / 2)) + 'px'); }
+  };
+  const semua = () => {
+    const C = [], buruk = new Set();
+    for (const x of document.body.querySelectorAll('*')) {
+      if (x.ownerSVGElement || x.tagName === 'SCRIPT' || x.tagName === 'STYLE') continue;
+      const z = getComputedStyle(x), ada = x.dataset.sq || '';
+      if (z.display === 'none') continue;
+      if ((z.position === 'absolute' || z.position === 'fixed') && !/inset|rect/.test(z.clipPath + z.clip)) {
+        const atas = z.position === 'fixed' || +z.zIndex > 0;
+        for (let a = x.parentElement; a && a !== document.body; a = a.parentElement) {
+          const asli = getComputedStyle(a).position === 'static' || (a.dataset.sq || '').includes('st');
+          if (asli || atas) buruk.add(a); else break;
+        }
+      }
+      const r = parseFloat(z.borderTopLeftRadius), t = parseFloat(z.borderTopWidth);
+      if (!(r === 10 || r === 14 || r === 18) || GANTI.test(x.tagName) || z.borderTopLeftRadius !== z.borderBottomRightRadius || z.borderTopLeftRadius !== z.borderTopRightRadius || z.borderTopLeftRadius !== z.borderBottomLeftRadius || z.overflow !== 'visible' || !/^(block|flex|grid|inline-block|inline-flex|inline-grid|list-item)$/.test(z.display) || z.backdropFilter !== 'none' || x.closest('[data-cetak],.kertas,.paper')) { if (ada) lepas(x); continue; }
+      if (/inset/.test(z.boxShadow) || x.__tetap) { if (ada) lepas(x); continue; }
+      if (!ada) { const a = getComputedStyle(x, '::after'); if (getComputedStyle(x, '::before').content !== 'none' || (a.content !== 'none' && +a.zIndex < 0)) continue; }
+      let m = 'p';
+      if (t > 0) {
+        if (!ada && getComputedStyle(x, '::after').content !== 'none') continue;
+        if (z.borderTopStyle !== 'solid' || !buram(z.backgroundColor) || new Set([z.borderTopColor, z.borderRightColor, z.borderBottomColor, z.borderLeftColor]).size > 1 || new Set([z.borderTopWidth, z.borderRightWidth, z.borderBottomWidth, z.borderLeftWidth]).size > 1) { if (ada) lepas(x); continue; }
+        m = 'tp';
+      } else if (parseFloat(z.borderBottomWidth) || parseFloat(z.borderLeftWidth) || parseFloat(z.borderRightWidth)) { if (ada) lepas(x); continue; }
+      if (z.position === 'static' || ada.includes('st')) m += ' st';
+      C.push([x, m, r, t]);
+    }
+    for (const [x, m, r, t] of C) {
+      if (buruk.has(x)) { if (x.dataset.sq) lepas(x); continue; }
+      if (x.dataset.sqr !== String(r)) x.dataset.sqr = r; if (t && x.dataset.sqt !== String(t)) x.dataset.sqt = t;
+      if (x.dataset.sq !== m) { x.dataset.sq = m; if (getComputedStyle(x).position === 'static') { x.__tetap = 1; lepas(x); continue; } ro.observe(x); }
+      ukur(x);
+    }
+  };
+  let akhir = 0, lalu = 0;
+  const semuaAman = () => { const n = performance.now(); if (n - lalu < 30) return; semua(); lalu = performance.now(); mo.takeRecords(); };
+  // Kalau keadaan tombol berganti, tanda bawaannya (misalnya centang) dibaca ulang dulu.
+  const mo = new MutationObserver((l) => {
+    for (const r of l) if (r.type === 'attributes' && r.attributeName !== 'style' && r.target !== document.body && r.target.querySelectorAll) { if (r.target.dataset.sq) lepas(r.target); r.target.querySelectorAll('[data-sq]').forEach(lepas); }
+    clearTimeout(akhir); akhir = setTimeout(semuaAman, 80); semuaAman();
+  });
+  const mulai = () => { mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-pressed', 'aria-selected'] }); semua(); mo.takeRecords(); setTimeout(semuaAman, 300); addEventListener('load', semuaAman); };
+  if (document.body) mulai(); else addEventListener('DOMContentLoaded', mulai);
+})();
+class Component extends DCLogic {
+  fokusDok() { setTimeout(() => { const h = document.getElementById('dok-h'); if (h) { window.scrollTo(0, 0); h.focus({ preventScroll: true }); } }, 40); }
+  constructor(props) {
+    super(props); new TmDialog(this); new TmMenu(this);
+    this.state = { lang: 'id', view: 'place', place: 'invoice', rep: 'pl', doc: '', dtab: 'sum', make: '', role: 'cfo', ent: 0, per: 0, menu: '', pal: false, q: '', tabs: [], rail: false, fly: '', sel: [], ivAll: false, from: 'home', done: {}, read: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const en = s.lang === 'en';
+    const T = (a, b) => (en ? b : a);
+    const P = (x) => (en ? x[1] : x[0]);
+    const set = (o) => this.setState(o);
+    const shut = { menu: '', pal: false, q: '', fly: '', mnav: false };
+    const slim = !!s.rail && !s.mnav;
+
+    const ENTS = [['PT Maju Jaya · Jakarta', 1], ['PT Maju Jaya · Surabaya', 0.6], ['PT Maju Jaya · Bandung', 0.4], ['PT Maju Logam', 0.8], [T('Grup Maju · 14 badan hukum', 'Maju Group · 14 entities'), 3.1]];
+    const PERS = [{ n: ['November 2026', 'November 2026'], st: ['terbuka', 'open'] }, { n: ['Oktober 2026', 'October 2026'], st: ['dikunci', 'closed'] }];
+    const f = ENTS[s.ent][1];
+    const locked = s.per === 1;
+    const perName = P(PERS[s.per].n);
+    const entName = ENTS[s.ent][0];
+
+    const CH = {
+      o2c: { name: ['Order ke kas', 'Order to cash'], short: ['O→K', 'O2C'], steps: [['quote', ['Penawaran', 'Quotation'], 8], ['order', ['Order', 'Order'], 126], ['ship', ['Pengiriman', 'Delivery'], 84], ['invoice', ['Faktur', 'Invoice'], 214, true], ['payin', ['Pembayaran masuk', 'Payment received'], 92]] },
+      p2p: { name: ['Beli ke bayar', 'Procure to pay'], short: ['B→B', 'P2P'], steps: [['po', ['Pesanan', 'Purchase order'], 41], ['receipt', ['Penerimaan', 'Goods receipt'], 33], ['bill', ['Tagihan pemasok', 'Supplier bill'], 29], ['payout', ['Pembayaran keluar', 'Payment made'], 18]] },
+      inv: { name: ['Persediaan', 'Inventory'], short: ['Stok', 'Inv'], steps: [['stock', ['Stok', 'Stock'], 0], ['move', ['Mutasi', 'Transfer'], 12, true], ['count', ['Opname', 'Stock count'], 2]] },
+      gl: { name: ['Pembukuan', 'Accounting'], short: ['Buku', 'Acct'], steps: [['journal', ['Jurnal', 'Journal'], 0], ['period', ['Periode', 'Period'], 0], ['report', ['Laporan', 'Reports'], 0], ['daily', ['Rekap hari ini', 'Daily close'], 0]] }
+    };
+    const REPS = { pl: ['Laba rugi', 'Profit and loss'], bs: ['Neraca', 'Balance sheet'], cf: ['Arus kas', 'Cash flow'] };
+    const ADMIN = [
+      ['products', ['Produk', 'Products'], ['Barang dan jasa bersama.', 'Goods and services shared across entities.']],
+      ['tax', ['Pajak', 'Tax'], ['Tarif dan aturan pajak, termasuk e-Faktur.', 'Tax rates and rules, including e-Faktur.']],
+      ['parties', ['Pihak', 'Parties'], ['Pelanggan, pemasok, dan cabangnya.', 'Customers, suppliers, and their branches.']],
+      ['import', ['Impor data', 'Data import'], ['Muat data dari berkas, Odoo, atau SAP.', 'Load data from files, Odoo, or SAP.']],
+      ['users', ['Akun pengguna', 'User accounts'], ['Akun dan keanggotaan organisasi.', 'Accounts and tenant membership.']],
+      ['access', ['Akses', 'Access'], ['Siapa boleh melakukan apa, dan batas persetujuannya.', 'Who may do what, and their approval limits.']]
+    ];
+    const NEW = {
+      po: [['Pesanan pembelian', 'Purchase order'], 'p2p'], journal: [['Jurnal umum', 'General journal'], 'gl'], payout: [['Pembayaran keluar', 'Payment made'], 'p2p'],
+      sinv: [['Faktur penjualan', 'Sales invoice'], 'o2c'], move: [['Mutasi stok', 'Stock transfer'], 'inv'], grn: [['Penerimaan barang', 'Goods receipt'], 'p2p'],
+      dn: [['Surat jalan', 'Delivery note'], 'o2c'], so: [['Order penjualan', 'Sales order'], 'o2c']
+    };
+    const COL = { SAL: '#3E574F', PRC: 'var(--m-p2p,#784E7C)', INV: 'var(--m-stok,#3A6594)', FIN: '#5F5F67' };
+    const TYPES = { SAL: ['Penjualan', 'Sales'], PRC: ['Pengadaan', 'Procurement'], FIN: ['Keuangan', 'Finance'], INV: ['Persediaan', 'Inventory'] };
+    const IV = [
+      ['01120', 'PT Abadi Sentosa', '26 Okt 2026', 'Rina A.', '412.000.000', 30], ['01098', 'CV Sinar Abadi', '18 Okt 2026', 'Rina A.', '18.870.000', 38], ['01087', 'PT Karya Mandiri', '14 Okt 2026', 'Bayu S.', '44.400.000', 42], ['01065', 'UD Makmur Jaya', '9 Okt 2026', 'Bayu S.', '6.660.000', 47],
+      ['01041', 'PT Cipta Niaga', '4 Okt 2026', 'Rina A.', '122.100.000', 52], ['01033', 'PT Surya Pratama', '2 Okt 2026', 'Bayu S.', '27.750.000', 54], ['01012', 'CV Tunas Baru', '25 Sep 2026', 'Rina A.', '9.990.000', 61], ['00987', 'PT Graha Utama', '20 Sep 2026', 'Bayu S.', '55.500.000', 66],
+      ['01188', 'PT Bumi Lestari', '26 Des 2026', 'Rina A.', '72.150.000', 0], ['01186', 'CV Mitra Tani', '24 Des 2026', 'Bayu S.', '15.540.000', 0], ['01181', 'PT Sentosa Raya', '20 Des 2026', 'Rina A.', '88.800.000', 0], ['01175', 'UD Sumber Rejeki', '15 Des 2026', 'Bayu S.', '4.995.000', 0], ['01169', 'PT Lintas Samudra', '10 Des 2026', 'Rina A.', '33.300.000', 0], ['01160', 'PT Harapan Baru', '5 Des 2026', 'Bayu S.', '61.050.000', 0]
+    ];
+    const NY = ['Belum', 'Not yet'];
+    const OK = ['Disetujui', 'Approved'];
+    const WAIT = ['Menunggu persetujuan', 'Waiting for approval'];
+    const DOCS = {
+      'SO/2026/00412': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Abadi Sentosa', 'Sales order PT Abadi Sentosa'], owner: 'Rina A.', status: ['Terkirim sebagian', 'Partly delivered'], amount: 'Rp 412.000.000', party: 'PT Abadi Sentosa', links: [['SO/2026/00412', OK, 'done'], ['DO/2026/00981', ['2 dari 3 dikirim', '2 of 3 shipped'], 'now'], ['INV/2026/01120', ['Draf', 'Draft'], ''], [T('BAYAR', 'PAY'), NY, '']],
+        hist: [['24 Nov 09:12', ['Surat jalan DO/2026/00981 dikirim dari Gudang Cikarang', 'Delivery note DO/2026/00981 shipped from the Cikarang warehouse']], ['22 Nov 15:40', ['Diskon 12% disetujui Budi H.', '12% discount approved by Budi H.']], ['21 Nov 10:05', ['Dibuat dari penawaran QT/2026/00377', 'Created from quotation QT/2026/00377']]] },
+      'Draf order · Sentosa Raya': { tag: 'SAL', chain: 'o2c', step: 'order', title: ['Order penjualan PT Sentosa Raya', 'Sales order PT Sentosa Raya'], owner: 'Rina A.', status: ['Menunggu persetujuan Direksi', 'Waiting for Executive approval'], amount: 'Rp 640.000.000', party: 'PT Sentosa Raya', links: [['QT/2026/00391', ['Diterima', 'Accepted'], 'done'], ['Draf order · Sentosa Raya', WAIT, 'now'], ['DO', NY, ''], ['INV', NY, '']],
+        hist: [['24 Nov 11:20', ['Diajukan ke Direksi karena di atas Rp500 jt', 'Sent to the Executive because it is above Rp500 m']], ['23 Nov 14:05', ['Dibuat dari penawaran QT/2026/00391', 'Created from quotation QT/2026/00391']]] },
+      'Draf PO · Sinar Jaya': { tag: 'PRC', chain: 'p2p', step: 'po', title: ['Pesanan pembelian ke Sinar Jaya', 'Purchase order to Sinar Jaya'], owner: 'Dewi K.', status: WAIT, amount: 'Rp 184.500.000', party: 'CV Sinar Jaya', links: [['PR/2026/00221', OK, 'done'], ['Draf PO · Sinar Jaya', WAIT, 'now'], ['GR', NY, ''], ['TGH', NY, '']],
+        hist: [['25 Nov 08:02', ['Diajukan Dewi K., menunggu persetujuan Keuangan', 'Submitted by Dewi K., waiting for Finance approval']], ['24 Nov 16:30', ['Dibuat dari permintaan PR/2026/00221', 'Created from request PR/2026/00221']]] },
+      'BILL/2026/01093': { tag: 'FIN', chain: 'p2p', step: 'bill', title: ['Tagihan pemasok Maju Logam', 'Supplier bill Maju Logam'], owner: 'Bayu S.', status: ['Selisih dengan penerimaan', 'Differs from goods received'], amount: 'Rp 12.750.000', party: 'PT Maju Logam', links: [['PO/2026/00388', OK, 'done'], [T('GR/2026/00391', 'GR/2026/00391'), ['Diterima', 'Received'], 'done'], ['BILL/2026/01093', ['Selisih Rp 2,1 jt', 'Difference Rp 2.1 m'], 'now'], [T('BAYAR', 'PAY'), NY, '']],
+        hist: [['25 Nov 07:45', ['Selisih Rp 2,1 jt dengan penerimaan, ditahan untuk dicek', 'Rp 2.1 m difference with goods received, held for review']], ['24 Nov 17:10', ['Tagihan diterima dari pemasok', 'Bill received from the supplier']]] },
+      'Draf jurnal · persediaan': { tag: 'FIN', chain: 'gl', step: 'journal', title: ['Jurnal penyesuaian persediaan', 'Inventory adjusting journal'], owner: 'Sari W.', status: WAIT, amount: 'Rp 12.400.000', party: T('Internal', 'Internal'), links: [['OPN/2026/00117', ['Selesai', 'Done'], 'done'], ['Draf jurnal · persediaan', WAIT, 'now']],
+        hist: [['24 Nov 18:00', ['Dibuat setelah opname OPN/2026/00117', 'Created after stock count OPN/2026/00117']]] },
+      'MV/2026/00914': { tag: 'INV', chain: 'inv', step: 'move', title: ['Mutasi Cikarang ke Jakarta', 'Transfer from Cikarang to Jakarta'], owner: 'Dimas P.', status: ['Dalam perjalanan', 'In transit'], amount: T('120 sak', '120 bags'), party: T('Gudang Jakarta', 'Jakarta warehouse'), links: [['MV/2026/00914', ['Dikirim', 'Shipped'], 'done'], ['GR', ['Menunggu konfirmasi', 'Waiting for confirmation'], 'now']],
+        hist: [['24 Nov 13:30', ['Dikirim dari Gudang Cikarang', 'Shipped from the Cikarang warehouse']]] },
+      'DO/2026/00990': { tag: 'SAL', chain: 'o2c', step: 'ship', title: ['Surat jalan siap kirim', 'Delivery note ready to ship'], owner: 'Dimas P.', status: ['Menunggu armada', 'Waiting for a truck'], amount: T('3 baris', '3 lines'), party: 'PT Abadi Sentosa', links: [['SO/2026/00430', OK, 'done'], ['DO/2026/00990', ['Siap kirim', 'Ready to ship'], 'now'], ['INV', NY, '']],
+        hist: [['25 Nov 06:50', ['Barang selesai dikemas', 'Goods packed']]] },
+      'SKU-0221': { tag: 'INV', chain: 'inv', step: 'stock', title: ['Semen 50 kg', 'Cement 50 kg'], owner: 'Dimas P.', status: ['Di bawah stok minimum', 'Below safety stock'], amount: T('38 dari 120 sak', '38 of 120 bags'), party: T('Gudang Cikarang', 'Cikarang warehouse'), links: [['SKU-0221', ['Stok 38', 'Stock 38'], 'now'], ['PR', ['Belum dibuat', 'Not created yet'], '']],
+        hist: [['25 Nov 05:00', ['Stok turun ke 38, di bawah batas 120', 'Stock fell to 38, below the limit of 120']]] }
+    };
+    const ROLES = {
+      fin: { name: ['Staf Keuangan', 'Finance staff'], depth: 'ops', depthName: ['Operasi', 'Operations'], person: 'Sari W.', initials: 'SW', approval: true, chains: [['o2c', ['invoice', 'payin']], ['p2p', ['bill', 'payout']], ['gl', ['journal', 'period', 'report', 'daily']]], news: ['journal', 'payout', 'sinv'],
+        rows: [['b', 'BILL/2026/01093', ['Tagihan melebihi penerimaan', 'Bill exceeds goods received'], ['Selisih di atas Rp1 jt harus dicek Keuangan sebelum dibayar. Batas Anda Rp50 jt.', 'Differences above Rp1 m must be checked by Finance before payment. Your limit is Rp50 m.'], ['Setujui', 'Approve']]] },
+      cfo: { name: ['Direktur Keuangan', 'Finance Director'], depth: 'own', depthName: ['Pemilik alur', 'Flow owner'], person: 'Hendra T.', initials: 'HT', approval: true, chains: [['o2c', ['invoice', 'payin']], ['p2p', ['bill', 'payout']], ['gl', ['journal', 'period', 'report', 'daily']]], news: ['journal', 'payout'],
+        rows: [['a', 'Draf PO · Sinar Jaya', ['Pesanan ke Sinar Jaya', 'Order to Sinar Jaya'], ['PO di atas Rp100 jt butuh Direktur Keuangan (Atur alur: Beli ke bayar v4). Batas Anda Rp1 M.', 'POs above Rp100 m need the Finance Director (Workflows: Procure to pay v4). Your limit is Rp1 bn.'], ['Setujui', 'Approve']], ['c', 'Draf jurnal · persediaan', ['Jurnal penyesuaian dari Sari W.', 'Adjusting journal from Sari W.'], ['Jurnal manual butuh orang kedua (pemisahan tugas).', 'Manual journals need a second person (segregation of duties).'], ['Setujui', 'Approve']]] },
+      dir: { name: ['Direksi', 'Executive'], depth: 'watch', depthName: ['Pengawas', 'Oversight'], person: 'Budi H.', initials: 'BH', approval: true, chains: [['o2c', ['quote', 'order', 'ship', 'invoice', 'payin']], ['p2p', ['po', 'receipt', 'bill', 'payout']], ['inv', ['stock', 'move', 'count']], ['gl', ['report']]], news: ['so', 'po'],
+        rows: [['g', 'Draf order · Sentosa Raya', ['Order PT Sentosa Raya', 'Order from PT Sentosa Raya'], ['Order di atas Rp500 jt butuh persetujuan Direksi (Atur alur: Order ke kas v3).', 'SOs above Rp500 m need Executive approval (Workflows: Order to cash v3).'], ['Setujui', 'Approve']]] },
+      wh: { name: ['Gudang', 'Warehouse'], depth: 'ops', depthName: ['Operasi', 'Operations'], person: 'Dimas P.', initials: 'DP', approval: false, chains: [['o2c', ['ship']], ['p2p', ['receipt']], ['inv', ['stock', 'move', 'count']]], news: ['move', 'grn', 'dn'],
+        rows: [['d', 'MV/2026/00914', ['Mutasi Cikarang ke Jakarta tiba', 'Transfer from Cikarang to Jakarta arrived'], ['Anda penanggung jawab Gudang Jakarta.', 'You are in charge of the Jakarta warehouse.'], ['Konfirmasi terima', 'Confirm receipt']], ['e', 'DO/2026/00990', ['Siap kirim, menunggu armada', 'Ready to ship, waiting for a truck'], ['Pengiriman dari gudang Anda, jatuh tempo kirim besok.', 'Shipping from your warehouse, due tomorrow.'], ['Tugaskan armada', 'Assign a truck']]] }
+    };
+    const R = ROLES[s.role];
+    IV.forEach((x) => { const c = 'INV/2026/' + x[0]; DOCS[c] = { tag: 'SAL', chain: 'o2c', step: 'invoice', title: ['Faktur penjualan ' + x[1], 'Sales invoice ' + x[1]], owner: x[3], status: x[5] ? ['Lewat ' + x[5] + ' hari', x[5] + ' days late'] : ['Belum jatuh tempo', 'Not due yet'], amount: 'Rp ' + x[4], party: x[1], links: [['Order', ['Selesai', 'Done'], 'done'], ['Surat jalan', ['Terkirim', 'Shipped'], 'done'], [c, ['Terbit', 'Issued'], 'now'], ['Pembayaran', NY, '']], hist: [['Jatuh tempo ' + x[2], ['Diterbitkan oleh ' + x[3], 'Issued by ' + x[3]]]] }; });
+    const roleName = P(R.name);
+    const cnt = (n) => (n ? String(Math.round(n * f)) : '');
+    const stepOf = (id) => { for (const k of Object.keys(CH)) { const x = CH[k].steps.find((y) => y[0] === id); if (x) return { chain: k, step: x }; } return null; };
+
+    const openDoc = (code) => { this.fokusDok();
+      const tabs = s.tabs.indexOf(code) >= 0 ? s.tabs : [];
+      set(Object.assign({}, shut, { view: 'doc', doc: code, dtab: 'sum', tabs, simpul: -1, op: undefined }));
+    };
+    const goPlace = (id) => set(Object.assign({}, shut, { view: 'place', place: id, tabs: [], op: undefined }, id.indexOf('yard:') === 0 ? { lastYard: id } : {}));
+    const goHome = () => set(Object.assign({}, shut, { view: 'home', tabs: [], op: undefined }));
+    const makeNew = (key) => set(Object.assign({}, shut, { view: 'create', make: key, tabs: [] }));
+
+    const defKeys = R.chains.map((x) => x[0]);
+    const follow = (s.follow && s.follow[s.role]) || defKeys;
+    const openMap = s.open || {};
+    const chains = Object.keys(CH).filter((k) => follow.indexOf(k) >= 0).map((k) => {
+      const c = CH[k];
+      const own = R.chains.find((x) => x[0] === k);
+      const ids = own ? own[1] : c.steps.map((x) => x[0]);
+      const steps = c.steps.filter((x) => ids.indexOf(x[0]) >= 0).map((x) => {
+        const on = s.view === 'place' && s.place === x[0];
+        return { name: P(x[1]), count: cnt(x[2]), hot: x[3] ? 'hot' : '', cls: on ? 'on' : '', cur: on ? 'page' : 'false', pick: () => goPlace(x[0]) };
+      });
+      const total = c.steps.filter((x) => ids.indexOf(x[0]) >= 0).reduce((q, x) => q + x[2], 0);
+      const hotStep = c.steps.find((x) => x[3] && ids.indexOf(x[0]) >= 0);
+      const anyOn = c.steps.some((x) => s.view === 'place' && s.place === x[0] && ids.indexOf(x[0]) >= 0);
+      const docHere = s.view === 'doc' && DOCS[s.doc] && DOCS[s.doc].chain === k;
+      const here = anyOn || docHere, many = s.view === 'doc' && s.tabs.length > 1;
+      if (docHere) { const at = c.steps.filter((x) => ids.indexOf(x[0]) >= 0).findIndex((x) => x[0] === DOCS[s.doc].step); if (at >= 0) steps[at] = Object.assign({}, steps[at], { cls: 'now' }); }
+      steps.forEach((q) => { if (q.cls === 'on') q.cls = 'now'; });
+      const okey = s.role + ':' + k;
+      const opKey = s.op === undefined ? (here ? k : '') : s.op;
+      const isOpen = opKey === k;
+      const hotN = hotStep ? cnt(hotStep[2]) : '';
+      return {
+        gcls: here && (slim || !isOpen || !steps.some((q) => q.cls === 'now')) ? 'on' : '', ['i_' + k]: true, word: { o2c: 'Order', p2p: 'Beli', inv: 'Stok', gl: 'Buku' }[k], cv: isOpen && !slim ? 'dn' : '', show: slim ? s.fly === k : isOpen, isFly: slim, fly: slim ? 'fly' : '', exp: (slim ? s.fly === k : isOpen) ? 'true' : 'false', sum: slim || !isOpen ? cnt(total) : '',
+        press: () => (slim ? set({ fly: s.fly === k ? '' : k }) : set({ op: isOpen ? '' : k })),
+        key: k, name: P(c.name), short: P(c.short), steps, hotN, hotTxt: isOpen ? '' : hotN, open: isOpen, openStr: isOpen ? 'true' : 'false', caret: isOpen ? '−' : '+',
+        toggle: () => set({ open: Object.assign({}, openMap, { [okey]: !isOpen }) }), extra: !own && isOpen,
+        cls: anyOn ? 'on' : '', first: () => goPlace(ids[0]), yard: () => goPlace('yard:' + k), yardAl: T('Pantau alur ' + P(c.name), 'Flow board for ' + P(c.name))
+      };
+    });
+    const followList = Object.keys(CH).map((k) => {
+      const on = follow.indexOf(k) >= 0;
+      return { name: P(CH[k].name), on, cls: on ? 'on' : '', mark: on ? T('diikuti', 'following') : (defKeys.indexOf(k) >= 0 ? T('bawaan peran', 'role default') : ''),
+        pick: () => { const next = on ? follow.filter((x) => x !== k) : follow.concat([k]); if (next.length === 0) return; set({ follow: Object.assign({}, s.follow || {}, { [s.role]: next }) }); } };
+    });
+    const shownN = chains.reduce((a, c) => a + c.steps.length, 0);
+    const allSteps = Object.keys(CH).reduce((a, k) => a + CH[k].steps.length, 0);
+    const moreN = allSteps - shownN + ADMIN.length;
+
+    const rows = R.rows.map(([id, code, what, why, act]) => {
+      const d = DOCS[code];
+      const st = s.done[id];
+      const actT = P(act);
+      return {
+        code, what: P(what), why: P(why), act: actT, own: d.owner, ownI: d.owner.replace(".", "").split(" ").map((w) => w[0]).join(""), tag: d.tag, bg: COL[d.tag], amount: d.amount,
+        canAct: !st && !locked, isLocked: !st && locked, closed: !!st,
+        status: st === 'ok' ? T('Selesai', 'Done') : T('Ditolak', 'Rejected'),
+        alOpen: T('Buka ', 'Open ') + code, alOk: actT + ' ' + code, alNo: T('Tolak ', 'Reject ') + code, alUndo: T('Urungkan keputusan ', 'Undo decision on ') + code,
+        open: () => openDoc(code),
+        approve: () => set({ done: Object.assign({}, s.done, { [id]: 'ok' }) }),
+        reject: () => set({ done: Object.assign({}, s.done, { [id]: 'no' }) }),
+        undo: () => { const dn = Object.assign({}, s.done); delete dn[id]; set({ done: dn }); }
+      };
+    });
+    const leftN = R.rows.filter((r) => !s.done[r[0]]).length;
+    const headline = leftN === 0 ? T('Tidak ada yang perlu tindakan Anda', 'Nothing needs your action')
+      : R.approval ? T(leftN + ' perlu persetujuan Anda', leftN + ' awaiting your approval')
+      : T(leftN + ' perlu tindakan Anda', leftN + (leftN === 1 ? ' needs your action' : ' need your action'));
+
+    // The document page is named by its code and has three sections.
+    let d = { chain: '', step: '', code: '', title: '', tag: '', type: '', bg: '#3E574F', owner: '', status: '', amount: '', party: '', links: [], hist: [], rel: [], toStep: goHome, isSum: true, isHist: false, isRel: false, noRel: false };
+    let dtabs = [];
+    if (s.view === 'doc' && DOCS[s.doc]) {
+      const x = DOCS[s.doc];
+      const approvedHere = R.rows.some((r) => r[1] === s.doc && s.done[r[0]] === 'ok');
+      const hist = (approvedHere ? [[T('Sekarang', 'Now'), T('Disetujui oleh Anda (' + roleName + ')', 'Approved by you (' + roleName + ')')]] : []).concat(x.hist.map((h) => [h[0], P(h[1])]));
+      const rel = Object.keys(DOCS).filter((c) => c !== s.doc && (DOCS[c].party === x.party || DOCS[c].chain === x.chain)).slice(0, 4).map((c) => ({
+        code: c, tag: DOCS[c].tag, bg: COL[DOCS[c].tag], title: P(DOCS[c].title),
+        why: DOCS[c].party === x.party ? T('Pihak yang sama: ', 'Same party: ') + DOCS[c].party : T('Alur yang sama: ', 'Same flow: ') + P(CH[DOCS[c].chain].name),
+        al: T('Buka ', 'Open ') + c, open: () => openDoc(c)
+      }));
+      const stp = stepOf(x.step).step;
+      d = {
+        chain: P(CH[x.chain].name), step: P(stp[1]), code: s.doc, title: P(x.title), tag: x.tag, type: P(TYPES[x.tag]), bg: COL[x.tag], owner: x.owner, status: P(x.status), amount: x.amount, party: x.party,
+        links: x.links.map((l, i) => ({ code: l[0], st: P(l[1]), cls: l[2], more: i < x.links.length - 1 })),
+        hist: hist.map((h) => ({ time: h[0], what: h[1] })), rel, noRel: rel.length === 0,
+        toStep: () => goPlace(x.step), isSum: s.dtab === 'sum', isHist: s.dtab === 'hist', isRel: s.dtab === 'rel'
+      };
+      dtabs = [['sum', T('Ringkasan', 'Overview')], ['hist', T('Riwayat', 'History')], ['rel', T('Terkait', 'Related')]].map((t) => ({ name: t[1], on: s.dtab === t[0], cls: s.dtab === t[0] ? 'on' : '', pick: () => set({ dtab: t[0] }) }));
+    }
+
+    // Everything else is a place: a step of a flow, a flow board, settings, and so on.
+    const plain = (o) => Object.assign({ group: '', name: '', title: '', desc: '', note: '', isSettings: false, isPlain: true, isReport: false }, o);
+    let p = plain({});
+    const stepInfo = s.view === 'place' ? stepOf(s.place) : null;
+    const lockNote = locked ? T(' (dikunci, hanya baca)', ' (closed, read only)') : '';
+    if (s.view === 'create') {
+      const nm = P(NEW[s.make][0]);
+      p = plain({ group: T('Buat baru', 'Create new'), name: nm, title: T('Buat ' + nm.toLowerCase(), 'New ' + nm.toLowerCase()), desc: T('Dibuat di ' + entName + ', periode ' + perName + '.', 'Created in ' + entName + ', period ' + perName + '.'), note: T('Formulir ini memakai layar entri padat: banyak baris, keyboard dulu, draf tersimpan otomatis. Layarnya belum dirancang di mockup.', 'This form uses the dense entry screen: many rows, keyboard first, drafts saved automatically. The screen is not designed in the mockup yet.') });
+    } else if (s.view === 'place') {
+      const adm = ADMIN.find((a) => a[0] === s.place);
+      if (s.place === 'settings') p = plain({ group: T('Akun', 'Account'), name: T('Pengaturan', 'Settings'), title: T('Pengaturan', 'Settings'), desc: T('Administrasi dipindah ke sini supaya navigasi harian hanya berisi pekerjaan.', 'Administration lives here so daily navigation holds only work.'), isSettings: true, isPlain: false });
+      else if (adm) p = plain({ group: T('Pengaturan', 'Settings'), name: P(adm[1]), title: P(adm[1]), desc: P(adm[2]), note: T('Layar pengaturan ini belum dirancang di mockup. Yang dibandingkan di sini adalah shell-nya.', 'This settings screen is not designed in the mockup. What is compared here is the shell.') });
+      else if (s.place.indexOf('yard:') === 0) { const nm = P(CH[s.place.slice(5)].name); p = plain({ group: nm, name: T('Pantau alur', 'Flow board'), title: T('Pantau alur', 'Flow board') + ' · ' + nm, desc: T('Tumpukan dokumen per tahap untuk ' + entName + '. Buka dari Pantau alur di bawah navigasi, dari Ctrl K, atau dari tautan di jejak halaman tahap.', 'Documents per stage for ' + entName + '. Open it from Flow board at the bottom of the navigation, from Ctrl K, or from the link in a stage page trail.'), note: T('Isi layar ini adalah E3 (Pantau alur) di halaman 2, Layar kerja.', 'This screen is E3 (Flow board) on page 2, Work screens.') }); }
+      else if (s.place === 'studio') p = plain({ group: T('Proses', 'Processes'), name: T('Atur alur', 'Workflows'), title: T('Atur alur', 'Workflows'), desc: T('Rancang aturan yang mengirim pekerjaan ke Perlu tindakan setiap orang.', 'Design the rules that send work to everyone’s Needs action.'), note: T('Isi layar ini adalah E4 (Atur alur) di halaman 2, Layar kerja.', 'This screen is E4 (Workflows) on page 2, Work screens.') });
+      else if (s.place === 'team') p = plain({ group: T('Tim', 'Team'), name: T('Antrean tim', 'Team queue'), title: T('Antrean tim', 'Team queue'), desc: T('Pekerjaan staf per orang, dengan umur dan batas waktu.', 'Staff work by person, with age and SLA.'), note: T('Di sini Direktur Keuangan melihat antrean Sari dan Bayu, lalu bisa mengalihkan pekerjaan antar orang. Layarnya belum dirancang di mockup.', 'Here the Finance Director sees Sari and Bayu’s queues and can reassign work between them. This screen is not designed in the mockup.') });
+      else if (s.place === 'ext') p = plain({ group: T('Aplikasi tambahan', 'Add-ons'), name: 'Ekspedisi Kilat', title: 'Ekspedisi Kilat', desc: T('Modul partner dari folder extensions/. Ia memakai kerangka manifest dan unit grid yang sama, jadi tampil seperti modul bawaan, hanya diberi label partner.', 'Partner module from the extensions/ folder. It uses the same manifest frame and grid units, so it looks like a built-in module, only labelled partner.'), note: T('Layar modul partner belum dirancang di mockup.', 'The partner module screen is not designed in the mockup yet.') });
+      else if (stepInfo && s.place === 'report') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(REPS[s.rep]) + ' · ' + perName, desc: entName + ' · ' + perName + lockNote, note: T('Laporan untuk ' + perName + '. Ganti periode lewat tombol badan hukum di kanan atas.', 'Report for ' + perName + '. Change the period with the entity button at the top right.'), isReport: true });
+      else if (stepInfo && s.place === 'daily') p = plain({ group: P(CH.gl.name), name: P(stepInfo.step[1]), title: P(stepInfo.step[1]), desc: entName + ' · ' + T('hari ini', 'today'), note: T('Isi layar ini adalah E6 (Rekap hari ini) di halaman 2, Layar kerja.', 'This screen is E6 (Daily close) on page 2, Work screens.') });
+      else if (stepInfo) {
+        const n = cnt(stepInfo.step[2]);
+        p = plain({ group: P(CH[stepInfo.chain].name), name: P(stepInfo.step[1]), title: P(stepInfo.step[1]), desc: (n ? T(n + ' dokumen di tahap ini · ', n + ' documents at this stage · ') : '') + entName + ' · ' + perName + lockNote, note: T('Daftar ini memakai Grid Data dengan filter, view tersimpan, dan aksi massal. Layarnya belum dirancang di mockup.', 'This list uses the Data Grid with filters, saved views, and bulk actions. The screen is not designed in the mockup yet.') });
+      }
+    }
+
+    // Search finds objects, commands, and places, in the language of the screen.
+    const needle = s.q.trim().toLowerCase();
+    const hit = (t) => needle === '' || t.toLowerCase().indexOf(needle) >= 0;
+    const tri = (t, extra) => hit(t) || (extra && hit(extra));
+    const places = [{ name: T('Perlu tindakan', 'Needs action'), sub: T('Kerja', 'Work'), pick: goHome }];
+    Object.keys(CH).forEach((k) => CH[k].steps.forEach((x) => places.push({ name: P(x[1]), sub: P(CH[k].name), pick: () => goPlace(x[0]) })));
+    ADMIN.forEach((a) => places.push({ name: P(a[1]), sub: T('Pengaturan', 'Settings'), pick: () => goPlace(a[0]) }));
+    places.push({ name: T('Atur alur', 'Workflows'), sub: T('Proses', 'Processes'), pick: () => goPlace('studio') });
+    Object.keys(CH).forEach((k) => places.push({ name: T('Pantau alur', 'Flow board') + ' · ' + P(CH[k].name), sub: T('Pantau, buka bila perlu', 'Monitor, open when needed'), pick: () => goPlace('yard:' + k) }));
+    const objs = Object.keys(DOCS).map((c) => ({ name: c, sub: P(TYPES[DOCS[c].tag]) + ' · ' + DOCS[c].party, pick: () => openDoc(c) }));
+    const cmds = [
+      { name: T('Buat pesanan pembelian', 'Create purchase order'), sub: T('Perintah', 'Command'), pick: () => makeNew('po') },
+      { name: T('Ganti ke PT Maju Jaya · Surabaya', 'Switch to PT Maju Jaya · Surabaya'), sub: T('Konteks', 'Context'), pick: () => set(Object.assign({}, shut, { ent: 1 })) },
+      { name: T('Buka laba rugi Oktober 2026', 'Open profit and loss, October 2026'), sub: T('Laporan', 'Reports'), pick: () => set(Object.assign({}, shut, { per: 1, rep: 'pl', view: 'place', place: 'report' })) },
+      { name: T('Lihat sebagai Gudang', 'View as Warehouse'), sub: T('Peran', 'Role'), pick: () => set(Object.assign({}, shut, { role: 'wh', view: 'home' })) }
+    ];
+    const sections = [
+      { name: T('Objek', 'Objects'), items: objs.filter((o) => tri(o.name, o.sub)).slice(0, needle === '' ? 3 : 5) },
+      { name: T('Perintah', 'Commands'), items: cmds.filter((c) => tri(c.name)).slice(0, 4) },
+      { name: T('Tempat', 'Places'), items: places.filter((x) => tri(x.name, x.sub)).slice(0, needle === '' ? 4 : 6) }
+    ].filter((x) => x.items.length > 0);
+
+    const many = s.view === 'doc' && s.tabs.length > 1;
+    const tabs = s.tabs.map((c) => {
+      const on = s.view === 'doc' && s.doc === c;
+      return { name: c, cls: on ? 'on' : '', cur: on ? 'page' : 'false', al: T('Tutup ', 'Close ') + c, pick: () => openDoc(c), close: () => { const k = s.tabs.indexOf(c), t = s.tabs.filter((x) => x !== c); set(on ? { tabs: t, doc: t[Math.min(k, t.length - 1)], dtab: 'sum' } : { tabs: t }); } };
+    });
+    const waiting = R.rows.filter((r) => !s.done[r[0]] && DOCS[r[1]]).map((r) => r[1]);
+    const spot = (on) => ({ cls: on ? 'on' : '', cur: on ? 'page' : 'false' });
+    const nv = { home: spot(s.view === 'home'), ext: spot(s.view === 'place' && s.place === 'ext'), yard: spot(s.view === 'place' && s.place.indexOf('yard:') === 0), studio: spot(s.view === 'place' && s.place === 'studio'), settings: spot(s.view === 'place' && (s.place === 'settings' || ADMIN.some((a) => a[0] === s.place))) };
+
+
+    // ----- Beranda: same object, different depth per role -----
+    const pf = locked ? 0.92 : 1;
+    const M = (jt) => { const v = jt * f * pf; if (v >= 1000) { const x = (v / 1000).toFixed(1); return en ? 'Rp ' + x + ' bn' : 'Rp ' + x.replace('.', ',') + ' M'; } return 'Rp ' + Math.round(v) + (en ? ' m' : ' jt'); };
+    const N = (n) => String(Math.round(n * f));
+    const S = (id, sev, title, data, sug, basis, act, kind, done, place, extra) => Object.assign({ id, sev, title, data, sug, basis, act, kind, done, place }, extra || {});
+    const remind = S('s1', 'hi', T(M(1200) + ' tertahan di tahap Faktur', M(1200) + ' held at Invoice'), T(N(41) + ' faktur lewat 30 hari, naik dari ' + N(29) + ' bulan lalu.', N(41) + ' invoices over 30 days, up from ' + N(29) + ' last month.'),
+      T('Kirim pengingat ke 12 pelanggan terbesar.', 'Send a reminder to the 12 largest customers.'), T('12 pelanggan ini menyumbang 78% nilai yang tertahan.', 'These 12 customers hold 78% of the value.'), T('Kirim pengingat', 'Send reminders'), 'ext', T('Terkirim ke 12 pelanggan', 'Sent to 12 customers'), 'invoice',
+      { preview: T('12 email dengan templat pengingat standar. Penerima antara lain PT Abadi Sentosa dan PT Sentosa Raya.', '12 emails using the standard reminder template. Recipients include PT Abadi Sentosa and PT Sentosa Raya.'), sendLabel: T('Kirim 12 email', 'Send 12 emails') });
+    const SITS = {
+      fin: [remind,
+        S('s2', 'mid', T('5 mutasi bank belum cocok dengan faktur', '5 bank lines not matched to invoices'), T('Total ' + M(96) + ' sejak Senin.', 'Total ' + M(96) + ' since Monday.'), T('Cocokkan 3 mutasi yang nominal dan referensinya sama.', 'Match the 3 lines with identical amount and reference.'), T('Nominal dan nomor referensi identik dengan faktur terbuka.', 'Amount and reference match open invoices exactly.'), T('Cocokkan 3', 'Match 3'), 'int', T('3 mutasi dicocokkan', '3 lines matched'), 'payin')],
+      cfo: [S('s1c', 'hi', T(M(1200) + ' tertahan di tahap Faktur', M(1200) + ' held at Invoice'), T(N(41) + ' faktur lewat 30 hari. Pengingat belum dikirim.', N(41) + ' invoices over 30 days. No reminder sent yet.'), T('Tugaskan ke Bayu S. dan minta pengingat dikirim hari ini.', 'Assign to Bayu S. and ask for reminders today.'), T('Bayu memegang 9 dari 12 pelanggan terbesar.', 'Bayu handles 9 of the 12 largest customers.'), T('Tugaskan ke Bayu S.', 'Assign to Bayu S.'), 'int', T('Ditugaskan ke Bayu S. · masuk ke Perlu tindakan-nya', 'Assigned to Bayu S. · now in his Needs action'), 'invoice', { esc: T('Naik dari staf: belum diambil 2 hari', 'Escalated from staff: not picked up for 2 days') }),
+        S('s7', 'mid', T('Tutup buku November tinggal 5 hari', 'November close in 5 days'), T('3 pencocokan bank belum selesai.', '3 bank reconciliations still open.'), T('Cocokkan bank bersama Sari W. hari Kamis.', 'Schedule the reconciliations with Sari W. on Thursday.'), T('Mencocokkan bank biasanya butuh 2 hari kerja.', 'Reconciliations usually take 2 working days.'), T('Jadwalkan', 'Schedule'), 'int', T('Dijadwalkan Kamis', 'Scheduled for Thursday'), 'period')],
+      dir: [S('s5', 'hi', T(M(1200) + ' tertahan di tahap Faktur', M(1200) + ' held at Invoice'), T('Pelanggan membayar 9 hari lebih lama daripada Oktober.', 'DSO up 9 days versus October.'), T('Minta Direktur Keuangan menyiapkan rencana penagihan 3 distributor Jawa Timur.', 'Ask the Finance Director for a collection plan for 3 East Java distributors.'), T('3 distributor ini menyumbang 61% kenaikan.', 'These 3 distributors account for 61% of the increase.'), T('Tugaskan ke Hendra T.', 'Assign to Hendra T.'), 'int', T('Ditugaskan ke Hendra T. · masuk ke Perlu tindakan-nya', 'Assigned to Hendra T. · now in his Needs action'), 'yard:o2c', { esc: T('Naik dari Direktur Keuangan: belum turun dalam 5 hari', 'Escalated from the Finance Director: not down in 5 days') }),
+        S('s6', 'hi', T('Margin Cabang Bandung turun 4 poin', 'Bandung branch margin down 4 points'), T('Diskon rata-rata 16%, batasnya 15%.', 'Average discount 16%, the limit is 15%.'), T('Tinjau aturan diskon di Atur alur.', 'Review the discount rule in Workflows.'), T('7 dari 10 order terakhir di atas batas diskon.', '7 of the last 10 SOs are above the discount limit.'), T('Buka aturan', 'Open the rule'), 'nav', '', 'studio')],
+      wh: [S('s3', 'hi', T('4 SKU akan habis dalam 5 hari', '4 SKUs run out in 5 days'), T('Berdasarkan rata-rata barang keluar 14 hari terakhir.', 'Based on the average outflow of the last 14 days.'), T('Buat satu permintaan gabungan ke Pengadaan.', 'Create one combined request to Procurement.'), T('Keempat SKU dibeli dari pemasok yang sama.', 'All four SKUs come from the same supplier.'), T('Buat permintaan', 'Create request'), 'int', T('Permintaan PR/2026/00230 dibuat', 'Request PR/2026/00230 created'), 'stock'),
+        S('s4', 'mid', T('Selisih opname di Rak C-12', 'Stock count difference at rack C-12'), T('Fisik 112 sak, sistem 120 sak.', 'Counted 112 bags, system 120 bags.'), T('Jadwalkan hitung ulang besok pagi.', 'Schedule a recount tomorrow morning.'), T('Selisih di atas toleransi 5%.', 'Difference above the 5% tolerance.'), T('Jadwalkan', 'Schedule'), 'int', T('Hitung ulang dijadwalkan besok', 'Recount scheduled tomorrow'), 'count')]
+    };
+    const sitSt = s.sit || {};
+    const sits = SITS[s.role].map((x) => {
+      const st = sitSt[x.id];
+      const mark = (v) => () => set({ sit: Object.assign({}, sitSt, { [x.id]: v }) });
+      const clear = () => { const n = Object.assign({}, sitSt); delete n[x.id]; set({ sit: n }); };
+      const sevTxt = x.sev === 'hi' ? T('Tinggi', 'High') : T('Sedang', 'Medium');
+      return {
+        sev: sevTxt, sevCls: x.sev === 'hi' ? '' : 'mid', title: x.title, data: x.data, sug: x.sug, basis: x.basis, act: x.act,
+        esc: x.esc || '', hasEsc: !!x.esc,
+        open: !st, confirming: st === 'confirm', closed: st === 'do' || st === 'take' || st === 'no',
+        canUndo: (st === 'take' || st === 'no' || (st === 'do' && x.kind !== 'ext')),
+        noRecall: st === 'do' && x.kind === 'ext',
+        status: st === 'do' ? x.done : (st === 'take' ? T('Diambil oleh Anda', 'Taken by you') : T('Diabaikan', 'Dismissed')),
+        preview: x.preview || '', sendLabel: x.sendLabel || '',
+        doIt: x.kind === 'nav' ? () => goPlace(x.place) : (x.kind === 'ext' ? mark('confirm') : mark('do')),
+        send: mark('do'), cancel: clear, take: mark('take'), dismiss: mark('no'), undo: clear,
+        alUndo: T('Urungkan keputusan untuk ', 'Undo decision on ') + x.title, look: () => goPlace(x.place)
+      };
+    });
+    const openSits = sits.filter((x) => x.open || x.confirming).length;
+    const K = (label, val, cmp, place) => ({ label: P(label), val, cmp, pick: () => goPlace(place) });
+    const KP = {
+      fin: [K(['Piutang lewat 30 hari', 'Receivables over 30 days'], M(1200), T('naik dari ' + M(900) + ' bulan lalu', 'up from ' + M(900) + ' last month'), 'yard:o2c'), K(['Tagihan pemasok jatuh tempo minggu ini', 'Supplier bills due this week'], M(640), T(N(23) + ' tagihan', N(23) + ' bills'), 'bill')],
+      cfo: [K(['Piutang lewat 30 hari', 'Receivables over 30 days'], M(1200), T('naik dari ' + M(900) + ' bulan lalu', 'up from ' + M(900) + ' last month'), 'yard:o2c'), K(['Kas tersedia', 'Cash available'], M(4800), T('cukup untuk 38 hari pengeluaran', 'covers 38 days of spending'), 'report'), K(['Rata-rata hari sampai dibayar', 'Rata-rata hari sampai dibayar'], T('52 hari', '52 days'), T('naik 9 hari dari Oktober', 'up 9 days from October'), 'yard:o2c'), K(['Tagihan pemasok jatuh tempo minggu ini', 'Supplier bills due this week'], M(640), T(N(23) + ' tagihan', N(23) + ' bills'), 'bill')],
+      dir: [K(['Penjualan bulan ini', 'Sales this month'], M(9400), T('94% dari target', '94% of target'), 'yard:o2c'), K(['Kas tersedia', 'Cash available'], M(4800), T('cukup untuk 38 hari', 'covers 38 days'), 'report'), K(['Rata-rata hari sampai dibayar', 'Rata-rata hari sampai dibayar'], T('52 hari', '52 days'), T('naik 9 hari dari Oktober', 'up 9 days from October'), 'yard:o2c'), K(['Margin kotor', 'Gross margin'], T('23,1%', '23.1%'), T('turun 1,2 poin', 'down 1.2 points'), 'report')],
+      wh: [K(['Akurasi stok', 'Stock accuracy'], T('97,2%', '97.2%'), T('target 98%', 'target 98%'), 'count'), K(['Pengiriman tepat waktu', 'On-time delivery'], '91%', T('naik 3 poin dari Oktober', 'up 3 points from October'), 'ship'), K(['Mutasi dalam perjalanan', 'Transfers in transit'], N(12), T('2 lewat 3 hari', '2 over 3 days'), 'move')]
+    };
+    const kpis = KP[s.role];
+    const hid = s.hide || {};
+    const hideOne = (k) => () => set({ hide: Object.assign({}, hid, { [k]: true }) });
+    const watch = R.depth === 'watch';
+    const team = R.depth === 'own' ? [
+      { name: 'Sari W.', role: T('Staf Keuangan', 'Finance staff'), load: T('2 di antrean · 1 lewat batas waktu', '2 in queue · 1 past SLA'), pick: () => goPlace('team') },
+      { name: 'Bayu S.', role: T('Staf Keuangan', 'Finance staff'), load: T('5 di antrean · 2 lewat batas waktu', '5 in queue · 2 past SLA'), pick: () => goPlace('team') }
+    ] : [];
+    const intro = {
+      ops: T('Anda menjalankan alur ini. Pekerjaan masuk karena aturan di Atur alur, dan situasi yang tidak diambil dalam 2 hari naik ke pemilik alur.', 'You run these flows. Work arrives through rules in Workflows, and situations not picked up within 2 days go up to the flow owner.'),
+      own: T('Anda pemilik alur keuangan: persetujuan di atas batas staf, antrean tim, dan situasi yang naik dari staf.', 'You own the finance flows: approvals above staff limits, the team queue, and situations escalated from staff.'),
+      watch: T('Ringkasan lintas alur. Hanya situasi Tinggi yang naik ke Anda; sisanya ditangani pemilik alur.', 'A cross-flow summary. Only High situations come up to you; the rest stay with flow owners.')
+    }[R.depth];
+    const title = watch
+      ? T(openSits + ' situasi perlu arahan Anda, ' + leftN + ' persetujuan', openSits + ' situations need your direction, ' + leftN + ' approval' + (leftN === 1 ? '' : 's'))
+      : (leftN === 0 && openSits === 0 ? T('Semua beres untuk hari ini', 'All clear for today') : T(leftN + (R.approval ? ' perlu persetujuan Anda, ' : ' perlu tindakan Anda, ') + openSits + ' situasi tanpa pemilik', leftN + (R.approval ? ' awaiting your approval, ' : ' need your action, ') + openSits + ' unowned situation' + (openSits === 1 ? '' : 's')));
+    const hm = {
+      title, intro, openSits: String(openSits), noSits: openSits === 0 && sits.every((x) => !x.closed),
+      insTop: watch, insSide: !watch && !hid.ins, tasksFirst: !watch, tasksLast: watch, hasTeam: team.length > 0,
+      showPin: !hid.pin, showAct: !hid.act, anyHidden: !!(hid.ins || hid.pin || hid.act),
+      hideIns: hideOne('ins'), hidePin: hideOne('pin'), hideAct: hideOne('act'), showAll: () => set({ hide: {} }),
+      kpiCtx: entName + ' · ' + perName,
+      sitTitle: watch ? T('Situasi yang naik ke Anda', 'Situations escalated to you') : T('Situasi tanpa pemilik', 'Unowned situations'),
+      sitNote: watch ? T('Hanya tingkat Tinggi. Saran tidak pernah dijalankan otomatis.', 'High severity only. Suggestions never run on their own.') : T('Terdeteksi sistem, belum ada yang menangani. Saran tidak pernah dijalankan otomatis.', 'Detected by the system, not yet handled. Suggestions never run on their own.'),
+      depth: P(R.depthName)
+    };
+    const pins = [
+      { name: 'SO/2026/00412', pick: () => openDoc('SO/2026/00412') },
+      { name: T('Faktur lewat 30 hari', 'Invoices over 30 days'), pick: () => goPlace('invoice') },
+      { name: T('Laba rugi bulan ini', 'Profit and loss this month'), pick: () => set(Object.assign({}, shut, { view: 'place', place: 'report', rep: 'pl' })) }
+    ];
+    const acts = [
+      { t: T('Budi H. menyebut Anda di SO/2026/00412', 'Budi H. mentioned you in SO/2026/00412'), when: T('10 menit lalu', '10 minutes ago'), pick: () => openDoc('SO/2026/00412') },
+      { t: T('DO/2026/00981 berubah: 2 dari 3 barang dikirim', 'DO/2026/00981 changed: 2 of 3 items shipped'), when: T('1 jam lalu', '1 hour ago'), pick: () => openDoc('SO/2026/00412') },
+      { t: T('Dewi K. melampirkan penawaran baru di Draf PO · Sinar Jaya', 'Dewi K. attached a new quote to Draf PO · Sinar Jaya'), when: T('kemarin', 'yesterday'), pick: () => openDoc('Draf PO · Sinar Jaya') }
+    ];
+    const homeN = String(leftN);
+    const u2 = { whyQ: T("Kenapa disarankan?", "Why suggested?"),
+      tasks: T('Perlu tindakan', 'Needs action'), tasksNote: T('Sudah ditugaskan ke Anda. Setiap baris menyebut alasannya.', 'Already assigned to you. Each row says why.'),
+      noTasks: T('Tidak ada yang menunggu Anda. Yang baru akan muncul di sini.', 'Nothing is waiting for you. New work appears here.'), noSits: T('Tidak ada situasi terbuka. Yang baru akan muncul di sini.', 'No open situations. New ones appear here.'),
+      sug: T('Saran', 'Suggestion'), basis: T('Dasar', 'Basis'), take: T('Ambil sendiri', 'Take it'), dismiss: T('Abaikan', 'Dismiss'),
+      preview: T('Pratinjau sebelum dikirim:', 'Preview before sending:'), noRecallWarn: T('Email yang sudah terkirim tidak bisa ditarik kembali.', 'Sent emails cannot be recalled.'), cancel: T('Batal', 'Cancel'), noRecall: T('Sudah terkirim, tidak bisa diurungkan', 'Already sent, cannot be undone'),
+      insight: T('Insight', 'Insights'), pinned: T('Disematkan', 'Pinned'), activity: T('Aktivitas yang Anda ikuti', 'Activity you follow'), hide: T('Sembunyikan', 'Hide'), showAll: T('Tampilkan semua bagian', 'Show all sections'),
+      team: T('Tim Anda', 'Your team'), teamNote: T('Antrean staf keuangan. Situasi yang tidak diambil dalam 2 hari naik ke sini.', 'Finance staff queues. Situations not picked up in 2 days come up here.'), see: T('Lihat', 'View'),
+      follow: T('Atur alur yang diikuti', 'Choose flows to follow'), followNote: T('Bawaan dari peran. Alur tambahan tampil untuk dipantau saja.', 'Defaults come from your role. Extra flows are for watching only.'), followedNote: T('Diikuti untuk dipantau. Tindakan tetap di pemilik alur.', 'Followed for watching. Actions stay with the flow owner.'),
+      collapseAl: T('Buka atau tutup ', 'Open or close ')
+    };
+    const tog = (name, extra) => () => set(Object.assign({ menu: s.menu === name ? '' : name, pal: false }, extra || {}));
+    const notifN = s.read ? 0 : 3;
+    const ui = {
+      brandAl: T('tumaata, ke Perlu tindakan', 'tumaata, go to Needs action'),
+      launch: T('Cari tempat, objek, atau beri perintah', 'Search places, objects, or run a command'),
+      create: T('Buat', 'Create'), createAl: T('Buat baru', 'Create new'),
+      createHeader: T('Buat baru · ' + roleName, 'Create new · ' + roleName),
+      createHint: T('Lainnya lewat Ctrl K, misalnya “buat PO”.', 'More through Ctrl K, for example “create PO”.'),
+      entAl: T('Badan hukum dan periode: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st), 'Entity and period: ' + entName + ', ' + perName + ' ' + P(PERS[s.per].st)),
+      entMenuAl: T('Pilih badan hukum dan periode', 'Choose entity and period'), entity: T('Badan hukum', 'Entity'), period: T('Periode', 'Period'),
+      notifAl: T('Notifikasi, ' + notifN + ' baru', 'Notifications, ' + notifN + ' new'), notifH: T('Notifikasi', 'Notifications'),
+      accountH: T('Akun', 'Account'), viewAs: T('Lihat sebagai (data contoh)', 'View as (sample data)'), langH: T('Bahasa', 'Language'),
+      settings: T('Pengaturan', 'Settings'), settingsSub: T('produk, pajak, akses', 'products, tax, access'), settingsShort: T('Atur', 'Set'),
+      tabsAl: T('Dokumen terbuka', 'Open documents'),
+      lockTitle: T('Periode ' + perName + ' dikunci.', 'Period ' + perName + ' closed.'),
+      lockText: T('Data bisa dibaca; persetujuan dan pencatatan baru masuk ke periode terbuka.', 'Data is read-only; new approvals and postings go to the open period.'),
+      spineAl: T('Alur kerja', 'Workflow'), flowFor: T('Alur untuk ' + roleName, 'Flows for ' + roleName),
+      collapseAl: T('Ciutkan menjadi rel', 'Collapse to a rail'), expandAl: T('Lebarkan navigasi', 'Expand navigation'),
+      home: T('Perlu tindakan', 'Needs action'), homeShort: T('Tindak', 'Act'), homeRailAl: T('Perlu tindakan, ' + (leftN + openSits) + ' menunggu', 'Needs action, ' + (leftN + openSits) + ' waiting'),
+      yard: T('Pantau alur', 'Flow board'), addons: T('Aplikasi tambahan', 'Add-ons'), partner: 'partner', extShort: T('Tambah', 'Add'), extRailAl: T('Ekspedisi Kilat, aplikasi tambahan partner', 'Ekspedisi Kilat, partner add-on'),
+      searchShort: T('Cari', 'Find'), searchRailAl: T('Cari (Ctrl K)', 'Search (Ctrl K)'), studio: T('Atur alur', 'Workflows'),
+      why: T('Alasan', 'Why you'), reject: T('Tolak', 'Reject'), undo: T('Urungkan', 'Undo'), periodClosed: T('Periode dikunci', 'Period closed'),
+      clean: T('Tidak ada yang perlu tindakan Anda.', 'Nothing needs your action.'),
+      location: T('Lokasi', 'Location'), docSections: T('Bagian dokumen', 'Document sections'), chainAl: T('Rantai relasi', 'Related chain'),
+      owner: T('Pemilik', 'Owner'), status: T('Status', 'Status'), value: T('Nilai', 'Value'), party: T('Pihak', 'Party'),
+      docNote: T('Kerangka yang sama untuk setiap dokumen. Untuk membandingkan beberapa dokumen, pilih dari daftar lalu tekan Buka bersama.', 'The same frame for every document. To compare several documents, select them in a list and press Open together.'),
+      histAl: T('Riwayat dokumen', 'Document history'), relAl: T('Dokumen terkait', 'Related documents'), noRel: T('Belum ada dokumen terkait.', 'No related documents yet.'),
+      backHome: T('Kembali ke Perlu tindakan', 'Back to Needs action'), reports: T('Laporan', 'Reports'),
+      sample: T('[DATA CONTOH] nama, nominal, badan hukum, dan jumlah dokumen di layar ini karangan, bukan data nyata.', '[SAMPLE DATA] names, amounts, entities, and document counts on this screen are made up, not real data.'),
+      palAl: T('Cari (Ctrl K)', 'Search (Ctrl K)'), palHint: T('Coba: SO/2026/00412, Surabaya, laba rugi, buat PO', 'Try: SO/2026/00412, Surabaya, profit and loss, create PO'), close: T('Tutup', 'Close')
+    };
+    // Halaman dokumen memakai bentuk E2 (ADR-0254).
+    let dq = { on: false, ruas: [], rantai: [], waktu: [], lain: [], kait: [] };
+    if (s.view === 'doc' && DOCS[s.doc]) {
+      const x = DOCS[s.doc], code = s.doc, br = R.rows.find((q) => q[1] === code), st = br ? s.done[br[0]] || '' : '', nanti = !!br && !st;
+      const beri = (v) => { const dn = Object.assign({}, s.done); if (v) dn[br[0]] = v; else delete dn[br[0]]; set({ done: dn, simpul: -1 }); };
+      const stT = st === 'ok' ? T('Selesai', 'Done') : st ? T('Ditolak', 'Rejected') : P(x.status), nama = /^(Draf|Draft)/.test(code) ? code.split(' · ')[0] : code;
+      const baru = T('Baru saja diputuskan. Masih bisa diurungkan.', 'You decided this just now. You can still undo it.');
+      const rt = x.links.map((l) => { const now = l[2] === 'now'; return [l[0], now && st ? stT : P(l[1]), now && st ? 'done' : l[2], now ? (st ? baru : br ? P(br[3]) : P(x.status) + '.') : l[2] === 'done' ? P(l[1]) + '.' : st === 'no' ? T('Tidak dilanjutkan karena ditolak.', 'Not continued because it was rejected.') : T('Belum ada. Muncul di sini begitu dibuat.', 'Not there yet. It appears here once it is created.')]; });
+      const kn = rt.findIndex((l) => l[2] === 'now'), pl = s.simpul >= 0 && s.simpul < rt.length ? s.simpul : kn >= 0 ? kn : rt.map((l) => l[2]).lastIndexOf('done');
+      const lain = R.rows.filter((q) => !s.done[q[0]] && q[1] !== code && DOCS[q[1]]).map((q) => ({ nm: P(q[2]), ket: q[1], rp: DOCS[q[1]].amount, pick: () => openDoc(q[1]) }));
+      const kait = d.rel.filter((q) => !lain.some((l) => l.ket === q.code)).slice(0, 3).map((q) => ({ nm: q.title, ket: q.code, rp: '', pick: q.open })), nx = lain[0];
+      const stp = stepOf(x.step);
+      dq = {
+        on: true, alur: P(CH[x.chain].name) + (stp ? ' · ' + P(stp.step[1]) : ''), judul: P(x.title) + (br ? (nanti ? T(' menunggu Anda', ' needs you') : st === 'ok' ? T(' sudah selesai', ' is done') : T(' ditolak', ' was rejected')) : ''), sub: x.party + ' · ' + x.amount + '. ' + (br ? P(br[3]) : P(x.status) + '.'),
+        mod: x.tag + ' · ' + (x.chain === 'gl' ? P(CH.gl.name) : TYPES[x.tag] ? P(TYPES[x.tag]) : ''), wm: COL[x.tag] || 'var(--m-lain,#287684)', kode: nama,
+        ruas: [[T('Badan hukum', 'Legal entity'), entName], [T('Periode', 'Period'), perName], [ui.owner, x.owner], [ui.status, stT], [ui.value, x.amount], [ui.party, x.party]].map((q) => ({ k: q[0], v: q[1] })),
+        rantai: rt.map((l, i) => ({ kode: l[0], ket: l[1], kls: l[2] + (i === pl ? ' sel' : ''), sel: i === pl ? 'true' : 'false', lagi: i < rt.length - 1, pick: () => set({ simpul: i }) })), pk: rt[pl] ? rt[pl][0] : code, pt: rt[pl] ? rt[pl][3] : P(x.status) + '.',
+        tunggu: nanti && !locked, sudah: !!st, aT: st ? stT : T('Perlu keputusan Anda', 'Needs your decision'), aK: st ? (nx ? T('Masih ada ' + lain.length + ' yang menunggu.', lain.length + ' more waiting.') : T('Semua sudah diputuskan.', 'Everything is decided.')) : T('Setelah diputuskan, pekerjaan ini keluar dari Perlu tindakan.', 'After your decision this leaves Needs action.'),
+        btn: br ? P(br[4]) : '', ok: () => beri('ok'), no: () => beri('no'), urung: () => beri(''), adaN: !!nx, nT: nx ? T('Berikutnya: ', 'Next: ') + nx.nm : '', nP: nx ? nx.pick : goHome,
+        waktu: (st ? [{ t: T('Sekarang', 'Now'), w: stT + T(' oleh Anda (', ' by you (') + roleName + ')' }] : []).concat(x.hist.map((h) => ({ t: h[0], w: P(h[1]) }))),
+        lain, adaL: lain.length > 0, nL: String(lain.length), kait, adaR: kait.length > 0, adaS: lain.length + kait.length > 0, kini: code, home: goHome,
+        lHome: T('Perlu tindakan', 'Needs action'), lNo: T('Tolak', 'Reject'), adaNo: true, lWaktu: T('Timeline terpadu', 'Timeline'), lLain: T('Menunggu Anda juga', 'Also waiting for you'), lKait: T('Terkait', 'Related'), lSamping: T('Dokumen lain', 'Other documents')
+      };
+    }
+
+    const densDef = R.depth === "watch" ? "roomy" : "compact";
+    const densNow = (s.dens && s.dens[s.role]) || densDef;
+    const DENS = [["compact", ["Ringkas", "Compact"]], ["cozy", ["Nyaman", "Comfortable"]], ["roomy", ["Lapang", "Spacious"]]];
+    const railOn = slim;
+    return {
+      k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
+      densCls: "d-" + densNow, densH: T("Kepadatan layar", "Screen density"),
+      densList: DENS.map((d) => ({ name: P(d[1]), mark: d[0] === densDef ? T("bawaan peran", "role default") : "", on: densNow === d[0], cls: densNow === d[0] ? "on" : "", pick: () => set({ dens: Object.assign({}, s.dens || {}, { [s.role]: d[0] }), menu: "" }) })),
+      followN: String(follow.length), ui, u2, sits, kpis, hm, pins, acts, team, homeN, followList, followOpen: !!s.followOpen, toggleFollow: () => set({ followOpen: !s.followOpen }),
+      goHome, openPal: () => set({ pal: true, q: '', menu: '' }), closePal: () => set({ pal: false, q: '' }),
+      goSettings: () => goPlace('settings'), goStudio: () => goPlace('studio'), goYard: () => goPlace(s.lastYard || 'yard:' + (follow.find((k) => CH[k]) || Object.keys(CH)[0])),
+      yardPick: { on: s.view === 'place' && s.place.indexOf('yard:') === 0, al: T('Pilih alur', 'Choose a flow'), list: Object.keys(CH).map((k) => { const on = s.place === 'yard:' + k; return { name: P(CH[k].name), on, cls: on ? 'on' : '', pick: () => goPlace('yard:' + k) }; }) },
+      yardLink: { on: !!(stepInfo && s.view === 'place'), label: T('Lihat seluruh alur', 'See the whole flow'), go: () => stepInfo && goPlace('yard:' + stepInfo.chain) }, goExt: () => goPlace('ext'),
+      toggleRail: () => set({ rail: !s.rail, fly: '' }), nv, many, flyOn: slim && !!s.fly, closeFly: () => set({ fly: '' }), inv: (() => {
+        const on = s.view === 'place' && s.place === 'invoice';
+        if (on) p.isPlain = false;
+        const codes = s.sel, list = IV.filter((x) => s.ivAll || x[5]);
+        return { on, n: codes.length, some: codes.length > 0, many: codes.length > 1, clear: () => set({ sel: [] }),
+          hint: list.length + ' baris contoh. Centang beberapa untuk membukanya bersama.', ket: codes.length === 1 ? 'Pilih satu lagi untuk membuka bersama.' : codes.length === 5 ? 'Paling banyak 5 dibuka bersama.' : 'Dibuka berdampingan, pindah tanpa kembali ke daftar.',
+          filters: [[false, 'Lewat jatuh tempo'], [true, 'Semua']].map(([v, name]) => ({ name, on: s.ivAll === v ? 'true' : 'false', cls: s.ivAll === v ? 'on' : '', pick: () => set({ ivAll: v, sel: [] }) })),
+          open: () => set(Object.assign({}, shut, { view: 'doc', doc: codes[0], dtab: 'sum', tabs: codes.slice(0, 5), from: 'invoice' })),
+          rows: list.map((x) => { const c = 'INV/2026/' + x[0], sel = codes.indexOf(c) >= 0; return { no: c, cust: x[1], due: x[2], sales: x[3], amt: x[4], state: x[5] ? 'Lewat ' + x[5] + ' hari' : 'Belum jatuh tempo', scls: x[5] ? 'late' : '', sel, cls: sel ? 'sel' : '', open: () => openDoc(c), pick: () => { if (sel) set({ sel: codes.filter((q) => q !== c) }); else if (codes.length < 5) set({ sel: codes.concat([c]) }); } }; }) };
+      })(), goBack: () => (s.from === 'invoice' ? goPlace('invoice') : goHome()), backTxt: s.from === 'invoice' ? 'Kembali ke Faktur' : 'Kembali ke Perlu tindakan', wideStr: railOn ? 'false' : 'true', szTxt: railOn ? T('Lebarkan', 'Widen') : T('Kecilkan', 'Narrow'), szPath: railOn ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6', canMany: waiting.length > 1, openMany: () => set(Object.assign({}, shut, { view: 'doc', doc: waiting[0], dtab: 'sum', tabs: waiting, from: 'home' })),
+      bs: {
+        on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
+        btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
+        title: T('Status backend', 'Backend status'), sub: T('Layar ini gambaran target. Penanda menunjukkan jaraknya ke kode hari ini.', 'This screen is the target. Markers show how far it is from today\'s code.'),
+        nOk: T('10 ada', '10 exist'), nAdj: T('2 sesuaikan', '2 adjust'), nNew: T('0 baru', '0 new'),
+        foot: T('Nomor G merujuk ke dokumen Register celah mockup target ke backend.', 'G numbers refer to the gap register document.'),
+        items: [
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Badan hukum dan periode: badan hukum per organisasi, periode dikunci", "Entity and period: legal entities per tenant, locked periods") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Perlu tindakan: persetujuan bertingkat, tanpa menyetujui sendiri (ADR-0128)", "Needs action: tiered approval, no self-approval (ADR-0128)") },
+        { gid: "·", kind: 'ok', word: T('Ada', 'Exists'), label: T("Rantai dokumen lewat modul documents (ADR-0107)", "Document chain via the documents module (ADR-0107)") },
+        { gid: "G-01", kind: 'ok', word: T('Ada', 'Exists'), label: T("Manifest: nomor order, PO, dan penawaran (PR #186)", "Manifest: SO, PO and quotation numbers (PR #186)") },
+        { gid: "G-02", kind: 'ok', word: T('Ada', 'Exists'), label: T("Pantau alur: hitungan dokumen per tahap (PR #187)", "Watch flows: document counts per stage (PR #187)") },
+        { gid: "G-03", kind: 'ok', word: T('Ada', 'Exists'), label: T("Cari (Ctrl K): pencarian per nomor dokumen (PR #188)", "Search (Ctrl K): lookup by document number (PR #188)") },
+        { gid: "G-04", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Insight: angka KPI ada, target per KPI menunggu keputusan pemilik", "Insights: KPI figures exist, a target per KPI waits for the owner") },
+        { gid: "G-05", kind: 'adj', word: T('Sesuaikan', 'Adjust'), label: T("Kirim ke pihak luar: pratinjau dan jejak kirim", "Send to outside party: preview and send log") },
+        { gid: "G-08", kind: 'ok', word: T('Ada', 'Exists'), label: T("Situasi: pengecualian yang belum punya pemilik", "Situations: exceptions with no owner yet") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Eskalasi berdasarkan waktu dan batas waktu", "Time-based escalation and SLA") },
+        { gid: "G-09", kind: 'ok', word: T('Ada', 'Exists'), label: T("Tim: situasi yang tak diambil 2 hari naik ke pemilik alur", "Team: situations not picked up in 2 days go up to the owner") },
+        { gid: "G-10", kind: 'ok', word: T('Ada', 'Exists'), label: T("Ikuti alur tanpa bertindak", "Follow a flow without acting") }
+        ]
+      },
+      mnavOpen: s.mnav ? 'true' : 'false', mnavCls: s.mnav ? 'mshow' : '', toggleMnav: () => this.setState({ mnav: !s.mnav }),
+      toggleNew: tog('new'), toggleEnt: tog('ent'), toggleUser: tog('user'), toggleNotif: tog('notif', { read: true }),
+      m: { isNew: s.menu === 'new', isEnt: s.menu === 'ent', isNotif: s.menu === 'notif', isUser: s.menu === 'user', newOpen: s.menu === 'new' ? 'true' : 'false', entOpen: s.menu === 'ent' ? 'true' : 'false', notifOpen: s.menu === 'notif' ? 'true' : 'false', userOpen: s.menu === 'user' ? 'true' : 'false' },
+      news: R.news.map((k) => ({ name: P(NEW[k][0]), sub: P(CH[NEW[k][1]].name), pick: () => makeNew(k) })),
+      entName, perName, perState: P(PERS[s.per].st), perCls: locked ? 'lock' : '', locked,
+      ents: ENTS.map((e, i) => ({ name: e[0], on: s.ent === i, cls: s.ent === i ? 'on' : '', mark: s.ent === i ? T('aktif', 'active') : '', pick: () => set({ ent: i, menu: '' }) })),
+      pers: PERS.map((x, i) => ({ name: P(x.n), st: P(x.st), on: s.per === i, cls: s.per === i ? 'on' : '', pick: () => set({ per: i, menu: '' }) })),
+      notifN: String(notifN), hasNotif: notifN > 0,
+      notifs: [
+        { t: T('Budi H. menyebut Anda di SO/2026/00412', 'Budi H. mentioned you in SO/2026/00412'), sub: T('10 menit lalu', '10 minutes ago'), pick: () => openDoc('SO/2026/00412') },
+        { t: T('Impor 1.240 pelanggan dari Odoo selesai', 'Import of 1,240 customers from Odoo finished'), sub: T('12 baris perlu dicek · 1 jam lalu', '12 rows need review · 1 hour ago'), pick: () => goPlace('import') },
+        { t: T('214 faktur sudah dicatat', 'Batch posting of 214 invoices succeeded'), sub: T('tadi malam 23.10', 'last night 23:10'), pick: () => goPlace('invoice') }
+      ],
+      person: R.person, initials: R.initials, roleName,
+      roles: Object.keys(ROLES).map((r) => ({ name: P(ROLES[r].name), sub: ROLES[r].person + ' · ' + P(ROLES[r].depthName), on: s.role === r, cls: s.role === r ? 'on' : '', pick: () => set({ role: r, menu: '', view: 'home' }) })),
+      langs: [['id', 'Indonesia'], ['en', 'English']].map((l) => ({ name: l[1], on: s.lang === l[0], cls: s.lang === l[0] ? 'on' : '', pick: () => set({ lang: l[0], menu: '' }) })),
+      tabs,
+      full: !railOn, rail: railOn, spineCls: railOn ? 'slim' : '',
+      homeCls: s.view === 'home' ? 'on' : '', homeCur: s.view === 'home' ? 'page' : 'false',
+      extCls: s.view === 'place' && s.place === 'ext' ? 'on' : '',
+      studioCls: s.view === 'place' && s.place === 'studio' ? 'on' : '', yardCls: s.view === 'place' && s.place.indexOf('yard:') === 0 ? 'on' : '',
+      setCls: s.view === 'place' && s.place === 'settings' ? 'on' : '',
+      chains, moreText: T('+ ' + moreN + ' tempat lain', '+ ' + moreN + ' more places'), leftN: String(leftN), mk: 'mk' + Math.min(3, leftN), dq,
+      homeEyebrow: T('Beranda', 'Home') + ' · ' + roleName + ' · ' + P(R.depthName),
+      homeIntro: T('Hanya hal yang boleh Anda putuskan sebagai ' + roleName + '. Setiap baris menyebut aturan yang mengirimnya ke Anda.', 'Only what you may decide as ' + roleName + '. Each row names the rule that routed it to you.'),
+      headline, rows, noRows: leftN === 0 && rows.every((r) => !r.closed),
+      v: { home: s.view === 'home', doc: s.view === 'doc', place: s.view === 'place' || s.view === 'create' },
+      d, dtabs, p,
+      reps: Object.keys(REPS).map((k) => ({ name: P(REPS[k]), on: s.rep === k, cls: s.rep === k ? 'on' : '', pick: () => set({ rep: k }) })),
+      admin: ADMIN.map((a) => ({ name: P(a[1]), desc: P(a[2]), pick: () => goPlace(a[0]) })),
+      pal: s.pal, q: s.q, onQ: (e) => set({ q: e.target.value }), sections, noHits: sections.length === 0,
+      noHitsText: T('Tidak ada tempat, objek, atau perintah untuk “' + s.q + '”.', 'No place, object, or command matches “' + s.q + '”.')
+    };
+  }
+}
+</script>
+</body>
+</html>

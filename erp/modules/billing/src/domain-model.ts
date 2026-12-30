@@ -2,7 +2,7 @@
  * The Alchemy model of Billing's class A rules (ADR-0124, phase 1). It runs on the in-memory host
  * in stories only: production keeps its tables and never loads this file, so it is not exported
  * from `mod.ts`. Each `decide` calls the pure function the service calls (`matchBill`,
- * `firstUncoveredExcess`, `decideSettlement`), so the model and the service cannot disagree.
+ * `decideSettlement`), so the model and the service cannot disagree.
  */
 import * as Predicate from "effect/Predicate"
 import * as Schema from "effect/Schema"
@@ -16,9 +16,8 @@ import {
   requireExactMajorToMinor,
   Uuid,
 } from "../../../../framework/foundation/mod.ts"
-import { ApprovalStatus } from "../../../../framework/modules/approvals/mod.ts"
 import { MatchingLine } from "../../procurement/mod.ts"
-import { firstUncoveredExcess, matchBill } from "./matching.ts"
+import { matchBill } from "./matching.ts"
 import { decideSettlement, SettlementDecision } from "./settlement-decision.ts"
 
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
@@ -28,11 +27,9 @@ export const InvoiceId = Schema.String.pipe(Schema.brand("InvoiceId"))
 
 // ---------------------------------------------------------------- BillingDocument
 
-/** Billed more than was received without an approved variance covering it, or a line not on the order. */
-export class BillExceedsReceipt extends Domain.Rejection("BillExceedsReceipt", {
+/** The bill names a line that is not on the order. */
+export class BillLineNotOnOrder extends Domain.Rejection("BillLineNotOnOrder", {
   purchaseOrderLineId: Schema.String,
-  billable: Schema.String,
-  requested: Schema.String,
 }) {}
 
 export class BillingDocumentNotFound extends Domain.Rejection("BillingDocumentNotFound") {}
@@ -55,22 +52,19 @@ const BillLine = Schema.Struct({
 
 const Quantities = Schema.Record(Schema.String, NonNegativeQuantity)
 
-/** The variance approval request for this bill id, as Approvals reports it, or null. */
-const VarianceApproval = Schema.NullOr(
-  Schema.Struct({ status: ApprovalStatus, amount: FinancialMajorAmount }),
-)
-
 export class SupplierBillPosted extends Domain.Event("SupplierBillPosted", {
   total: FinancialMajorAmount,
-  /** Received value the bill clears from goods received not invoiced, at the purchase price. */
+  /** What the bill takes off goods received not invoiced, at the purchase price. */
   matchedValue: FinancialMajorAmount,
-  /** Billed value beyond receipt, at the bill's price. */
-  excessValue: FinancialMajorAmount,
+  /** Units billed that are not here, at the bill's price. */
+  quantityDifference: FinancialMajorAmount,
+  /** What the units that are here cost more than on the order. */
+  priceDifference: FinancialMajorAmount,
 }) {}
 
 /**
  * The service passes what it read: the order's matching view, the billed and credited quantities,
- * the variance approval, and the total (tax comes from Tax and is not this aggregate's to know).
+ * and the total (tax comes from Tax and is not this aggregate's to know).
  */
 export class PostSupplierBill extends Domain.Command("PostSupplierBill", {
   target: InvoiceId,
@@ -80,10 +74,9 @@ export class PostSupplierBill extends Domain.Command("PostSupplierBill", {
     orderLines: Schema.Array(MatchingLine),
     billed: Quantities,
     credited: Quantities,
-    approval: VarianceApproval,
   },
   events: [SupplierBillPosted],
-  rejects: [BillExceedsReceipt],
+  rejects: [BillLineNotOnOrder],
 }) {}
 
 const Source = Schema.Struct({ type: Schema.String, id: Schema.String })
@@ -134,28 +127,15 @@ export class BillingDocument extends Domain.Aggregate("BillingDocument", {
       )
 
       if ("unknownLineId" in match) {
-        return new BillExceedsReceipt({
-          purchaseOrderLineId: match.unknownLineId,
-          billable: "0",
-          requested: "0",
-        })
-      }
-
-      const uncovered = firstUncoveredExcess(match, cmd.approval)
-
-      if (uncovered !== undefined) {
-        return new BillExceedsReceipt({
-          purchaseOrderLineId: uncovered.lineId,
-          billable: (uncovered.billable > 0n ? uncovered.billable : 0n).toString(),
-          requested: uncovered.requested.toString(),
-        })
+        return new BillLineNotOnOrder({ purchaseOrderLineId: match.unknownLineId })
       }
 
       return [
         new SupplierBillPosted({
           total: cmd.total,
-          matchedValue: major(match.matched.reduce((sum, line) => sum + line.matchedValue, 0n)),
-          excessValue: major(match.excessValue),
+          matchedValue: major(match.orderValue),
+          quantityDifference: major(match.quantity),
+          priceDifference: major(match.price),
         }),
       ]
     },

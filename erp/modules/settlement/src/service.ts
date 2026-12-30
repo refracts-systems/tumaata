@@ -10,6 +10,7 @@ import {
   partyPaymentTerms,
   allocationReleases,
   paymentAllocations,
+  paymentPayees,
   paymentReversals,
   payments,
   paymentTerms,
@@ -35,9 +36,11 @@ import {
   reachingCommand,
   scopedCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
+import { ApprovalService } from "../../../../framework/modules/approvals/mod.ts"
 import { NumberingService } from "../../../../framework/modules/numbering/mod.ts"
 import { GeneralLedgerService } from "../../accounting/mod.ts"
-import { BillingService } from "../../billing/mod.ts"
+import { BillingService, SettlementExceedsOpenAmount } from "../../billing/mod.ts"
+import { PayeeAccountReader } from "../../party/mod.ts"
 import { makeAllocationRelease, releaseOfAllocation } from "./allocation-releases.ts"
 import { makeBankBalances } from "./bank-balances.ts"
 import { makeBankImports } from "./bank-imports.ts"
@@ -65,10 +68,14 @@ import {
   type Payment,
   type PaymentDirection,
   type PaymentPurpose,
+  PayeeAccountsInput,
+  PaymentRequestInput,
   ReceivePaymentInput,
   RecordAdvanceInput,
   type RefundClaim,
   RefundInput,
+  RequestAdvanceInput,
+  RequestPaymentInput,
   ReverseBankMatchInput,
   SettlementService,
   StatementInput,
@@ -92,6 +99,8 @@ import {
   RefundExceedsClaim,
   RefundMismatch,
 } from "./errors.ts"
+import { makePaymentApprovals } from "./payment-approvals.ts"
+import { makePayees } from "./payees.ts"
 import { makePaymentReversal } from "./payment-reversals.ts"
 
 type Principal = Schema.Schema.Type<typeof PrincipalSchema>
@@ -235,7 +244,9 @@ type Money = Pick<
   | "cashAccountId"
   | "withholding"
 > &
-  Pick<Payment, "direction" | "purpose" | "source">
+  Pick<Payment, "direction" | "purpose" | "source"> & {
+    readonly payeeAccountId?: string | undefined
+  }
 
 const REPEATED = ["direction", "purpose", "legalEntityId", "partyId", "paymentDate"] as const
 
@@ -243,6 +254,7 @@ const REPEATED = ["direction", "purpose", "legalEntityId", "partyId", "paymentDa
 const isSamePayment = (recorded: Payment, asked: Money) =>
   REPEATED.every((field) => recorded[field] === asked[field]) &&
   recorded.source?.id === asked.source?.id &&
+  recorded.payeeAccount?.bankAccountId === asked.payeeAccountId?.toLowerCase() &&
   minor(recorded.amount) === minor(asked.amount)
 
 const claimKey = (claim: RefundClaim) =>
@@ -340,6 +352,15 @@ const describePayments = async (
       ),
     )
 
+  const payeeAccounts = new Map(
+    (
+      await tx
+        .select()
+        .from(paymentPayees)
+        .where(and(eq(paymentPayees.tenantId, tenantId), inArray(paymentPayees.paymentId, ids)))
+    ).map(({ tenantId: _tenantId, paymentId, ...account }) => [paymentId, account]),
+  )
+
   const reversed = new Map(reversals.map((reversal) => [reversal.paymentId, reversal]))
 
   return headers.map((header) => {
@@ -372,6 +393,7 @@ const describePayments = async (
             ? claims.flatMap((claim) => (claim.refundId === header.id ? claimOf(claim) : []))
             : undefined,
         reversal: reversalOf(reversed.get(header.id)),
+        payeeAccount: payeeAccounts.get(header.id),
       }),
       ...withholdingOf(header),
     }
@@ -487,6 +509,10 @@ export const makeSettlementService = Effect.gen(function* () {
   const numbering = yield* NumberingService
   const spreadsheets = yield* SpreadsheetReader
   const bankRepeats = makeBankRepeats(database, authorization)
+
+  const payees = makePayees(database, yield* PayeeAccountReader)
+  const paymentApprovals = makePaymentApprovals(database, yield* ApprovalService, payees)
+
   const bankBalances = makeBankBalances(database, ledger)
 
   const bankImports = makeBankImports(database, authorization, ledger, spreadsheets, bankRepeats)
@@ -575,6 +601,28 @@ export const makeSettlementService = Effect.gen(function* () {
         )
   }
 
+  /** A document that a payment of this party, side, and legal entity can settle. */
+  const settledBy = Effect.fnUntraced(function* (
+    principal: Principal,
+    payment: Pick<Payment, "id" | "tenantId" | "legalEntityId" | "partyId" | "direction">,
+    invoiceId: string,
+  ) {
+    const { tenantId } = payment
+    const document = yield* billing.getDocument({ principal, tenantId, invoiceId })
+
+    if (
+      document.kind !== rules[payment.direction].kind ||
+      document.partyId !== payment.partyId ||
+      document.legalEntityId !== payment.legalEntityId
+    ) {
+      return yield* Effect.fail(
+        new AllocationMismatch({ tenantId, paymentId: payment.id, invoiceId }),
+      )
+    }
+
+    return document
+  })
+
   /** Applies allocations of a locked payment to billing documents of its party and side. */
   const allocate = (
     principal: Principal,
@@ -611,25 +659,7 @@ export const makeSettlementService = Effect.gen(function* () {
       const uses = allocations.map((allocation) => ({ ...allocation, id: uuidv7() }))
 
       for (const allocation of uses) {
-        const document = yield* billing.getDocument({
-          principal,
-          tenantId: payment.tenantId,
-          invoiceId: allocation.invoiceId,
-        })
-
-        if (
-          document.kind !== rules[payment.direction].kind ||
-          document.partyId !== payment.partyId ||
-          document.legalEntityId !== payment.legalEntityId
-        ) {
-          return yield* Effect.fail(
-            new AllocationMismatch({
-              tenantId: payment.tenantId,
-              paymentId: payment.id,
-              invoiceId: allocation.invoiceId,
-            }),
-          )
-        }
+        yield* settledBy(principal, payment, allocation.invoiceId)
 
         yield* billing.applySettlement({
           principal,
@@ -728,10 +758,9 @@ export const makeSettlementService = Effect.gen(function* () {
     })
 
     // The posting names the cash account, also when a posting rule chose it.
-    yield* cashDays.requireOpen(input, {
-      day: input.paymentDate,
-      accountIds: journal.lines.map((line) => line.accountId),
-    })
+    const accountIds = journal.lines.map((line) => line.accountId)
+    yield* cashDays.requireOpen(input, { day: input.paymentDate, accountIds })
+    yield* payees.requireNamed(input, accountIds)
 
     yield* database.query(
       (db) =>
@@ -755,6 +784,7 @@ export const makeSettlementService = Effect.gen(function* () {
         }),
       "settlement.payment.insert",
     )
+    yield* payees.keep(input, paymentId)
 
     return paymentId
   })
@@ -765,6 +795,8 @@ export const makeSettlementService = Effect.gen(function* () {
         const recorded = yield* recordedBefore(input)
 
         if (recorded !== undefined) return recorded
+
+        yield* paymentApprovals.check(input, allocations)
 
         const lines = paymentLines(input.direction, input, holdingRole(input))
         const paymentId = yield* enter(input, lines, input.amount)
@@ -810,6 +842,109 @@ export const makeSettlementService = Effect.gen(function* () {
     yield* authorizePayment(decoded.principal, money)
 
     return yield* record(money, [])
+  })
+
+  /** Asks for the approval of money that is not recorded yet; recorded money needs none. */
+  const requestApproval = Effect.fnUntraced(function* (
+    money: Money & { readonly paymentId: string },
+    allocations: ReadonlyArray<Payment["allocations"][number]>,
+    reason: string,
+  ) {
+    const { paymentId } = money
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const recorded = yield* recordedBefore(money)
+
+        if (recorded === undefined) {
+          yield* payees.named(money)
+          yield* payees.requireNamed(
+            money,
+            money.cashAccountId === undefined ? [] : [money.cashAccountId],
+          )
+        }
+
+        return {
+          paymentId,
+          approval:
+            recorded === undefined
+              ? yield* paymentApprovals.request(money, allocations, reason)
+              : null,
+        }
+      }),
+      "settlement.payment_request.atomic",
+    )
+  })
+
+  const requestPayment = Effect.fn("SettlementService.requestPayment")(function* (
+    input: Schema.Codec.Encoded<typeof RequestPaymentInput>,
+  ) {
+    const { reason, allocations, ...asked } = yield* ofEntity(
+      RequestPaymentInput,
+      SettlementCapabilities.paymentMake,
+    )(input)
+
+    const { principal, tenantId, paymentId } = asked
+    const money = { ...asked, direction: "outgoing", purpose: "settlement" } as const
+    const requested = allocations.reduce((sum, { amount }) => sum + minor(amount), 0n)
+
+    if (requested > minor(money.amount)) {
+      return yield* Effect.fail(
+        new AllocationExceedsPayment({
+          tenantId,
+          paymentId,
+          unallocated: money.amount,
+          requested: major(requested),
+        }),
+      )
+    }
+
+    // An approver is not asked about a payment that could not be recorded.
+    for (const { invoiceId, amount } of allocations) {
+      const { openAmount } = yield* settledBy(principal, { ...money, id: paymentId }, invoiceId)
+
+      if (minor(amount) > minor(openAmount)) {
+        return yield* Effect.fail(
+          new SettlementExceedsOpenAmount({ tenantId, invoiceId, openAmount, requested: amount }),
+        )
+      }
+
+      yield* billing.requirePayable({ principal, tenantId, invoiceId })
+    }
+
+    return yield* requestApproval(money, allocations, reason)
+  })
+
+  const listPayeeAccounts = Effect.fn("SettlementService.listPayeeAccounts")(function* (
+    input: Schema.Codec.Encoded<typeof PayeeAccountsInput>,
+  ) {
+    return yield* payees.choices(
+      yield* ofEntity(PayeeAccountsInput, SettlementCapabilities.paymentMake)(input),
+    )
+  })
+
+  const requestAdvance = Effect.fn("SettlementService.requestAdvance")(function* (
+    input: Schema.Codec.Encoded<typeof RequestAdvanceInput>,
+  ) {
+    const { reason, ...asked } = yield* Schema.decodeUnknownEffect(RequestAdvanceInput)(input)
+    const money = { ...asked, purpose: "advance" as const }
+    yield* authorizePayment(money.principal, money)
+
+    return yield* requestApproval(money, [], reason)
+  })
+
+  const getPaymentRequest = Effect.fn("SettlementService.getPaymentRequest")(function* (
+    input: Schema.Codec.Encoded<typeof PaymentRequestInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      PaymentRequestInput,
+      SettlementCapabilities.reportRead,
+    )(input)
+
+    const found = yield* paymentApprovals.find(decoded, decoded.paymentId)
+    yield* require(found.payment.legalEntityId)
+
+    return found
   })
 
   /** Locks what a claim names and checks that so much of it is left for this party. */
@@ -2032,6 +2167,10 @@ export const makeSettlementService = Effect.gen(function* () {
     listPartyTerms,
     receivePayment,
     makePayment,
+    requestPayment,
+    listPayeeAccounts,
+    requestAdvance,
+    getPaymentRequest,
     recordAdvance,
     refund,
     allocatePayment,

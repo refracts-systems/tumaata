@@ -5,6 +5,7 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0077, ADR-0159, ADR-0161, ADR-0252
 - Amends: ADR-0168 (decision 4, the short name), ADR-0177 (decision 1, surfaces in the spine), ADR-0248 (decisions 1 to 3, the widths and the rail), ADR-0251 (decisions 3, 6, and 7, the marked item, the color, and the rail)
+- Amended by: ADR-0275 (the color values of Beli ke bayar and of every other flow)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/architecture/design-system.md`, `docs/design/tumaata/tokens.json`, the mockups
@@ -80,7 +81,7 @@ In the dark theme the text on the marked item is `#F1F4F2`, and an item outside 
 
 ## Implementation status
 
-- [x] The mockup: `UT-beranda-nyata` on the canvas, which can be clicked
+- [x] The mockup: `E20-buka-bersama` on the canvas, which can be clicked
 - [x] The other mockups: every screen with a spine, and the boards of the design system
 - [ ] The phone sheet "Alur" with its stages
 - [ ] The application: the shell is not built yet (ADR-0159)
