@@ -258,6 +258,7 @@ it.live.skipIf(databaseUrl === undefined)(
             headers,
             params: { subjectType },
             payload: {
+              reason: "Agreed with finance",
               steps: [
                 {
                   above: "600.00",
@@ -407,6 +408,7 @@ it.live.skipIf(databaseUrl === undefined)(
           headers,
           params: { subjectType: PurchaseApprovalSubject },
           payload: {
+            reason: "Agreed with finance",
             steps: [
               {
                 above: "600.00",

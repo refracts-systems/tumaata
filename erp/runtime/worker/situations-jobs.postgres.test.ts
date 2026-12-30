@@ -63,6 +63,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const approvals = yield* ApprovalService
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             principal,
             tenantId,
             subjectType: "test.waiting",

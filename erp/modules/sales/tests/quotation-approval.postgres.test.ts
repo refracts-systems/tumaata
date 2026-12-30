@@ -105,6 +105,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(yield* send((yield* draft("90")).id), "sent")
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType,
             steps: [
@@ -306,6 +307,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.strictEqual(yield* confirm(yield* draft([widget, "10.00"])), "confirmed")
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType,
             steps: [

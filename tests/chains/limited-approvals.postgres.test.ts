@@ -94,7 +94,12 @@ it.effect.skipIf(databaseUrl === undefined)(
         )
 
         const step = { above: "0.00", approverCapability: approve } as const
-        yield* approvals.configurePolicy({ ...admin, subjectType, steps: [step] })
+        yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
+          ...admin,
+          subjectType,
+          steps: [step],
+        })
 
         const ask = (legalEntityId: string | null, subjectId = uuidv7()) =>
           approvals.submit({
@@ -224,6 +229,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         // ---- A resolver narrows; whom it names still needs the capability in that entity.
         const draft = (yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [{ ...step, resolver: "fixed" }],

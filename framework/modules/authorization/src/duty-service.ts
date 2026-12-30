@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { dutyExceptions, dutyRules } from "../../../../db/schema/authorization.ts"
-import { Database, isDatabaseConstraint } from "../../../foundation/mod.ts"
+import { Database, isDatabaseConstraint, uuidv7 } from "../../../foundation/mod.ts"
 import { AuthorizationCapabilities } from "./capabilities.ts"
 import { AuthorizationService, Capability } from "./contract.ts"
 import {
@@ -13,10 +13,10 @@ import {
   type DutyException,
   DutyExceptionInput,
   type DutyRule,
-  DutyRuleInput,
   DutyRuleService,
   DutyScopeInput,
   GiveDutyExceptionInput,
+  RemoveDutyRuleInput,
 } from "./duty-contract.ts"
 import { dutyExceptionInForce, readHeldPairs } from "./duty-conflicts.ts"
 import {
@@ -27,6 +27,7 @@ import {
   DutyRuleNotFound,
   GrantLegalEntityNotFound,
 } from "./errors.ts"
+import { changeRule } from "./rule-change.ts"
 import { requireActiveMember, requireNotPast } from "./recipients.ts"
 import { GrantLegalEntities } from "./role-contract.ts"
 import { scopedCommand } from "./scoped-command.ts"
@@ -97,6 +98,37 @@ export const makeDutyRuleService = Effect.gen(function* () {
     return rows.flatMap(toRule)
   })
 
+  const changeOf = (
+    principal: { readonly userAccountId: string },
+    tenantId: string,
+    id: string,
+  ) => ({
+    tenantId,
+    changedBy: principal.userAccountId,
+    rule: "authorization.duty_rule",
+    subject: id,
+    read: database
+      .query(
+        (db) =>
+          db
+            .select({
+              first: dutyRules.firstCapability,
+              second: dutyRules.secondCapability,
+              risk: dutyRules.risk,
+            })
+            .from(dutyRules)
+            .where(
+              and(
+                eq(dutyRules.tenantId, tenantId),
+                eq(dutyRules.id, id),
+                isNull(dutyRules.removedAt),
+              ),
+            ),
+        "authorization.duty_rule.get",
+      )
+      .pipe(Effect.map(([rule]) => rule ?? null)),
+  })
+
   const create = Effect.fn("DutyRuleService.create")(function* (
     input: Schema.Codec.Encoded<typeof CreateDutyRuleInput>,
   ) {
@@ -112,12 +144,15 @@ export const makeDutyRuleService = Effect.gen(function* () {
     // The pair has no direction, so it is stored in one order and is unique in it.
     const [firstCapability, secondCapability] = first < second ? [first, second] : [second, first]
 
-    const rows = yield* database
+    const id = uuidv7()
+
+    const insert = database
       .query(
         (db) =>
           db
             .insert(dutyRules)
             .values({
+              id,
               tenantId,
               firstCapability,
               secondCapability,
@@ -135,18 +170,25 @@ export const makeDutyRuleService = Effect.gen(function* () {
         ),
       )
 
+    // The risk of the pair is why the rule exists.
+    const rows = yield* changeRule(database, {
+      ...changeOf(principal, tenantId, id),
+      note: { reason: risk },
+      write: insert,
+    })
+
     return rows.flatMap(toRule)[0]!
   })
 
   const remove = Effect.fn("DutyRuleService.remove")(function* (
-    input: Schema.Codec.Encoded<typeof DutyRuleInput>,
+    input: Schema.Codec.Encoded<typeof RemoveDutyRuleInput>,
   ) {
-    const { principal, tenantId, ruleId } = yield* authorized(
-      DutyRuleInput,
+    const { principal, tenantId, ruleId, ...note } = yield* authorized(
+      RemoveDutyRuleInput,
       AuthorizationCapabilities.dutyRuleConfigure,
     )(input)
 
-    const removed = yield* database.query(
+    const write = database.query(
       (db) =>
         db
           .update(dutyRules)
@@ -161,6 +203,12 @@ export const makeDutyRuleService = Effect.gen(function* () {
           .returning({ id: dutyRules.id }),
       "authorization.duty_rule.remove",
     )
+
+    const removed = yield* changeRule(database, {
+      ...changeOf(principal, tenantId, ruleId),
+      note,
+      write,
+    })
 
     if (removed.length === 0) return yield* Effect.fail(new DutyRuleNotFound({ tenantId, ruleId }))
   })

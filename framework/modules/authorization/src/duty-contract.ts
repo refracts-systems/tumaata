@@ -23,6 +23,7 @@ import type {
   TenantMembershipNotActive,
   TenantMembershipNotFound,
 } from "./errors.ts"
+import { RuleChangeNote } from "./rule-history-contract.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
 
@@ -86,6 +87,10 @@ export const CreateDutyRuleInput = Schema.Struct({
 
 export const DutyRuleInput = Schema.Struct({ ...ScopedInput, ruleId: Uuid })
 
+export const RemoveDutyRulePayload = Schema.Struct(RuleChangeNote)
+
+export const RemoveDutyRuleInput = Schema.Struct({ ...DutyRuleInput.fields, ...RuleChangeNote })
+
 export const DutyScopeInput = Schema.Struct(ScopedInput)
 
 export const GiveDutyExceptionPayload = Schema.Struct({
@@ -114,7 +119,7 @@ export interface DutyRuleService {
     input: Schema.Codec.Encoded<typeof CreateDutyRuleInput>,
   ) => Effect.Effect<DutyRule, DutyRuleExists | DutyRuleInvalid | CommonFailure>
   readonly remove: (
-    input: Schema.Codec.Encoded<typeof DutyRuleInput>,
+    input: Schema.Codec.Encoded<typeof RemoveDutyRuleInput>,
   ) => Effect.Effect<void, DutyRuleNotFound | CommonFailure>
   /**
    * Allows a pair for one person until a day, before or after they hold it. The person does not give

@@ -59,11 +59,13 @@ it.live.skipIf(databaseUrl === undefined)(
           const admin = as("admin")
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType: single,
             steps: [{ approverCapability: first }],
           })
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType: twoSteps,
             steps: [{ approverCapability: first }, { approverCapability: second }],
@@ -235,6 +237,7 @@ it.live.skipIf(databaseUrl === undefined)(
           }
 
           const policy = yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType: committee,
             steps: [

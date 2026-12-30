@@ -25,6 +25,7 @@ import {
   AuthorizationService,
   legalEntityCommand,
   reachingCommand,
+  changeRule,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ExchangeRateService } from "../../accounting/mod.ts"
 import { BillingService } from "../../billing/mod.ts"
@@ -817,7 +818,7 @@ export const makeReminderService = Effect.gen(function* () {
       CommunicationCapabilities.reminderPolicyConfigure,
     )(input)
 
-    const { principal, tenantId, legalEntityId, intervalDays } = request
+    const { principal, tenantId, legalEntityId, intervalDays, reason, reference } = request
 
     const values = {
       levelFromDays: [...request.levelFromDays],
@@ -825,25 +826,33 @@ export const makeReminderService = Effect.gen(function* () {
       setBy: principal.userAccountId,
     }
 
-    yield* database
-      .query(
-        (db) =>
-          db
-            .insert(reminderPolicies)
-            .values({ tenantId, legalEntityId, ...values })
-            .onConflictDoUpdate({
-              target: [reminderPolicies.tenantId, reminderPolicies.legalEntityId],
-              set: { ...values, updatedAt: sql`now()` },
-            }),
-        "communication.reminder_policy.set",
-      )
-      .pipe(
-        Effect.mapError((error) =>
-          isDatabaseConstraint(error, "reminder_policies_legal_entity_fkey", "23503")
-            ? new ReminderSubjectNotFound({ tenantId, subjectId: legalEntityId })
-            : error,
+    yield* changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "communication.reminder_policy",
+      legalEntityId,
+      note: { reason, reference },
+      read: policyOf(request),
+      write: database
+        .query(
+          (db) =>
+            db
+              .insert(reminderPolicies)
+              .values({ tenantId, legalEntityId, ...values })
+              .onConflictDoUpdate({
+                target: [reminderPolicies.tenantId, reminderPolicies.legalEntityId],
+                set: { ...values, updatedAt: sql`now()` },
+              }),
+          "communication.reminder_policy.set",
+        )
+        .pipe(
+          Effect.mapError((error) =>
+            isDatabaseConstraint(error, "reminder_policies_legal_entity_fkey", "23503")
+              ? new ReminderSubjectNotFound({ tenantId, subjectId: legalEntityId })
+              : error,
+          ),
         ),
-      )
+    })
 
     return yield* policyOf(request)
   })

@@ -39,8 +39,9 @@ import {
   BillingService,
   BillingSide,
   BillTolerance,
+  ConfigureBillLookalikeRulesPayload,
+  ConfigureBillTolerancePayload,
   BillLookalike,
-  BillLookalikeRules,
   BillLookalikeSettings,
   BillVarianceRequest,
   CheckSupplierInvoiceInput,
@@ -227,7 +228,7 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
   HttpApiEndpoint.put("configureBillTolerance", "/billing/bill-tolerances/:legalEntityId", {
     params: { legalEntityId: Uuid },
     headers: TenantHeaders,
-    payload: BillTolerance,
+    payload: ConfigureBillTolerancePayload,
     success: BillTolerance,
     error: ApiErrors,
   }).middleware(BearerAuth),
@@ -243,7 +244,7 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     {
       params: { legalEntityId: Uuid },
       headers: TenantHeaders,
-      payload: BillLookalikeRules,
+      payload: ConfigureBillLookalikeRulesPayload,
       success: BillLookalikeSettings,
       error: ApiErrors,
     },

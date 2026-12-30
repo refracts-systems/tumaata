@@ -58,6 +58,7 @@ export {
   signInEvents,
   signInFailures,
   signInLocks,
+  ruleChanges,
   signInRuleChanges,
   signInSessions,
   teamMemberships,

@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema"
 
 import { CalendarDate, InstantString, Uuid } from "../../../../framework/foundation/mod.ts"
+import { RuleChangeNote } from "../../../../framework/modules/authorization/mod.ts"
 import { Principal } from "../../../../framework/modules/auth/mod.ts"
 import { OverdueDocument } from "../../settlement/mod.ts"
 
@@ -154,9 +155,14 @@ export const ProposeRemindersInput = Schema.Struct(EntityScope)
 export const GetReminderPolicyInput = Schema.Struct(EntityScope)
 export const ListReminderHoldsInput = Schema.Struct(EntityScope)
 
+export const SetReminderPolicyPayload = Schema.Struct({
+  ...ReminderPolicy.fields,
+  ...RuleChangeNote,
+})
+
 export const SetReminderPolicyInput = Schema.Struct({
   ...Scope,
-  ...ReminderPolicy.fields,
+  ...SetReminderPolicyPayload.fields,
 })
 
 export const HoldRemindersInput = Schema.Struct({

@@ -198,7 +198,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             "AuthorizationDenied",
           )
 
-          yield* duties.remove({ ...admin, ruleId: rule.id })
+          yield* duties.remove({ reason: "Agreed with finance", ...admin, ruleId: rule.id })
           yield* detect(null, "2998-07-02T09:00:00.000Z")
           assert.deepStrictEqual(yield* open, [])
 

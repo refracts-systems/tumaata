@@ -407,6 +407,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- A credit above the policy waits for the second function, for exactly that credit.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "sales.customer_return",
             steps: [{ above: "20.00", approverCapability: SalesCapabilities.creditLimitConfigure }],

@@ -80,6 +80,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- Steps: above 100 needs the first capability; above 1000 also the second.
           const policy = yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType,
             steps: [
@@ -147,6 +148,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- A policy change after submission leaves the request's steps alone.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType,
             threshold: "1.00",
@@ -184,6 +186,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- A rejection at step 1 rejects the request and leaves step 2 undecidable.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType,
             steps: [
@@ -208,6 +211,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- Ranges: a step with an upper bound covers only its band.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType: "billing.supplier_bill_variance",
             steps: [
@@ -238,7 +242,12 @@ it.effect.skipIf(databaseUrl === undefined)(
             [],
           ]) {
             const invalid = yield* Effect.flip(
-              approvals.configurePolicy({ ...adminScope, subjectType, steps }),
+              approvals.configurePolicy({
+                reason: "Agreed with finance",
+                ...adminScope,
+                subjectType,
+                steps,
+              }),
             )
 
             assert.strictEqual(invalid._tag, "ApprovalPolicyInvalid")
@@ -246,6 +255,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- Delegation: a lead hands the first capability to a deputy for a week.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType,
             steps: [{ above: "100.00", approverCapability: first }],
@@ -334,6 +344,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // The delegator who acted through a delegate cannot decide a second step too.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType,
             steps: [
@@ -353,6 +364,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* at("2026-10-08")
           const late = yield* submit("350.00")
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...adminScope,
             subjectType,
             steps: [{ above: "100.00", approverCapability: first }],

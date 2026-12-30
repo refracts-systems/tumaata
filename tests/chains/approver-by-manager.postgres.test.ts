@@ -104,7 +104,13 @@ const setup = Effect.fnUntraced(function* (client: Sql) {
 
   /** Puts these steps into use, through the draft and its simulation. */
   const usePolicy = Effect.fnUntraced(function* (steps: ReadonlyArray<typeof byManager>) {
-    const { draft } = yield* approvals.configurePolicy({ ...admin, subjectType, steps })
+    const { draft } = yield* approvals.configurePolicy({
+      reason: "Agreed with finance",
+      ...admin,
+      subjectType,
+      steps,
+    })
+
     yield* approvals.simulatePolicy({ ...admin, draftId: draft!.id })
     yield* approvals.activatePolicy({ ...admin, draftId: draft!.id })
   })
@@ -182,6 +188,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         // ---- Without a resolver a policy is used at once; with one it waits as a draft.
         const plain = yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [{ above: "1000.00", approverCapability: approve }],
@@ -191,6 +198,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.instanceOf(
           yield* Effect.flip(
             approvals.configurePolicy({
+              reason: "Agreed with finance",
               ...admin,
               subjectType,
               steps: [{ ...byManager, resolver: "cost_centre_owner" }],
@@ -203,7 +211,13 @@ it.effect.skipIf(databaseUrl === undefined)(
         yield* submit(people.orphan, "2000.00")
         assert.deepStrictEqual([past.steps[0]?.approvers, past.steps[0]?.noApprover], [null, false])
 
-        const configure = approvals.configurePolicy({ ...admin, subjectType, steps: [byManager] })
+        const configure = approvals.configurePolicy({
+          reason: "Agreed with finance",
+          ...admin,
+          subjectType,
+          steps: [byManager],
+        })
+
         const replaced = (yield* configure).draft!
         const policy = yield* configure
         const draft = { ...admin, draftId: policy.draft!.id }
@@ -253,6 +267,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         // ---- One manager cannot decide two steps, and the simulation says so.
         const twice = yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [byManager, { ...byManager, above: "400.00" }],
@@ -266,6 +281,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         // Steps without a resolver count every holder.
         const open = yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [byManager, { above: "0.00", approverCapability: confirm }],
@@ -297,6 +313,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         } = yield* setup(client)
 
         const { draft } = yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [byManager],
@@ -506,6 +523,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         // ---- The simulation counts the subject once.
         const { draft } = yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [byManager],
@@ -548,6 +566,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         assert.strictEqual((yield* withdraw(bare.id)).status, "withdrawn")
 
         yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [
@@ -614,6 +633,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         }
 
         yield* approvals.configurePolicy({
+          reason: "Agreed with finance",
           ...admin,
           subjectType,
           steps: [

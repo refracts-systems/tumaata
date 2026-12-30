@@ -139,6 +139,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // ---- A draft purchase order waiting for approval has no number and no legal entity of
           // its own yet, and still shows its supplier and a currency.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "procurement.purchase_order",
             threshold: "10.00",
@@ -372,6 +373,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- The purchase side below the threshold: receipt, return, bill, and the bill's variance.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "procurement.purchase_order",
             threshold: "1000.00",

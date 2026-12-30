@@ -16,6 +16,7 @@ import {
   type AuthorizationServiceContract,
   Capability,
   scopedCommand,
+  changeRule,
 } from "../../authorization/mod.ts"
 import { minor, normalize } from "./amounts.ts"
 import { type Approvers, qualified, teamOf } from "./approvers.ts"
@@ -268,6 +269,8 @@ export const makePolicies = (
     return {
       id: row.id,
       steps: yield* decodeSteps(row.steps),
+      reason: row.reason,
+      reference: row.reference,
       createdBy: row.createdBy,
       createdAt: row.createdAt.toISOString(),
       simulation: latest === undefined ? null : yield* toSimulation(latest),
@@ -368,6 +371,19 @@ export const makePolicies = (
     )
   })
 
+  const stepsOf = (
+    { tenantId, subjectType }: PolicyKey,
+    { userAccountId }: { readonly userAccountId: string },
+  ) => ({
+    tenantId,
+    changedBy: userAccountId,
+    rule: "approvals.policy",
+    subject: subjectType,
+    read: activeSteps(tenantId, subjectType).pipe(
+      Effect.map((steps) => (steps.length === 0 ? null : steps.map(toPolicyStep))),
+    ),
+  })
+
   const configurePolicy = Effect.fn("ApprovalService.configurePolicy")(function* (
     input: Schema.Codec.Encoded<typeof ConfigurePolicyInput>,
   ) {
@@ -376,7 +392,7 @@ export const makePolicies = (
       ApprovalCapabilities.policyConfigure,
     )(input)
 
-    const { principal, tenantId, subjectType } = decoded
+    const { principal, tenantId, subjectType, reason, reference } = decoded
     const invalid = (reason: string) => Effect.fail(new ApprovalPolicyInvalid({ tenantId, reason }))
 
     // A policy of a type nobody asks about would be stored and never apply.
@@ -409,12 +425,21 @@ export const makePolicies = (
         yield* steps.some((step) => step.resolver !== null)
           ? database.query(
               (db) =>
-                db
-                  .insert(approvalPolicyDrafts)
-                  .values({ tenantId, subjectType, steps, createdBy: principal.userAccountId }),
+                db.insert(approvalPolicyDrafts).values({
+                  tenantId,
+                  subjectType,
+                  steps,
+                  reason,
+                  reference: reference ?? null,
+                  createdBy: principal.userAccountId,
+                }),
               "approvals.policy.draft.create",
             )
-          : replaceSteps(decoded, steps)
+          : changeRule(database, {
+              ...stepsOf(decoded, principal),
+              note: decoded,
+              write: replaceSteps(decoded, steps),
+            })
       }),
       "approvals.policy.configure.atomic",
     )
@@ -425,7 +450,7 @@ export const makePolicies = (
   const setExceptionTeam = Effect.fn("ApprovalService.setExceptionTeam")(function* (
     input: Schema.Codec.Encoded<typeof SetExceptionTeamInput>,
   ) {
-    const { principal, tenantId, subjectType, teamId } = yield* authorized(
+    const { principal, tenantId, subjectType, teamId, ...note } = yield* authorized(
       SetExceptionTeamInput,
       ApprovalCapabilities.policyConfigure,
     )(input)
@@ -445,17 +470,25 @@ export const makePolicies = (
       exceptionTeamSetBy: principal.userAccountId,
     }
 
-    yield* database.query(
-      (db) =>
-        db
-          .insert(approvalPolicies)
-          .values({ tenantId, subjectType, ...chosen })
-          .onConflictDoUpdate({
-            target: [approvalPolicies.tenantId, approvalPolicies.subjectType],
-            set: { ...chosen, updatedAt: sql`now()` },
-          }),
-      "approvals.policy.exception_team.set",
-    )
+    yield* changeRule(database, {
+      tenantId,
+      changedBy: principal.userAccountId,
+      rule: "approvals.exception_team",
+      subject: subjectType,
+      note,
+      read: exceptionTeams(tenantId).pipe(Effect.map((teams) => teams.get(subjectType) ?? null)),
+      write: database.query(
+        (db) =>
+          db
+            .insert(approvalPolicies)
+            .values({ tenantId, subjectType, ...chosen })
+            .onConflictDoUpdate({
+              target: [approvalPolicies.tenantId, approvalPolicies.subjectType],
+              set: { ...chosen, updatedAt: sql`now()` },
+            }),
+        "approvals.policy.exception_team.set",
+      ),
+    })
 
     return (yield* read(tenantId, subjectType))[0]!
   })
@@ -633,7 +666,20 @@ export const makePolicies = (
           return yield* Effect.fail(new ApprovalSimulationRequired({ tenantId, draftId }))
         }
 
-        yield* replaceSteps(draft, yield* decodeSteps(draft.steps))
+        if (draft.reason === null) {
+          return yield* Effect.fail(
+            new ApprovalPolicyInvalid({
+              tenantId,
+              reason: "the draft does not say why; enter it again",
+            }),
+          )
+        }
+
+        yield* changeRule(database, {
+          ...stepsOf({ tenantId, subjectType }, principal),
+          note: { reason: draft.reason, reference: draft.reference },
+          write: replaceSteps(draft, yield* decodeSteps(draft.steps)),
+        })
         yield* database.query(
           (db) =>
             db.insert(approvalPolicyActivations).values({

@@ -147,6 +147,7 @@ export {
   DutyScopeInput,
   GiveDutyExceptionInput,
   GiveDutyExceptionPayload,
+  RemoveDutyRulePayload,
 } from "./src/duty-contract.ts"
 
 export {
@@ -156,7 +157,20 @@ export {
   EmergencyAction,
   GiveEmergencyAccessPayload,
   ReviewEmergencyAccessPayload,
+  SetAccessPolicyPayload,
 } from "./src/emergency-contract.ts"
+
+export {
+  RuleChange,
+  RuleChangeNote,
+  RuleHistoryQuery,
+  RuleHistoryService,
+  RuleReaders,
+} from "./src/rule-history-contract.ts"
+
+export { changeRule } from "./src/rule-change.ts"
+
+export { RuleHistoryLive } from "./src/rule-history-service.ts"
 
 export {
   AccessReview,

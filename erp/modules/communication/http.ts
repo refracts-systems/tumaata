@@ -50,6 +50,7 @@ import {
   BrokenPromise,
   PaymentPromiseService,
   ReminderPolicy,
+  SetReminderPolicyPayload,
   ReminderProposal,
   ReminderRun,
   ReminderRunSummary,
@@ -208,7 +209,7 @@ export const CommunicationHttpGroup = HttpApiGroup.make("Communication").add(
     error: ApiErrors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.put("setReminderPolicy", "/communication/reminder-policy", {
-    payload: ReminderPolicy,
+    payload: SetReminderPolicyPayload,
     headers: TenantHeaders,
     success: HttpApiSchema.WithHeaders(ReminderPolicy, noStore),
     error: ApiErrors,

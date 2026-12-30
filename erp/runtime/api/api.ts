@@ -61,6 +61,11 @@ import {
   ReviewEmergencySignInPayload,
   ListSignInEventsInput,
   Upkeep,
+  RemoveDutyRulePayload,
+  RuleChange,
+  RuleChangeNote,
+  RuleHistoryQuery,
+  SetAccessPolicyPayload,
   SignInEvent,
   SignInLock,
   SignInRules,
@@ -414,9 +419,11 @@ const DutyRules = HttpApiGroup.make("DutyRules").add(
     success: CreatedDutyRule,
     error: errors,
   }).middleware(BearerAuth),
-  HttpApiEndpoint.delete("removeDutyRule", "/duty-rules/:id", {
+  // A POST, because it says why (ADR-0277).
+  HttpApiEndpoint.post("removeDutyRule", "/duty-rules/:id/removal", {
     params: { id: Uuid },
     headers: tenantHeaders,
+    payload: RemoveDutyRulePayload,
     error: errors,
   }).middleware(BearerAuth),
   HttpApiEndpoint.post("giveDutyException", "/duty-exceptions", {
@@ -602,7 +609,7 @@ const EmergencyAccessGroup = HttpApiGroup.make("EmergencyAccess").add(
   }).middleware(BearerAuth),
   HttpApiEndpoint.put("setAccessPolicy", "/access-policy", {
     headers: tenantHeaders,
-    payload: AccessPolicy,
+    payload: SetAccessPolicyPayload,
     success: AccessPolicy,
     error: errors,
   }).middleware(BearerAuth),
@@ -721,6 +728,15 @@ const SignInHistoryGroup = HttpApiGroup.make("SignInHistory").add(
   }).middleware(BearerAuth),
 )
 
+const RuleHistoryGroup = HttpApiGroup.make("RuleHistory").add(
+  HttpApiEndpoint.get("listRuleChanges", "/rule-changes", {
+    headers: tenantHeaders,
+    query: RuleHistoryQuery,
+    success: Schema.Array(RuleChange),
+    error: errors,
+  }).middleware(BearerAuth),
+)
+
 const UpkeepGroup = HttpApiGroup.make("Upkeep").add(
   HttpApiEndpoint.get("getUpkeep", "/upkeep", {
     headers: tenantHeaders,
@@ -812,6 +828,7 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     headers: tenantHeaders,
     payload: Schema.Struct({
       steps: Schema.Array(PolicyStepInput).check(Schema.isMinLength(1), Schema.isMaxLength(10)),
+      ...RuleChangeNote,
     }),
     success: ApprovalPolicy,
     error: errors,
@@ -827,7 +844,7 @@ const Approvals = HttpApiGroup.make("Approvals").add(
     {
       params: { subjectType: SubjectType },
       headers: tenantHeaders,
-      payload: Schema.Struct({ teamId: Schema.NullOr(Uuid) }),
+      payload: Schema.Struct({ teamId: Schema.NullOr(Uuid), ...RuleChangeNote }),
       success: ApprovalPolicy,
       error: errors,
     },
@@ -967,6 +984,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     SignInLocksGroup,
     SignInHistoryGroup,
     UpkeepGroup,
+    RuleHistoryGroup,
     AccessReviewsGroup,
     AccessRequestsGroup,
     RoleTemplatesGroup,

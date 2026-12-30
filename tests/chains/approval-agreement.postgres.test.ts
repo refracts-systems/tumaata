@@ -80,6 +80,7 @@ it.effect.skipIf(databaseUrl === undefined)(
         // ---- Everyone needs a list of people, and the team has to exist.
         const policyOf = (step: { resolver?: string; agreement?: "one" | "all" }) =>
           approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType,
             steps: [{ approverCapability, ...step }],

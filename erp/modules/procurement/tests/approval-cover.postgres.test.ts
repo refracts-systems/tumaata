@@ -88,6 +88,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* stock.registerProductItem({ ...scope, productId: widget.id })
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType,
             threshold: "500.00",
@@ -196,6 +197,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           const above = (threshold: string) =>
             approvals.configurePolicy({
+              reason: "Agreed with finance",
               ...scope,
               subjectType,
               threshold,

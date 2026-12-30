@@ -127,6 +127,9 @@ export const approvalPolicyDrafts = approvalsSchema.table(
     tenantId: uuid("tenant_id").notNull(),
     subjectType: text("subject_type").notNull(),
     steps: jsonb("steps").notNull(),
+    /** Null for a draft older than ADR-0277. */
+    reason: text("reason"),
+    reference: text("reference"),
     createdBy: text("created_by").notNull(),
     createdAt: createdAt(),
     closedAt: timestamp("closed_at", { withTimezone: true }),

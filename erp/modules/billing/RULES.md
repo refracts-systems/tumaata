@@ -224,7 +224,8 @@ procure-to-pay chain test.
 The difference of a bill is the value of the units that are not here, at the billed price, plus what the units that are
 here cost more than on the order. A lower price is no difference. The payment is held when the difference is above the
 tolerance: the smaller of a percentage of the order value of the billed lines and an amount
-(`billing.bill_control.configure`, for each legal entity; 2 percent and 500,000 until it is set). It is held as well
+(`billing.bill_control.configure`, for each legal entity; 2 percent and 500,000 until it is set). Setting it, or what
+happens with look-alike bills, needs a reason, which is kept ([ADR-0277](../../../docs/decisions/0277-keep-why-a-rule-changed.md)). It is held as well
 when the bill looks like an earlier one of the supplier and the legal entity holds such a bill (`BIL-BILL-5`).
 
 `billing.bill_holds` keeps the reasons, and PostgreSQL lets a row change once, when the hold ends:

@@ -391,6 +391,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // ---- The policy names the second function; the inspector's answer waits for it.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "quality.inspection_release",
             steps: [

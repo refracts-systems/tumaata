@@ -20,6 +20,7 @@ import {
   SignInLocksLive as SignInLocksServiceLayer,
   SignInRulesLive as SignInRulesServiceLayer,
   UpkeepLive as UpkeepServiceLayer,
+  RuleHistoryLive as RuleHistoryServiceLayer,
   AccessRequestsLive as AccessRequestsServiceLayer,
   MemberWorkLive as MemberWorkServiceLayer,
   AccessReviewsLive as AccessReviewsServiceLayer,
@@ -104,6 +105,7 @@ import {
   financialLedgerLayer,
   financialStoreObservationLayer,
 } from "./adapters/financial-ledger.ts"
+import { RuleReadersLive } from "./adapters/rule-readers.ts"
 import { ApprovalDeadlinesLive } from "./adapters/approval-deadlines.ts"
 import { ApprovalResolversLive } from "./adapters/approval-resolvers.ts"
 import { ManagedMemberWorkLive } from "./adapters/managed-member-work.ts"
@@ -230,6 +232,11 @@ export const serviceLayers = (
   )
 
   const SignInHistoryLive = SignInHistoryServiceLayer.pipe(Layer.provide(BusinessRequirements))
+
+  const RuleHistoryLive = RuleHistoryServiceLayer.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, RuleReadersLive)),
+  )
+
   const UpkeepLive = UpkeepServiceLayer.pipe(Layer.provide(BusinessRequirements))
 
   const SecondFactorLive = SecondFactorServiceLayer.pipe(Layer.provide(DatabaseLive))
@@ -965,6 +972,7 @@ export const serviceLayers = (
     SignInLocksLive,
     SignInRulesLive,
     SignInHistoryLive,
+    RuleHistoryLive,
     UpkeepLive,
     IdentityProviderLive,
     StepUpServiceLive,

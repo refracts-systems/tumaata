@@ -605,6 +605,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const approvals = yield* ApprovalService
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType: PurchaseApprovalSubject,
             threshold: "100.00",

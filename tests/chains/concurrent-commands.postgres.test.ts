@@ -302,6 +302,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // Two approvers deciding one request: the first decision stands.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "procurement.purchase_order",
             threshold: "10.00",

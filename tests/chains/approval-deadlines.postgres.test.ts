@@ -74,6 +74,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         const policy = (withinDays: number) =>
           approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType,
             steps: [{ approverCapability: approve }, { approverCapability: release, withinDays }],
@@ -236,6 +237,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* situations.follow({ ...as(people.buying), flowType: "procure_to_pay" })
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...as(people.admin),
             subjectType,
             steps: [{ approverCapability: approve, withinDays: 1 }],

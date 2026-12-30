@@ -20,6 +20,7 @@ import type {
   TenantMembershipNotActive,
   TenantMembershipNotFound,
 } from "./errors.ts"
+import { RuleChangeNote } from "./rule-history-contract.ts"
 import { RoleGrant } from "./role-contract.ts"
 
 const ScopedInput = { principal: Principal, tenantId: Uuid }
@@ -119,7 +120,12 @@ export const EmergencyActionsInput = Schema.Struct({
 
 export const AccessPolicyInput = Schema.Struct(ScopedInput)
 
-export const SetAccessPolicyInput = Schema.Struct({ ...ScopedInput, ...AccessPolicy.fields })
+export const SetAccessPolicyPayload = Schema.Struct({ ...AccessPolicy.fields, ...RuleChangeNote })
+
+export const SetAccessPolicyInput = Schema.Struct({
+  ...ScopedInput,
+  ...SetAccessPolicyPayload.fields,
+})
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 

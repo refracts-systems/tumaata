@@ -65,6 +65,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           const situations = yield* SituationsService
 
           const { draft } = yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...admin,
             subjectType,
             steps: [
@@ -80,7 +81,12 @@ it.effect.skipIf(databaseUrl === undefined)(
           yield* approvals.activatePolicy({ ...admin, draftId: draft!.id })
 
           const name = (who: typeof admin, teamId: string | null) =>
-            approvals.setExceptionTeam({ ...who, subjectType, teamId })
+            approvals.setExceptionTeam({
+              reason: "Agreed with finance",
+              ...who,
+              subjectType,
+              teamId,
+            })
 
           assert.deepStrictEqual(
             [

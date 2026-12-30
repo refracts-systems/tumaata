@@ -180,6 +180,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           )
 
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: "procurement.purchase_order",
             threshold: "500.00",
@@ -307,6 +308,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           // Paying a bill that differs from its order needs an approval.
           yield* approvals.configurePolicy({
+            reason: "Agreed with finance",
             ...scope,
             subjectType: BillVarianceSubject,
             threshold: "0.00",
