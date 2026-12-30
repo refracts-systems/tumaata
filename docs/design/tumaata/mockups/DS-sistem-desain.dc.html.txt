@@ -10,28 +10,28 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&amp;family=Golos+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
 a{color:#1C1C1E}a:hover{color:#3A3A40}
-h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02em}
+h1,h2,h3{font-family:'Rubik',Arial,sans-serif;margin:0;letter-spacing:-.02em}
 .num{font-variant-numeric:tabular-nums}
 .sec{background:#fff;border-radius:20px;padding:28px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06);display:flex;flex-direction:column;gap:20px}
 .sh{display:flex;flex-direction:column;gap:6px}
 .sh p{margin:0;font-size:15px;line-height:1.5;color:#4A4A52;max-width:760px}
-.eyebrow{font:600 14px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-.grp{font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73;text-transform:none;margin:0}
+.eyebrow{font:600 14px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.grp{font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73;text-transform:none;margin:0}
 .sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .swi{background:#F7F7F9;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .chipc{height:64px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(20,20,30,.06)}
 .swn{font-weight:600;font-size:14px}
 .swh{font-size:13px;color:#4A4A52}
-.tok{font:500 12px ui-monospace,'Cascadia Mono',Consolas,monospace;color:#3E574F;word-break:break-all}
+.tok{font:500 12px 'Golos Text',Arial,sans-serif;color:#3E574F;word-break:break-all}
 .cap .tok{display:block;margin-top:2px}
 .agent{background:#fff;border-radius:20px;padding:20px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px 28px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 10px 28px rgba(20,20,30,.06)}
 .agent h2{grid-column:1/-1;font-size:18px}
 .agent div{font-size:14px;line-height:1.5;color:#3A3A40}
-.agent b{display:block;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;margin-bottom:2px}
+.agent b{display:block;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;margin-bottom:2px}
 .swu{font-size:13px;color:#6B6B73;line-height:1.4}
 .rule{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
 .rule li{background:#F7F7F9;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;color:#3A3A40}
@@ -41,7 +41,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .cap{font-size:13px;color:#6B6B73;line-height:1.4}
 .tsr{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:baseline;padding:10px 0;border-top:1px solid #EFEFF2}
 .tsr:first-child{border-top:0}
-.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Inter',Arial,sans-serif;cursor:pointer}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:10px;font:600 15px 'Golos Text',Arial,sans-serif;cursor:pointer}
 .btn.p{background:#1C1C1E;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 .btn.p:hover{background:#3A3A40}
 .btn.s{background:#F3F3F5;color:#1C1C1E}
@@ -49,21 +49,21 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .btn.t{background:transparent;color:#1C1C1E;text-decoration:underline;text-underline-offset:3px}
 .btn:focus-visible,.seg button:focus-visible,.fld input:focus-visible,.tabx a:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .seg{display:inline-flex;gap:4px;padding:4px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.seg button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
 .seg button:hover{background:#F3F3F5}
 .seg button.on{background:#1C1C1E;color:#fff}
 .fld{display:flex;flex-direction:column;gap:6px;max-width:360px}
 .fld label{font-weight:600;font-size:14px}
-.fld input{min-height:44px;padding:0 14px;border:1px solid #8E8E96;border-radius:12px;background:#fff;font:400 15px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.fld input{min-height:44px;padding:0 14px;border:1px solid #8E8E96;border-radius:12px;background:#fff;font:400 15px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.ch{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font:600 13px 'Inter Tight',Arial,sans-serif}
-.tg{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;color:#fff;letter-spacing:.02em}
+.ch{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font:600 13px 'Rubik',Arial,sans-serif}
+.tg{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border-radius:6px;font:700 12px 'Rubik',Arial,sans-serif;color:#fff;letter-spacing:.02em}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.badge{font:700 12px 'Inter Tight',sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
+.badge{font:700 12px 'Rubik',sans-serif;background:#1C1C1E;color:#fff;border-radius:999px;padding:1px 7px}
 .tabx{display:flex;flex-wrap:wrap;gap:6px;background:#F3F3F5;padding:8px;border-radius:14px}
 .tabx div{display:flex;align-items:center;border-radius:10px}
 .tabx div.on{background:#fff;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.tabx a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Inter Tight',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
+.tabx a{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;font:500 14px 'Rubik',Arial,sans-serif;color:#1C1C1E;text-decoration:none;border-radius:10px}
 .tabx a.x{padding:0 10px;font-size:18px;color:#4A4A52}
 .rad{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
 .rad div{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:13px;color:#4A4A52}
@@ -82,10 +82,10 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .stk .sb{font-size:13px;color:#6B6B73}
 .stk .col.hot .sb{color:#B23B12;font-weight:600}
 .stk .col.hot{outline:1px solid #1C1C1E;outline-offset:6px;border-radius:12px}
-.spn{width:88px;background:#fff;border-radius:20px;padding:14px 8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
-.spn a{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;justify-content:center;border-radius:10px;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;text-decoration:none}
-.spn a.on{background:#F3F3F5;font-weight:700}
-.spn a span{font:700 12px 'Inter Tight',sans-serif}
+.spn{flex:0 0 184px;box-sizing:border-box;background:#E9E9EC;border-radius:12px;padding:8px 8px 8px 16px;display:flex;flex-direction:column;gap:2px}
+.spn a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;border-radius:10px;color:#1C1C1E;font:500 14px 'Rubik',Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.spn a.on{background:#fff;box-shadow:inset 0 0 0 1px #E4E4E8;font-weight:600}
+.spn a span{font-weight:500;font-size:13px;color:#6B6B73;font-variant-numeric:tabular-nums}
 .sr{position:absolute;left:-9999px}
 .never{margin:0;padding:0 0 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 24px;font-size:15px;line-height:1.5;color:#3A3A40}
 </style>
@@ -94,6 +94,68 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 .tabfr .tabx{align-items:flex-end;gap:4px;background:transparent;padding:0;border-radius:0}
 .tabfr .tabx>div.on{background:#fff;box-shadow:none;border-radius:10px 10px 0 0}
 .tabfr .tabsh{height:18px;background:#fff;border-radius:0 10px 10px 10px}
+</style>
+<style>
+/* Spine seragam (ADR-0253): warna mengelompokkan alur, satu penanda, 216 atau 88 px. Sumber: UT-beranda-nyata */
+.nv3{--fk:#D2D3D9;--ink3:#1C1C1E;--mut3:#5F5F67;--sub3:#4A4A52;--hov:rgba(20,20,30,.05);--rule:#D5D6DB;--pop:#fff;--popl:#E0E0E5;--foc:#3E574F}
+.nv3 .fl-o2c{--fi:#3E574F;--fls:#DCE8E3;--nva:#B7CFC4}.nv3 .fl-p2p{--fi:#A34A24;--fls:#FAE3D8;--nva:#F1C3AD}.nv3 .fl-inv{--fi:#3A6594;--fls:#DCE8F6;--nva:#B6CFEA}.nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#5F5190;--fls:#E8E3F3;--nva:#CFC5E6}.nv3 .fl-gl{--fi:#5F5F67;--fls:#F4F4F6;--nva:#D9DADF}
+.dk .nv3{--fk:#38433E;--ink3:#F1F4F2;--mut3:#A9B5B0;--sub3:#C6D0CB;--hov:rgba(255,255,255,.07);--rule:#36423D;--pop:#26312C;--popl:#3B4742;--foc:#8FB3A5}
+.dk .nv3 .fl-o2c{--fi:#8FB3A5;--fls:#22332C;--nva:#35504A}.dk .nv3 .fl-p2p{--fi:#F2A17E;--fls:#38281F;--nva:#5A3B2B}.dk .nv3 .fl-inv{--fi:#9CC0E6;--fls:#212F3E;--nva:#33495F}.dk .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#C3B6E8;--fls:#2D2838;--nva:#483F5E}.dk .nv3 .fl-gl{--fi:#B9C2BE;--fls:#252B28;--nva:#3C4541}
+.lgt2{display:none;color:#3E574F}.dk .lgt2{color:#8FB3A5}
+.nv3,.nv3 *{box-sizing:border-box}
+.nv3 .stk{display:flex;flex-direction:column;}
+.nv3 .ni,.nv3 .sg{position:relative;width:100%;margin:0;display:flex;align-items:center;border:0;background:none;color:var(--ink3);text-align:left;text-decoration:none;cursor:pointer;border-radius:10px;list-style:none}.nv3 .ni::-webkit-details-marker{display:none}
+.nv3 .ni{min-height:44px;gap:10px;padding:0 10px;font:500 14px/18px 'Rubik',Arial,sans-serif!important}.nv3 .nic{flex:none;color:var(--mut3)}
+.nv3 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit!important}.nv3 .ns{display:none;font:inherit!important}
+.nv3 i{font:500 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--mut3);font-variant-numeric:tabular-nums}
+.nv3 .ncv{flex:none;color:var(--mut3);margin-left:-4px;transition:transform 140ms ease-out}.nv3 .ncv.dn,.nv3 details[open]>.ni .ncv{transform:rotate(90deg)}
+.nv3 details[open]>.ni>i{display:none}
+.nv3 .sg{min-height:40px;padding:0 10px 0 40px;justify-content:space-between;gap:4px;font:400 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--sub3)}.nv3 .sg span{white-space:nowrap;font:inherit!important}
+.nv3 .ni:hover,.nv3 .sg:hover{background:var(--hov)}
+.nv3 .on,.nv3 .on:hover,.nv3 .sg.now,.nv3 .sg.now:hover{background:var(--nva,var(--fk));color:var(--ink3);font-weight:600!important}.nv3 .on i,.nv3 .now i{color:var(--ink3)!important}
+.nv3 .nfg{position:relative;border-radius:12px;padding:2px;margin:0 0 6px;background:var(--fls);box-shadow:none}.nv3 .nfg .ni{gap:9px;padding:0 8px 0 10px}.nv3 .nfg .ncv{margin-left:-5px}.nv3 .nfg .nic{color:var(--fi)}.nv3 .nfg i{color:var(--sub3)}
+.nv3 .hotn{color:var(--ink3)!important;font-weight:600!important}
+.nv3 .ngl{margin:16px 0 4px;padding:0 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--mut3)}
+.nv3 .low{margin-top:auto;padding-top:16px}.nv3 .nq{font:400 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--sub3);min-height:40px}.nv3 .nq.on{color:var(--ink3)}
+.nv3 .shd{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 0 4px 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--mut3)}.nv3 .shd>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit!important}
+.nv3 .szb{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--sub3);cursor:pointer}.nv3 .szb:hover{background:var(--hov)}
+.nv3 .n3t{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.nv3 .ni:focus-visible,.nv3 .sg:focus-visible,.nv3 .szb:focus-visible,.nv3 .n3t:focus-visible~.stk .szb{outline:2px solid var(--foc);outline-offset:-2px}
+.nv3 .shade{position:fixed;inset:0;z-index:20;border:0;background:none;cursor:default}
+.rvw{position:fixed;right:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px #E0E0E5,0 8px 24px rgba(20,20,30,.14)}.rvw .k7demo{box-shadow:none!important;margin:0!important;background:none}.rvw .bsw{border:0;min-height:36px}
+@media (min-width:721px){
+nav.nv3.nv3,#spine-nav.nv3{flex:0 0 216px!important;width:216px;margin:0!important;padding:0 8px 16px 12px!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;align-self:stretch!important}
+/* kecil: ikon dan satu kata, tahap di menu melayang */
+.nv3:has(>.n3t:checked).nv3.nv3{flex:0 0 88px!important;width:88px;padding:0 8px 16px!important}
+.zz .lgn{display:none!important}.zz .lgt2{display:block}
+.nv3:has(>.n3t:checked) .shd{justify-content:center;padding:0 0 4px}.nv3:has(>.n3t:checked) .shd>span{display:none}
+.nv3:has(>.n3t:checked) .ni{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--ink3)}.nv3:has(>.n3t:checked) .nm,.nv3:has(>.n3t:checked) .ncv,.nv3:has(>.n3t:checked) .ni i{display:none}.nv3:has(>.n3t:checked) .ns{display:block}
+.nv3:has(>.n3t:checked) .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
+.nv3:has(>.n3t:checked) .ngl{height:1px;margin:8px 16px;padding:0;background:var(--rule);font-size:0!important}
+.nv3:has(>.n3t:checked) .stg{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:var(--pop);border-radius:14px;padding:8px;box-shadow:0 0 0 1px var(--popl),0 12px 32px rgba(20,20,30,.16)}
+.nv3:has(>.n3t:checked) .stg p{margin:4px 10px 6px;font:600 14px/20px 'Rubik',Arial,sans-serif!important;color:var(--ink3)}.nv3:has(>.n3t:checked) .stg .sg{padding-left:10px}
+.nv3:has(>.n3t:checked) details:has(.now)>.ni{background:var(--nva);font-weight:600!important}
+.nv3:has(>.n3t:checked) details>.stg{display:none}.nv3:has(>.n3t:checked) details::details-content{content-visibility:visible;display:contents;height:auto}.nv3:has(>.n3t:checked) details:hover>.stg,.nv3:has(>.n3t:checked) details:focus-within>.stg,.nv3:has(>.n3t:checked) details::details-content:hover{display:block}
+}
+.nv3 details>.stg>p{display:none}.nv3:has(>.n3t:checked) details>.stg>p{display:block}
+.nv3 details:not([open]):has(.now)>.ni{background:var(--nva);font-weight:600!important}
+@media (max-width:720px){.nv3 .shd .szb{display:none}.nv3.mshow{background:#E9E9EC!important;padding:12px 16px 24px!important}.rvw{left:16px;right:auto}}
+@media (prefers-reduced-motion:reduce){.nv3 .ncv{transition:none}}
+@media (max-width:720px){/* kecil: ikon dan satu kata, tahap di menu melayang */
+nav.nv3.nv3.nv3{flex:0 0 88px!important;width:88px;padding:0 8px 16px!important}
+.zz .lgn{display:none!important}.zz .lgt2{display:block}
+nav.nv3 .shd{justify-content:center;padding:0 0 4px}nav.nv3 .shd>span{display:none}
+nav.nv3 .ni{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--ink3)}nav.nv3 .nm,nav.nv3 .ncv,nav.nv3 .ni i{display:none}nav.nv3 .ns{display:block}
+nav.nv3 .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
+nav.nv3 .ngl{height:1px;margin:8px 16px;padding:0;background:var(--rule);font-size:0!important}
+nav.nv3 .stg{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:var(--pop);border-radius:14px;padding:8px;box-shadow:0 0 0 1px var(--popl),0 12px 32px rgba(20,20,30,.16)}
+nav.nv3 .stg p{margin:4px 10px 6px;font:600 14px/20px 'Rubik',Arial,sans-serif!important;color:var(--ink3)}nav.nv3 .stg .sg{padding-left:10px}
+nav.nv3 details:has(.now)>.ni{background:var(--nva);font-weight:600!important}
+nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visibility:visible;display:contents;height:auto}nav.nv3 details:hover>.stg,nav.nv3 details:focus-within>.stg,nav.nv3 details::details-content:hover{display:block}
+.nv3 .shd{display:none!important}}
+.spw .stk{flex-direction:column!important;align-items:stretch!important;gap:0!important;padding:0!important}.spw{display:flex;background:#E9E9EC;border-radius:14px;padding-top:8px;align-self:flex-start}</style>
+<style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
+.nv3 .shd{position:relative;bottom:0;z-index:2;margin-top:auto;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
 </helmet>
 <main style="max-width:1280px;margin:0 auto;padding:40px 32px 64px;display:flex;flex-direction:column;gap:24px">
@@ -105,7 +167,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 
 <section class="agent" aria-labelledby="h-agent" id="sumber">
 <h2 id="h-agent">Sumber nilai dan cara membaca</h2>
-<div><b>Sumber nilai</b>docs/design/tumaata/tokens.json di repo. Setiap nilai di papan ini membawa kuncinya (hijau, huruf mono). Kunci tanpa awalan <span class="tok">color.dark</span> adalah tema terang.</div>
+<div><b>Sumber nilai</b>docs/design/tumaata/tokens.json di repo. Setiap nilai di papan ini membawa kuncinya (teks hijau kecil). Kunci tanpa awalan <span class="tok">color.dark</span> adalah tema terang.</div>
 <div><b>Aturan</b>docs/architecture/design-system.md dan docs/design/DESIGN.md. Bila papan dan tokens.json berbeda, itu kesalahan yang dilaporkan, bukan pilihan.</div>
 <div><b>Yang tidak ada di sini</b>Warna, ukuran, atau radius yang tidak punya kunci di papan ini tidak dipakai di layar mana pun.</div>
 </section>
@@ -125,29 +187,29 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 <ul class="rule">
 <li><b>Merah hanya untuk yang telat atau gagal.</b> Teks #B23B12 di atas putih atau #FFF4EF, selalu dengan kata.</li>
 <li><b>Satu kartu sage per layar</b> untuk satu hal yang perlu pengguna sekarang. Fokus memakai sage yang sama, 3px.</li>
-<li><b>Warna alur hanya menandai alur</b>: titik, tumpukan, kotak kecil. Order ke kas selalu sage, Beli ke bayar selalu oranye.</li>
+<li><b>Warna alur hanya menandai alur</b>: kelompok di spine, titik, tumpukan, kotak kecil. Order ke kas selalu sage, Beli ke bayar selalu oranye.</li>
 <li><b>Jenis objek hanya chip, aksen kiri 4px, atau titik.</b> Tidak pernah latar kartu atau teks.</li>
 </ul>
 </section>
 
 <section class="sec" aria-labelledby="h-tipo" id="huruf">
-<div class="sh"><h2 id="h-tipo" style="font-size:22px">Huruf</h2><p>Inter Tight untuk judul, top bar, dan tab. Inter untuk isi, data, dan tombol. Angka selalu tabular. Tidak ada huruf mono atau serif. Kepala tabel huruf biasa, tidak kapital. Daftar lengkap peran dan alasannya ada di papan DS-skala-tipe.</p></div>
+<div class="sh"><h2 id="h-tipo" style="font-size:22px">Huruf</h2><p>Rubik untuk judul, top bar, spine, dan baris dokumen. Golos Text untuk isi, data, dan tombol. Angka selalu tabular. Tidak ada huruf mono atau serif. Kepala tabel huruf biasa, tidak kapital. Daftar lengkap peran dan alasannya ada di papan DS-skala-tipe.</p></div>
 <div>
-<div class="tsr"><span class="cap">Judul layar · Inter Tight 34/600<span class="tok">font.heading · fontSizePx 34</span></span><span style="font:600 34px/1.2 'Inter Tight',sans-serif;letter-spacing:-.02em">Rp 1,2 miliar tertahan di Ditagih</span></div>
-<div class="tsr"><span class="cap">Bagian · Inter Tight 22/600<span class="tok">font.heading · fontSizePx 22</span></span><span style="font:600 22px/1.3 'Inter Tight',sans-serif">Perlu tindakan</span></div>
-<div class="tsr"><span class="cap">Kartu · Inter Tight 17/600<span class="tok">font.heading · fontSizePx 17</span></span><span style="font:600 17px/1.3 'Inter Tight',sans-serif">Draf PO · Sinar Jaya</span></div>
-<div class="tsr"><span class="cap">Pengantar · Inter 16/400<span class="tok">font.ui · fontSizePx 16 · color.light.body</span></span><span style="font-size:16px;line-height:1.5;color:#4A4A52">Periksa yang menunggu, lalu tutup hari.</span></div>
-<div class="tsr"><span class="cap">Isi · Inter 15/400<span class="tok">font.ui · fontSizePx 15</span></span><span style="font-size:15px;line-height:1.5">Pemasok ke Sinar Jaya lewat tenggat 2 hari.</span></div>
-<div class="tsr"><span class="cap">Label · Inter 14/600<span class="tok">font.ui · fontSizePx 14</span></span><span style="font-size:14px;font-weight:600">Syarat pembayaran</span></div>
-<div class="tsr"><span class="cap">Isi tabel · Inter 14/400<span class="tok">font.ui · fontSizePx 14 · tabular</span></span><span class="num" style="font-size:14px">INV/2026/00997 · CV Mitra Utama · Rp 41.200.000</span></div>
-<div class="tsr"><span class="cap">Keterangan · Inter 13/400<span class="tok">font.ui · fontSizePx 13 · color.light.muted</span></span><span style="font-size:13px;color:#6B6B73">214 dok · diperbarui 08.40</span></div>
-<div class="tsr"><span class="cap">Kepala tabel · Inter 12/600<span class="tok">font.ui · fontSizePx 12 · color.light.muted</span></span><span style="font:600 12px/16px 'Inter',Arial,sans-serif;letter-spacing:.01em;color:#6B6B73">Nomor dokumen</span></div>
-<div class="tsr"><span class="cap">Angka · Inter tabular<span class="tok">font.numbers · fontSizePx 20</span></span><span class="num" style="font-size:20px;font-weight:600">Rp 1.842.500.000 · 24 Nov 2026 · SO/2026/00412</span></div>
+<div class="tsr"><span class="cap">Judul layar · Rubik 34/600<span class="tok">font.heading · fontSizePx 34</span></span><span style="font:600 34px/1.2 'Rubik',sans-serif;letter-spacing:-.02em">Rp 1,2 miliar tertahan di Ditagih</span></div>
+<div class="tsr"><span class="cap">Bagian · Rubik 22/600<span class="tok">font.heading · fontSizePx 22</span></span><span style="font:600 22px/1.3 'Rubik',sans-serif">Perlu tindakan</span></div>
+<div class="tsr"><span class="cap">Kartu · Rubik 17/600<span class="tok">font.heading · fontSizePx 17</span></span><span style="font:600 17px/1.3 'Rubik',sans-serif">Draf PO · Sinar Jaya</span></div>
+<div class="tsr"><span class="cap">Pengantar · Golos Text 16/400<span class="tok">font.ui · fontSizePx 16 · color.light.body</span></span><span style="font-size:16px;line-height:1.5;color:#4A4A52">Periksa yang menunggu, lalu tutup hari.</span></div>
+<div class="tsr"><span class="cap">Isi · Golos Text 15/400<span class="tok">font.ui · fontSizePx 15</span></span><span style="font-size:15px;line-height:1.5">Pemasok ke Sinar Jaya lewat tenggat 2 hari.</span></div>
+<div class="tsr"><span class="cap">Label · Golos Text 14/600<span class="tok">font.ui · fontSizePx 14</span></span><span style="font-size:14px;font-weight:600">Syarat pembayaran</span></div>
+<div class="tsr"><span class="cap">Isi tabel · Golos Text 14/400<span class="tok">font.ui · fontSizePx 14 · tabular</span></span><span class="num" style="font-size:14px">INV/2026/00997 · CV Mitra Utama · Rp 41.200.000</span></div>
+<div class="tsr"><span class="cap">Keterangan · Golos Text 13/400<span class="tok">font.ui · fontSizePx 13 · color.light.muted</span></span><span style="font-size:13px;color:#6B6B73">214 dok · diperbarui 08.40</span></div>
+<div class="tsr"><span class="cap">Kepala tabel · Golos Text 12/600<span class="tok">font.ui · fontSizePx 12 · color.light.muted</span></span><span style="font:600 12px/16px 'Golos Text',Arial,sans-serif;letter-spacing:.01em;color:#6B6B73">Nomor dokumen</span></div>
+<div class="tsr"><span class="cap">Angka · Golos Text tabular<span class="tok">font.numbers · fontSizePx 20</span></span><span class="num" style="font-size:20px;font-weight:600">Rp 1.842.500.000 · 24 Nov 2026 · SO/2026/00412</span></div>
 </div>
 </section>
 
 <section class="sec" aria-labelledby="h-bentuk" id="bentuk">
-<div class="sh"><h2 id="h-bentuk" style="font-size:22px">Bentuk dan bayangan</h2><p>Tiga lapisan (ADR-0177): bingkai abu #E9E9EC satu bidang (top bar, tab, spine) tanpa kotak, satu lembar putih untuk halaman tab aktif, dan yang melayang. Hanya yang melayang berbayang jelas. Tidak ada bingkai tinta atau tabel kotak.</p></div>
+<div class="sh"><h2 id="h-bentuk" style="font-size:22px">Bentuk dan bayangan</h2><p>Tiga lapisan (ADR-0177): bingkai abu #E9E9EC satu bidang (top bar dan spine) tanpa kotak, satu lembar putih untuk halaman yang dibuka, dan yang melayang. Di bingkai, hanya kelompok alur di spine yang berwarna (ADR-0253). Hanya yang melayang berbayang jelas. Tidak ada bingkai tinta atau tabel kotak.</p></div>
 <div class="rad">
 <div><span class="b" style="border-radius:6px"></span>Chip 6<span class="tok">radiusPx.chip</span></div>
 <div><span class="b" style="border-radius:10px"></span>Tombol 10<span class="tok">radiusPx.button</span></div>
@@ -168,7 +230,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 <div class="tile"><div class="cap">Tombol: utama, kedua, teks</div><div class="chips"><button class="btn p" type="button">Setujui</button><button class="btn s" type="button">Simpan draf</button><button class="btn t" type="button">Tolak</button></div></div>
 <div class="tile"><div class="cap">Pilihan bersegmen</div><div><div class="seg" role="group" aria-label="Contoh pilihan"><button type="button" class="on" aria-pressed="true">Hari ini</button><button type="button" aria-pressed="false">Minggu ini</button><button type="button" aria-pressed="false">Bulan ini</button></div></div></div>
 <div class="tile"><div class="cap">Isian: batas #8E8E96 agar mencapai 3:1</div><div class="fld"><label for="ds-pemasok">Pemasok</label><input id="ds-pemasok" type="text" value="PT Sinar Jaya"></div></div>
-<div class="tile"><div class="cap">Tab dokumen terbuka: tab aktif menyambung ke lembar</div><div class="tabfr"><nav class="tabx" aria-label="Contoh tab"><div><a href="#ds">Perlu tindakan</a></div><div class="on"><a href="#ds" aria-current="page">SO/2026/00412</a><a class="x" href="#ds" aria-label="Tutup SO/2026/00412">×</a></div></nav><div class="tabsh"></div></div></div>
+<div class="tile"><div class="cap">Buka bersama: baris ini hanya ada setelah orang memilih 2 sampai 12 dokumen di daftar (ADR-0252). Halaman biasa tidak punya baris tab</div><div class="tabfr"><nav class="tabx" aria-label="Contoh tab"><div class="on"><a href="#ds" aria-current="page">SO/2026/00412</a><a class="x" href="#ds" aria-label="Tutup SO/2026/00412">×</a></div><div><a href="#ds">SO/2026/00415</a><a class="x" href="#ds" aria-label="Tutup SO/2026/00415">×</a></div></nav><div class="tabsh"></div></div></div>
 <div class="tile"><div class="cap">Status: selalu dengan kata</div><div class="chips">
 <span class="ch" style="background:#E3ECE0;color:#2F5233">Selesai</span>
 <span class="ch" style="background:#F5E7C4;color:#6E4E00">Menunggu</span>
@@ -180,7 +242,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 <div class="tile"><div class="cap">Jenis objek dan alur</div><div class="chips">
 <span class="tg" style="background:#AE522C">SAL</span><span class="tg" style="background:#2E5A87">PRC</span><span class="tg" style="background:#4A6E4D">INV</span><span class="tg" style="background:#7A2E3D">FIN</span><span class="tg" style="background:#62676D">HRD</span>
 <span style="width:12px"></span>
-<span class="dot" style="background:#6A8C80"></span><span class="cap">O→K</span><span class="dot" style="background:#E0693B"></span><span class="cap">B→B</span><span class="dot" style="background:#7FA6D0"></span><span class="cap">Stok</span><span class="dot" style="background:#A3A3AB"></span><span class="cap">Buku</span>
+<span class="dot" style="background:#6A8C80"></span><span class="cap">Order ke kas</span><span class="dot" style="background:#E0693B"></span><span class="cap">Beli ke bayar</span><span class="dot" style="background:#7FA6D0"></span><span class="cap">Stok</span><span class="dot" style="background:#A3A3AB"></span><span class="cap">Buku</span>
 </div></div>
 </div>
 </section>
@@ -189,7 +251,7 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 <div class="sh"><h2 id="h-pola" style="font-size:22px">Pola</h2><p>Bagian yang dipakai ulang di setiap layar, dengan nilai di atas.</p></div>
 <div class="row2">
 <div class="sage" aria-label="Contoh kartu Perlu tindakan">
-<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 17px 'Inter Tight',sans-serif">Perlu tindakan</b><span style="background:#fff;color:#1C1C1E;border-radius:999px;padding:1px 8px;font:700 12px 'Inter Tight',sans-serif">2</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center"><b style="font:600 17px 'Rubik',sans-serif">Perlu tindakan</b><span style="background:#fff;color:#1C1C1E;border-radius:999px;padding:1px 8px;font:700 12px 'Rubik',sans-serif">2</span></div>
 <div style="font-size:14px;color:rgba(255,255,255,.86)">Satu kartu sage per layar.</div>
 <div class="in"><span><b>Draf PO · Sinar Jaya</b><br><span class="cap">Menunggu persetujuan Anda</span></span><span class="num" style="font-weight:600">Rp 184.500.000</span></div>
 </div>
@@ -209,8 +271,8 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 </div>
 </div>
 <div class="tile" style="flex-direction:row;gap:20px;align-items:flex-start">
-<nav class="spn" aria-label="Contoh spine"><a class="on" href="#ds" aria-current="page">Tindak<span>2</span></a><a href="#ds">O→K<span>234</span></a><a href="#ds">B→B</a><a href="#ds">Buku</a></nav>
-<div class="cap" style="max-width:260px">Spine: rel 88px di kolom 104 bingkai, melebar ke 248px dengan label penuh. Spine bagian bingkai, bukan kartu; item aktif berwarna lembar (putih) dengan garis 1px dan huruf tebal.</div>
+<div class="spw"><nav class="nv3" aria-label="Alur kerja"><input type="checkbox" class="n3t" id="dss-1" aria-label="Kecilkan menu"><div class="stk"><a class="ni " href="S7-W8-beranda-normal.dc.html"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">Perlu tindakan</span><span class="ns">Tindakan</span><i class="hotn">2</i></a><p class="ngl">Alur</p><details class="nfg fl-o2c" name="dss-1-alur" open><summary class="ni"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.500 8h5M9.500 12h5"/></svg><span class="nm">Order ke kas</span><span class="ns">Order</span><i>306</i><svg class="ncv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></summary><div class="stg"><p>Order ke kas</p><a class="sg now" href="E10-tindakan-massal.dc.html" aria-current="page"><span>Faktur</span><i>214</i></a><a class="sg" href="E8-grid-data.dc.html"><span>Pembayaran masuk</span><i>92</i></a></div></details><details class="nfg fl-p2p" name="dss-1-alur"><summary class="ni"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500l2.200 11h10L20 7.500H6.200"/><circle cx="9" cy="19" r="1.400"/><circle cx="16.500" cy="19" r="1.400"/></svg><span class="nm">Beli ke bayar</span><span class="ns">Beli</span><i>47</i><svg class="ncv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></summary><div class="stg"><p>Beli ke bayar</p><a class="sg" href="E8-grid-data.dc.html"><span>Tagihan pemasok</span><i>29</i></a><a class="sg" href="E8-grid-data.dc.html"><span>Pembayaran keluar</span><i>18</i></a></div></details><details class="nfg fl-gl" name="dss-1-alur"><summary class="ni"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500z"/><path d="M5 19.500A1.500 1.500 0 0 0 6.500 21H19"/></svg><span class="nm">Pembukuan</span><span class="ns">Buku</span><svg class="ncv" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></summary><div class="stg"><p>Pembukuan</p><a class="sg" href="E8-grid-data.dc.html"><span>Jurnal</span></a><a class="sg" href="L4-tutup-buku-grup.dc.html"><span>Periode</span></a><a class="sg" href="L1-insight.dc.html"><span>Laporan</span></a><a class="sg" href="E6-rekap-hari-ini.dc.html"><span>Rekap hari ini</span></a></div></details><div class="shd"><span>Direktur Keuangan</span><label class="szb" for="dss-1" title="Lebarkan atau kecilkan menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></label></div></div></nav></div>
+<div class="cap" style="max-width:260px">Spine: 216px dengan nama alur lengkap di setiap layar, atau 88px bila orangnya mengecilkan. Tombolnya paling bawah, di bawah Pengaturan, bukan di header. Satu alur satu kelompok warna dengan tahapnya; item aktif memakai warna alur yang lebih tua dan huruf 600 (ADR-0253). Aturan dan nilai gelapnya di DS-spine.</div>
 </div>
 </div>
 </section>
@@ -225,6 +287,12 @@ h1,h2,h3{font-family:'Inter Tight',Arial,sans-serif;margin:0;letter-spacing:-.02
 <div class="rw"><span><span class="tg" style="background:#2E5A87;margin-right:8px">PRC</span>PO/2026/00188 · Sinar Jaya</span><span class="num">Rp 184.500.000</span></div>
 </div>
 <div class="cap">Dasar #ECECEF, kilau putih 70%, lambat, sudut 6px. Diam saat pengguna memilih gerak dikurangi. Tidak ada skeleton untuk muat ulang di latar, hasil kosong, atau galat.</div>
+</section>
+
+<section class="sec" aria-labelledby="h-kosong" id="kosong">
+<div class="sh"><h2 id="h-kosong" style="font-size:22px">Kosong</h2><p>Satu halaman yang memang tidak punya isi memakai garis tumpukan dokumen di bagian bawah lembar. Teksnya tetap menjelaskan keadaan dan langkah berikutnya; garis hanya latar.</p></div>
+<div class="row2"><div><div style="position:relative;height:320px;border-radius:16px;overflow:hidden;background:#fff;box-shadow:inset 0 0 0 1px #E4E4E8;padding:24px;box-sizing:border-box"><div style="position:absolute;left:0;right:0;bottom:0"><svg aria-hidden="true" width="640" height="176" viewBox="0 0 640 176" style="display:block;"><path d="M-300 22H102Q110 22 110 14V14Q110 6 118 6H222Q230 6 230 14V14Q230 22 238 22H940M-300 44H132Q140 44 140 36V36Q140 28 148 28H252Q260 28 260 36V36Q260 44 268 44H940M-300 66H162Q170 66 170 58V58Q170 50 178 50H282Q290 50 290 58V58Q290 66 298 66H940M-300 88H192Q200 88 200 80V80Q200 72 208 72H312Q320 72 320 80V80Q320 88 328 88H940M-300 110H222Q230 110 230 102V102Q230 94 238 94H342Q350 94 350 102V102Q350 110 358 110H940M-300 132H252Q260 132 260 124V124Q260 116 268 116H372Q380 116 380 124V124Q380 132 388 132H940M-300 154H282Q290 154 290 146V146Q290 138 298 138H402Q410 138 410 146V146Q410 154 418 154H940M-300 176H312Q320 176 320 168V168Q320 160 328 160H432Q440 160 440 168V168Q440 176 448 176H940M-300 198H342Q350 198 350 190V190Q350 182 358 182H462Q470 182 470 190V190Q470 198 478 198H940M-300 220H372Q380 220 380 212V212Q380 204 388 204H492Q500 204 500 212V212Q500 220 508 220H940" fill="none" stroke="#D5DEDA" stroke-width="1.25"/></svg></div><div style="position:relative;font:600 22px/28px 'Rubik',Arial,sans-serif;color:#1C1C1E">Tidak ada yang menunggu Anda</div><div style="position:relative;margin-top:8px;font-size:15px;line-height:22px;color:#4A4A52;max-width:380px">Terakhir selesai: PO/2026/00218, hari ini 10.42. Yang baru muncul di sini.</div></div><div class="cap" style="margin-top:8px">Terang: garis #D5DEDA di lembar putih</div></div><div><div style="position:relative;height:320px;border-radius:16px;overflow:hidden;background:#18201D;box-shadow:inset 0 0 0 1px #2D3833;padding:24px;box-sizing:border-box"><div style="position:absolute;left:0;right:0;bottom:0"><svg aria-hidden="true" width="640" height="176" viewBox="0 0 640 176" style="display:block;"><path d="M-300 22H102Q110 22 110 14V14Q110 6 118 6H222Q230 6 230 14V14Q230 22 238 22H940M-300 44H132Q140 44 140 36V36Q140 28 148 28H252Q260 28 260 36V36Q260 44 268 44H940M-300 66H162Q170 66 170 58V58Q170 50 178 50H282Q290 50 290 58V58Q290 66 298 66H940M-300 88H192Q200 88 200 80V80Q200 72 208 72H312Q320 72 320 80V80Q320 88 328 88H940M-300 110H222Q230 110 230 102V102Q230 94 238 94H342Q350 94 350 102V102Q350 110 358 110H940M-300 132H252Q260 132 260 124V124Q260 116 268 116H372Q380 116 380 124V124Q380 132 388 132H940M-300 154H282Q290 154 290 146V146Q290 138 298 138H402Q410 138 410 146V146Q410 154 418 154H940M-300 176H312Q320 176 320 168V168Q320 160 328 160H432Q440 160 440 168V168Q440 176 448 176H940M-300 198H342Q350 198 350 190V190Q350 182 358 182H462Q470 182 470 190V190Q470 198 478 198H940M-300 220H372Q380 220 380 212V212Q380 204 388 204H492Q500 204 500 212V212Q500 220 508 220H940" fill="none" stroke="#2E3B36" stroke-width="1.25"/></svg></div><div style="position:relative;font:600 22px/28px 'Rubik',Arial,sans-serif;color:#EEF3F0">Tidak ada yang menunggu Anda</div><div style="position:relative;margin-top:8px;font-size:15px;line-height:22px;color:#C3CFC9;max-width:380px">Terakhir selesai: PO/2026/00218, hari ini 10.42. Yang baru muncul di sini.</div></div><div class="cap" style="margin-top:8px">Gelap: garis #2E3B36 di lembar #18201D</div></div></div>
+<div class="row2"><div class="cap" style="font-size:14px;color:#3A3A40"><b>Dipakai:</b> tidak ada pekerjaan yang menunggu, atau daftar yang belum pernah berisi. Garis 1,25px, jarak 22px, mulai paling sedikit 40px di bawah teks dan tombol, tidak bergerak.</div><div class="cap" style="font-size:14px;color:#3A3A40"><b>Tidak dipakai:</b> pencarian atau saringan tanpa hasil, gagal, akses ditolak, memuat, satu kartu kosong di dalam halaman, bingkai, kartu sage, dan dokumen.</div></div>
 </section>
 
 <section class="sec" aria-labelledby="h-jangan" id="jangan">
@@ -253,8 +321,8 @@ class Component extends DCLogic {
       views: [['Normal', false], ['Memuat', true]].map(([label, v]) => ({ label, on: loading === v ? 'true' : 'false', cls: loading === v ? 'on' : '', pick: () => this.setState({ load: v }) })),
       groups: [
         { name: 'Netral', items: [
-          C('Latar', 'color.light.canvas', '#F3F3F5', 'Halaman, top bar, dan baris tab.'),
-          C('Permukaan', 'color.light.surface', '#FFFFFF', 'Kartu, panel, pil top bar, spine.'),
+          C('Latar', 'color.light.canvas', '#F3F3F5', 'Latar di dalam halaman.'),
+          C('Permukaan', 'color.light.surface', '#FFFFFF', 'Lembar kerja, kartu, panel, kolom cari.'),
           C('Ubin', 'color.light.surfaceAlt', '#F7F7F9', 'Baris di dalam kartu.'),
           C('Hover', 'color.light.hover', '#FAFAFB', 'Baris dan ubin saat ditunjuk.'),
           C('Lintasan', 'color.light.track', '#ECECEF', 'Lintasan bar dan dasar skeleton.'),
@@ -281,6 +349,14 @@ class Component extends DCLogic {
           C('Stok', 'color.flow.inventory', '#7FA6D0 · #EAF2FB', 'Titik, tumpukan, kotak alur stok.', 'linear-gradient(90deg,#EAF2FB 40%,#7FA6D0 40%)'),
           C('Pembukuan', 'color.flow.ledger', '#A3A3AB · #F2F2F4', 'Titik, tumpukan, kotak buku besar.', 'linear-gradient(90deg,#F2F2F4 40%,#A3A3AB 40%)'),
           C('Tahap tenang', 'color.flow.o2cQuietStack', '#C9D6D0', 'Tumpukan O2C yang tidak tertahan.'),
+        ] },
+        { name: 'Alur di spine: warna alur · aktif · ikon', items: [
+          C('Order ke kas', 'color.flow.spine.o2c', '#DCE8E3 · #B7CFC4 · #3E574F', 'Kelompok, item aktif, ikon.', 'linear-gradient(90deg,#DCE8E3 45%,#B7CFC4 45% 80%,#3E574F 80%)'),
+          C('Beli ke bayar', 'color.flow.spine.p2p', '#FAE3D8 · #F1C3AD · #A34A24', 'Kelompok, item aktif, ikon.', 'linear-gradient(90deg,#FAE3D8 45%,#F1C3AD 45% 80%,#A34A24 80%)'),
+          C('Persediaan', 'color.flow.spine.inventory', '#DCE8F6 · #B6CFEA · #3A6594', 'Kelompok, item aktif, ikon.', 'linear-gradient(90deg,#DCE8F6 45%,#B6CFEA 45% 80%,#3A6594 80%)'),
+          C('Pembukuan', 'color.flow.spine.ledger', '#F4F4F6 · #D9DADF · #5F5F67', 'Kelompok, item aktif, ikon.', 'linear-gradient(90deg,#F4F4F6 45%,#D9DADF 45% 80%,#5F5F67 80%)'),
+          C('Alur lain', 'color.flow.spine.other', '#E8E3F3 · #CFC5E6 · #5F5190', 'Semua alur di luar empat itu.', 'linear-gradient(90deg,#E8E3F3 45%,#CFC5E6 45% 80%,#5F5190 80%)'),
+          C('Aktif di luar alur', 'color.flow.spine.markedOther', '#D2D3D9', 'Perlu tindakan, Pantau, Atur, Pengaturan.'),
         ] },
         { name: 'Jenis objek', items: [
           C('SAL · penjualan', 'color.objectType.SAL', '#AE522C', 'Chip, aksen 4px, titik. Putih 5,19.'),

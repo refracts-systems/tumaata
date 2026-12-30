@@ -8,6 +8,9 @@ shows every value on one board.
 ## Identity
 
 - The product name is "tumaata", lowercase, also at the start of a sentence.
+- The logo is the name in its own letters, and its first "t" is the symbol
+  ([ADR-0246](../decisions/0246-draw-the-name-as-the-logo.md)). The files and their limits are in
+  [`tumaata/`](./tumaata/README.md).
 - A business document shows its number with tabular numerals, a status chip with a word, and its
   chain of related documents.
 - Object types SAL, PRC, INV, FIN, and HRD each have one color, used only as a chip, a 4px left
@@ -17,35 +20,45 @@ shows every value on one board.
 
 ## Frame
 
-- Shell: top bar, open-document tabs, and a spine rail on the left
-  ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md)).
+- Shell: top bar and a spine on the left, 216px wide with full names
+  ([ADR-0159](../decisions/0159-adopt-a-spine-and-open-document-tabs-in-the-shell.md),
+  [ADR-0253](../decisions/0253-group-the-spine-by-flow-color.md)). Only the person narrows it, to an
+  88px rail with an icon and one short word. There is no daily tab row
+  ([ADR-0252](../decisions/0252-leave-open-pages-to-browser-tabs.md)).
 - Three layers
   ([ADR-0177](../decisions/0177-draw-the-frame-as-one-plane-and-the-work-as-one-sheet.md)): the
-  frame (top bar, tabs, spine) is one plane in `#E9E9EC` with no surfaces and no shadow; the current
-  tab's page is one white sheet with a 16px radius; only what floats over them (palette, dialogs,
-  menus, pickers, toasts) casts a clear shadow. The active tab joins the sheet with concave corners,
-  the current spine item is white, and a screen's own section list is a column inside the sheet
+  frame (top bar, spine) is one plane in `#E9E9EC` with no shadow and no surfaces but the flow tints; the
+  current page is one white sheet with a 16px radius; only what floats over them (palette, dialogs,
+  menus, pickers, toasts) casts a clear shadow. Only the tab of a document opened with "Buka bersama" joins the sheet
+  with concave corners, the current spine item is a darker step of its flow's color, and a screen's own section list is a column inside the sheet
   behind a hairline.
 - The top bar
   ([ADR-0165](../decisions/0165-group-the-top-bar-by-task-and-lead-create-with-the-current-screen.md),
-  ADR-0177) has no group surfaces. "tumaata" stands in the spine's column, so search, tabs, and the
-  sheet share one left edge. Search is the only white control on the frame; "+ Buat", the scope as
+  ADR-0177, ADR-0246) has no group surfaces. The logo stands in the spine's column in line with the
+  flow names: the customer's, or ours in dark sage and 20px high when there is none
+  ([ADR-0249](../decisions/0249-show-the-customer-logo-in-the-shell.md)). The button
+  that narrows the spine stands at the bottom of the spine, beside the name of the role. Search is the only white control on the frame;
+  "+ Buat", the scope as
   one phrase ("PT Abadi Sentosa · Jakarta · Des 2026"), notifications, and the account avatar are
   quiet buttons with a background only on hover, focus, or an open menu. A wide gap separates work
   on the left from context on the right, and a middle dot joins one phrase. The period shows its
   state only when it is not open: "Des 2026 · Ditutup". The entity name truncates first; the period
-  and its state never do. On a phone the bar has two rows: context, then "Alur", search, and
-  "+ Buat".
+  and its state never do. On a phone the context is one row at the top, with
+  the company above the branch and period, and "Alur", "Cari", and "Buat" are one row at the
+  bottom, with "Tab" while a set is open ([ADR-0250](../decisions/0250-put-work-at-the-bottom-on-a-phone.md)).
 - "+ Buat" lists the current screen's document first, then the role's list, then "Lainnya lewat Ctrl
   K". A document made from another starts on the source document's screen.
-- The spine holds flows and books only. What waits for a person is in "Perlu tindakan", the group is
+- The spine holds flows and books only. A flow opens its stages under its name, one flow at a time,
+  indented and lighter
+  ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md)). One light tint holds a flow and its stages,
+  so color groups; the icon and the name say the same without color (ADR-0253). What waits for a person is in "Perlu tindakan", the group is
   a scope in the top bar, and an exception is one branch line under the stage where someone acts
   ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)).
-- Each tab keeps its own scope, and the top bar shows the current tab's. A partial scope reads
+- Each page keeps its own scope in its address, and the top bar shows it. A partial scope reads
   "Grup Maju · cakupan terbatas". Create from a group asks "Terbitkan di PT …?" before the form
   ([ADR-0162](../decisions/0162-keep-scope-per-tab-and-order-perlu-tindakan-by-ownership-and-urgency.md)).
-- "Perlu tindakan" is the first tab and cannot be closed. A row that does not fit shows the current
-  tab and "Tab terbuka (n)". A tab with unsaved changes says "Belum tersimpan", and a document whose
+- "Buka bersama" opens two to twelve chosen documents as tabs above the sheet. A row that does not fit shows the current
+  tab and "Tab terbuka (n)". A page or tab with unsaved changes says "Belum tersimpan", and a document whose
   access is gone reads "Dokumen tidak tersedia" with no old title
   ([ADR-0163](../decisions/0163-keep-open-tabs-recoverable-and-skeletons-within-scope.md)).
 - A screen opens with a breadcrumb in muted text, a title of 34px that says something about the
@@ -63,8 +76,10 @@ shows every value on one board.
 
 ## Rules
 
-- Inter Tight for titles, the top bar, and tabs. Inter for all other text, data, and buttons. Numbers
-  use tabular numerals. There is no monospaced or serif face.
+- Rubik for titles, the top bar, and tabs. Golos Text for all other text, data, and buttons
+  ([ADR-0247](../decisions/0247-set-titles-in-rubik-and-text-in-golos-text.md)). Numbers use tabular
+  numerals. There is no monospaced or serif face.
+- Golos Text has no italic. Emphasis is weight 600.
 - Tables: a column header is 12px semibold muted in sentence case, never uppercase; a cell is 14px.
   A field inside a row keeps the 15px body size. The board DS-skala-tipe (page 0) shows the scale.
 - Ink `#1C1C1E`, body `#4A4A52`, muted `#6B6B73`. Colour carries meaning, not decoration.
@@ -74,6 +89,8 @@ shows every value on one board.
   comes with a word or a glyph.
 - One sage card (`#5A7A6F` to `#3E574F`, white text) per screen holds the one thing that needs the
   user now. Focus uses the same sage at 3px.
+- A page that is truly empty has the stacked document lines at its foot, `#D5DEDA` on white and
+  `#2E3B36` on dark, at least 40px below the text. No other work screen has them (ADR-0246).
 - One dark button (`#1C1C1E`, 10px radius) per decision group. A second action is a grey or text
   button.
 - Dark is "Sage senja": every surface carries a dark sage tint (page `#111614`, surface `#18201D`),

@@ -9,88 +9,88 @@
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Rubik:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600&amp;family=IBM+Plex+Sans:wght@400;600&amp;family=IBM+Plex+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Inter',Arial,sans-serif}
+body{margin:0;background:#F3F3F5;color:#1C1C1E;font-family:'Golos Text',Arial,sans-serif}
 button,input{cursor:pointer;font:inherit}
-.minc{font-family:'Inter Tight',Arial,sans-serif}
-.mono{font-family:'Inter',Arial,sans-serif}
+.minc{font-family:'Rubik',Arial,sans-serif}
+.mono{font-family:'Golos Text',Arial,sans-serif}
 .bar{background:#1C1C1E;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 24px}
-.brand{font:600 22px 'Inter Tight',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5;background:none;border:0;min-height:44px;padding:0 6px 0 0}
-.launch{flex:1 1 280px;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;box-sizing:border-box;padding:0 8px 0 16px;background:#3A3A40;color:#A3A3AB;border:1px solid #3A3A40;border-radius:4px;font:400 15px 'Inter',Arial,sans-serif;text-align:left}
+.brand{font:600 22px 'Rubik',Arial,sans-serif;letter-spacing:6px;color:#F3F3F5;background:none;border:0;min-height:44px;padding:0 6px 0 0}
+.launch{flex:1 1 280px;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;box-sizing:border-box;padding:0 8px 0 16px;background:#3A3A40;color:#A3A3AB;border:1px solid #3A3A40;border-radius:4px;font:400 15px 'Golos Text',Arial,sans-serif;text-align:left}
 .launch:hover{border-color:#A3A3AB}
-.kbd{font:500 13px 'Inter',Arial,sans-serif;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;padding:3px 8px}
+.kbd{font:500 13px 'Golos Text',Arial,sans-serif;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;padding:3px 8px}
 .mwrap{position:relative}
-.tb{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;font:600 15px 'Inter',Arial,sans-serif}
+.tb{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;font:600 15px 'Golos Text',Arial,sans-serif}
 .tb:hover{border-color:#F3F3F5}
 .ten{min-height:44px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:2px 14px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;text-align:left}
 .ten:hover{border-color:#F3F3F5}
-.ten-n{font:500 14px 'Inter',Arial,sans-serif}
-.per{font:500 12px 'Inter',Arial,sans-serif;color:#A3A3AB}
+.ten-n{font:500 14px 'Golos Text',Arial,sans-serif}
+.per{font:500 12px 'Golos Text',Arial,sans-serif;color:#A3A3AB}
 .per.lock{color:#B23B12}
-.badge{font:700 12px 'Inter',Arial,sans-serif;background:#B23B12;color:#FFFFFF;border-radius:10px;padding:1px 7px}
+.badge{font:700 12px 'Golos Text',Arial,sans-serif;background:#B23B12;color:#FFFFFF;border-radius:10px;padding:1px 7px}
 .who{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 12px 0 6px;background:transparent;color:#F3F3F5;border:1px solid #4A4A52;border-radius:4px;text-align:left}
 .who:hover{border-color:#F3F3F5}
-.ava{width:32px;height:32px;border-radius:16px;background:#B23B12;color:#1C1C1E;font:700 13px 'Inter',Arial,sans-serif;display:flex;align-items:center;justify-content:center}
-.who-n{font:600 14px 'Inter',Arial,sans-serif;display:block}
-.who-r{font:500 12px 'Inter',Arial,sans-serif;color:#A3A3AB;display:block}
+.ava{width:32px;height:32px;border-radius:16px;background:#B23B12;color:#1C1C1E;font:700 13px 'Golos Text',Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.who-n{font:600 14px 'Golos Text',Arial,sans-serif;display:block}
+.who-r{font:500 12px 'Golos Text',Arial,sans-serif;color:#A3A3AB;display:block}
 .menu{position:absolute;right:0;top:52px;z-index:8;min-width:300px;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 14px 32px rgba(27,38,56,.18);padding:8px}
 .menu.left{left:0;right:auto}
-.mh{font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52;text-transform:uppercase;margin:8px 8px 4px}
-.mi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:44px;padding:6px 10px;background:none;border:0;text-align:left;font:400 15px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.mh{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-transform:uppercase;margin:8px 8px 4px}
+.mi{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:44px;padding:6px 10px;background:none;border:0;text-align:left;font:400 15px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .mi:hover{background:#ECECEF}
 .mi.on{font-weight:600;background:#ECECEF}
-.mi-s{font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52}
+.mi-s{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .tabsbar{display:flex;flex-wrap:wrap;gap:4px;padding:6px 24px 0;background:#ECECEF;border-bottom:1px solid #1C1C1E}
 .wt{display:flex;align-items:center;background:#ECECEF;border:1px solid #D6D6DB;border-bottom:0}
 .wt.on{background:#F3F3F5;border-color:#1C1C1E;margin-bottom:-1px}
-.wtb{min-height:40px;padding:0 12px;background:none;border:0;font:500 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
-.wtx{min-height:40px;min-width:36px;background:none;border:0;font:400 18px 'Inter',Arial,sans-serif;color:#4A4A52}
+.wtb{min-height:40px;padding:0 12px;background:none;border:0;font:500 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.wtx{min-height:40px;min-width:36px;background:none;border:0;font:400 18px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .wtx:hover{color:#B23B12}
 .lockbar{background:#FFF4EF;border-bottom:1px solid #B23B12;padding:10px 24px;font-size:15px;color:#1C1C1E}
 .spine{flex:0 0 280px;box-sizing:border-box;background:#ECECEF;border-right:1px solid #1C1C1E;padding:14px 14px 28px}
 .spine.rail{flex:0 0 88px;padding:14px 8px}
-.sl{font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52;text-transform:uppercase;margin:18px 0 6px;padding:0 8px}
+.sl{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-transform:uppercase;margin:18px 0 6px;padding:0 8px}
 .chead{display:flex;justify-content:space-between;align-items:center}
-.yl{min-height:32px;padding:0 8px;background:none;border:1px solid #D6D6DB;border-radius:4px;font:500 12px 'Inter',Arial,sans-serif;color:#1C1C1E;margin-top:12px}
+.yl{min-height:32px;padding:0 8px;background:none;border:1px solid #D6D6DB;border-radius:4px;font:500 12px 'Golos Text',Arial,sans-serif;color:#1C1C1E;margin-top:12px}
 .yl:hover{border-color:#1C1C1E}
 .steps{list-style:none;margin:0;padding:0 0 0 20px;position:relative}
 .steps:before{content:"";position:absolute;left:11px;top:22px;bottom:22px;width:2px;background:#1C1C1E}
 .steps li{position:relative}
-.st{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;padding:0 10px 0 14px;background:none;border:0;text-align:left;font:400 16px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.st{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;min-height:44px;padding:0 10px 0 14px;background:none;border:0;text-align:left;font:400 16px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .st:before{content:"";position:absolute;left:-14px;top:50%;width:12px;height:12px;margin-top:-6px;background:#ECECEF;border:2px solid #1C1C1E}
 .st:hover{background:#ECECEF}
 .st.on{font-weight:600;background:#FFFFFF;outline:1px solid #1C1C1E}
 .st.on:before{background:#B23B12;border-color:#B23B12}
-.ct{font:500 14px 'Inter',Arial,sans-serif;color:#4A4A52}
+.ct{font:500 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .ct.hot{font-weight:700;color:#B23B12}
-.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;min-height:44px;padding:0 12px;background:none;border:0;font:400 16px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;min-height:44px;padding:0 12px;background:none;border:0;font:400 16px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .pl:hover{background:#ECECEF}
 .pl.on{font-weight:600;background:#FFFFFF;outline:1px solid #1C1C1E}
 .pl.quiet{font-size:14px;color:#4A4A52}
-.ptag{font:700 11px 'Inter',Arial,sans-serif;color:#2E5A87;border:1px solid #2E5A87;border-radius:4px;padding:1px 6px}
-.rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:56px;background:none;border:0;border-radius:4px;color:#1C1C1E;font:600 13px 'Inter',Arial,sans-serif}
+.ptag{font:700 11px 'Golos Text',Arial,sans-serif;color:#2E5A87;border:1px solid #2E5A87;border-radius:4px;padding:1px 6px}
+.rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:56px;background:none;border:0;border-radius:4px;color:#1C1C1E;font:600 13px 'Golos Text',Arial,sans-serif}
 .rb:hover{background:#ECECEF}
 .rb.on{background:#FFFFFF;outline:1px solid #1C1C1E}
-.rb-n{font:700 12px 'Inter',Arial,sans-serif;color:#B23B12}
-.railbtn{min-height:44px;min-width:44px;background:#FFFFFF;border:1px solid #1C1C1E;border-radius:4px;font:600 13px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.rb-n{font:700 12px 'Golos Text',Arial,sans-serif;color:#B23B12}
+.railbtn{min-height:44px;min-width:44px;background:#FFFFFF;border:1px solid #1C1C1E;border-radius:4px;font:600 13px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .card{background:#FFFFFF;border:1px solid #1C1C1E;padding:22px 26px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 0;border-top:1px solid #E4E4E8}
-.tag{font:700 14px 'Inter',Arial,sans-serif;letter-spacing:1px;width:56px;text-align:center;padding:4px 0;color:#FFFFFF;flex:0 0 auto;border-radius:4px}
-.codeb{font:700 15px 'Inter',Arial,sans-serif;color:#1C1C1E;background:none;border:0;padding:0;min-height:28px;text-decoration:underline;text-underline-offset:3px}
+.tag{font:700 14px 'Golos Text',Arial,sans-serif;letter-spacing:1px;width:56px;text-align:center;padding:4px 0;color:#FFFFFF;flex:0 0 auto;border-radius:4px}
+.codeb{font:700 15px 'Golos Text',Arial,sans-serif;color:#1C1C1E;background:none;border:0;padding:0;min-height:28px;text-decoration:underline;text-underline-offset:3px}
 .codeb:hover{color:#B23B12}
 .sub{font-size:14px;color:#4A4A52}
-.b{font:600 15px 'Inter',Arial,sans-serif;min-height:44px;padding:0 20px;border-radius:4px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
+.b{font:600 15px 'Golos Text',Arial,sans-serif;min-height:44px;padding:0 20px;border-radius:4px;background:#1C1C1E;color:#F3F3F5;border:1px solid #1C1C1E}
 .b:hover{background:#B23B12;border-color:#B23B12}
 .b.g{background:transparent;color:#1C1C1E}
 .b.g:hover{background:#1C1C1E;color:#F3F3F5}
-.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:500 14px 'Inter',Arial,sans-serif;color:#4A4A52}
-.crb{font:500 14px 'Inter',Arial,sans-serif;color:#1C1C1E;background:none;border:0;min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:500 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.crb{font:500 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E;background:none;border:0;min-height:32px;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
 .mf{display:flex;flex-wrap:wrap;border:1px solid #1C1C1E;background:#FFFFFF}
 .mfid{border-left:10px solid #AE522C;border-right:1px solid #E4E4E8;padding:18px 24px;display:flex;flex-direction:column;gap:4px}
 .mff{flex:1 1 380px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;padding:18px 24px}
-.fk{font:500 13px 'Inter',Arial,sans-serif;color:#4A4A52}
+.fk{font:500 13px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .fv{font-size:17px;font-weight:600}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:0;padding:20px 24px;border:1px solid #1C1C1E;border-top:0;background:#FFFFFF}
 .ln{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border:1px solid #1C1C1E}
@@ -98,11 +98,11 @@ button,input{cursor:pointer;font:inherit}
 .ln.now{border:2px solid #B23B12}
 .lnl{flex:1 1 24px;min-width:16px;height:1px;background:#1C1C1E}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.adm{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:18px;min-height:110px;background:#FFFFFF;border:1px solid #1C1C1E;font:400 14px 'Inter',Arial,sans-serif;color:#4A4A52}
+.adm{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;padding:18px;min-height:110px;background:#FFFFFF;border:1px solid #1C1C1E;font:400 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .adm:hover{border-color:#B23B12}
 .veil{position:absolute;left:0;top:0;right:0;bottom:0;z-index:20;background:rgba(27,38,56,.45);display:flex;justify-content:center;align-items:flex-start;padding-top:80px}
 .pal{width:640px;max-width:92%;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 24px 48px rgba(27,38,56,.3);padding:12px}
-.pin{width:100%;box-sizing:border-box;min-height:52px;padding:0 16px;font:400 18px 'Inter',Arial,sans-serif;border:2px solid #1C1C1E;border-radius:4px;background:#F3F3F5;color:#1C1C1E;cursor:text}
+.pin{width:100%;box-sizing:border-box;min-height:52px;padding:0 16px;font:400 18px 'Golos Text',Arial,sans-serif;border:2px solid #1C1C1E;border-radius:4px;background:#F3F3F5;color:#1C1C1E;cursor:text}
 .launch:focus-visible,.tb:focus-visible,.ten:focus-visible,.who:focus-visible,.brand:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .mi:focus-visible,.st:focus-visible,.pl:focus-visible,.rb:focus-visible,.b:focus-visible,.wtb:focus-visible,.wtx:focus-visible,.codeb:focus-visible,.crb:focus-visible,.yl:focus-visible,.adm:focus-visible,.railbtn:focus-visible,.pin:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .hgrid{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
@@ -111,29 +111,29 @@ button,input{cursor:pointer;font:inherit}
 .sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .sht{margin:0;font-size:22px;font-weight:600}
 .sit{padding:16px 0;border-top:1px solid #E4E4E8}
-.sev{font:700 12px 'Inter',Arial,sans-serif;padding:2px 8px;border-radius:4px;color:#FFFFFF;background:#B23B12}
+.sev{font:700 12px 'Golos Text',Arial,sans-serif;padding:2px 8px;border-radius:4px;color:#FFFFFF;background:#B23B12}
 .sev.mid{background:#6E4E00}
-.esc{display:inline-block;margin-top:6px;font:500 13px 'Inter',Arial,sans-serif;color:#2E5A87;border:1px solid #2E5A87;border-radius:4px;padding:2px 8px}
+.esc{display:inline-block;margin-top:6px;font:500 13px 'Golos Text',Arial,sans-serif;color:#2E5A87;border:1px solid #2E5A87;border-radius:4px;padding:2px 8px}
 .sug{margin-top:10px;background:#F3F3F5;border-left:3px solid #B23B12;padding:12px 14px;font-size:15px}
 .conf{margin-top:10px;background:#FFFFFF;border:2px solid #B23B12;padding:12px 14px;font-size:15px}
-.hide{min-height:32px;background:none;border:0;font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52;text-decoration:underline}
+.hide{min-height:32px;background:none;border:0;font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-decoration:underline}
 .kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #E4E4E8;padding:12px 0;color:#1C1C1E}
 .kpi:hover .kv{color:#B23B12}
 .kv{font-size:24px;font-weight:700}
 .kc{font-size:13px;color:#4A4A52}
-.pinc{display:inline-flex;min-height:40px;align-items:center;padding:0 12px;margin:6px 6px 0 0;border:1px solid #1C1C1E;border-radius:4px;background:#FFFFFF;font:500 14px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.pinc{display:inline-flex;min-height:40px;align-items:center;padding:0 12px;margin:6px 6px 0 0;border:1px solid #1C1C1E;border-radius:4px;background:#FFFFFF;font:500 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .pinc:hover{border-color:#B23B12}
 .actr{padding:10px 0;border-top:1px solid #E4E4E8}
-.cht{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-height:44px;margin-top:10px;padding:0 8px;background:none;border:0;text-align:left;font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52;text-transform:uppercase}
+.cht{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-height:44px;margin-top:10px;padding:0 8px;background:none;border:0;text-align:left;font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52;text-transform:uppercase}
 .cht:hover{background:#ECECEF}
-.cc{font:700 14px 'Inter',Arial,sans-serif;color:#1C1C1E;width:12px}
+.cc{font:700 14px 'Golos Text',Arial,sans-serif;color:#1C1C1E;width:12px}
 .hide:focus-visible,.kpi:focus-visible,.pinc:focus-visible,.cht:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .protos{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 24px;background:#FFFFFF;border-bottom:1px dashed #B23B12}
 .protos .mono{font-size:12px;color:#B23B12;margin-right:6px}
-.pchip{min-height:36px;padding:0 12px;border:1px solid #D6D6DB;border-radius:18px;background:#FFFFFF;font:500 13px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.pchip{min-height:36px;padding:0 12px;border:1px solid #D6D6DB;border-radius:18px;background:#FFFFFF;font:500 13px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .pchip.on{background:#1C1C1E;color:#F3F3F5;border-color:#1C1C1E}
-.bulk{display:inline-block;margin-top:6px;font:500 13px 'Inter',Arial,sans-serif;color:#4A6E4D;border:1px solid #4A6E4D;border-radius:4px;padding:2px 8px}
-.echip{display:inline-block;margin-left:8px;font:600 12px 'Inter',Arial,sans-serif;color:#FFFFFF;border-radius:4px;padding:2px 8px;vertical-align:middle}
+.bulk{display:inline-block;margin-top:6px;font:500 13px 'Golos Text',Arial,sans-serif;color:#4A6E4D;border:1px solid #4A6E4D;border-radius:4px;padding:2px 8px}
+.echip{display:inline-block;margin-left:8px;font:600 12px 'Golos Text',Arial,sans-serif;color:#FFFFFF;border-radius:4px;padding:2px 8px;vertical-align:middle}
 .actas{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 24px;background:#FFFFFF;border-bottom:1px solid #1C1C1E;border-left:8px solid #1C1C1E;font-size:15px}
 .actas b{font-size:16px}
 .wrongent{background:#FFF4EF;border:1px solid #B23B12;padding:10px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -142,62 +142,62 @@ button,input{cursor:pointer;font:inherit}
 .aps:first-child{border-left:0}
 .aps.done{background:#ECECEF}
 .aps.now{background:#FFF4EF;box-shadow:inset 0 -3px 0 #B23B12}
-.apn{font:700 12px 'Inter',Arial,sans-serif;color:#4A4A52}
+.apn{font:700 12px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .apt{font-size:15px;font-weight:600}
 .pchip:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 .dtabs{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #1C1C1E;margin:18px 0}
-.dtab{min-height:44px;padding:0 18px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;font:600 15px 'Inter',Arial,sans-serif;color:#4A4A52}
+.dtab{min-height:44px;padding:0 18px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;font:600 15px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .dtab:hover{color:#1C1C1E;background:#ECECEF}
 .dtab.on{color:#1C1C1E;border-bottom-color:#B23B12}
 .dtab:focus-visible,.lg:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .tl{list-style:none;margin:0;padding:0;border:1px solid #1C1C1E;background:#FFFFFF}
 .tl li{display:flex;flex-wrap:wrap;gap:6px 20px;padding:14px 22px;border-top:1px solid #E4E4E8;font-size:16px}
 .tl li:first-child{border-top:0}
-.tl .tt{flex:0 0 150px;font:500 14px 'Inter',Arial,sans-serif;color:#4A4A52}
-.lg{min-height:44px;padding:0 18px;background:#FFFFFF;border:1px solid #1C1C1E;border-radius:4px;font:600 15px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.tl .tt{flex:0 0 150px;font:500 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.lg{min-height:44px;padding:0 18px;background:#FFFFFF;border:1px solid #1C1C1E;border-radius:4px;font:600 15px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .lg.on{background:#1C1C1E;color:#F3F3F5}
 /* status backend layer */
-.bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Inter',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
+.bsw{min-height:36px;padding:0 12px;background:transparent;border:1px solid #F3F3F5;border-radius:18px;color:#F3F3F5;font:600 13px 'Golos Text',Arial,sans-serif;display:inline-flex;align-items:center;gap:6px}
 .bsw:hover{background:#3A3A40}.bsw[aria-pressed="true"]{background:#F3F3F5;color:#1C1C1E}
 .bsw:focus-visible,.bsx:focus-visible{outline:3px solid #B23B12;outline-offset:2px}
 .bsd{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 9px}
 .bsd.ok{background:#4A6E4D}.bsd.adj{background:#6E4E00}.bsd.new{background:#B23B12}
-.bsp{position:absolute;left:16px;bottom:16px;z-index:60;width:460px;max-height:620px;overflow:auto;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 8px 24px rgba(27,38,56,.18);padding:16px 18px;font:400 14px/1.4 'Inter',Arial,sans-serif;color:#1C1C1E}
-.bsp h2{margin:0;font:700 17px 'Inter Tight',Arial,sans-serif}
-.bsp .bsc{display:flex;gap:14px;margin:8px 0 10px;font:500 13px 'Inter',Arial,sans-serif}
+.bsp{position:absolute;left:16px;bottom:16px;z-index:60;width:460px;max-height:620px;overflow:auto;background:#FFFFFF;border:1px solid #1C1C1E;box-shadow:0 8px 24px rgba(27,38,56,.18);padding:16px 18px;font:400 14px/1.4 'Golos Text',Arial,sans-serif;color:#1C1C1E}
+.bsp h2{margin:0;font:700 17px 'Rubik',Arial,sans-serif}
+.bsp .bsc{display:flex;gap:14px;margin:8px 0 10px;font:500 13px 'Golos Text',Arial,sans-serif}
 .bsp .bsc span{display:inline-flex;align-items:center;gap:6px}
 .bsp ul{list-style:none;margin:0;padding:0;border-top:1px solid #E4E4E8}
 .bsp li{display:grid;grid-template-columns:12px 46px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #EFEFF2}
-.bsp .bsg{font:500 12px 'Inter',Arial,sans-serif;color:#4A4A52}
-.bsp .bsk{font:600 12px 'Inter',Arial,sans-serif}
+.bsp .bsg{font:500 12px 'Golos Text',Arial,sans-serif;color:#4A4A52}
+.bsp .bsk{font:600 12px 'Golos Text',Arial,sans-serif}
 .bsp .bsk.ok{color:#2F5233}.bsp .bsk.adj{color:#6E4E00}.bsp .bsk.new{color:#B23B12}
 .bsp .bsf{margin-top:10px;font-size:13px;color:#4A4A52}
-.bsx{min-height:32px;padding:0 10px;background:none;border:1px solid #1C1C1E;border-radius:4px;font:600 13px 'Inter',Arial,sans-serif;color:#1C1C1E}
+.bsx{min-height:32px;padding:0 10px;background:none;border:1px solid #1C1C1E;border-radius:4px;font:600 13px 'Golos Text',Arial,sans-serif;color:#1C1C1E}
 .stOn .launch{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .launch::after{content:"G-03 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .launch::after{content:"G-03 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .ten{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .ten::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .ten::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .kband{outline:2px dashed #6E4E00;outline-offset:2px;position:relative}
-.stOn .kband::after{content:"G-04 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
+.stOn .kband::after{content:"G-04 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
 .stOn [aria-labelledby="pt-h"],.stOn [aria-labelledby="pt-h2"]{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn [aria-labelledby="pt-h"]::after,.stOn [aria-labelledby="pt-h2"]::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
-.stOn .spine .steps{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .spine .steps::after{content:"G-02 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn [aria-labelledby="pt-h"]::after,.stOn [aria-labelledby="pt-h2"]::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .nv3 .stg{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
+.stOn .nv3 .stg::after{content:"G-02 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .spine .pl.quiet{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .spine .pl.quiet::after{content:"G-10 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .spine .pl.quiet::after{content:"G-10 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .sit{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .sit::after{content:"G-08 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .sit::after{content:"G-08 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .esc{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .esc::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .esc::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .conf{outline:2px dashed #6E4E00;outline-offset:2px;position:relative}
-.stOn .conf::after{content:"G-05 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
+.stOn .conf::after{content:"G-05 · Sesuaikan";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#F5E7C4;color:#6E4E00;border:1px solid #6E4E00;pointer-events:none;white-space:nowrap}
 .stOn [aria-labelledby="tm-h"]{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn [aria-labelledby="tm-h"]::after{content:"G-09 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .mf{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .mf::after{content:"G-01 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .mf::after{content:"G-01 · Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .chain{outline:2px dashed #4A6E4D;outline-offset:2px;position:relative}
-.stOn .chain::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Inter',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
+.stOn .chain::after{content:"Ada";position:absolute;top:-10px;right:8px;z-index:30;font:600 11px/1 'Golos Text',Arial,sans-serif;padding:3px 6px;border-radius:3px;background:#E3ECE0;color:#2F5233;border:1px solid #4A6E4D;pointer-events:none;white-space:nowrap}
 .stOn .bulk{outline:2px dashed #B23B12;outline-offset:2px;position:relative}
 
 /* Kontainer v2, 29 Nov 2026. Aturan: catatan "Aturan konsistensi" di canvas dan DESIGN.md */
@@ -207,10 +207,10 @@ button,input{cursor:pointer;font:inherit}
 .menu,.pal,.tl,.adm,.pinc,.mf .mff{border-color:#E4E4E8}
 .adm:hover,.pinc:hover{border-color:#1C1C1E}
 .railbtn,.lg,.bsx,.yl{border-color:#D6D6DB}
-.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.pinc,.cht,.esc,.ptag,.bsp .bsg,.bsp .bsc,.kbd{font-family:'Inter',Arial,sans-serif}
+.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.pinc,.cht,.esc,.ptag,.bsp .bsg,.bsp .bsc,.kbd{font-family:'Golos Text',Arial,sans-serif}
 .sl,.mh,.cht,.fk{letter-spacing:.04em}
-.card .sht.minc,.bsp h2{font-family:'Inter',Arial,sans-serif;font-size:19px;font-weight:600}
-.eyebrow{font:600 14px 'Inter',Arial,sans-serif;color:#4A4A52}
+.card .sht.minc,.bsp h2{font-family:'Golos Text',Arial,sans-serif;font-size:19px;font-weight:600}
+.eyebrow{font:600 14px 'Golos Text',Arial,sans-serif;color:#4A4A52}
 .ct.hot,.rb-n{color:#1C1C1E}
 .badge{background:#F3F3F5;color:#1C1C1E}
 .codeb:hover,.wtx:hover,.kpi:hover .kv{color:#1C1C1E}
@@ -227,7 +227,7 @@ button,input{cursor:pointer;font:inherit}
 @media (max-width:720px){
 .bar{padding:10px 14px;gap:10px}
 .launch{flex-basis:100%;max-width:none;order:9}
-.mnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:transparent;border:1px solid #F3F3F5;border-radius:4px;color:#F3F3F5;font:600 14px 'Inter',Arial,sans-serif}
+.mnav{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:transparent;border:1px solid #F3F3F5;border-radius:4px;color:#F3F3F5;font:600 14px 'Golos Text',Arial,sans-serif}
 .spine,.spine.rail{display:none}
 .spine.mshow{display:block;position:fixed;top:0;left:0;bottom:0;width:86%;max-width:340px;z-index:45;overflow:auto;box-shadow:0 0 0 100vmax rgba(27,38,56,.45)}
 .mclose{display:flex;width:100%;justify-content:flex-end;margin-bottom:8px}
@@ -236,14 +236,14 @@ button,input{cursor:pointer;font:inherit}
 }
 @media (prefers-reduced-motion:reduce){.b{transition:none}.b:active{transform:none}}
 /* W5 bahan dari referensi folder (4 Des 2026): lapisan di atas S7. Bahan tenang: putih, bayangan lembut, satu objek berwarna per alur. */
-body{background:#F3F3F5;color:#1C1C1E;font-family:'Inter Tight',Arial,sans-serif}
-.minc,.card .sht.minc,.sht,.bsp h2{font-family:'Inter Tight',Arial,sans-serif!important;font-weight:600!important;letter-spacing:-.02em}
+body{background:#F3F3F5;color:#1C1C1E;font-family:'Rubik',Arial,sans-serif}
+.minc,.card .sht.minc,.sht,.bsp h2{font-family:'Rubik',Arial,sans-serif!important;font-weight:600!important;letter-spacing:-.02em}
 h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!important}
-.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.cht,.esc,.ptag,.eyebrow,.sub,.kc,.mi,.st,.pl,.b,.lg,.dtab,.sev,.ct,.launch,.tb,.who-n{font-family:'Inter Tight',Arial,sans-serif}
+.ten-n,.per,.who-r,.ava,.mh,.mi-s,.wtb,.sl,.yl,.rb,.railbtn,.crumb,.crb,.fk,.hide,.cht,.esc,.ptag,.eyebrow,.sub,.kc,.mi,.st,.pl,.b,.lg,.dtab,.sev,.ct,.launch,.tb,.who-n{font-family:'Rubik',Arial,sans-serif}
 .sub,.kc,.eyebrow,.mi-s,.per{color:#6B6B73}
 .lift,.launch,.tb,.ten,.who,.card,.spine,.wt.on{box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .bar{background:#F3F3F5;padding:12px 20px}
-.brand{color:#1C1C1E;font:700 20px 'Inter Tight',sans-serif;letter-spacing:-.02em}
+.brand{color:#1C1C1E;font:700 18px 'Rubik',sans-serif;letter-spacing:-.02em}
 .launch{background:#fff;border:0;border-radius:12px;color:#6B6B73}
 .launch:hover{background:#FAFAFB}
 .kbd{border:0;background:#F3F3F5;color:#3A3A40;border-radius:6px}
@@ -285,7 +285,7 @@ h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!importan
 .sug{background:#F7F7F9;border:0!important;border-radius:12px}
 .conf{border-radius:12px}
 .kpi{border-top:1px solid #EFEFF2}
-.kv{font-family:'Inter Tight',sans-serif!important;font-weight:600;font-size:24px;letter-spacing:-.02em}
+.kv{font-family:'Rubik',sans-serif!important;font-weight:600;font-size:24px;letter-spacing:-.02em}
 .pinc{border:0!important;border-radius:10px;background:#F3F3F5}
 .pinc:hover{background:#ECECEF}
 .actr{border-top:1px solid #EFEFF2}
@@ -312,8 +312,8 @@ h1.minc{font-size:34px!important;letter-spacing:-.03em;line-height:1.15!importan
 .card[aria-labelledby^="pt-h"]>p{color:#fff}
 .card[aria-labelledby^="pt-h"] .row{background:#fff;color:#1C1C1E;border:0;border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:0 2px 10px rgba(20,30,25,.18)}
 .card[aria-labelledby^="pt-h"] .row:first-of-type{margin-top:14px}
-.row>.mono{font:600 13px 'Inter Tight',sans-serif!important;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:inset 0 0 0 1px #E4E4E8,0 1px 2px rgba(20,20,30,.06)}
-.rava{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#EEF2F0;color:#2E4740;font:700 11px 'Inter Tight',sans-serif;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(20,20,30,.15);flex:0 0 auto}
+.row>.mono{font:600 13px 'Rubik',sans-serif!important;background:#fff;border-radius:999px;padding:5px 11px;box-shadow:inset 0 0 0 1px #E4E4E8,0 1px 2px rgba(20,20,30,.06)}
+.rava{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#EEF2F0;color:#2E4740;font:700 11px 'Rubik',sans-serif;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(20,20,30,.15);flex:0 0 auto}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .spine [class*="fl-"]{border-radius:16px;padding:2px 6px 6px;margin-top:8px;background:var(--fls);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 .spine [class*="fl-"] .cht{color:#1C1C1E;font-weight:600;text-transform:none;letter-spacing:0;font-size:14px}
@@ -396,8 +396,8 @@ main{max-width:none!important}
 .d-roomy .sit{padding:18px 20px;margin-top:14px}
 @media (max-width:1180px){.hgrid>.hcol:first-child{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:820px){.hgrid{grid-template-columns:minmax(0,1fr)}}
-/* W8 keterbacaan: kolom tetap untuk baris tugas, alasan dua baris, Inter untuk data, Tolak sebagai tombol teks, spine ringkas di mode Ringkas. */
-main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.eyebrow,.whyd summary{font-family:'Inter',Arial,sans-serif}
+/* W8 keterbacaan: kolom tetap untuk baris tugas, alasan dua baris, Golos Text untuk data, Tolak sebagai tombol teks, spine ringkas di mode Ringkas. */
+main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.eyebrow,.whyd summary{font-family:'Golos Text',Arial,sans-serif}
 .sub{letter-spacing:0}
 .row .b.g{background:transparent;box-shadow:none;text-decoration:underline;text-underline-offset:3px;color:#3A3A40;padding:0 10px;margin-left:8px}
 .row .b.g:hover{background:#F3F3F5}
@@ -421,38 +421,38 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 .chead .yl:hover{color:#1C1C1E;background:#ECECEF}
 
 /* Keadaan memuat: Skullet. Kontrol ini hanya untuk peninjau kanvas, seperti Status backend. */
-.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Inter Tight',Arial,sans-serif;color:#6B6B73}
-.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;cursor:pointer}
+.k7demo{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 12px;background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);font:600 13px 'Rubik',Arial,sans-serif;color:#6B6B73}
+.k7s{min-height:36px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;cursor:pointer}
 .k7s:hover{background:#F3F3F5}
 .k7s.on,.k7s.on:hover{background:#1C1C1E;color:#fff}
 .k7s:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
 .k7sr{position:absolute;left:-9999px}
 
-/* Sisa huruf mono dari lapisan awal: angka memakai Inter dengan angka tabular, seperti layar E. */
-.mono{font-family:'Inter',Arial,sans-serif!important;font-variant-numeric:tabular-nums}
+/* Sisa huruf mono dari lapisan awal: angka memakai Golos Text dengan angka tabular, seperti layar E. */
+.mono{font-family:'Golos Text',Arial,sans-serif!important;font-variant-numeric:tabular-nums}
 
 /* A · bahan halaman 0 untuk bagian khas halaman 3 (5 Des 2026). */
 .protos{background:#F3F3F5;border:0;padding:0 20px 10px;gap:6px}
-.protos .mono{color:#6B6B73;font:600 13px 'Inter Tight',Arial,sans-serif;margin-right:4px}
-.pchip{border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Inter Tight',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
+.protos .mono{color:#6B6B73;font:600 13px 'Rubik',Arial,sans-serif;margin-right:4px}
+.pchip{border:0;border-radius:10px;background:#fff;color:#1C1C1E;font:600 13px 'Rubik',Arial,sans-serif;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .pchip:hover{background:#FAFAFB}
 .pchip.on,.pchip.on:hover{background:#1C1C1E;color:#fff}
 .pchip:focus-visible{outline:3px solid #3E574F}
-.bulk{border:0;border-radius:999px;background:#E3ECE0;color:#2F5233;font:600 13px 'Inter',Arial,sans-serif;padding:3px 10px}
+.bulk{border:0;border-radius:999px;background:#E3ECE0;color:#2F5233;font:600 13px 'Golos Text',Arial,sans-serif;padding:3px 10px}
 /* Entitas bukan jenis objek: warna SAL, PRC, INV tidak dipinjam untuk BU (halaman 0). */
-.echip{border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif;background:#F3F3F5!important;color:#1C1C1E;box-shadow:inset 0 0 0 1px #D6D6DB}
+.echip{border-radius:6px;font:700 12px 'Rubik',Arial,sans-serif;background:#F3F3F5!important;color:#1C1C1E;box-shadow:inset 0 0 0 1px #D6D6DB}
 .actas{margin:0 20px 10px;padding:10px 16px;background:#fff;border:0;border-left:4px solid #1C1C1E!important;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05)}
 .wrongent{background:#FFF4EF;border:0;border-radius:14px;padding:12px 16px}
 .apchain{border:0;background:none;gap:6px}
 .aps{border:0;border-radius:12px;background:#F7F7F9}
 .aps.done{background:#F7F7F9;color:#6B6B73}
 .aps.now{background:#fff;box-shadow:inset 0 0 0 2px #3E574F}
-.apn{font:700 12px 'Inter',Arial,sans-serif;color:#6B6B73;font-variant-numeric:tabular-nums}
+.apn{font:700 12px 'Golos Text',Arial,sans-serif;color:#6B6B73;font-variant-numeric:tabular-nums}
 .resr,.tkr{border-top-color:#EFEFF2}
-.lockchip{border-radius:6px;font:700 12px 'Inter Tight',Arial,sans-serif}
+.lockchip{border-radius:6px;font:700 12px 'Rubik',Arial,sans-serif}
 .slabar{background:#ECECEF}
 .decg>*{background:#F7F7F9;border-radius:14px;padding:12px 14px}
-[class]::after{font-family:'Inter',Arial,sans-serif}
+[class]::after{font-family:'Golos Text',Arial,sans-serif}
 
 /* ADR-0165 top bar: a work group and a context group */
 .bar .hg{display:flex;align-items:center;gap:2px;padding:4px;background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(20,20,30,.05),0 6px 20px rgba(20,20,30,.05);box-sizing:border-box}
@@ -464,8 +464,8 @@ main,.spine,.menu,.pal,.sub,.kc,.mi,.st,.pl,.b,.sev,.ct,.cht,.codeb,.tag,.esc,.e
 .bar .hg .tb,.bar .hg .k7tb,.bar .hg .ten,.bar .hg .who{min-height:44px;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px!important;color:#1C1C1E}
 .bar .hg .tb:hover,.bar .hg .k7tb:hover,.bar .hg .ten:hover,.bar .hg button.who:hover{background:#F3F3F5!important}
 .bar .hg .ten{flex-direction:row!important;align-items:center!important;gap:0!important;padding:0 12px!important;margin:0!important;white-space:nowrap}
-.bar .hg .ten-n{font:600 14px 'Inter Tight',Arial,sans-serif!important}
-.bar .hg .ten .per{font:500 14px 'Inter Tight',Arial,sans-serif!important;color:#6B6B73}
+.bar .hg .ten-n{font:600 14px 'Rubik',Arial,sans-serif!important}
+.bar .hg .ten .per{font:500 14px 'Rubik',Arial,sans-serif!important;color:#6B6B73}
 .bar .hg .ten .per::before{content:"·";margin:0 8px;color:#8E8E96}
 .bar .hg .per:not(.lock) .pst{display:none}
 .bar .hg .per.lock{color:#1C1C1E;font-weight:600!important}
@@ -515,11 +515,83 @@ body,[class*="d-"]{background:#E9E9EC}
 .tabsbar~.actas~div>#spine-nav~main{border-radius:0 0 16px 16px}
 }
 
+
+/* ADR-0246, ADR-0248: nama utuh di bar atas, kolom kiri 184 px dengan nama alur lengkap */
+.lgn{display:block;flex:none;color:#3E574F}
+.bar>.brand{display:flex;align-items:center}
+@media (min-width:721px){
+.bar>.brand{flex:0 0 184px;padding-left:28px}
+.bar .hg-w{flex-basis:340px}
+[class*="d-"]:has(#spine-nav:not(.rail)) .bar>.brand{flex-basis:248px}
+.tabsbar,[class*="d-"] .tabsbar{padding-left:184px!important}
+.lockbar{margin-left:184px!important}
+.tabsbar~.actas{margin-left:184px!important}
+#spine-nav.rail{flex:0 0 184px!important}
+#spine-nav.rail .rb{white-space:nowrap;flex-direction:row;justify-content:space-between;gap:8px;min-height:44px;padding:0 12px;font-weight:500;font-size:14px;text-align:left}
+#spine-nav.rail .rb.on{font-weight:600}
+#spine-nav.rail .rb-n{font-weight:500;font-size:13px;color:#5F5F67;font-variant-numeric:tabular-nums}
+#spine-nav.rail .railbtn{text-align:right;padding-right:12px;background:transparent}
+[class*="d-"]:has(#spine-nav:not(.rail)) .tabsbar{padding-left:248px!important}
+}
+</style>
+<style>
+/* Spine seragam (ADR-0253): warna mengelompokkan alur, satu penanda, 216 atau 88 px. Sumber: UT-beranda-nyata */
+.nv3{--fk:#D2D3D9;--ink3:#1C1C1E;--mut3:#5F5F67;--sub3:#4A4A52;--hov:rgba(20,20,30,.05);--rule:#D5D6DB;--pop:#fff;--popl:#E0E0E5;--foc:#3E574F}
+.nv3 .fl-o2c{--fi:#3E574F;--fls:#DCE8E3;--nva:#B7CFC4}.nv3 .fl-p2p{--fi:#A34A24;--fls:#FAE3D8;--nva:#F1C3AD}.nv3 .fl-inv{--fi:#3A6594;--fls:#DCE8F6;--nva:#B6CFEA}.nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#5F5190;--fls:#E8E3F3;--nva:#CFC5E6}.nv3 .fl-gl{--fi:#5F5F67;--fls:#F4F4F6;--nva:#D9DADF}
+.dk .nv3{--fk:#38433E;--ink3:#F1F4F2;--mut3:#A9B5B0;--sub3:#C6D0CB;--hov:rgba(255,255,255,.07);--rule:#36423D;--pop:#26312C;--popl:#3B4742;--foc:#8FB3A5}
+.dk .nv3 .fl-o2c{--fi:#8FB3A5;--fls:#22332C;--nva:#35504A}.dk .nv3 .fl-p2p{--fi:#F2A17E;--fls:#38281F;--nva:#5A3B2B}.dk .nv3 .fl-inv{--fi:#9CC0E6;--fls:#212F3E;--nva:#33495F}.dk .nv3 :is(.fl-svc,.fl-gov,.fl-mfg,.fl-prj,.fl-br){--fi:#C3B6E8;--fls:#2D2838;--nva:#483F5E}.dk .nv3 .fl-gl{--fi:#B9C2BE;--fls:#252B28;--nva:#3C4541}
+.lgt2{display:none;color:#3E574F}.dk .lgt2{color:#8FB3A5}
+.nv3,.nv3 *{box-sizing:border-box}
+.nv3 .stk{display:flex;flex-direction:column;position:sticky;top:0;min-height:max(560px,calc(100vh - 76px))}
+.nv3 .ni,.nv3 .sg{position:relative;width:100%;margin:0;display:flex;align-items:center;border:0;background:none;color:var(--ink3);text-align:left;text-decoration:none;cursor:pointer;border-radius:10px;list-style:none}.nv3 .ni::-webkit-details-marker{display:none}
+.nv3 .ni{min-height:44px;gap:10px;padding:0 10px;font:500 14px/18px 'Rubik',Arial,sans-serif!important}.nv3 .nic{flex:none;color:var(--mut3)}
+.nv3 .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:inherit!important}.nv3 .ns{display:none;font:inherit!important}
+.nv3 i{font:500 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--mut3);font-variant-numeric:tabular-nums}
+.nv3 .ncv{flex:none;color:var(--mut3);margin-left:-4px;transition:transform 140ms ease-out}.nv3 .ncv.dn,.nv3 details[open]>.ni .ncv{transform:rotate(90deg)}
+.nv3 details[open]>.ni>i{display:none}
+.nv3 .sg{min-height:40px;padding:0 10px 0 40px;justify-content:space-between;gap:4px;font:400 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--sub3)}.nv3 .sg span{white-space:nowrap;font:inherit!important}
+.nv3 .ni:hover,.nv3 .sg:hover{background:var(--hov)}
+.nv3 .on,.nv3 .on:hover,.nv3 .sg.now,.nv3 .sg.now:hover{background:var(--nva,var(--fk));color:var(--ink3);font-weight:600!important}.nv3 .on i,.nv3 .now i{color:var(--ink3)!important}
+.nv3 .nfg{position:relative;border-radius:12px;padding:2px;margin:0 0 6px;background:var(--fls);box-shadow:none}.nv3 .nfg .ni{gap:9px;padding:0 8px 0 10px}.nv3 .nfg .ncv{margin-left:-5px}.nv3 .nfg .nic{color:var(--fi)}.nv3 .nfg i{color:var(--sub3)}
+.nv3 .hotn{color:var(--ink3)!important;font-weight:600!important}
+.nv3 .ngl{margin:16px 0 4px;padding:0 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--mut3)}
+.nv3 .low{margin-top:auto;padding-top:16px}.nv3 .nq{font:400 13px/18px 'Golos Text',Arial,sans-serif!important;color:var(--sub3);min-height:40px}.nv3 .nq.on{color:var(--ink3)}
+.nv3 .shd{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 0 4px 10px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--mut3)}.nv3 .shd>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit!important}
+.nv3 .szb{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--sub3);cursor:pointer}.nv3 .szb:hover{background:var(--hov)}
+.nv3 .n3t{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.nv3 .ni:focus-visible,.nv3 .sg:focus-visible,.nv3 .szb:focus-visible,.nv3 .n3t:focus-visible~.stk .szb{outline:2px solid var(--foc);outline-offset:-2px}
+.nv3 .shade{position:fixed;inset:0;z-index:20;border:0;background:none;cursor:default}
+.rvw{position:fixed;right:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:4px;padding:4px;border-radius:14px;background:#fff;box-shadow:0 0 0 1px #E0E0E5,0 8px 24px rgba(20,20,30,.14)}.rvw .k7demo{box-shadow:none!important;margin:0!important;background:none}.rvw .bsw{border:0;min-height:36px}
+@media (min-width:721px){
+nav.nv3.nv3,#spine-nav.nv3{flex:0 0 216px!important;width:216px;margin:0!important;padding:0 8px 16px 12px!important;background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;align-self:stretch!important}
+/* kecil: ikon dan satu kata, tahap di menu melayang */
+#spine-nav.slim.nv3.nv3{flex:0 0 88px!important;width:88px;padding:0 8px 16px!important}
+body:has(#spine-nav.slim) .lgn{display:none!important}body:has(#spine-nav.slim) .lgt2{display:block}
+#spine-nav.slim .shd{justify-content:center;padding:0 0 4px}#spine-nav.slim .shd>span{display:none}
+#spine-nav.slim .ni{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 2px;font:500 12px/16px 'Golos Text',Arial,sans-serif!important;color:var(--ink3)}#spine-nav.slim .nm,#spine-nav.slim .ncv,#spine-nav.slim .ni i{display:none}#spine-nav.slim .ns{display:block}
+#spine-nav.slim .ni .hotn{display:grid;place-items:center;position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--ink3);color:var(--pop)!important;font-size:11px!important;line-height:18px!important}
+#spine-nav.slim .ngl{height:1px;margin:8px 16px;padding:0;background:var(--rule);font-size:0!important}
+#spine-nav.slim .stg{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:var(--pop);border-radius:14px;padding:8px;box-shadow:0 0 0 1px var(--popl),0 12px 32px rgba(20,20,30,.16)}
+#spine-nav.slim .stg p{margin:4px 10px 6px;font:600 14px/20px 'Rubik',Arial,sans-serif!important;color:var(--ink3)}#spine-nav.slim .stg .sg{padding-left:10px}
+#spine-nav.slim details:has(.now)>.ni{background:var(--nva);font-weight:600!important}
+#spine-nav.slim details>.stg{display:none}#spine-nav.slim details::details-content{content-visibility:visible;display:contents;height:auto}#spine-nav.slim details:hover>.stg,#spine-nav.slim details:focus-within>.stg,#spine-nav.slim details::details-content:hover{display:block}
+}
+.nv3 details>.stg>p{display:none}#spine-nav.slim details>.stg>p{display:block}
+.nv3 details:not([open]):has(.now)>.ni{background:var(--nva);font-weight:600!important}
+@media (max-width:720px){.nv3 .shd .szb{display:none}.nv3.mshow{background:#E9E9EC!important;padding:12px 16px 24px!important}.rvw{left:16px;right:auto}}
+@media (prefers-reduced-motion:reduce){.nv3 .ncv{transition:none}}
+.rvw:has(~.xtest),body:has(.xtest) .rvw{right:322px}
+@media (min-width:721px){body:has(#spine-nav.nv3) .bar>.brand{flex:0 0 216px!important;padding-left:22px!important;justify-content:flex-start!important}body:has(#spine-nav.slim) .bar>.brand{flex-basis:88px!important;padding-left:31px!important}body .bar .hg-w{margin-left:0!important}
+#spine-nav.nv3~main{margin-left:0!important;box-shadow:none!important}[class*="d-"] .lockbar{margin-left:216px!important}body:has(#spine-nav.slim) .lockbar{margin-left:88px!important}}
+@media (max-width:720px){#spine-nav{display:none}#spine-nav.mshow{display:block;position:fixed;top:0;left:0;bottom:0;width:86%;max-width:340px;z-index:45;overflow:auto;box-shadow:0 0 0 100vmax rgba(27,38,56,.45)}}
+</style>
+<style>/* 28 Des 2026: nama peran dan tombol lebar di bawah Pengaturan */
+.nv3 .shd{position:sticky;bottom:0;z-index:2;margin-top:8px;padding:4px 0 4px 10px;border-top:1px solid var(--rule,#D5D6DB);background:#E9E9EC}.dk .nv3 .shd{background:#111614}.nv3.slim .shd{padding:4px 0}
 </style>
 </helmet>
 <div class="{{bs.cls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">
-<button class="brand" type="button" onClick="{{ goHome }}" aria-label="{{ui.brandAl}}">tumaata</button>
+<button class="brand" type="button" onClick="{{ goHome }}" aria-label="{{ui.brandAl}}"><svg class="lgn" role="img" aria-label="tumaata" width="124.6" height="20" viewBox="0 5 535.8 86"><path fill="currentColor" fill-rule="evenodd" d="M14.85 11.12Q14.85 5 20.97 5L28.73 5Q34.85 5 34.85 11.12L34.85 20.77Q34.85 28 42.08 28L53.8 28Q59.92 28 59.92 34.12L59.92 38.68Q59.92 44.8 53.8 44.8L6.12 44.8Q0 44.8 0 38.68L0 34.12Q0 28 6.12 28L7.62 28Q14.85 28 14.85 20.77ZM70.62 34.12Q70.62 28 76.74 28L84.5 28Q90.62 28 90.62 34.12L90.62 66.97Q90.62 74.2 97.85 74.2L107.15 74.2Q114.38 74.2 114.38 66.97L114.38 34.12Q114.38 28 120.5 28L128.26 28Q134.38 28 134.38 34.12L134.38 84.88Q134.38 91 128.26 91L94.62 91Q70.62 91 70.62 67ZM145.08 34.12Q145.08 28 151.2 28L220.08 28Q244.08 28 244.08 52L244.08 84.88Q244.08 91 237.96 91L230.2 91Q224.08 91 224.08 84.88L224.08 52.03Q224.08 44.8 216.85 44.8L211.81 44.8Q204.58 44.8 204.58 52.03L204.58 84.88Q204.58 91 198.46 91L190.7 91Q184.58 91 184.58 84.88L184.58 52.03Q184.58 44.8 177.35 44.8L172.31 44.8Q165.08 44.8 165.08 52.03L165.08 84.88Q165.08 91 158.96 91L151.2 91Q145.08 91 145.08 84.88ZM258.77 34.12Q258.77 28 264.89 28L293.77 28Q317.77 28 317.77 52L317.77 84.88Q317.77 91 311.65 91L272.77 91Q254.77 91 254.77 73L254.77 70.65Q254.77 54.65 270.77 54.65L293.77 54.65Q297.77 54.65 297.77 50.65L297.77 49.73Q297.77 44.8 291.46 44.8L264.89 44.8Q258.77 44.8 258.77 38.68ZM272.92 72.45Q272.92 66.53 278.85 66.53L293.77 66.53Q297.77 66.53 297.77 70.53L297.77 75.12Q297.77 79.12 293.77 79.12L278.85 79.12Q272.92 79.12 272.92 73.2ZM332.46 34.12Q332.46 28 338.58 28L367.46 28Q391.46 28 391.46 52L391.46 84.88Q391.46 91 385.34 91L346.46 91Q328.46 91 328.46 73L328.46 70.65Q328.46 54.65 344.46 54.65L367.46 54.65Q371.46 54.65 371.46 50.65L371.46 49.73Q371.46 44.8 365.15 44.8L338.58 44.8Q332.46 44.8 332.46 38.68ZM346.62 72.45Q346.62 66.53 352.54 66.53L367.46 66.53Q371.46 66.53 371.46 70.53L371.46 75.12Q371.46 79.12 367.46 79.12L352.54 79.12Q346.62 79.12 346.62 73.2ZM417 11.12Q417 5 423.12 5L430.88 5Q437 5 437 11.12L437 20.77Q437 28 444.23 28L511.77 28Q535.77 28 535.77 52L535.77 84.88Q535.77 91 529.65 91L490.77 91Q472.77 91 472.77 73L472.77 70.65Q472.77 54.65 488.77 54.65L511.77 54.65Q515.77 54.65 515.77 50.65L515.77 49.73Q515.77 44.8 509.46 44.8L408.27 44.8Q402.15 44.8 402.15 38.68L402.15 34.12Q402.15 28 408.27 28L409.77 28Q417 28 417 20.77ZM490.92 72.45Q490.92 66.53 496.85 66.53L511.77 66.53Q515.77 66.53 515.77 70.53L515.77 75.12Q515.77 79.12 511.77 79.12L496.85 79.12Q490.92 79.12 490.92 73.2Z"/><path fill="currentColor" d="M14.85 55.47Q14.85 51.8 18.52 51.8L31.17 51.8Q34.85 51.8 34.85 55.47L34.85 66.2Q34.85 74.2 42.85 74.2L53.8 74.2Q59.92 74.2 59.92 80.32L59.92 84.88Q59.92 91 53.8 91L37.38 91Q14.85 91 14.85 71.4ZM417 55.47Q417 51.8 420.67 51.8L433.33 51.8Q437 51.8 437 55.47L437 66.2Q437 74.2 445 74.2L455.96 74.2Q462.08 74.2 462.08 80.32L462.08 84.88Q462.08 91 455.96 91L439.54 91Q417 91 417 71.4Z"/></svg><svg class="lgt2" width="26" height="26" viewBox="-18 0 96 96" aria-hidden="true"><path fill="currentColor" d="M14.85 11.12Q14.85 5 20.97 5L28.73 5Q34.85 5 34.85 11.12L34.85 20.77Q34.85 28 42.08 28L53.8 28Q59.92 28 59.92 34.12L59.92 38.68Q59.92 44.8 53.8 44.8L6.12 44.8Q0 44.8 0 38.68L0 34.12Q0 28 6.12 28L7.62 28Q14.85 28 14.85 20.77Z"/><path fill="currentColor" d="M14.85 55.47Q14.85 51.8 18.52 51.8L31.17 51.8Q34.85 51.8 34.85 55.47L34.85 66.2Q34.85 74.2 42.85 74.2L53.8 74.2Q59.92 74.2 59.92 80.32L59.92 84.88Q59.92 91 53.8 91L37.38 91Q14.85 91 14.85 71.4Z"/></svg></button>
 <button class="mnav" type="button" aria-expanded="{{ mnavOpen }}" aria-controls="spine-nav" onClick="{{ toggleMnav }}">Alur</button>
 <div class="hg hg-w"><button class="launch" type="button" aria-haspopup="dialog" onClick="{{ openPal }}"><span>{{ui.launch}}</span><span class="kbd">Ctrl K</span></button><span class="hgr" aria-hidden="true"></span>
 <div class="mwrap">
@@ -568,60 +640,30 @@ body,[class*="d-"]{background:#E9E9EC}
 </sc-if>
 </div>
 </div>
-<button class="bsw" type="button" aria-pressed="{{ bs.pressed }}" onClick="{{ bs.toggle }}"><i class="bsd new" aria-hidden="true"></i>{{bs.btn}}</button>
-<div class="k7demo" role="group" aria-label="Keadaan layar, untuk peninjau">Keadaan <sc-for list="{{k7.views}}" as="s" hint-placeholder-count="2"><button class="k7s {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div>
+<div class="rvw"><button class="bsw" type="button" aria-pressed="{{ bs.pressed }}" onClick="{{ bs.toggle }}"><i class="bsd new" aria-hidden="true"></i>{{bs.btn}}</button>
+<div class="k7demo" role="group" aria-label="Keadaan layar, untuk peninjau">Keadaan <sc-for list="{{k7.views}}" as="s" hint-placeholder-count="2"><button class="k7s {{s.cls}}" type="button" aria-pressed="{{ s.on }}" onClick="{{ s.pick }}">{{s.label}}</button></sc-for></div></div>
 <sc-if value="{{ k7.on }}" hint-placeholder-val="{{ false }}"><span role="status" class="k7sr">Memuat isi layar…</span></sc-if>
 </header>
-<nav class="tabsbar" aria-label="{{ui.tabsAl}}">
-<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
-<div class="wt {{t.cls}}"><button class="wtb" type="button" aria-current="{{t.cur}}" onClick="{{ t.pick }}">{{t.name}}</button><sc-if value="{{ t.closable }}" hint-placeholder-val="{{ true }}"><button class="wtx" type="button" aria-label="{{t.al}}" onClick="{{ t.close }}">×</button></sc-if></div>
-</sc-for>
-</nav>
+
 <sc-if value="{{ locked }}" hint-placeholder-val="{{ false }}">
 <div class="lockbar" role="status"><b>{{ui.lockTitle}}</b> {{ui.lockText}}</div>
 </sc-if>
 <div style="display:flex;flex-wrap:wrap;align-items:stretch;flex:1 1 auto">
-<nav id="spine-nav" class="spine {{spineCls}} {{mnavCls}}" aria-label="{{ui.spineAl}}">
+<nav id="spine-nav" class="nv3 {{spineCls}} {{mnavCls}}" aria-label="{{ui.spineAl}}">
 <div class="mclose"><button class="b g" type="button" onClick="{{ toggleMnav }}">Tutup</button></div>
-<sc-if value="{{ full }}" hint-placeholder-val="{{ true }}">
-<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="mono" style="font-size:12px;color:#4A4A52;text-transform:uppercase;padding-left:8px">{{ui.flowFor}}</span><button class="railbtn" type="button" aria-label="{{ui.collapseAl}}" onClick="{{ toggleRail }}">«</button></div>
-<button class="pl {{homeCls}}" type="button" aria-current="{{homeCur}}" onClick="{{ goHome }}" style="margin-top:10px"><span>{{ui.home}}</span><span class="ct hot">{{homeN}}</span></button>
-<sc-for list="{{chains}}" as="c" hint-placeholder-count="3">
-<div role="group" aria-label="{{c.name}}">
-<div class="chead"><button class="cht" type="button" aria-expanded="{{ c.openStr }}" aria-label="{{u2.collapseAl}}{{c.name}}" onClick="{{ c.toggle }}"><span class="cc" aria-hidden="true">{{c.caret}}</span><span>{{c.name}}</span><span class="ct hot">{{c.hotTxt}}</span></button><button class="yl" type="button" aria-label="{{c.yardAl}}" onClick="{{ c.yard }}">{{ui.yard}}</button></div>
-<sc-if value="{{ c.open }}" hint-placeholder-val="{{ true }}">
-<ol class="steps">
-<sc-for list="{{c.steps}}" as="s" hint-placeholder-count="3"><li><button class="st {{s.cls}}" type="button" aria-current="{{s.cur}}" onClick="{{ s.pick }}"><span>{{s.name}}</span><span class="ct {{s.hot}}">{{s.count}}</span></button></li></sc-for>
-</ol>
-</sc-if>
-<sc-if value="{{ c.extra }}" hint-placeholder-val="{{ false }}"><div class="sub" style="padding:2px 8px 4px 12px">{{u2.followedNote}}</div></sc-if>
-</div>
-</sc-for>
-<button class="pl quiet" type="button" aria-expanded="{{ followOpen }}" onClick="{{ toggleFollow }}" style="margin-top:10px"><span>{{u2.follow}}</span><span class="mono" style="font-size:12px">{{followN}}</span></button>
-<sc-if value="{{ followOpen }}" hint-placeholder-val="{{ false }}">
-<div style="background:#FFFFFF;border:1px solid #1C1C1E;padding:6px;margin:4px 0">
-<div class="sub" style="padding:4px 8px 6px">{{u2.followNote}}</div>
-<sc-for list="{{followList}}" as="fl" hint-placeholder-count="4"><button class="mi {{fl.cls}}" type="button" aria-pressed="{{ fl.on }}" onClick="{{ fl.pick }}"><span>{{fl.name}}</span><span class="mi-s">{{fl.mark}}</span></button></sc-for>
-</div>
-</sc-if>
-<h2 class="sl" style="font-weight:500;margin-top:24px">{{ui.addons}}</h2>
-<button class="pl {{extCls}}" type="button" onClick="{{ goExt }}"><span>Ekspedisi Kilat</span><span class="ptag">{{ui.partner}}</span></button>
-<div style="margin-top:20px;border-top:1px solid #EFEFF2;padding-top:8px">
-<button class="pl quiet" type="button" onClick="{{ openPal }}"><span>{{moreText}}</span><span class="mono" style="font-size:12px">Ctrl K</span></button>
-<button class="pl {{studioCls}}" type="button" onClick="{{ goStudio }}"><span>{{ui.studio}}</span></button>
-<button class="pl {{setCls}}" type="button" onClick="{{ goSettings }}"><span>{{ui.settings}}</span></button>
-</div>
-</sc-if>
-<sc-if value="{{ rail }}" hint-placeholder-val="{{ false }}">
-<div style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
-<button class="railbtn" type="button" aria-label="{{ui.expandAl}}" onClick="{{ toggleRail }}">»</button>
-<button class="rb {{homeCls}}" type="button" aria-label="{{ui.homeRailAl}}" onClick="{{ goHome }}"><span>{{ui.homeShort}}</span><span class="rb-n">{{homeN}}</span></button>
-<sc-for list="{{chains}}" as="c" hint-placeholder-count="3"><button class="rb {{c.cls}}" type="button" aria-label="{{c.name}}" onClick="{{ c.first }}"><span>{{c.short}}</span><span class="rb-n">{{c.hotN}}</span></button></sc-for>
-<button class="rb {{extCls}}" type="button" aria-label="{{ui.extRailAl}}" onClick="{{ goExt }}"><span>{{ui.extShort}}</span></button>
-<button class="rb" type="button" aria-label="{{ui.searchRailAl}}" onClick="{{ openPal }}"><span>{{ui.searchShort}}</span></button>
-<button class="rb {{setCls}}" type="button" aria-label="{{ui.settings}}" onClick="{{ goSettings }}"><span>{{ui.settingsShort}}</span></button>
-</div>
-</sc-if>
+<div class="stk">
+<button class="ni  {{nv.home.cls}}" type="button" aria-current="{{nv.home.cur}}" onClick="{{ goHome }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M4 13l2.5-8h11L20 13v5.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.500z"/></svg><span class="nm">{{ui.home}}</span><span class="ns">Tindakan</span><i class="hotn">{{homeN}}</i></button>
+<sc-if value="{{ anyFlow }}" hint-placeholder-val="{{ true }}"><p class="ngl">Alur</p></sc-if>
+<sc-for list="{{chains}}" as="c" hint-placeholder-count="3"><div class="nfg fl-{{c.key}}" role="group" aria-label="{{c.name}}">
+<button class="ni {{c.gcls}}" type="button" aria-expanded="{{ c.exp }}" aria-label="{{c.name}}" onClick="{{ c.press }}"><sc-if value="{{c.i_o2c}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.500 8h5M9.500 12h5"/></svg></sc-if><sc-if value="{{c.i_p2p}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.500l2.200 11h10L20 7.500H6.200"/><circle cx="9" cy="19" r="1.400"/><circle cx="16.500" cy="19" r="1.400"/></svg></sc-if><sc-if value="{{c.i_inv}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9z"/><path d="M4 7.500l8 4.500 8-4.500M12 12v9"/></svg></sc-if><sc-if value="{{c.i_gl}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.500A1.500 1.500 0 0 1 6.500 3H19v15H6.500A1.500 1.500 0 0 0 5 19.500z"/><path d="M5 19.500A1.500 1.500 0 0 0 6.500 21H19"/></svg></sc-if><sc-if value="{{c.i_svc}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4.500" height="6" rx="1.500"/><rect x="16.500" y="13" width="4.500" height="6" rx="1.500"/></svg></sc-if><sc-if value="{{c.i_gov}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/></svg></sc-if><sc-if value="{{c.i_mfg}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V9l5 3.500V9l5 3.500V5h5v15z"/><path d="M8 16.500h2M13 16.500h2"/></svg></sc-if><sc-if value="{{c.i_prj}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H6.500A1.500 1.500 0 0 0 5 6.500v13A1.500 1.500 0 0 0 6.500 21h11a1.500 1.500 0 0 0 1.500-1.500v-13A1.500 1.500 0 0 0 17.500 5H15"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4.500"/></svg></sc-if><sc-if value="{{c.i_br}}" hint-placeholder-val="{{ false }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500L5.500 4h13L20 9.500M5 11v9h14v-9"/><path d="M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0M10 20v-5h4v5"/></svg></sc-if><span class="nm">{{c.name}}</span><span class="ns">{{c.word}}</span><i>{{c.sum}}</i><svg class="ncv {{c.cv}}" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5l7 7-7 7"/></svg></button>
+<sc-if value="{{ c.show }}" hint-placeholder-val="{{ false }}"><div class="stg"><sc-if value="{{ c.isFly }}" hint-placeholder-val="{{ false }}"><p>{{c.name}}</p></sc-if><sc-for list="{{c.steps}}" as="s" hint-placeholder-count="3"><button class="sg {{s.cls}}" type="button" aria-current="{{s.cur}}" onClick="{{ s.pick }}"><span>{{s.name}}</span><i>{{s.num}}</i></button></sc-for></div></sc-if>
+</div></sc-for>
+<p class="ngl">{{ui.addons}}</p>
+<button class="ni  {{nv.ext.cls}}" type="button" aria-current="{{nv.ext.cur}}" onClick="{{ goExt }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7.500" cy="17.500" r="1.800"/><circle cx="17" cy="17.500" r="1.800"/></svg><span class="nm">Ekspedisi Kilat</span><span class="ns">Ekspedisi</span></button>
+<div class="low">
+<button class="ni nq {{nv.yard.cls}}" type="button" aria-current="{{nv.yard.cur}}" onClick="{{ goYard }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="4.500" height="16" rx="1"/><rect x="10" y="4" width="4.500" height="11" rx="1"/><rect x="16" y="4" width="4" height="7" rx="1"/></svg><span class="nm">{{ui.yard}}</span><span class="ns">Pantau</span></button><button class="ni nq {{nv.studio.cls}}" type="button" aria-current="{{nv.studio.cur}}" onClick="{{ goStudio }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M6.500 9v8.500H14"/></svg><span class="nm">{{ui.studio}}</span><span class="ns">Atur</span></button><button class="ni nq {{nv.settings.cls}}" type="button" aria-current="{{nv.settings.cur}}" onClick="{{ goSettings }}"><svg class="nic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="nm">{{ui.settings}}</span><span class="ns">Pengaturan</span></button>
+</div><div class="shd"><span>{{roleName}}</span><button class="szb" type="button" aria-expanded="{{ wideStr }}" aria-label="{{szTxt}}" title="{{szTxt}}" onClick="{{ toggleRail }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="2.500"/><path d="M9.500 5v14"/></svg></button></div></div>
+<sc-if value="{{ flyOn }}" hint-placeholder-val="{{ false }}"><button class="shade" type="button" tabindex="-1" aria-label="Tutup menu tahap" onClick="{{ closeFly }}"></button></sc-if>
 </nav>
 <main data-skullet="{{ k7.sk }}" style="flex:999 1 560px;min-width:0;max-width:1160px;padding:28px 28px 40px;box-sizing:border-box">
 <sc-if value="{{ v.home }}" hint-placeholder-val="{{ true }}">
@@ -714,7 +756,7 @@ body,[class*="d-"]{background:#E9E9EC}
 </sc-if>
 <sc-if value="{{ hm.showAct }}" hint-placeholder-val="{{ true }}">
 <section class="card" aria-labelledby="ac-h"><div class="sh"><h2 id="ac-h" class="sht minc">{{u2.activity}}</h2><button class="hide" type="button" onClick="{{ hm.hideAct }}">{{u2.hide}}</button></div>
-<sc-for list="{{acts}}" as="a" hint-placeholder-count="3"><div class="actr"><button class="codeb" type="button" style="font:400 15px 'Inter',Arial,sans-serif;text-align:left" onClick="{{ a.pick }}">{{a.t}}</button><div class="kc">{{a.when}}</div></div></sc-for>
+<sc-for list="{{acts}}" as="a" hint-placeholder-count="3"><div class="actr"><button class="codeb" type="button" style="font:400 15px 'Golos Text',Arial,sans-serif;text-align:left" onClick="{{ a.pick }}">{{a.t}}</button><div class="kc">{{a.when}}</div></div></sc-for>
 </section>
 </sc-if>
 <sc-if value="{{ hm.anyHidden }}" hint-placeholder-val="{{ false }}"><button class="pl quiet" type="button" onClick="{{ hm.showAll }}">{{u2.showAll}}</button></sc-if>
@@ -816,7 +858,7 @@ body,[class*="d-"]{background:#E9E9EC}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { lang: 'id', view: 'home', place: '', rep: 'pl', doc: '', dtab: 'sum', make: '', role: 'owner', ent: 0, per: 0, menu: '', pal: false, q: '', rail: true, tabs: ['SO/2026/00412'], done: {}, read: false };
+    this.state = { lang: 'id', view: 'home', place: '', rep: 'pl', doc: '', dtab: 'sum', make: '', role: 'owner', ent: 0, per: 0, menu: '', pal: false, q: '', rail: false, tabs: [], done: {}, read: false };
   }
   renderVals() {
     const s = this.state;
@@ -824,7 +866,8 @@ class Component extends DCLogic {
     const T = (a, b) => (en ? b : a);
     const P = (x) => (en ? x[1] : x[0]);
     const set = (o) => this.setState(o);
-    const shut = { menu: '', pal: false, q: '' };
+    const shut = { menu: '', pal: false, q: '', fly: '', mnav: false, op: undefined };
+    const slim = s.rail === true && !s.mnav;
 
     const ENTS = [['PT Studio Kode Nusantara', 0.05]];
     const PERS = [{ n: ['November 2026', 'November 2026'], st: ['terbuka', 'open'] }, { n: ['Oktober 2026', 'October 2026'], st: ['dikunci', 'closed'] }];
@@ -913,11 +956,19 @@ class Component extends DCLogic {
       });
       const hotStep = c.steps.find((x) => x[3] && ids.indexOf(x[0]) >= 0);
       const anyOn = c.steps.some((x) => s.view === 'place' && s.place === x[0] && ids.indexOf(x[0]) >= 0);
+      const docHere = s.view === 'doc' && DOCS[s.doc] && DOCS[s.doc].chain === k;
+      const here = anyOn || docHere || (s.view === 'place' && s.place === 'yard:' + k && false);
+      if (docHere) { const at = c.steps.filter((x) => ids.indexOf(x[0]) >= 0).findIndex((x) => x[0] === DOCS[s.doc].step); if (at >= 0) steps[at] = Object.assign({}, steps[at], { cls: 'now' }); }
+      steps.forEach((q) => { if (q.cls === 'on') q.cls = 'now'; q.num = q.count === '0' ? '' : q.count; });
+      const total = c.steps.filter((x) => ids.indexOf(x[0]) >= 0).reduce((q, x) => q + x[2], 0);
       const okey = s.role + ':' + k;
-      const isOpen = openMap[okey] !== undefined ? openMap[okey] : R.depth !== 'watch';
+      const opKey = s.op === undefined ? (here ? k : '') : s.op;
+      const isOpen = opKey === k;
       const hotN = hotStep ? cnt(hotStep[2]) : '';
       return {
-        name: P(c.name), short: P(c.short), steps, hotN, hotTxt: isOpen ? '' : hotN, open: isOpen, openStr: isOpen ? 'true' : 'false', caret: isOpen ? '−' : '+',
+        gcls: here && (slim || !isOpen || !steps.some((q) => q.cls === 'now')) ? 'on' : '', ['i_' + k]: true, word: { o2c: 'Order', p2p: 'Beli', inv: 'Stok', gl: 'Buku', svc: 'Layanan', gov: 'Kendali', mfg: 'Produksi', prj: 'Proyek', br: 'Cabang' }[k], cv: isOpen && !slim ? 'dn' : '', show: slim ? s.fly === k : isOpen, isFly: slim, exp: (slim ? s.fly === k : isOpen) ? 'true' : 'false', sum: (slim || !isOpen) && total ? ((v) => { const n = +String(v).replace(/[^0-9]/g, ''); return n > 999 ? (n / 1000).toFixed(1).replace('.', ',').replace(',0', '') + ' rb' : v; })(cnt(total)) : '',
+        press: () => (slim ? set({ fly: s.fly === k ? '' : k }) : set({ op: isOpen ? '' : k })),
+        key: k,name: P(c.name), short: P(c.short), steps, hotN, hotTxt: isOpen ? '' : hotN, open: isOpen, openStr: isOpen ? 'true' : 'false', caret: isOpen ? '−' : '+',
         toggle: () => set({ open: Object.assign({}, openMap, { [okey]: !isOpen }) }), extra: !own && isOpen,
         cls: anyOn ? 'on' : '', first: () => goPlace(ids[0]), yard: () => goPlace('yard:' + k), yardAl: T('Pantau alur ' + P(c.name), 'Flow board for ' + P(c.name))
       };
@@ -1135,7 +1186,7 @@ class Component extends DCLogic {
       clean: T('Tidak ada yang perlu tindakan Anda.', 'Nothing needs your action.'),
       location: T('Lokasi', 'Location'), docSections: T('Bagian dokumen', 'Document sections'), chainAl: T('Rantai relasi', 'Related chain'),
       owner: T('Pemilik', 'Owner'), status: T('Status', 'Status'), value: T('Nilai', 'Value'), party: T('Pihak', 'Party'),
-      docNote: T('Kerangka yang sama untuk setiap dokumen. Dokumen ini juga terbuka sebagai tab di atas, jadi bisa dibandingkan dengan dokumen lain tanpa kehilangan Perlu tindakan.', 'The same frame for every document. This document also stays open as a tab above, so it can be compared with others without losing Needs action.'),
+      docNote: T('Kerangka yang sama untuk setiap dokumen. Untuk membandingkan beberapa dokumen, pilih dari daftar lalu tekan Buka bersama.', 'The same frame for every document. To compare several documents, select them in a list and press Open together.'),
       histAl: T('Riwayat dokumen', 'Document history'), relAl: T('Dokumen terkait', 'Related documents'), noRel: T('Belum ada dokumen terkait.', 'No related documents yet.'),
       backHome: T('Kembali ke Perlu tindakan', 'Back to Needs action'), reports: T('Laporan', 'Reports'),
       sample: T('[DATA CONTOH] nama, nominal, entitas, dan jumlah dokumen di layar ini karangan, bukan data nyata.', '[SAMPLE DATA] names, amounts, entities, and document counts on this screen are made up, not real data.'),
@@ -1146,7 +1197,7 @@ class Component extends DCLogic {
       followN: String(follow.length), ui, u2, sits, kpis, hm, pins, acts, team, homeN, followList, followOpen: !!s.followOpen, toggleFollow: () => set({ followOpen: !s.followOpen }),
       goHome, openPal: () => set({ pal: true, q: '', menu: '' }), closePal: () => set({ pal: false, q: '' }),
       goSettings: () => goPlace('settings'), goStudio: () => goPlace('studio'), goExt: () => goPlace('ext'),
-      toggleRail: () => set({ rail: !s.rail }),
+      goYard: () => goPlace('yard:' + (chains[0] ? chains[0].key : 'o2c')), toggleRail: () => set({ rail: !s.rail, fly: '' }), nv: (() => { const spot = (on) => ({ cls: on ? 'on' : '', cur: on ? 'page' : 'false' }), at = s.view === 'place' ? s.place : ''; return { home: spot(s.view === 'home'), ext: spot(at === 'ext'), yard: spot(at.indexOf('yard:') === 0), studio: spot(at === 'studio'), settings: spot(at === 'settings' || ADMIN.some((a) => a[0] === at)) }; })(), anyFlow: chains.length > 0, flyOn: slim && !!s.fly, closeFly: () => set({ fly: '' }), wideStr: slim ? 'false' : 'true', szTxt: slim ? T('Lebarkan menu', 'Widen menu') : T('Kecilkan menu', 'Narrow menu'),
       bs: {
         on: !!s.bsOn, cls: s.bsOn ? 'stOn' : '', pressed: s.bsOn ? 'true' : 'false', toggle: () => this.setState({ bsOn: !s.bsOn }),
         btn: T('Status backend', 'Backend status'), close: T('Tutup', 'Close'),
@@ -1183,10 +1234,10 @@ class Component extends DCLogic {
         { t: T('Posting batch 214 faktur berhasil', 'Batch posting of 214 invoices succeeded'), sub: T('tadi malam 23.10', 'last night 23:10'), pick: () => goPlace('invoice') }
       ],
       person: R.person, initials: R.initials, roleName,
-      roles: Object.keys(ROLES).map((r) => ({ name: P(ROLES[r].name), sub: ROLES[r].person + ' · ' + P(ROLES[r].depthName), on: s.role === r, cls: s.role === r ? 'on' : '', pick: () => set({ role: r, menu: '', view: 'home' }) })),
+      roles: Object.keys(ROLES).map((r) => ({ name: P(ROLES[r].name), sub: ROLES[r].person + ' · ' + P(ROLES[r].depthName), on: s.role === r, cls: s.role === r ? 'on' : '', pick: () => set({ role: r, op: undefined, fly: '', menu: '', view: 'home' }) })),
       langs: [['id', 'Indonesia'], ['en', 'English']].map((l) => ({ name: l[1], on: s.lang === l[0], cls: s.lang === l[0] ? 'on' : '', pick: () => set({ lang: l[0], menu: '' }) })),
       tabs,
-      full: !s.rail, rail: s.rail, spineCls: s.rail ? 'rail' : '',
+      full: !s.rail, rail: s.rail, spineCls: slim ? 'slim' : '',
       homeCls: s.view === 'home' ? 'on' : '', homeCur: s.view === 'home' ? 'page' : 'false',
       extCls: s.view === 'place' && s.place === 'ext' ? 'on' : '',
       studioCls: s.view === 'place' && s.place === 'studio' ? 'on' : '',

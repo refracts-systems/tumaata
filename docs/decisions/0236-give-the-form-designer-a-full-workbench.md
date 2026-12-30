@@ -9,7 +9,8 @@
 - Compatible with: ADR-0077, ADR-0127, ADR-0142, ADR-0175
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0237 (decision 10: when the look is set), ADR-0238 (decision 7: a pasted source)
+- Amended by: ADR-0237 (decision 10: when the look is set), ADR-0238 (decision 7: a pasted source),
+  ADR-0247 (decision 10: the typeface)
 - Changes: `docs/architecture/design-system.md`, `docs/design/tumaata/README.md`,
   `docs/document-designer/05-roadmap.md`
 

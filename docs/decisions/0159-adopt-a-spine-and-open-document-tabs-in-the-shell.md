@@ -8,7 +8,8 @@
 - Supersedes: None
 - Amended by: ADR-0165 (point 1, the top bar has two surfaces grouped by task), ADR-0168 (where the spine shows and
   how it holds many flows), ADR-0161 (what the spine may list), ADR-0162 (decision 1, the entity in the top bar),
-  ADR-0163 (decision 2, the tab row)
+  ADR-0163 (decision 2, the tab row), ADR-0248 (decision 3, the width of the spine),
+  ADR-0251 (decision 3, stages open under their flow), ADR-0252 (decision 2, no daily tab row)
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`
 
