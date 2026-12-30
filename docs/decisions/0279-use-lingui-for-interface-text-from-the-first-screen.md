@@ -5,7 +5,7 @@
 - Date: 2026-12-30
 - Amends: ADR-0144 (decision 7 and its approach: tumaata's own typed catalog), ADR-0180 (decisions 3 and 7,
   and "A library": how text is written, and when `.po` starts)
-- Compatible with: ADR-0016, ADR-0091, ADR-0173, ADR-0273
+- Compatible with: ADR-0016, ADR-0091, ADR-0173, ADR-0273, ADR-0280 (the same handling for Skullet)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/frontend.md`, `docs/documentation-boundaries.md`

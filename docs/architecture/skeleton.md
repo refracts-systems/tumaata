@@ -151,7 +151,8 @@ feature  -> skullet/react | skullet/vue | skullet/svelte
 Skeleton -> ManagedRuntime / domain service / Query client internals
 ```
 
-`skullet` is pre-1.0; every upgrade is reviewed and its API change stays inside the adapter.
+`skullet` is pre-1.0; every upgrade is reviewed and its API change stays inside the adapter. The copy in
+`packages/skullet` changes only to a newer commit of the proposed wrapper, never by hand (ADR-0280).
 
 ## 10. Validation gates
 
