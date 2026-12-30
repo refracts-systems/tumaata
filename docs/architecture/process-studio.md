@@ -95,6 +95,14 @@ Runtime design time
 
 Process Studio never replaces domain ownership or turns a process definition into a super-domain.
 
+## Process Studio as documentation
+
+The processes, the rules, and why they are so are the lasting documentation of a company
+([ADR-0278](../decisions/0278-let-the-process-be-the-documentation.md)). Process Studio shows these facts and never keeps a
+copy: a step shows the history of its rules ([`authorization.md`](./authorization.md#why-a-rule-changed)), and an invariant
+stays with its module. Three levels of display, the filter by role, and generated summaries wait for the process engine. A
+level or filter tells the reader that detail is hidden, and a summary names the version it was made from.
+
 ## Local Domain Workflow vs Process Orchestration
 
 A domain-local lifecycle is owned by the domain that protects its invariant:

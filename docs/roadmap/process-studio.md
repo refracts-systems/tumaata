@@ -158,6 +158,12 @@ semantics are rejected.
 Lane labels are product modes, not principals or capabilities. Detailed authority remains in the
 Process Studio architecture and ADR-0063.
 
+## Documentation phases
+
+[ADR-0278](../decisions/0278-let-the-process-be-the-documentation.md) orders five phases by what they need. The history of
+decisions exists in the backend. The process panel on transactions and the rules in the search come with the screens from
+January 2027 and need no process engine. Three levels of display, then generated summaries, wait for the engine.
+
 ## Measures
 
 | Measure                                         | Target                                        |
