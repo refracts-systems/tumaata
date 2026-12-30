@@ -82,21 +82,22 @@ rejected, the owner decides again between keeping the copy and binding `@lingui/
 On 2026-12-30, in a project outside this repository, with tumaata's versions: Solid 2.0.0, its Vite plugin
 3.0.0, Vite 8.2.2, and Lingui 6.13.0. The draft was developed against Solid 2.0.4.
 
-| Question                                                             | Result                                                                 |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Do the draft's unit tests pass on Solid 2.0.0?                       | Yes, 58 of 58                                                          |
-| Does a language switch update the screen without rebuilding it?      | Yes. The same button element stayed, and the counter kept its value    |
-| Does one missing English text fail?                                  | Yes, in `compile --strict` and in the Vite build                       |
-| Does text that was not extracted fail?                               | Yes, in `check sync`                                                   |
-| Is an unknown identifier a type error?                               | Yes, with the closed union registered                                  |
-| Can a name and its definition be extracted from a plain module file? | Yes, with a `/*i18n*/` mark                                            |
-| Does each language load on its own?                                  | Yes, one chunk per language                                            |
-| What does it cost to download?                                       | About 9 kB compressed, once: 21.1 kB against 12.1 kB without Lingui    |
-| Is a wrong placeholder or a lost element tag found?                  | **No.** `compile --strict` and `check sync` both pass                  |
-| Does the macro `t({ id, values })` pass its values?                  | **No.** They are dropped without a warning, and the screen shows `NaN` |
+| Question                                                             | Result                                                                                                                   |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Do the draft's unit tests pass on Solid 2.0.0?                       | Yes, 58 of 58                                                                                                            |
+| Does a language switch update the screen without rebuilding it?      | Yes. The same button element stayed, and the counter kept its value                                                      |
+| Does one missing English text fail?                                  | Yes, in `compile --strict` and in the Vite build                                                                         |
+| Does text that was not extracted fail?                               | Yes, in `check sync`                                                                                                     |
+| Is an unknown identifier a type error?                               | Yes, with the closed union registered                                                                                    |
+| Can a name and its definition be extracted from a plain module file? | Yes, with a `/*i18n*/` mark                                                                                              |
+| Does each language load on its own?                                  | Yes, one chunk per language                                                                                              |
+| What does it cost to download?                                       | About 9 kB compressed, once: 21.1 kB against 12.1 kB without Lingui                                                      |
+| Is a wrong placeholder or a lost element tag found?                  | **No.** `compile --strict` and `check sync` both pass                                                                    |
+| Does the macro `t({ id, values })` pass its values?                  | **No.** TypeScript rejects `values` there. If the type error is ignored, the build drops them and the screen shows `NaN` |
 
-The last two are the reasons for decisions 7 and 8. The door offers one function that takes an identifier and
-values, so a screen never meets the macro's gap.
+The last two are the reasons for decisions 7 and 8. Both are in Lingui's own published packages and also happen
+without the Solid package. The door offers one function that takes an identifier and values, so a screen does not
+need the macro for them.
 
 Not tested: the draft's own server rendering and hydration tests on these versions (tumaata does not render on
 a server), tumaata's real application, and a translation tool opening the files.
