@@ -1,7 +1,7 @@
 # ADR-0268: Undo What Can Be Undone and Ask Only Before the Rest
 
 - Status: Accepted
-- Implementation: Partial (the mockups)
+- Implementation: Partial (the mockups, and the command that takes back a decision)
 - Date: 2026-12-28
 - Compatible with: ADR-0128, ADR-0177, ADR-0209, ADR-0256, ADR-0257, ADR-0267
 - Supersedes: None
@@ -49,12 +49,12 @@ the mockups also behaved differently: some closed with Escape, some did not, and
 ## Consequences
 
 - A user can decide about many documents quickly, and correct a slip without asking somebody.
-- "Urungkan" after an approval needs a command that does not exist yet: today only the requester can withdraw a request
-  (ADR-0174). Until it exists, the screen must not offer it.
+- "Urungkan" after an approval uses the command of ADR-0276. The screen offers it only while the decision can be taken
+  back.
 
 ## Implementation status
 
 - [x] The board `PR-5-bertindak`, in four languages, light and dark, and at the width of a phone
 - [x] The dialogs and command windows of 15 mockups, and the focus ring in all active mockups
-- [ ] A command with which an approver takes back an own decision before the next step uses it
+- [x] A command with which an approver takes back an own decision before the next step uses it (ADR-0276)
 - [ ] The application, from January 2027

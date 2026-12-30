@@ -13,6 +13,8 @@ import type { AuthorizationDenied } from "../../authorization/mod.ts"
 import { ApprovalMeasure, MeasureTest, MeasureValues } from "./measures.ts"
 import type {
   ApprovalAlreadyDecided,
+  ApprovalDecisionUsed,
+  ApprovalTakeBackForbidden,
   ApprovalDraftNotFound,
   ApprovalReasonRequired,
   ApprovalSimulationRequired,
@@ -180,6 +182,19 @@ export const ApprovalRequestStep = Schema.Struct({
 
 export type ApprovalRequestStep = Schema.Schema.Type<typeof ApprovalRequestStep>
 
+/** A decision that its approver took back before anything used it (ADR-0276). */
+export const TakenBackDecision = Schema.Struct({
+  stepNumber: Schema.Int,
+  decision: Schema.Literals(["approved", "rejected"]),
+  decidedBy: Schema.String,
+  onBehalfOf: Schema.NullOr(Schema.String),
+  decidedAt: InstantString,
+  decisionReason: Schema.NullOr(Schema.String),
+  takenBackAt: InstantString,
+})
+
+export type TakenBackDecision = Schema.Schema.Type<typeof TakenBackDecision>
+
 /** What somebody who can decide a step asked the requester, and how it ended (ADR-0257). */
 export const ApprovalQuestion = Schema.Struct({
   id: Uuid,
@@ -190,7 +205,7 @@ export const ApprovalQuestion = Schema.Struct({
   /** By the requester; null while it is open and when it ended without one. */
   answer: Schema.NullOr(Schema.String),
   answeredAt: Schema.NullOr(InstantString),
-  closedAs: Schema.NullOr(Schema.Literals(["taken_back", "decided", "withdrawn"])),
+  closedAs: Schema.NullOr(Schema.Literals(["taken_back", "decided", "withdrawn", "reopened"])),
   closedAt: Schema.NullOr(InstantString),
 })
 
@@ -215,9 +230,13 @@ export const ApprovalRequest = Schema.Struct({
   decidedAt: Schema.NullOr(InstantString),
   /** When the requester took it back, or null. */
   withdrawnAt: Schema.NullOr(InstantString),
+  /** When the document first used the decision, after which nobody takes it back; null until then. */
+  actedOnAt: Schema.NullOr(InstantString),
   steps: Schema.Array(ApprovalRequestStep),
   /** The oldest first; at most one is open, and only while the request is pending. */
   questions: Schema.Array(ApprovalQuestion),
+  /** The oldest first; they no longer count, and the step was decided again or waits. */
+  takenBack: Schema.Array(TakenBackDecision),
 })
 
 export type ApprovalRequest = Schema.Schema.Type<typeof ApprovalRequest>
@@ -332,6 +351,10 @@ export const PolicyDraftInput = Schema.Struct({ ...ScopedInput, draftId: Uuid })
 export const ResolveApproversInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
 
 export const WithdrawApprovalInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
+
+export const TakeBackDecisionInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
+
+export const UseDecisionInput = Schema.Struct({ ...ScopedInput, requestId: Uuid })
 
 export const Delegation = Schema.Struct({
   id: Uuid,
@@ -457,7 +480,14 @@ export const PersonDayInput = Schema.Struct({
  */
 export const PersonDay = Schema.Struct({
   date: CalendarDate,
-  decided: Schema.Array(Schema.Struct({ stepNumber: Schema.Int, request: ApprovalRequest })),
+  decided: Schema.Array(
+    Schema.Struct({
+      stepNumber: Schema.Int,
+      request: ApprovalRequest,
+      /** Whether nothing used the decision yet, so that the caller may take it back (ADR-0276). */
+      canTakeBack: Schema.Boolean,
+    }),
+  ),
   /** Without those that wait for an answer to the caller's own question. */
   waiting: Schema.Array(ApprovalRequest),
   /** The requests the caller could decide, and asked a question about that is not answered yet. */
@@ -590,6 +620,28 @@ export interface ApprovalService {
     | ApprovalQuestionOpen
     | CommonFailure
   >
+  /**
+   * Takes back the caller's own decision, approval or rejection, and its step waits again. Refused once
+   * the next step was decided or the owner of the document acted on it (`useDecision`).
+   */
+  readonly takeBackDecision: (
+    input: Schema.Codec.Encoded<typeof TakeBackDecisionInput>,
+  ) => Effect.Effect<
+    ApprovalRequest,
+    | ApprovalRequestNotFound
+    | ApprovalPolicyNotFound
+    | ApprovalDecisionUsed
+    | ApprovalTakeBackForbidden
+    | CommonFailure
+  >
+  /**
+   * Says that the document goes on because of an approval. Its owner calls this in the transaction that
+   * acts on it, after its own checks. False when the approval was taken back in the meantime: the
+   * owner then refuses, as it does without one.
+   */
+  readonly useDecision: (
+    input: Schema.Codec.Encoded<typeof UseDecisionInput>,
+  ) => Effect.Effect<boolean, CommonFailure>
   /** Requests newest first, so approvers see what is waiting; needs the request-read capability. */
   readonly list: (
     input: Schema.Codec.Encoded<typeof ListApprovalsInput>,
@@ -628,7 +680,7 @@ export interface ApprovalService {
   ) => Effect.Effect<ReadonlyArray<ApprovalRequest>, CommonFailure>
   /**
    * Closes a pending request because its question is gone. Only the module that owns the document may ask,
-   * in the transaction that takes the question away; a decided request stays as it is.
+   * in the transaction that takes the question away; a decided request keeps its decision for good.
    */
   readonly closeForSubject: (
     input: Schema.Codec.Encoded<typeof SubjectInput>,

@@ -44,6 +44,8 @@ type Shared<Failure> = {
     onBehalfOf: string | null,
     tookPart: ReadonlyArray<string>,
   ) => boolean
+  /** Whether nothing used what this person decided. */
+  readonly canTakeBack: (row: RequestRow, steps: ReadonlyArray<StepRow>, person: string) => boolean
 }
 
 export const makePersonDay = <Failure>(
@@ -133,10 +135,23 @@ export const makePersonDay = <Failure>(
       (yield* shared.withSteps(rows)).map((request) => [request.id, request]),
     )
 
+    const stepsOf = Map.groupBy(
+      yield* shared.stepsOf(tenantId, [...requests.keys()]),
+      (step) => step.requestId,
+    )
+
+    const undoable = new Set(
+      rows
+        .filter((row) => shared.canTakeBack(row, stepsOf.get(row.id) ?? [], person))
+        .map(({ id }) => id),
+    )
+
     return steps.flatMap(({ requestId, stepNumber }) => {
       const request = requests.get(requestId)
 
-      return request === undefined ? [] : [{ stepNumber, request }]
+      return request === undefined
+        ? []
+        : [{ stepNumber, request, canTakeBack: undoable.has(requestId) }]
     })
   })
 

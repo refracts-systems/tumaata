@@ -39,6 +39,8 @@ import {
   type Delegation,
   ListApprovalsInput,
   type SubjectApproval,
+  type TakeBackDecisionInput,
+  UseDecisionInput,
   type WithdrawApprovalInput,
   ListDelegationsInput,
   QuestionsToAnswerInput,
@@ -68,6 +70,7 @@ import { makePersonDay } from "./person-day.ts"
 import { makePolicies } from "./policies.ts"
 import { makeQuestions, toQuestion } from "./questions.ts"
 import { makeWaiting } from "./waiting.ts"
+import { makeTakeBack, ownDecision, toTakenBack, useDecision } from "./take-back.ts"
 import { makeSubjectClosing, makeWithdrawal } from "./withdrawal.ts"
 
 type DelegationRow = typeof approvalDelegations.$inferSelect
@@ -141,6 +144,7 @@ const toRequest = (
   row: typeof approvalRequests.$inferSelect,
   steps: ReadonlyArray<ApprovalRequestStep>,
   questions: ApprovalRequest["questions"],
+  takenBack: ApprovalRequest["takenBack"],
 ): ApprovalRequest => ({
   id: row.id,
   tenantId: row.tenantId,
@@ -156,8 +160,10 @@ const toRequest = (
   decidedBy: row.decidedBy,
   decidedAt: row.decidedAt?.toISOString() ?? null,
   withdrawnAt: row.withdrawnAt?.toISOString() ?? null,
+  actedOnAt: instantOf(row.actedOnAt),
   steps,
   questions,
+  takenBack,
 })
 
 type DecisionScope = Pick<
@@ -202,6 +208,7 @@ export const makeApprovalService = Effect.gen(function* () {
   const approvers = makeApprovers(database, authorization, resolvers)
   const reaching = reachingCommand(authorization)
   const questions = makeQuestions(database, authorization)
+  const takenBack = makeTakeBack(database, authorization, questions)
 
   const { activeSteps, exceptionTeams, ...policies } = makePolicies(
     database,
@@ -307,6 +314,11 @@ export const makeApprovalService = Effect.gen(function* () {
         rows.map((row) => row.id),
       )
 
+      const undone = yield* takenBack.of(
+        rows[0]!.tenantId,
+        rows.map((row) => row.id),
+      )
+
       const named = yield* approvers.approversOf(steps)
 
       const delegations = yield* inForce(
@@ -333,6 +345,7 @@ export const makeApprovalService = Effect.gen(function* () {
             .filter((step) => step.requestId === row.id)
             .map((step) => toStep(step, usable(step), named.get(stepKey(step)))),
           asked.filter((question) => question.requestId === row.id).map(toQuestion),
+          undone.filter((decision) => decision.requestId === row.id).map(toTakenBack),
         ),
       )
     })
@@ -795,6 +808,11 @@ export const makeApprovalService = Effect.gen(function* () {
     )
   })
 
+  const takeBackRow = takenBack.takeBack(lockRequest)
+
+  const takeBackDecision = (input: Schema.Codec.Encoded<typeof TakeBackDecisionInput>) =>
+    asRequest(takeBackRow(input))
+
   const resolveApprovers = Effect.fn("ApprovalService.resolveApprovers")(function* (
     input: Schema.Codec.Encoded<typeof ResolveApproversInput>,
   ) {
@@ -894,6 +912,7 @@ export const makeApprovalService = Effect.gen(function* () {
     withSteps,
     questionsOf: questions.of,
     refuses: (...decision) => conflictOf(...decision) !== undefined,
+    canTakeBack: (...decision) => ownDecision(...decision)?.used === false,
   })
 
   const getForSubject = Effect.fn("ApprovalService.getForSubject")(function* (
@@ -1095,6 +1114,13 @@ export const makeApprovalService = Effect.gen(function* () {
     takeBackQuestion: (input) => asRequest(questions.takeBack(input)),
     questionsToAnswer,
     decide,
+    takeBackDecision,
+    useDecision: (input) =>
+      Schema.decodeUnknownEffect(UseDecisionInput)(input).pipe(
+        Effect.flatMap(({ tenantId, requestId }) =>
+          useDecision(database, tenantId, requestId, ["approved"]),
+        ),
+      ),
     list,
     personDay,
     getForSubject,

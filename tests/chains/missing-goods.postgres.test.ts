@@ -187,10 +187,24 @@ it.effect.skipIf(databaseUrl === undefined)(
             "SelfApprovalForbidden",
           )
           yield* decide(asked.approval!.requestId)
+
+          const undo = approvals.takeBackDecision({
+            principal: manager,
+            tenantId,
+            requestId: asked.approval!.requestId,
+          })
+
+          yield* undo
+          assert.strictEqual(
+            yield* refusal(clear(claim.clearingId)),
+            "MissingGoodsApprovalRequired",
+          )
+          yield* decide(asked.approval!.requestId)
           assert.deepStrictEqual(yield* books, ["500.00", "0.00", "0.00"])
 
           const cleared = yield* clear(claim.clearingId)
           assert.deepStrictEqual(yield* clear(claim.clearingId), cleared)
+          assert.strictEqual(yield* refusal(undo), "ApprovalDecisionUsed")
           assert.strictEqual(cleared.postingDate, day)
           assert.deepStrictEqual(yield* books, ["100.00", "400.00", "0.00"])
           assert.deepStrictEqual(yield* open, [[first.purchaseOrderId, "2", "200.00"]])

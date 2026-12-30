@@ -548,6 +548,13 @@ amount, policy, and approvers of that moment, starts at the first step, and star
 used for escalation again. Nobody who asked for the subject before decides the new request. A rejected
 or approved request cannot be withdrawn.
 
+Whoever decided a step may take that decision back until something used it
+(`POST /approvals/requests/{id}/decision/withdraw`,
+[ADR-0276](../decisions/0276-let-an-approver-take-back-a-decision-until-it-is-used.md)): the next step was decided, or
+the owner of the document acted on it. An owner that acts on an approval calls `useDecision` in that same
+transaction, after its own checks, and refuses when it returns false. The step then waits again with the due time it
+had, and `takenBack` keeps what was decided.
+
 `GET /approvals/my-day` gives a person the steps they decided on a date in the tenant's time zone and
 the requests they could decide now, judged by the same rules as a decision. It is a view of one
 person's day and closes nothing ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)).

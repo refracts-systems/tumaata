@@ -57,7 +57,8 @@ for exactly these facts. Confirming only reads the request; `requestOrderApprova
 Neither who drafted the order nor who asked approves it. An order from a converted quotation has
 `price_basis` `quotation` and asks for nothing more (`SAL-QUOT-4`). Naming a quotation in an order with its own
 lines is not a conversion. Without a policy nothing is asked. The credit limit is a separate check
-(`SAL-CREDIT-1`).
+(`SAL-CREDIT-1`). The confirmation uses the approval, which its approver could take back until then
+([ADR-0276](../../../docs/decisions/0276-let-an-approver-take-back-a-decision-until-it-is-used.md)); sending a quotation (`SAL-QUOT-4`) and accepting a return (`SAL-RET-2`) do the same.
 Why: [ADR-0214](../../../docs/decisions/0214-review-the-discount-of-an-order-without-a-quotation.md).
 Enforced by: `src/order-approval.ts`; `tests/quotation-approval.postgres.test.ts`.
 

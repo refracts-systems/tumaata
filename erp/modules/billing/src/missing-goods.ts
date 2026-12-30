@@ -17,7 +17,10 @@ import {
   requireExactMajorToMinor,
   uuidv7,
 } from "../../../../framework/foundation/mod.ts"
-import type { ApprovalServiceContract } from "../../../../framework/modules/approvals/mod.ts"
+import {
+  type ApprovalServiceContract,
+  useApproval,
+} from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { AuthorizationDenied } from "../../../../framework/modules/authorization/mod.ts"
 import type { GeneralLedgerService } from "../../accounting/mod.ts"
@@ -655,14 +658,11 @@ export const makeMissingGoods = (
       subjectId: clearingId,
     })
 
-    if (approval?.status !== "approved") {
-      return yield* Effect.fail(
-        new MissingGoodsApprovalRequired({
-          tenantId,
-          clearingId,
-          status: approval?.status ?? null,
-        }),
-      )
+    // Its approver may take it back until this transaction posts the entry (ADR-0276).
+    const status = yield* useApproval(approvals, scope, approval)
+
+    if (status !== undefined) {
+      return yield* Effect.fail(new MissingGoodsApprovalRequired({ tenantId, clearingId, status }))
     }
 
     yield* requireMissing(tenantId, asked.purchaseOrderId, lines)

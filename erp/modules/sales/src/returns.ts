@@ -460,7 +460,12 @@ export const makeReturnOperations = Effect.gen(function* () {
         reason: `${asked.number}: ${asked.reason}`,
       }))
 
-    return request.status === "approved" && standsFor(request, facts) ? undefined : request.status
+    if (request.status !== "approved" || !standsFor(request, facts)) return request.status
+
+    // The caller accepts the return in this transaction, and nobody takes the approval back after that.
+    return (yield* approvals.useDecision({ ...scope, requestId: request.id }))
+      ? undefined
+      : "pending"
   })
 
   const setStatus = (

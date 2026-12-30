@@ -196,6 +196,13 @@ export const makePaymentApprovals = (
     ) {
       return yield* Effect.fail(new PaymentRequestChanged({ tenantId, paymentId, requestId }))
     }
+
+    // Its approver may have taken it back since it was read; the money is recorded in this transaction.
+    if (!(yield* approvals.useDecision({ principal: money.principal, tenantId, requestId }))) {
+      return yield* Effect.fail(
+        new PaymentApprovalRequired({ tenantId, paymentId, status: "pending" }),
+      )
+    }
   })
 
   /** Submits the request, or returns the one that counts; null when the policy asks for none. */

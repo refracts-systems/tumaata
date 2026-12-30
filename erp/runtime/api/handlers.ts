@@ -79,6 +79,8 @@ const coreApiErrorPolicy = {
   ApprovalDraftNotFound: "not_found",
   ApprovalSimulationRequired: "conflict",
   ApprovalWithdrawalForbidden: "forbidden",
+  ApprovalTakeBackForbidden: "forbidden",
+  ApprovalDecisionUsed: "conflict",
   ApprovalQuestionForbidden: "forbidden",
   ApprovalQuestionNotFound: "not_found",
   ApprovalQuestionClosed: "conflict",
@@ -1759,6 +1761,20 @@ export const ApprovalHandlers = HttpApiBuilder.group(TumaataApi, "Approvals", (h
 
           return yield* coreApiEffect(
             approvals.withdraw({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              requestId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "takeBackApprovalDecision",
+        Effect.fn("Http.Approvals.takeBackApprovalDecision")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* coreApiEffect(
+            approvals.takeBackDecision({
               principal,
               tenantId: headers["x-tenant-id"],
               requestId: params.id,

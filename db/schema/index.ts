@@ -298,6 +298,7 @@ export {
   approvalStatus,
   approvalStepAgreements,
   approvalStepResolutions,
+  approvalTakenBackDecisions,
 } from "./approvals.ts"
 
 export { membershipManagers } from "./membership-managers.ts"
