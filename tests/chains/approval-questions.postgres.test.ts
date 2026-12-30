@@ -121,7 +121,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           // ---- No clock stops, and the late list names whom the step waits for.
           const [late] = yield* approvals.listWaiting({
             ...as("lead"),
-            dueBefore: "2026-12-31T00:00:00.000Z",
+            // The database dates the request, so this lies after any day the test runs on.
+            dueBefore: "2099-12-31T00:00:00.000Z",
           })
 
           assert.deepInclude(late, {

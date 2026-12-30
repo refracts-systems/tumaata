@@ -100,7 +100,7 @@ it.effect.skipIf(databaseUrl === undefined)(
           // ---- Advice has an account of its own.
           const consulting = yield* ledger.createAccount({
             ...scope,
-            code: "5600",
+            code: "5610",
             name: "Consulting",
             type: "expense",
           })
