@@ -24,14 +24,17 @@ A manual with screenshots is wrong after the first change, and nobody notices. O
 proposal of five phases that makes Process Studio the lasting documentation: a history of decisions, three levels of
 display, a process panel on transactions, generated summaries, and one search with an archive for throwaway material.
 
-What its sources support, as far as they could be read:
+What its sources support, as far as they could be read (details under [References](#references)):
 
 - **Practice moves this way.** Interviews with 23 ERP practitioners found documentation moving from formal records to
-  messages and recordings ([abstract](https://uia.brage.unit.no/uia-xmlui/handle/11250/3115233?show=full)).
-- **Process views inside ERP screens are promising, not proven.** The Bentley prototype was tried with 12 students and no
-  comparison group ([preprint](https://cis.bentley.edu/tbabaian/papers/EJIS-SpecialIssue-prepublicationVersion.pdf)).
-- **Hiding detail in levels has mixed results** in the reviewed studies
-  ([Figl 2017](https://link.springer.com/content/pdf/10.1007/s12599-016-0460-2.pdf)).
+  messages and recordings [[1]](https://doi.org/10.1016/j.ijinfomgt.2023.102717). Only its abstract was read.
+- **Process views inside ERP screens are promising, not proven.** The Bentley prototype [[3]](https://cis.bentley.edu/ERP/papers/desrist14.pdf) was later tried with 12 students and
+  no comparison group [[2]](https://doi.org/10.1057/s41303-017-0060-3).
+- **Hiding detail in levels has mixed results** in the reviewed studies [[4]](https://doi.org/10.1007/s12599-016-0460-2). A newer review of 47 studies still finds gaps in
+  what is known about how people understand process models [[5]](https://doi.org/10.3390/brainsci15050505).
+- **A tidy layout helps.** 37 people read diagrams that follow layout guidelines with less load and fewer mistakes than
+  diagrams that break them on purpose [[6]](https://doi.org/10.1016/j.displa.2025.103236). Only its abstract was read.
+- **Documentation that comes from the running system** is the idea of living documentation [[7]](https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326), a book and not a study.
 
 The process engine is deferred (ADR-0091), so a plan that starts in Process Studio would leave everything waiting for it.
 
@@ -84,3 +87,26 @@ The process engine is deferred (ADR-0091), so a plan that starts in Process Stud
 - [ ] Phase 5: rules and their reasons in the search
 - [ ] Phase 2: three levels and the filter by role
 - [ ] Phase 4: summaries and walkthroughs
+
+## References
+
+1. Nakayama, M., Hustad, E., Sutcliffe, N., Beckfield, M. (2024). Organic transformation of ERP documentation practices:
+   Moving from archival records to dialogue-based, agile throwaway documents. _International Journal of Information
+   Management_, 74, 102717. <https://doi.org/10.1016/j.ijinfomgt.2023.102717>,
+   [abstract at the University of Agder](https://uia.brage.unit.no/uia-xmlui/handle/11250/3115233?show=full)
+2. Babaian, T., Xu, J., Lucas, W. (2018). ERP prototype with built-in task and process support. _European Journal of
+   Information Systems_, 27(2), 189-206. <https://doi.org/10.1057/s41303-017-0060-3>,
+   [preprint](https://cis.bentley.edu/tbabaian/papers/EJIS-SpecialIssue-prepublicationVersion.pdf)
+3. Babaian, T., Lucas, W., Xu, J. (2014). Task and process support in ERP systems. _DESRIST 2014_, Lecture Notes in Computer
+   Science 8463, 443-448. [Paper](https://cis.bentley.edu/ERP/papers/desrist14.pdf), an earlier report on the same prototype
+4. Figl, K. (2017). Comprehension of procedural visual business process models: A literature review. _Business & Information
+   Systems Engineering_, 59(1), 41-67. <https://doi.org/10.1007/s12599-016-0460-2>,
+   [full text](https://link.springer.com/content/pdf/10.1007/s12599-016-0460-2.pdf)
+5. Möller, M., Winter, M., Reichert, M. (2025). Cognitive factors in process model comprehension: A systematic literature
+   review. _Brain Sciences_, 15(5), 505. <https://doi.org/10.3390/brainsci15050505>,
+   [full text](https://www.mdpi.com/2076-3425/15/5/505)
+6. Albuquerque, L. M. de S., Silveira, D. S. da, Bezerra, Â. T. (2026). Verifying the understandability of BPMN diagrams: a
+   biometric study on the cognitive impact of layout guidelines. _Displays_, 91, 103236.
+   <https://doi.org/10.1016/j.displa.2025.103236>
+7. Martraire, C. (2019). _Living Documentation: Continuous Knowledge Sharing by Design_. Addison-Wesley. ISBN 978-0-13-468932-6.
+   [Publisher](https://www.informit.com/store/living-documentation-continuous-knowledge-sharing-by-9780134689326)
