@@ -102,6 +102,24 @@ export const pages: Record<string, () => SolidElement> = {
       }),
     );
   },
+  // Its children fetch something of their own, which the sample's skeleton waits for too
+  nested: () => {
+    const user = fetched();
+    return page(() => [
+      createComponent(Skeleton<User>, {
+        get data() {
+          return user();
+        },
+        sample: SAMPLE,
+        onReveal: () => log.push("revealed"),
+        children: (data) => {
+          const more = fetched();
+          return card(() => ({ name: `${data().name}, ${more().name}` }));
+        },
+      }),
+      after(),
+    ]);
+  },
   changing: () => {
     const [user, setUser] = createSignal<User | null>(null);
     act.setUser = setUser;

@@ -1,7 +1,7 @@
 # Copy of Skullet with its Solid wrapper
 
 Source: [lochie/skullet#49](https://github.com/lochie/skullet/pull/49), commit
-`32ebef2b725729134dcb0910af013a29f4b1c42a` of `rickyraz/skullet` (2026-12-30), under Skullet's MIT license in
+`e5e8c1388e6f9cae7269deae6b2777b1d66797e1` of `rickyraz/skullet` (2026-12-31), under Skullet's MIT license in
 `LICENSE`. The reason and the end date are in
 [ADR-0280](../../docs/decisions/0280-use-the-solid-wrapper-of-skullet-from-the-first-screen.md).
 

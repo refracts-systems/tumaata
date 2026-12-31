@@ -228,6 +228,31 @@ describe("Solid Skeleton", () => {
     expect(container.textContent).toContain("Ada Lovelace");
   });
 
+  it("draws a skeleton that starts with loading from its data", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [loading, setLoading] = createSignal(true);
+    const container = mount(() =>
+      createComponent(Skeleton<User>, {
+        data: ADA,
+        get loading() {
+          return loading();
+        },
+        children: card,
+      }),
+    );
+    await settle();
+    expect(container.querySelector("[skullet-ghost]")?.textContent).toContain(
+      "Ada Lovelace",
+    );
+    expect(bonesIn(container).length).toBeGreaterThan(1);
+
+    setLoading(false);
+    flush();
+    await settle();
+    expect(reveal(container).hasAttribute("aria-busy")).toBe(false);
+    expect(container.textContent).toContain("Ada Lovelace");
+  });
+
   it("leaves a failure to Errored, and comes back on a retry", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -309,7 +334,7 @@ describe("Solid Skeleton", () => {
     expect(localStorage.getItem("skullet:shapes")).toBeNull();
   });
 
-  it("runs its children only once there's data, and keeps the last when it goes back to null", async () => {
+  it("gives its children nothing to read until there's data, and keeps the last when it goes back to null", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const [user, setUser] = createSignal<User | null>(null);
     const seen: unknown[] = [];
@@ -330,7 +355,7 @@ describe("Solid Skeleton", () => {
       }),
     );
     await settle();
-    expect(children).not.toHaveBeenCalled();
+    expect(seen).toEqual([]);
     expect(reveal(container).getAttribute("aria-busy")).toBe("true");
 
     setUser(ADA);
@@ -353,6 +378,71 @@ describe("Solid Skeleton", () => {
     expect(container.textContent).toContain("Grace Hopper");
     expect(children).toHaveBeenCalledTimes(1);
     expect(seen).not.toContain(null);
+  });
+
+  it("starts what its children fetch without waiting for its data", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const api = source();
+    const bios = source();
+    const container = mount(() => {
+      const user = createMemo(() => api.fetches("ada"));
+      return createComponent(Skeleton<User>, {
+        get data() {
+          return user();
+        },
+        children: (data) => {
+          const bio = createMemo(() => bios.fetches("bio"));
+          return card(() => ({ name: data().name, bio: bio().bio }));
+        },
+      });
+    });
+    await settle();
+    expect(bios.fetches).toHaveBeenCalledTimes(1);
+
+    bios.answer(ADA);
+    await settle();
+    expect(reveal(container).getAttribute("aria-busy")).toBe("true");
+
+    api.answer(ADA);
+    await settle();
+    expect(reveal(container).hasAttribute("aria-busy")).toBe(false);
+    expect(container.textContent).toContain(ADA.bio);
+    expect(bios.fetches).toHaveBeenCalledTimes(1);
+  });
+
+  it("never holds the rest of the page for missing data", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [open, setOpen] = createSignal(false);
+    const [user, setUser] = createSignal<User | null>(null);
+    const container = mount(() => {
+      const outside = document.createElement("output");
+      insert(outside, () => String(open()));
+      return [
+        outside,
+        createComponent(Skeleton<User>, {
+          get data() {
+            return user();
+          },
+          // Reads its data only once open
+          children: (data) =>
+            card(() => (open() ? data() : { name: "Closed", bio: "" })),
+        }),
+      ];
+    });
+    await settle();
+    expect(reveal(container).getAttribute("aria-busy")).toBe("true");
+
+    setOpen(true);
+    flush();
+    await settle();
+    expect(container.querySelector("output")?.textContent).toBe("true");
+    expect(reveal(container).getAttribute("aria-busy")).toBe("true");
+
+    setUser(ADA);
+    flush();
+    await settle();
+    expect(reveal(container).hasAttribute("aria-busy")).toBe(false);
+    expect(container.textContent).toContain("Ada Lovelace");
   });
 
   it("keeps the skeleton until everything its children read is ready", async () => {

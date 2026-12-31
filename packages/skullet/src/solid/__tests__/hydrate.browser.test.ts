@@ -177,6 +177,29 @@ it.each(["after", "before"])(
   },
 );
 
+it.each(["after", "before"])(
+  "hydrates children with a fetch of their own, a stream ending %s it",
+  async (when) => {
+    const [head, shell, ...rest] = await serve("nested");
+    parse(head! + shell!, container);
+    if (when === "before") parse(rest.join(""), container);
+    start("nested");
+    await settle();
+    if (when === "after") {
+      expect(reveal().getAttribute("aria-busy")).toBe("true");
+      parse(rest.join(""), container);
+    }
+    await expect.poll(() => reveal().hasAttribute("aria-busy")).toBe(false);
+    await settle();
+    expectNoMismatch();
+    expect(container.querySelector("button")!.textContent).toBe(
+      "Ada Lovelace, Ada Lovelace",
+    );
+    expect(container.querySelector("[skullet-loading]")).toBeNull();
+    expect(log).toEqual(when === "after" ? ["revealed"] : []);
+  },
+);
+
 it("hydrates a provider and its styles", async () => {
   parse((await serve("provided")).join(""), container);
   start("provided");
