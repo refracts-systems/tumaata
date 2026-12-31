@@ -5,6 +5,7 @@
 - Date: 2027-01-01
 - Amends: None
 - Compatible with: ADR-0018, ADR-0063, ADR-0091, ADR-0103, ADR-0174, ADR-0291, ADR-0296
+- Amended by: ADR-0302 (decision 5, the total of a day belongs to the levels of an approval)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/process-studio.md`
