@@ -8,6 +8,7 @@ Halaman kanvas: 2 · Layar kerja (E). Catatan kanvas: e_e8; ringkasan halaman: e
 Sebelumnya: E7-entri-padat.dc.html. Berikutnya: tidak ada (layar terakhir). Tab Perlu tindakan membuka beranda S7-W8-beranda-normal.dc.html; E1 sudah diarsipkan.
 Lapisan CSS "Kontainer v2" adalah asal layar ini; lapisan "E · bahan S7" di akhir blok style menimpanya dengan bahan halaman 1. -->
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
 <body>
@@ -503,12 +504,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <sc-for list="{{types}}" as="t" hint-placeholder-count="6"><button class="ot {{t.cls}}" type="button" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}"><span class="sw" style="background:{{t.color}}" aria-hidden="true"></span>{{t.name}}<span class="n">{{t.count}}</span></button></sc-for>
 </div>
 
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0">
-<label data-sb="3" data-sk="adj" for="gq" style="position:absolute;left:-9999px">Saring baris</label>
-<input id="gq" class="q" type="text" value="{{q}}" onInput="{{ onQ }}" placeholder="Saring: nomor, pihak, gudang" autocomplete="off">
-<sc-for list="{{chips}}" as="c" hint-placeholder-count="3"><button class="fc {{c.cls}}" type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{c.name}}</button></sc-for>
-<span style="margin-left:auto;display:flex;align-items:center;gap:10px"><sc-if value="{{ hasViews }}" hint-placeholder-val="{{ true }}"><span role="group" aria-label="Kolom untuk tugas" style="display:flex;gap:4px;align-items:center"><span style="font-size:14px;color:#6B6B73">Kolom</span><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button class="tg" type="button" aria-pressed="{{ v.on }}" onClick="{{ v.pick }}">{{v.name}}</button></sc-for></span></sc-if><span style="font-size:14px;color:#6B6B73">{{shown}}</span><button class="tg" type="button" aria-pressed="{{ cozyPressed }}" onClick="{{ toggleCozy }}">Baris lega</button></span>
-</div>
+<div data-sb="3" data-sk="adj" data-tmsr="{{ srId }}" style="margin:14px 0"></div>
 
 <div onClick="{{ gC }}" onKeyDown="{{ gK }}" style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
 <div data-sb="1" data-sk="ok" class="box" style="flex:999 1 760px;min-width:0;max-height:640px">
@@ -521,7 +517,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </tbody>
 <tfoot><tr><sc-for list="{{foot}}" as="f" hint-placeholder-count="6"><td class="{{f.align}}">{{f.v}}</td></sc-for></tr></tfoot>
 </table>
-<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div role="status" class="mpk" style="padding:28px;color:#5F5F67"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#3E574F"/><path d="M17 31h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tidak ada dokumen yang cocok. Longgarkan saringannya, atau pilih Semua.</span></div></sc-if>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div role="status" class="mpk" style="padding:28px;color:#5F5F67"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#3E574F"/><path d="M17 31h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tidak ada dokumen yang cocok. Lepas satu syarat, atau pilih tampilan Semua.</span></div></sc-if>
 </div>
 
 <aside data-sb="2" data-sk="ok" style="flex:1 1 330px;min-width:300px" aria-label="Pratinjau">
@@ -632,7 +628,7 @@ Nomor mengikuti ADR-0095: diberikan saat dokumen terbit, tanpa lubang, per badan
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { type: 'bil', q: '', chip: 'all', sort: '', dir: 1, sel: 'INV/2026/01120', showF: false, cozy: false };
+    this.state = { type: 'bil', sort: '', dir: 1, sel: 'INV/2026/01120', showF: false };
   }
   baris(id, pilih) {
     const kontrol = (e, q) => e.target.closest(q);
@@ -745,15 +741,23 @@ class Component extends DCLogic {
     })();
     // Kolom faktur per tugas: Tagih (bawaan) dan Pajak. Jenis tidak jadi kolom karena awalan nomor (INV, CN, BILL) sudah menyebutnya.
     T.bil.panelCols = T.bil.cols;
-    T.bil.views = [['tagih', 'Tagih'], ['pajak', 'Pajak']];
-    T.bil.cols = (s.view || 'tagih') === 'pajak'
-      ? [['key', 'Nomor', 'number', 'l'], ['party', 'Pihak', 'partyId', 'l'], ['date', 'Tanggal', 'invoiceDate', 'l'], ['sub', 'Subtotal (Rp)', 'subtotal', 'r'], ['tax', 'Pajak (Rp)', 'taxTotal', 'r'], ['total', 'Total (Rp)', 'total', 'r']]
-      : [['key', 'Nomor', 'number', 'l'], ['party', 'Pihak', 'partyId', 'l'], ['date', 'Tanggal', 'invoiceDate', 'l'], ['total', 'Total (Rp)', 'total', 'r'], ['open', 'Sisa (Rp)', 'openAmount', 'r', 'paid']];
+    T.bil.cols = T.bil.cols.map((c) => c[0] === 'open' ? [...c, 'paid'] : c);
     T.bil.sum = ['sub', 'tax', 'total', 'open'];
     const ORDER = ['so', 'do', 'bil', 'pay', 'po', 'gr'];
     const t = T[s.type];
-    const ql = s.q.trim().toLowerCase();
-    let rows = t.rows.filter((r) => (s.chip === 'all' || r[t.chipKey] === s.chip) && (!ql || Object.keys(r).some((k) => k !== 'chain' && String(r[k] === null ? NONE : r[k]).toLowerCase().indexOf(ql) >= 0)));
+    const KT = { draft: 'Draf', confirmed: 'Dikonfirmasi', incoming: 'Uang masuk', outgoing: 'Uang keluar', customer_invoice: 'Faktur pelanggan', customer_credit_note: 'Nota kredit', supplier_bill: 'Tagihan pemasok' };
+    const KINI = 20261124, tglDari = (x) => x ? TmSaring.tanggal(x.split(' ').slice(0, 2).join(' '), KINI) : null, bil = s.type === 'bil';
+    const T1 = { bil: { party: 'Pelanggan atau pemasok' } }, SEMUA = { k: 'semua', n: 'Semua', ...(bil ? { sb: { kind: true, sub: true, tax: true } } : {}) }, sb = SEMUA.sb;
+    const TP = { bil: [{ k: 'sisa', n: 'Belum lunas', sb, s: [{ k: 'open', o: 'atas', v: [0], m: 'IDR' }] }, { k: 'cust', n: 'Faktur pelanggan', sb, s: [{ k: 'kind', o: 'ya', v: ['customer_invoice'] }] }, { k: 'bill', n: 'Tagihan pemasok', sb, s: [{ k: 'kind', o: 'ya', v: ['supplier_bill'] }] }, { k: 'cn', n: 'Nota kredit', pin: false, sb, s: [{ k: 'kind', o: 'ya', v: ['customer_credit_note'] }] }, { k: 'pajak', n: 'Untuk lapor pajak', u: 'Kolom subtotal dan pajak, tanpa sisa', g: 'Perusahaan', pin: false, sb: { kind: true, open: true }, s: [{ k: 'date', o: 'antara', v: [20261101, 20261130] }] }],
+      do: [{ k: 'ckr', n: 'Gudang Cikarang', s: [{ k: 'wh', o: 'ya', v: ['Cikarang'] }] }], pay: t.chips.slice(1).map(([k]) => ({ k, n: KT[k], s: [{ k: 'dir', o: 'ya', v: [k] }] })).concat([{ k: 'un', n: 'Belum dialokasikan', s: [{ k: 'un', o: 'atas', v: [0], m: 'IDR' }] }]), gr: [] }[s.type] || t.chips.slice(1).map(([k]) => ({ k, n: KT[k], s: [{ k: 'status', o: 'ya', v: [k] }] }));
+    const sr = TmSaring.pakai('e8-' + s.type, {
+      kini: KINI, rapat: true, cari: 'Nomor, pihak, atau gudang', benda: 'dokumen', baris: t.rows, teks: (r) => Object.keys(r).filter((k) => k !== 'chain').map((k) => r[k] === null ? NONE : KT[r[k]] || r[k]).join(' '),
+      bidang: t.cols.filter((c) => c[0] !== 'key').map(([k, n, , al, jn]) => ({ k, n: (T1[s.type] || {})[k] || n.replace(' (Rp)', ''), ...(['date', 'conf'].includes(k) ? { j: 'tanggal', kosong: k === 'conf', nilai: (r) => tglDari(r[k]) } : k === 'nl' ? { n: 'Jumlah baris', j: 'uang', polos: true, nilai: (r) => r[k] } : al === 'r' ? { j: 'uang', nilai: (r) => r[k] } : { j: 'pilihan', nama: KT, nilai: (r) => r[k] }) }))
+        .concat(bil ? [{ k: 'pry', n: 'Proyek', g: 'tambahan', j: 'pilihan', nilai: (r) => ({ 'PT Abadi Sentosa': 'Gudang Cikarang 2', 'PT Baja Prima': 'Gudang Cikarang 2', 'CV Sinar Baru': 'Ruko Bekasi' })[r.party] || '' }] : []),
+      kolom: t.cols.map((c) => ({ k: c[0], n: c[1], wajib: c[0] === 'key' })), tampilan: [SEMUA, ...TP],
+    }, () => set({ v7: Date.now() }));
+    t.cols = t.cols.filter((c) => !sr.st.sb[c[0]]);
+    let rows = t.rows.filter((r) => sr.cocok(r));
     if (s.sort) {
       rows = rows.slice().sort((a, b) => { const x = a[s.sort], y = b[s.sort]; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x === null ? '' : x).localeCompare(String(y === null ? '' : y), 'id'); return c * s.dir; });
     }
@@ -769,7 +773,7 @@ class Component extends DCLogic {
         const isPaid = c[4] === 'paid';
         const note = !isPaid ? '' : r.open === 0 ? 'Lunas' : rp(r.open);
         const num = c[3] === 'r';
-        return { hp: isKey ? 'hpu' : '', l: isKey ? '' : c[1], align: num ? 'r' : '', isKey, isPill, isPaid, note, noteCls: r.open === 0 ? 'done' : r.total < 0 ? '' : 'due', isText: !isKey && !isPill && !isPaid, keyCls: isKey && v === null ? 'none' : (isKey && r.kind ? 'k-' + r.kind : ''), pc: pillCls(v), v: isKey && v === null ? NONE : (num ? (c[0] === 'nl' ? String(v) : rp(v)) : (v || '')) };
+        return { hp: isKey ? 'hpu' : '', l: isKey ? '' : c[1], align: num ? 'r' : '', isKey, isPill, isPaid, note, noteCls: r.open === 0 ? 'done' : r.total < 0 ? '' : 'due', isText: !isKey && !isPill && !isPaid, keyCls: isKey && v === null ? 'none' : (isKey && r.kind ? 'k-' + r.kind : ''), pc: pillCls(v), v: isKey && v === null ? NONE : (num ? (c[0] === 'nl' ? String(v) : rp(v)) : (KT[v] || v || '')) };
       })
     }));
     const foot = t.cols.map((c, i) => ({ align: c[3] === 'r' ? 'r' : '', v: i === 0 ? rows.length + ' baris' : (t.sum.indexOf(c[0]) >= 0 ? (c[0] === 'nl' ? String(rows.reduce((a, r) => a + r[c[0]], 0)) : rp(rows.reduce((a, r) => a + r[c[0]], 0))) : '') }));
@@ -782,10 +786,10 @@ class Component extends DCLogic {
       const st = T[selE.k];
       sel = {
         tag: st.tag, color: st.color, title: selE.r.key === null ? st.name + ' · ' + NONE : selE.r.key,
-        kv: (st.panelCols || st.cols).slice(1).map((c) => ({ label: c[1], field: c[2], v: c[3] === 'r' ? (c[0] === 'nl' ? String(selE.r[c[0]]) : rp(selE.r[c[0]])) : (selE.r[c[0]] || '·') })),
+        kv: (st.panelCols || st.cols).slice(1).map((c) => ({ label: c[1], field: c[2], v: c[3] === 'r' ? (c[0] === 'nl' ? String(selE.r[c[0]]) : rp(selE.r[c[0]])) : (KT[selE.r[c[0]]] || selE.r[c[0]] || '·') })),
         chain: (selE.r.chain.length ? selE.r.chain : [['Belum ada', 'dokumen turunan']]).map((x) => {
           const target = Object.keys(all).find((id) => all[id].r.key === x[0]);
-          return { code: x[0], rel: x[1], color: target ? T[all[target].k].color : '#A3A3AB', pick: () => { if (target) set({ type: all[target].k, sel: target, chip: 'all', q: '', sort: '' }); } };
+          return { code: x[0], rel: x[1], color: target ? T[all[target].k].color : '#A3A3AB', pick: () => { if (target) set({ type: all[target].k, sel: target, sort: '' }); } };
         })
       };
     }
@@ -793,14 +797,11 @@ class Component extends DCLogic {
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       headline: t.rows.length + ' ' + t.name.toLowerCase() + ' di November 2026',
-      types: ORDER.map((k) => ({ name: T[k].name, color: T[k].color, count: String(T[k].rows.length), on: s.type === k ? 'true' : 'false', cls: s.type === k ? 'on' : '', pick: () => set({ type: k, chip: 'all', q: '', sort: '', sel: '' }) })),
-      q: s.q, onQ: (e) => set({ q: e.target.value }),
-      chips: t.chips.map((c) => ({ name: c[1], on: s.chip === c[0] ? 'true' : 'false', cls: s.chip === c[0] ? 'on' : '', pick: () => set({ chip: c[0] }) })),
-      hasViews: !!t.views, views: (t.views || []).map((v) => ({ name: v[1], on: (s.view || 'tagih') === v[0] ? 'true' : 'false', pick: () => set({ view: v[0], sort: '' }) })),
-      shown: rows.length + ' dari ' + t.rows.length + ' baris',
+      types: ORDER.map((k) => ({ name: T[k].name, color: T[k].color, count: String(T[k].rows.length), on: s.type === k ? 'true' : 'false', cls: s.type === k ? 'on' : '', pick: () => set({ type: k, sort: '', sel: '' }) })),
+      srId: 'e8-' + s.type,
       cols: t.cols.map((c) => ({ label: c[1], field: c[2], align: c[3] === 'r' ? 'r' : '', on: s.sort === c[0] ? 'on' : '', arrow: s.sort === c[0] ? (s.dir > 0 ? 'M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z' : 'M205.66,149.66l-72,72a8,8,0,0,1-11.32,0l-72-72a8,8,0,0,1,11.32-11.32L120,196.69V40a8,8,0,0,1,16,0V196.69l58.34-58.35a8,8,0,0,1,11.32,11.32Z') : '', sort: s.sort === c[0] ? (s.dir > 0 ? 'ascending' : 'descending') : 'none', pick: () => set(s.sort === c[0] ? { dir: -s.dir } : { sort: c[0], dir: 1 }) })),
       rows: out, foot, empty: rows.length === 0,
-      density: s.cozy ? 'cozy' : '', cozyPressed: s.cozy ? 'true' : 'false', toggleCozy: () => set({ cozy: !s.cozy }),
+      density: sr.st.rapat ? '' : 'cozy',
       showF: !!s.showF, fieldsPressed: s.showF ? 'true' : 'false', toggleFields: () => set({ showF: !s.showF }),
       ...this.klik([], () => ['', '']), rgT: t.name, rgF: foot.map((x, i) => ({ w: i ? t.cols[i][1] : 'Jumlah', n: x.v })).filter((x) => x.n), hasSel: !!sel, noSel: !sel, sel: sel || { tag: '', color: '#1C1C1E', title: '', kv: [], chain: [] },
       clearSel: () => set({ sel: '' })
@@ -812,9 +813,9 @@ class Component extends DCLogic {
   const P = Component.prototype, asli = P.renderVals, KATA = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
   const ISI = [["ok", "Daftar order, faktur, tagihan, pembayaran, dan pesanan", "/sales/orders, /billing/documents, /settlement/payments, /procurement/purchase-orders"],
     ["ok", "Pratinjau dengan rantai dokumen", "/documents/chain"],
-    ["adj", "Saring dan urut: pihak dan tanggal bisa, status dan kata cari diolah di layar", "/billing/documents?partyId=&to="],
+    ["adj", "Saringan: pihak dan tanggal bisa. Syarat bebas, kata cari, dan jumlah per nilai diolah di layar", "/billing/documents?partyId=&to="],
     ["adj", "Ringkasan jumlah: dihitung layar dari baris yang dimuat, belum dari semua data", "/settlement/aging untuk jatuh tempo"],
-    ["new", "Menyimpan pilihan kolom per orang", "belum disimpan"]];
+    ["new", "Tampilan yang disimpan (syarat dan kolom), milik sendiri atau perusahaan", "belum disimpan"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);
