@@ -91,6 +91,7 @@ import {
   BearerAuth,
   NeedsStepUp,
   BoundedArray,
+  everyProblem,
   Email,
   NonEmptyString,
   TumaataApiId,
@@ -111,6 +112,7 @@ import { DocumentTemplatesGroup } from "./document-templates.ts"
 export {
   ApiConflict,
   ApiForbidden,
+  ApiInvalidRequest,
   ApiNotFound,
   ApiServiceUnavailable,
   ApiUnauthorized,
@@ -994,6 +996,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     DocumentTemplatesGroup,
     ...ErpHttpGroups,
   )
+  .annotate(HttpApi.PayloadParseOptions, everyProblem)
   .annotate(OpenApi.Title, "tumaata API")
   .annotate(OpenApi.Version, "0.1.0")
   .annotate(OpenApi.Description, "Typed modular-monolith ERP API")

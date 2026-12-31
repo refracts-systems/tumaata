@@ -4,7 +4,13 @@ import * as Schema from "effect/Schema"
 
 import { DatabaseFailure, ReplicaConsistencyFailure } from "../../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../../framework/modules/authorization/mod.ts"
-import { ApiConflict, ApiForbidden, ApiNotFound, ApiServiceUnavailable } from "./api.ts"
+import {
+  ApiConflict,
+  ApiForbidden,
+  ApiInvalidRequest,
+  ApiNotFound,
+  ApiServiceUnavailable,
+} from "./api.ts"
 import { AccountingHttpErrors } from "../../modules/accounting/http.ts"
 import {
   FinancialStagingEvidenceConflict,
@@ -93,7 +99,7 @@ it.effect("maps framework and module failures to stable HTTP errors", () =>
       yield* Effect.flip(Schema.decodeUnknownEffect(Schema.String)(1)),
     )
 
-    assert.instanceOf(invalidRequest, ApiConflict)
+    assert.instanceOf(invalidRequest, ApiInvalidRequest)
     assert.strictEqual(invalidRequest.code, "invalid_request")
 
     const unavailable = toCoreApiError(new DatabaseFailure({ operation: "test", cause: undefined }))

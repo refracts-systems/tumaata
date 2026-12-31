@@ -515,7 +515,7 @@ it.layer(TestHttpServices)("billing and settlement API contracts", (it) => {
         }),
       )
 
-      assert.strictEqual(invalid._tag, "ApiConflict")
+      assert.strictEqual(invalid._tag, "ApiInvalidRequest")
 
       assert.deepStrictEqual(
         yield* client.Settlement.matchBankLine({

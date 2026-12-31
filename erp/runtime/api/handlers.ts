@@ -49,6 +49,7 @@ import {
   BaseApiErrorPolicy,
   NeedsStepUp,
   apiErrorMapping,
+  invalidRequest,
 } from "../../../framework/modules/http/mod.ts"
 import {
   IdentityCapabilities,
@@ -289,7 +290,7 @@ const AuthenticationHandlers = HttpApiBuilder.group(TumaataApi, "Authentication"
                 ? error
                 : error instanceof DatabaseFailure
                   ? new ApiServiceUnavailable({ code: "service_unavailable" })
-                  : new ApiConflict({ code: "invalid_request" }),
+                  : invalidRequest(error),
           ),
         ),
       )

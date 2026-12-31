@@ -19,6 +19,7 @@ import { TumaataApi } from "./api.ts"
 import { CurrentRuntimeConfiguration } from "./api.ts"
 import { ApiHandlers, BearerAuthLive } from "./handlers.ts"
 import { requestBodyLimitLayer } from "./request-limits.ts"
+import { unreadableRequestLayer } from "./unreadable-requests.ts"
 
 export { serviceLayers } from "../layers.ts"
 
@@ -47,7 +48,9 @@ export const makeApiRoutes = (
     Layer.provide(HttpApiScalar.layer(TumaataApi)),
   )
 
-  return Layer.mergeAll(apiLayer, requestBodyLimitLayer).pipe(Layer.provide(services))
+  return Layer.mergeAll(apiLayer, requestBodyLimitLayer, unreadableRequestLayer).pipe(
+    Layer.provide(services),
+  )
 }
 
 export const makeApiLayer = (

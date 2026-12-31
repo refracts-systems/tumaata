@@ -5,6 +5,7 @@ import type * as HttpApiGroup from "effect/http-api/HttpApiGroup"
 import * as HttpApiMiddleware from "effect/http-api/HttpApiMiddleware"
 import * as HttpApiSecurity from "effect/http-api/HttpApiSecurity"
 import * as Schema from "effect/Schema"
+import type * as SchemaIssue from "effect/SchemaIssue"
 
 import { ConsistencyToken, ReplicaConsistencyFailure } from "../../../foundation/mod.ts"
 import type { Principal } from "../../auth/mod.ts"
@@ -17,6 +18,26 @@ export class ApiUnauthorized extends Schema.TaggedError<ApiUnauthorized>()(
   "ApiUnauthorized",
   { code: Schema.Literal("unauthorized") },
   { httpApiStatus: 401 },
+) {}
+
+/** One part of the input that was refused: where it is, and what is wrong there (ADR-0292). */
+export const InvalidField = Schema.Struct({
+  /** From the outside in, such as `["lines", 0, "quantity"]`. Empty for the input as a whole. */
+  path: Schema.Array(Schema.Union([Schema.String, Schema.Int])),
+  problem: Schema.Literals(["missing", "unexpected", "invalid"]),
+})
+
+export type InvalidField = Schema.Schema.Type<typeof InvalidField>
+
+/** The caller sent something the endpoint does not take; the same request will be refused again. */
+export class ApiInvalidRequest extends Schema.TaggedError<ApiInvalidRequest>()(
+  "ApiInvalidRequest",
+  {
+    /** `invalid_request`, or the business code of a rule that one value breaks on its own. */
+    code: Schema.String,
+    fields: Schema.Array(InvalidField),
+  },
+  { httpApiStatus: 400 },
 ) {}
 
 export class ApiForbidden extends Schema.TaggedError<ApiForbidden>()(
@@ -100,6 +121,7 @@ export class BearerAuth extends HttpApiMiddleware.Service<
 
 /** The stable transport failures every protected endpoint may return. */
 export const ApiErrors = [
+  ApiInvalidRequest,
   ApiUnauthorized,
   ApiForbidden,
   ApiNotFound,
@@ -154,9 +176,12 @@ export const ConsistencyHeaders = {
 /** The composed API's identifier; module groups are built against an API with the same id. */
 export const TumaataApiId = "tumaata"
 
+/** Every refused part at once, so that a form can mark all of them (ADR-0292). */
+export const everyProblem = { errors: "all" } as const
+
 /** A one-group API a module builds its handlers against; the composed API adds the same group. */
 export const moduleApi = <const Group extends HttpApiGroup.Constraint>(group: Group) =>
-  HttpApi.make(TumaataApiId).add(group)
+  HttpApi.make(TumaataApiId).add(group).annotate(HttpApi.PayloadParseOptions, everyProblem)
 
 export type ApiErrorKind =
   | "forbidden"
@@ -164,6 +189,43 @@ export type ApiErrorKind =
   | "conflict"
   | "invalid_request"
   | "service_unavailable"
+
+const problemOf = (issue: SchemaIssue.Issue): InvalidField["problem"] =>
+  issue._tag === "MissingKey"
+    ? "missing"
+    : issue._tag === "UnexpectedKey"
+      ? "unexpected"
+      : "invalid"
+
+/** At most this many are named, so a long list of wrong lines stays a small answer. */
+export const maxInvalidFields = 50
+
+/** Names each refused part and never its value, which may be a secret. */
+export const invalidFields = (issue: SchemaIssue.Issue): ReadonlyArray<InvalidField> => {
+  const found = new Map<string, InvalidField>()
+
+  const visit = (at: SchemaIssue.Issue, path: InvalidField["path"]): void => {
+    if (at._tag === "Pointer") {
+      visit(at.issue, [
+        ...path,
+        ...at.path.map((key) => (typeof key === "number" ? key : String(key))),
+      ])
+    } else if (at._tag === "Filter" || at._tag === "Encoding") {
+      visit(at.issue, path)
+    } else if (at._tag === "Composite" || (at._tag === "AnyOf" && at.issues.length === 1)) {
+      for (const inner of at.issues) visit(inner, path)
+    } else if (found.size < maxInvalidFields) {
+      // A union with several candidates is one refused part, not one per member.
+      const key = JSON.stringify(path)
+
+      if (!found.has(key)) found.set(key, { path, problem: problemOf(at) })
+    }
+  }
+
+  visit(issue, [])
+
+  return [...found.values()]
+}
 
 /** Transport policy for framework-level failures that any module operation can raise. */
 export const BaseApiErrorPolicy = {
@@ -176,7 +238,8 @@ export const BaseApiErrorPolicy = {
 
 export type ApiFailure<Policy extends Record<string, ApiErrorKind>> =
   | ReplicaConsistencyFailure
-  | { readonly _tag: Exclude<keyof Policy & string, "ReplicaConsistencyFailure"> }
+  | Schema.SchemaError
+  | { readonly _tag: Exclude<keyof Policy & string, "ReplicaConsistencyFailure" | "SchemaError"> }
 
 /**
  * Builds a closed transport mapping for a module's routes: every failure tag must be listed, and
@@ -185,10 +248,13 @@ export type ApiFailure<Policy extends Record<string, ApiErrorKind>> =
 const transportErrors = {
   forbidden: () => new ApiForbidden({ code: "forbidden" }),
   not_found: (tag: string) => new ApiNotFound({ code: tag }),
-  invalid_request: () => new ApiConflict({ code: "invalid_request" }),
+  invalid_request: (tag: string) => new ApiInvalidRequest({ code: tag, fields: [] }),
   service_unavailable: () => new ApiServiceUnavailable({ code: "service_unavailable" }),
   conflict: (tag: string) => new ApiConflict({ code: tag }),
 } satisfies Record<ApiErrorKind, (tag: string) => object>
+
+export const invalidRequest = (error: Schema.SchemaError) =>
+  new ApiInvalidRequest({ code: "invalid_request", fields: invalidFields(error.issue) })
 
 // A bad or mismatched token is the caller's to fix; any other replica failure is availability.
 const invalidConsistencyTokenReasons = new Set<ReplicaConsistencyFailure["reason"]>([
@@ -202,6 +268,8 @@ export const apiErrorMapping = <const Policy extends Record<string, ApiErrorKind
   policy: Policy,
 ) => {
   const toApiError = (error: ApiFailure<Policy>) => {
+    if (Schema.isSchemaError(error)) return invalidRequest(error)
+
     if (!(error instanceof ReplicaConsistencyFailure)) {
       return transportErrors[policy[error._tag]](error._tag)
     }

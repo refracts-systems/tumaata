@@ -73,6 +73,7 @@ import {
 import {
   ApiConflict,
   ApiForbidden,
+  ApiInvalidRequest,
   ApiNotFound,
   ApiServiceUnavailable,
   ApiUnauthorized,
@@ -84,6 +85,7 @@ import {
 } from "../../erp/runtime/api/api.ts"
 
 const ApiError = Schema.Union([
+  ApiInvalidRequest,
   ApiUnauthorized,
   ApiForbidden,
   ApiNotFound,
