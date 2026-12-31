@@ -106,8 +106,8 @@ start of a phase:
 - `alchemy.host-role`: the host connects as `tumaata_domain_host` with least privilege
   (`docs/operations/database-roles.md`), proven by a test on the host.
 
-The pool test of phase 0 ran on beta.87. It follows beta.88 and compiles, and has to run on a Docker
-Swarm again before a cutover. The host's role no longer needs `CREATE` on the schema, because the
+The pool tests passed on beta.88 on 2026-12-31 (ADR-0291). They connect as a superuser, so they do not
+close `alchemy.host-role`. The host's role no longer needs `CREATE` on the schema, because the
 migrations make all that the host looks for.
 
 Production also needs a deployment ADR for the runner image, which needs Alchemy at build time.

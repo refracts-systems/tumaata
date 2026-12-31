@@ -90,6 +90,7 @@ it.live.skipIf(skipReason !== undefined)(
         for (const file of [
           "db/migrations/20261120224629_create_domain_object_store/migration.sql",
           "db/migrations/20261120224651_protect_domain_events/migration.sql",
+          "db/migrations/20261231105335_domain_object_written_at/migration.sql",
         ]) {
           psql(spawnSync("cat", [file], { encoding: "utf8" }).stdout, [
             "-q",

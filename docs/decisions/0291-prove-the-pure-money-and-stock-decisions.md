@@ -92,13 +92,16 @@ The production services already ask pure functions for these decisions (`settlem
 
 - The package is a beta, and an error of the prover can hide a mistake. The run against the real code and
   the other tests limit that.
-- The pool test of the cluster host needs Docker Swarm. It follows beta.88 and compiles, and it was not run
-  on this version. Run it before any aggregate moves (`alchemy.host-role`).
+- A proof reserves about 8.5 GB of memory on Windows while it runs. Two at once ended one process on a
+  computer with 16 GB, so the Vitest project `proof` runs them one at a time and after the other tests.
 - Changing a proven rule on purpose takes one more step.
 
 ## Validation
 
-- The five proof tests prove 21 rules in about ten seconds.
+- Both pool tests of the cluster host passed on beta.88 with PostgreSQL 19.0 and Docker Swarm on 2026-12-31: of
+  25 claims at once on each of 20 keys one wins, and a read that asks for a write waits for it or fails. The kernel of
+  that machine has no IPVS, so the services used DNS round robin and host ports in place of Swarm's virtual addresses.
+- The five proof tests prove 21 rules: in 16 seconds on Linux and 28 on Windows, one at a time.
 - Eight mistakes were made on purpose, one at a time: seven in the production functions, such as settling
   one cent more than is open, and one in a rule. The proof tests failed for each of them.
 - The host table has the column and the index that beta.88 looks for, and a role without `CREATE` can start
