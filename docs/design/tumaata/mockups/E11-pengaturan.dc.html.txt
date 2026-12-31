@@ -1298,13 +1298,14 @@ class Component extends DCLogic {
       kasir: [],
       mgrcabang: ['inventory.receipt.post'],
       gudang: ['inventory.receipt.post', 'inventory.adjustment.post'],
-      adminkeu: ['purchasing.order.approve', 'purchasing.bill.record', 'treasury.payment.release', 'party.bank_account.change'],
+      adminkeu: ['purchasing.order.approve', 'purchasing.bill.record', 'treasury.payment.release', 'party.bank_account.change', 'process.definition.draft', 'process.definition.publish', 'process.appearance.configure'],
       auditor: [],
     }[s.role];
     const BOOKS = [
       { name: 'Pembelian', caps: [['Buat dan ubah pesanan pembelian', 'purchasing.order.create', 0, 0, 0], ['Setujui pesanan pembelian', 'purchasing.order.approve', 0, 0, 1], ['Catat tagihan pemasok', 'purchasing.bill.record', 0, 0, 1]] },
       { name: 'Persediaan', caps: [['Terima barang', 'inventory.receipt.post', 0, 0, 0], ['Sesuaikan stok', 'inventory.adjustment.post', 0, 0, 1]] },
       { name: 'Kas dan bank', caps: [['Rilis pembayaran pemasok', 'treasury.payment.release', 0, 1, 1], ['Ubah rekening bank mitra', 'party.bank_account.change', 0, 1, 0]] },
+      { name: 'Atur alur', caps: [['Menyusun draf alur', 'process.definition.draft', 0, 0, 0], ['Menerbitkan alur yang tidak ikut diubah sendiri', 'process.definition.publish', 0, 0, 1], ['Mengubah tampilan alur dan tahap menunya', 'process.appearance.configure', 0, 0, 0]] },
       { name: 'Akses', caps: [['Beri dan cabut peran', 'authorization.role.assign', 0, 1, 1]] },
     ];
     const adaIzin = (id) => { const k = s.role + ':' + id; return k in s.caps ? s.caps[k] : GIVEN.includes(id); };

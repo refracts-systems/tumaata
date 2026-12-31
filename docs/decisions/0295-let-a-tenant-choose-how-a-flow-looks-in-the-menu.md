@@ -5,6 +5,7 @@
 - Date: 2027-01-01
 - Amends: ADR-0253 (its consequence that a flow made by a tenant always takes the shared color)
 - Compatible with: ADR-0177, ADR-0179, ADR-0275, ADR-0282
+- Amended by: ADR-0301 (decision 1, the order of the stages and added pages also belong to the flow)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/design-system.md`

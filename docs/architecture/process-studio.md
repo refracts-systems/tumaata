@@ -1282,7 +1282,9 @@ Version 1 simulation focuses on:
 - a search for documents that escape the rules of the flow, and pinned examples
   ([ADR-0297](../decisions/0297-search-a-flow-for-documents-that-escape-its-rules.md));
 - keep the diagram beside the panel that edits, checks, and tries it, and show one summary before publishing
-  ([ADR-0298](../decisions/0298-keep-the-diagram-beside-the-work-on-a-flow.md)).
+  ([ADR-0298](../decisions/0298-keep-the-diagram-beside-the-work-on-a-flow.md));
+- each step of a person names its page, the stages in the menu follow from those pages, and drafting, publishing, and changing
+  the look are three rights ([ADR-0301](../decisions/0301-derive-the-stages-of-a-flow-from-its-steps.md)).
 
 Basic version 1 analysis may report:
 
