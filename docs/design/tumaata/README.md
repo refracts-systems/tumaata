@@ -53,7 +53,8 @@ The primary visual reference for the web application
     and the exceptions for one supplier (ADR-0261, ADR-0264). `E24-barang-belum-datang` lists what is billed and not here,
     to be claimed from the supplier or taken as a loss (ADR-0263). `E25-bayar-pemasok` chooses the bank account that a
     payment goes to (ADR-0262). Three screens join orders on one paper (ADR-0281): `E23-catat-tagihan` a supplier bill,
-    `E26-terima-barang` a receipt, and `E27-buat-surat-jalan` a delivery note. E17 also
+    `E26-terima-barang` a receipt, and `E27-buat-surat-jalan` a delivery note. `E28-daftar-data`
+    lists customers, suppliers, and products, opened from "Data" in the spine (ADR-0284). E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
     The language of the interface is one setting in two places: the account menu of the home and of
     `E11-pengaturan`, and "Tampilan" in `E11-pengaturan` (ADR-0144).

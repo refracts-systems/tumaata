@@ -5,7 +5,8 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0077, ADR-0159, ADR-0161, ADR-0252
 - Amends: ADR-0168 (decision 4, the short name), ADR-0177 (decision 1, surfaces in the spine), ADR-0248 (decisions 1 to 3, the widths and the rail), ADR-0251 (decisions 3, 6, and 7, the marked item, the color, and the rail)
-- Amended by: ADR-0275 (the color values of Beli ke bayar and of every other flow)
+- Amended by: ADR-0275 (the color values of Beli ke bayar and of every other flow), ADR-0284 (decision 8, data in the
+  group at the bottom)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/architecture/design-system.md`, `docs/design/tumaata/tokens.json`, the mockups

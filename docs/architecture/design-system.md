@@ -55,7 +55,7 @@ Open pages belong to the browser ([ADR-0252](../decisions/0252-leave-open-pages-
   with a way back to that list; and
 - the concave corner marks a document in such a set and nothing else.
 
-The spine lists flows and books only
+The upper part of the spine lists flows and books only
 ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)). A flow belongs in
 a role's spine when it has an end result, someone brings work there, and that person returns to it
 to pick the next piece of work. Everything else is placed by how people reach it:
@@ -68,6 +68,13 @@ to pick the next piece of work. Everything else is placed by how people reach it
 - a workspace that belongs to one role, such as service cases, is in that role's spine only; and
 - an exception such as a return, credit note, or correction is not a flow: it links to its source
   document and shows as one branch line under the stage where someone must act.
+
+Records that several flows use have one row, "Data", in the group at the bottom of the spine, before
+"Pantau alur", "Atur alur", and "Pengaturan"
+([ADR-0284](../decisions/0284-give-data-one-place-in-the-spine.md)). It opens the lists of
+customers, suppliers, products, and price lists, has no flow color and no count, and is not shown to a
+role that may read none of them. A list comes before a record. Customers and suppliers follow the
+legal entity in the top bar; products belong to the tenant.
 
 The flow board highlights what is held, for how long, and with what effect, not the tallest stack.
 
