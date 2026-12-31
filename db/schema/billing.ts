@@ -279,7 +279,10 @@ export const invoiceLines = billingSchema.table(
     taxAmount: money("tax_amount"),
     /** The order line, purchase order line, or credited invoice line this line bills. */
     sourceLineId: uuid("source_line_id"),
-    /** On an invoice that joins several orders: the order and the delivery this line charges. */
+    /**
+     * On a document that joins several orders: the order this line charges, and on an invoice its delivery. A
+     * supplier bill has no delivery (ADR-0281).
+     */
     orderId: uuid("order_id"),
     deliveryId: uuid("delivery_id"),
     /**
@@ -295,7 +298,7 @@ export const invoiceLines = billingSchema.table(
     index("invoice_lines_order_idx").on(table.tenantId, table.orderId),
     check(
       "invoice_lines_delivery_check",
-      sql`(${table.orderId} is null) = (${table.deliveryId} is null)`,
+      sql`${table.deliveryId} is null or ${table.orderId} is not null`,
     ),
     foreignKey({
       columns: [table.tenantId, table.invoiceId],

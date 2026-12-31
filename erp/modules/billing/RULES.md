@@ -292,6 +292,16 @@ Why: [ADR-0264](../../../docs/decisions/0264-treat-one-supplier-differently-unti
 Enforced by: `src/bill-exceptions.ts`, `src/supplier-references.ts`; the `bill_exceptions_values_check` constraint;
 `tests/chains/supplier-bills.postgres.test.ts`.
 
+### `BIL-BILL-7` One bill can ask for several orders of one supplier
+
+`billPurchaseOrders` (`billing.supplier_bill.create`) posts one bill for lines of up to 50 orders of one supplier account;
+orders of another account are refused (`BillOrdersOfOneSupplier`). The source of the bill is the supplier account and each
+line names its order. The match of `BIL-BILL-1` runs for each order. The difference of `BIL-BILL-2` and its tolerance count
+once, over the whole bill, and its one hold ends when nothing above the tolerance is left on any of its orders. A bill for
+one order is the same as one of `billPurchaseOrder`.
+Why: [ADR-0281](../../../docs/decisions/0281-let-one-document-cover-several-orders.md).
+Enforced by: `src/bill-orders.ts`, `src/bill-holds.ts`; `tests/chains/supplier-bills.postgres.test.ts`.
+
 ### `BIL-MISSING-1` Goods that were billed and never came are decided by two people
 
 `listMissingGoods` (`billing.document.read`) shows the units of an order that are billed, less credit notes, and not here,

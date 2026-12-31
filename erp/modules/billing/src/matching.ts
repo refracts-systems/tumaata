@@ -105,6 +105,15 @@ export const matchBill = (
   return { ...match, orderValue: match.matched.reduce((sum, line) => sum + line.matchedValue, 0n) }
 }
 
+/** One match over every order of a bill, so the tolerance counts once for what the supplier asks once. */
+export const joinMatches = (matches: ReadonlyArray<BillMatch>): BillMatch =>
+  matches.reduce((sum, match) => ({
+    matched: [...sum.matched, ...match.matched],
+    quantity: sum.quantity + match.quantity,
+    price: sum.price + match.price,
+    orderValue: sum.orderValue + match.orderValue,
+  }))
+
 /** The smaller of a percentage of the order value, rounded down to the cent, and an amount. */
 export const toleranceOf = (
   orderValue: bigint,

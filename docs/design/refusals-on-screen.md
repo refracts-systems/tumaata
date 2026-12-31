@@ -43,6 +43,7 @@ it is not shown disabled without a reason.
 | --- | --- | --- | --- |
 | Nothing left to invoice, also for the slower of two invoices | `NothingToInvoice` | Say that every delivery is invoiced | `BIL-INV-1` |
 | A bill line that is not on the order | `BillLineNotOnOrder` | Name the line and offer the lines of the order | `BIL-BILL-1` |
+| Orders of another supplier on one bill | `BillOrdersOfOneSupplier` | Name the order and offer the orders of this supplier | `BIL-BILL-7` |
 | Paying a bill that differs from its order or looks like another | `BillPaymentHeld` | Show the difference or the other bill, and who decides; receiving the goods ends it too | `BIL-BILL-2`, `BIL-SET-1` |
 | Asking to pay a held bill when no policy covers it | `BillVariancePolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-BILL-2` |
 | An exception for a supplier without an end, or one more than a year away | `BillExceptionPeriodInvalid` | Show the first and the last day that can be chosen | `BIL-BILL-6` |

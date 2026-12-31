@@ -73,9 +73,8 @@ export const makeBillingDocumentLoader = Effect.gen(function* () {
         taxAmount: normalize(line.taxAmount),
         sourceLineId: line.sourceLineId,
         matchedValue: normalize(line.matchedValue),
-        ...(line.orderId === null || line.deliveryId === null
-          ? undefined
-          : { orderId: line.orderId, deliveryId: line.deliveryId }),
+        ...(line.orderId === null ? undefined : { orderId: line.orderId }),
+        ...(line.deliveryId === null ? undefined : { deliveryId: line.deliveryId }),
       })),
     } satisfies BillingDocument
 

@@ -65,7 +65,8 @@ import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./e
 import { makeBillExceptions } from "./bill-exceptions.ts"
 import { makeBillHolds } from "./bill-holds.ts"
 import { makeMissingGoods } from "./missing-goods.ts"
-import { creditShare, matchBill } from "./matching.ts"
+import { makeOrdersOfBills, ORDER, SUPPLIER_ACCOUNT } from "./bill-orders.ts"
+import { creditShare, joinMatches, matchBill } from "./matching.ts"
 import { makeSourceLock } from "./sources.ts"
 import { makeSupplierReferences } from "./supplier-references.ts"
 import { makeCombinedProposals } from "./combined-proposals.ts"
@@ -96,6 +97,7 @@ import {
   RequestMissingGoodsInput,
   TakeBackMissingGoodsInput,
   BillPurchaseOrderInput,
+  BillPurchaseOrdersInput,
   RequestBillVarianceInput,
   CounterpartyTradeInput,
   type BillingDocument,
@@ -125,6 +127,7 @@ import {
 } from "./contract.ts"
 import {
   BillLineNotOnOrder,
+  BillOrdersOfOneSupplier,
   BillingDocumentNotFound,
   CreditExceedsInvoice,
   DocumentNotIssuedHere,
@@ -181,8 +184,8 @@ export type DraftLine = {
   readonly unitPrice: string
   readonly taxCodeId: string | null
   readonly sourceLineId: string | null
-  /** On an invoice that joins several orders: what this line charges (BIL-MONTH-1). */
-  readonly charges?: { readonly orderId: string; readonly deliveryId: string }
+  /** On a document that joins several orders: what this line charges (BIL-MONTH-1, BIL-BILL-7). */
+  readonly charges?: { readonly orderId: string; readonly deliveryId?: string }
   /** Supplier documents: the received value this line clears from goods received not invoiced. */
   readonly matchedValue?: string
 }
@@ -306,6 +309,8 @@ const issuedHere = ({ tenantId, id, openedOn }: BillingDocument) =>
     ? Effect.void
     : Effect.fail(new DocumentNotIssuedHere({ tenantId, invoiceId: id }))
 
+type SupplierBill = Schema.Schema.Type<typeof BillPurchaseOrdersInput>
+
 type Reach = Effect.Success<ReturnType<ReturnType<ReturnType<typeof reachingCommand>>>>
 
 export const makeBillingService = Effect.gen(function* () {
@@ -340,21 +345,23 @@ export const makeBillingService = Effect.gen(function* () {
 
   const requireSameBillDocument = (
     posted: BillingDocument,
-    bill: Pick<
-      Schema.Schema.Type<typeof BillPurchaseOrderInput>,
-      "purchaseOrderId" | "billDate" | "supplierReference"
-    >,
+    bill: SupplierBill,
+    orderIds: ReadonlyArray<string>,
   ) =>
     requireSameDocument(
       posted,
       posted.kind === "supplier_bill" &&
-        posted.sourceType === "procurement.purchase_order" &&
-        posted.sourceId === bill.purchaseOrderId &&
+        orderIds.join() ===
+          bill.orders
+            .map(({ purchaseOrderId }) => purchaseOrderId)
+            .toSorted()
+            .join() &&
         posted.invoiceDate === bill.billDate &&
         posted.supplierReference === bill.supplierReference,
     )
 
   const lockSource = makeSourceLock(database)
+  const ordersOfBills = makeOrdersOfBills(database)
 
   /** A column of the lines already billed per source line by documents of the given kind. */
   const billedSums = (
@@ -964,29 +971,21 @@ export const makeBillingService = Effect.gen(function* () {
           )
   }
 
-  /** Locks a confirmed purchase order and matches the bill's lines against its receipts. */
-  const matchToReceipts = Effect.fnUntraced(function* (
-    decoded: Pick<
-      Schema.Schema.Type<typeof BillPurchaseOrderInput>,
-      "principal" | "tenantId" | "purchaseOrderId" | "lines"
-    >,
+  /** Matches the lines of one confirmed, locked order against its receipts. */
+  const matchOrder = Effect.fnUntraced(function* (
+    { principal, tenantId }: Pick<SupplierBill, "principal" | "tenantId">,
+    { purchaseOrderId, lines }: SupplierBill["orders"][number],
     require: Reach["require"],
   ) {
-    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
-    yield* lockSource(decoded.tenantId, "procurement.purchase_order", decoded.purchaseOrderId)
-
-    const matching = yield* purchasing.getMatching({
-      ...scope,
-      purchaseOrderId: decoded.purchaseOrderId,
-    })
+    const matching = yield* purchasing.getMatching({ principal, tenantId, purchaseOrderId })
 
     yield* require(matching.legalEntityId)
 
     if (matching.status !== "confirmed") {
       return yield* Effect.fail(
         new PurchaseOrderInvalidState({
-          tenantId: decoded.tenantId,
-          purchaseOrderId: decoded.purchaseOrderId,
+          tenantId,
+          purchaseOrderId,
           status: matching.status,
         }),
       )
@@ -995,22 +994,53 @@ export const makeBillingService = Effect.gen(function* () {
     const lineIds = matching.lines.map((line) => line.purchaseOrderLineId)
 
     const match = matchBill(
-      decoded.lines,
+      lines,
       matching.lines,
-      yield* billedQuantities(decoded.tenantId, "supplier_bill", lineIds),
-      yield* creditedPurchaseQuantities(decoded.tenantId, lineIds),
+      yield* billedQuantities(tenantId, "supplier_bill", lineIds),
+      yield* creditedPurchaseQuantities(tenantId, lineIds),
     )
 
     if ("unknownLineId" in match) {
       return yield* Effect.fail(
         new BillLineNotOnOrder({
-          tenantId: decoded.tenantId,
+          tenantId,
           purchaseOrderLineId: match.unknownLineId,
         }),
       )
     }
 
     return { matching, match }
+  })
+
+  /** Locks the orders of a bill and matches them; they are of one supplier account. */
+  const matchToReceipts = Effect.fnUntraced(function* (
+    bill: SupplierBill,
+    require: Reach["require"],
+  ) {
+    // One order of locking, so two bills on the same orders do not wait for each other.
+    for (const id of bill.orders.map(({ purchaseOrderId }) => purchaseOrderId).toSorted()) {
+      yield* lockSource(bill.tenantId, ORDER, id)
+    }
+
+    const matches = yield* Effect.forEach(bill.orders, (order) => matchOrder(bill, order, require))
+    const { matching } = matches[0]!
+
+    const other = matches.find(
+      (one) =>
+        one.matching.supplierAccountId !== matching.supplierAccountId ||
+        one.matching.legalEntityId !== matching.legalEntityId,
+    )
+
+    if (other !== undefined) {
+      return yield* Effect.fail(
+        new BillOrdersOfOneSupplier({
+          tenantId: bill.tenantId,
+          purchaseOrderId: other.matching.purchaseOrderId,
+        }),
+      )
+    }
+
+    return { matching, matches, match: joinMatches(matches.map((one) => one.match)) }
   })
 
   const requestBillVariance = Effect.fn("BillingService.requestBillVariance")(function* (
@@ -1150,6 +1180,74 @@ export const makeBillingService = Effect.gen(function* () {
     return yield* references.recorded(decoded.tenantId, decoded.legalEntityId, decoded.billId)
   })
 
+  const postSupplierBill = (bill: SupplierBill, require: Reach["require"]) =>
+    database.withTransaction(
+      Effect.gen(function* () {
+        const { principal, tenantId, supplierReference } = bill
+        const scope = { principal, tenantId }
+
+        const posted =
+          bill.billId === undefined ? undefined : yield* existing(tenantId, bill.billId)
+
+        if (posted !== undefined) {
+          yield* require(posted.legalEntityId)
+          yield* requireSameBillDocument(posted, bill, yield* ordersOfBills(tenantId, [posted.id]))
+
+          return posted
+        }
+
+        const { matching, matches, match } = yield* matchToReceipts(bill, require)
+        const joined = matches.length > 1
+        const lines: DraftLine[] = []
+
+        for (const { matching: order, match: ofOrder } of matches) {
+          for (const { line, requested, matchedValue } of ofOrder.matched) {
+            const product = yield* products.getProduct({ ...scope, productId: line.productId })
+            lines.push({
+              productId: line.productId,
+              description: describedLine(`${product.code} ${product.name}`, line.description),
+              quantity: requested.quantity,
+              unitPrice: requested.unitPrice,
+              taxCodeId: line.taxCodeId,
+              sourceLineId: line.purchaseOrderLineId,
+              matchedValue: major(matchedValue),
+              ...(joined ? { charges: { orderId: order.purchaseOrderId } } : undefined),
+            })
+          }
+        }
+
+        const document = yield* post({
+          ...scope,
+          invoiceId: bill.billId ?? uuidv7(),
+          legalEntityId: matching.legalEntityId,
+          kind: "supplier_bill",
+          partyId: matching.partyId,
+          invoiceDate: bill.billDate,
+          sourceType: joined ? SUPPLIER_ACCOUNT : ORDER,
+          sourceId: joined ? matching.supplierAccountId : matching.purchaseOrderId,
+          creditedInvoiceId: null,
+          supplierReference,
+          lines,
+          journal: supplierBillJournal,
+        })
+
+        const similar = yield* references.enter({
+          tenantId,
+          legalEntityId: document.legalEntityId,
+          partyId: document.partyId,
+          invoiceId: document.id,
+          supplierReference,
+          invoiceDate: document.invoiceDate,
+          total: document.total,
+        })
+
+        yield* holds.place(scope, document, match, similar)
+
+        return document
+      }),
+      "billing.supplier_bill.atomic",
+    )
+
   const billPurchaseOrder = Effect.fn("BillingService.billPurchaseOrder")(function* (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
   ) {
@@ -1158,72 +1256,22 @@ export const makeBillingService = Effect.gen(function* () {
       BillingCapabilities.supplierBillCreate,
     )(input)
 
-    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+    const { purchaseOrderId, lines, ...bill } = decoded
 
-    return yield* database.withTransaction(
-      Effect.gen(function* () {
-        const posted =
-          decoded.billId === undefined
-            ? undefined
-            : yield* existing(decoded.tenantId, decoded.billId)
-
-        if (posted !== undefined) {
-          yield* require(posted.legalEntityId)
-          yield* requireSameBillDocument(posted, decoded)
-
-          return posted
-        }
-
-        const billId = decoded.billId ?? uuidv7()
-        const { matching, match } = yield* matchToReceipts(decoded, require)
-        const lines: DraftLine[] = []
-
-        for (const { line, requested, matchedValue } of match.matched) {
-          const product = yield* products.getProduct({ ...scope, productId: line.productId })
-          lines.push({
-            productId: line.productId,
-            description: describedLine(`${product.code} ${product.name}`, line.description),
-            quantity: requested.quantity,
-            unitPrice: requested.unitPrice,
-            taxCodeId: line.taxCodeId,
-            sourceLineId: line.purchaseOrderLineId,
-            matchedValue: major(matchedValue),
-          })
-        }
-
-        const bill = yield* post({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
-          invoiceId: billId,
-          legalEntityId: matching.legalEntityId,
-          kind: "supplier_bill",
-          partyId: matching.partyId,
-          invoiceDate: decoded.billDate,
-          sourceType: "procurement.purchase_order",
-          sourceId: decoded.purchaseOrderId,
-          creditedInvoiceId: null,
-          supplierReference: decoded.supplierReference,
-          lines,
-          journal: supplierBillJournal,
-        })
-
-        const numbered = {
-          tenantId: bill.tenantId,
-          legalEntityId: bill.legalEntityId,
-          partyId: bill.partyId,
-          invoiceId: bill.id,
-          supplierReference: decoded.supplierReference,
-          invoiceDate: bill.invoiceDate,
-          total: bill.total,
-        }
-
-        const similar = yield* references.enter(numbered)
-        yield* holds.place(scope, bill, match, similar)
-
-        return bill
-      }),
-      "billing.supplier_bill.atomic",
+    return yield* postSupplierBill({ ...bill, orders: [{ purchaseOrderId, lines }] }, require).pipe(
+      Effect.catchTag("BillOrdersOfOneSupplier", Effect.die),
     )
+  })
+
+  const billPurchaseOrders = Effect.fn("BillingService.billPurchaseOrders")(function* (
+    input: Schema.Codec.Encoded<typeof BillPurchaseOrdersInput>,
+  ) {
+    const { decoded, require } = yield* reaching(
+      BillPurchaseOrdersInput,
+      BillingCapabilities.supplierBillCreate,
+    )(input)
+
+    return yield* postSupplierBill(decoded, require)
   })
 
   /** The credit settles the invoice first; any remainder stays open as a credit balance. */
@@ -1324,11 +1372,13 @@ export const makeBillingService = Effect.gen(function* () {
     if (invoice.kind === "supplier_bill") {
       if (creditedInFull) yield* references.free(tenantId, invoice.id)
 
-      if (invoice.sourceId !== null) {
-        yield* missingGoods.review({ principal, tenantId }, invoice.sourceId, "credit", creditDate)
+      const { own, orders } = yield* holds.ordersOfCredited(tenantId, invoice.id)
+
+      for (const orderId of own) {
+        yield* missingGoods.review({ principal, tenantId }, orderId, "credit", creditDate)
       }
 
-      yield* holds.reviewCredited({ principal, tenantId }, invoice)
+      yield* holds.review({ principal, tenantId }, orders, "credit")
     }
 
     return yield* applyNewCredit(invoice, creditNote)
@@ -2401,6 +2451,7 @@ export const makeBillingService = Effect.gen(function* () {
     checkSupplierInvoice,
     listBillLookalikes,
     billPurchaseOrder,
+    billPurchaseOrders,
     creditInvoice,
     creditReturn,
     applyCredit,

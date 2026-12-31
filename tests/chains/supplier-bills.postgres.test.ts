@@ -683,3 +683,190 @@ it.effect.skipIf(databaseUrl === undefined)(
     ),
   { timeout: 120_000 },
 )
+
+// [BIL-BILL-7] [BIL-MISSING-1] ADR-0281
+it.effect.skipIf(databaseUrl === undefined)(
+  "posts one bill for several orders of a supplier, with one hold that waits for all of them",
+  () =>
+    withTemporaryDatabase(databaseUrl!, (client) =>
+      Effect.gen(function* () {
+        yield* runMigrations(client)
+        const { tenantId, legalEntityId } = yield* seedErpFixture(client)
+        const scope = { principal: clerk, tenantId }
+
+        yield* Effect.gen(function* () {
+          const billing = yield* BillingService
+          const { supplier, order, balance } = yield* purchasingFixture(scope, legalEntityId)
+          const vendor = yield* supplier("PT Satu")
+          const make = () => order(vendor.accountId, { quantity: "10" })
+
+          type Order = Effect.Success<ReturnType<typeof make>>
+
+          const held = billing
+            .listHeldBills({ ...scope, legalEntityId })
+            .pipe(Effect.map((bills) => bills.map(({ invoiceId }) => invoiceId)))
+
+          const missing = billing
+            .listMissingGoods({ ...scope, legalEntityId })
+            .pipe(
+              Effect.map((lines) =>
+                lines.map((line) => [line.purchaseOrderId, line.missing] as const),
+              ),
+            )
+
+          const join = (
+            supplierReference: string,
+            orders: ReadonlyArray<readonly [Order, string, string?]>,
+            billId = uuidv7(),
+          ) =>
+            billing.billPurchaseOrders({
+              ...scope,
+              billId,
+              billDate: tenth,
+              supplierReference,
+              orders: orders.map(
+                ([{ purchaseOrderId, purchaseOrderLineId }, quantity, unitPrice = "100.00"]) => ({
+                  purchaseOrderId,
+                  lines: [{ purchaseOrderLineId, quantity, unitPrice }],
+                }),
+              ),
+            })
+
+          const first = yield* make()
+          const second = yield* make()
+          yield* first.receive("10", tenth)
+
+          // ---- One paper, one debt. The goods of the second order are not here, so all of it waits.
+          const bill = yield* join("GABUNG-1", [
+            [first, "10"],
+            [second, "4"],
+          ])
+
+          assert.deepInclude(bill, {
+            total: "1400.00",
+            sourceType: "procurement.supplier_account",
+            sourceId: vendor.accountId,
+          })
+          assert.deepStrictEqual(
+            bill.lines.map((line) => [line.orderId, line.deliveryId]),
+            [
+              [first.purchaseOrderId, undefined],
+              [second.purchaseOrderId, undefined],
+            ],
+          )
+          assert.deepInclude((yield* billing.listHeldBills({ ...scope, legalEntityId }))[0], {
+            invoiceId: bill.id,
+            quantityDifference: "400.00",
+            tolerance: "28.00",
+          })
+          assert.deepStrictEqual(yield* missing, [[second.purchaseOrderId, "4"]])
+
+          // It stands on both orders, and a retry finds it; another set of orders is another bill.
+          for (const { purchaseOrderId } of [first, second]) {
+            const found = yield* billing.listDocuments({
+              ...scope,
+              legalEntityId,
+              sourceId: purchaseOrderId,
+            })
+
+            assert.deepStrictEqual(
+              found.map(({ id }) => id),
+              [bill.id],
+            )
+          }
+
+          const again = [
+            [second, "4"],
+            [first, "10"],
+          ] as const
+
+          assert.strictEqual((yield* join("GABUNG-1", again, bill.id)).number, bill.number)
+          assert.strictEqual(
+            yield* refusal(join("GABUNG-1", [[first, "10"]], bill.id)),
+            "BillingDocumentIdInUse",
+          )
+
+          // Units that this bill took are gone for the next bill of the order.
+          yield* second.receive("4", tenth)
+          assert.deepStrictEqual(yield* held, [])
+          assert.deepStrictEqual(yield* missing, [])
+          assert.strictEqual(yield* balance("goods_received_not_invoiced", day), "0.00")
+          const more = yield* second.bill("SISA", { quantity: "1" }, tenth)
+          assert.deepStrictEqual(yield* held, [more.id])
+
+          // ---- Both orders come at the same moment; whoever looks last sees both, so the hold ends.
+          const left = yield* make()
+          const right = yield* make()
+
+          const waiting = yield* join("GABUNG-2", [
+            [left, "10"],
+            [right, "10"],
+          ])
+
+          yield* Effect.all([left.receive("10", tenth), right.receive("10", tenth)], {
+            concurrency: 2,
+          })
+          assert.notInclude(yield* held, waiting.id)
+
+          // ---- A credit note on the line of the order that never comes ends the hold too.
+          const here = yield* make()
+          const never = yield* make()
+          yield* here.receive("10", tenth)
+
+          const credited = yield* join("GABUNG-3", [
+            [here, "10"],
+            [never, "5"],
+          ])
+
+          assert.include(yield* held, credited.id)
+          yield* billing.creditInvoice({
+            ...scope,
+            invoiceId: credited.id,
+            creditDate: day,
+            lines: [{ invoiceLineId: credited.lines[1]!.id, quantity: "5" }],
+          })
+          assert.notInclude(yield* held, credited.id)
+
+          // ---- A cheaper line does not hide a dearer one, and one tolerance counts for the paper.
+          const cheap = yield* make()
+          const dear = yield* make()
+          yield* cheap.receive("10", tenth)
+          yield* dear.receive("10", tenth)
+
+          const uneven = yield* join("GABUNG-4", [
+            [cheap, "10", "90.00"],
+            [dear, "10", "105.00"],
+          ])
+
+          assert.deepInclude(
+            (yield* billing.listHeldBills({ ...scope, legalEntityId })).find(
+              ({ invoiceId }) => invoiceId === uneven.id,
+            ),
+            { quantityDifference: "0.00", priceDifference: "50.00", tolerance: "40.00" },
+          )
+
+          // ---- One bill is of one supplier, and names an order once.
+          const stranger = yield* order((yield* supplier("PT Dua")).accountId, { quantity: "10" })
+          assert.strictEqual(
+            yield* refusal(
+              join("CAMPUR", [
+                [first, "1"],
+                [stranger, "1"],
+              ]),
+            ),
+            "BillOrdersOfOneSupplier",
+          )
+          assert.strictEqual(
+            yield* refusal(
+              join("DOBEL", [
+                [first, "1"],
+                [first, "1"],
+              ]),
+            ),
+            "SchemaError",
+          )
+        }).pipe(Effect.provide(erpChainLayers(client, grantsIn(tenantId))))
+      }),
+    ),
+  { timeout: 120_000 },
+)

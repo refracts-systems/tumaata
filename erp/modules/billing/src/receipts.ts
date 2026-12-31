@@ -31,7 +31,7 @@ export const BillingFollowsReceiptsLive = Layer.effect(
       Effect.gen(function* () {
         const scope = { principal, tenantId }
         yield* missingGoods.review(scope, purchaseOrderId, "arrival", receiptDate)
-        yield* holds.review(scope, purchaseOrderId, "arrival")
+        yield* holds.review(scope, [purchaseOrderId], "arrival")
       }).pipe(
         // The receipt was decoded, and its own value was posted on this day in this ledger just now.
         Effect.catchTags({
