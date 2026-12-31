@@ -1287,7 +1287,13 @@ Version 1 simulation focuses on:
   the look are three rights ([ADR-0301](../decisions/0301-derive-the-stages-of-a-flow-from-its-steps.md));
 - an approval is one step whose levels are a table of limits and roles, owned by Approvals; limits are in
   the base currency, a legal entity may have its own table, and the level above may step in
-  ([ADR-0302](../decisions/0302-set-approval-levels-inside-the-approval-step.md)).
+  ([ADR-0302](../decisions/0302-set-approval-levels-inside-the-approval-step.md));
+- one view of all rules of a version: a decision matrix, the links from data to rules to roles, and the same content for an
+  agent. It is worked out by the engine that replays documents and is never written by hand. An agent reads it and may
+  propose a draft, and holds no names of people and no documents.
+
+A draft can be discarded by whoever may draft. It is kept and can be restored while the flow has no other draft, and its
+number is not used again. Discarding changes nothing for the version in force.
 
 Basic version 1 analysis may report:
 
