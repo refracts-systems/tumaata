@@ -34,10 +34,11 @@ const cashAndEquity = [line("acc-cash", "500.00", "0"), line("acc-equity", "0", 
 const balanced = [...cashAndEquity, line("acc-clearing", "500.00", "0")]
 
 const post = (
+  target: PostOpeningJournal["target"],
   lines: ReadonlyArray<ReturnType<typeof line>>,
   postingDate = "2026-10-31",
   legalEntityId = "le-1",
-) => new PostOpeningJournal({ legalEntityId, postingDate, lines, rules })
+) => new PostOpeningJournal({ target, legalEntityId, postingDate, lines, rules })
 
 const posted = (
   lines: ReadonlyArray<ReturnType<typeof line>>,
@@ -52,19 +53,18 @@ const stillPosted = (state: typeof Journal.definition.state.Type) => {
 }
 
 describe("Accounting on Alchemy", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Ledger), []))
+  it.effect("the model is well defined", () => story())
 
   // [ACC-OPEN-2]
   it.effect("posts an opening journal that leaves the control accounts to their owners", () =>
-    story(Story.when(opening, post(balanced)), Story.then(opening, posted(balanced))),
+    story(Story.when(post(opening.id, balanced)), Story.then(opening, posted(balanced))),
   )
 
   // [ACC-OPEN-2]
   it.effect("refuses a line on the receivable, payable, or inventory account", () =>
     story(
       Story.when(
-        opening,
-        post([
+        post(opening.id, [
           ...cashAndEquity,
           line("acc-receivable", "300.00", "0"),
           line("acc-clearing", "200.00", "0"),
@@ -74,8 +74,7 @@ describe("Accounting on Alchemy", () => {
         new OpeningJournalControlAccount({ role: "receivable", accountId: "acc-receivable" }),
       ),
       Story.when(
-        opening,
-        post([
+        post(opening.id, [
           ...cashAndEquity,
           line("acc-payable", "0", "200.00"),
           line("acc-clearing", "700.00", "0"),
@@ -85,8 +84,7 @@ describe("Accounting on Alchemy", () => {
         new OpeningJournalControlAccount({ role: "payable", accountId: "acc-payable" }),
       ),
       Story.when(
-        opening,
-        post([
+        post(opening.id, [
           ...cashAndEquity,
           line("acc-inventory", "400.00", "0"),
           line("acc-clearing", "100.00", "0"),
@@ -104,8 +102,7 @@ describe("Accounting on Alchemy", () => {
   it.effect("names the first control role when several are touched", () =>
     story(
       Story.when(
-        opening,
-        post([line("acc-inventory", "1.00", "0"), line("acc-receivable", "0", "1.00")]),
+        post(opening.id, [line("acc-inventory", "1.00", "0"), line("acc-receivable", "0", "1.00")]),
       ),
       Story.rejected(
         new OpeningJournalControlAccount({ role: "receivable", accountId: "acc-receivable" }),
@@ -117,8 +114,8 @@ describe("Accounting on Alchemy", () => {
   it.effect("ignores a control role the legal entity has no posting rule for", () =>
     story(
       Story.when(
-        opening,
         new PostOpeningJournal({
+          target: opening.id,
           legalEntityId: "le-1",
           postingDate: "2026-10-31",
           lines: [line("acc-receivable", "1.00", "0"), line("acc-equity", "0", "1.00")],
@@ -139,13 +136,12 @@ describe("Accounting on Alchemy", () => {
     () =>
       story(
         Story.given(opening, posted(balanced)),
-        Story.when(opening, post([...balanced].reverse())),
+        Story.when(post(opening.id, [...balanced].reverse())),
         Story.then(opening),
-        Story.when(opening, post(balanced, "2026-11-30")),
+        Story.when(post(opening.id, balanced, "2026-11-30")),
         Story.rejected(new JournalIdempotencyConflict()),
         Story.when(
-          opening,
-          post([
+          post(opening.id, [
             line("acc-cash", "600.00", "0"),
             line("acc-equity", "0", "1000.00"),
             line("acc-clearing", "400.00", "0"),
@@ -163,8 +159,7 @@ describe("Accounting on Alchemy", () => {
     story(
       Story.given(opening, posted(balanced)),
       Story.when(
-        Journal.ref("accounting.opening_balance/le-2"),
-        post(balanced, "2026-10-31", "le-2"),
+        post(Journal.ref("accounting.opening_balance/le-2").id, balanced, "2026-10-31", "le-2"),
       ),
       Story.then(
         Journal.ref("accounting.opening_balance/le-2"),

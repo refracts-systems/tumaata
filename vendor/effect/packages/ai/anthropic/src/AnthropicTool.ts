@@ -9,7 +9,6 @@
  * @since 4.0.0
  */
 import * as Tool from "effect/ai/Tool"
-import * as Context from "effect/Context"
 import * as Schema from "effect/Schema"
 import * as Generated from "./Generated.ts"
 
@@ -362,7 +361,7 @@ const CodeExecution_20250522_Parameters = Schema.Union([
 // -----------------------------------------------------------------------------
 
 /**
- * Schema for the 2025-08-25 code execution tool input, containing the code to execute.
+ * Schema for the code-only input variant of the 2025-08-25 code execution tool.
  *
  * **When to use**
  *
@@ -382,7 +381,7 @@ export const CodeExecution_20250825_Parameters = Schema.Struct({
   code: Schema.String
 })
 /**
- * Input payload for the 2025-08-25 Anthropic code execution tool.
+ * Code-only input payload for the 2025-08-25 Anthropic code execution tool.
  *
  * **When to use**
  *
@@ -448,11 +447,11 @@ export const CodeExecution_20250522 = Tool.providerDefined({
  *
  * **Details**
  *
- * Requires the `code-execution-2025-08-25` beta header and uses
- * `CodeExecution_20250825_Parameters` as its input schema.
+ * Requires the `code-execution-2025-08-25` beta header. Accepts code-only input,
+ * bash commands, and text editor view, create, and replace operations.
  *
  * @see {@link CodeExecution_20250522} for the older 2025-05-22 code execution tool
- * @see {@link CodeExecution_20250825_Parameters} for the input schema consumed by this tool
+ * @see {@link CodeExecution_20250825_Parameters} for the code-only input schema
  *
  * @stability unstable
  * @category tools
@@ -462,7 +461,13 @@ export const CodeExecution_20250825 = Tool.providerDefined({
   id: "anthropic.code_execution_20250825",
   customName: "AnthropicCodeExecution",
   providerName: "code_execution",
-  parameters: CodeExecution_20250825_Parameters,
+  parameters: Schema.Union([
+    CodeExecution_20250825_Parameters,
+    CodeExecutionBashCommand,
+    CodeExecutionTextEditorView,
+    CodeExecutionTextEditorCreate,
+    CodeExecutionTextEditorStrReplace
+  ]),
   success: Schema.Union([
     Generated.BetaResponseCodeExecutionResultBlock,
     Generated.BetaResponseEncryptedCodeExecutionResultBlock,
@@ -2640,13 +2645,18 @@ export type ToolSearchBM25Parameters = typeof ToolSearchBM25Parameters.Type
  *
  * **Details**
  *
- * When `true`, the tool definition is sent with `defer_loading: true`. The
- * default is `false`, which sends no `defer_loading` field.
+ * This is the same annotation as `Tool.DeferLoading` from `effect/ai`, which
+ * toolkits shared between providers can use directly.
+ *
+ * When `true` and the request includes a tool search tool, the tool definition
+ * is sent with `defer_loading: true`. The default is `false`, which sends no
+ * `defer_loading` field.
  *
  * **Gotchas**
  *
- * Anthropic requires at least one non-deferred tool, normally the tool search
- * tool itself. The annotation has no effect on provider-defined tools.
+ * Without a tool search tool in the request, Claude could not discover the
+ * deferred tool, so it is loaded normally. The annotation has no effect on
+ * provider-defined tools.
  *
  * **Example** (Deferring a tool until it is searched)
  *
@@ -2670,9 +2680,7 @@ export type ToolSearchBM25Parameters = typeof ToolSearchBM25Parameters.Type
  * @category annotations
  * @since 4.1.2
  */
-export const DeferLoading = Context.Reference<boolean>("@effect/ai-anthropic/AnthropicTool/DeferLoading", {
-  defaultValue: () => false
-})
+export const DeferLoading = Tool.DeferLoading
 
 /**
  * Defines regex-based tool search for Claude models.

@@ -43,8 +43,8 @@ export class OpeningJournalPosted extends Domain.Event("OpeningJournalPosted", {
 }) {}
 
 export class PostOpeningJournal extends Domain.Command("PostOpeningJournal", {
-  target: JournalRef,
   input: {
+    target: JournalRef,
     legalEntityId: Schema.String,
     postingDate: Schema.String,
     lines: Schema.Array(Line),
@@ -85,6 +85,7 @@ export class Journal extends Domain.Aggregate("Journal", {
   state: JournalState,
   initial: Unposted.make({}),
   commands: [PostOpeningJournal],
+  keyOf: (cmd) => cmd.target,
   decide: {
     PostOpeningJournal: (journal, cmd) => {
       // A retried posting repeats the posted entry; it is judged before control accounts, as the store does.

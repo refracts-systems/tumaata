@@ -72,14 +72,31 @@ const tenOnHand = new StockReceived({ quantity: 10n })
 const entity = "le-1"
 const otherEntity = "le-2"
 
-const reserve = (reservationId: string, quantity: bigint) =>
-  new ReserveStock({ reservationId, quantity, warehouseLegalEntityId: entity })
+const reserve = (target: ReserveStock["target"], reservationId: string, quantity: bigint) =>
+  new ReserveStock({ target, reservationId, quantity, warehouseLegalEntityId: entity })
 
-const reserveFor = (reservationId: string, quantity: bigint, legalEntityId: string) =>
-  new ReserveStock({ reservationId, quantity, warehouseLegalEntityId: entity, legalEntityId })
+const reserveFor = (
+  target: ReserveStock["target"],
+  reservationId: string,
+  quantity: bigint,
+  legalEntityId: string,
+) =>
+  new ReserveStock({
+    target,
+    reservationId,
+    quantity,
+    warehouseLegalEntityId: entity,
+    legalEntityId,
+  })
 
-const correct = (idempotencyKey: string, adjustment: bigint, overrides: { unit?: string } = {}) =>
+const correct = (
+  target: CorrectStock["target"],
+  idempotencyKey: string,
+  adjustment: bigint,
+  overrides: { unit?: string } = {},
+) =>
   new CorrectStock({
+    target,
     idempotencyKey,
     adjustment,
     unitOfMeasure: overrides.unit ?? "EA",
@@ -91,22 +108,22 @@ const corrected = (idempotencyKey: string, adjustment: bigint) =>
   new StockCorrected({ idempotencyKey, adjustment, unitOfMeasure: "EA", reason: "count" })
 
 describe("Inventory class A on Alchemy", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(InventoryClassA), []))
+  it.effect("the model is well defined", () => story())
 
   // [INV-STOCK-1]
   it.effect("a reservation within available stock is made and one above it changes nothing", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(item, reserve("r-1", 4n)),
+      Story.when(reserve(item.id, "r-1", 4n)),
       Story.then(item, new StockReserved({ reservationId: "r-1", quantity: 4n })),
-      Story.when(item, reserve("r-2", 7n)),
+      Story.when(reserve(item.id, "r-2", 7n)),
       Story.rejected(new StockUnavailable({ available: 6n, requested: 7n })),
       Story.then(item),
       Story.state(item, holds({ onHand: 10n, reserved: 4n })),
       // Exactly the available quantity is still available.
-      Story.when(item, reserve("r-3", 6n)),
+      Story.when(reserve(item.id, "r-3", 6n)),
       Story.then(item, new StockReserved({ reservationId: "r-3", quantity: 6n })),
-      Story.when(item, reserve("r-4", 1n)),
+      Story.when(reserve(item.id, "r-4", 1n)),
       Story.rejected(new StockUnavailable({ available: 0n, requested: 1n })),
     ),
   )
@@ -114,7 +131,7 @@ describe("Inventory class A on Alchemy", () => {
   // [INV-STOCK-1]
   it.effect("stock with no balance has nothing to reserve", () =>
     story(
-      Story.when(item, reserve("r-1", 1n)),
+      Story.when(reserve(item.id, "r-1", 1n)),
       Story.rejected(new StockUnavailable({ available: 0n, requested: 1n })),
       Story.then(item),
     ),
@@ -124,9 +141,9 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("repeating a reservation reserves nothing more", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(item, reserve("r-1", 4n)),
+      Story.when(reserve(item.id, "r-1", 4n)),
       Story.then(item, new StockReserved({ reservationId: "r-1", quantity: 4n })),
-      Story.when(item, reserve("r-1", 4n)),
+      Story.when(reserve(item.id, "r-1", 4n)),
       Story.then(item),
       Story.state(item, holds({ reserved: 4n })),
     ),
@@ -136,16 +153,16 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a reservation is released exactly once and its stock is available again", () =>
     story(
       Story.given(item, tenOnHand, new StockReserved({ reservationId: "r-1", quantity: 10n })),
-      Story.when(item, reserve("r-2", 1n)),
+      Story.when(reserve(item.id, "r-2", 1n)),
       Story.rejected(new StockUnavailable({ available: 0n, requested: 1n })),
-      Story.when(item, new ReleaseReservation({ reservationId: "r-1" })),
+      Story.when(new ReleaseReservation({ target: item.id, reservationId: "r-1" })),
       Story.then(item, new ReservationReleased({ reservationId: "r-1", quantity: 10n })),
       Story.state(item, holds({ onHand: 10n, reserved: 0n })),
-      Story.when(item, new ReleaseReservation({ reservationId: "r-1" })),
+      Story.when(new ReleaseReservation({ target: item.id, reservationId: "r-1" })),
       Story.then(item),
-      Story.when(item, new FulfillReservation({ reservationId: "r-1" })),
+      Story.when(new FulfillReservation({ target: item.id, reservationId: "r-1" })),
       Story.rejected(new ReservationInvalidState({ reservationId: "r-1", status: "released" })),
-      Story.when(item, reserve("r-2", 1n)),
+      Story.when(reserve(item.id, "r-2", 1n)),
       Story.then(item, new StockReserved({ reservationId: "r-2", quantity: 1n })),
     ),
   )
@@ -154,15 +171,15 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a reservation is fulfilled exactly once and removes its stock", () =>
     story(
       Story.given(item, tenOnHand, new StockReserved({ reservationId: "r-1", quantity: 4n })),
-      Story.when(item, new FulfillReservation({ reservationId: "r-1" })),
+      Story.when(new FulfillReservation({ target: item.id, reservationId: "r-1" })),
       Story.then(item, new ReservationFulfilled({ reservationId: "r-1", quantity: 4n })),
       Story.state(item, holds({ onHand: 6n, reserved: 0n })),
-      Story.when(item, new FulfillReservation({ reservationId: "r-1" })),
+      Story.when(new FulfillReservation({ target: item.id, reservationId: "r-1" })),
       Story.then(item),
       Story.state(item, holds({ onHand: 6n, reserved: 0n })),
-      Story.when(item, new ReleaseReservation({ reservationId: "r-1" })),
+      Story.when(new ReleaseReservation({ target: item.id, reservationId: "r-1" })),
       Story.rejected(new ReservationInvalidState({ reservationId: "r-1", status: "fulfilled" })),
-      Story.when(item, new ReleaseReservation({ reservationId: "r-9" })),
+      Story.when(new ReleaseReservation({ target: item.id, reservationId: "r-9" })),
       Story.rejected(new ReservationNotFound({ reservationId: "r-9" })),
     ),
   )
@@ -170,19 +187,23 @@ describe("Inventory class A on Alchemy", () => {
   // [INV-STOCK-2]
   it.effect("balances are the sum of the movements appended, and a repeat appends none", () =>
     story(
-      Story.when(item, new ReceiveStock({ quantity: 10n, warehouseLegalEntityId: entity })),
+      Story.when(
+        new ReceiveStock({ target: item.id, quantity: 10n, warehouseLegalEntityId: entity }),
+      ),
       Story.then(item, tenOnHand),
-      Story.when(item, new ReceiveStock({ quantity: 5n, warehouseLegalEntityId: entity })),
+      Story.when(
+        new ReceiveStock({ target: item.id, quantity: 5n, warehouseLegalEntityId: entity }),
+      ),
       Story.then(item, new StockReceived({ quantity: 5n })),
-      Story.when(item, reserve("r-1", 6n)),
+      Story.when(reserve(item.id, "r-1", 6n)),
       Story.then(item, new StockReserved({ reservationId: "r-1", quantity: 6n })),
-      Story.when(item, correct("c-1", -3n)),
+      Story.when(correct(item.id, "c-1", -3n)),
       Story.then(item, corrected("c-1", -3n)),
-      Story.when(item, new FulfillReservation({ reservationId: "r-1" })),
+      Story.when(new FulfillReservation({ target: item.id, reservationId: "r-1" })),
       Story.then(item, new ReservationFulfilled({ reservationId: "r-1", quantity: 6n })),
       // 10 + 5 - 3 - 6 on hand, nothing reserved.
       Story.state(item, holds({ onHand: 6n, reserved: 0n })),
-      Story.when(item, correct("c-1", -3n)),
+      Story.when(correct(item.id, "c-1", -3n)),
       Story.then(item),
       Story.state(item, holds({ onHand: 6n, reserved: 0n })),
     ),
@@ -223,14 +244,14 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a correction keeps reserved stock: it may remove stock down to the reservation", () =>
     story(
       Story.given(item, tenOnHand, new StockReserved({ reservationId: "r-1", quantity: 4n })),
-      Story.when(item, correct("c-1", -6n)),
+      Story.when(correct(item.id, "c-1", -6n)),
       Story.then(item, corrected("c-1", -6n)),
       Story.state(item, holds({ onHand: 4n, reserved: 4n })),
-      Story.when(item, correct("c-2", -1n)),
+      Story.when(correct(item.id, "c-2", -1n)),
       Story.rejected(new StockUnavailable({ available: 0n, requested: 1n })),
       Story.then(item),
       // The reservation survived both corrections and can still be fulfilled.
-      Story.when(item, new FulfillReservation({ reservationId: "r-1" })),
+      Story.when(new FulfillReservation({ target: item.id, reservationId: "r-1" })),
       Story.then(item, new ReservationFulfilled({ reservationId: "r-1", quantity: 4n })),
       Story.state(item, holds({ onHand: 0n, reserved: 0n })),
     ),
@@ -240,13 +261,13 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a correction is applied once per request", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(item, correct("c-1", -2n)),
+      Story.when(correct(item.id, "c-1", -2n)),
       Story.then(item, corrected("c-1", -2n)),
-      Story.when(item, correct("c-1", -2n)),
+      Story.when(correct(item.id, "c-1", -2n)),
       Story.then(item),
       Story.state(item, holds({ onHand: 8n })),
       // A request with the same key and other content is refused, not applied.
-      Story.when(item, correct("c-1", -3n)),
+      Story.when(correct(item.id, "c-1", -3n)),
       Story.rejected(new CorrectionKeyReused({ idempotencyKey: "c-1" })),
       Story.state(item, holds({ onHand: 8n })),
     ),
@@ -256,10 +277,10 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a correction states the unit of measure of the item", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(item, correct("c-1", 1n, { unit: "BOX" })),
+      Story.when(correct(item.id, "c-1", 1n, { unit: "BOX" })),
       Story.rejected(new UnitOfMeasureMismatch({ expected: "EA", actual: "BOX" })),
       Story.then(item),
-      Story.when(item, correct("c-2", 1n)),
+      Story.when(correct(item.id, "c-2", 1n)),
       Story.then(item, corrected("c-2", 1n)),
     ),
   )
@@ -268,8 +289,8 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a receipt for another legal entity than the warehouse's is refused", () =>
     story(
       Story.when(
-        item,
         new ReceiveStock({
+          target: item.id,
           quantity: 1n,
           warehouseLegalEntityId: entity,
           legalEntityId: otherEntity,
@@ -283,12 +304,18 @@ describe("Inventory class A on Alchemy", () => {
       ),
       Story.then(item),
       Story.when(
-        item,
-        new ReceiveStock({ quantity: 2n, warehouseLegalEntityId: entity, legalEntityId: entity }),
+        new ReceiveStock({
+          target: item.id,
+          quantity: 2n,
+          warehouseLegalEntityId: entity,
+          legalEntityId: entity,
+        }),
       ),
       Story.then(item, new StockReceived({ quantity: 2n })),
       // A receipt that names no legal entity makes no claim.
-      Story.when(item, new ReceiveStock({ quantity: 3n, warehouseLegalEntityId: entity })),
+      Story.when(
+        new ReceiveStock({ target: item.id, quantity: 3n, warehouseLegalEntityId: entity }),
+      ),
       Story.then(item, new StockReceived({ quantity: 3n })),
     ),
   )
@@ -297,7 +324,7 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a reservation for another legal entity than the warehouse's reserves nothing", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(item, reserveFor("r-1", 1n, otherEntity)),
+      Story.when(reserveFor(item.id, "r-1", 1n, otherEntity)),
       Story.rejected(
         new WarehouseLegalEntityMismatch({
           warehouseLegalEntityId: entity,
@@ -305,7 +332,7 @@ describe("Inventory class A on Alchemy", () => {
         }),
       ),
       Story.then(item),
-      Story.when(item, reserveFor("r-1", 1n, entity)),
+      Story.when(reserveFor(item.id, "r-1", 1n, entity)),
       Story.then(item, new StockReserved({ reservationId: "r-1", quantity: 1n })),
     ),
   )
@@ -314,8 +341,8 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("a transfer never crosses legal entities", () =>
     story(
       Story.when(
-        transfer,
         new CreateTransfer({
+          target: transfer.id,
           sourceWarehouseId: "w-1",
           destinationWarehouseId: "w-2",
           sourceLegalEntityId: entity,
@@ -331,8 +358,8 @@ describe("Inventory class A on Alchemy", () => {
       ),
       Story.then(transfer),
       Story.when(
-        transfer,
         new CreateTransfer({
+          target: transfer.id,
           sourceWarehouseId: "w-1",
           destinationWarehouseId: "w-2",
           sourceLegalEntityId: entity,
@@ -357,15 +384,21 @@ describe("Inventory class A on Alchemy", () => {
     () =>
       story(
         Story.given(valuation, new ValueReceived({ quantity: 4n, value: 4000n })),
-        Story.when(valuation, new IssueValue({ itemId: "A", sourceId: "d-1", quantity: 5n })),
+        Story.when(
+          new IssueValue({ target: valuation.id, itemId: "A", sourceId: "d-1", quantity: 5n }),
+        ),
         Story.rejected(new StockValuationUnavailable({ valued: 4n, requested: 5n })),
         Story.then(valuation),
         Story.state(valuation, holdsValuation({ quantity: 4n, value: 4000n })),
         // The last valued units take the remaining value.
-        Story.when(valuation, new IssueValue({ itemId: "A", sourceId: "d-2", quantity: 4n })),
+        Story.when(
+          new IssueValue({ target: valuation.id, itemId: "A", sourceId: "d-2", quantity: 4n }),
+        ),
         Story.then(valuation, new ValueIssued({ sourceId: "d-2", quantity: 4n, value: 4000n })),
         Story.state(valuation, holdsValuation({ quantity: 0n, value: 0n })),
-        Story.when(valuation, new IssueValue({ itemId: "A", sourceId: "d-3", quantity: 1n })),
+        Story.when(
+          new IssueValue({ target: valuation.id, itemId: "A", sourceId: "d-3", quantity: 1n }),
+        ),
         Story.rejected(new StockValuationUnavailable({ valued: 0n, requested: 1n })),
       ),
   )
@@ -374,12 +407,18 @@ describe("Inventory class A on Alchemy", () => {
   it.effect("stock that was never valued has no cost to issue", () =>
     story(
       Story.given(item, tenOnHand),
-      Story.when(valuation, new IssueValue({ itemId: "A", sourceId: "d-1", quantity: 1n })),
+      Story.when(
+        new IssueValue({ target: valuation.id, itemId: "A", sourceId: "d-1", quantity: 1n }),
+      ),
       Story.rejected(new StockValuationUnavailable({ valued: 0n, requested: 1n })),
       Story.then(valuation),
-      Story.when(valuation, new ReceiveValue({ itemId: "A", quantity: 3n, value: 300n })),
+      Story.when(
+        new ReceiveValue({ target: valuation.id, itemId: "A", quantity: 3n, value: 300n }),
+      ),
       Story.then(valuation, new ValueReceived({ quantity: 3n, value: 300n })),
-      Story.when(valuation, new IssueValue({ itemId: "A", sourceId: "d-1", quantity: 1n })),
+      Story.when(
+        new IssueValue({ target: valuation.id, itemId: "A", sourceId: "d-1", quantity: 1n }),
+      ),
       Story.then(valuation, new ValueIssued({ sourceId: "d-1", quantity: 1n, value: 100n })),
     ),
   )
@@ -389,18 +428,33 @@ describe("Inventory class A on Alchemy", () => {
     story(
       Story.given(valuation, new ValueReceived({ quantity: 4n, value: 4000n })),
       Story.when(
-        valuation,
-        new IssueValue({ itemId: "A", sourceId: "d-1", quantity: 2n, issueValue: 4001n }),
+        new IssueValue({
+          target: valuation.id,
+          itemId: "A",
+          sourceId: "d-1",
+          quantity: 2n,
+          issueValue: 4001n,
+        }),
       ),
       Story.rejected(new StockValuationUnavailable({ valued: 4n, requested: 2n })),
       Story.when(
-        valuation,
-        new IssueValue({ itemId: "A", sourceId: "d-1", quantity: 2n, issueValue: 1500n }),
+        new IssueValue({
+          target: valuation.id,
+          itemId: "A",
+          sourceId: "d-1",
+          quantity: 2n,
+          issueValue: 1500n,
+        }),
       ),
       Story.then(valuation, new ValueIssued({ sourceId: "d-1", quantity: 2n, value: 1500n })),
       Story.when(
-        valuation,
-        new IssueValue({ itemId: "A", sourceId: "d-1", quantity: 2n, issueValue: 1500n }),
+        new IssueValue({
+          target: valuation.id,
+          itemId: "A",
+          sourceId: "d-1",
+          quantity: 2n,
+          issueValue: 1500n,
+        }),
       ),
       Story.then(valuation),
     ),
@@ -452,11 +506,15 @@ describe("Inventory class A on Alchemy", () => {
     ...overrides,
   })
 
-  const accept = (lines: ReadonlyArray<ReturnType<typeof line>>) =>
-    new AcceptOpening({ warehouseId: "w-1", cutoffDate: "2026-12-31", lines })
+  const accept = (target: AcceptOpening["target"], lines: ReadonlyArray<ReturnType<typeof line>>) =>
+    new AcceptOpening({ target, warehouseId: "w-1", cutoffDate: "2026-12-31", lines })
 
-  const acceptApproved = (lines: ReadonlyArray<ReturnType<typeof line>>) =>
+  const acceptApproved = (
+    target: AcceptOpening["target"],
+    lines: ReadonlyArray<ReturnType<typeof line>>,
+  ) =>
     new AcceptOpening({
+      target,
       warehouseId: "w-1",
       cutoffDate: "2026-12-31",
       lines,
@@ -468,15 +526,15 @@ describe("Inventory class A on Alchemy", () => {
 
   // [INV-OPEN-2]
   it.effect("an opening load carries on-hand stock only", () =>
-    story(Story.when(opening, accept([line()])), Story.then(opening, accepted([line()]))),
+    story(Story.when(accept(opening.id, [line()])), Story.then(opening, accepted([line()]))),
   )
 
   // [INV-OPEN-2]
   it.effect("lot and expiry tracked stock stays under source authority", () =>
     story(
-      Story.when(opening, accept([line({ tracking: "lot" })])),
+      Story.when(accept(opening.id, [line({ tracking: "lot" })])),
       Story.rejected(new LotTrackingUnsupported({ itemId: "A", tracking: "lot" })),
-      Story.when(opening, accept([line(), line({ itemId: "B", tracking: "expiry" })])),
+      Story.when(accept(opening.id, [line(), line({ itemId: "B", tracking: "expiry" })])),
       Story.rejected(new LotTrackingUnsupported({ itemId: "B", tracking: "expiry" })),
       Story.then(opening),
     ),
@@ -485,9 +543,9 @@ describe("Inventory class A on Alchemy", () => {
   // [INV-OPEN-2]
   it.effect("declared reservations and goods in transit are rejected, not dropped", () =>
     story(
-      Story.when(opening, accept([line({ reservedQuantity: "3" })])),
+      Story.when(accept(opening.id, [line({ reservedQuantity: "3" })])),
       Story.rejected(new ReservationsNotCarried({ itemId: "A", reserved: "3" })),
-      Story.when(opening, accept([line({ inTransitQuantity: "4" })])),
+      Story.when(accept(opening.id, [line({ inTransitQuantity: "4" })])),
       Story.rejected(new InTransitNotCarried({ itemId: "A", inTransit: "4" })),
       Story.then(opening),
     ),
@@ -496,12 +554,12 @@ describe("Inventory class A on Alchemy", () => {
   // [INV-OPEN-3]
   it.effect("a revalued line needs the approval, and only a revalued line carries it", () =>
     story(
-      Story.when(opening, accept([line({ movingAverageValue: "90.00" })])),
+      Story.when(accept(opening.id, [line({ movingAverageValue: "90.00" })])),
       Story.rejected(new RevaluationApprovalMismatch()),
-      Story.when(opening, acceptApproved([line()])),
+      Story.when(acceptApproved(opening.id, [line()])),
       Story.rejected(new RevaluationApprovalMismatch()),
       Story.then(opening),
-      Story.when(opening, acceptApproved([line({ movingAverageValue: "90.00" })])),
+      Story.when(acceptApproved(opening.id, [line({ movingAverageValue: "90.00" })])),
       Story.then(opening, accepted([line({ movingAverageValue: "90.00" })])),
     ),
   )

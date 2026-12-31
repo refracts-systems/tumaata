@@ -40,8 +40,7 @@ export class TaxCodeCreated extends Domain.Event("TaxCodeCreated", {
 }) {}
 
 export class CreateTaxCode extends Domain.Command("CreateTaxCode", {
-  target: TaxCodeId,
-  input: { code: Schema.String, rate: TaxRate, direction: TaxDirection },
+  input: { target: TaxCodeId, code: Schema.String, rate: TaxRate, direction: TaxDirection },
   events: [TaxCodeCreated],
 }) {}
 
@@ -53,8 +52,7 @@ export class TaxCodeRateScheduled extends Domain.Event("TaxCodeRateScheduled", {
 
 /** There is no command that changes or deletes a period: a rate change is a later period. */
 export class ScheduleTaxCodeRate extends Domain.Command("ScheduleTaxCodeRate", {
-  target: TaxCodeId,
-  input: { effectiveFrom: CalendarDate, rate: TaxRate },
+  input: { target: TaxCodeId, effectiveFrom: CalendarDate, rate: TaxRate },
   events: [TaxCodeRateScheduled],
   rejects: [TaxCodeNotFound, TaxCodeRateAlreadyExists],
 }) {}
@@ -76,6 +74,7 @@ export class TaxCode extends Domain.Aggregate("TaxCode", {
   state: TaxCodeState,
   initial: Unopened.make({}),
   commands: [CreateTaxCode, ScheduleTaxCodeRate],
+  keyOf: (cmd) => cmd.target,
   decide: {
     // Creating an existing code again records nothing; production has no such repeat, since it
     // mints a new id per code.

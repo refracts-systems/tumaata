@@ -1249,6 +1249,46 @@ describe("OpenAiLanguageModel", () => {
         })
       }))
 
+    it.effect("maps cache-write token usage", () =>
+      Effect.gen(function*() {
+        for (const field of ["cache_write_tokens", "cache_creation_tokens", "cached_creation_tokens"]) {
+          const layer = OpenAiClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
+            Layer.provide(Layer.succeed(
+              HttpClient.HttpClient,
+              makeHttpClient((request) =>
+                Effect.succeed(jsonResponse(
+                  request,
+                  makeChatCompletion({
+                    usage: {
+                      prompt_tokens: 100,
+                      completion_tokens: 10,
+                      total_tokens: 110,
+                      prompt_tokens_details: { cached_tokens: 20, [field]: 30 }
+                    }
+                  })
+                ))
+              )
+            ))
+          )
+
+          const result = yield* LanguageModel.generateText({ prompt: "hello" }).pipe(
+            Effect.provide(OpenAiLanguageModel.model("gpt-4o-mini")),
+            Effect.provide(layer)
+          )
+
+          const finish = result.content.find((part) => part.type === "finish")
+          assert.isDefined(finish)
+          if (finish?.type === "finish") {
+            assert.deepStrictEqual(finish.usage.inputTokens, {
+              uncached: 50,
+              total: 100,
+              cacheRead: 20,
+              cacheWrite: 30
+            })
+          }
+        }
+      }))
+
     it.effect("decodes null optional fields in non-streaming responses", () =>
       Effect.gen(function*() {
         const toolkit = Toolkit.make(Tool.make("Ping"))
@@ -1893,6 +1933,101 @@ describe("OpenAiLanguageModel", () => {
         )
       }))
 
+    it.effect("keeps stream open on malformed tool arguments when tool call validation is deferred", () =>
+      Effect.gen(function*() {
+        const malformedArgs = "{collections: [\"docs\"]}"
+        const requests: Array<HttpClientRequest.HttpClientRequest> = []
+        const client = makeHttpClient((request) => {
+          requests.push(request)
+          return Effect.succeed(sseResponse(request, [
+            {
+              id: "chatcmpl_malformed",
+              object: "chat.completion.chunk",
+              model: "gpt-4o-mini",
+              created: 1,
+              choices: [{
+                index: 0,
+                delta: {
+                  tool_calls: [{
+                    index: 0,
+                    id: "call_1",
+                    type: "function",
+                    function: { name: "TestTool", arguments: malformedArgs }
+                  }]
+                },
+                finish_reason: null
+              }]
+            },
+            {
+              id: "chatcmpl_malformed",
+              object: "chat.completion.chunk",
+              model: "gpt-4o-mini",
+              created: 1,
+              choices: [{
+                index: 0,
+                delta: {
+                  tool_calls: [{
+                    index: 1,
+                    id: "call_2",
+                    type: "function",
+                    function: { name: "TestTool", arguments: JSON.stringify({ input: "ok" }) }
+                  }]
+                },
+                finish_reason: "tool_calls"
+              }]
+            },
+            {
+              id: "chatcmpl_malformed",
+              object: "chat.completion.chunk",
+              model: "gpt-4o-mini",
+              created: 1,
+              choices: [],
+              usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 }
+            },
+            "[DONE]"
+          ]))
+        })
+
+        const run = (prompt: Prompt.RawInput) =>
+          LanguageModel.streamText({
+            prompt,
+            toolkit: TestToolkit,
+            disableToolCallResolution: true,
+            toolCallValidation: "deferred"
+          }).pipe(
+            Stream.runCollect,
+            Effect.provide(OpenAiLanguageModel.model("gpt-4o-mini")),
+            Effect.provide(TestToolkitLayer),
+            Effect.provide(OpenAiClient.layer({ apiKey: Redacted.make("sk-test-key") })),
+            Effect.provideService(HttpClient.HttpClient, client)
+          )
+        const parts = yield* run("use the tools")
+
+        assert.deepStrictEqual(
+          parts.filter((part) => part.type === "tool-call").map(({ id, name, params }) => ({ id, name, params })),
+          [
+            { id: "call_1", name: "TestTool", params: malformedArgs },
+            { id: "call_2", name: "TestTool", params: { input: "ok" } }
+          ]
+        )
+
+        const finish = parts.find((part) => part.type === "finish")
+        assert.isDefined(finish)
+        if (finish?.type === "finish") {
+          assert.strictEqual(finish.reason, "tool-calls")
+          assert.strictEqual(finish.usage.inputTokens.total, 10)
+          assert.strictEqual(finish.usage.outputTokens.total, 5)
+        }
+
+        // The malformed call can be sent back to the model
+        yield* run(Prompt.fromResponseParts(parts))
+        const body = yield* getRequestBody(requests[1])
+        assert.deepStrictEqual(
+          body.messages[0].tool_calls.map((toolCall: any) => JSON.parse(toolCall.function.arguments)),
+          [{ INVALID_JSON: malformedArgs }, { input: "ok" }]
+        )
+      }))
+
     it.effect("emits text when streamed tool_calls is null", () =>
       Effect.gen(function*() {
         const layer = OpenAiClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
@@ -1933,6 +2068,51 @@ describe("OpenAiLanguageModel", () => {
           .join("")
 
         assert.strictEqual(text, "Hello")
+      }))
+
+    it.effect("keeps streamed text and service tier when a chunk has null service_tier", () =>
+      Effect.gen(function*() {
+        const chunk = (serviceTier: string | null, delta: Record<string, unknown>, finishReason: string | null) => ({
+          id: "chatcmpl_nullable_service_tier",
+          object: "chat.completion.chunk",
+          model: "gpt-4o-mini",
+          created: 1,
+          service_tier: serviceTier,
+          choices: [{ index: 0, delta, finish_reason: finishReason }]
+        })
+
+        const layer = OpenAiClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
+          Layer.provide(Layer.succeed(
+            HttpClient.HttpClient,
+            makeHttpClient((request) =>
+              Effect.succeed(sseResponse(request, [
+                chunk("default", { content: "Hel", role: "assistant" }, null),
+                chunk(null, { content: "lo" }, "stop"),
+                "[DONE]"
+              ]))
+            )
+          ))
+        )
+
+        const partsChunk = yield* LanguageModel.streamText({ prompt: "test" }).pipe(
+          Stream.runCollect,
+          Effect.provide(OpenAiLanguageModel.model("gpt-4o-mini")),
+          Effect.provide(layer)
+        )
+
+        const parts = Array.from(partsChunk)
+        const text = parts
+          .filter((part) => part.type === "text-delta")
+          .map((part) => part.delta)
+          .join("")
+        const finish = parts.find((part) => part.type === "finish")
+
+        assert.strictEqual(text, "Hello")
+        assert.isDefined(finish)
+        if (finish?.type === "finish") {
+          assert.strictEqual(finish.reason, "stop")
+          assert.strictEqual(finish.metadata["openai-compat"]?.serviceTier, "default")
+        }
       }))
 
     it.effect("preserves streamed text and tool args with nullable delta fields", () =>

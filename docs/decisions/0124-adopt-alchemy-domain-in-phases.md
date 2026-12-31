@@ -10,6 +10,7 @@
 - Compatible with: ADR-0015, ADR-0123
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0291 (the packages prove pure decisions and are development dependencies)
 - Changes: `AGENTS.md`, `docs/architecture/architecture-spec-v4.md`,
   `docs/decisions/decision-map.md`, `docs/documentation-boundaries.md`, `docs/roadmap/README.md`,
   `erp/modules/sales/RULES.md`

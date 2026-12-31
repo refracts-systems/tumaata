@@ -6,6 +6,7 @@ export {
   ClusterSingleton,
   ClusterWorkflow
 } from "@effect/platform-cloudflare/CloudflareDurableObjects"
+import * as CloudflareWorkflowEngine from "@effect/platform-cloudflare/CloudflareWorkflowEngine"
 import type { Context } from "effect"
 import {
   Cause,
@@ -480,6 +481,22 @@ const ClockWorkflowLayer = ClockWorkflow.toLayer(Effect.fnUntraced(function*({ i
   return Date.now()
 }))
 
+const ExpiringWorkflow = Workflow.make("ExpiringWorkflow", {
+  payload: { id: Schema.String },
+  success: Schema.Number,
+  idempotencyKey: ({ id }) => id
+})
+
+const ExpiringWorkflowLayer = Layer.merge(
+  ExpiringWorkflow.toLayer(({ id }) =>
+    Effect.sync(() => {
+      bump(counts.workflowRuns, id)
+      return counts.workflowRuns.get(id)!
+    })
+  ),
+  CloudflareWorkflowEngine.retention({ workflow: ExpiringWorkflow, retention: "1 second" })
+)
+
 const Door = DurableDeferred.make("Door", { success: Schema.String })
 
 const DoorWorkflow = Workflow.make("DoorWorkflow", {
@@ -552,6 +569,7 @@ const makeAppLayer = (env: Record<string, any>) =>
     CoordinatedLayer,
     EmailWorkflowLayer,
     ClockWorkflowLayer,
+    ExpiringWorkflowLayer,
     DoorWorkflowLayer,
     QueueWorkflowLayer,
     SingletonLayer,
@@ -578,6 +596,7 @@ const ensureApp = (env: unknown) => {
 }
 
 let initializationStarted = false
+let initializationStartedAt: number | undefined
 let initializationCompleted = false
 let initializationFailure = false
 let initializationOpen = true
@@ -589,11 +608,13 @@ const waitForInitializationControl = () =>
 
 const blockInitialization = () => {
   initializationStarted = false
+  initializationStartedAt = undefined
   initializationOpen = false
 }
 
 const initializeApp = CloudflareDurableObjects.setInitializer(async (env) => {
   initializationStarted = true
+  initializationStartedAt = Date.now()
   if (initializationFailure) {
     throw new Error("deliberate Cloudflare application initialization failure")
   }
@@ -677,6 +698,7 @@ const workflows = {
     })
   },
   clock: { workflow: ClockWorkflow, payload: (params: URLSearchParams) => ({ id: params.get("id")! }) },
+  expiring: { workflow: ExpiringWorkflow, payload: (params: URLSearchParams) => ({ id: params.get("id")! }) },
   door: { workflow: DoorWorkflow, payload: (params: URLSearchParams) => ({ id: params.get("id")! }) },
   queue: { workflow: QueueWorkflow, payload: (params: URLSearchParams) => ({ id: params.get("id")! }) }
 } as Record<string, {
@@ -983,6 +1005,7 @@ export default {
     if (url.pathname === "/initialization/state") {
       return Response.json({
         started: initializationStarted,
+        elapsedMillis: initializationStartedAt === undefined ? 0 : Date.now() - initializationStartedAt,
         completed: initializationCompleted,
         callsStarted: Array.from(initializationCallsStarted).sort(),
         callsCompleted: Array.from(initializationCallsCompleted).sort()

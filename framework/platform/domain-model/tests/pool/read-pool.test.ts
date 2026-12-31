@@ -90,6 +90,7 @@ it.live.skipIf(skipReason !== undefined)(
         for (const file of [
           "db/migrations/20261120224629_create_domain_object_store/migration.sql",
           "db/migrations/20261120224651_protect_domain_events/migration.sql",
+          "db/migrations/20261231105335_domain_object_written_at/migration.sql",
         ]) {
           psql(spawnSync("cat", [file], { encoding: "utf8" }).stdout, [
             "-q",
@@ -106,11 +107,11 @@ it.live.skipIf(skipReason !== undefined)(
       const client = yield* ReadProofApi.clientHttp(baseUrl)
 
       yield* client
-        .ClaimKey(ClaimId.make("fast-warmup"), { holder: "warmup" })
+        .ClaimKey({ target: ClaimId.make("fast-warmup"), holder: "warmup" })
         .pipe(Effect.retry({ schedule: Schedule.spaced(Duration.seconds(2)), times: 90 }))
 
       // 1. A prompt projection: the read atLeast the write is answered without a long wait.
-      const fast = yield* client.ClaimKey(ClaimId.make("fast-1"), { holder: "a" })
+      const fast = yield* client.ClaimKey({ target: ClaimId.make("fast-1"), holder: "a" })
       const fastStart = Date.now()
       const seen = yield* client.HolderOf({ claimId: "fast-1" }, { atLeast: fast })
 
@@ -119,7 +120,7 @@ it.live.skipIf(skipReason !== undefined)(
 
       // 2. A lagging projection: the read atLeast the write fails closed, after its wait, and
       //    returns no value, neither the stale one nor one from another source.
-      const slow = yield* client.ClaimKey(ClaimId.make("slow-1"), { holder: "b" })
+      const slow = yield* client.ClaimKey({ target: ClaimId.make("slow-1"), holder: "b" })
       const started = Date.now()
 
       const outcome = yield* client

@@ -10,22 +10,22 @@ const databaseUrl = process.env["DATABASE_URL"]
 
 const immutable = "domain_model_recorded_events_immutable"
 
-// The host's own statements, copied from @alchemy.run/domain 2.0.0-beta.87 (EffectCluster/index.ts),
-// run with the table name unqualified as the host sends it.
-const hostCreate = `CREATE TABLE IF NOT EXISTS alchemy_domain_objects (
-  object TEXT COLLATE "C" NOT NULL,
-  key TEXT COLLATE "C" NOT NULL,
-  value TEXT NOT NULL,
-  PRIMARY KEY (object, key)
-)`
+// The host's own statements, copied from @alchemy.run/effect-cluster 2.0.0-beta.88
+// (src/ObjectHost.ts), run with the table name unqualified as the host sends it.
+const hostIsMigrated = `SELECT (
+  EXISTS (
+    SELECT 1 FROM pg_attribute
+    WHERE attrelid = to_regclass('alchemy_domain_objects') AND attname = 'at' AND NOT attisdropped
+  ) AND to_regclass('alchemy_domain_objects_at') IS NOT NULL
+) AS migrated`
 
-const hostPut = `INSERT INTO alchemy_domain_objects (object, key, value) VALUES ($1, $2, $3)
-  ON CONFLICT (object, key) DO UPDATE SET value = excluded.value`
+const hostPut = `INSERT INTO alchemy_domain_objects (object, key, value, at) VALUES ($1, $2, $3, $4)
+  ON CONFLICT (object, key) DO UPDATE SET value = excluded.value, at = excluded.at`
 
 const object = "Bank/Account/a-1"
 
 const put = (sql: Sql, key: string, value: string) =>
-  Effect.promise(() => sql.unsafe(hostPut, [object, key, JSON.stringify(value)]))
+  Effect.promise(() => sql.unsafe(hostPut, [object, key, JSON.stringify(value), Date.now()]))
 
 /** The SQLSTATE and constraint of the failure a statement raises. */
 const refusal = <A>(run: () => PromiseLike<A>) =>
@@ -63,7 +63,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         yield* hostSession(client, (sql) =>
           Effect.gen(function* () {
-            // The migration made the table the host expects, so its own create is a no-op.
+            // The migration made the table the host expects, so the host runs no DDL at startup.
             const columns = yield* Effect.promise(
               () => sql<{ column_name: string; collation_name: string | null }[]>`
                 select column_name, collation_name from information_schema.columns
@@ -77,9 +77,12 @@ it.effect.skipIf(databaseUrl === undefined)(
                 ["object", "C"],
                 ["key", "C"],
                 ["value", null],
+                ["at", null],
               ],
             )
-            yield* Effect.promise(() => sql.unsafe(hostCreate))
+
+            const [table] = yield* Effect.promise(() => sql.unsafe(hostIsMigrated))
+            assert.strictEqual(table?.["migrated"], true)
 
             // Appending an event, the host's only write to an event key, works.
             yield* put(sql, "event:000000000001", "opened")
@@ -87,7 +90,12 @@ it.effect.skipIf(databaseUrl === undefined)(
 
             // Rewriting, deleting, renaming into, or truncating the events is refused.
             const rewrite = yield* refusal(() =>
-              sql.unsafe(hostPut, [object, "event:000000000001", JSON.stringify("changed")]),
+              sql.unsafe(hostPut, [
+                object,
+                "event:000000000001",
+                JSON.stringify("changed"),
+                Date.now(),
+              ]),
             )
 
             assert.strictEqual(rewrite.code, "55000")
@@ -140,7 +148,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 )
 
 it.effect.skipIf(databaseUrl === undefined)(
-  "lets the host run its table creation only where its role holds CREATE on the schema",
+  "lets the host start and write with no right to create or change a table",
   () =>
     withTemporaryDatabase(databaseUrl!, (client) =>
       Effect.gen(function* () {
@@ -168,14 +176,14 @@ it.effect.skipIf(databaseUrl === undefined)(
                   }
                 }
 
-                // The table exists, yet PostgreSQL checks CREATE on the schema before it looks.
-                const denied = yield* refusal(asHost(hostCreate))
-                assert.strictEqual(denied.code, "42501")
-
-                yield* Effect.promise(() =>
-                  sql.unsafe(`grant create on schema domain_model to ${role}`),
+                yield* Effect.promise(asHost(hostIsMigrated))
+                yield* Effect.promise(
+                  asHost(`insert into alchemy_domain_objects (object, key, value, at)
+                    values ('${object}', 'meta', '1', 1)`),
                 )
-                yield* Effect.promise(asHost(hostCreate))
+
+                const denied = yield* refusal(asHost("create table other (id int)"))
+                assert.strictEqual(denied.code, "42501")
               }),
             ),
           () =>

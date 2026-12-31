@@ -21,8 +21,9 @@ const tenantA = "00000000-0000-7000-8000-00000000000a"
 const tenantB = "00000000-0000-7000-8000-00000000000b"
 const relationship = "00000000-0000-7000-8000-0000000000e1"
 
-const create = (kind: string, active: boolean) =>
+const create = (target: CreateSupplierAccount["target"], kind: string, active: boolean) =>
   new CreateSupplierAccount({
+    target,
     relationship: { kind, active },
     partyId: "party-1",
     legalEntityId: "le-1",
@@ -33,7 +34,7 @@ const created = new SupplierAccountCreated({ partyId: "party-1", legalEntityId: 
 const account = SupplierAccount.ref(supplierAccountId(tenantA, relationship))
 
 describe("Procurement derived ids on Alchemy", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Procurement), []))
+  it.effect("the model is well defined", () => story())
 
   // [PRC-SUP-1]
   it("derives the instance key from the tenant and the Party relationship", () => {
@@ -50,7 +51,7 @@ describe("Procurement derived ids on Alchemy", () => {
   // [PRC-SUP-1]
   it.effect("creates the one Supplier Account of an active supplier relationship", () =>
     story(
-      Story.when(account, create("supplier", true)),
+      Story.when(create(account.id, "supplier", true)),
       Story.then(account, created),
       Story.state(account, (state) => assert.isFalse(Predicate.isTagged(state, "None"))),
     ),
@@ -60,7 +61,7 @@ describe("Procurement derived ids on Alchemy", () => {
   it.effect("a second creation for the relationship is refused and records nothing", () =>
     story(
       Story.given(account, created),
-      Story.when(account, create("supplier", true)),
+      Story.when(create(account.id, "supplier", true)),
       Story.rejected(new SupplierAccountAlreadyExists()),
       Story.then(account),
     ),
@@ -70,13 +71,17 @@ describe("Procurement derived ids on Alchemy", () => {
   it.effect("rejects a missing, non-supplier, or inactive relationship", () =>
     story(
       Story.when(
-        account,
-        new CreateSupplierAccount({ relationship: null, partyId: "p", legalEntityId: "l" }),
+        new CreateSupplierAccount({
+          target: account.id,
+          relationship: null,
+          partyId: "p",
+          legalEntityId: "l",
+        }),
       ),
       Story.rejected(new SupplierRelationshipNotEligible()),
-      Story.when(account, create("customer", true)),
+      Story.when(create(account.id, "customer", true)),
       Story.rejected(new SupplierRelationshipNotEligible()),
-      Story.when(account, create("supplier", false)),
+      Story.when(create(account.id, "supplier", false)),
       Story.rejected(new SupplierRelationshipNotEligible()),
       Story.then(account),
       Story.state(account, (state) => assert.isTrue(Predicate.isTagged(state, "None"))),
@@ -87,7 +92,7 @@ describe("Procurement derived ids on Alchemy", () => {
   it.effect("refuses an ineligible relationship before it looks for an existing account", () =>
     story(
       Story.given(account, created),
-      Story.when(account, create("supplier", false)),
+      Story.when(create(account.id, "supplier", false)),
       Story.rejected(new SupplierRelationshipNotEligible()),
     ),
   )
@@ -98,7 +103,7 @@ describe("Procurement derived ids on Alchemy", () => {
 
     return story(
       Story.given(account, created),
-      Story.when(other, create("supplier", true)),
+      Story.when(create(other.id, "supplier", true)),
       Story.then(other, created),
     )
   })

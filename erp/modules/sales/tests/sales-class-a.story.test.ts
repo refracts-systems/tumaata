@@ -83,19 +83,19 @@ const created = new OrderCreated({ customerId: "c-1", quotationId: null, lines, 
 const confirmed = new OrderConfirmed({ idempotencyKey: "k-1" })
 
 describe("SAL-ORDER-1 on Alchemy: orders move only draft, confirmed, cancelled", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Sales), []))
+  it.effect("the model is well defined", () => story())
 
   // [SAL-ORDER-1]
   it.effect("confirms a draft once and keeps the snapshot", () =>
     story(
       Story.given(order, created),
-      Story.when(order, new ConfirmOrder({ idempotencyKey: "k-1" })),
+      Story.when(new ConfirmOrder({ target: order.id, idempotencyKey: "k-1" })),
       Story.then(order, confirmed),
       Story.state(order, (state) => assert.deepStrictEqual(state, confirmedOrder("k-1"))),
       // The same key again records nothing; another key is refused.
-      Story.when(order, new ConfirmOrder({ idempotencyKey: "k-1" })),
+      Story.when(new ConfirmOrder({ target: order.id, idempotencyKey: "k-1" })),
       Story.then(order),
-      Story.when(order, new ConfirmOrder({ idempotencyKey: "k-2" })),
+      Story.when(new ConfirmOrder({ target: order.id, idempotencyKey: "k-2" })),
       Story.rejected(new SalesOrderConfirmationIdempotencyConflict()),
       Story.then(order),
     ),
@@ -105,11 +105,11 @@ describe("SAL-ORDER-1 on Alchemy: orders move only draft, confirmed, cancelled",
   it.effect("cancels only a confirmed order and keeps its confirmation metadata", () =>
     story(
       Story.given(order, created, confirmed),
-      Story.when(order, new CancelOrder({})),
+      Story.when(new CancelOrder({ target: order.id })),
       Story.then(order, new OrderCancelled()),
       Story.state(order, (state) => assert.deepStrictEqual(state, cancelledOrder("k-1"))),
       // Cancelling a cancelled order is a no-op.
-      Story.when(order, new CancelOrder({})),
+      Story.when(new CancelOrder({ target: order.id })),
       Story.then(order),
     ),
   )
@@ -118,9 +118,9 @@ describe("SAL-ORDER-1 on Alchemy: orders move only draft, confirmed, cancelled",
   it.effect("never reopens a cancelled order, with the old key or a new one", () =>
     story(
       Story.given(order, created, confirmed, new OrderCancelled()),
-      Story.when(order, new ConfirmOrder({ idempotencyKey: "k-1" })),
+      Story.when(new ConfirmOrder({ target: order.id, idempotencyKey: "k-1" })),
       Story.rejected(new SalesOrderInvalidState({ status: "cancelled" })),
-      Story.when(order, new ConfirmOrder({ idempotencyKey: "k-2" })),
+      Story.when(new ConfirmOrder({ target: order.id, idempotencyKey: "k-2" })),
       Story.rejected(new SalesOrderInvalidState({ status: "cancelled" })),
       Story.then(order),
       Story.state(order, (state) => assert.deepStrictEqual(state, cancelledOrder("k-1"))),
@@ -131,7 +131,7 @@ describe("SAL-ORDER-1 on Alchemy: orders move only draft, confirmed, cancelled",
   it.effect("refuses to cancel a draft", () =>
     story(
       Story.given(order, created),
-      Story.when(order, new CancelOrder({})),
+      Story.when(new CancelOrder({ target: order.id })),
       Story.rejected(new SalesOrderInvalidState({ status: "draft" })),
       Story.then(order),
       Story.state(order, (state) => assert.deepStrictEqual(state, draftOrder)),
@@ -141,9 +141,9 @@ describe("SAL-ORDER-1 on Alchemy: orders move only draft, confirmed, cancelled",
   // [SAL-ORDER-1]
   it.effect("refuses to confirm or cancel an order that does not exist", () =>
     story(
-      Story.when(order, new ConfirmOrder({ idempotencyKey: "k-1" })),
+      Story.when(new ConfirmOrder({ target: order.id, idempotencyKey: "k-1" })),
       Story.rejected(new SalesOrderNotFound()),
-      Story.when(order, new CancelOrder({})),
+      Story.when(new CancelOrder({ target: order.id })),
       Story.rejected(new SalesOrderNotFound()),
       Story.then(order),
     ),
@@ -155,8 +155,8 @@ describe("SAL-ORDER-3 on Alchemy: order references stay with one customer", () =
   it.effect("creates a draft from a quotation of the same customer, deriving the total", () =>
     story(
       Story.when(
-        order,
         new CreateOrder({
+          target: order.id,
           customerId: "c-1",
           quotation: { id: "q-1", customerId: "c-1" },
           lines,
@@ -176,8 +176,8 @@ describe("SAL-ORDER-3 on Alchemy: order references stay with one customer", () =
   it.effect("refuses a quotation of another customer and creates nothing", () =>
     story(
       Story.when(
-        order,
         new CreateOrder({
+          target: order.id,
           customerId: "c-1",
           quotation: { id: "q-1", customerId: "c-2" },
           lines,
@@ -192,7 +192,7 @@ describe("SAL-ORDER-3 on Alchemy: order references stay with one customer", () =
   // [SAL-ORDER-3]
   it.effect("creates a draft without a quotation", () =>
     story(
-      Story.when(order, new CreateOrder({ customerId: "c-1", lines })),
+      Story.when(new CreateOrder({ target: order.id, customerId: "c-1", lines })),
       Story.then(
         order,
         new OrderCreated({ customerId: "c-1", quotationId: null, lines, total: "24.75" }),
@@ -208,6 +208,7 @@ describe("SAL-ORDER-3 on Alchemy: order references stay with one customer", () =
         Effect.try(
           () =>
             new CreateOrder({
+              target: order.id,
               customerId: "c-1",
               lines: [{ itemId: itemA, quantity, unitPrice: "1.00" }],
             }),
@@ -269,8 +270,8 @@ describe("SAL-QUOT-1 on Alchemy: a quotation is priced from the list price or th
   it.effect("prefers the line's list price, then the customer's price list", () =>
     story(
       Story.when(
-        quotation,
         new DraftQuotation({
+          target: quotation.id,
           customerId: "c-1",
           legalEntityId: "le-1",
           validUntil: "2026-12-31",
@@ -316,8 +317,8 @@ describe("SAL-QUOT-1 on Alchemy: a quotation is priced from the list price or th
   it.effect("refuses a line with neither a list price nor a price list price", () =>
     story(
       Story.when(
-        quotation,
         new DraftQuotation({
+          target: quotation.id,
           customerId: "c-1",
           legalEntityId: "le-1",
           validUntil: "2026-12-31",
@@ -334,8 +335,8 @@ describe("SAL-QUOT-1 on Alchemy: a quotation is priced from the list price or th
   it.effect("applies the discount rounded half up to the cent and derives the total", () =>
     story(
       Story.when(
-        quotation,
         new DraftQuotation({
+          target: quotation.id,
           customerId: "c-1",
           legalEntityId: "le-1",
           validUntil: "2026-12-31",
@@ -367,8 +368,8 @@ describe("SAL-QUOT-1 on Alchemy: a quotation is priced from the list price or th
   it.effect("defaults the tax code from Tax unless the line states one, even null", () =>
     story(
       Story.when(
-        quotation,
         new DraftQuotation({
+          target: quotation.id,
           customerId: "c-1",
           legalEntityId: "le-1",
           validUntil: "2026-12-31",
@@ -416,13 +417,13 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   it.effect("moves draft to sent to accepted, and a repeat returns it unchanged", () =>
     story(
       Story.given(quotation, drafted("2026-12-31")),
-      Story.when(quotation, new SendQuotation({})),
+      Story.when(new SendQuotation({ target: quotation.id })),
       Story.then(quotation, new QuotationSent()),
-      Story.when(quotation, new SendQuotation({})),
+      Story.when(new SendQuotation({ target: quotation.id })),
       Story.then(quotation),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-06-01" })),
       Story.then(quotation, new QuotationAccepted()),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-06-01" })),
       Story.then(quotation),
       Story.state(quotation, (state) =>
         assert.deepStrictEqual(state, quotationAt("accepted", "2026-12-31")),
@@ -434,11 +435,11 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   it.effect("moves sent to rejected and refuses to accept it afterwards", () =>
     story(
       Story.given(quotation, drafted("2026-12-31"), new QuotationSent()),
-      Story.when(quotation, new RejectQuotation({})),
+      Story.when(new RejectQuotation({ target: quotation.id })),
       Story.then(quotation, new QuotationRejected()),
-      Story.when(quotation, new RejectQuotation({})),
+      Story.when(new RejectQuotation({ target: quotation.id })),
       Story.then(quotation),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-06-01" })),
       Story.rejected(new QuotationInvalidState({ status: "rejected" })),
       Story.then(quotation),
     ),
@@ -448,12 +449,12 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   it.effect("refuses to decide a draft and to send a decided quotation", () =>
     story(
       Story.given(quotation, drafted("2026-12-31")),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-06-01" })),
       Story.rejected(new QuotationInvalidState({ status: "draft" })),
-      Story.when(quotation, new RejectQuotation({})),
+      Story.when(new RejectQuotation({ target: quotation.id })),
       Story.rejected(new QuotationInvalidState({ status: "draft" })),
       Story.given(quotation, new QuotationSent(), new QuotationAccepted()),
-      Story.when(quotation, new SendQuotation({})),
+      Story.when(new SendQuotation({ target: quotation.id })),
       Story.rejected(new QuotationInvalidState({ status: "accepted" })),
       Story.then(quotation),
     ),
@@ -462,7 +463,7 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   // [SAL-QUOT-2]
   it.effect("refuses a quotation that does not exist", () =>
     story(
-      Story.when(quotation, new SendQuotation({})),
+      Story.when(new SendQuotation({ target: quotation.id })),
       Story.rejected(new QuotationNotFound()),
       Story.then(quotation),
     ),
@@ -473,13 +474,13 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
     story(
       Story.given(quotation, drafted("2026-06-30"), new QuotationSent()),
       // `expireQuotations` compares strictly: the last valid day is not expired.
-      Story.when(quotation, new ExpireQuotation({ asOf: "2026-06-30" })),
+      Story.when(new ExpireQuotation({ target: quotation.id, asOf: "2026-06-30" })),
       Story.then(quotation),
-      Story.when(quotation, new ExpireQuotation({ asOf: "2026-07-01" })),
+      Story.when(new ExpireQuotation({ target: quotation.id, asOf: "2026-07-01" })),
       Story.then(quotation, new QuotationExpired()),
-      Story.when(quotation, new ExpireQuotation({ asOf: "2026-07-01" })),
+      Story.when(new ExpireQuotation({ target: quotation.id, asOf: "2026-07-01" })),
       Story.then(quotation),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-06-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-06-01" })),
       Story.rejected(new QuotationInvalidState({ status: "expired" })),
       Story.then(quotation),
     ),
@@ -489,11 +490,11 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   it.effect("accepts a sent quotation through its last valid day, and not after it", () =>
     story(
       Story.given(quotation, drafted("2026-06-30"), new QuotationSent()),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-07-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-07-01" })),
       Story.rejected(new QuotationLapsed({ validUntil: "2026-06-30" })),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-06-30" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-06-30" })),
       Story.then(quotation, new QuotationAccepted()),
-      Story.when(quotation, new AcceptQuotation({ today: "2026-07-01" })),
+      Story.when(new AcceptQuotation({ target: quotation.id, today: "2026-07-01" })),
       Story.then(quotation),
     ),
   )
@@ -502,10 +503,10 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
   it.effect("leaves drafts and decided quotations alone when expiring", () =>
     story(
       Story.given(quotation, drafted("2026-06-30")),
-      Story.when(quotation, new ExpireQuotation({ asOf: "2027-01-01" })),
+      Story.when(new ExpireQuotation({ target: quotation.id, asOf: "2027-01-01" })),
       Story.then(quotation),
       Story.given(quotation, new QuotationSent(), new QuotationRejected()),
-      Story.when(quotation, new ExpireQuotation({ asOf: "2027-01-01" })),
+      Story.when(new ExpireQuotation({ target: quotation.id, asOf: "2027-01-01" })),
       Story.then(quotation),
       Story.state(quotation, (state) =>
         assert.deepStrictEqual(state, quotationAt("rejected", "2026-06-30")),
@@ -518,8 +519,9 @@ describe("SAL-QUOT-2 on Alchemy: quotations move draft, sent, then accepted or r
 
 const relationship = PartyCustomer.ref("rel-1")
 
-const customerOf = (kind: string, active: boolean) =>
+const customerOf = (target: CreatePartyCustomer["target"], kind: string, active: boolean) =>
   new CreatePartyCustomer({
+    target,
     relationship: { kind, active },
     partyId: "party-1",
     legalEntityId: "le-1",
@@ -531,7 +533,7 @@ describe("SAL-CUST-2 on Alchemy: a document customer is a Party customer role", 
   // [SAL-CUST-2]
   it.effect("creates a customer from an active customer relationship, once", () =>
     story(
-      Story.when(relationship, customerOf("customer", true)),
+      Story.when(customerOf(relationship.id, "customer", true)),
       Story.then(
         relationship,
         new PartyCustomerCreated({
@@ -543,8 +545,8 @@ describe("SAL-CUST-2 on Alchemy: a document customer is a Party customer role", 
       ),
       // The same relationship returns the existing customer: nothing new, nothing replaced.
       Story.when(
-        relationship,
         new CreatePartyCustomer({
+          target: relationship.id,
           relationship: { kind: "customer", active: true },
           partyId: "party-1",
           legalEntityId: "le-1",
@@ -570,9 +572,9 @@ describe("SAL-CUST-2 on Alchemy: a document customer is a Party customer role", 
   // [SAL-CUST-2]
   it.effect("refuses a supplier relationship and an inactive customer relationship", () =>
     story(
-      Story.when(relationship, customerOf("supplier", true)),
+      Story.when(customerOf(relationship.id, "supplier", true)),
       Story.rejected(new CustomerPartyRoleInvalid()),
-      Story.when(relationship, customerOf("customer", false)),
+      Story.when(customerOf(relationship.id, "customer", false)),
       Story.rejected(new CustomerPartyRoleInvalid()),
       Story.then(relationship),
       Story.state(relationship, (state) => assert.deepStrictEqual(state, NoCustomer.make({}))),
@@ -591,7 +593,7 @@ describe("SAL-CUST-2 on Alchemy: a document customer is a Party customer role", 
           email: "buyer@example.test",
         }),
       ),
-      Story.when(relationship, customerOf("customer", false)),
+      Story.when(customerOf(relationship.id, "customer", false)),
       Story.rejected(new CustomerPartyRoleInvalid()),
       Story.then(relationship),
     ),

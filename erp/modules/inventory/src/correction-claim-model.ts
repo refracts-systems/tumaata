@@ -42,15 +42,13 @@ export class KeyClaimed extends Domain.Event("CorrectionKeyClaimed", { holder: S
 export class KeyReleased extends Domain.Event("CorrectionKeyReleased", { holder: Schema.String }) {}
 
 export class ClaimKey extends Domain.Command("ClaimCorrectionKey", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [KeyClaimed],
   rejects: [ClaimHeld],
 }) {}
 
 export class ReleaseKey extends Domain.Command("ReleaseCorrectionKey", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [KeyReleased],
 }) {}
 
@@ -62,6 +60,7 @@ export class CorrectionKeyClaim extends Domain.Aggregate("CorrectionKeyClaim", {
   state: Schema.Union([Free, Held]),
   initial: Free.make({}),
   commands: [ClaimKey, ReleaseKey],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ClaimCorrectionKey: (claim, cmd) => {
       if (!Predicate.isTagged(claim, "Held")) return [new KeyClaimed({ holder: cmd.holder })]
@@ -102,20 +101,17 @@ export class CorrectionRefused extends Domain.Event("CorrectionRefused", {
 }) {}
 
 export class RequestCorrection extends Domain.Command("RequestCorrection", {
-  target: RequestId,
-  input: RequestInput,
+  input: { target: RequestId, ...RequestInput },
   events: [CorrectionRequested],
 }) {}
 
 export class CompleteCorrection extends Domain.Command("CompleteCorrection", {
-  target: RequestId,
-  input: {},
+  input: { target: RequestId },
   events: [CorrectionCompleted],
 }) {}
 
 export class RefuseCorrection extends Domain.Command("RefuseCorrection", {
-  target: RequestId,
-  input: { reason: Schema.String },
+  input: { target: RequestId, reason: Schema.String },
   events: [CorrectionRefused],
 }) {}
 
@@ -129,6 +125,7 @@ export class CorrectionRequest extends Domain.Aggregate("CorrectionRequest", {
   state: Schema.Union([NoRequest, InProgress, Completed, Refused]),
   initial: NoRequest.make({}),
   commands: [RequestCorrection, CompleteCorrection, RefuseCorrection],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RequestCorrection: (s, cmd) =>
       Predicate.isTagged(s, "NoRequest")
@@ -181,7 +178,7 @@ export const CorrectWithClaimLive = CorrectWithClaim.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? requests
-              .send(key, new RefuseCorrection({ reason: "rejected" }))
+              .send(new RefuseCorrection({ target: key, reason: "rejected" }))
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -194,7 +191,7 @@ export const CorrectWithClaimLive = CorrectWithClaim.toLayer(
         name: "claim",
         success: Schema.Boolean,
         error: CorrectionKeyReused,
-        execute: claims.send(target, new ClaimKey({ holder: stockItemId })).pipe(
+        execute: claims.send(new ClaimKey({ target, holder: stockItemId })).pipe(
           Effect.map((receipt) => receipt.events.length > 0),
           Effect.catchTag("CorrectionClaimHeld", () =>
             Effect.fail(new CorrectionKeyReused({ idempotencyKey })),
@@ -206,7 +203,7 @@ export const CorrectWithClaimLive = CorrectWithClaim.toLayer(
             ? Activity.make({
                 name: "release",
                 execute: claims
-                  .send(target, new ReleaseKey({ holder: stockItemId }))
+                  .send(new ReleaseKey({ target, holder: stockItemId }))
                   .pipe(Effect.asVoid, Effect.orDie),
               })
             : Effect.void,
@@ -220,8 +217,8 @@ export const CorrectWithClaimLive = CorrectWithClaim.toLayer(
         error: Schema.Union([CorrectionKeyReused, UnitOfMeasureMismatch, StockUnavailable]),
         execute: items
           .send(
-            StockItemId.make(stockItemId),
             new CorrectStock({
+              target: StockItemId.make(stockItemId),
               idempotencyKey,
               adjustment,
               unitOfMeasure,
@@ -234,7 +231,9 @@ export const CorrectWithClaimLive = CorrectWithClaim.toLayer(
 
       yield* Activity.make({
         name: "complete",
-        execute: requests.send(key, new CompleteCorrection({})).pipe(Effect.asVoid, Effect.orDie),
+        execute: requests
+          .send(new CompleteCorrection({ target: key }))
+          .pipe(Effect.asVoid, Effect.orDie),
       })
     })
   }),

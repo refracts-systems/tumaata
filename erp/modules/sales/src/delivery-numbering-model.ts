@@ -40,8 +40,8 @@ export class DeliveryRecorded extends Domain.Event("NumberedDeliveryRecorded", {
 }) {}
 
 export class RecordDelivery extends Domain.Command("RecordNumberedDelivery", {
-  target: OrderId,
   input: {
+    target: OrderId,
     deliveryId: Schema.String,
     legalEntityId: Schema.String,
     fiscalYear: Schema.String,
@@ -57,6 +57,7 @@ export class DeliveringOrder extends Domain.Aggregate("DeliveringOrder", {
   state: Schema.Array(Schema.String),
   initial: [],
   commands: [RecordDelivery],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RecordNumberedDelivery: (s, cmd) =>
       cmd.accepted && !s.includes(cmd.deliveryId)
@@ -88,8 +89,7 @@ export class NumberAllocated extends Domain.Event("DeliveryNumberAllocated", {
 }) {}
 
 export class AllocateNumber extends Domain.Command("AllocateDeliveryNumber", {
-  target: SeriesId,
-  input: { deliveryId: Schema.String },
+  input: { target: SeriesId, deliveryId: Schema.String },
   events: [NumberAllocated],
 }) {}
 
@@ -101,6 +101,7 @@ export class DeliverySeries extends Domain.Aggregate("DeliverySeries", {
   }),
   initial: { last: 0, issued: {} },
   commands: [AllocateNumber],
+  keyOf: (cmd) => cmd.target,
   decide: {
     AllocateDeliveryNumber: (s, cmd) =>
       s.issued[cmd.deliveryId] === undefined
@@ -124,8 +125,7 @@ export class DeliveryNumbered extends Domain.Event("DeliveryNumbered", {
 }) {}
 
 export class AssignNumber extends Domain.Command("AssignDeliveryNumber", {
-  target: DeliveryId,
-  input: { number: Schema.String },
+  input: { target: DeliveryId, number: Schema.String },
   events: [DeliveryNumbered],
 }) {}
 
@@ -138,6 +138,7 @@ export class DeliveryNumber extends Domain.Aggregate("DeliveryNumber", {
   state: Schema.Union([Unnumbered, Numbered]),
   initial: Unnumbered.make({}),
   commands: [AssignNumber],
+  keyOf: (cmd) => cmd.target,
   decide: {
     AssignDeliveryNumber: (s, cmd) =>
       Predicate.isTagged(s, "Unnumbered") ? [new DeliveryNumbered({ number: cmd.number })] : [],
@@ -166,8 +167,10 @@ export const NumberRequestLive = NumberRequest.toLayer(
     return Effect.fn(function* ({ event }) {
       yield* series
         .send(
-          seriesId(event.legalEntityId, event.fiscalYear),
-          new AllocateNumber({ deliveryId: event.deliveryId }),
+          new AllocateNumber({
+            target: seriesId(event.legalEntityId, event.fiscalYear),
+            deliveryId: event.deliveryId,
+          }),
         )
         .pipe(Effect.asVoid, Effect.orDie)
     })
@@ -189,8 +192,10 @@ export const NumberAssignmentLive = NumberAssignment.toLayer(
 
       yield* deliveries
         .send(
-          DeliveryId.make(event.deliveryId),
-          new AssignNumber({ number: deliveryNumber(fiscalYear, event.value) }),
+          new AssignNumber({
+            target: DeliveryId.make(event.deliveryId),
+            number: deliveryNumber(fiscalYear, event.value),
+          }),
         )
         .pipe(Effect.asVoid, Effect.orDie)
     })

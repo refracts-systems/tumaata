@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "rules": {
+    "TaxedLine": {
+      "TaxIsNeverNegative": {
+        "kind": "invariant",
+        "source": "(line) => line.tax >= 0n"
+      },
+      "TaxIsRoundedHalfUp": {
+        "kind": "invariant",
+        "source": "(line) =>\n      line.tax * 2_000_000n - line.base * line.rate * 2n <= 1_000_000n &&\n      line.base * line.rate * 2n - line.tax * 2_000_000n < 1_000_000n"
+      }
+    }
+  }
+}

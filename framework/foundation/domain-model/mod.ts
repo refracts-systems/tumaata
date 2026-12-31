@@ -1,5 +1,5 @@
 /**
- * Domain model port (ADR-0124, phase 0).
+ * Domain model port (ADR-0124).
  *
  * A module declares an aggregate model here and never imports `@alchemy.run/domain` itself, so the
  * host (in-memory for stories, Effect Cluster at runtime) can change without touching a module.
@@ -8,7 +8,7 @@
  * port owns: `Story` is the in-memory host; `framework/platform/domain-model/mod.ts` is the Effect
  * Cluster host.
  *
- * Decisions (phase 0, pending owner confirmation):
+ * Decisions:
  *
  * - **Shape:** a tumaata entry point that re-exports exactly the names a model uses.
  * - **Tenant scope and authorization** run in the tumaata service before it sends a command, as
@@ -19,7 +19,8 @@
  * - **Event schema policy:** a recorded event decodes forever. A change adds optional fields only;
  *   a change of meaning is a new event type. Never rename or remove an event or a field.
  *
- * No ERP module consumes this port yet; the first consumer lands in phase 1 (ADR-0091).
+ * The models of the ERP modules use this port and only their tests load them; the tables stay the
+ * authority (ADR-0124). `framework/foundation/domain-proof/mod.ts` proves their rules (ADR-0291).
  */
 export {
   Aggregate,
@@ -31,7 +32,6 @@ export {
   Query,
   Rejection,
   Saga,
-  verify,
 } from "@alchemy.run/domain"
 
 export { Story } from "@alchemy.run/domain/Story"

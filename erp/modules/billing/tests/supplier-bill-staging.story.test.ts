@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest"
+import { describe, it } from "@effect/vitest"
 
 import * as Domain from "../../../../framework/foundation/domain-model/mod.ts"
 import {
@@ -45,11 +45,13 @@ const amounts = { subtotal: "160.00", taxTotal: "16.00", total: "176.00", matche
 const recorded = new BillRecorded({ ...amounts, lines })
 
 const credit = (
+  target: AcceptCredit["target"],
   creditId: string,
   total: { subtotal: string; taxTotal: string; total: string },
   items: ReadonlyArray<readonly [string, string]>,
 ) =>
   new AcceptCredit({
+    target,
     creditId,
     ...total,
     matched: "0.00",
@@ -81,13 +83,12 @@ const accepted = (
 const forty = { subtotal: "44.00", taxTotal: "4.40", total: "48.40" }
 
 describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(BillingSupplierDocuments), []))
+  it.effect("the model is well defined", () => story())
 
   // [BIL-BILL-3]
   it.effect("a bill posts GRNI at the matched value and the rest of the subtotal as variance", () =>
     story(
-      Story.when(bill("b-1"), new RecordBill({ ...amounts, lines })),
+      Story.when(new RecordBill({ target: bill("b-1").id, ...amounts, lines })),
       Story.then(bill("b-1"), recorded),
       Story.then(
         journal("bill/b-1"),
@@ -107,8 +108,8 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
   it.effect("a bill priced below the matched value credits the variance", () =>
     story(
       Story.when(
-        bill("b-1"),
         new RecordBill({
+          target: bill("b-1").id,
           subtotal: "140.00",
           taxTotal: "14.00",
           total: "154.00",
@@ -144,10 +145,10 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
   it.effect("a repeated bill and a repeated journal post once", () =>
     story(
       Story.given(bill("b-1"), recorded),
-      Story.when(bill("b-1"), new RecordBill({ ...amounts, subtotal: "1.00", lines })),
+      Story.when(new RecordBill({ target: bill("b-1").id, ...amounts, subtotal: "1.00", lines })),
       Story.then(bill("b-1")),
       Story.given(journal("bill/b-1"), new JournalPosted({ lines: [] })),
-      Story.when(journal("bill/b-1"), new PostJournal({ lines: [] })),
+      Story.when(new PostJournal({ target: journal("bill/b-1").id, lines: [] })),
       Story.then(journal("bill/b-1")),
     ),
   )
@@ -158,7 +159,7 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
     () =>
       story(
         Story.given(bill("b-1"), recorded),
-        Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "4"]])),
+        Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "4"]])),
         Story.then(
           bill("b-1"),
           accepted("c-1", forty, "40.00", [["l-1", "p-1", "4", "40.00"]], "48.40", "127.60"),
@@ -183,16 +184,16 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
   it.effect("credits never exceed what is left of a line, across credit notes", () =>
     story(
       Story.given(bill("b-1"), recorded),
-      Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "11"]])),
+      Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "11"]])),
       Story.rejected(new CreditExceedsInvoice({ invoiceLineId: "l-1", available: "10" })),
       Story.then(bill("b-1")),
       Story.given(
         bill("b-1"),
         accepted("c-0", forty, "70.00", [["l-1", "p-1", "7", "70.00"]], "48.40", "127.60"),
       ),
-      Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "4"]])),
+      Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "4"]])),
       Story.rejected(new CreditExceedsInvoice({ invoiceLineId: "l-1", available: "3" })),
-      Story.when(bill("b-1"), credit("c-2", forty, [["l-9", "1"]])),
+      Story.when(credit(bill("b-1").id, "c-2", forty, [["l-9", "1"]])),
       Story.rejected(new CreditExceedsInvoice({ invoiceLineId: "l-9", available: "0" })),
     ),
   )
@@ -208,7 +209,7 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
         }),
         accepted("c-0", forty, "66.67", [["l-1", "p-1", "2", "66.67"]], "48.40", "127.60"),
       ),
-      Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "1"]])),
+      Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "1"]])),
       Story.then(
         bill("b-1"),
         accepted("c-1", forty, "33.33", [["l-1", "p-1", "1", "33.33"]], "48.40", "79.20"),
@@ -233,7 +234,7 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
   it.effect("a credit above the open amount applies the open amount and leaves the rest", () =>
     story(
       Story.given(bill("b-1"), new BillRecorded({ ...amounts, total: "20.00", lines })),
-      Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "4"]])),
+      Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "4"]])),
       Story.then(
         bill("b-1"),
         accepted("c-1", forty, "40.00", [["l-1", "p-1", "4", "40.00"]], "20.00", "0.00"),
@@ -262,10 +263,12 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
         recorded,
         accepted("c-1", forty, "40.00", [["l-1", "p-1", "4", "40.00"]], "48.40", "127.60"),
       ),
-      Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "9"]])),
+      Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "9"]])),
       Story.then(bill("b-1")),
       Story.given(purchaseLine("p-1"), new BillableRestored({ creditId: "c-1", quantity: "4" })),
-      Story.when(purchaseLine("p-1"), new RestoreBillable({ creditId: "c-1", quantity: "4" })),
+      Story.when(
+        new RestoreBillable({ target: purchaseLine("p-1").id, creditId: "c-1", quantity: "4" }),
+      ),
       Story.then(purchaseLine("p-1")),
     ),
   )
@@ -273,7 +276,7 @@ describe("supplier bills and credit notes staged (BIL-BILL-3, BIL-CREDIT-1)", ()
   // [BIL-CREDIT-1]
   it.effect("a credit note for a bill that is not recorded yet is refused", () =>
     story(
-      Story.when(bill("b-1"), credit("c-1", forty, [["l-1", "4"]])),
+      Story.when(credit(bill("b-1").id, "c-1", forty, [["l-1", "4"]])),
       Story.rejected(new BillNotRecorded()),
       Story.then(bill("b-1")),
     ),

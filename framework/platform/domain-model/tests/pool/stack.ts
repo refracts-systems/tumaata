@@ -14,8 +14,8 @@ import * as Layer from "effect/Layer"
 import { Database } from "./pilot-host.ts"
 
 const modules = {
-  v4: () => import("./pilot-host.v4.ts"),
-  v5: () => import("./pilot-host.v5.ts"),
+  v4: () => import("./pilot-service.v4.ts"),
+  v5: () => import("./pilot-service.v5.ts"),
 }
 
 const version = process.env["PILOT_STACK"] ?? "db"

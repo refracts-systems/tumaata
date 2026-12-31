@@ -18,8 +18,12 @@ const line = (accountId: string, debit: string, credit: string) => ({ accountId,
 
 const lines = [line("acc-cash", "500.00", "0"), line("acc-equity", "0", "500.00")]
 
-const post = (legalEntityId: string, postingLines = lines, postingDate = "2026-10-31") =>
-  new PostOpeningJournal({ legalEntityId, postingDate, lines: postingLines, rules: [] })
+const post = (
+  target: PostOpeningJournal["target"],
+  legalEntityId: string,
+  postingLines = lines,
+  postingDate = "2026-10-31",
+) => new PostOpeningJournal({ target, legalEntityId, postingDate, lines: postingLines, rules: [] })
 
 const posted = (legalEntityId: string) =>
   new OpeningJournalPosted({ legalEntityId, postingDate: "2026-10-31", lines })
@@ -28,7 +32,7 @@ const entityOne = Journal.ref(openingJournalKey("tenant-a", "le-1"))
 const otherTenant = Journal.ref(openingJournalKey("tenant-b", "le-1"))
 
 describe("ACC-OPEN-1 on Alchemy: the opening journal is an instance keyed by the legal entity", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Ledger), []))
+  it.effect("the model is well defined", () => story())
 
   // [ACC-OPEN-1]
   it("derives the reference production posts under", () =>
@@ -37,9 +41,9 @@ describe("ACC-OPEN-1 on Alchemy: the opening journal is an instance keyed by the
   // [ACC-OPEN-1]
   it.effect("a repeat of the same command returns the posted entry and records nothing", () =>
     story(
-      Story.when(entityOne, post("le-1")),
+      Story.when(post(entityOne.id, "le-1")),
       Story.then(entityOne, posted("le-1")),
-      Story.when(entityOne, post("le-1", [...lines].reverse())),
+      Story.when(post(entityOne.id, "le-1", [...lines].reverse())),
       Story.then(entityOne),
     ),
   )
@@ -51,12 +55,14 @@ describe("ACC-OPEN-1 on Alchemy: the opening journal is an instance keyed by the
       story(
         Story.given(entityOne, posted("le-1")),
         Story.when(
-          entityOne,
-          post("le-1", [line("acc-cash", "600.00", "0"), line("acc-equity", "0", "600.00")]),
+          post(entityOne.id, "le-1", [
+            line("acc-cash", "600.00", "0"),
+            line("acc-equity", "0", "600.00"),
+          ]),
         ),
         Story.rejected(new JournalIdempotencyConflict()),
         Story.then(entityOne),
-        Story.when(entityOne, post("le-1", lines, "2026-11-30")),
+        Story.when(post(entityOne.id, "le-1", lines, "2026-11-30")),
         Story.rejected(new JournalIdempotencyConflict()),
       ),
   )
@@ -66,8 +72,10 @@ describe("ACC-OPEN-1 on Alchemy: the opening journal is an instance keyed by the
     story(
       Story.given(entityOne, posted("le-1")),
       Story.when(
-        otherTenant,
-        post("le-1", [line("acc-cash", "600.00", "0"), line("acc-equity", "0", "600.00")]),
+        post(otherTenant.id, "le-1", [
+          line("acc-cash", "600.00", "0"),
+          line("acc-equity", "0", "600.00"),
+        ]),
       ),
       Story.then(
         otherTenant,

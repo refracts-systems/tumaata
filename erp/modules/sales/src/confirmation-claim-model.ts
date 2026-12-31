@@ -46,15 +46,13 @@ export class KeyClaimed extends Domain.Event("KeyClaimed", { holder: Schema.Stri
 export class KeyReleased extends Domain.Event("KeyReleased", { holder: Schema.String }) {}
 
 export class ClaimKey extends Domain.Command("ClaimKey", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [KeyClaimed],
   rejects: [ClaimHeld],
 }) {}
 
 export class ReleaseKey extends Domain.Command("ReleaseKey", {
-  target: ClaimId,
-  input: { holder: Schema.String },
+  input: { target: ClaimId, holder: Schema.String },
   events: [KeyReleased],
 }) {}
 
@@ -67,6 +65,7 @@ export class ConfirmationKeyClaim extends Domain.Aggregate("ConfirmationKeyClaim
   state: ClaimState,
   initial: Free.make({}),
   commands: [ClaimKey, ReleaseKey],
+  keyOf: (cmd) => cmd.target,
   decide: {
     ClaimKey: (claim, cmd) => {
       if (!Predicate.isTagged(claim, "Held")) return [new KeyClaimed({ holder: cmd.holder })]
@@ -101,20 +100,22 @@ export class ConfirmationRefused extends Domain.Event("ConfirmationRefused", {
 }) {}
 
 export class RequestConfirmation extends Domain.Command("RequestConfirmation", {
-  target: RequestId,
-  input: { orderId: Schema.String, confirmationKey: Schema.String, claimId: Schema.String },
+  input: {
+    target: RequestId,
+    orderId: Schema.String,
+    confirmationKey: Schema.String,
+    claimId: Schema.String,
+  },
   events: [ConfirmationRequested],
 }) {}
 
 export class CompleteConfirmation extends Domain.Command("CompleteConfirmation", {
-  target: RequestId,
-  input: {},
+  input: { target: RequestId },
   events: [ConfirmationCompleted],
 }) {}
 
 export class RefuseConfirmation extends Domain.Command("RefuseConfirmation", {
-  target: RequestId,
-  input: { reason: Schema.String },
+  input: { target: RequestId, reason: Schema.String },
   events: [ConfirmationRefused],
 }) {}
 
@@ -128,6 +129,7 @@ export class ConfirmationRequest extends Domain.Aggregate("ConfirmationRequest",
   state: Schema.Union([NoRequest, InProgress, Completed, Refused]),
   initial: NoRequest.make({}),
   commands: [RequestConfirmation, CompleteConfirmation, RefuseConfirmation],
+  keyOf: (cmd) => cmd.target,
   decide: {
     RequestConfirmation: (s, cmd) =>
       Predicate.isTagged(s, "NoRequest")
@@ -167,7 +169,7 @@ export const ConfirmWithClaimLive = ConfirmWithClaim.toLayer(
       yield* Workflow.addFinalizer((exit) =>
         Exit.isFailure(exit)
           ? requests
-              .send(key, new RefuseConfirmation({ reason: "rejected" }))
+              .send(new RefuseConfirmation({ target: key, reason: "rejected" }))
               .pipe(Effect.asVoid, Effect.orDie)
           : Effect.void,
       )
@@ -180,7 +182,7 @@ export const ConfirmWithClaimLive = ConfirmWithClaim.toLayer(
         name: "claim",
         success: Schema.Boolean,
         error: SalesOrderConfirmationIdempotencyConflict,
-        execute: claims.send(target, new ClaimKey({ holder: orderId })).pipe(
+        execute: claims.send(new ClaimKey({ target, holder: orderId })).pipe(
           Effect.map((receipt) => receipt.events.length > 0),
           Effect.catchTag("ClaimHeld", () =>
             Effect.fail(new SalesOrderConfirmationIdempotencyConflict()),
@@ -192,7 +194,7 @@ export const ConfirmWithClaimLive = ConfirmWithClaim.toLayer(
             ? Activity.make({
                 name: "release",
                 execute: claims
-                  .send(target, new ReleaseKey({ holder: orderId }))
+                  .send(new ReleaseKey({ target, holder: orderId }))
                   .pipe(Effect.asVoid, Effect.orDie),
               })
             : Effect.void,
@@ -209,13 +211,17 @@ export const ConfirmWithClaimLive = ConfirmWithClaim.toLayer(
           SalesOrderConfirmationIdempotencyConflict,
         ]),
         execute: orders
-          .send(OrderId.make(orderId), new ConfirmOrder({ idempotencyKey: confirmationKey }))
+          .send(
+            new ConfirmOrder({ target: OrderId.make(orderId), idempotencyKey: confirmationKey }),
+          )
           .pipe(Effect.asVoid),
       })
 
       yield* Activity.make({
         name: "complete",
-        execute: requests.send(key, new CompleteConfirmation({})).pipe(Effect.asVoid, Effect.orDie),
+        execute: requests
+          .send(new CompleteConfirmation({ target: key }))
+          .pipe(Effect.asVoid, Effect.orDie),
       })
     })
   }),

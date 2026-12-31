@@ -33,6 +33,7 @@ names an unknown rule. The sections after the rules describe the module around t
 A confirmed or cancelled order keeps its confirmation metadata, and its header and lines are
 immutable except for the cancellation status change; no transition reopens a terminal order.
 PostgreSQL rejects orphaned confirmation metadata and changes to confirmed snapshots and totals.
+Proved by: `tests/order-lifecycle.proof.ts` ([ADR-0291](../../../docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md)).
 
 ### `SAL-ORDER-2` Confirmation is idempotent and publishes one event
 
@@ -43,6 +44,7 @@ used. The event is appended in the confirmation transaction, so a failed append 
 confirmation back. The key returns the recorded result only while the order is still confirmed: a
 retry after cancellation fails with `SalesOrderInvalidState` (`cancelled`), and a client that lost
 the first response reads the order to learn it was confirmed and then cancelled.
+Proved by: `tests/order-lifecycle.proof.ts` ([ADR-0291](../../../docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md)).
 
 ### `SAL-ORDER-4` An order without a quotation is confirmed only with the approval its policy asks for
 

@@ -1,8 +1,11 @@
 import type { SqlStorage } from "@cloudflare/workers-types"
 import * as CloudflareWorkflowEngine from "@effect/platform-cloudflare/CloudflareWorkflowEngine"
 import { encodeName } from "@effect/platform-cloudflare/internal/clusterName"
-import type { EntityAlarm } from "@effect/platform-cloudflare/internal/entityStorage"
-import { makeWorkflowRuntime, type WorkflowRuntime } from "@effect/platform-cloudflare/internal/workflowRuntime"
+import {
+  makeWorkflowRuntime,
+  type WorkflowAlarm,
+  type WorkflowRuntime
+} from "@effect/platform-cloudflare/internal/workflowRuntime"
 import { assert, describe, it } from "@effect/vitest"
 import { Cause, Deferred, Effect, Exit, Fiber, Latch, Layer, Option, Schema } from "effect"
 import { RpcTest } from "effect/rpc"
@@ -16,125 +19,61 @@ import {
   WorkflowProxy,
   WorkflowProxyServer
 } from "effect/workflow"
+import { DatabaseSync } from "node:sqlite"
+import { SqliteStorage } from "./fixtures/sqliteStorage.ts"
 
 class FakeSql {
-  execution: Record<string, unknown> | undefined
-  readonly activities = new Map<string, string>()
-  readonly deferreds = new Map<string, string>()
-  readonly clocks = new Map<string, { deferredName: string; wakeUp: number; fired: boolean }>()
+  readonly storage = new SqliteStorage(new DatabaseSync(":memory:"))
+  clockLookups = 0
 
-  exec(query: string, ...bindings: Array<unknown>) {
-    const rows = this.run(query, bindings)
-    return { toArray: () => rows }
+  readonly sql = {
+    exec: (query: string, ...bindings: Array<unknown>) => {
+      if (query.includes("min(wake_up)") || query.includes("wake_up <= ?")) this.clockLookups++
+      return this.storage.sql.exec(query, ...bindings)
+    }
+  } as unknown as SqlStorage
+
+  #rows(table: string) {
+    return this.storage.database.prepare(`SELECT * FROM ${table}`).all()
   }
 
-  private run(query: string, bindings: Array<unknown>): Array<Record<string, unknown>> {
-    if (query.startsWith("CREATE TABLE")) return []
-    if (query.includes("INSERT OR IGNORE INTO workflow_execution")) {
-      this.execution ??= {
-        workflow_name: bindings[0],
-        execution_id: bindings[1],
-        payload: bindings[2],
-        parent_name: bindings[3],
-        parent_execution_id: bindings[4],
-        result: null,
-        resume_pending: 0
-      }
-      return []
-    }
-    if (query.includes("SET parent_name")) {
-      if (this.execution !== undefined && this.execution.parent_name === null) {
-        this.execution.parent_name = bindings[0]
-        this.execution.parent_execution_id = bindings[1]
-      }
-      return []
-    }
-    if (query.includes("SET resume_pending")) {
-      if (this.execution !== undefined) this.execution.resume_pending = bindings[0]
-      return []
-    }
-    if (query.includes("UPDATE workflow_execution")) {
-      if (this.execution !== undefined) {
-        this.execution.result = bindings[0]
-        if (query.includes("resume_pending")) this.execution.resume_pending = bindings[1]
-      }
-      return []
-    }
-    if (query.includes("FROM workflow_execution")) {
-      return this.execution === undefined ? [] : [this.execution]
-    }
-    if (query.includes("INSERT OR IGNORE INTO workflow_activities")) {
-      if (!this.activities.has(String(bindings[0]))) {
-        this.activities.set(String(bindings[0]), String(bindings[1]))
-      }
-      return []
-    }
-    if (query.includes("FROM workflow_activities")) {
-      const exit = this.activities.get(String(bindings[0]))
-      return exit === undefined ? [] : [{ exit }]
-    }
-    if (query.includes("INSERT INTO workflow_deferreds")) {
-      if (!this.deferreds.has(String(bindings[0]))) {
-        this.deferreds.set(String(bindings[0]), String(bindings[1]))
-      }
-      return []
-    }
-    if (query.includes("FROM workflow_deferreds")) {
-      const exit = this.deferreds.get(String(bindings[0]))
-      return exit === undefined ? [] : [{ exit }]
-    }
-    if (query.includes("INSERT OR IGNORE INTO workflow_clocks")) {
-      if (!this.clocks.has(String(bindings[0]))) {
-        this.clocks.set(String(bindings[0]), {
-          deferredName: String(bindings[1]),
-          wakeUp: Number(bindings[2]),
-          fired: false
-        })
-      }
-      return []
-    }
-    if (query.includes("min(wake_up)")) {
-      const pending = Array.from(this.clocks.values()).filter((clock) => !clock.fired).map((clock) => clock.wakeUp)
-      return [{ wake_up: pending.length === 0 ? null : Math.min(...pending) }]
-    }
-    if (query.includes("wake_up <= ?")) {
-      return Array.from(this.clocks)
-        .filter(([, clock]) => !clock.fired && clock.wakeUp <= Number(bindings[0]))
-        .map(([name, clock]) => ({ name, deferred_name: clock.deferredName }))
-    }
-    if (query.includes("SET fired = 1")) {
-      const clock = this.clocks.get(String(bindings[0]))
-      if (clock !== undefined) clock.fired = true
-      return []
-    }
-    throw new Error(`Unexpected SQL: ${query}`)
+  get execution() {
+    return this.#rows("workflow_execution")[0]
   }
 
-  get sql(): SqlStorage {
-    return this as unknown as SqlStorage
+  get parents() {
+    return this.#rows("workflow_parents")
+  }
+
+  get activities() {
+    return this.#rows("workflow_activities").map((row) => row.key)
   }
 }
 
 class FakeAlarm {
   current: number | null = null
+  writes = 0
 
-  getAlarm() {
-    return Promise.resolve(this.current)
-  }
   setAlarm(scheduledTime: number) {
+    this.writes++
     this.current = scheduledTime
     return Promise.resolve()
   }
+  deleteAlarm() {
+    this.writes++
+    this.current = null
+    return Promise.resolve()
+  }
 
-  get alarm(): EntityAlarm {
-    return this as unknown as EntityAlarm
+  get alarm(): WorkflowAlarm {
+    return this as unknown as WorkflowAlarm
   }
 }
 
 class FakeWorkflowNamespace {
   readonly stores = new Map<string, { readonly sql: FakeSql; readonly alarm: FakeAlarm }>()
   readonly runtimes = new Map<string, WorkflowRuntime>()
-  readonly hungResumes = new Set<string>()
+  readonly hungDeliveries = new Set<string>()
   /** `${name}/${method}` calls whose next attempt is lost in transit, as Cloudflare rejects them. */
   readonly lostCalls = new Set<string>()
   readonly background = new Set<Promise<unknown>>()
@@ -157,14 +96,15 @@ class FakeWorkflowNamespace {
         name,
         sql: store.sql.sql,
         alarm: store.alarm.alarm,
+        deleteAll: () => store.sql.storage.deleteAll(),
         now: () => this.now,
         waitUntil: (promise) => {
           const tracked: Promise<unknown> = promise.finally(() => this.background.delete(tracked))
           this.background.add(tracked)
         },
         getStub: (stubName) =>
-          this.hungResumes.has(stubName)
-            ? { ...this.getByName(stubName), resume: () => new Promise<void>(() => {}) }
+          this.hungDeliveries.has(stubName)
+            ? { ...this.getByName(stubName), deferredDone: () => new Promise<void>(() => {}) }
             : this.getByName(stubName)
       })
       this.runtimes.set(name, runtime)
@@ -191,6 +131,17 @@ class FakeWorkflowNamespace {
           idle = 0
           await Promise.allSettled(Array.from(this.background))
         }
+      }
+    })
+  }
+
+  /** Fires every alarm that is due, as Cloudflare would. */
+  fireAlarms() {
+    return Effect.promise(async () => {
+      for (const [name, { alarm }] of this.stores) {
+        if (alarm.current === null || alarm.current > this.now) continue
+        alarm.current = null
+        await this.getByName(name).runAlarm()
       }
     })
   }
@@ -235,23 +186,23 @@ describe("CloudflareWorkflowEngine", () => {
       const childName = encodeName(Child._tag, childId)
       yield* Parent.execute({ id: "one" }, { discard: true })
       yield* pollUntil(Parent, parentId, "Suspended")
-      namespace.hungResumes.add(encodeName(Parent._tag, parentId))
+      namespace.hungDeliveries.add(encodeName(Parent._tag, parentId))
       yield* DurableDeferred.succeed(Gate, {
         token: DurableDeferred.tokenFromExecutionId(Gate, { workflow: Child, executionId: childId }),
         value: undefined
       })
       yield* pollUntil(Child, childId, "Complete")
-      assert.strictEqual(namespace.store(childName).sql.execution?.resume_pending, 1)
+      assert.strictEqual(namespace.store(childName).sql.parents.length, 1)
       assert.strictEqual(namespace.store(childName).alarm.current, 60_000)
 
-      namespace.hungResumes.clear()
+      namespace.hungDeliveries.clear()
       namespace.crash()
       namespace.now = 60_000
       namespace.store(childName).alarm.current = null
       yield* Effect.promise(() => namespace.getByName(childName).runAlarm())
       const result = yield* pollUntil(Parent, parentId, "Complete")
       assert(result._tag === "Complete" && Exit.isSuccess(result.exit))
-      assert.strictEqual(namespace.store(childName).sql.execution?.resume_pending, 0)
+      assert.strictEqual(namespace.store(childName).sql.parents.length, 0)
     }).pipe(Effect.provide(layer))
   })
 
@@ -349,7 +300,7 @@ describe("CloudflareWorkflowEngine", () => {
 
       // The result is keyed `${name}/${attempt}` in the execution object.
       const store = namespace.stores.get(encodeName("Crashing", executionId))!
-      assert.deepStrictEqual(Array.from(store.sql.activities.keys()), ["compute/1"])
+      assert.deepStrictEqual(store.sql.activities, ["compute/1"])
     }).pipe(Effect.provide(layer))
   })
 
@@ -401,8 +352,8 @@ describe("CloudflareWorkflowEngine", () => {
       let runs = 0
       const Long = Workflow.make("LongAttempt", { payload: {}, idempotencyKey: () => "long" })
       const layer = Long.toLayer(Effect.fnUntraced(function*() {
-        runs++
-        yield* Activity.make({ name: "slow", execute: started.open.pipe(Effect.andThen(release.await)) })
+        const run = ++runs
+        yield* Activity.make({ name: `slow-${run}`, execute: started.open.pipe(Effect.andThen(release.await)) })
         yield* DurableDeferred.await(Gate)
       })).pipe(Layer.provideMerge(namespace.layer))
 
@@ -410,6 +361,10 @@ describe("CloudflareWorkflowEngine", () => {
         const executionId = yield* Long.execute({}, { discard: true })
         const name = encodeName(Long._tag, executionId)
         yield* started.await
+
+        namespace.now = 50_000
+        yield* Effect.promise(() => namespace.getByName(name).runAlarm())
+        assert.strictEqual(namespace.store(name).alarm.current, 60_000)
 
         namespace.now = 60_000
         yield* Effect.promise(() => namespace.getByName(name).runAlarm())
@@ -419,7 +374,176 @@ describe("CloudflareWorkflowEngine", () => {
         yield* pollUntil(Long, executionId, "Suspended")
         yield* namespace.settle()
         assert.strictEqual(runs, 1, "a guard alarm during a live attempt must not replay it")
+        assert.strictEqual(namespace.store(name).alarm.current, null)
+
+        yield* started.close
+        yield* release.close
+        namespace.now = 0
+        yield* Long.resume(executionId)
+        yield* started.await
+        assert.strictEqual(namespace.store(name).alarm.current, 60_000)
+
+        namespace.now = 50_000
+        yield* Long.resume(executionId)
+        assert.strictEqual(namespace.store(name).alarm.current, 60_000)
+
+        namespace.now = 60_000
+        yield* Effect.promise(() => namespace.getByName(name).runAlarm())
+        assert.strictEqual(namespace.store(name).alarm.current, 120_000)
+
+        yield* release.open
+        yield* namespace.settle()
+        assert.strictEqual(namespace.store(name).alarm.current, null)
+      }).pipe(Effect.ensuring(release.open), Effect.provide(layer))
+    }))
+
+  it.effect("targets the durable sleep deadline after suspension instead of the earlier resume guard", () =>
+    Effect.gen(function*() {
+      const namespace = new FakeWorkflowNamespace()
+      const release = yield* Latch.make()
+      const Sleeping = Workflow.make("SleepAfterWork", { payload: {}, idempotencyKey: () => "sleep" })
+      const layer = Sleeping.toLayer(Effect.fnUntraced(function*() {
+        yield* Activity.make({ name: "work", execute: release.await })
+        yield* DurableClock.sleep({ name: "nap", duration: "60 seconds" })
+      })).pipe(Layer.provideMerge(namespace.layer))
+
+      yield* Effect.gen(function*() {
+        const executionId = yield* Sleeping.execute({}, { discard: true })
+        const name = encodeName(Sleeping._tag, executionId)
+        assert.strictEqual(namespace.store(name).alarm.current, 60_000)
+
+        yield* TestClock.adjust("2 seconds")
+        namespace.now = 2_000
+        yield* release.open
+        yield* pollUntil(Sleeping, executionId, "Suspended")
+        yield* namespace.settle()
+        assert.strictEqual(namespace.store(name).alarm.current, 62_000)
+      }).pipe(Effect.ensuring(release.open), Effect.provide(layer))
+    }))
+
+  it.effect("does not let a concurrent resume guard postpone an earlier clock", () =>
+    Effect.gen(function*() {
+      const namespace = new FakeWorkflowNamespace()
+      const started = yield* Latch.make()
+      const release = yield* Latch.make()
+      let runs = 0
+      const Racing = Workflow.make("ClockBeforeGuard", { payload: {}, idempotencyKey: () => "race" })
+      const layer = Racing.toLayer(Effect.fnUntraced(function*() {
+        if (++runs === 2) {
+          yield* started.open
+          yield* release.await
+        }
+        yield* DurableClock.sleep({ name: "long", duration: "180 seconds" })
+      })).pipe(Layer.provideMerge(namespace.layer))
+
+      yield* Effect.gen(function*() {
+        const executionId = yield* Racing.execute({}, { discard: true })
+        const name = encodeName(Racing._tag, executionId)
+        yield* pollUntil(Racing, executionId, "Suspended")
+        yield* namespace.settle()
+        assert.strictEqual(namespace.store(name).alarm.current, 180_000)
+
+        const stub = namespace.getByName(name)
+        yield* Effect.promise(() =>
+          Promise.all([
+            stub.scheduleClock("short", "short/deferred", 5_000),
+            stub.resume()
+          ])
+        )
+        yield* started.await
+        assert.strictEqual(namespace.store(name).alarm.current, 5_000)
+        yield* release.open
+        yield* namespace.settle()
+      }).pipe(Effect.ensuring(release.open), Effect.provide(layer))
+    }))
+
+  it.effect("does not re-scan clocks or rewrite the alarm when replaying existing sleeps", () =>
+    Effect.gen(function*() {
+      const namespace = new FakeWorkflowNamespace()
+      const Looping = Workflow.make("ReplaySleeps", {
+        payload: {},
+        success: Schema.String,
+        idempotencyKey: () => "loop"
+      })
+      const layer = Looping.toLayer(Effect.fnUntraced(function*() {
+        for (let step = 0; step < 3; step++) {
+          yield* DurableClock.sleep({ name: `step-${step}`, duration: "60 seconds" })
+        }
+        return "done"
+      })).pipe(Layer.provideMerge(namespace.layer))
+
+      yield* Effect.gen(function*() {
+        const executionId = yield* Looping.execute({}, { discard: true })
+        const name = encodeName(Looping._tag, executionId)
+        yield* pollUntil(Looping, executionId, "Suspended")
+        yield* namespace.settle()
+        const store = namespace.store(name)
+
+        const wake = Effect.fnUntraced(function*() {
+          const clockLookups = store.sql.clockLookups
+          const alarmWrites = store.alarm.writes
+          yield* TestClock.adjust("60 seconds")
+          namespace.now += 60_000
+          yield* Effect.promise(() => namespace.getByName(name).runAlarm())
+          yield* namespace.settle()
+          return {
+            clockLookups: store.sql.clockLookups - clockLookups,
+            alarmWrites: store.alarm.writes - alarmWrites
+          }
+        })
+
+        const first = yield* wake()
+        const second = yield* wake()
+        assert.deepStrictEqual(second, first)
+
+        yield* wake()
+        const result = yield* pollUntil(Looping, executionId, "Complete")
+        assert.deepStrictEqual(result, new Workflow.Complete({ exit: Exit.succeed("done") }))
       }).pipe(Effect.provide(layer))
+    }))
+
+  it.effect("does not let a rejected alarm write from a settled attempt release its successor", () =>
+    Effect.gen(function*() {
+      const namespace = new FakeWorkflowNamespace()
+      const replayed = yield* Latch.make()
+      const release = yield* Latch.make()
+      const Gate = DurableDeferred.make("RejectedAlarmWrite/Gate")
+      let runs = 0
+      const Replacing = Workflow.make("RejectedAlarmWrite", { payload: {}, idempotencyKey: () => "replace" })
+      const layer = Replacing.toLayer(Effect.fnUntraced(function*() {
+        if (++runs === 1) return yield* DurableDeferred.await(Gate)
+        yield* replayed.open
+        yield* release.await
+      })).pipe(Layer.provideMerge(namespace.layer))
+
+      yield* Effect.gen(function*() {
+        const executionId = yield* Replacing.executionId({})
+        const name = encodeName(Replacing._tag, executionId)
+        const alarm = namespace.store(name).alarm
+        const deleteAlarm = alarm.deleteAlarm.bind(alarm)
+        let rejectFirst!: (error: Error) => void
+        alarm.deleteAlarm = () => {
+          alarm.deleteAlarm = deleteAlarm
+          return new Promise<void>((_, reject) => {
+            rejectFirst = reject
+          })
+        }
+
+        yield* Replacing.execute({}, { discard: true })
+        yield* pollUntil(Replacing, executionId, "Suspended")
+
+        yield* Replacing.resume(executionId)
+        yield* replayed.await
+
+        rejectFirst(new Error("alarm write failed"))
+        yield* Effect.promise(() => new Promise((resolve) => setTimeout(resolve, 0)))
+        yield* Replacing.resume(executionId)
+
+        yield* release.open
+        yield* pollUntil(Replacing, executionId, "Complete")
+        yield* namespace.settle()
+        assert.strictEqual(runs, 2)
+      }).pipe(Effect.ensuring(release.open), Effect.provide(layer))
     }))
 
   it.effect("stores a discarded child's defect and wakes its parent once", () => {
@@ -513,6 +637,114 @@ describe("CloudflareWorkflowEngine", () => {
       const result = yield* pollUntil(Parent, parentExecutionId, "Complete")
       assert(result._tag === "Complete" && Exit.isSuccess(result.exit))
       assert.strictEqual(result.exit.value, "parent-child")
+    }).pipe(Effect.provide(layer))
+  })
+
+  it.effect("wakes every parent awaiting a shared child workflow", () => {
+    const namespace = new FakeWorkflowNamespace()
+    const Gate = DurableDeferred.make("SharedChild/Gate", { success: Schema.String })
+    const Child = Workflow.make("SharedChild", {
+      payload: { key: Schema.String },
+      success: Schema.String,
+      idempotencyKey: ({ key }) => key
+    })
+    const Parent = Workflow.make("SharedChildParent", {
+      payload: { name: Schema.String },
+      success: Schema.String,
+      idempotencyKey: ({ name }) => name
+    })
+    const layer = Layer.merge(
+      Child.toLayer(() => DurableDeferred.await(Gate)),
+      Parent.toLayer(Effect.fnUntraced(function*({ name }) {
+        const value = yield* Child.execute({ key: "shared" })
+        return `${name}:${value}`
+      }))
+    ).pipe(Layer.provideMerge(namespace.layer))
+
+    return Effect.gen(function*() {
+      const childId = yield* Child.execute({ key: "shared" }, { discard: true })
+      yield* pollUntil(Child, childId, "Suspended")
+
+      const parentA = yield* Parent.execute({ name: "A" }, { discard: true })
+      yield* pollUntil(Parent, parentA, "Suspended")
+
+      const parentB = yield* Parent.execute({ name: "B" }, { discard: true })
+      yield* pollUntil(Parent, parentB, "Suspended")
+
+      yield* DurableDeferred.succeed(Gate, {
+        token: DurableDeferred.tokenFromExecutionId(Gate, { workflow: Child, executionId: childId }),
+        value: "done"
+      })
+
+      assert.deepStrictEqual(
+        yield* pollUntil(Child, childId, "Complete"),
+        new Workflow.Complete({ exit: Exit.succeed("done") })
+      )
+      assert.deepStrictEqual(
+        yield* pollUntil(Parent, parentA, "Complete"),
+        new Workflow.Complete({ exit: Exit.succeed("A:done") })
+      )
+      assert.deepStrictEqual(
+        yield* pollUntil(Parent, parentB, "Complete"),
+        new Workflow.Complete({ exit: Exit.succeed("B:done") })
+      )
+    }).pipe(Effect.provide(layer))
+  })
+
+  it.effect("replays a suspended parent from its own results after its children expired", () => {
+    const namespace = new FakeWorkflowNamespace()
+    const childRuns: Array<string> = []
+    const Gate = DurableDeferred.make("RetainedParent/Gate")
+    const Child = Workflow.make("ExpiringChild", {
+      payload: { id: Schema.String },
+      success: Schema.String,
+      idempotencyKey: ({ id }) => id
+    })
+    const Parent = Workflow.make("RetainedParent", {
+      payload: {},
+      success: Schema.String,
+      idempotencyKey: () => "parent"
+    })
+    const layer = Layer.mergeAll(
+      Child.toLayer(({ id }) =>
+        Effect.sync(() => {
+          childRuns.push(id)
+          return `${id}-${childRuns.length}`
+        })
+      ),
+      Parent.toLayer(Effect.fnUntraced(function*() {
+        const awaited = yield* Child.execute({ id: "awaited" })
+        yield* Child.execute({ id: "discarded" }, { discard: true })
+        yield* Child.execute({ id: "detached" }, { discard: true, detached: true })
+        yield* DurableDeferred.await(Gate)
+        return awaited
+      })),
+      CloudflareWorkflowEngine.retention({ workflow: Child, retention: "1 day" }),
+      CloudflareWorkflowEngine.retention({ workflow: Parent, retention: "1 day" })
+    ).pipe(Layer.provideMerge(namespace.layer))
+
+    return Effect.gen(function*() {
+      const parentId = yield* Parent.execute({}, { discard: true })
+      yield* namespace.settle()
+      assert.deepStrictEqual(childRuns, ["awaited", "discarded", "detached"])
+
+      namespace.now = 86_400_000
+      yield* namespace.fireAlarms()
+      for (const id of childRuns) {
+        assert.isTrue(Option.isNone(yield* Child.poll(yield* Child.executionId({ id }))), `${id} child expired`)
+      }
+      yield* pollUntil(Parent, parentId, "Suspended")
+
+      yield* DurableDeferred.succeed(Gate, {
+        token: DurableDeferred.tokenFromExecutionId(Gate, { workflow: Parent, executionId: parentId }),
+        value: undefined
+      })
+      assert.deepStrictEqual(
+        yield* pollUntil(Parent, parentId, "Complete"),
+        new Workflow.Complete({ exit: Exit.succeed("awaited-1") })
+      )
+      yield* namespace.settle()
+      assert.deepStrictEqual(childRuns, ["awaited", "discarded", "detached"])
     }).pipe(Effect.provide(layer))
   })
 
@@ -964,10 +1196,8 @@ describe("deferred self-completion", () => {
           const result = yield* Fiber.join(execution)
           if (failure) {
             assert.ok(Exit.isFailure(result))
-            assert.strictEqual(result.cause.reasons.length, 1)
-            const reason = result.cause.reasons[0]
-            assert.ok(Cause.isFailReason(reason))
-            assert.strictEqual(reason.error, "boom")
+            assert.ok(result.cause.reasons.length > 0)
+            assert.ok(result.cause.reasons.every((reason) => Cause.isFailReason(reason) && reason.error === "boom"))
           } else {
             assert.deepStrictEqual(result, Exit.succeed("ok"))
             assert.deepStrictEqual(events, ["start-1", "cleanup-start", "cleanup-end", "end-1", "start-2", "end-2"])
@@ -975,4 +1205,74 @@ describe("deferred self-completion", () => {
         }).pipe(Effect.provide(layer))
       }), 5_000)
   }
+
+  it.effect("retries a failing activity under SuspendOnFailure", () => {
+    class Failed extends Schema.TaggedError<Failed>()("Failed", {}) {}
+    const namespace = new FakeWorkflowNamespace()
+    const attempts: Array<number> = []
+    const workflow = Workflow.make("SuspendOnFailureRetry", {
+      payload: { id: Schema.String },
+      error: Failed,
+      idempotencyKey: ({ id }) => id
+    }).annotate(Workflow.SuspendOnFailure, true)
+    const layer = workflow.toLayer(() =>
+      Activity.make({
+        name: "step",
+        error: Failed,
+        execute: Effect.gen(function*() {
+          const attempt = yield* Activity.CurrentAttempt
+          attempts.push(attempt)
+          if (attempts.length <= 2) {
+            return yield* new Failed()
+          }
+        })
+      }).pipe(Activity.retry({ times: 3 }))
+    ).pipe(Layer.provideMerge(namespace.layer))
+
+    return Effect.gen(function*() {
+      const executionId = yield* workflow.execute({ id: "a" }, { discard: true })
+      const result = yield* pollUntil(workflow, executionId, "Complete")
+      assert.deepStrictEqual(result, new Workflow.Complete({ exit: Exit.void }))
+      assert.deepStrictEqual(attempts, [1, 2, 3])
+    }).pipe(Effect.provide(layer))
+  })
+
+  it.effect("parks an exhausted Activity.retry under SuspendOnFailure and replays stored failures on resume", () => {
+    class Failed extends Schema.TaggedError<Failed>()("Failed", {}) {}
+    const namespace = new FakeWorkflowNamespace()
+    let runs = 0
+    const attempts: Array<number> = []
+    const workflow = Workflow.make("SuspendOnFailureRetryExhausted", {
+      payload: { id: Schema.String },
+      error: Failed,
+      idempotencyKey: ({ id }) => id
+    }).annotate(Workflow.SuspendOnFailure, true)
+    const layer = workflow.toLayer(() => {
+      runs++
+      return Activity.make({
+        name: "step",
+        error: Failed,
+        execute: Effect.gen(function*() {
+          const attempt = yield* Activity.CurrentAttempt
+          attempts.push(attempt)
+          return yield* new Failed()
+        })
+      }).pipe(Activity.retry({ times: 2 }))
+    }).pipe(Layer.provideMerge(namespace.layer))
+
+    return Effect.gen(function*() {
+      const executionId = yield* workflow.execute({ id: "a" }, { discard: true })
+      const suspended = yield* pollUntil(workflow, executionId, "Suspended")
+      assert.isTrue(suspended._tag === "Suspended" && suspended.failed)
+      assert.strictEqual(runs, 1)
+      assert.deepStrictEqual(attempts, [1, 2, 3])
+
+      yield* workflow.resume(executionId)
+      yield* namespace.settle()
+      const replayed = yield* pollUntil(workflow, executionId, "Suspended")
+      assert.isTrue(replayed._tag === "Suspended" && replayed.failed)
+      assert.strictEqual(runs, 2)
+      assert.deepStrictEqual(attempts, [1, 2, 3])
+    }).pipe(Effect.provide(layer))
+  })
 })

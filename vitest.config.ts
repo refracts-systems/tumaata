@@ -10,6 +10,9 @@ const frontendTests = ["tests/frontend/**/*.test.{ts,tsx}", "apps/web/src/ui/acc
 
 const skulletTestCases = resolve(import.meta.dirname, "packages/skullet/test-cases/index.ts")
 
+// A proof reserves about 8.5 GB on Windows (ADR-0291), so they run one at a time, after the rest.
+const proofTests = ["erp/**/*.proof.test.ts"]
+
 export default defineConfig({
   test: {
     setupFiles: ["./tooling/load-env.ts"],
@@ -31,7 +34,16 @@ export default defineConfig({
             "tests/**/*.test.{ts,tsx}",
             "packages/skullet/src/solid/__tests__/ssr.test.ts",
           ],
-          exclude: frontendTests,
+          exclude: [...frontendTests, ...proofTests],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "proof",
+          include: proofTests,
+          maxWorkers: 1,
+          sequence: { groupOrder: 1 },
         },
       },
       {

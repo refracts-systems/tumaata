@@ -1,4 +1,4 @@
-import { describe, it } from "@effect/vitest"
+import { describe, it, vi } from "@effect/vitest"
 import { deepStrictEqual } from "@effect/vitest/utils"
 import { ConfigProvider, Effect, FileSystem, Layer, Path, PlatformError, Result } from "effect"
 
@@ -316,6 +316,53 @@ describe("ConfigProvider", () => {
   })
 
   describe("fromEnv", () => {
+    it.effect("snapshots implicit env when the first lookup runs and shares it with derived providers", () =>
+      Effect.gen(function*() {
+        const prefix = "EFFECTCONFIGPROVIDERSNAPSHOT"
+        const key = `${prefix}_VALUE`
+        const path = [prefix, "VALUE"]
+        const derivedPath = [prefix.toLowerCase(), "value"]
+        vi.stubEnv(key, undefined)
+        try {
+          const provider = ConfigProvider.fromEnv({ preserveEmptyStrings: true })
+          const derived = provider.pipe(ConfigProvider.constantCase)
+          const lookup = derived.load(derivedPath)
+          const independent = ConfigProvider.fromEnv()
+
+          vi.stubEnv(key, "first")
+          deepStrictEqual(yield* lookup, ConfigProvider.makeValue("first"))
+
+          vi.stubEnv(key, "second")
+          deepStrictEqual(yield* lookup, ConfigProvider.makeValue("first"))
+          deepStrictEqual(yield* provider.load(path), ConfigProvider.makeValue("first"))
+          deepStrictEqual(yield* provider.load([prefix]), ConfigProvider.makeRecord(new Set(["VALUE"])))
+          deepStrictEqual(yield* independent.load(path), ConfigProvider.makeValue("second"))
+
+          vi.stubEnv(key, "third")
+          deepStrictEqual(
+            yield* independent.pipe(ConfigProvider.constantCase).load(derivedPath),
+            ConfigProvider.makeValue("second")
+          )
+        } finally {
+          vi.unstubAllEnvs()
+        }
+      }))
+
+    it.effect("captures explicit env names at construction but reads values live", () =>
+      Effect.gen(function*() {
+        const env: Record<string, string> = { A: "initial" }
+        const provider = ConfigProvider.fromEnv({ env })
+        env.A = "before lookup"
+        env.B = "added"
+
+        deepStrictEqual(yield* provider.load([]), ConfigProvider.makeRecord(new Set(["A"])))
+        deepStrictEqual(yield* provider.load(["A"]), ConfigProvider.makeValue("before lookup"))
+
+        env.A = "after lookup"
+        deepStrictEqual(yield* provider.load(["A"]), ConfigProvider.makeValue("after lookup"))
+        deepStrictEqual(yield* provider.load([]), ConfigProvider.makeRecord(new Set(["A"])))
+      }))
+
     it("env without an underscore", async () => {
       const env = { A: "value1" }
       const provider = ConfigProvider.fromEnv({ env })
@@ -541,11 +588,25 @@ describe("ConfigProvider", () => {
       const env = { A_B: "value1", A_B_C: "value2" }
       const provider = ConfigProvider.fromEnv({ env })
 
-      await assertSuccess(provider, ["A_B"], ConfigProvider.makeValue("value1"))
+      await assertSuccess(provider, ["A_B"], ConfigProvider.makeRecord(new Set(["C"]), "value1"))
       await assertSuccess(provider, ["A"], ConfigProvider.makeRecord(new Set(["B"])))
       await assertSuccess(provider, ["A", "B"], ConfigProvider.makeRecord(new Set(["C"]), "value1"))
       await assertSuccess(provider, ["A", "B", "C"], ConfigProvider.makeValue("value2"))
     })
+
+    it.effect("resolves container nodes under path segments containing underscores", () =>
+      Effect.gen(function*() {
+        const provider = ConfigProvider.fromEnv({
+          env: {
+            MY_APP_API_KEY: "k",
+            MY_LIST_0: "a",
+            MY_LIST_1: "b"
+          }
+        })
+
+        deepStrictEqual(yield* provider.load(["MY_APP"]), ConfigProvider.makeRecord(new Set(["API"])))
+        deepStrictEqual(yield* provider.load(["MY_LIST"]), ConfigProvider.makeArray(2))
+      }))
 
     it("numeric index: string and number segments should resolve the same", async () => {
       const env = { A_0: "value1" }
@@ -857,6 +918,13 @@ ESCAPED=\\$SOURCE/$SOURCE
       )
       await assertSuccess(provider, ["TARGET"], ConfigProvider.makeValue("a$&b$'c$`d"))
       await assertSuccess(provider, ["ESCAPED"], ConfigProvider.makeValue("$SOURCE/a$&b$'c$`d"))
+    })
+
+    it("preserves a literal closing brace after an unbraced reference", async () => {
+      const provider = ConfigProvider.fromDotEnvContents(`PORT=5432\nJSON='[{"port":$PORT},{"retries":$UNSET:-3}]'`, {
+        expandVariables: true
+      })
+      await assertSuccess(provider, ["JSON"], ConfigProvider.makeValue(`[{"port":5432},{"retries":3}]`))
     })
 
     it("expands adjacent braced references", async () => {

@@ -1,9 +1,14 @@
 import { assert, describe, it } from "@effect/vitest"
-import { Duration, Effect, Exit, Fiber, Option, PartitionedSemaphore, Scope, Semaphore } from "effect"
+import { Deferred, Duration, Effect, Exit, Fiber, Option, PartitionedSemaphore, Scope, Semaphore, Tracer } from "effect"
 import * as Scheduler from "effect/Scheduler"
 import { TestClock } from "effect/testing"
 
 describe("Semaphore", () => {
+  it("isSemaphore accepts a Semaphore and rejects a PartitionedSemaphore", () => {
+    assert.isTrue(Semaphore.isSemaphore(Semaphore.makeUnsafe(1)))
+    assert.isFalse(Semaphore.isSemaphore(PartitionedSemaphore.makeUnsafe({ permits: 1 })))
+  })
+
   it.effect("take admits requests in FIFO order when a holder immediately reacquires", () =>
     Effect.gen(function*() {
       const sem = yield* Semaphore.make(1)
@@ -50,6 +55,160 @@ describe("Semaphore", () => {
       assert.deepStrictEqual(admitted, [0, 1])
       yield* Fiber.joinAll(waiters)
     }))
+
+  it.effect("an uncontended release with infinite permits schedules no wake", () =>
+    Effect.gen(function*() {
+      let turns = 0
+      const scheduler = new Scheduler.MixedScheduler("async", () => {
+        turns++
+        return () => {}
+      })
+      const sem = yield* Semaphore.make(Infinity)
+      yield* sem.withPermit(Effect.void).pipe(Effect.provideService(Scheduler.Scheduler, scheduler))
+      assert.strictEqual(turns, 0)
+    }))
+
+  it.effect("admits a queued zero-permit waiter after exhausting the release budget", () =>
+    Effect.gen(function*() {
+      const turns: Array<() => void> = []
+      const scheduler = new Scheduler.MixedScheduler("async", (run) => {
+        turns.push(run)
+        return () => {}
+      })
+      const sem = yield* Semaphore.make(1)
+      yield* sem.take(1)
+      const admitted: Array<number> = []
+      const request = (permits: number) =>
+        Effect.forkChild(
+          Effect.andThen(sem.take(permits), Effect.sync(() => admitted.push(permits))).pipe(
+            Effect.provideService(Scheduler.Scheduler, scheduler)
+          ),
+          { startImmediately: true }
+        )
+      const positive = yield* request(1)
+      yield* sem.release(1).pipe(Effect.provideService(Scheduler.Scheduler, scheduler))
+      // The positive waiter is eligible but has not resumed, so take(0) must queue behind it.
+      const cancelled = yield* request(0)
+      const zero = yield* request(0)
+      assert.isUndefined(cancelled.pollUnsafe())
+      yield* Fiber.interrupt(cancelled)
+      assert.isUndefined(zero.pollUnsafe())
+      assert.deepStrictEqual(admitted, [])
+
+      yield* Effect.sync(() => turns.shift()!())
+      assert.deepStrictEqual(admitted, [1, 0])
+      yield* Fiber.joinAll([positive, zero])
+      yield* sem.release(1)
+      yield* Effect.sync(() => {
+        while (turns.length > 0) turns.shift()!()
+      })
+      assert.isTrue(yield* sem.takeIfAvailable(1))
+      assert.isFalse(yield* sem.takeIfAvailable(1))
+    }))
+
+  const assertSmallerWaiterAdmittedWhenLargerYields = Effect.fnUntraced(
+    function*(acquireNonBlocking: (sem: Semaphore.Semaphore) => Effect.Effect<Effect.Effect<void>>) {
+      let yieldPoints = 0
+      for (let yieldAt = 1;; yieldAt++) {
+        const sem = yield* Semaphore.make(2)
+        yield* sem.take(2)
+
+        const largeTasks: Array<() => void> = []
+        let active = true
+        let seen = 0
+        let yielded = false
+        const largeScheduler: Scheduler.Scheduler = {
+          executionMode: "async",
+          makeDispatcher: () => ({
+            scheduleTask(task) {
+              largeTasks.push(task)
+            },
+            flush() {}
+          }),
+          shouldYield: () => {
+            if (active && ++seen === yieldAt) {
+              yielded = true
+              return true
+            }
+            return false
+          }
+        }
+
+        const large = yield* Effect.forkChild(
+          sem.take(2).pipe(Effect.provideService(Scheduler.Scheduler, largeScheduler)),
+          { startImmediately: true }
+        )
+        active = false
+        if (!yielded) {
+          yield* Fiber.interrupt(large)
+          break
+        }
+        yieldPoints++
+
+        const small = yield* Effect.forkChild(sem.take(1), { startImmediately: true })
+        yield* sem.release(2)
+        yield* Effect.yieldNow
+
+        const releaseNonBlocking = yield* acquireNonBlocking(sem)
+
+        const flush = Effect.gen(function*() {
+          for (let i = 0; i < 4; i++) {
+            while (largeTasks.length > 0) {
+              largeTasks.shift()!()
+            }
+            yield* Effect.yieldNow
+            if (largeTasks.length === 0) break
+          }
+        })
+
+        yield* flush
+
+        assert.deepStrictEqual(small.pollUnsafe(), Exit.succeed(1))
+        assert.isUndefined(large.pollUnsafe())
+
+        yield* sem.release(1)
+        yield* releaseNonBlocking
+        yield* flush
+
+        assert.deepStrictEqual(large.pollUnsafe(), Exit.succeed(2))
+        assert.strictEqual(yield* sem.release(2), 2)
+      }
+      assert.isAbove(yieldPoints, 0)
+    }
+  )
+
+  it.effect("admits a smaller queued waiter after takeIfAvailable takes permits while a larger waiter yields", () =>
+    assertSmallerWaiterAdmittedWhenLargerYields((sem) =>
+      Effect.gen(function*() {
+        assert.isTrue(yield* sem.takeIfAvailable(1))
+        return Effect.asVoid(sem.release(1))
+      })
+    ))
+
+  it.effect(
+    "admits a smaller queued waiter after withPermitsIfAvailable takes permits while a larger waiter yields",
+    () =>
+      assertSmallerWaiterAdmittedWhenLargerYields((sem) =>
+        Effect.gen(function*() {
+          const gate = yield* Deferred.make<void>()
+          let acquired = false
+          const holder = yield* Effect.forkChild(
+            sem.withPermitsIfAvailable(1)(
+              Effect.sync(() => {
+                acquired = true
+              }).pipe(Effect.andThen(Deferred.await(gate)), Effect.as("acquired"))
+            ),
+            { startImmediately: true }
+          )
+          assert.isTrue(acquired)
+          assert.isUndefined(holder.pollUnsafe())
+          return Effect.gen(function*() {
+            yield* Deferred.succeed(gate, undefined)
+            assert.deepStrictEqual(yield* Fiber.join(holder), Option.some("acquired"))
+          })
+        })
+      )
+  )
 
   it.effect("basic single partition operation", () =>
     Effect.gen(function*() {
@@ -351,6 +510,58 @@ describe("Semaphore", () => {
       const result = yield* sem.withPermitsIfAvailable(1)(Effect.void)
       assert.isTrue(Option.isSome(result))
     }))
+
+  describe("withPermitsTraced", () => {
+    const recordSpans = (spans: Array<Tracer.Span>) =>
+      Effect.withTracer(Tracer.make({
+        span: (options) => {
+          const span = new Tracer.NativeSpan(options)
+          spans.push(span)
+          return span
+        }
+      }))
+
+    it.effect("traces only the queued wait, leaving the body in the caller span", () => {
+      const spans: Array<Tracer.Span> = []
+      return Effect.gen(function*() {
+        const caller = yield* Effect.currentSpan
+        const sem = yield* Semaphore.make(1)
+        const traced = Semaphore.withPermitsTraced(sem, 1, "wait")
+        yield* traced(Effect.void)
+        assert.lengthOf(spans, 0)
+
+        yield* sem.take(1)
+        const waiter = yield* Effect.forkChild(
+          traced(Effect.gen(function*() {
+            assert.strictEqual(spans[0]!.status._tag, "Ended")
+            assert.strictEqual(yield* Effect.currentSpan, caller)
+          })),
+          { startImmediately: true }
+        )
+        assert.deepStrictEqual(spans.map((span) => span.name), ["wait"])
+        assert.strictEqual(Option.getOrThrow(spans[0]!.parent), caller)
+        assert.strictEqual(spans[0]!.status._tag, "Started")
+        yield* sem.release(1)
+        yield* Fiber.join(waiter)
+      }).pipe(recordSpans(spans), Effect.withSpan("caller"))
+    })
+
+    it.effect("ends an interrupted wait without leaking permits", () => {
+      const spans: Array<Tracer.Span> = []
+      return Effect.gen(function*() {
+        const sem = yield* Semaphore.make(1)
+        yield* sem.take(1)
+        const waiter = yield* Effect.forkChild(
+          Effect.void.pipe(Semaphore.withPermitsTraced(sem, 1, "wait")),
+          { startImmediately: true }
+        )
+        yield* Fiber.interrupt(waiter)
+        const status = spans[0]!.status
+        assert.isTrue(status._tag === "Ended" && Exit.hasInterrupts(status.exit))
+        assert.strictEqual(yield* sem.release(1), 1)
+      }).pipe(recordSpans(spans))
+    })
+  })
 
   it.effect("withPermits interruption does not leak permits", () =>
     Effect.gen(function*() {

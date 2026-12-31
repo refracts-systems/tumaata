@@ -46,8 +46,7 @@ export class ApprovalSubmitted extends Domain.Event("ApprovalSubmitted", {
 }) {}
 
 export class SubmitApproval extends Domain.Command("SubmitApproval", {
-  target: ApprovalSubjectId,
-  input: { amount: Schema.String, reason: Schema.String },
+  input: { target: ApprovalSubjectId, amount: Schema.String, reason: Schema.String },
   events: [ApprovalSubmitted],
 }) {}
 
@@ -59,6 +58,7 @@ export class PurchaseApprovalRequest extends Domain.Aggregate("PurchaseApprovalR
   state: Schema.Union([NoRequest, Pending]),
   initial: NoRequest.make({}),
   commands: [SubmitApproval],
+  keyOf: (cmd) => cmd.target,
   decide: {
     // One request per subject: a repeat records nothing, as `onConflictDoNothing` does today.
     SubmitApproval: (request, cmd) =>
@@ -87,8 +87,11 @@ export const SubmitApprovalOnDraftLive = SubmitApprovalOnDraft.toLayer(
 
       yield* requests
         .send(
-          ApprovalSubjectId.make(source.id),
-          new SubmitApproval({ amount: event.total, reason: draftApprovalReason }),
+          new SubmitApproval({
+            target: ApprovalSubjectId.make(source.id),
+            amount: event.total,
+            reason: draftApprovalReason,
+          }),
         )
         .pipe(Effect.asVoid, Effect.orDie)
     })

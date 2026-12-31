@@ -12,6 +12,7 @@ import {
   type Scope,
   Semaphore,
   Stream,
+  String,
   Tracer
 } from "effect"
 import { Reactivity } from "effect/reactivity"
@@ -52,6 +53,7 @@ const makeHarness = (options: {
   readonly spanAttributes?: ReadonlyArray<readonly [string, unknown]> | undefined
   readonly acquire?: Effect.Effect<void> | undefined
   readonly duringBegin?: Effect.Effect<void> | undefined
+  readonly restoreBegin?: boolean | undefined
   readonly duringRollbackSavepoint?: Effect.Effect<void> | undefined
   readonly begin?: SqlError.SqlError | undefined
   readonly commit?: (() => Effect.Effect<void, SqlError.SqlError>) | undefined
@@ -85,13 +87,14 @@ const makeHarness = (options: {
         ),
         conn
       ),
-    begin: (_conn, statement) =>
+    begin: (_conn, statement, restore) =>
       Effect.flatMap(record(statement === undefined ? "begin" : `begin(${statement})`), () => {
         if (options.begin !== undefined) {
           return Effect.fail(options.begin)
         }
         transactionActive = true
-        return options.duringBegin ?? Effect.void
+        const during = options.duringBegin ?? Effect.void
+        return options.restoreBegin === true ? restore(during) : during
       }),
     savepoint: (_conn, id) =>
       Effect.flatMap(record(`savepoint(${id})`), () => {
@@ -135,7 +138,10 @@ const makeHarness = (options: {
         Effect.flatMap(record(`releaseSavepoint(${id})`), () => release === true ? Effect.void : Effect.fail(release))
   })
 
-  return { calls, withTransaction } as const
+  /** The level of the transaction the caller is in, 0 for a top-level one. */
+  const level = Effect.map(Effect.serviceOption(transactionService), Option.map(([, id]) => id))
+
+  return { calls, level, withTransaction } as const
 }
 
 /**
@@ -149,6 +155,7 @@ const makeClient = (options: {
   readonly begin?: SqlClient.SqlClient.MakeOptions["begin"]
   readonly borrow?: boolean | undefined
   readonly commit?: Effect.Effect<void, SqlError.SqlError> | undefined
+  readonly isTransaction?: SqlClient.SqlClient.MakeOptions["isTransaction"]
   readonly prepareTransactionControls?: boolean | undefined
   readonly release?: Effect.Effect<void> | undefined
   readonly releaseSavepoint?: boolean | undefined
@@ -181,6 +188,7 @@ const makeClient = (options: {
     spanAttributes: [],
     prepareTransactionControls: options.prepareTransactionControls,
     begin: options.begin,
+    isTransaction: options.isTransaction,
     releaseSavepoint: options.releaseSavepoint ? (name) => `RELEASE SAVEPOINT ${name}` : undefined,
     borrower: options.borrow ? (f) => Effect.andThen(record("borrow"), f(connection)) : undefined,
     commit: commit === undefined ? undefined : () => Effect.andThen(record("COMMIT"), commit)
@@ -343,6 +351,33 @@ describe("SqlClient", () => {
       assert.deepStrictEqual(calls, ["BEGIN", "COMMIT", "release"])
     }))
 
+  it.effect.each([true, false])(
+    "fails statements and nested transactions after the database ends the transaction (driver error: %s)",
+    (driverError) =>
+      Effect.gen(function*() {
+        let open = true
+        const lost = sqlError("connection lost")
+        const { calls, sql } = yield* makeClient({
+          isTransaction: () => open || (driverError && lost)
+        })
+        const [statement, nested] = yield* sql.withTransaction(Effect.gen(function*() {
+          open = false
+          return [
+            yield* Effect.flip(sql`SELECT 'statement'`),
+            yield* Effect.flip(sql.withTransaction(sql`SELECT 'nested'`))
+          ] as const
+        }))
+        if (driverError) {
+          assert.strictEqual(statement, lost)
+          assert.strictEqual(nested, lost)
+        } else {
+          assertEnded(statement)
+          assertEnded(nested)
+        }
+        assert.deepStrictEqual(calls, ["BEGIN", "COMMIT", "release"])
+      })
+  )
+
   it.effect.each([false, true])(
     "leaves the connection alone for savepoints that outlive their outer transaction (fails: %s)",
     (fails) =>
@@ -459,6 +494,21 @@ describe("SqlClient", () => {
       ])
     }))
 
+  it.effect("releases the connection when the driver's begin throws synchronously", () =>
+    Effect.gen(function*() {
+      const defect = new Error("begin threw")
+      const { calls, sql } = yield* makeClient({
+        begin: () => {
+          throw defect
+        }
+      })
+
+      const exit = yield* Effect.exit(sql.withTransaction(Effect.void))
+
+      assert.deepStrictEqual(exit, Exit.die(defect))
+      assert.deepStrictEqual(calls, ["release"])
+    }))
+
   it.effect("interrupts a nested transaction waiting for the savepoint, and rolls back the one holding it", () =>
     Effect.gen(function*() {
       const entered = yield* Deferred.make<void>()
@@ -562,6 +612,27 @@ describe("SqlClient", () => {
         assert.isFalse(executed)
         assert.deepStrictEqual(harness.calls, ["acquireConnection", "begin", "closeConnection"])
       }))
+
+    it.effect.each([true, undefined])(
+      "interrupts an in-flight BEGIN only when begin uses restore (%s)",
+      (restoreBegin) =>
+        Effect.gen(function*() {
+          const answer = yield* Deferred.make<void>()
+          const { calls, withTransaction } = makeHarness({ restoreBegin, duringBegin: Deferred.await(answer) })
+          const fiber = yield* Effect.forkChild(withTransaction(Effect.sync(() => calls.push("body"))), {
+            startImmediately: true
+          })
+          yield* Effect.forkChild(Fiber.interrupt(fiber), { startImmediately: true })
+          yield* Effect.yieldNow
+          const releasedBeforeAnswer = calls.includes("closeConnection")
+          yield* Deferred.succeed(answer, undefined)
+
+          const exit = yield* Fiber.await(fiber)
+          assert.strictEqual(releasedBeforeAnswer, restoreBegin === true)
+          assert.isTrue(Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause))
+          assert.deepStrictEqual(calls, ["acquireConnection", "begin", "rollback", "closeConnection"])
+        })
+    )
 
     it.effect("rolls back when the wrapped effect fails after a successful begin", () =>
       Effect.gen(function*() {
@@ -725,6 +796,67 @@ describe("SqlClient", () => {
         assert.strictEqual(result, 1)
         assert.deepStrictEqual(harness.calls, ["acquireConnection", "begin", "commit", "closeConnection"])
       }))
+
+    it.effect("provides transaction context and restores caller context on success and failure", () => {
+      const Caller = Context.Service<string>("test/makeWithTransaction/Caller")
+      return Effect.gen(function*() {
+        const { level, withTransaction } = makeHarness()
+        const callerSpan = yield* Effect.currentSpan
+
+        yield* withTransaction(Effect.gen(function*() {
+          assert.deepStrictEqual(
+            [yield* Caller, yield* level, (yield* Effect.currentSpan).name],
+            ["caller", Option.some(0), "sql.transaction"]
+          )
+          yield* withTransaction(Effect.gen(function*() {
+            assert.deepStrictEqual([yield* Caller, yield* level], ["caller", Option.some(1)])
+          }))
+        }))
+        assert.deepStrictEqual(yield* level, Option.none())
+        assert.strictEqual(yield* Effect.currentSpan, callerSpan)
+
+        assertTypedFailure(yield* Effect.exit(withTransaction(Effect.fail("boom" as const))), "boom" as const)
+        assert.deepStrictEqual(yield* level, Option.none())
+        assert.strictEqual(yield* Effect.currentSpan, callerSpan)
+      }).pipe(
+        Effect.withSpan("caller"),
+        Effect.provideService(Caller, "caller")
+      )
+    })
+
+    it.effect("merges transaction context when begin replaces the fiber context", () => {
+      const Shared = Context.Service<string>("test/makeWithTransaction/Shared")
+      const Added = Context.Service<string>("test/makeWithTransaction/Added")
+      const { level, withTransaction } = makeHarness({
+        duringBegin: Effect.withFiber((fiber) => {
+          fiber.setContext(fiber.context.pipe(Context.add(Shared, "begin"), Context.add(Added, "from-begin")))
+          return Effect.void
+        })
+      })
+      const run = Effect.fnUntraced(
+        function*<A, E>(body: Effect.Effect<A, E, string>) {
+          const callerSpan = yield* Effect.currentSpan
+          const exit = yield* Effect.exit(withTransaction(body))
+          assert.deepStrictEqual([yield* Shared, yield* Added, yield* level], ["begin", "from-begin", Option.none()])
+          assert.strictEqual(yield* Effect.currentSpan, callerSpan)
+          return exit
+        },
+        Effect.withSpan("caller"),
+        Effect.provideService(Shared, "caller")
+      )
+      return Effect.gen(function*() {
+        assert.deepStrictEqual(
+          yield* run(Effect.gen(function*() {
+            assert.deepStrictEqual(
+              [yield* Shared, yield* Added, yield* level, (yield* Effect.currentSpan).name],
+              ["caller", "from-begin", Option.some(0), "sql.transaction"]
+            )
+          })),
+          Exit.void
+        )
+        assertTypedFailure(yield* run(Effect.fail("boom" as const)), "boom" as const)
+      })
+    })
 
     describe("tracing", () => {
       it.effect("traces each transaction control as a client span of its transaction level", () =>
@@ -1051,6 +1183,77 @@ describe("SqlClient", () => {
 
         assert.deepStrictEqual(calls.slice(-3), ["COMMIT", "release", "invalidate(users)"])
         assert.isFalse(calls.includes("invalidate(dropped)"))
+      }))
+  })
+
+  describe("batch", () => {
+    /**
+     * A client whose connection answers each statement with `[{ user_id }]`,
+     * taken from the statement's first parameter, and records what it ran.
+     */
+    const makeBatchClient = (withExecuteBatch: boolean) => {
+      const calls: Array<unknown> = []
+      let acquired = 0
+      const rowsFor = (params: ReadonlyArray<unknown>) => [{ user_id: params[0] }]
+      const unused = () => Effect.die("unused")
+      const connection: SqlConnection.Connection = {
+        execute: (sql, params, transformRows) =>
+          Effect.sync(() => {
+            calls.push(["execute", sql, params])
+            return transformRows === undefined ? rowsFor(params) : transformRows(rowsFor(params))
+          }),
+        executeRaw: unused,
+        executeValues: unused,
+        executeUnprepared: unused,
+        executeValuesUnprepared: unused,
+        executeStream: () => Stream.die("unused"),
+        ...(withExecuteBatch
+          ? {
+            executeBatch: (statements: ReadonlyArray<readonly [string, ReadonlyArray<unknown>]>) =>
+              Effect.sync(() => {
+                calls.push(["executeBatch", statements])
+                return statements.map(([, params]) => rowsFor(params))
+              })
+          }
+          : {})
+      }
+      return SqlClient.make({
+        driver: "test",
+        acquirer: Effect.sync(() => {
+          acquired++
+          return connection
+        }),
+        compiler: Statement.makeCompilerSqlite(String.camelToSnake),
+        spanAttributes: [],
+        transformRows: Statement.defaultTransforms(String.snakeToCamel).array
+      }).pipe(
+        Effect.map((sql) => ({ sql, calls, acquired: () => acquired })),
+        Effect.provide(Reactivity.layer)
+      )
+    }
+
+    it.effect("runs each statement in order on one connection without executeBatch", () =>
+      Effect.gen(function*() {
+        const { acquired, calls, sql } = yield* makeBatchClient(false)
+        const raw = sql.withoutTransforms()
+
+        const results = yield* sql.batch([sql`SELECT ${1}`, raw`SELECT ${2}`])
+
+        assert.deepStrictEqual(results, [[{ userId: 1 }], [{ user_id: 2 }]])
+        assert.deepStrictEqual(calls, [["execute", "SELECT ?", [1]], ["execute", "SELECT ?", [2]]])
+        assert.strictEqual(acquired(), 1)
+      }))
+
+    it.effect("prefers executeBatch and transforms each statement's rows", () =>
+      Effect.gen(function*() {
+        const { calls, sql } = yield* makeBatchClient(true)
+        const raw = sql.withoutTransforms()
+
+        const results = yield* sql.batch([sql`SELECT ${1}`, raw`SELECT ${2}`])
+        assert.deepStrictEqual(yield* sql.batch([]), [])
+
+        assert.deepStrictEqual(results, [[{ userId: 1 }], [{ user_id: 2 }]])
+        assert.deepStrictEqual(calls, [["executeBatch", [["SELECT ?", [1]], ["SELECT ?", [2]]]]])
       }))
   })
 })

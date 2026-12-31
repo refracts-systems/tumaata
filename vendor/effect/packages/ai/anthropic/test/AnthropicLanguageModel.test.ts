@@ -586,6 +586,117 @@ describe("AnthropicLanguageModel", () => {
         )
       }))
 
+    it.effect("keeps stream open on malformed tool arguments when tool call validation is deferred", () =>
+      Effect.gen(function*() {
+        const malformedArgs = "{path: \"a\"}"
+        const requests: Array<HttpClientRequest.HttpClientRequest> = []
+        const layer = AnthropicClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
+          Layer.provide(Layer.succeed(
+            HttpClient.HttpClient,
+            makeHttpClient((request) => {
+              requests.push(request)
+              return Effect.succeed(sseResponse(request, [
+                {
+                  type: "message_start",
+                  message: {
+                    id: "msg_test_malformed",
+                    type: "message",
+                    role: "assistant",
+                    model: "claude-sonnet-4-20250514",
+                    content: [],
+                    stop_reason: null,
+                    stop_sequence: null,
+                    usage: {
+                      cache_creation: null,
+                      cache_creation_input_tokens: null,
+                      cache_read_input_tokens: null,
+                      inference_geo: null,
+                      input_tokens: 10,
+                      output_tokens: 0,
+                      service_tier: null
+                    }
+                  }
+                },
+                {
+                  type: "content_block_start",
+                  index: 0,
+                  content_block: { type: "tool_use", id: "toolu_test_1", name: "Read", input: {} }
+                },
+                {
+                  type: "content_block_delta",
+                  index: 0,
+                  delta: { type: "input_json_delta", partial_json: malformedArgs }
+                },
+                { type: "content_block_stop", index: 0 },
+                {
+                  type: "content_block_start",
+                  index: 1,
+                  content_block: { type: "tool_use", id: "toolu_test_2", name: "Read", input: {} }
+                },
+                {
+                  type: "content_block_delta",
+                  index: 1,
+                  delta: { type: "input_json_delta", partial_json: JSON.stringify({ path: "b" }) }
+                },
+                { type: "content_block_stop", index: 1 },
+                {
+                  type: "message_delta",
+                  delta: { stop_reason: "tool_use", stop_sequence: null },
+                  usage: {
+                    cache_creation_input_tokens: null,
+                    cache_read_input_tokens: null,
+                    input_tokens: null,
+                    output_tokens: 5
+                  }
+                },
+                { type: "message_stop" }
+              ]))
+            })
+          ))
+        )
+        const Read = Tool.make("Read", {
+          parameters: Schema.Struct({ path: Schema.String }),
+          success: Schema.String
+        })
+        const toolkit = Toolkit.make(Read)
+
+        const run = (prompt: Prompt.RawInput) =>
+          LanguageModel.streamText({
+            prompt,
+            toolkit,
+            disableToolCallResolution: true,
+            toolCallValidation: "deferred"
+          }).pipe(
+            Stream.runCollect,
+            Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
+            Effect.provide(toolkit.toLayer({ Read: () => Effect.succeed("") })),
+            Effect.provide(layer)
+          )
+        const parts = yield* run("use the tools")
+
+        assert.deepStrictEqual(
+          parts.filter((part) => part.type === "tool-call").map(({ id, name, params }) => ({ id, name, params })),
+          [
+            { id: "toolu_test_1", name: "Read", params: malformedArgs },
+            { id: "toolu_test_2", name: "Read", params: { path: "b" } }
+          ]
+        )
+
+        const finish = parts.find((part) => part.type === "finish")
+        assertDefined(finish)
+        assert.strictEqual(finish.reason, "tool-calls")
+        assert.strictEqual(finish.usage.inputTokens.total, 10)
+        assert.strictEqual(finish.usage.outputTokens.total, 5)
+
+        // The malformed call can be sent back to the model
+        yield* run(Prompt.fromResponseParts(parts))
+        const body = yield* getRequestBody(requests[1]!)
+        assert.deepStrictEqual(
+          body.messages[0].content.map((block: any) => block.input),
+          [{ INVALID_JSON: malformedArgs }, { path: "b" }]
+        )
+      }))
+
     for (const blockType of ["tool_use", "server_tool_use"] as const) {
       it.effect(`fails with AiError for malformed streamed ${blockType} JSON`, () =>
         Effect.gen(function*() {
@@ -999,7 +1110,7 @@ describe("AnthropicLanguageModel", () => {
           type: "fallback",
           from: { model: "claude-opus-5-5" },
           to: { model: "claude-opus-4-8" },
-          trigger: { type: "refusal", category: "cyber" }
+          trigger: { type: "refusal", category: "some_new_category" }
         } as const
         const layer = AnthropicClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
           Layer.provide(Layer.succeed(
@@ -1057,6 +1168,48 @@ describe("AnthropicLanguageModel", () => {
           metadata?.type === "response-metadata" ? metadata.metadata.anthropic?.fallback : undefined,
           fallback
         )
+      }))
+
+    it.effect("exposes refusal stop details on the finish part", () =>
+      Effect.gen(function*() {
+        const stopDetails = { type: "refusal", category: "some_new_category", explanation: "Declined." } as const
+        const layer = AnthropicClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
+          Layer.provide(Layer.succeed(
+            HttpClient.HttpClient,
+            makeHttpClient((request) =>
+              Effect.succeed(sseResponse(request, [
+                {
+                  type: "message_start",
+                  message: {
+                    id: "msg_test_1",
+                    type: "message",
+                    role: "assistant",
+                    model: "claude-sonnet-4-20250514",
+                    content: [],
+                    stop_reason: null,
+                    stop_sequence: null,
+                    usage: { input_tokens: 10, output_tokens: 0 }
+                  }
+                },
+                {
+                  type: "message_delta",
+                  delta: { stop_reason: "refusal", stop_sequence: null, stop_details: stopDetails },
+                  usage: { output_tokens: 1 }
+                },
+                { type: "message_stop" }
+              ]))
+            )
+          ))
+        )
+
+        const parts = yield* LanguageModel.streamText({ prompt: "Hello" }).pipe(
+          Stream.runCollect,
+          Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
+          Effect.provide(layer)
+        )
+        const finish = parts.find((part) => part.type === "finish")
+        assert.strictEqual(finish?.reason, "content-filter")
+        assert.deepStrictEqual(finish?.metadata.anthropic?.stopDetails, stopDetails)
       }))
   })
 
@@ -1377,6 +1530,36 @@ describe("AnthropicLanguageModel", () => {
         assert.strictEqual(response.finishReason, "length")
       }))
 
+    it.effect("exposes refusal stop details on the finish part", () =>
+      Effect.gen(function*() {
+        const stopDetails = { type: "refusal", category: "cyber", explanation: "Declined." } as const
+        const layer = AnthropicClient.layer({ apiKey: Redacted.make("sk-test-key") }).pipe(
+          Layer.provide(Layer.succeed(
+            HttpClient.HttpClient,
+            makeHttpClient((request) =>
+              Effect.succeed(jsonResponse(request, {
+                id: "msg_test_1",
+                type: "message",
+                role: "assistant",
+                model: "claude-sonnet-4-20250514",
+                content: [],
+                stop_reason: "refusal",
+                stop_sequence: null,
+                stop_details: stopDetails,
+                usage: { input_tokens: 3, output_tokens: 1 }
+              }))
+            )
+          ))
+        )
+
+        const response = yield* LanguageModel.generateText({ prompt: "Hello" }).pipe(
+          Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
+          Effect.provide(layer)
+        )
+        const finish = response.content.find((part) => part.type === "finish")
+        assert.deepStrictEqual(finish?.metadata.anthropic?.stopDetails, stopDetails)
+      }))
+
     it.effect("reports total input tokens and cache usage on the span", () =>
       Effect.gen(function*() {
         const spans: Array<Tracer.NativeSpan> = []
@@ -1603,6 +1786,8 @@ describe("AnthropicLanguageModel", () => {
         assert.strictEqual(toolResult.content, "PLAIN_TEXT_SENTINEL\n")
       }))
 
+    const plaintext = "Café ✓"
+    const plaintextBase64 = "Q2Fmw6kg4pyT"
     const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII="
     const pdf = "JVBERi0xLjcK"
     const modelOutputCases = [
@@ -1610,11 +1795,13 @@ describe("AnthropicLanguageModel", () => {
         label: "as native content blocks",
         modelOutput: [
           Prompt.textPart({ text: "Screenshot of /home" }),
+          Prompt.filePart({ mediaType: "text/plain", data: `data:text/plain;base64,${plaintextBase64}` }),
           Prompt.filePart({ mediaType: "image/png", data: png }),
           Prompt.filePart({ mediaType: "application/pdf", data: `data:application/pdf;base64,${pdf}` })
         ],
         content: [
           { type: "text", text: "Screenshot of /home" },
+          { type: "document", source: { type: "text", media_type: "text/plain", data: plaintext }, title: null },
           { type: "image", source: { type: "base64", media_type: "image/png", data: png } },
           { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf }, title: null }
         ]
@@ -1994,6 +2181,89 @@ describe("AnthropicLanguageModel", () => {
             : []
         )
         assert.strictEqual(clientToolResults.length, 0)
+      }))
+
+    it.effect("decodes plaintext files from base64 data URLs", () =>
+      Effect.gen(function*() {
+        let capturedRequest: HttpClientRequest.HttpClientRequest | undefined
+        yield* LanguageModel.generateText({
+          prompt: Prompt.make([{
+            role: "user",
+            content: [
+              Prompt.filePart({
+                mediaType: "text/plain",
+                data: `data:text/plain;charset=utf-8;base64,${plaintextBase64}`,
+                fileName: "policy.txt",
+                options: {
+                  anthropic: {
+                    documentTitle: "Policy",
+                    documentContext: "Returns policy",
+                    citations: { enabled: true },
+                    cacheControl: { type: "ephemeral" }
+                  }
+                }
+              }),
+              Prompt.filePart({ mediaType: "text/plain", data: new URL(`data:text/plain;base64,${plaintextBase64}`) }),
+              Prompt.filePart({ mediaType: "text/plain", data: "plain text" })
+            ]
+          }])
+        }).pipe(
+          Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
+          Effect.provide(AnthropicClient.layer({ apiKey: Redacted.make("test") })),
+          Effect.provideService(
+            HttpClient.HttpClient,
+            makeHttpClient((request) => {
+              capturedRequest = request
+              return Effect.succeed(jsonResponse(request, {
+                id: "msg_text",
+                type: "message",
+                role: "assistant",
+                model: "claude-sonnet-4-20250514",
+                content: [{ type: "text", text: "ok" }],
+                stop_reason: "end_turn",
+                stop_sequence: null,
+                usage: { input_tokens: 1, output_tokens: 1 }
+              }))
+            })
+          )
+        )
+
+        assertDefined(capturedRequest)
+        const body = yield* getRequestBody(capturedRequest)
+        assert.deepStrictEqual(body.messages[0].content[0], {
+          type: "document",
+          source: { type: "text", media_type: "text/plain", data: plaintext },
+          title: "Policy",
+          context: "Returns policy",
+          citations: { enabled: true },
+          cache_control: { type: "ephemeral" }
+        })
+        assert.deepStrictEqual(body.messages[0].content[1].source, {
+          type: "text",
+          media_type: "text/plain",
+          data: plaintext
+        })
+        assert.deepStrictEqual(body.messages[0].content[2].source, {
+          type: "text",
+          media_type: "text/plain",
+          data: "plain text"
+        })
+      }))
+
+    it.effect("rejects malformed base64 plaintext before sending a request", () =>
+      Effect.gen(function*() {
+        const error = yield* LanguageModel.generateText({
+          prompt: Prompt.make([{
+            role: "user",
+            content: [Prompt.filePart({ mediaType: "text/plain", data: "data:text/plain;base64,%%%%" })]
+          }])
+        }).pipe(
+          Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
+          Effect.provide(AnthropicClient.layer({ apiKey: Redacted.make("test") })),
+          Effect.provideService(HttpClient.HttpClient, makeHttpClient(() => Effect.die("unexpected request"))),
+          Effect.flip
+        )
+        assert.strictEqual(error.reason._tag, "InvalidUserInputError")
       }))
 
     it.effect("encodes plaintext bytes as UTF-8 text", () =>
@@ -2694,26 +2964,117 @@ describe("AnthropicLanguageModel", () => {
       })
     }
 
-    it.effect("sends defer_loading only for tools that opt in", () =>
-      Effect.gen(function*() {
+    const codeExecutionOperations = [
+      {
+        name: "code_execution",
+        input: { code: "print(1)" },
+        result: { type: "code_execution_result", stdout: "1\n", stderr: "", return_code: 0, content: [] }
+      },
+      {
+        name: "bash_code_execution",
+        input: { command: "printf hello" },
+        result: { type: "bash_code_execution_result", stdout: "hello", stderr: "", return_code: 0, content: [] }
+      },
+      {
+        name: "text_editor_code_execution",
+        input: { command: "create", path: "/tmp/example.txt", file_text: "hello" },
+        result: { type: "text_editor_code_execution_create_result", is_file_update: false }
+      },
+      {
+        name: "text_editor_code_execution",
+        input: { command: "view", path: "/tmp/example.txt" },
+        result: {
+          type: "text_editor_code_execution_view_result",
+          content: "hello",
+          file_type: "text",
+          num_lines: 1,
+          start_line: 1,
+          total_lines: 1
+        }
+      },
+      {
+        name: "text_editor_code_execution",
+        input: { command: "str_replace", path: "/tmp/example.txt", old_str: "hello", new_str: "world" },
+        result: {
+          type: "text_editor_code_execution_str_replace_result",
+          lines: ["world"],
+          new_lines: 1,
+          new_start: 1,
+          old_lines: 1,
+          old_start: 1
+        }
+      },
+      {
+        name: "bash_code_execution",
+        input: { command: "pwd" },
+        result: { type: "bash_code_execution_tool_result_error", error_code: "unavailable" }
+      },
+      {
+        name: "text_editor_code_execution",
+        input: { command: "view", path: "/tmp/missing.txt" },
+        result: {
+          type: "text_editor_code_execution_tool_result_error",
+          error_code: "file_not_found",
+          error_message: null
+        }
+      }
+    ]
+
+    for (const mode of ["generateText", "streamText"] as const) {
+      it.effect(`completes and replays CodeExecution_20250825 operations (${mode})`, () => {
         const requests: Array<HttpClientRequest.HttpClientRequest> = []
-        yield* LanguageModel.generateText({
-          prompt: "Which contacts are there?",
-          toolkit: Toolkit.make(
-            ListContacts.annotate(AnthropicTool.DeferLoading, true),
-            Tool.make("Ping", { parameters: Schema.Struct({ host: Schema.String }) }),
-            AnthropicTool.ToolSearchRegex_20251119()
-          ),
-          disableToolCallResolution: true
+        const toolkit = Toolkit.make(AnthropicTool.CodeExecution_20250825())
+        const content = codeExecutionOperations.flatMap(({ input, name, result }, index) => [
+          { type: "server_tool_use", id: `srvtoolu_${index}`, name, input },
+          { type: `${name}_tool_result`, tool_use_id: `srvtoolu_${index}`, content: result }
+        ])
+        return Effect.gen(function*() {
+          const prompt = Prompt.make("Create, read, and edit a file, then run a command")
+          const parts: ReadonlyArray<AiResponse.AnyPart> = mode === "generateText"
+            ? (yield* LanguageModel.generateText({ prompt, toolkit })).content
+            : globalThis.Array.from(yield* Stream.runCollect(LanguageModel.streamText({ prompt, toolkit })))
+
+          assert.deepStrictEqual(
+            parts.filter((part) => part.type === "tool-result").map((part) => part.isFailure),
+            [false, false, false, false, false, true, true]
+          )
+
+          yield* LanguageModel.generateText({
+            prompt: Prompt.concat(prompt, Prompt.fromResponseParts(parts)),
+            toolkit
+          })
+
+          const firstBody = yield* getRequestBody(requests[0])
+          assert.deepStrictEqual(firstBody.tools, [{ name: "code_execution", type: "code_execution_20250825" }])
+          const body = yield* getRequestBody(requests[1])
+          assert.deepStrictEqual(body.messages.map((message: any) => message.role), ["user", "assistant"])
+          assert.deepStrictEqual(body.messages[1].content, content)
         }).pipe(
           Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
-          Effect.provide(makeLayer(requests, [{ type: "text", text: "Done" }]))
+          Effect.provide(makeLayer(requests, content))
         )
+      })
+    }
 
-        const body = yield* getRequestBody(requests[0])
+    it.effect("defers tools that opt in only when the request includes tool search", () =>
+      Effect.gen(function*() {
+        const requests: Array<HttpClientRequest.HttpClientRequest> = []
+        const toolkit = Toolkit.make(ListContacts.annotate(Tool.DeferLoading, true), Tool.make("Ping"))
+        const withSearch = Toolkit.merge(toolkit, Toolkit.make(AnthropicTool.ToolSearchRegex_20251119()))
+        yield* Effect.forEach([withSearch, toolkit], (toolkit) =>
+          LanguageModel.generateText({
+            prompt: "Which contacts are there?",
+            toolkit,
+            disableToolCallResolution: true
+          })).pipe(
+            Effect.provide(AnthropicLanguageModel.model("claude-sonnet-4-20250514")),
+            Effect.provide(makeLayer(requests, [{ type: "text", text: "Done" }]))
+          )
+
+        const bodies = yield* Effect.forEach(requests, getRequestBody)
         assert.deepStrictEqual(
-          body.tools.map((tool: any) => [tool.name, tool.defer_loading]),
-          [["ListContacts", true], ["Ping", undefined], ["tool_search_tool_regex", undefined]]
+          bodies.map((body) => body.tools.map((tool: any) => tool.defer_loading)),
+          [[true, undefined, undefined], [undefined, undefined]]
         )
       }))
   })

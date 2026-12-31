@@ -1,4 +1,4 @@
-import { assert, describe, it } from "@effect/vitest"
+import { describe, it } from "@effect/vitest"
 import * as Data from "effect/Data"
 
 import * as Domain from "../../../../framework/foundation/domain-model/mod.ts"
@@ -85,6 +85,7 @@ const at = "2026-01-01T00:00:00.000Z"
 const confirmed = new PurchaseOrderConfirmed({ idempotencyKey: "k-1", confirmedAt: at })
 
 const confirm = new ConfirmPurchaseOrder({
+  target: order.id,
   idempotencyKey: "k-1",
   approvalRequired: false,
   approval: null,
@@ -93,8 +94,13 @@ const confirm = new ConfirmPurchaseOrder({
 const prepared = new ReceivingPrepared({ lines: ordered })
 const opened = new ReceivingOpened()
 
-const receive = (receiptId: string, items: ReadonlyArray<readonly [string, string]>) =>
+const receive = (
+  target: RecordReceipt["target"],
+  receiptId: string,
+  items: ReadonlyArray<readonly [string, string]>,
+) =>
   new RecordReceipt({
+    target,
     receiptId,
     warehouseId: "w-1",
     period,
@@ -128,16 +134,17 @@ const openOrder = [
 ] as const
 
 describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(ProcurementReceiving), []))
+  it.effect("the model is well defined", () => story())
 
   // [PRC-VRCPT-1]
   it.effect("a drafted and confirmed order opens its receiving", () =>
     story(
-      Story.when(order, new DraftPurchaseOrder({ supplierAccountId: "sa-1", lines: ordered })),
+      Story.when(
+        new DraftPurchaseOrder({ target: order.id, supplierAccountId: "sa-1", lines: ordered }),
+      ),
       Story.then(order, drafted),
       Story.then(receiving, prepared),
-      Story.when(order, confirm),
+      Story.when(confirm),
       Story.then(order, confirmed),
       Story.then(receiving, opened),
     ),
@@ -148,8 +155,7 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
     story(
       ...openOrder,
       Story.when(
-        receiving,
-        receive("r-1", [
+        receive(receiving.id, "r-1", [
           [itemA, "40"],
           [itemB, "10"],
         ]),
@@ -175,15 +181,15 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
     story(
       ...openOrder,
       Story.given(receiving, recorded("r-1", [[itemA, "60"]])),
-      Story.when(receiving, receive("r-2", [[itemA, "41"]])),
+      Story.when(receive(receiving.id, "r-2", [[itemA, "41"]])),
       Story.rejected(new ReceiptQuantityExceeded({ itemId: itemA })),
       Story.then(receiving),
-      Story.when(receiving, receive("r-3", [[itemA, "40"]])),
+      Story.when(receive(receiving.id, "r-3", [[itemA, "40"]])),
       Story.then(receiving, recorded("r-3", [[itemA, "40"]])),
       Story.then(stock(itemA), stockIn("r-3", "40")),
       Story.then(ledger, grni("r-3", "24000")),
       Story.then(status("r-3"), applied),
-      Story.when(receiving, receive("r-4", [[itemA, "1"]])),
+      Story.when(receive(receiving.id, "r-4", [[itemA, "1"]])),
       Story.rejected(new ReceiptQuantityExceeded({ itemId: itemA })),
     ),
   )
@@ -192,7 +198,7 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
   it.effect("an item the order does not carry is refused", () =>
     story(
       ...openOrder,
-      Story.when(receiving, receive("r-1", [["00000000-0000-4000-8000-0000000000ff", "1"]])),
+      Story.when(receive(receiving.id, "r-1", [["00000000-0000-4000-8000-0000000000ff", "1"]])),
       Story.rejected(
         new ReceiptQuantityExceeded({ itemId: "00000000-0000-4000-8000-0000000000ff" }),
       ),
@@ -205,10 +211,10 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
     story(
       ...openOrder,
       Story.given(receiving, recorded("r-1", [[itemA, "40"]])),
-      Story.when(receiving, receive("r-1", [[itemA, "40"]])),
+      Story.when(receive(receiving.id, "r-1", [[itemA, "40"]])),
       Story.then(receiving),
       // Production returns the recorded receipt for a repeated id; so does the model.
-      Story.when(receiving, receive("r-1", [[itemA, "99"]])),
+      Story.when(receive(receiving.id, "r-1", [[itemA, "99"]])),
       Story.then(receiving),
     ),
   )
@@ -218,7 +224,7 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
     story(
       Story.given(order, drafted, confirmed),
       // The policy that opens the receiving has not run yet.
-      Story.when(receiving, receive("r-1", [[itemA, "1"]])),
+      Story.when(receive(receiving.id, "r-1", [[itemA, "1"]])),
       Story.rejected(new ReceivingNotOpen()),
       Story.then(receiving),
     ),
@@ -231,10 +237,10 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
       Story.given(receiving, recorded("r-1", [[itemA, "1"]])),
       // The cancel service closes the receiving first; the refusal ends the cancellation, so
       // `CancelPurchaseOrder` is never sent.
-      Story.when(receiving, new CloseReceiving({})),
+      Story.when(new CloseReceiving({ target: receiving.id })),
       Story.rejected(new PurchaseOrderHasReceipts()),
       Story.then(receiving),
-      Story.when(receiving, receive("r-2", [[itemA, "1"]])),
+      Story.when(receive(receiving.id, "r-2", [[itemA, "1"]])),
       Story.then(receiving, recorded("r-2", [[itemA, "1"]])),
       Story.then(stock(itemA), stockIn("r-2", "1")),
       Story.then(ledger, grni("r-2", "600")),
@@ -246,15 +252,15 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
   it.effect("closing the receiving first makes a cancelled order impossible to receive", () =>
     story(
       ...openOrder,
-      Story.when(receiving, new CloseReceiving({})),
+      Story.when(new CloseReceiving({ target: receiving.id })),
       Story.then(receiving, new ReceivingClosed()),
-      Story.when(order, new CancelPurchaseOrder({ hasReceipts: false })),
+      Story.when(new CancelPurchaseOrder({ target: order.id, hasReceipts: false })),
       Story.then(order, new PurchaseOrderCancelled()),
       // A receipt racing with the cancellation loses, whichever commit came first.
-      Story.when(receiving, receive("r-1", [[itemA, "1"]])),
+      Story.when(receive(receiving.id, "r-1", [[itemA, "1"]])),
       Story.rejected(new ReceivingNotOpen()),
       // Closing again is a no-op.
-      Story.when(receiving, new CloseReceiving({})),
+      Story.when(new CloseReceiving({ target: receiving.id })),
       Story.then(receiving),
     ),
   )
@@ -263,10 +269,10 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
   it.effect("a receiving that is not open yet cannot be closed, so a draft is not stranded", () =>
     story(
       Story.given(receiving, prepared),
-      Story.when(receiving, new CloseReceiving({})),
+      Story.when(new CloseReceiving({ target: receiving.id })),
       Story.rejected(new ReceivingNotOpen()),
       Story.then(receiving),
-      Story.when(receiving, new OpenReceiving({})),
+      Story.when(new OpenReceiving({ target: receiving.id })),
       Story.then(receiving, opened),
     ),
   )
@@ -276,7 +282,7 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
     story(
       ...openOrder,
       Story.given(ledger, new PeriodWasClosed()),
-      Story.when(receiving, receive("r-1", [[itemA, "40"]])),
+      Story.when(receive(receiving.id, "r-1", [[itemA, "40"]])),
       Story.then(receiving, recorded("r-1", [[itemA, "40"]])),
       // The goods are in stock and the receipt stays recorded.
       Story.then(stock(itemA), stockIn("r-1", "40")),
@@ -292,8 +298,7 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
       ...openOrder,
       Story.given(stock(itemB), new StockItemDeactivated()),
       Story.when(
-        receiving,
-        receive("r-1", [
+        receive(receiving.id, "r-1", [
           [itemA, "40"],
           [itemB, "10"],
         ]),
@@ -322,9 +327,9 @@ describe("receiving staged as a saga (PRC-RCPT-1, PRC-VRCPT-1)", () => {
     story(
       Story.given(stock(itemA), stockIn("r-1", "40")),
       Story.given(ledger, grni("r-1", "24000")),
-      Story.when(stock(itemA), new DeactivateStockItem({})),
+      Story.when(new DeactivateStockItem({ target: stock(itemA).id })),
       Story.then(stock(itemA), new StockItemDeactivated()),
-      Story.when(ledger, new ClosePeriod({})),
+      Story.when(new ClosePeriod({ target: ledger.id })),
       Story.then(ledger, new PeriodWasClosed()),
     ),
   )

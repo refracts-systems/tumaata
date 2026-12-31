@@ -59,8 +59,13 @@ const input = (stockItemId: string, key: string, adjustment: bigint, reason = "c
   itemUnitOfMeasure: "EA",
 })
 
-const ask = (stockItemId: string, key: string, adjustment: bigint, reason?: string) =>
-  new RequestCorrection(input(stockItemId, key, adjustment, reason))
+const ask = (
+  target: RequestCorrection["target"],
+  stockItemId: string,
+  key: string,
+  adjustment: bigint,
+  reason?: string,
+) => new RequestCorrection({ target: target, ...input(stockItemId, key, adjustment, reason) })
 
 const requested = (stockItemId: string, key: string, adjustment: bigint, reason?: string) =>
   new CorrectionRequested(input(stockItemId, key, adjustment, reason))
@@ -76,14 +81,13 @@ const reused = (key: string) =>
   Outcome.Rejected({ rejection: new CorrectionKeyReused({ idempotencyKey: key }) })
 
 describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(InventoryCorrectionClaims), []))
+  it.effect("the model is well defined", () => story())
 
   // [INV-STOCK-3]
   it.effect("a free key is claimed and the correction is recorded under it", () =>
     story(
       Story.given(itemA, tenOnHand),
-      Story.when(request("r-1"), ask("w-1/A", "k-1", -3n)),
+      Story.when(ask(request("r-1").id, "w-1/A", "k-1", -3n)),
       Story.then(request("r-1"), requested("w-1/A", "k-1", -3n), done),
       Story.then(itemA, corrected("k-1", -3n)),
       Story.then(claimOf("k-1"), new KeyClaimed({ holder: "w-1/A" })),
@@ -97,7 +101,7 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
       Story.given(itemB, tenOnHand, corrected("k-1", -1n)),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "w-1/B" })),
       Story.given(itemA, tenOnHand),
-      Story.when(request("r-2"), ask("w-1/A", "k-1", -3n)),
+      Story.when(ask(request("r-2").id, "w-1/A", "k-1", -3n)),
       Story.then(request("r-2"), requested("w-1/A", "k-1", -3n), refused),
       Story.then(itemA),
       Story.then(claimOf("k-1")),
@@ -110,7 +114,7 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
     story(
       Story.given(itemA, tenOnHand, corrected("k-1", -3n)),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "w-1/A" })),
-      Story.when(request("r-3"), ask("w-1/A", "k-1", -3n)),
+      Story.when(ask(request("r-3").id, "w-1/A", "k-1", -3n)),
       Story.then(request("r-3"), requested("w-1/A", "k-1", -3n), done),
       Story.then(itemA),
       Story.then(claimOf("k-1")),
@@ -123,7 +127,7 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
     story(
       Story.given(itemA, tenOnHand),
       // Ten on hand cannot lose twenty, so the claim taken first is released.
-      Story.when(request("r-4"), ask("w-1/A", "k-2", -20n)),
+      Story.when(ask(request("r-4").id, "w-1/A", "k-2", -20n)),
       Story.then(request("r-4"), requested("w-1/A", "k-2", -20n), refused),
       Story.then(itemA),
       Story.then(
@@ -138,7 +142,7 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
       ),
       // The key is free again for any stock item.
       Story.given(itemB, tenOnHand),
-      Story.when(request("r-5"), ask("w-1/B", "k-2", -2n)),
+      Story.when(ask(request("r-5").id, "w-1/B", "k-2", -2n)),
       Story.then(request("r-5"), requested("w-1/B", "k-2", -2n), done),
       Story.then(itemB, corrected("k-2", -2n)),
       Story.then(claimOf("k-2"), new KeyClaimed({ holder: "w-1/B" })),
@@ -151,7 +155,7 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
     story(
       Story.given(itemA, tenOnHand, corrected("k-1", -3n)),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "w-1/A" })),
-      Story.when(request("r-6"), ask("w-1/A", "k-1", -2n)),
+      Story.when(ask(request("r-6").id, "w-1/A", "k-1", -2n)),
       Story.then(request("r-6"), requested("w-1/A", "k-1", -2n), refused),
       Story.then(itemA),
       // The holder's retry took nothing, so nothing is released: the item still carries the key.
@@ -168,11 +172,11 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "w-1/A" })),
       Story.given(itemB, tenOnHand),
       // Another item sees a false conflict while the claim is stale...
-      Story.when(request("r-7"), ask("w-1/B", "k-1", -1n)),
+      Story.when(ask(request("r-7").id, "w-1/B", "k-1", -1n)),
       Story.then(request("r-7"), requested("w-1/B", "k-1", -1n), refused),
       Story.saga(CorrectWithClaim, request("r-7"), reused("k-1")),
       // ...the holder's own retry takes nothing and records.
-      Story.when(request("r-8"), ask("w-1/A", "k-1", -3n)),
+      Story.when(ask(request("r-8").id, "w-1/A", "k-1", -3n)),
       Story.then(request("r-8"), requested("w-1/A", "k-1", -3n), done),
       Story.then(itemA, corrected("k-1", -3n)),
       Story.saga(CorrectWithClaim, request("r-8"), completed),
@@ -186,9 +190,9 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "w-1/A" })),
       Story.given(itemB, tenOnHand),
       // The sweep reads the holder (it carries no such correction), asks `staleClaim`, releases.
-      Story.when(claimOf("k-1"), new ReleaseKey({ holder: "w-1/A" })),
+      Story.when(new ReleaseKey({ target: claimOf("k-1").id, holder: "w-1/A" })),
       Story.then(claimOf("k-1"), new KeyReleased({ holder: "w-1/A" })),
-      Story.when(request("r-9"), ask("w-1/B", "k-1", -1n)),
+      Story.when(ask(request("r-9").id, "w-1/B", "k-1", -1n)),
       Story.then(request("r-9"), requested("w-1/B", "k-1", -1n), done),
       Story.then(itemB, corrected("k-1", -1n)),
       Story.then(claimOf("k-1"), new KeyClaimed({ holder: "w-1/B" })),
@@ -206,11 +210,11 @@ describe("the claim protocol for the stock correction key (INV-STOCK-3)", () => 
   it.effect("only the holder can release a claim, and claiming twice is a no-op", () =>
     story(
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: "w-1/A" })),
-      Story.when(claimOf("k-1"), new ReleaseKey({ holder: "w-1/B" })),
+      Story.when(new ReleaseKey({ target: claimOf("k-1").id, holder: "w-1/B" })),
       Story.then(claimOf("k-1")),
-      Story.when(claimOf("k-1"), new ClaimKey({ holder: "w-1/A" })),
+      Story.when(new ClaimKey({ target: claimOf("k-1").id, holder: "w-1/A" })),
       Story.then(claimOf("k-1")),
-      Story.when(claimOf("k-1"), new ClaimKey({ holder: "w-1/B" })),
+      Story.when(new ClaimKey({ target: claimOf("k-1").id, holder: "w-1/B" })),
       Story.rejected(new ClaimHeld({ holder: "w-1/A" })),
       Story.then(claimOf("k-1")),
     ),

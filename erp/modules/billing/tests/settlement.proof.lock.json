@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "rules": {
+    "SettledDocument": {
+      "OpenIsNeverNegative": {
+        "kind": "invariant",
+        "source": "(document) => !Predicate.isTagged(document, \"Open\") || document.open >= 0n"
+      },
+      "OpenAndSettledMakeTheTotal": {
+        "kind": "invariant",
+        "source": "(document) =>\n      !Predicate.isTagged(document, \"Open\") || document.open + document.settled === document.total"
+      },
+      "ASettlementNeverRaisesTheOpenAmount": {
+        "kind": "transition",
+        "source": "({ before, after }) =>\n      !Predicate.isTagged(before, \"Open\") ||\n      (Predicate.isTagged(after, \"Open\") && after.open <= before.open)"
+      },
+      "ThePostedTotalNeverChanges": {
+        "kind": "transition",
+        "source": "({ before, after }) =>\n      !Predicate.isTagged(before, \"Open\") ||\n      (Predicate.isTagged(after, \"Open\") && after.total === before.total)"
+      }
+    }
+  }
+}

@@ -67,8 +67,10 @@ const drafted = new PurchaseOrderDrafted({
   total,
 })
 
-const draft = (lines: ReadonlyArray<{ itemId: string; quantity: string; unitPrice: string }>) =>
-  new DraftPurchaseOrder({ supplierAccountId: "sa-1", lines })
+const draft = (
+  target: DraftPurchaseOrder["target"],
+  lines: ReadonlyArray<{ itemId: string; quantity: string; unitPrice: string }>,
+) => new DraftPurchaseOrder({ target, supplierAccountId: "sa-1", lines })
 
 // The story clock starts here, and confirmation stamps the order with it.
 const at = "2026-01-01T00:00:00.000Z"
@@ -83,25 +85,26 @@ type ApprovalInput = {
   readonly approval: { readonly status: string; readonly amount: string } | null
 }
 
-const confirm = (idempotencyKey: string) =>
-  new ConfirmPurchaseOrder({ idempotencyKey, ...unapproved })
+const confirm = (target: ConfirmPurchaseOrder["target"], idempotencyKey: string) =>
+  new ConfirmPurchaseOrder({ target, idempotencyKey, ...unapproved })
 
-const cancel = (hasReceipts = false) => new CancelPurchaseOrder({ hasReceipts })
+const cancel = (target: CancelPurchaseOrder["target"], hasReceipts = false) =>
+  new CancelPurchaseOrder({ target, hasReceipts })
 
 describe("procurement on the domain model", () => {
-  it("the model is well defined", () => assert.deepStrictEqual(Domain.verify(Procurement), []))
+  it.effect("the model is well defined", () => story())
 
   // [PRC-PO-1]
   it.effect("a draft has no confirmation key or time, a confirmed order has both", () =>
     story(
-      Story.when(order, draft([widgets])),
+      Story.when(draft(order.id, [widgets])),
       Story.then(order, drafted),
       Story.state(order, {
         status: "draft",
         confirmationIdempotencyKey: null,
         confirmedAt: null,
       }),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.then(order, confirmedBy("k-1")),
       Story.state(order, {
         status: "confirmed",
@@ -117,7 +120,7 @@ describe("procurement on the domain model", () => {
     () =>
       story(
         Story.given(order, drafted, confirmedBy("k-1")),
-        Story.when(order, draft([{ itemId: itemB, quantity: "1", unitPrice: "1.00" }])),
+        Story.when(draft(order.id, [{ itemId: itemB, quantity: "1", unitPrice: "1.00" }])),
         Story.rejected(new PurchaseOrderInvalidState({ status: "confirmed" })),
         Story.then(order),
         Story.state(order, { supplierAccountId: "sa-1", lines: [widgets], total }),
@@ -128,7 +131,7 @@ describe("procurement on the domain model", () => {
   it.effect("cancelling a confirmed order is idempotent and keeps the confirmation", () =>
     story(
       Story.given(order, drafted, confirmedBy("k-1")),
-      Story.when(order, cancel()),
+      Story.when(cancel(order.id)),
       Story.then(order, new PurchaseOrderCancelled()),
       Story.state(order, {
         status: "cancelled",
@@ -138,7 +141,7 @@ describe("procurement on the domain model", () => {
         lines: [widgets],
         total,
       }),
-      Story.when(order, cancel()),
+      Story.when(cancel(order.id)),
       Story.then(order),
     ),
   )
@@ -147,11 +150,11 @@ describe("procurement on the domain model", () => {
   it.effect("a cancelled order never reconfirms or changes, whatever key is offered", () =>
     story(
       Story.given(order, drafted, confirmedBy("k-1"), new PurchaseOrderCancelled()),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.rejected(new PurchaseOrderInvalidState({ status: "cancelled" })),
-      Story.when(order, confirm("k-2")),
+      Story.when(confirm(order.id, "k-2")),
       Story.rejected(new PurchaseOrderInvalidState({ status: "cancelled" })),
-      Story.when(order, draft([widgets])),
+      Story.when(draft(order.id, [widgets])),
       Story.rejected(new PurchaseOrderInvalidState({ status: "cancelled" })),
       Story.then(order),
     ),
@@ -161,11 +164,11 @@ describe("procurement on the domain model", () => {
   it.effect("a draft is not cancelled, and a confirmation with another key is refused", () =>
     story(
       Story.given(order, drafted),
-      Story.when(order, cancel()),
+      Story.when(cancel(order.id)),
       Story.rejected(new PurchaseOrderInvalidState({ status: "draft" })),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.then(order, confirmedBy("k-1")),
-      Story.when(order, confirm("k-2")),
+      Story.when(confirm(order.id, "k-2")),
       Story.rejected(new PurchaseOrderConfirmationIdempotencyConflict()),
       Story.then(order),
     ),
@@ -175,7 +178,7 @@ describe("procurement on the domain model", () => {
   it.effect("an order with a receipt is not cancelled", () =>
     story(
       Story.given(order, drafted, confirmedBy("k-1")),
-      Story.when(order, cancel(true)),
+      Story.when(cancel(order.id, true)),
       Story.rejected(new PurchaseOrderHasReceipts()),
       Story.then(order),
       Story.state(order, { status: "confirmed" }),
@@ -186,7 +189,7 @@ describe("procurement on the domain model", () => {
   it.effect("the total is derived exactly from the lines in minor units, never supplied", () =>
     story(
       // Three at 0.10 is 0.30 exactly, which floating point would not give.
-      Story.when(order, draft([{ itemId: itemA, quantity: "3", unitPrice: "0.10" }])),
+      Story.when(draft(order.id, [{ itemId: itemA, quantity: "3", unitPrice: "0.10" }])),
       Story.then(
         order,
         new PurchaseOrderDrafted({
@@ -202,8 +205,7 @@ describe("procurement on the domain model", () => {
   it.effect("quantities beyond 2^53 are summed without losing a cent", () =>
     story(
       Story.when(
-        order,
-        draft([
+        draft(order.id, [
           { itemId: itemA, quantity: "9007199254740993", unitPrice: "1.01" },
           { itemId: itemB, quantity: "2", unitPrice: "0.05" },
         ]),
@@ -239,7 +241,7 @@ describe("procurement on the domain model", () => {
   for (const [name, lines] of Object.entries(invalidLines)) {
     it.effect(`[PRC-PO-2] refuses an order with ${name} and records nothing`, () =>
       story(
-        Story.when(order, draft(lines)),
+        Story.when(draft(order.id, lines)),
         Story.rejected(new PurchaseOrderLinesInvalid()),
         Story.then(order),
         Story.state(order, { status: "absent" }),
@@ -256,13 +258,15 @@ describe("procurement on the domain model", () => {
 
     return story(
       Story.given(order, drafted),
-      Story.when(foreign, confirm("k-1")),
+      Story.when(confirm(foreign.id, "k-1")),
       Story.rejected(new PurchaseOrderNotFound()),
-      Story.when(foreign, cancel()),
+      Story.when(cancel(foreign.id)),
       Story.rejected(new PurchaseOrderNotFound()),
-      Story.when(foreign, new ReleasePurchaseOrder({ idempotencyKey: "k-1", ...unapproved })),
+      Story.when(
+        new ReleasePurchaseOrder({ target: foreign.id, idempotencyKey: "k-1", ...unapproved }),
+      ),
       Story.rejected(new PurchaseOrderNotFound()),
-      Story.when(unknown, confirm("k-1")),
+      Story.when(confirm(unknown.id, "k-1")),
       Story.rejected(new PurchaseOrderNotFound()),
       Story.then(foreign),
       Story.then(order),
@@ -280,14 +284,14 @@ describe("procurement on the domain model", () => {
 
     // The two paths take the same decision, so each outcome is stated once for both.
     describe("confirmPurchaseOrder", () => {
-      const command = (approval: ApprovalInput) =>
-        new ConfirmPurchaseOrder({ idempotencyKey: "k-1", ...approval })
+      const command = (target: ConfirmPurchaseOrder["target"], approval: ApprovalInput) =>
+        new ConfirmPurchaseOrder({ target, idempotencyKey: "k-1", ...approval })
 
       // [PRC-REL-1]
       it.effect("accepts an approval for exactly the total", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(required("approved", "600.00"))),
+          Story.when(command(order.id, required("approved", "600.00"))),
           Story.then(order, confirmedBy("k-1")),
         ),
       )
@@ -296,9 +300,9 @@ describe("procurement on the domain model", () => {
       it.effect("refuses an approval for less or for more than the total", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(required("approved", "599.99"))),
+          Story.when(command(order.id, required("approved", "599.99"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "approved" })),
-          Story.when(order, command(required("approved", "600.01"))),
+          Story.when(command(order.id, required("approved", "600.01"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "approved" })),
           Story.then(order),
           Story.state(order, { status: "draft" }),
@@ -309,11 +313,11 @@ describe("procurement on the domain model", () => {
       it.effect("refuses a request that is pending or rejected, or none, with its status", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(required("pending", "600.00"))),
+          Story.when(command(order.id, required("pending", "600.00"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "pending" })),
-          Story.when(order, command(required("rejected", "600.00"))),
+          Story.when(command(order.id, required("rejected", "600.00"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "rejected" })),
-          Story.when(order, command(noRequest)),
+          Story.when(command(order.id, noRequest)),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "missing" })),
           Story.then(order),
         ),
@@ -323,21 +327,21 @@ describe("procurement on the domain model", () => {
       it.effect("needs no approval where the policy does not require one", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(unapproved)),
+          Story.when(command(order.id, unapproved)),
           Story.then(order, confirmedBy("k-1")),
         ),
       )
     })
 
     describe("releasePurchaseOrder", () => {
-      const command = (approval: ApprovalInput) =>
-        new ReleasePurchaseOrder({ idempotencyKey: "k-1", ...approval })
+      const command = (target: ReleasePurchaseOrder["target"], approval: ApprovalInput) =>
+        new ReleasePurchaseOrder({ target, idempotencyKey: "k-1", ...approval })
 
       // [PRC-REL-1]
       it.effect("accepts an approval for exactly the total", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(required("approved", "600.00"))),
+          Story.when(command(order.id, required("approved", "600.00"))),
           Story.then(order, confirmedBy("k-1")),
         ),
       )
@@ -346,9 +350,9 @@ describe("procurement on the domain model", () => {
       it.effect("refuses an approval for less or for more than the total", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(required("approved", "599.99"))),
+          Story.when(command(order.id, required("approved", "599.99"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "approved" })),
-          Story.when(order, command(required("approved", "600.01"))),
+          Story.when(command(order.id, required("approved", "600.01"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "approved" })),
           Story.then(order),
           Story.state(order, { status: "draft" }),
@@ -359,11 +363,11 @@ describe("procurement on the domain model", () => {
       it.effect("refuses a request that is pending or rejected, or none, with its status", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(required("pending", "600.00"))),
+          Story.when(command(order.id, required("pending", "600.00"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "pending" })),
-          Story.when(order, command(required("rejected", "600.00"))),
+          Story.when(command(order.id, required("rejected", "600.00"))),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "rejected" })),
-          Story.when(order, command(noRequest)),
+          Story.when(command(order.id, noRequest)),
           Story.rejected(new PurchaseOrderApprovalRequired({ status: "missing" })),
           Story.then(order),
         ),
@@ -373,7 +377,7 @@ describe("procurement on the domain model", () => {
       it.effect("needs no approval where the policy does not require one", () =>
         story(
           Story.given(order, drafted),
-          Story.when(order, command(unapproved)),
+          Story.when(command(order.id, unapproved)),
           Story.then(order, confirmedBy("k-1")),
         ),
       )
@@ -533,9 +537,9 @@ describe("supplier price on the domain model", () => {
   // [PRC-PRICE-1]
   it.effect("setting a price replaces the one price of a supplier account and product", () =>
     story(
-      Story.when(price, new SetSupplierPrice({ unitPrice: "10.00" })),
+      Story.when(new SetSupplierPrice({ target: price.id, unitPrice: "10.00" })),
       Story.then(price, new SupplierPriceSet({ unitPrice: "10.00", replaced: null })),
-      Story.when(price, new SetSupplierPrice({ unitPrice: "12.50" })),
+      Story.when(new SetSupplierPrice({ target: price.id, unitPrice: "12.50" })),
       Story.then(price, new SupplierPriceSet({ unitPrice: "12.50", replaced: "10.00" })),
       Story.state(price, { unitPrice: "12.50" }),
     ),

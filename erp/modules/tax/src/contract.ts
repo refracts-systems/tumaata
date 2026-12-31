@@ -209,10 +209,13 @@ export const normalizeRate = (rate: string): string => {
   return `${scaled / 10_000n}.${(scaled % 10_000n).toString().padStart(4, "0")}`
 }
 
-/** Tax on a tax-exclusive base, rounded half up to the cent. */
-export const taxOn = (base: string, rate: string): string => {
-  const numerator = requireExactMajorToMinor(base, 2) * rateToTenThousandths(rate)
-  const denominator = 1_000_000n
+/** The scale of `base * rate`: cents times ten-thousandths of a percent. */
+const TAX_SCALE = 1_000_000n
 
-  return formatSignedMinor((numerator * 2n + denominator) / (denominator * 2n), 2)
-}
+/** Tax in cents on a base in cents, at a rate in ten-thousandths of a percent, rounded half up. */
+export const taxMinorOn = (base: bigint, rate: bigint): bigint =>
+  (base * rate * 2n + TAX_SCALE) / (TAX_SCALE * 2n)
+
+/** Tax on a tax-exclusive base, rounded half up to the cent. */
+export const taxOn = (base: string, rate: string): string =>
+  formatSignedMinor(taxMinorOn(requireExactMajorToMinor(base, 2), rateToTenThousandths(rate)), 2)

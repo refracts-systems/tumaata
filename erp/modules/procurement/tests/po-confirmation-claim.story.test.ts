@@ -79,8 +79,9 @@ const request = (id: string) => ConfirmationRequest.ref(id)
 
 const noApproval = { approvalRequired: false, approval: null } as const
 
-const ask = (orderId: string, confirmationKey: string) =>
+const ask = (target: RequestConfirmation["target"], orderId: string, confirmationKey: string) =>
   new RequestConfirmation({
+    target,
     orderId,
     confirmationKey,
     claimId: `${tenant}/${confirmationKey}`,
@@ -104,14 +105,13 @@ const conflict = Outcome.Rejected({
 })
 
 describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)", () => {
-  it("the model is well defined", () =>
-    assert.deepStrictEqual(Domain.verify(ProcurementConfirmationClaims), []))
+  it.effect("the model is well defined", () => story())
 
   // [PRC-PO-3]
   it.effect("a free key is claimed and the order is confirmed under it", () =>
     story(
       Story.given(order1, drafted),
-      Story.when(request("r-1"), ask(holder1, "k-1")),
+      Story.when(ask(request("r-1").id, holder1, "k-1")),
       Story.then(request("r-1"), requested(holder1, "k-1"), done),
       Story.then(order1, confirmed("k-1")),
       Story.then(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
@@ -125,7 +125,7 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
       Story.given(order1, drafted, confirmed("k-1")),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
       Story.given(order2, drafted),
-      Story.when(request("r-2"), ask(holder2, "k-1")),
+      Story.when(ask(request("r-2").id, holder2, "k-1")),
       Story.then(request("r-2"), requested(holder2, "k-1"), refused),
       Story.then(order2),
       Story.then(claimOf("k-1")),
@@ -138,7 +138,7 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
     story(
       Story.given(order1, drafted, confirmed("k-1")),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
-      Story.when(request("r-3"), ask(holder1, "k-1")),
+      Story.when(ask(request("r-3").id, holder1, "k-1")),
       Story.then(request("r-3"), requested(holder1, "k-1"), done),
       Story.then(order1),
       Story.then(claimOf("k-1")),
@@ -152,7 +152,7 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
       Story.given(order1, drafted, confirmed("k-1")),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
       // The order carries k-1, so k-2 conflicts on the order after the claim was taken.
-      Story.when(request("r-4"), ask(holder1, "k-2")),
+      Story.when(ask(request("r-4").id, holder1, "k-2")),
       Story.then(request("r-4"), requested(holder1, "k-2"), refused),
       Story.then(order1),
       Story.then(
@@ -163,7 +163,7 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
       Story.saga(ConfirmWithClaim, request("r-4"), conflict),
       // The key is free again for any order.
       Story.given(order2, drafted),
-      Story.when(request("r-5"), ask(holder2, "k-2")),
+      Story.when(ask(request("r-5").id, holder2, "k-2")),
       Story.then(request("r-5"), requested(holder2, "k-2"), done),
       Story.then(order2, confirmed("k-2")),
       Story.then(claimOf("k-2"), new KeyClaimed({ holder: holder2 })),
@@ -176,8 +176,8 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
     story(
       Story.given(order1, drafted),
       Story.when(
-        request("r-10"),
         new RequestConfirmation({
+          target: request("r-10").id,
           orderId: holder1,
           confirmationKey: "k-3",
           claimId: `${tenant}/k-3`,
@@ -215,7 +215,7 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
     story(
       Story.given(order1, drafted, confirmed("k-1"), new PurchaseOrderCancelled()),
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
-      Story.when(request("r-6"), ask(holder1, "k-1")),
+      Story.when(ask(request("r-6").id, holder1, "k-1")),
       Story.then(request("r-6"), requested(holder1, "k-1"), refused),
       Story.then(order1),
       // The holder's retry took nothing, so nothing is released: the cancelled order still carries
@@ -237,11 +237,11 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
       Story.given(order2, drafted),
       // Another order sees a false conflict while the claim is stale...
-      Story.when(request("r-7"), ask(holder2, "k-1")),
+      Story.when(ask(request("r-7").id, holder2, "k-1")),
       Story.then(request("r-7"), requested(holder2, "k-1"), refused),
       Story.saga(ConfirmWithClaim, request("r-7"), conflict),
       // ...the holder's own retry takes nothing and confirms.
-      Story.when(request("r-8"), ask(holder1, "k-1")),
+      Story.when(ask(request("r-8").id, holder1, "k-1")),
       Story.then(request("r-8"), requested(holder1, "k-1"), done),
       Story.then(order1, confirmed("k-1")),
       Story.saga(ConfirmWithClaim, request("r-8"), completed),
@@ -255,9 +255,9 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
       Story.given(order2, drafted),
       // The sweep reads the holder (it carries no key), asks `staleClaim`, and releases.
-      Story.when(claimOf("k-1"), new ReleaseKey({ holder: holder1 })),
+      Story.when(new ReleaseKey({ target: claimOf("k-1").id, holder: holder1 })),
       Story.then(claimOf("k-1"), new KeyReleased({ holder: holder1 })),
-      Story.when(request("r-9"), ask(holder2, "k-1")),
+      Story.when(ask(request("r-9").id, holder2, "k-1")),
       Story.then(request("r-9"), requested(holder2, "k-1"), done),
       Story.then(order2, confirmed("k-1")),
       Story.then(claimOf("k-1"), new KeyClaimed({ holder: holder2 })),
@@ -275,11 +275,11 @@ describe("the claim protocol for the purchase order confirmation key (PRC-PO-3)"
   it.effect("only the holder can release a claim, and claiming twice is a no-op", () =>
     story(
       Story.given(claimOf("k-1"), new KeyClaimed({ holder: holder1 })),
-      Story.when(claimOf("k-1"), new ReleaseKey({ holder: holder2 })),
+      Story.when(new ReleaseKey({ target: claimOf("k-1").id, holder: holder2 })),
       Story.then(claimOf("k-1")),
-      Story.when(claimOf("k-1"), new ClaimKey({ holder: holder1 })),
+      Story.when(new ClaimKey({ target: claimOf("k-1").id, holder: holder1 })),
       Story.then(claimOf("k-1")),
-      Story.when(claimOf("k-1"), new ClaimKey({ holder: holder2 })),
+      Story.when(new ClaimKey({ target: claimOf("k-1").id, holder: holder2 })),
       Story.rejected(new ClaimHeld({ holder: holder1 })),
       Story.then(claimOf("k-1")),
     ),

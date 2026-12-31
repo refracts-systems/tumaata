@@ -241,6 +241,12 @@ export interface MssqlClientConfig {
    * the timer) leaves interruption unbounded rather than making it faster.
    */
   readonly cancelTimeout?: Duration.Input | undefined
+  /**
+   * How long Tedious waits for the first response packet of a request before
+   * cancelling and failing it. Defaults to 15 seconds. Pass a zero or infinite
+   * duration to disable the timeout.
+   */
+  readonly requestTimeout?: Duration.Input | undefined
   readonly connectionRetryInterval?: Duration.Input | undefined
   readonly multiSubnetFailover?: boolean | undefined
   readonly maxRetriesOnTransientErrors?: number | undefined
@@ -274,11 +280,6 @@ interface MssqlConnection extends Connection {
   readonly rollback: (name?: string) => Effect.Effect<void, SqlError>
 }
 
-const TransactionConnection = Client.TransactionConnection as unknown as (clientId: number) => Context.Service<
-  readonly [conn: MssqlConnection, counter: number],
-  readonly [conn: MssqlConnection, counter: number]
->
-
 let clientIdCounter = 0
 
 /**
@@ -293,6 +294,12 @@ export const make = (
 ): Effect.Effect<MssqlClient & Client.SqlClient, SqlError, Scope.Scope | Reactivity.Reactivity> =>
   Effect.gen(function*() {
     const parameterTypes = options.parameterTypes ?? defaultParameterTypes
+    let requestTimeout: number | undefined
+    if (options.requestTimeout !== undefined) {
+      const millis = Duration.toMillis(options.requestTimeout)
+      // Tedious disables the timer for 0; passing Infinity overflows setTimeout.
+      requestTimeout = Number.isFinite(millis) ? millis : 0
+    }
     const compiler = makeCompiler(options.transformQueryNames)
 
     const transformRows = options.transformResultNames ?
@@ -300,13 +307,13 @@ export const make = (
         options.transformResultNames
       ).array :
       undefined
-    const spanAttributes: ReadonlyArray<[string, unknown]> = [
-      ...(options.spanAttributes ? Object.entries(options.spanAttributes) : []),
-      [ATTR_DB_SYSTEM_NAME, "microsoft.sql_server"],
-      [ATTR_DB_NAMESPACE, options.database ?? "master"],
-      [ATTR_SERVER_ADDRESS, options.server],
-      [ATTR_SERVER_PORT, options.port ?? 1433]
-    ]
+    const spanAttributes = Object.entries({
+      [ATTR_DB_SYSTEM_NAME]: "microsoft.sql_server",
+      [ATTR_DB_NAMESPACE]: options.database ?? "master",
+      [ATTR_SERVER_ADDRESS]: options.server,
+      [ATTR_SERVER_PORT]: options.port ?? 1433,
+      ...options.spanAttributes
+    })
 
     // oxlint-disable-next-line prefer-const
     let pool: Pool.Pool<MssqlConnection, SqlError>
@@ -337,6 +344,7 @@ export const make = (
           cancelTimeout: options.cancelTimeout
             ? Duration.toMillis(Duration.fromInputUnsafe(options.cancelTimeout))
             : undefined,
+          requestTimeout,
           connectionRetryInterval: options.connectionRetryInterval
             ? Duration.toMillis(Duration.fromInputUnsafe(options.connectionRetryInterval))
             : undefined,
@@ -635,7 +643,9 @@ export const make = (
       })
     )
 
-    const transactionService = TransactionConnection(clientIdCounter++)
+    const transactionService = Context.Service<readonly [conn: MssqlConnection, counter: number]>(
+      `@effect/sql-mssql/MssqlClient/MssqlTransaction/${clientIdCounter++}`
+    )
     // Inside `withTransaction`, statements and procedures use its connection.
     const getConnection = Effect.flatMap(
       Effect.serviceOption(transactionService),

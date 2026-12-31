@@ -54,7 +54,9 @@ const waitUntilBlockedBy = Effect.fnUntraced(function*<A, E>(holder: number, cou
 // Exposes the container so tests can open a read-only client.
 const TestLayer = Layer.merge(PgContainer.layerClient, PgContainer.layer)
 
-it.layer(TestLayer, { timeout: "30 seconds" })("SqlEventJournal", (it) => {
+// Sequential: the lock tests hold two pooled connections while polling on a third,
+// so running them together can exhaust the pool and deadlock.
+it.layer(TestLayer, { timeout: "30 seconds", concurrent: false })("SqlEventJournal", (it) => {
   it.effect("round-trips a local entry", () =>
     Effect.gen(function*() {
       const journal = yield* SqlEventJournal.make({
@@ -317,6 +319,26 @@ it.layer(TestLayer, { timeout: "30 seconds" })("SqlEventJournal", (it) => {
       yield* Fiber.join(remote)
       const [{ count }] = yield* sql<{ count: number }>`SELECT count FROM callback_projection WHERE id = 'p'`
       assert.strictEqual(count, 2)
+    }))
+
+  it.effect("a write waits for the journal lock held on another connection", () =>
+    Effect.gen(function*() {
+      const journal = yield* SqlEventJournal.make({ entryTable: "locked_entries", remotesTable: "locked_remotes" })
+      const locked = yield* Deferred.make<number>()
+      const release = yield* Deferred.make<void>()
+      // EventLog.replay reads the journal and runs its handlers under this lock.
+      const replay = yield* backendPid.pipe(
+        Effect.flatMap((pid) => Deferred.succeed(locked, pid)),
+        Effect.andThen(Deferred.await(release)),
+        journal.withLock(EventLogMessage.StoreId.make("store")),
+        Effect.forkChild
+      )
+      const holder = yield* Deferred.await(locked)
+      const write = yield* Effect.forkChild(journal.write({ ...localEntry("a"), effect: Effect.succeed }))
+      yield* waitUntilBlockedBy(holder, 1)
+      yield* Deferred.succeed(release, undefined)
+      yield* Fiber.join(replay)
+      yield* Fiber.join(write)
     }))
 
   it.effect("a write without an outer transaction rolls back its callback's SQL when the callback fails", () =>

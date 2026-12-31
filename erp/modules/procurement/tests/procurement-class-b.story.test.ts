@@ -40,21 +40,21 @@ const at = "2026-01-01T00:00:00.000Z"
 const confirmedBy = (idempotencyKey: string) =>
   new PurchaseOrderConfirmed({ idempotencyKey, confirmedAt: at })
 
-const confirm = (idempotencyKey: string) =>
-  new ConfirmPurchaseOrder({ idempotencyKey, approvalRequired: false, approval: null })
+const confirm = (target: ConfirmPurchaseOrder["target"], idempotencyKey: string) =>
+  new ConfirmPurchaseOrder({ target, idempotencyKey, approvalRequired: false, approval: null })
 
-const cancel = new CancelPurchaseOrder({ hasReceipts: false })
+const cancel = new CancelPurchaseOrder({ target: order.id, hasReceipts: false })
 
 describe("PRC-PO-3 on Alchemy: confirmation is idempotent and publishes one event", () => {
   // [PRC-PO-3]
   it.effect("the same key twice records one event and another key conflicts", () =>
     story(
       Story.given(order, drafted),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.then(order, confirmedBy("k-1")),
-      Story.when(order, confirm("k-1")),
+      Story.when(confirm(order.id, "k-1")),
       Story.then(order),
-      Story.when(order, confirm("k-2")),
+      Story.when(confirm(order.id, "k-2")),
       Story.rejected(new PurchaseOrderConfirmationIdempotencyConflict()),
       Story.then(order),
     ),
@@ -66,9 +66,9 @@ describe("PRC-PO-3 on Alchemy: confirmation is idempotent and publishes one even
     () =>
       story(
         Story.given(order, drafted, confirmedBy("k-1"), new PurchaseOrderCancelled()),
-        Story.when(order, confirm("k-1")),
+        Story.when(confirm(order.id, "k-1")),
         Story.rejected(new PurchaseOrderInvalidState({ status: "cancelled" })),
-        Story.when(order, confirm("k-9")),
+        Story.when(confirm(order.id, "k-9")),
         Story.rejected(new PurchaseOrderInvalidState({ status: "cancelled" })),
         Story.then(order),
       ),
@@ -80,15 +80,15 @@ describe("PRC-PO-3 on Alchemy: confirmation is idempotent and publishes one even
     () =>
       story(
         Story.given(order, drafted),
-        Story.when(order, confirm("k-1"), { commandId: "req-1" }),
+        Story.when(confirm(order.id, "k-1"), { commandId: "req-1" }),
         Story.then(order, confirmedBy("k-1")),
-        Story.when(order, cancel),
+        Story.when(cancel),
         Story.then(order, new PurchaseOrderCancelled()),
         // Accepted from the receipt without running `decide`; the decider alone refuses. The
         // service must not map a confirmation key to a command id (see SAL-ORDER-2).
-        Story.when(order, confirm("k-1"), { commandId: "req-1" }),
+        Story.when(confirm(order.id, "k-1"), { commandId: "req-1" }),
         Story.then(order),
-        Story.when(order, confirm("k-1")),
+        Story.when(confirm(order.id, "k-1")),
         Story.rejected(new PurchaseOrderInvalidState({ status: "cancelled" })),
       ),
   )
@@ -100,7 +100,7 @@ describe("PRC-PO-3 on Alchemy: confirmation is idempotent and publishes one even
       Story.given(otherOrder, drafted),
       // PostgreSQL refuses this with the `purchase_orders_tenant_confirmation_idempotency_key`
       // constraint. One instance cannot see another (phase 2, deliverable 4).
-      Story.when(otherOrder, confirm("k-1")),
+      Story.when(confirm(otherOrder.id, "k-1")),
       Story.then(otherOrder, confirmedBy("k-1")),
     ),
   )

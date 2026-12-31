@@ -1,8 +1,8 @@
 /**
  * The pilot on the Effect Cluster host over a local Docker Swarm (ADR-0124, phase 0): a PostgreSQL
- * 19 database service, a pool of one runner, and a service that serves the model's Api. The module
- * that calls `pilotHost` is the program the pool's runners and the Api service load, so it must
- * default-export the service and name the model's Layer `PilotLive`.
+ * 19 database service, a pool of one runner, and a service that serves the model's Api. The pool's
+ * runners load the default export of `pilot-host.v*.ts`, the model's Layer; the service is the
+ * default export of `pilot-service.v*.ts`.
  */
 import * as Docker from "@alchemy.run/docker"
 import * as ClusterDb from "@alchemy.run/effect-cluster/Database"
@@ -66,11 +66,10 @@ export const Pool = ClusterDocker.SwarmPool("Pilot", { gatewayPort: GATEWAY_PORT
   Layer.provide(Database),
 )
 
-/** What the runners and the service both load: the model Layer is built from the same `main`. */
+/** What the runners load: `main` is the module whose default export is the model's Layer. */
 export const clusterOptions = (main: string) => ({
   name: "PilotModel",
   main,
-  handler: "PilotLive",
   pool: Pool,
 })
 

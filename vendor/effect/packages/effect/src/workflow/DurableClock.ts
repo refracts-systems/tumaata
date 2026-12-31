@@ -13,8 +13,8 @@ import * as Context from "../Context.ts"
 import * as Duration from "../Duration.ts"
 import * as Effect from "../Effect.ts"
 import type * as Schema from "../Schema.ts"
-import * as Activity from "./Activity.ts"
 import * as DurableDeferred from "./DurableDeferred.ts"
+import * as Activity from "./internal/activity.ts"
 import type { WorkflowEngine, WorkflowInstance } from "./WorkflowEngine.ts"
 
 const TypeId = "~effect/workflow/DurableClock"
@@ -37,6 +37,11 @@ export interface DurableClock {
 /**
  * Creates a durable clock definition and its associated deferred wake-up
  * signal.
+ *
+ * **Gotchas**
+ *
+ * `name` identifies the stored timer within an execution. Changing it makes
+ * in-flight executions wait for the full duration again.
  *
  * @stability unstable
  * @category constructors
@@ -85,6 +90,11 @@ export const InMemoryThreshold = Context.Reference<Duration.Duration>(
 /**
  * Waits inside a workflow, using an in-memory activity for durations at or
  * below the threshold and scheduling a durable clock for longer durations.
+ *
+ * **Gotchas**
+ *
+ * `name` identifies the stored timer within an execution. Changing it makes
+ * in-flight executions wait for the full duration again.
  *
  * @stability unstable
  * @category delays & timeouts
