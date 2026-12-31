@@ -53,6 +53,8 @@ The primary visual reference for the web application
     payment goes to (ADR-0262). Three screens join orders on one paper (ADR-0281): `E23-catat-tagihan` a supplier bill,
     `E26-terima-barang` a receipt, and `E27-buat-surat-jalan` a delivery note. E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
+    The language of the interface is one setting in two places: the account menu of the home and of
+    `E11-pengaturan`, and "Tampilan" in `E11-pengaturan` (ADR-0144).
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),

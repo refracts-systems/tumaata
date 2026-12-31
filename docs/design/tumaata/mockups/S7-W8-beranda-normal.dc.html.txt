@@ -624,6 +624,14 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 [data-sq]::before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;width:auto!important;height:auto!important;margin:0!important;box-sizing:border-box;border-radius:inherit;background:inherit!important;background-clip:border-box!important;-webkit-background-clip:border-box!important;clip-path:var(--sqp);opacity:1;transform:none;pointer-events:none}
 [data-sq~=tp]{border-image:linear-gradient(transparent,transparent) 1!important}[data-sq~=tp]::before{inset:calc(var(--sqt)*-1)!important;background:none!important;border:var(--sqb) solid;border-color:inherit}
 [data-sq~=tp]::after{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;border-radius:calc(var(--sqr) - var(--sqt));background:inherit!important;background-clip:border-box!important;-webkit-background-clip:border-box!important;clip-path:var(--sqq);pointer-events:none}}</style><style data-29des></style>
+<style data-rd6>/* Rantai dokumen, primitif PR-6. Garis milik tiap langkah, jadi tidak pernah tersisa di ujung. Kalau tidak muat sebaris, seluruh rantai menurun, tidak pernah patah jadi dua baris. */
+.rdw{container:rantai/inline-size;padding:16px 18px;border-bottom:1px solid #E4E4E8}.rd6{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.rd6 button{position:relative;display:grid;gap:8px;justify-items:start;align-content:start;margin:0;padding:8px 8px 10px;border:0;border-radius:14px;background:none;font:400 13px/18px 'Golos Text','Rubik','Noto Sans JP',Arial,sans-serif;font-variant-numeric:tabular-nums;color:#1C1C1E;text-align:start;cursor:pointer}
+.rd6 button:hover{background:#F7F7F9}.rd6 .sel,.rd6 .sel:hover{background:#ECF0EE}.rd6.rd6.rd6.rd6 button.done.done{background:none!important;color:#1C1C1E!important;border:0!important}.rd6.rd6.rd6.rd6 button.done.done:hover{background:#F7F7F9!important}.rd6.rd6.rd6.rd6 button.done.sel,.rd6.rd6.rd6.rd6 button.done.sel:hover{background:#ECF0EE!important}.rd6 button:focus-visible{outline:3px solid #3E574F;outline-offset:2px}
+.rd6 button>i{position:relative;z-index:1;box-sizing:border-box;width:26px;height:26px;border:2px solid #C9C9D0;border-radius:50%;background:#FFF}.rd6 .jln>i{border-color:#2A6F5A}.rd6 .now>i{border:7px solid #2A6F5A}.rd6 .done>i{border:0;background:#E4E4E8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3 7.4l2.6 2.6L11 4.4' fill='none' stroke='%234A4A52' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.rd6 button:not(:last-child)>span::before{content:"";position:absolute;top:20px;inset-inline:38px -8px;height:2px;background:#C9C9D0}
+.rd6 b{display:block;font-weight:600;overflow-wrap:anywhere}.rd6 em{display:block;font-style:normal;color:#4A4A52;overflow-wrap:anywhere}
+@container rantai (max-width:430px){.rd6{grid-auto-flow:row;grid-auto-columns:auto}.rd6 button{grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:8px}.rd6 button>span{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;line-height:20px}.rd6 button>span>b{min-width:148px}.rd6 button:not(:last-child)>span::before{top:calc(50% + 15px);bottom:calc(-50% + 15px);height:auto;inset-inline:20px auto;width:2px}}@container rantai (max-width:580px){.rd6:has(>button:nth-of-type(4)){grid-auto-flow:row;grid-auto-columns:auto}.rd6:has(>button:nth-of-type(4)) button{grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:8px}.rd6:has(>button:nth-of-type(4)) button>span{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;line-height:20px}.rd6:has(>button:nth-of-type(4)) button>span>b{min-width:148px}.rd6:has(>button:nth-of-type(4)) button:not(:last-child)>span::before{top:calc(50% + 15px);bottom:calc(-50% + 15px);height:auto;inset-inline:20px auto;width:2px}}@container rantai (max-width:725px){.rd6:has(>button:nth-of-type(5)){grid-auto-flow:row;grid-auto-columns:auto}.rd6:has(>button:nth-of-type(5)) button{grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:8px}.rd6:has(>button:nth-of-type(5)) button>span{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;line-height:20px}.rd6:has(>button:nth-of-type(5)) button>span>b{min-width:148px}.rd6:has(>button:nth-of-type(5)) button:not(:last-child)>span::before{top:calc(50% + 15px);bottom:calc(-50% + 15px);height:auto;inset-inline:20px auto;width:2px}}@container rantai (max-width:870px){.rd6:has(>button:nth-of-type(6)){grid-auto-flow:row;grid-auto-columns:auto}.rd6:has(>button:nth-of-type(6)) button{grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:center;min-height:44px;padding:8px}.rd6:has(>button:nth-of-type(6)) button>span{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px;line-height:20px}.rd6:has(>button:nth-of-type(6)) button>span>b{min-width:148px}.rd6:has(>button:nth-of-type(6)) button:not(:last-child)>span::before{top:calc(50% + 15px);bottom:calc(-50% + 15px);height:auto;inset-inline:20px auto;width:2px}}@media(max-width:720px){.rdw{padding:10px 8px}}</style>
 </helmet>
 <div class="{{bs.cls}} {{densCls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">
@@ -805,7 +813,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <p class="dqs">{{dq.sub}}</p>
 <div class="dqg"><section class="dqm" aria-label="{{dq.kini}}">
 <div class="dqh"><div class="dqk"><span style="color:{{dq.wm}}">{{dq.mod}}</span><b>{{dq.kode}}</b></div><dl><sc-for list="{{dq.ruas}}" as="f" hint-placeholder-count="6"><div><dt>{{f.k}}</dt><dd>{{f.v}}</dd></div></sc-for></dl></div>
-<div class="dqr" role="group" aria-label="{{ui.chainAl}}"><sc-for list="{{dq.rantai}}" as="c" hint-placeholder-count="4"><button class="sim {{c.kls}}" type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.pick }}"><b>{{c.kode}}</b><span>{{c.ket}}</span></button><sc-if value="{{ c.lagi }}"><i aria-hidden="true"></i></sc-if></sc-for></div>
+<div class="rdw"><div class="rd6" role="group" aria-label="{{ui.chainAl}}"><sc-for list="{{dq.rantai}}" as="c" hint-placeholder-count="4"><button class="{{c.kls}}" type="button" aria-pressed="{{ c.sel }}" onClick="{{ c.pick }}"><i aria-hidden="true"></i><span><b>{{c.kode}}</b><em>{{c.ket}}</em></span></button></sc-for></div></div>
 <p class="dqp"><b>{{dq.pk}}</b> · {{dq.pt}}</p>
 <sc-if value="{{ dq.tunggu }}" hint-placeholder-val="{{ true }}"><div class="dqa"><div><b>{{dq.aT}}</b><span>{{dq.aK}}</span></div><sc-if value="{{ dq.adaNo }}" hint-placeholder-val="{{ true }}"><button class="pt" type="button" onClick="{{ dq.no }}">{{dq.lNo}}</button></sc-if><button class="pu" type="button" onClick="{{ dq.ok }}">{{dq.btn}}</button></div></sc-if>
 <sc-if value="{{ dq.sudah }}" hint-placeholder-val="{{ false }}"><div class="dqa"><div role="status"><b>{{dq.aT}}</b><span>{{dq.aK}}</span></div><button class="pt" type="button" onClick="{{ dq.urung }}">{{ui.undo}}</button><sc-if value="{{ dq.adaN }}"><button class="pu" type="button" onClick="{{ dq.nP }}">{{dq.nT}}</button></sc-if></div></sc-if>
@@ -984,11 +992,17 @@ class TmDialog {
   const mulai = () => { mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-pressed', 'aria-selected'] }); semua(); mo.takeRecords(); setTimeout(semuaAman, 300); addEventListener('load', semuaAman); };
   if (document.body) mulai(); else addEventListener('DOMContentLoaded', mulai);
 })();
+// Bahasa milik akun (ADR-0144). Contoh di sini menyimpannya di peramban, supaya E11 dan beranda ikut.
+(() => {
+  if (typeof window === 'undefined' || window.__bahasa) return;
+  const K = 'tumaata.bahasa';
+  window.__bahasa = { K, baca: () => { try { return localStorage.getItem(K) === 'en' ? 'en' : 'id'; } catch (e) { return 'id'; } }, pilih: (v) => { try { localStorage.setItem(K, v); } catch (e) {} } };
+})();
 class Component extends DCLogic {
   fokusDok() { setTimeout(() => { const h = document.getElementById('dok-h'); if (h) { window.scrollTo(0, 0); h.focus({ preventScroll: true }); } }, 40); }
   constructor(props) {
     super(props); new TmDialog(this); new TmMenu(this);
-    this.state = { lang: 'id', view: 'home', place: '', rep: 'pl', doc: '', dtab: 'sum', make: '', role: 'cfo', ent: 0, per: 0, menu: '', pal: false, q: '', tabs: [], done: {}, read: false };
+    this.state = { lang: window.__bahasa.baca(), view: 'home', place: '', rep: 'pl', doc: '', dtab: 'sum', make: '', role: 'cfo', ent: 0, per: 0, menu: '', pal: false, q: '', tabs: [], done: {}, read: false };
   }
   renderVals() {
     const s = this.state;
@@ -1403,7 +1417,7 @@ class Component extends DCLogic {
       ],
       person: R.person, initials: R.initials, roleName,
       roles: Object.keys(ROLES).map((r) => ({ name: P(ROLES[r].name), sub: ROLES[r].person + ' · ' + P(ROLES[r].depthName), on: s.role === r, cls: s.role === r ? 'on' : '', pick: () => set({ role: r, op: undefined, fly: '', menu: '', view: 'home' }) })),
-      langs: [['id', 'Indonesia'], ['en', 'English']].map((l) => ({ name: l[1], on: s.lang === l[0], cls: s.lang === l[0] ? 'on' : '', pick: () => set({ lang: l[0], menu: '' }) })),
+      langs: [['id', 'Indonesia'], ['en', 'English']].map((l) => ({ name: l[1], on: s.lang === l[0], cls: s.lang === l[0] ? 'on' : '', pick: () => { window.__bahasa.pilih(l[0]); this.setState({ lang: l[0], menu: '' }); } })),
       tabs,
       full: !railOn, rail: railOn, spineCls: slim ? 'slim' : '',
       homeCls: s.view === 'home' ? 'on' : '', homeCur: s.view === 'home' ? 'page' : 'false',
