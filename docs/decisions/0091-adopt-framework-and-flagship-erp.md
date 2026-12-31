@@ -15,7 +15,8 @@
 - Superseded by: None
 - Amended by: ADR-0092 (TigerBeetle is retained as the designated future ledger engine), ADR-0093 (workload isolation,
   the Stateful Entity Runtime, and the analytic plane are retained as target designs), ADR-0123 (where documents
-  live), ADR-0124 (point 6, for the sagas and policies of the phases this ADR activates)
+  live), ADR-0124 (point 6, for the sagas and policies of the phases this ADR activates),
+  ADR-0285 (decision 1, what `extensions/` holds)
 
 > **Related documents**
 >

@@ -1,9 +1,18 @@
 # extensions
 
-Modules from other developers and customers live here, one directory per module, with the same
-shape as an `erp/modules/<name>` module. Localizations live here too, as `localization_<country>`;
-`localization_id` is released and supported with tumaata
-([ADR-0172](../docs/decisions/0172-keep-localizations-in-extensions.md)). Extensions import only the public entry points of
+Modules that the core does not need live here, one directory per module, with the same shape as an
+`erp/modules/<name>` module. Two questions decide the place
+([ADR-0285](../docs/decisions/0285-place-a-module-by-what-the-core-needs.md)):
+
+- Would selling, buying, stock, or the books be wrong or stop without it, for a company in any country?
+- Would a core module have to read its facts to decide something, with no harmless answer when it is absent?
+
+Two times no means an extension. `helpdesk`, `quality`, `governance`, and `localization_id` are tumaata's own; they are
+released and supported with it. Modules of other developers and customers get the same place and the same rules.
+Localizations are named `localization_<country>`
+([ADR-0172](../docs/decisions/0172-keep-localizations-in-extensions.md)).
+
+Extensions import only the public entry points of
 `framework/` and `erp/` modules ([ADR-0091](../docs/decisions/0091-adopt-framework-and-flagship-erp.md)).
 
 An extension owns its database objects in its own chain
