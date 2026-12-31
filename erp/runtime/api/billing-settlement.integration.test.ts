@@ -20,6 +20,7 @@ import {
   BillFields,
   BillingInvoiceLayout,
   BillListService,
+  BillViews,
   type BillListServiceContract,
   BillingOpeningService,
   type BillingOpeningServiceContract,
@@ -126,9 +127,10 @@ type InvoiceLayoutContract = typeof BillingInvoiceLayout.Service
 
 const noInvoiceLayout = Layer.succeed(BillingInvoiceLayout, partial<InvoiceLayoutContract>()({}))
 
-const noBillList = Layer.merge(
+const noBillList = Layer.mergeAll(
   Layer.succeed(BillFields, partial<BillFields>()({})),
   Layer.succeed(BillListService, partial<BillListServiceContract>()({})),
+  Layer.succeed(BillViews, partial<BillViews>()({})),
 )
 
 const noOpening = Layer.succeed(

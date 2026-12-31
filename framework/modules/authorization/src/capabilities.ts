@@ -130,6 +130,7 @@ export const CapabilityIds = [
   "sales.custom_field.configure",
   "product.custom_field.configure",
   "billing.custom_field.configure",
+  "billing.list_view.configure",
   "billing.customer_invoice.create",
   "billing.credit_note.create",
   "billing.supplier_bill.create",
@@ -684,6 +685,7 @@ export const CapabilityDefinitions: ReadonlyArray<CapabilityDefinition> = [
   definition("sales.custom_field.configure", "sales", "custom_field", "configure"),
   definition("product.custom_field.configure", "product", "custom_field", "configure"),
   definition("billing.custom_field.configure", "billing", "custom_field", "configure"),
+  definition("billing.list_view.configure", "billing", "list_view", "configure"),
   definition("billing.customer_invoice.create", "billing", "customer_invoice", "create", [
     "tenant",
     "legal_entity",

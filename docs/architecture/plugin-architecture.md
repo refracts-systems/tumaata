@@ -118,7 +118,9 @@ kinds: text, number, date, boolean, choice, and reference.
   values of its documents.
 
 A list declares the fields that filter it as `ListFields` in `framework/modules/list-filters`, which checks
-the conditions, turns them into SQL, and describes the fields for a screen and an agent.
+the conditions, turns them into SQL, and describes the fields for a screen and an agent. The owner gets
+saved views for that list from `framework/modules/list-views`: it names its built-in views, its columns, and
+the capability that changes the views of the company, and adds the routes with `listViewEndpoints`.
 
 ## Trust Levels
 

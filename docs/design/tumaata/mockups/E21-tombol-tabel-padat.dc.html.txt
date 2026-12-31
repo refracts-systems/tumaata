@@ -764,9 +764,9 @@ class Component extends DCLogic {
     ["ok", "Minta penjelasan, jawab, dan tarik pertanyaan", "/approvals/requests/:id/questions"],
     ["ok", "Lepas sendiri kalau barang tiba atau ada nota kredit", "ADR-0260"],
     ["new", "Panel \"Sekarang\" dengan perjalanan tagihan", "ADR-0278 tahap 3"],
-    ["ok", "Saringan: pemasok, nilai, alasan ditahan, isi dokumen, bidang tambahan, dan jumlah per nilai", "/billing/supplier-bills (ADR-0288)"],
-    ["new", "Saringan jatuh tempo, pengaju, selisih, dan penjelasan", "belum ada"],
-    ["new", "Tampilan yang disimpan, milik sendiri atau perusahaan", "belum ada"]];
+    ["ok", "Saringan: pemasok, jatuh tempo, nilai, alasan ditahan, isi dokumen, bidang tambahan, dan jumlah per nilai", "/billing/supplier-bills (ADR-0288)"],
+    ["new", "Saringan pengaju, selisih, dan penjelasan", "belum ada"],
+    ["ok", "Tampilan yang disimpan: milik sendiri, perusahaan, atau satu peran", "/billing/supplier-bills/views (ADR-0288)"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

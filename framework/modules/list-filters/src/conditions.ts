@@ -88,21 +88,59 @@ const wrongValue = (rules: FieldRules, condition: ListCondition) => {
   return rules.kind === "date" ? wrongDates(condition) : wrongNumbers(rules, condition)
 }
 
-/** Refuses an operator or a value that the field does not take, and says what it does take. */
-export const requireAllowed = (tenantId: string, rules: FieldRules, condition: ListCondition) => {
+const refusalOf = (tenantId: string, rules: FieldRules, condition: ListCondition) => {
   const { field, operator } = condition
   const allowed = operatorsOf(rules)
 
   if (!allowed.includes(operator)) {
-    return Effect.fail(new ListConditionRefused({ tenantId, field, wrong: "operator", allowed }))
+    return new ListConditionRefused({ tenantId, field, wrong: "operator", allowed })
   }
 
   const expected = wrongValue(rules, condition)
 
   return expected === undefined
-    ? Effect.void
-    : Effect.fail(new ListConditionRefused({ tenantId, field, wrong: "value", allowed: expected }))
+    ? undefined
+    : new ListConditionRefused({ tenantId, field, wrong: "value", allowed: expected })
 }
+
+/** Refuses an operator or a value that the field does not take, and says what it does take. */
+export const requireAllowed = (tenantId: string, rules: FieldRules, condition: ListCondition) => {
+  const refused = refusalOf(tenantId, rules, condition)
+
+  return refused === undefined ? Effect.void : Effect.fail(refused)
+}
+
+const unknownField = (tenantId: string, field: string, allowed: ReadonlyArray<string>) =>
+  new ListConditionRefused({ tenantId, field, wrong: "field", allowed })
+
+/** Every condition that a reader with these fields cannot use, and what it could be instead. */
+export const refusalsOf = (
+  tenantId: string,
+  fields: ReadonlyArray<ListFieldDescription>,
+  conditions: ReadonlyArray<ListCondition>,
+): ReadonlyArray<ListConditionRefused> =>
+  conditions.flatMap((condition) => {
+    const field = fields.find(({ key }) => key === condition.field)
+
+    if (field === undefined) {
+      return [
+        unknownField(
+          tenantId,
+          condition.field,
+          fields.map(({ key }) => key),
+        ),
+      ]
+    }
+
+    const rules = {
+      kind: field.kind,
+      nullable: field.operators.includes("empty"),
+      ...(field.options !== null && { codes: field.options.map(({ code }) => code) }),
+      ...(field.currency !== null && { currency: field.currency }),
+    }
+
+    return refusalOf(tenantId, rules, condition) ?? []
+  })
 
 /** Leaves rows out: "is not", and "is empty" for values that are kept as rows. */
 export const isNegative = ({ operator }: ListCondition) => operator === "none_of"
@@ -222,14 +260,7 @@ export const compileConditions = Effect.fnUntraced(function* (options: {
     const field = Object.hasOwn(fields, condition.field) ? fields[condition.field] : undefined
 
     if (field === undefined) {
-      return yield* Effect.fail(
-        new ListConditionRefused({
-          tenantId,
-          field: condition.field,
-          wrong: "field",
-          allowed: Object.keys(fields),
-        }),
-      )
+      return yield* Effect.fail(unknownField(tenantId, condition.field, Object.keys(fields)))
     }
 
     yield* requireAllowed(tenantId, rulesOf(field, options.currency), condition)

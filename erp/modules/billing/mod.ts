@@ -189,6 +189,8 @@ export { BillingInvoiceLayout, BillingInvoiceLayoutLive } from "./src/print-layo
 
 export { BillPayableTerms } from "./src/bill-terms.ts"
 
+export { BillViews, BillViewsLive } from "./src/bill-views.ts"
+
 export { BillFields, BillFieldsLive } from "./src/bill-fields.ts"
 
 export {

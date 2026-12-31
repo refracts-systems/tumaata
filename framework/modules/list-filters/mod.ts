@@ -17,5 +17,6 @@ export {
   isNegative,
   operatorsOf,
   predicateOf,
+  refusalsOf,
   requireAllowed,
 } from "./src/conditions.ts"

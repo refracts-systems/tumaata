@@ -39,6 +39,11 @@ import {
   ListFieldDescription,
 } from "../../../framework/modules/list-filters/mod.ts"
 import {
+  listViewEndpoints,
+  ListViewErrorPolicy,
+  listViewOperations,
+} from "../../../framework/modules/list-views/mod.ts"
+import {
   printLayoutEndpoints,
   PrintLayoutErrorPolicy,
   printLayoutOperations,
@@ -51,6 +56,7 @@ import {
   BillListService,
   BillPage,
   BillValueCount,
+  BillViews,
   CountBillsInput,
   CountBillValuesInput,
   BillPurchaseOrdersInput,
@@ -402,6 +408,7 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     error: ApiErrors,
   }).middleware(BearerAuth),
   ...customFieldEndpoints("SupplierBill", "/billing/supplier-bills"),
+  ...listViewEndpoints("SupplierBill", "/billing/supplier-bills"),
 )
 
 const BillingHttpApi = moduleApi(BillingHttpGroup)
@@ -458,6 +465,7 @@ const billingErrorPolicy = {
   TaxCodeNotFound: "not_found",
   UnbalancedJournal: "conflict",
   ...CustomFieldErrorPolicy,
+  ...ListViewErrorPolicy,
 } as const
 
 const { toApiError } = apiErrorMapping(billingErrorPolicy)
@@ -573,6 +581,7 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
     const opening = yield* BillingOpeningService
     const bills = yield* BillListService
     const fields = customFieldOperations(yield* BillFields)
+    const views = listViewOperations(yield* BillViews)
 
     /** A question about the bill list, with the caller who asks it. */
     const asked = <
@@ -1053,5 +1062,13 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
       .handle("setSupplierBillCustomFields", (request) =>
         BillingHttpErrors.apiEffect(fields.setValues(request)),
       )
+      .handle("listSupplierBillViews", (request) =>
+        BillingHttpErrors.apiEffect(views.list(request)),
+      )
+      .handle("saveSupplierBillView", (request) => BillingHttpErrors.apiEffect(views.save(request)))
+      .handle("removeSupplierBillView", (request) =>
+        BillingHttpErrors.apiEffect(views.remove(request)),
+      )
+      .handle("pinSupplierBillViews", (request) => BillingHttpErrors.apiEffect(views.pin(request)))
   }),
 )

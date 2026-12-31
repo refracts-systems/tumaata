@@ -230,6 +230,17 @@ Billing releases custom fields for `billing.supplier_bill` (ADR-0109). `billing.
 fields, and `billing.supplier_bill.create` writes the values, in the legal entity of the bill. They are no part of the
 posted bill, so they can change after it. The list filters by all of them but text, by the operators of their kind.
 
+### `BIL-LIST-4` A saved view keeps a question about the bills, and grants no right
+
+A view is one of Tumaata (`src/bill-views.ts`), of the company, or of one person. Whoever reads bills keeps up to 100 own
+views; `billing.list_view.configure` changes those of the company, for everybody or for one role. A view keeps conditions
+and columns, never the words of the search box, and a relative date stays relative. Only conditions that the list takes
+from this person can be saved. One that stopped working is named in `problems`, and the list refuses it, so the view shows
+no rows until it is taken out. Somebody else's view is not found. A person pins up to four, and until then the first four
+of Tumaata stand above the list.
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `framework/modules/list-views`; `tests/chains/bill-views.postgres.test.ts`.
+
 ## Supplier bills and credit notes
 
 Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),

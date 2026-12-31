@@ -117,6 +117,9 @@ export type BillValueCount = Schema.Schema.Type<typeof BillValueCount>
 
 type CommonFailure = AuthorizationDenied | DatabaseFailure | Schema.SchemaError
 
+/** Why a read that asks no question can fail. */
+export type BillListFailure = CommonFailure
+
 type QuestionFailure = ListConditionRefused | CustomFieldFilterTooBroad | CommonFailure
 
 /** The supplier bills of a legal entity, filtered by the fields that Billing declares (BIL-LIST-1). */

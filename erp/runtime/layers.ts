@@ -134,6 +134,7 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
+  BillViewsLive,
   BillPayableTerms,
   BillVarianceSubject,
   MissingGoodsSubject,
@@ -648,6 +649,10 @@ export const serviceLayers = (
     ),
   )
 
+  const BillViewsServiceLive = BillViewsLive.pipe(
+    Layer.provide(Layer.merge(BusinessRequirements, BillListServiceLive)),
+  )
+
   const BillingOpeningServiceLive = BillingOpeningLive.pipe(
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, PartyLive)),
   )
@@ -961,6 +966,7 @@ export const serviceLayers = (
     ProductFieldsServiceLive,
     BillFieldsServiceLive,
     BillListServiceLive,
+    BillViewsServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,

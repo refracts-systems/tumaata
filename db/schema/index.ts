@@ -77,6 +77,8 @@ export {
   customFieldValues,
 } from "./custom-fields.ts"
 
+export { listViewPins, listViews, listViewsSchema } from "./list-views.ts"
+
 export { externalSubjectMappings, identitySchema, userAccounts } from "./identity.ts"
 
 export { printLayoutsSchema, printLayouts, printLayoutVersions } from "./print-layouts.ts"

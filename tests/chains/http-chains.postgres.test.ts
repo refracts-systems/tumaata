@@ -583,6 +583,34 @@ it.live.skipIf(databaseUrl === undefined)(
           [{ value: "cikarang", count: 1, more: false }],
         )
 
+        // A view keeps the question under a name, with an id that the caller chose.
+        const view = { headers, params: { id: uuidv7() } }
+
+        const saved = yield* api.Billing.saveSupplierBillView({
+          ...view,
+          payload: {
+            legalEntityId,
+            audience: "company",
+            name: "Proyek Cikarang",
+            conditions: [{ field: "custom.project", operator: "one_of", values: ["cikarang"] }],
+          },
+        })
+
+        yield* api.Billing.pinSupplierBillViews({ headers, payload: { viewIds: [saved.id] } })
+
+        const above = yield* api.Billing.listSupplierBillViews({
+          headers,
+          query: { legalEntityId },
+        })
+
+        assert.deepStrictEqual(above.pinned, [view.params.id])
+        assert.deepStrictEqual(above.views.at(-1), saved)
+        assert.lengthOf((yield* bills(saved.conditions)).bills, 1)
+        yield* api.Billing.removeSupplierBillView(view)
+        assert.deepInclude(yield* Effect.flip(api.Billing.removeSupplierBillView(view)), {
+          code: "ListViewNotFound",
+        })
+
         yield* api.Settlement.makePayment({
           headers,
           payload: {

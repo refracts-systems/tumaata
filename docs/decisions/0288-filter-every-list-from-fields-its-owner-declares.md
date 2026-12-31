@@ -1,7 +1,7 @@
 # ADR-0288: Filter Every List From Fields Its Owner Declares
 
 - Status: Accepted
-- Implementation: Partial (the bill list on the server; saved views and the other lists are open; the application follows from January 2027)
+- Implementation: Partial (the bill list and its saved views on the server; the other lists are open; the application follows from January 2027)
 - Date: 2026-12-31
 - Amends: ADR-0176 (decision 12: which custom fields filter a list, and how)
 - Compatible with: ADR-0027, ADR-0109, ADR-0144, ADR-0161, ADR-0167, ADR-0252, ADR-0284
@@ -74,7 +74,8 @@ shoppers support.
    words in the search box are not kept. A changed view says "diubah" and offers "Simpan tampilan" and "Kembalikan"; it never
    saves itself.
 
-8. **At most four views are pinned above a list, with their counts.** The rest are in the menu, without counts.
+8. **At most four views are pinned above a list, with their counts.** Each person chooses their own; until then the first four of
+   Tumaata stand there. The rest are in the menu, without counts.
 
 9. **A condition that no longer works stops the view.** When a field is gone or the reader may not see it, the view names the
    condition and shows no rows until it is removed. Leaving it out silently would show more rows than the name promises.
@@ -187,7 +188,7 @@ These numbers compare shapes of queries. They are not a promise for many readers
 - [x] The part and its use in the lists of the mockups: E8, E11, E14, E18, E21, E22, E24, E28, L2, L3, L6, L7, and L8
 - [x] The declaration, with the bill list as the first owner (`framework/modules/list-filters`, `BIL-LIST-1`)
 - [ ] The other lists, one at a time
-- [ ] Saved views, their table, and their capability
+- [x] Saved views of Tumaata, the company, and one person, and the pins (`framework/modules/list-views`, `BIL-LIST-4`)
 - [x] Fields of lines, with the line that matched (`BIL-LIST-2`)
 - [x] Number and date custom fields, "is not", and "is empty", for the bill list (`BIL-LIST-3`)
 - [x] The due date of a supplier bill, which Billing keeps since [ADR-0289](./0289-keep-the-due-date-of-a-supplier-bill.md)

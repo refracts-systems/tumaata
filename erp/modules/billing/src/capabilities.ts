@@ -13,5 +13,6 @@ export const BillingCapabilities = {
   documentTemplateDesign: "billing.document_template.design",
   documentTemplatePublish: "billing.document_template.publish",
   customFieldConfigure: "billing.custom_field.configure",
+  listViewConfigure: "billing.list_view.configure",
   printLayoutConfigure: "billing.print_layout.configure",
 } as const

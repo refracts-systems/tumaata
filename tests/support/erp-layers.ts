@@ -49,6 +49,7 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
+  BillViewsLive,
   BillPayableTerms,
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
@@ -391,6 +392,8 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, customFields, ledger, legalEntityDays)),
   )
 
+  const billViews = BillViewsLive.pipe(Layer.provide(Layer.merge(platform, billList)))
+
   const billingOpening = BillingOpeningLive.pipe(
     Layer.provide(Layer.mergeAll(platform, ledger, party)),
   )
@@ -580,6 +583,7 @@ export const erpChainLayers = (
     billing,
     billFields,
     billList,
+    billViews,
     billingOpening,
     settlement,
     approvals,
