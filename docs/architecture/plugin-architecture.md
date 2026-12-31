@@ -111,7 +111,9 @@ kinds: text, number, date, boolean, choice, and reference.
   freezes the labels it renders.
 - An owner may filter its lists by choice, reference, and boolean values, by exact value only. The
   custom-fields service returns matching document ids, at most 1,000 per call; owners never join
-  the custom-fields schema, and no custom field enters a search projection.
+  the custom-fields schema, and no custom field enters a search projection. Ranges of numbers and
+  dates, "is not", and "is empty" are decided and not built
+  ([ADR-0288](../decisions/0288-filter-every-list-from-fields-its-owner-declares.md)).
 
 ## Trust Levels
 

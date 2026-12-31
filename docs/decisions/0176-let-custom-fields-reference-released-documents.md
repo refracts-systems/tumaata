@@ -8,6 +8,7 @@
 - Compatible with: ADR-0015, ADR-0091, ADR-0094, ADR-0173, ADR-0175
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0288 (decision 12: numbers, dates, "is not", and "is empty")
 - Changes: `docs/architecture/plugin-architecture.md`
 
 > **Related documents**

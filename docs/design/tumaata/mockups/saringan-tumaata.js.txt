@@ -10,8 +10,8 @@
 *{box-sizing:border-box}button,input,select{font:500 14px/20px 'Rubik',Arial,sans-serif;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}svg{flex:none;display:block}
 .w{color:var(--ink);font:400 14px/20px 'Rubik',Arial,sans-serif;display:flex;flex-direction:column;gap:8px}
 .a,.b{display:flex;align-items:center;gap:8px;min-width:0}.b{flex-wrap:wrap}.sp{flex:1}[hidden]{display:none!important}
-.pn{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--tl);min-width:0}
-.pn button{display:flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:10px;color:var(--mut);white-space:nowrap}.pn button:hover{color:var(--ink)}
+.pn{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--tl);flex:none}
+.pn button{flex:none;display:flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border-radius:10px;color:var(--mut);white-space:nowrap}.pn button:hover{color:var(--ink)}
 .pn [aria-pressed=true]{background:var(--on);color:var(--ink);font-weight:600}.pn svg{color:var(--sg);width:14px;height:14px}.jm{font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500}[aria-pressed=true] .jm{color:inherit}
 .t{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:10px;color:var(--ink);white-space:nowrap}.t:hover{background:var(--hv)}.t svg{width:14px;height:14px;color:var(--mut)}.t[aria-expanded=true]{background:var(--tl)}
 .tb{border:1px dashed var(--ctl)}.tb svg{color:var(--sg)}
@@ -77,7 +77,7 @@
     jml(s, q) { return this.def.baris.filter((r) => (!this.def.hitung || this.def.hitung(r, s)) && this.cocok(r, s, q)).length; }
     total(v) { return this.def.jumlah && v.k in this.def.jumlah ? this.def.jumlah[v.k] : this.jml(v.s || [], ''); }
     kata(c) {
-      const b = this.B(c.k), rp = (n) => (b.j === 'uang' ? (b.polos ? '' : c.m && c.m !== 'IDR' ? c.m + ' ' : 'Rp ') + pendek(n) : tgl(n)), nm = (v) => v === '' ? 'kosong' : (b.nama && b.nama[v]) || v;
+      const b = this.B(c.k), rp = (n) => (b.j === 'uang' ? (b.polos ? '' : c.m && c.m !== 'IDR' ? c.m + ' ' : 'Rp ') + pendek(n) : tgl(n)), nm = (v) => (b.nama && b.nama[v]) || v || 'kosong';
       if (c.o === 'kosong' || c.o === 'isi') return [b.n, c.o === 'isi' ? 'ada' : 'kosong'];
       if (b.j === 'pilihan') return [b.n + (c.o === 'bukan' ? ' bukan' : ''), c.v.slice(0, 2).map(nm).join(' atau ') + (c.v.length > 2 ? ' +' + (c.v.length - 2) : '')];
       if (c.o === 'lewat') return [b.n, 'sudah lewat']; if (c.o === 'depan') return [b.n, c.v[0] + ' hari ke depan'];
@@ -120,15 +120,17 @@
       const nm = (x) => esc(x.n), ub = (x) => x === v && beda ? ' <span class="jm">· diubah</span>' : '', jj = (x) => ' <span class="jm">' + rib(this.total(x)) + '</span>', buka = (j, k) => 'aria-haspopup="dialog" aria-expanded="' + (this.pop && this.pop.j === j && (k === undefined || this.pop.k === k) ? 'true' : 'false') + '"';
       const pin = V.filter((x) => S.pin.includes(x.k)), tab = pin.concat(pin.includes(v) ? [] : [v]);
       const lk = beda ? '<button class="lk" data-a="simpan" data-f="simpan">Simpan tampilan</button><button class="lk" data-a="balik" data-f="balik">Kembalikan</button>' : '';
-      const tb = '<button class="t" data-a="tabel" data-f="tabel" ' + buka('tabel') + '>Tabel' + IK.bawah + '</button>';
-      a.querySelector('.a').hidden = satu; a.querySelector('.tb1').innerHTML = satu ? tb : '';
-      a.querySelector('.a').innerHTML = satu ? '' : (sempit ? '<button class="t tp" data-a="tampilan" data-f="tampilan" ' + buka('tampilan') + '>' + nm(v) + (S.pin.includes(v.k) ? jj(v) : '') + ub(v) + IK.bawah + '</button>'
+      const tb = D.tabel === false ? '' : '<button class="t" data-a="tabel" data-f="tabel" ' + buka('tabel') + '>Tabel' + IK.bawah + '</button>';
+      a.querySelector('.a').hidden = satu; a.querySelector('.tb1').innerHTML = satu || sempit ? tb : '';
+      // Baris tampilan tidak pernah saling menimpa: tombol simpan turun dulu, lalu tampilannya menjadi satu tombol.
+      let muat = sempit ? 2 : 0; const A = a.querySelector('.a'), baris = () => satu ? '' : (muat > 1 ? '<button class="t tp" data-a="tampilan" data-f="tampilan" ' + buka('tampilan') + '>' + nm(v) + (S.pin.includes(v.k) ? jj(v) : '') + ub(v) + IK.bawah + '</button>'
         : '<div class="pn" role="group" aria-label="Tampilan">' + tab.map((x) => '<button data-a="pilih" data-v="' + x.k + '" data-f="t-' + x.k + '" aria-pressed="' + (x === v) + '">' + (x === v ? IK.cek : '') + '<span>' + nm(x) + (S.pin.includes(x.k) ? jj(x) : '') + ub(x) + '</span></button>').join('') + '</div><button class="t" data-a="tampilan" data-f="tampilan" ' + buka('tampilan') + '>Tampilan' + IK.bawah + '</button>')
-        + '<span class="sp"></span>' + (sempit ? '' : lk) + tb;
+        + '<span class="sp"></span>' + (muat ? '' : lk) + (sempit ? '' : tb);
+      A.innerHTML = baris(); while (muat < 2 && el.clientWidth && A.scrollWidth > A.clientWidth + 1) { muat++; A.innerHTML = baris(); }
       const n = this.jml(S.s, S.q), dari = S.s.length || S.q.trim();
       a.querySelector('.tk').innerHTML = S.s.map((c) => { const [x, y] = this.kata(c); return '<span class="k"><button data-a="syarat" data-v="' + c.k + '" data-f="s-' + c.k + '" ' + buka('syarat', c.k) + '><i>' + esc(x) + '</i><b>' + esc(y) + '</b></button><button data-a="lepas" data-v="' + c.k + '" data-f="x-' + c.k + '" aria-label="Lepas syarat ' + esc(x + ' ' + y) + '">' + IK.x + '</button></span>'; }).join('')
         + '<button class="t tb" data-a="bidang" data-f="bidang" ' + buka('bidang') + '>' + IK.plus + 'Saring</button>' + (dari ? '<span class="n">' + rib(n) + ' ' + esc(D.benda) + '</span>' : '')
-        + (sempit || satu ? lk : '');
+        + (muat || satu ? lk : '');
       const sr = a.querySelector('.sr'), kt = dari ? n + ' ' + D.benda + ' cocok' : ''; if (sr.textContent !== kt) sr.textContent = kt;
       this.isiPop(a);
       if (fk) { const g = a.querySelector('[data-f="' + CSS.escape(fk) + '"]'); if (g && g !== a.activeElement) { g.focus({ preventScroll: true }); if (car && g.setSelectionRange) try { g.setSelectionRange(car[0], car[1]); } catch (e) { /* bukan teks */ } } else if (!g && this.pop) this.fokusPop(); }
@@ -165,7 +167,7 @@
       const b = this.B(P.k), d = P.d, lain = this.st.s.filter((c) => c.k !== P.k), kepala = '<div class="kp"><button class="t" data-a="bidang" data-f="kembali" aria-label="Pilih bidang lain">' + IK.kiri + '</button><h2>' + esc(b.n) + '</h2></div>'; let h = '';
       if (b.j === 'pilihan') {
         const m = new Map(); (b.semua || []).forEach((v) => m.set(v, 0)); this.def.baris.forEach((r) => { const x = b.nilai(r), A = Array.isArray(x) ? (x.length ? x : ['']) : [x || '']; A.forEach((v) => { if (!m.has(v)) m.set(v, 0); }); if ((!this.def.hitung || this.def.hitung(r, lain.concat([{ k: P.k, o: 'ya', v: A }]))) && this.cocok(r, lain.concat(this.def.dasar ? [{ k: P.k, o: 'ya', v: A }] : []))) A.forEach((v) => m.set(v, m.get(v) + 1)); });
-        const nama = (v) => v === '' ? 'Kosong' : (b.nama && b.nama[v]) || v, t = (P.t || '').toLowerCase();
+        const nama = (v) => (b.nama && b.nama[v]) || v || 'Kosong', t = (P.t || '').toLowerCase();
         const L = [...m.entries()].sort((x, y) => (P.dulu.includes(y[0]) - P.dulu.includes(x[0])) || (b.semua ? 0 : (x[0] === '') - (y[0] === '') || nama(x[0]).localeCompare(nama(y[0]), 'id'))), T = L.filter(([v]) => !t || nama(v).toLowerCase().includes(t));
         h = '<div class="f"><div class="sg" role="group" aria-label="Pembanding">' + [['ya', 'Salah satu dari'], ['bukan', 'Bukan']].map(([o, n]) => '<button data-a="op" data-v="' + o + '" data-f="o-' + o + '" aria-pressed="' + (d.o === o) + '">' + n + '</button>').join('') + '</div>' + (L.length > 7 ? '<input class="i" data-i="cariV" data-f="cariV" data-aw type="text" autocomplete="off" aria-label="Cari ' + esc(b.n) + '" placeholder="Cari di ' + L.length + ' pilihan" value="' + esc(P.t || '') + '">' : '') + '</div>'
           + T.map(([v, n]) => '<button class="r' + (n ? '' : ' nol') + '" role="checkbox" aria-checked="' + d.v.includes(v) + '" data-a="nilai" data-v="' + esc(v) + '" data-f="n-' + esc(v) + '"><span class="c" style="flex:none">' + IK.cek + '</span><span style="flex:1">' + esc(nama(v)) + '</span><span class="jm">' + rib(n) + '</span></button>').join('') + (T.length ? '' : '<p class="ps" style="padding:10px">Tidak ada pilihan bernama itu.</p>');

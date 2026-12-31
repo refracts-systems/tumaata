@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>E14 daftar harga</title>
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 </head>
 <body>
 <x-dc>
@@ -654,7 +655,7 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 <div class="rlist" role="group" aria-label="Pilih daftar harga"><sc-for list="{{lists}}" as="l" hint-placeholder-count="4"><button class="rl" type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}"><b>{{l.name}}</b><span>{{l.cur}}</span><span>{{l.sub}}</span><span class="ed">{{l.ed}}</span></button></sc-for></div>
 <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><div class="hd"><div><h3>{{lName}}</h3><span class="cap">{{lMeta}}</span></div><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><span class="btns"><button class="btn s" type="button" onClick="{{ copyOut }}">Salin ke Excel</button><button class="btn s" type="button" onClick="{{ openPaste }}">Tempel dari Excel</button></span></sc-if></div>
 <sc-if value="{{ isEmptyList }}" hint-placeholder-val="{{ false }}"><div class="undo"><span>Daftar ini belum berisi harga.</span><button class="btn s" type="button" onClick="{{ openCopy }}">Salin harga dari daftar lain</button></div></sc-if>
-<div class="fl"><input class="srch" type="search" aria-label="Cari produk" placeholder="Cari kode atau nama produk" value="{{q}}" onInput="{{ onQ }}"><select class="tin2" style="width:auto;flex:0 1 200px" aria-label="Kategori" value="{{cat}}" onChange="{{ onCat }}"><sc-for list="{{catOpts}}" as="o" hint-placeholder-count="9"><option value="{{o.k}}">{{o.label}}</option></sc-for></select><sc-for list="{{chips}}" as="c" hint-placeholder-count="1"><button class="fc" style="min-height:44px" type="button" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}">{{c.label}}</button></sc-for></div>
+<div data-tmsr="e14"></div>
 <sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><div class="undo"><span role="status">{{undoText}}</span><button class="btn s" type="button" onClick="{{ doUndo }}">Urungkan</button></div></sc-if>
 <sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}"><div class="bulk" role="region" aria-label="Ubah banyak harga"><b role="status">{{selText}}</b><span style="flex:1"></span><button class="btn s" type="button" onClick="{{ openPct }}">Naikkan atau turunkan harga</button><sc-if value="{{ hasSelNext }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ openUns }}">{{unsText}}</button></sc-if><sc-if value="{{ hasSelRun }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ openEnd }}">{{endText}}</button></sc-if><sc-if value="{{ hasSelEd }}" hint-placeholder-val="{{ false }}"><button class="btn s" type="button" onClick="{{ resetSel }}">{{resetText}}</button></sc-if><button class="btn s" type="button" onClick="{{ clearSel }}">Batal pilih</button></div></sc-if>
 <div class="gt tbx" id="tb-harga" role="table" aria-label="Harga produk" tabIndex="0" onScroll="{{ onScroll }}"><div class="gr h hg4" role="row"><span role="columnheader"><sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button class="cbt" type="button" role="checkbox" aria-label="{{ckAllAria}}" aria-checked="{{ ckAll }}" onClick="{{ toggleAll }}"><i></i></button></sc-if></span><span role="columnheader">Kode</span><span role="columnheader">Produk</span><span role="columnheader">Kategori</span><span role="columnheader">Satuan</span><span role="columnheader" class="r">Harga ({{lCur}})</span></div>
@@ -1056,7 +1057,7 @@ class Component extends DCLogic {
     const promo = Object.fromEntries(this.PROD.slice(10, 13).map(([k]) => [k, [{ d: '', to: '', v: dot(idr[k]) }, { d: '2026-12-15', to: '2027-01-31', v: dot(Math.round(idr[k] * 0.9 / 500) * 500) }]]));
     this.state = {
       from: this.TODAY, to: '',
-      view: 'ada', role: 'admin', list: 'umum', q: '', cat: '', quick: '', wk: [], keep: {}, undo: null, lim: 40, sel: {}, edits: {}, ask: false, msg: '', seen: {}, fail: false, dlg: '', f: {}, tried: false,
+      view: 'ada', role: 'admin', list: 'umum', wk: [], keep: {}, undo: null, lim: 40, sel: {}, edits: {}, ask: false, msg: '', seen: {}, fail: false, dlg: '', f: {}, tried: false,
       lists: [
         { id: 'umum', name: 'Harga umum', cur: 'IDR', cust: 214, next: naik, rows: promo, p: Object.assign(fill((i) => i % 33 !== 32, (n) => dot(n)), Object.fromEntries(Object.entries(promo).map(([k, e]) => [k, e[1].v]))) },
         { id: 'proyek', name: 'Proyek pemerintah', cur: 'IDR', cust: 31, p: fill(() => true, (n) => dot(Math.round(n * 0.97 / 500) * 500)) },
@@ -1064,6 +1065,11 @@ class Component extends DCLogic {
         { id: 'dist', name: 'Distributor 2027', cur: 'IDR', cust: 0, p: {} },
       ],
     };
+  }
+  // Pindah tampilan dari sebuah tindakan. Kosong berarti hanya melepas syarat keadaan harga; kategori dan kata cari tetap.
+  pindah(k) {
+    const r = this.sr; if (!r) return {}; if (k) r.ke(k); else { r.st.s = r.st.s.filter((c) => c.k !== 'kea'); if (['kosong', 'ubah', 'jadwal', 'cek', 'salah'].includes(r.st.tp)) r.st.tp = 'semua'; }
+    return {};
   }
   renderVals() {
     const s = this.state;
@@ -1109,9 +1115,7 @@ class Component extends DCLogic {
     const setPrice = (k) => (e) => this.setState({ edits: Object.assign({}, s.edits, { [L.id]: Object.assign({}, s.edits[L.id], { [k]: e.target.value }) }), keep: Object.assign({}, s.keep, { [k]: 1 }), seen: Object.assign({}, s.seen, { [L.id + k]: false }), msg: '', ask: false });
     const seePrice = (k) => () => this.setState((p) => ({ seen: Object.assign({}, p.seen, { [L.id + k]: true }) }));
 
-    const q = s.q.trim().toLowerCase();
     const ed = s.edits[L.id] || {};
-    const missing = this.PROD.filter(([k]) => !val(k).trim()).length;
     const mine = changes.filter((c) => c.l === L), chg = new Set(mine.map((c) => c.k));
     // Perlu dicek: dihapus, nol, atau berubah lebih dari 50%.
     const odd = (l, k, v) => { if (v === '') return true; if (!PRICE.test(v)) return false; const n = num(v), o = l.p[k] ? num(l.p[k]) : 0; return n === 0 || (o > 0 && (n > o * 1.5 || n < o * 0.5)); };
@@ -1119,8 +1123,15 @@ class Component extends DCLogic {
     const nEd = mine.length;
     const top = () => { const b = document.getElementById('tb-harga'); if (b) b.scrollTop = 0; };
     const filt = (o) => { this.setState(Object.assign({ lim: 40, msg: '', keep: {} }, o)); top(); };
-    const match = this.PROD.filter(([k, n, u, c]) => (!q || (k + ' ' + n).toLowerCase().includes(q)) && (!s.cat || c === s.cat)
-      && (!s.quick || !!s.keep[k] || (s.quick === 'kosong' ? !val(k).trim() : s.quick === 'ubah' ? chg.has(k) : s.quick === 'jadwal' ? sched(L, k) : s.quick === 'cek' ? oddK.has(k) : s.wk.includes(k))));
+    const KEA = { kosong: 'Belum ada harga', ubah: 'Diubah, belum disimpan', jadwal: 'Terjadwal', cek: 'Perlu dicek', salah: 'Perlu diperbaiki' };
+    const kea = (k) => [!val(k).trim() && 'kosong', chg.has(k) && 'ubah', sched(L, k) && 'jadwal', oddK.has(k) && 'cek', s.wk.includes(k) && 'salah'].filter(Boolean), tpK = (k, n, x) => ({ k, n, s: [{ k: 'kea', o: 'ya', v: [k] }], ...x });
+    const sr = this.sr = TmSaring.pakai('e14', {
+      kini: 20261201, cari: 'Kode atau nama produk', benda: 'produk', tabel: false, izin: canEdit, baris: this.PROD, teks: ([k, n]) => k + ' ' + n,
+      bidang: [{ k: 'kat', n: 'Kategori', j: 'pilihan', semua: this.CATS, nilai: (r) => r[3] }, { k: 'kea', n: 'Keadaan harga', j: 'pilihan', semua: Object.keys(KEA).concat(['']), nama: { ...KEA, '': 'Sudah ada, tidak diubah' }, nilai: (r) => kea(r[0]) }, { k: 'hrg', n: 'Harga', j: 'uang', kosong: true, mata: [L.cur || 'IDR'], nilai: ([k]) => [PRICE.test(val(k).trim()) ? num(val(k).trim()) : null, L.cur || 'IDR'] }, { k: 'sat', n: 'Satuan', j: 'pilihan', nilai: (r) => r[2] }],
+      tampilan: [{ k: 'semua', n: 'Semua' }, tpK('kosong', 'Belum ada harga'), tpK('ubah', 'Diubah'), tpK('jadwal', 'Terjadwal'), tpK('cek', 'Perlu dicek', { pin: false, u: 'Dihapus, nol, atau berubah lebih dari 50%' }), tpK('salah', 'Perlu diperbaiki', { pin: false, u: 'Angkanya tidak terbaca saat disimpan' })],
+    }, () => filt({}));
+    // Baris yang sedang diisi tetap di tempatnya walaupun keadaannya sudah berganti.
+    const match = this.PROD.filter((r) => sr.cocok(r) || (!!s.keep[r[0]] && sr.cocok(r, sr.st.s.filter((c) => c.k !== 'kea'))));
     const more = () => { if (s.lim < match.length) this.setState({ lim: s.lim + 40 }); };
     const rows = match.slice(0, s.lim).map(([k, n, u, c]) => {
       const v = val(k), o = L.p[k] || '', ch = !same(L, k, v), t = v.trim(), er = ch && t !== '' && !PRICE.test(t) && !!s.seen[L.id + k];
@@ -1130,17 +1141,16 @@ class Component extends DCLogic {
     });
     const selK = Object.keys(s.sel), selIn = match.filter(([k]) => s.sel[k]).length, allSel = match.length > 0 && selIn === match.length;
     const toggleAll = () => { const x = Object.assign({}, s.sel); match.forEach(([k]) => { if (allSel) delete x[k]; else x[k] = 1; }); this.setState({ sel: x }); };
-    const chip = (k, label) => ({ label, on: s.quick === k ? 'true' : 'false', pick: () => filt({ quick: s.quick === k ? '' : k }) });
     const toTable = () => setTimeout(() => { const b = document.getElementById('tb-harga'); if (b) b.focus(); }, 60);
     // Setiap perubahan massal bisa diurungkan sendiri; isian lain tidak ikut hilang.
     const stage = (o, what, to) => {
       const T = to || L, cur = s.edits[T.id] || {}, prev = {};
       Object.keys(o).forEach((k) => { prev[k] = cur[k]; });
-      this.setState({ edits: Object.assign({}, s.edits, { [T.id]: Object.assign({}, cur, o) }), undo: { id: T.id, now: o, prev, what }, list: T.id, sel: {}, keep: {}, quick: 'ubah', q: '', cat: '', lim: 40, dlg: '', f: {}, tried: false, ask: false, fail: false, msg: '' });
+      this.setState({ edits: Object.assign({}, s.edits, { [T.id]: Object.assign({}, cur, o) }), undo: { id: T.id, now: o, prev, what }, list: T.id, sel: {}, keep: {}, ...this.pindah('ubah'), lim: 40, dlg: '', f: {}, tried: false, ask: false, fail: false, msg: '' });
       top(); toTable();
     };
     const revert = (keys, prev, id) => { const e = Object.assign({}, s.edits[id]); keys.forEach((k) => { if (prev && prev[k] !== undefined) e[k] = prev[k]; else delete e[k]; }); return Object.assign({}, s.edits, { [id]: e }); };
-    const doUndo = () => { const u = s.undo; const keys = Object.keys(u.now).filter((k) => (s.edits[u.id] || {})[k] === u.now[k]); this.setState({ edits: revert(keys, u.prev, u.id), undo: null, quick: '', keep: {}, lim: 40, fail: false, msg: keys.length + ' harga dikembalikan seperti sebelum "' + u.what + '".' }); top(); toTable(); };
+    const doUndo = () => { const u = s.undo; const keys = Object.keys(u.now).filter((k) => (s.edits[u.id] || {})[k] === u.now[k]); this.setState({ edits: revert(keys, u.prev, u.id), undo: null, ...this.pindah(''), keep: {}, lim: 40, fail: false, msg: keys.length + ' harga dikembalikan seperti sebelum "' + u.what + '".' }); top(); toTable(); };
     const nNext = this.PROD.filter(([k]) => sched(L, k)).length, selNext = selK.filter((k) => sched(L, k)), selRun = selK.filter((k) => running(L, k));
     const selEd = selK.filter((k) => chg.has(k));
     const resetSel = () => { this.setState({ edits: revert(selEd, null, L.id), sel: {}, undo: null, msg: selEd.length + ' harga dikembalikan ke harga tersimpan.' }); toTable(); };
@@ -1153,9 +1163,9 @@ class Component extends DCLogic {
     const nTmp = hit((x) => x.to && goneBy(neu)(x)), nReg = hit((x) => !x.to && goneBy(neu)(x)), nCut = hit(cutBy(neu)), nStay = hit((x) => x.d > this.TODAY && !goneBy(neu)(x) && !cutBy(neu)(x));
     const save = () => {
       if (eDate) return;
-      if (wrong.length) { const seen = Object.assign({}, s.seen); wrong.forEach((c) => { seen[c.l.id + c.k] = true; }); const w = wrong[0].l; this.setState({ seen, list: w.id, sel: {}, keep: {}, q: '', cat: '', quick: 'salah', wk: wrong.filter((c) => c.l === w).map((c) => c.k), lim: 40 }); top(); return; }
+      if (wrong.length) { const seen = Object.assign({}, s.seen); wrong.forEach((c) => { seen[c.l.id + c.k] = true; }); const w = wrong[0].l; this.setState({ seen, list: w.id, sel: {}, keep: {}, ...this.pindah('salah'), wk: wrong.filter((c) => c.l === w).map((c) => c.k), lim: 40 }); top(); return; }
       if (s.view === 'gsimpan') { this.setState({ fail: true, view: 'ada' }); return; }
-      this.setState({ edits: {}, seen: {}, fail: false, ask: false, undo: null, keep: {}, quick: '', lim: 40, from: this.TODAY, to: '', msg: changes.length + (later ? ' harga dijadwalkan mulai ' + tgl(s.from) : ' harga tersimpan') + (s.to ? ', sampai ' + tgl(s.to) + '. Setelah itu harga normal berlaku lagi.' : later ? '. Sebelum tanggal itu penawaran memakai harga lama.' : '. Penawaran baru memakainya; penawaran dan order yang sudah ada tidak berubah.'),
+      this.setState({ edits: {}, seen: {}, fail: false, ask: false, undo: null, keep: {}, ...this.pindah(''), lim: 40, from: this.TODAY, to: '', msg: changes.length + (later ? ' harga dijadwalkan mulai ' + tgl(s.from) : ' harga tersimpan') + (s.to ? ', sampai ' + tgl(s.to) + '. Setelah itu harga normal berlaku lagi.' : later ? '. Sebelum tanggal itu penawaran memakai harga lama.' : '. Penawaran baru memakainya; penawaran dan order yang sudah ada tidak berubah.'),
         lists: s.lists.map((l) => write(l, Object.fromEntries(changes.filter((c) => c.l.id === l.id).map((c) => [c.k, put(rowsOf(l, c.k), { d: s.from, to: s.to, v: c.v ? fmt(c.v) : '' })])))) });
     };
 
@@ -1231,17 +1241,17 @@ class Component extends DCLogic {
     const submit = (e) => {
       e.preventDefault();
       if (eName || ePct || ePaste || eEnd) { this.setState({ tried: true }); return; }
-      if (isUns) { this.setState({ dlg: '', f: {}, sel: {}, quick: '', lim: 40, lists: s.lists.map((l) => (l.id !== L.id ? l : write(l, Object.fromEntries(selNext.map((k) => [k, rowsOf(l, k).filter((x) => x.d <= this.TODAY)]))))), msg: 'Jadwal ' + selNext.length + ' harga dibatalkan. Harga sekarang tetap berlaku.' + runText }); toTable(); return; }
+      if (isUns) { this.setState({ dlg: '', f: {}, sel: {}, ...this.pindah(''), lim: 40, lists: s.lists.map((l) => (l.id !== L.id ? l : write(l, Object.fromEntries(selNext.map((k) => [k, rowsOf(l, k).filter((x) => x.d <= this.TODAY)]))))), msg: 'Jadwal ' + selNext.length + ' harga dibatalkan. Harga sekarang tetap berlaku.' + runText }); toTable(); return; }
       if (isEnd) { this.setState({ dlg: '', f: {}, sel: {}, lists: s.lists.map((l) => (l.id !== L.id ? l : write(l, Object.fromEntries(selRun.map((k) => [k, put(rowsOf(l, k), { d: this.TODAY, to: f.end, v: running(l, k).v })]))))), msg: selRun.length + ' harga sementara sekarang berakhir ' + tgl(f.end) + '. Setelah itu harga normal berlaku lagi.' }); toTable(); return; }
       if (isPct) { stage(Object.fromEntries(eff.map((r) => [r.k, money(r.c)])), (f.dir === 'turun' ? 'Turun ' : 'Naik ') + pctT + '%'); return; }
       if (isPaste) { stage(pasted.ok, 'Tempel dari Excel'); return; }
       if (isCopy) { const src = copyFrom.find((x) => x.id === f.src) || copyFrom[0]; stage(Object.assign({}, src.p), 'Salin dari ' + src.name); return; }
       const id = 'l' + Date.now(), src = copyFrom.find((x) => x.id === f.src);
-      this.setState({ dlg: '', f: {}, tried: false, view: 'ada', lists: lists.concat([{ id, name, cur: f.cur || 'IDR', cust: 0, p: {} }]), list: id, sel: {}, keep: {}, q: '', cat: '', quick: src ? 'ubah' : '', lim: 40, edits: src ? Object.assign({}, s.edits, { [id]: Object.assign({}, src.p) }) : s.edits, undo: src ? { id, now: Object.assign({}, src.p), prev: {}, what: 'Salin dari ' + src.name } : s.undo, msg: 'Daftar harga ' + name + ' dibuat. ' + (src ? 'Harga dari ' + src.name + ' sudah diisikan; periksa, lalu tekan Simpan.' : 'Isi harganya, lalu pilih daftar ini di pelanggan.') });
+      this.setState({ dlg: '', f: {}, tried: false, view: 'ada', lists: lists.concat([{ id, name, cur: f.cur || 'IDR', cust: 0, p: {} }]), list: id, sel: {}, keep: {}, ...this.pindah(src ? 'ubah' : 'semua'), lim: 40, edits: src ? Object.assign({}, s.edits, { [id]: Object.assign({}, src.p) }) : s.edits, undo: src ? { id, now: Object.assign({}, src.p), prev: {}, what: 'Salin dari ' + src.name } : s.undo, msg: 'Daftar harga ' + name + ' dibuat. ' + (src ? 'Harga dari ' + src.name + ' sudah diisikan; periksa, lalu tekan Simpan.' : 'Isi harganya, lalu pilih daftar ini di pelanggan.') });
       toTable();
     };
 
-    const opt = (arr, key) => arr.map(([k, label]) => ({ label, on: s[key] === k ? 'true' : 'false', pick: set(Object.assign({ [key]: k, dlg: '', f: {}, tried: false, msg: '', ask: false, seen: {}, fail: false, sel: {}, q: '', cat: '', quick: k === 'gsimpan' ? 'ubah' : '', lim: 40, edits: k === 'gsimpan' ? { umum: { 'SMN-005': '69.500' } } : {} }, k === 'gsimpan' ? { list: 'umum', role: 'admin' } : {})) }));
+    const opt = (arr, key) => arr.map(([k, label]) => ({ label, on: s[key] === k ? 'true' : 'false', pick: () => { this.pindah(k === 'gsimpan' ? 'ubah' : 'semua'); set(Object.assign({ [key]: k, dlg: '', f: {}, tried: false, msg: '', ask: false, seen: {}, fail: false, sel: {}, lim: 40, edits: k === 'gsimpan' ? { umum: { 'SMN-005': '69.500' } } : {} }, k === 'gsimpan' ? { list: 'umum', role: 'admin' } : {}))(); } }));
     return {
       viewOpts: opt([['ada', 'Terisi'], ['kosong', 'Belum ada data'], ['muat', 'Memuat'], ['gagal', 'Gagal dimuat'], ['gsimpan', 'Gagal disimpan']], 'view'),
       roleOpts: opt([['admin', 'Admin penjualan'], ['staf', 'Staf penjualan, hanya baca']], 'role'),
@@ -1249,9 +1259,8 @@ class Component extends DCLogic {
       muat: s.view === 'muat', gagal: s.view === 'gagal', retry: set({ view: 'ada' }), roText: 'Hanya bisa dilihat, tidak bisa diubah. Minta izin mengatur daftar harga ke admin akses.', failText: 'Daftar harga belum bisa dimuat.',
       canEdit, canAdd: canEdit && ada,
       hargaAda: ada, hargaKosong: kosong,
-      lists: lists.map((l) => { const n = changes.filter((c) => c.l === l).length; const c = Object.keys(l.p).length; return { name: l.name, cur: l.cur, sub: c ? c + ' harga · ' + l.cust + ' pelanggan' : 'Belum berisi harga', ed: n ? n + ' diubah' : '', on: l === L ? 'true' : 'false', pick: () => filt({ list: l.id, sel: {}, quick: '' }) }; }),
+      lists: lists.map((l) => { const n = changes.filter((c) => c.l === l).length; const c = Object.keys(l.p).length; return { name: l.name, cur: l.cur, sub: c ? c + ' harga · ' + l.cust + ' pelanggan' : 'Belum berisi harga', ed: n ? n + ' diubah' : '', on: l === L ? 'true' : 'false', pick: () => filt({ list: l.id, sel: {}, ...this.pindah('') }) }; }),
       lName: L.name, lMeta: L.cur + ' · dipakai ' + L.cust + ' pelanggan · mata uang tidak bisa diganti', lCur: L.cur,
-      q: s.q, onQ: (e) => filt({ q: e.target.value }), cat: s.cat, onCat: (e) => filt({ cat: e.target.value }), catOpts: [{ k: '', label: 'Semua kategori' }].concat(this.CATS.map((c) => ({ k: c, label: c }))),
       canUndo: canEdit && !!s.undo && s.undo.id === L.id, undoText: s.undo ? s.undo.what + ' · ' + Object.keys(s.undo.now).length + ' harga, belum disimpan' : '', doUndo, hasSelEd: selEd.length > 0, resetSel, resetText: 'Kembalikan ' + selEd.length + ' harga',
       isEmptyList: canEdit && !Object.keys(L.p).length && !nEd && full(L.cur, L.id).length > 0, openCopy: open('salin', { src: (full(L.cur, L.id)[0] || {}).id }, 'f-src'),
       copyOut: () => { const t = ['Kode\tNama\tSatuan\tHarga'].concat(this.PROD.map(([k, n, u]) => [k, n, u, val(k)].join('\t'))).join('\n'); const say = (msg) => this.setState({ msg }); if (!navigator.clipboard) { say('Browser ini tidak mengizinkan menyalin.'); return; } navigator.clipboard.writeText(t).then(() => say(this.PROD.length + ' produk disalin. Tempel di Excel, isi kolom Harga, lalu tempel kembali di sini.'), () => say('Browser ini tidak mengizinkan menyalin.')); },
@@ -1265,16 +1274,15 @@ class Component extends DCLogic {
       from: s.from, to: s.to, today: this.TODAY, onFrom2: (e) => this.setState({ from: e.target.value }), onTo: (e) => this.setState({ to: e.target.value }), hDate: !!eDate, eDate, cFrom: eDate && !(s.to && s.from >= this.TODAY) ? 'bad' : '', cTo: eDate && s.to && s.from >= this.TODAY ? 'bad' : '', saveLabel: later ? 'Jadwalkan' : 'Simpan',
       hasClash: nTmp + nReg + nCut + nStay > 0, clashText: [nTmp && 'Harga sementara yang sudah ada untuk ' + nTmp + ' produk diganti.', nCut && (later ? 'Harga sementara untuk ' + nCut + ' produk berakhir ' + tgl(geser(s.from, -1)) + '.' : 'Harga sementara yang sedang berjalan untuk ' + nCut + ' produk diganti.'), nReg && 'Jadwal lama ' + nReg + ' harga diganti.', nStay && 'Jadwal lain untuk ' + nStay + ' harga tetap berlaku pada tanggalnya.'].filter(Boolean).join(' '),
       hasSelNext: selNext.length > 0, unsText: 'Batalkan jadwal ' + selNext.length + ' harga', openUns: open('jadwal', {}, 'd-back'), isUns, unsBody: 'Harga baru yang sudah dijadwalkan untuk ' + selNext.length + ' produk di ' + L.name + ' dihapus. Harga sekarang tetap berlaku.' + runText, hasSelRun: selRun.length > 0, endText: 'Ubah tanggal akhir ' + selRun.length + ' harga sementara', openEnd: open('akhir', { end: (running(L, selRun[0]) || {}).to || '' }, 'f-end'), isEnd, fEnd: f.end || '', onEnd: field('end'), eEnd: show(eEnd), hEnd: !!show(eEnd), cEnd: show(eEnd) ? 'bad' : '', backLabel: isUns ? 'Kembali' : 'Batal',
-      chips: [chip('kosong', 'Belum ada harga (' + missing + ')')].concat(nEd || s.quick === 'ubah' ? [chip('ubah', 'Diubah (' + nEd + ')')] : [], nNext || s.quick === 'jadwal' ? [chip('jadwal', 'Terjadwal (' + nNext + ')')] : [], oddK.size || s.quick === 'cek' ? [chip('cek', 'Perlu dicek (' + oddK.size + ')')] : [], s.quick === 'salah' ? [chip('salah', 'Perlu diperbaiki (' + s.wk.length + ')')] : []),
       ckAll: allSel ? 'true' : selIn ? 'mixed' : 'false', toggleAll, ckAllAria: 'Pilih semua ' + match.length + ' produk yang cocok', hasSel: canEdit && selK.length > 0,
       selText: selK.length + ' produk dipilih' + (selK.length > selIn ? ', ' + (selK.length - selIn) + ' di luar saringan' : ''), clearSel: set({ sel: {} }),
       openPct: open('persen', { dir: 'naik', pct: '', round: ROUND[0][0] }, 'f-pct'), openPaste: open('tempel', { text: '' }, 'f-text'),
       onScroll: (e) => { const b = e.currentTarget; if (b.scrollTop + b.clientHeight > b.scrollHeight - 240) more(); }, hasMore: s.lim < match.length, more, moreText: 'Muat ' + Math.min(40, match.length - s.lim) + ' lagi',
-      rows, noRows: rows.length === 0, noRowsText: q ? 'Tidak ada produk yang cocok dengan "' + s.q.trim() + '"' + (s.cat || s.quick ? ' di saringan ini.' : '.') : s.quick === 'ubah' ? 'Belum ada harga yang diubah di saringan ini.' : s.cat ? 'Semua produk ' + s.cat + ' sudah punya harga di daftar ini.' : 'Semua produk aktif sudah punya harga di daftar ini.', clearF: () => filt({ q: '', cat: '', quick: '' }),
+      rows, noRows: rows.length === 0, noRowsText: sr.st.tp === 'kosong' && !sr.diubah() && !sr.st.q ? 'Semua produk aktif sudah punya harga di daftar ini.' : 'Tidak ada produk yang cocok. Lepas satu syarat, atau tampilkan semua produk.', clearF: () => { this.pindah('semua'); filt({}); },
       shown: 'Tampil ' + rows.length + ' dari ' + match.length + (match.length < this.PROD.length ? ' yang cocok · ' + this.PROD.length + ' produk aktif' : ' produk aktif'),
       dirty: changes.length > 0, diffText: byList.map(([l]) => l.name + ': ' + words(l)).join(' · '), fail: s.fail, blocked: bad.length > 0, saveAria: bad.length || eDate ? 'true' : 'false',
       blockText: 'Belum bisa disimpan: ' + bad.slice(0, 3).map((c) => this.BY[c.k][1] + ' di ' + c.l.name).join(', ') + (bad.length > 3 ? ' dan ' + (bad.length - 3) + ' lainnya' : '') + ' bukan angka yang benar.',
-      notAsk: !s.ask, asking: s.ask, askDiscard: set({ ask: true }), keepEdit: set({ ask: false }), discard: () => { filt({ edits: {}, seen: {}, fail: false, ask: false, undo: null, sel: {}, quick: '', from: this.TODAY, to: '' }); toTable(); }, discardOne: () => { filt({ edits: Object.assign({}, s.edits, { [L.id]: {} }), fail: false, ask: false, undo: s.undo && s.undo.id === L.id ? null : s.undo, sel: {}, quick: '' }); toTable(); },
+      notAsk: !s.ask, asking: s.ask, askDiscard: set({ ask: true }), keepEdit: set({ ask: false }), discard: () => { filt({ edits: {}, seen: {}, fail: false, ask: false, undo: null, sel: {}, ...this.pindah(''), from: this.TODAY, to: '' }); toTable(); }, discardOne: () => { filt({ edits: Object.assign({}, s.edits, { [L.id]: {} }), fail: false, ask: false, undo: s.undo && s.undo.id === L.id ? null : s.undo, sel: {}, ...this.pindah('') }); toTable(); },
       askText: byList.length > 1 ? 'Buang perubahan harga di ' + byList.length + ' daftar?' : 'Buang semua perubahan harga?', askOne: byList.length > 1 && nEd > 0, oneText: 'Hanya ' + L.name, closeTab: (e) => { if (changes.length) { e.preventDefault(); this.setState({ ask: true }); } }, showBad: save, save,
       newList: open('daftar', { name: '', cur: 'IDR' }, 'f-name'),
       isPct, isPaste, isCopy, hasCopy: copyFrom.length > 0, copyOpts: copyFrom.map((x) => ({ k: x.id, label: x.name + ' (' + Object.keys(x.p).length + ' harga)' })), fSrc: f.src || '', onSrc: field('src'), fNf: nf, onNf: field('nf'), wide: isPaste || isPct ? 'wide' : '',
@@ -1299,7 +1307,9 @@ class Component extends DCLogic {
   const ISI = [["ok", "Daftar harga, harga berlaku mulai tanggal, dan harga sementara", "/sales/price-lists, /price-lists/:id/prices"],
     ["ok", "Simpan sampai 1.000 harga sekaligus. Ditolak semua kalau orang lain sudah mengubahnya", "/sales/price-lists/prices"],
     ["ok", "Menghapus harga dan membatalkan jadwal", "/sales/price-lists/:id/prices/cancel-scheduled"],
-    ["adj", "Cari dan saring kategori: ada di daftar produk, belum di dalam daftar harga", "/product/products?search=&category="]];
+    ["adj", "Cari dan saring kategori: ada di daftar produk, belum di dalam daftar harga", "/product/products?search=&category="],
+    ["adj", "Saringan: tiap daftar baru menerima beberapa syarat tetap. Syarat bebas dan jumlah per nilai belum", "ADR-0288"],
+    ["new", "Tampilan yang disimpan, milik sendiri atau perusahaan", "ADR-0288"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

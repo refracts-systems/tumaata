@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>tumaata, Lot dan pelacakan</title>
 <script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
 <script src="./skullet-tumaata.js"></script>
 </head>
 <body>
@@ -530,6 +531,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 .bsp.bsp.bsp.bsp,.sb7p.sb7p.sb7p{position:fixed!important;inset:auto 16px calc(var(--sb8,16px) + 56px) auto!important;z-index:70;width:min(480px,calc(100vw - 32px))!important;max-width:none;max-height:min(620px,calc(100vh - var(--sb8,16px) - 76px))!important;overflow:auto;box-sizing:border-box}
 .rvw.rvw:not(:has(>:not(.bsw,.sb7b))),.sb7r{display:contents!important}
 </style>
+<style>.tbox.rpt td,.tbox.rpt th{padding-top:4px;padding-bottom:4px}</style>
 </helmet>
 <div class="rt {{themeCls}} {{bsCls}}">
 <header class="bar">
@@ -609,9 +611,10 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </sc-if>
 <sc-if value="{{ isL }}" hint-placeholder-val="{{ true }}">
 <section class="card" aria-labelledby="lt-h" data-g="ADR-0140 · Ada" data-k="ok">
-<div class="cardh"><h2 id="lt-h">Lot dan kedaluwarsa</h2><div role="group" aria-label="Saring" style="display:flex;gap:6px;margin-left:auto"><sc-for list="{{lotF}}" as="x" hint-placeholder-count="3"><button class="chip" type="button" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}">{{x.label}}</button></sc-for></div></div>
-<sc-if value="{{ noLots }}" hint-placeholder-val="{{ false }}"><div class="pad mpk" role="status" style="color:var(--mu)"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#3E574F"/><path d="M17 31h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tidak ada lot yang cocok. Pilih Semua untuk melihat yang lain.</span></div></sc-if>
-<div class="tbox"><table role="table" class="t hpt"><thead role="rowgroup"><tr><th role="columnheader">Lot</th><th role="columnheader">Barang</th><th role="columnheader">Gudang</th><th role="columnheader" class="r">Stok</th><th role="columnheader" class="r">Dipesan</th><th role="columnheader">Kedaluwarsa</th></tr></thead><tbody role="rowgroup">
+<div class="cardh"><h2 id="lt-h">Lot dan kedaluwarsa</h2></div>
+<div class="pad" style="border-bottom:1px solid var(--ln2)"><div data-tmsr="l8"></div></div>
+<sc-if value="{{ noLots }}" hint-placeholder-val="{{ false }}"><div class="pad mpk" role="status" style="color:var(--mu)"><svg class="mp" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true"><path d="M6 16V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v2z" fill="#8FB3A5"/><rect x="11" y="13" width="26" height="14" rx="2" fill="#fff" stroke="#8FB3A5"/><path d="M4 20h40l-3 19a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z" fill="#3E574F"/><path d="M17 31h14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Tidak ada lot yang cocok. Lepas satu syarat, atau pilih tampilan lain.</span></div></sc-if>
+<div class="tbox {{ rptL }}"><table role="table" class="t hpt"><thead role="rowgroup"><tr><th role="columnheader">Lot</th><th role="columnheader">Barang</th><th role="columnheader">Gudang</th><th role="columnheader" class="r">Stok</th><th role="columnheader" class="r">Dipesan</th><th role="columnheader">Kedaluwarsa</th></tr></thead><tbody role="rowgroup">
 <sc-for list="{{lots}}" as="l" hint-placeholder-count="5"><tr role="row"><td class="hpu" role="cell" data-l=""><button class="chip mono" type="button" aria-pressed="{{ l.on }}" onClick="{{ l.pick }}">{{l.code}}</button><div class="mono" style="font-size:12px;color:var(--mu)">pemasok {{l.sup}}</div></td><td role="cell" data-l="Barang">{{l.item}}</td><td role="cell" data-l="Gudang">{{l.wh}}</td><td class="r" role="cell" data-l="Stok">{{l.qty}}</td><td class="r" role="cell" data-l="Dipesan">{{l.res}}</td><td role="cell" data-l="Kedaluwarsa"><span class="st {{l.ec}}">{{l.et}}</span><div class="mono" style="font-size:12px;color:var(--mu)">{{l.exp}}</div><div class="mono" style="font-size:12px;color:var(--mu)">uji ulang {{l.uji}}</div></td></tr></sc-for>
 </tbody></table></div>
 <div class="pad hint">Lot yang sudah kedaluwarsa tidak bisa dipesan untuk order baru. Untuk kiriman, sistem mengusulkan lot yang paling dulu kedaluwarsa, dan orang gudang boleh memilih lain. Pilih kode lot untuk melihat asal dan pembelinya.</div>
@@ -974,7 +977,7 @@ class TmIsian {
 class Component extends DCLogic {
   constructor(props) {
     super(props); this.pr = new TmIsian(this);
-    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab":"l","lf":"all","tl":"CP-2609-A","ask":null,"done":false,"items":[{"id":"b101","code":"BRG-101","name":"Pelat baja 2 mm","mode":"none","stock":120},{"id":"b205","code":"BRG-205","name":"Cat primer 20 L","mode":"lot","stock":52},{"id":"ka40","code":"KA-40","name":"Kipas angin KA-40","mode":"serial","stock":0}],"lines":{"b205":{"qty":"30","lots":[{"code":"CP-2611-A","qty":"20","exp":"2027-11-30"},{"code":"CP-2610-C","qty":"10","exp":"2026-11-20"}],"ser":""},"ka40":{"qty":"3","lots":[],"ser":"KA40-1201\nKA40-1202\nKA40-1203"}}});
+    this.state = Object.assign({ st: 'data', dark: false, spec: false, bs: false }, {"tab":"l","tl":"CP-2609-A","ask":null,"done":false,"items":[{"id":"b101","code":"BRG-101","name":"Pelat baja 2 mm","mode":"none","stock":120},{"id":"b205","code":"BRG-205","name":"Cat primer 20 L","mode":"lot","stock":52},{"id":"ka40","code":"KA-40","name":"Kipas angin KA-40","mode":"serial","stock":0}],"lines":{"b205":{"qty":"30","lots":[{"code":"CP-2611-A","qty":"20","exp":"2027-11-30"},{"code":"CP-2610-C","qty":"10","exp":"2026-11-20"}],"ser":""},"ka40":{"qty":"3","lots":[],"ser":"KA40-1201\nKA40-1202\nKA40-1203"}}});
   }
   renderVals() {
     const s = this.state.st === 'loading' ? Object.assign({}, this.state, { st: 'data' }) : this.state;
@@ -984,7 +987,7 @@ class Component extends DCLogic {
     const ST = [['data', 'Data'], ['loading', 'Memuat'], ['empty', 'Kosong'], ['error', 'Gagal'], ['denied', 'Ditolak izin'], ['unavailable', 'Tidak tersedia']];
     const SPEC = [["GET /inventory/lots?expiry=expired | expiring&supplierLot=",["code, sku, itemName, unitOfMeasure, warehouseName","onHand, reserved, expiryDate, producedOn, supplierLot; more","expiring: sampai 60 hari ke depan"]],["POST /procurement/purchase-orders/:id/valued-receipts",["warehouseId, receiptDate","Baris: lots[] (code maks 64, quantity, expiry opsional) atau serials[] (maks 1000)","Balasan: number"]],["GET /inventory/lots-near-date",["warehouseId, lot, unitOfMeasure, tanggal terakhir, jumlah bebas"]],["GET, POST /quality/recalls · POST /:id/lots, /contacts, /close",["origin (company, supplier, authority), reference, reason, lots[]","report: lots[], customers[] (delivered, returned, gone, expected), counts, complete"]],["GET /documents/lot",["itemId, code","suppliers[], customers[] (partyName, quantity), stock[], moves[], corrections[]"]],["POST /inventory/lot-proposals",["warehouseId, on, daysLeft, lines[]","Balasan: lots[], short, passedOver[]"]],["POST /inventory/items/:id/lot-corrections",["code, facts (expiryDate, producedOn, supplierLot), reason"]],["PUT /inventory/items/:id/tracking",["tracking: none | lot | serial, hanya saat stok nol"]],["POST /inventory/items/:id/identity-assignments",["Identitas setiap unit di semua gudang, dengan alasan"]],["POST /quality/items/:id/inspection-rule",["sampling: mulai dari jumlah, ukuran sampel, cacat yang masih lolos","supplierLevels: tightenedFor, relaxed.after, relaxed.inspectOneIn"]],["GET /quality/supplier-levels?itemId= | supplierPartyId=",["level: tightened | normal | relaxed","inspected, passed, skipped, lastDecidedAt"]]];
     const NEEDS = ["Tidak ada lagi. Semua yang diminta layar ini sudah dibangun per 25 Desember 2026."];
-    const BS = [["G-18","ok","Lot dan serial di penerimaan"],["B-17","ok","Nomor penerimaan di balasan"],["ADR-0140","ok","Daftar lot, kedaluwarsa, dan reservasi per lot"],["B-16","ok","Ubah pelacakan saat barang masih punya stok, lewat penetapan identitas (ADR-0196)"],["ADR-0197","ok","Barang masuk tertahan sampai inspeksi memutuskan"],["ADR-0203","ok","Rencana sampel dan tingkat pemeriksaan per pemasok"],["ADR-0210","ok","Jejak lot dari pemasok sampai pembeli"],["ADR-0213","ok","Usulan lot yang paling dulu kedaluwarsa"],["ADR-0217","ok","Tanggal produksi, nomor pemasok, dan koreksi fakta lot"],["ADR-0219","ok","Satu aturan inspeksi untuk satu kategori barang"],["ADR-0226","ok","Tanggal uji ulang lot, dan pembaruannya setelah inspeksi"],["ADR-0227","ok","Stok yang mendekati tanggal terakhir, dan situasinya per gudang"],["ADR-0230","ok","Penarikan barang: siapa yang menerima, dikabari, menjawab, dan yang masih ditunggu"],["ADR-0233","ok","Kabar saat penarikan tidak bergerak"]];
+    const BS = [["G-18","ok","Lot dan serial di penerimaan"],["B-17","ok","Nomor penerimaan di balasan"],["ADR-0140","ok","Daftar lot, kedaluwarsa, dan reservasi per lot"],["B-16","ok","Ubah pelacakan saat barang masih punya stok, lewat penetapan identitas (ADR-0196)"],["ADR-0197","ok","Barang masuk tertahan sampai inspeksi memutuskan"],["ADR-0203","ok","Rencana sampel dan tingkat pemeriksaan per pemasok"],["ADR-0210","ok","Jejak lot dari pemasok sampai pembeli"],["ADR-0213","ok","Usulan lot yang paling dulu kedaluwarsa"],["ADR-0217","ok","Tanggal produksi, nomor pemasok, dan koreksi fakta lot"],["ADR-0219","ok","Satu aturan inspeksi untuk satu kategori barang"],["ADR-0226","ok","Tanggal uji ulang lot, dan pembaruannya setelah inspeksi"],["ADR-0227","ok","Stok yang mendekati tanggal terakhir, dan situasinya per gudang"],["ADR-0230","ok","Penarikan barang: siapa yang menerima, dikabari, menjawab, dan yang masih ditunggu"],["ADR-0233","ok","Kabar saat penarikan tidak bergerak"], ["ADR-0288", "adj", "Saringan: baru beberapa syarat tetap. Syarat bebas dan jumlah per nilai belum"], ["ADR-0288", "new", "Tampilan yang disimpan, milik sendiri atau perusahaan"]];
     const BW = { ok: 'Ada', adj: 'Sesuaikan', new: 'Baru' };
     const base = {
       k7sk: this.state.st === 'loading' ? 'loading' : 'shown',
@@ -1015,7 +1018,14 @@ class Component extends DCLogic {
         { code: 'CP-2609-A', item: 'Cat primer 20 L', wh: 'cik', qty: 18, res: 6, exp: '20 Jan 2027', days: 52, sup: 'CK-77', made: '20 Jan 2026', from: ['CV Cipta Kimia', 30], to: [['PT Bangun Sentosa', 12]], fix: 'Kedaluwarsa dikoreksi dari 20 Jan 2028 oleh Sari Wulandari: salah ketik saat terima.' },
         { code: 'CP-2611-A', item: 'Cat primer 20 L', wh: 'cik', qty: 20, res: 0, exp: '30 Nov 2027', days: 366, sup: 'WP-0471', made: '30 Nov 2026', from: ['PT Warna Prima', 20], to: [] }
       ];
-      const lotList = (empty ? [] : LOTS).filter((l) => s.lf === 'all' || (s.lf === 'gone' ? l.days < 0 : l.days >= 0 && l.days <= 60));
+      const UJI = { 'CP-2608-B': '1 Des 2026', 'CP-2609-A': '10 Jan 2027', 'CP-2611-A': '30 Mei 2027' };
+      const TL8 = (t) => t ? TmSaring.tanggal(t, 20261129) : null, lotAll = empty ? [] : LOTS;
+      const sr = TmSaring.pakai('l8', {
+        kini: 20261129, cari: 'Kode lot, lot pemasok, atau barang', benda: 'lot', baris: lotAll, teks: (l) => [l.code, l.sup, l.item, l.from[0]].join(' '),
+        bidang: [{ k: 'ex', n: 'Kedaluwarsa', j: 'tanggal', nilai: (l) => TL8(l.exp) }, { k: 'uj', n: 'Uji ulang', j: 'tanggal', kosong: true, nilai: (l) => TL8(UJI[l.code]) }, { k: 'wh', n: 'Gudang', j: 'pilihan', nama: W, nilai: (l) => l.wh }, { k: 'br', n: 'Barang', j: 'pilihan', nilai: (l) => l.item }, { k: 'pm', n: 'Pemasok', j: 'pilihan', nilai: (l) => l.from[0] }, { k: 'qt', n: 'Stok', j: 'uang', polos: true, nilai: (l) => l.qty }, { k: 'rs', n: 'Dipesan', j: 'uang', polos: true, nilai: (l) => l.res }],
+        tampilan: [{ k: 'semua', n: 'Semua' }, { k: 'soon', n: 'Kedaluwarsa 60 hari', s: [{ k: 'ex', o: 'depan', v: [60] }] }, { k: 'gone', n: 'Sudah lewat', s: [{ k: 'ex', o: 'lewat', v: [] }] }],
+      }, () => set({ v7: Date.now() }));
+      const lotList = lotAll.filter((l) => sr.cocok(l));
       const TL = lotList.find((l) => l.code === s.tl);
       const lineV = tracked.map((it) => {
         const ln = s.lines[it.id] || { qty: '', lots: [], ser: '' };
@@ -1046,7 +1056,6 @@ class Component extends DCLogic {
           serMsg: dup.length ? 'Serial ganda: ' + dup.slice(0, 3).join(', ') : (sers.length > 1000 ? 'Lebih dari 1000 serial dalam satu baris.' : sers.length + ' serial dari ' + qty + (sers.length === qty ? ' · cocok' : ' · harus sama dengan kuantitas')) };
       });
       const allOk = lineV.length > 0 && lineV.every((l) => l._ok);
-      const UJI = { 'CP-2608-B': '1 Des 2026', 'CP-2609-A': '10 Jan 2027', 'CP-2611-A': '30 Mei 2027' };
       const MODES = [['none', 'Tanpa'], ['lot', 'Lot'], ['serial', 'Serial']];
       const gone = LOTS.filter((l) => l.days < 0).length, soon = LOTS.filter((l) => l.days >= 0 && l.days <= 60).length;
       const head = s.st !== 'data' && s.st !== 'empty' ? 'Lot dan pelacakan' : s.tab === 'l' ? (empty ? 'Belum ada lot di stok. Lot dicatat saat barang diterima.' : gone + ' lot sudah kedaluwarsa, ' + soon + ' lot menyusul dalam 60 hari.')
@@ -1064,7 +1073,7 @@ class Component extends DCLogic {
         isR: s.tab === 'r', isS: s.tab === 's',
         toR: () => set({ tab: 'r' }), toS: () => set({ tab: 's' }), toL: () => set({ tab: 'l' }),
         tabL: s.tab === 'l' ? 'true' : 'false', isL: s.tab === 'l',
-        lotF: [['all', 'Semua'], ['soon', 'Kedaluwarsa 60 hari'], ['gone', 'Sudah lewat']].map((x) => ({ label: x[1], on: s.lf === x[0] ? 'true' : 'false', pick: () => set({ lf: x[0] }) })),
+        rptL: sr.st.rapat ? 'rpt' : '',
         noLots: lotList.length === 0,
         hasTrace: !!TL,
         tr: TL ? { code: TL.code, made: TL.made, exp: TL.exp, uji: UJI[TL.code] || 'tidak ada', sup: TL.sup, fixed: !!TL.fix, fixText: TL.fix || '',
