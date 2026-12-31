@@ -6,6 +6,7 @@
 - Date: 2026-12-24
 - Amends: ADR-0129 (decision 2: an approval was late two working days after the request, whatever its step)
 - Compatible with: ADR-0128, ADR-0174, ADR-0187, ADR-0195, ADR-0198, ADR-0202
+- Amended by: ADR-0302 (decision 5, a policy may let the level above decide a late step)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/architecture/authorization.md`, `docs/proposals/depth-foundations.md`
@@ -30,11 +31,11 @@ A request was late when it was older than two working days. Four things were wro
 
 What others do when a step is late:
 
-| System | Behavior |
-| --- | --- |
-| SAP S/4HANA | A deadline per step that [starts when the document reaches it](https://blogs.sap.com/t5/enterprise-resource-planning-blogs-by-sap/deadline-monitoring-in-workflows-for-purchase-order/ba-p/12838694); it is marked overdue or [an e-mail is sent](https://learning.sap.com/courses/implementing-sap-s-4hana-cloud-public-edition-sourcing-and-procurement/defining-workflows-in-sourcing-and-procurement_a17030df-33b7-4c0e-a8c6-31ec490618e9) |
-| Dynamics 365 Finance | A time limit with a calendar, a path that assigns the document to others, and [a final action that the system takes](https://learn.microsoft.com/en-gb/dynamics365/fin-ops-core/fin-ops/organization-administration/configure-approval-step-workflow), such as reject |
-| Oracle SOA human tasks | Escalation to the manager, [up to a number of levels](https://docs.oracle.com/en/middleware/soa-suite/soa/14.1.2/develop/how-escalate-task-policy.html) |
+| System                 | Behavior                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAP S/4HANA            | A deadline per step that [starts when the document reaches it](https://blogs.sap.com/t5/enterprise-resource-planning-blogs-by-sap/deadline-monitoring-in-workflows-for-purchase-order/ba-p/12838694); it is marked overdue or [an e-mail is sent](https://learning.sap.com/courses/implementing-sap-s-4hana-cloud-public-edition-sourcing-and-procurement/defining-workflows-in-sourcing-and-procurement_a17030df-33b7-4c0e-a8c6-31ec490618e9) |
+| Dynamics 365 Finance   | A time limit with a calendar, a path that assigns the document to others, and [a final action that the system takes](https://learn.microsoft.com/en-gb/dynamics365/fin-ops-core/fin-ops/organization-administration/configure-approval-step-workflow), such as reject                                                                                                                                                                          |
+| Oracle SOA human tasks | Escalation to the manager, [up to a number of levels](https://docs.oracle.com/en/middleware/soa-suite/soa/14.1.2/develop/how-escalate-task-policy.html)                                                                                                                                                                                                                                                                                        |
 
 ## Decision
 

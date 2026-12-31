@@ -1285,7 +1285,8 @@ Version 1 simulation focuses on:
   ([ADR-0298](../decisions/0298-keep-the-diagram-beside-the-work-on-a-flow.md));
 - each step of a person names its page, the stages in the menu follow from those pages, and drafting, publishing, and changing
   the look are three rights ([ADR-0301](../decisions/0301-derive-the-stages-of-a-flow-from-its-steps.md));
-- an approval is one step whose levels are a table of limits and roles, owned by Approvals
+- an approval is one step whose levels are a table of limits and roles, owned by Approvals; limits are in
+  the base currency, a legal entity may have its own table, and the level above may step in
   ([ADR-0302](../decisions/0302-set-approval-levels-inside-the-approval-step.md)).
 
 Basic version 1 analysis may report:
