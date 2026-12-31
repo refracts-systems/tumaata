@@ -74,7 +74,9 @@ Records that several flows use have one row, "Data", in the group at the bottom 
 ([ADR-0284](../decisions/0284-give-data-one-place-in-the-spine.md)). It opens the lists of
 customers, suppliers, products, and price lists, has no flow color and no count, and is not shown to a
 role that may read none of them. A list comes before a record. Customers and suppliers follow the
-legal entity in the top bar; products belong to the tenant.
+legal entity in the top bar; products belong to the tenant. More than four lists take the place of the
+flows, in the form of settings. A list appears with its first record. With a group in the top bar, one
+company is one row that opens to its legal entities. On a short screen the bottom group stays in view.
 
 The flow board highlights what is held, for how long, and with what effect, not the tallest stack.
 
@@ -86,9 +88,10 @@ The spine belongs to the employee frame, not to a screen
 - every workspace inside the frame shows it, including document, list, board, search,
   and extension screens, and its loading, empty, and error states; a screen never hides or
   narrows it, and the width a person chooses holds for all pages (ADR-0248);
-- settings are the one exception: while they are open, the spine lists the settings, with "Perlu
-  tindakan" and a named way back at the top
-  ([ADR-0283](../decisions/0283-let-settings-replace-the-spine.md));
+- settings are the exception, and so is Data with more than four lists: while one of them is open, the
+  spine lists its parts, with "Perlu tindakan" and a named way back at the top
+  ([ADR-0283](../decisions/0283-let-settings-replace-the-spine.md),
+  [ADR-0284](../decisions/0284-give-data-one-place-in-the-spine.md));
 - a flow opens its stages under its name in the same width, one flow at a time; the stage opens the
   page, and the open flow follows the current page
   ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md));

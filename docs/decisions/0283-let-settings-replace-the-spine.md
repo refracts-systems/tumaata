@@ -8,7 +8,7 @@
 - Compatible with: ADR-0161, ADR-0253, ADR-0277, ADR-0282
 - Supersedes: None
 - Superseded by: None
-- Amended by: None
+- Amended by: ADR-0284 (decision 1, data with more than four lists may replace the flows too)
 - Changes: `docs/architecture/design-system.md`, the mockups
 
 > **Related documents**

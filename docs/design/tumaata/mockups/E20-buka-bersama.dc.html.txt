@@ -631,6 +631,9 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <style>/* Data di spine (ADR-0284) */
 .nv3 .dt0{position:relative}.nv3 .dt0>summary{list-style:none}.nv3 .dt0>summary::-webkit-details-marker{display:none}.nv3 .dt0 .cv{margin-left:auto;color:#5F5F67;transition:transform 140ms ease-out}.nv3 .dt0[open] .cv{transform:rotate(90deg)}.nv3 .dt0 .sg{text-decoration:none}.slim .dt0>.dtl{position:absolute;left:calc(100% + 4px);top:0;z-index:30;width:220px;background:#fff;border-radius:14px;padding:8px;box-shadow:0 0 0 1px #E0E0E5,0 12px 32px rgba(20,20,30,.16)}.slim .dt0 .sg{padding-left:10px}#spine-nav.slim:has(.dt0[open]){z-index:30;overflow:visible!important}
 </style>
+<style>/* Bagian bawah spine selalu terlihat, alurnya yang bergulir (ADR-0284) */
+@media (min-height:600px) and (min-width:721px){.nv3 .low{position:sticky;bottom:49px;padding-bottom:4px;z-index:1;background:#E9E9EC}.dk .nv3 .low{background:#111614}.nv3 .low::before{content:"";position:absolute;inset:-14px 0 auto;height:14px;background:linear-gradient(to top,#E9E9EC,rgba(233,233,236,0));pointer-events:none}.dk .nv3 .low::before{background:linear-gradient(to top,#111614,rgba(17,22,20,0))}.nv3 .low:has(details:is(:hover,:focus-within)){z-index:31}}@media (min-height:600px) and (max-height:800px) and (min-width:721px){.nv3 .low{padding-top:8px;box-shadow:0 -1px 0 #D5D6DB}.dk .nv3 .low{box-shadow:0 -1px 0 #2C3431}}
+</style>
 </helmet>
 <div class="{{bs.cls}} {{densCls}}" style="position:relative;min-height:1000px;display:flex;flex-direction:column">
 <header class="bar">

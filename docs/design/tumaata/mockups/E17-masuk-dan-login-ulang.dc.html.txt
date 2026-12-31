@@ -414,6 +414,9 @@ input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .nv3 .fl-dt.fl-dt{--fi:var(--mut3);--fls:transparent;--nva:var(--fk);padding:0;margin:0;background:transparent}.nv3 .fl-dt.fl-dt .ni{gap:10px;padding:0 10px}.nv3 .fl-dt .ncv{margin-left:-4px}
 .nv3:has(>.n3t:checked) .fl-dt.fl-dt .ni,#spine-nav.slim .fl-dt.fl-dt .ni{gap:3px;padding:6px 2px}.nv3:has(>.n3t:checked):has(details:is(:hover,:focus-within)),#spine-nav.slim:has(.fl-dt:is(:hover,:focus-within)){position:relative;z-index:30;overflow:visible!important}@media (max-width:720px){nav.nv3:not(#spine-nav) .fl-dt.fl-dt .ni{gap:3px;padding:6px 2px}nav.nv3:not(#spine-nav):has(details:is(:hover,:focus-within)){position:relative;z-index:30;overflow:visible!important}}
 </style>
+<style>/* Bagian bawah spine selalu terlihat, alurnya yang bergulir (ADR-0284) */
+@media (min-height:600px) and (min-width:721px){.nv3 .low{position:sticky;bottom:49px;padding-bottom:4px;z-index:1;background:#E9E9EC}.dk .nv3 .low{background:#111614}.nv3 .low::before{content:"";position:absolute;inset:-14px 0 auto;height:14px;background:linear-gradient(to top,#E9E9EC,rgba(233,233,236,0));pointer-events:none}.dk .nv3 .low::before{background:linear-gradient(to top,#111614,rgba(17,22,20,0))}.nv3 .low:has(details:is(:hover,:focus-within)){z-index:31}}@media (min-height:600px) and (max-height:800px) and (min-width:721px){.nv3 .low{padding-top:8px;box-shadow:0 -1px 0 #D5D6DB}.dk .nv3 .low{box-shadow:0 -1px 0 #2C3431}}
+</style>
 </helmet>
 <div class="page">
 <div style="display:flex;flex-direction:column;gap:8px"><span class="eyebrow">Inti · ADR-0169, ADR-0239, ADR-0240</span><h1 style="font-size:34px">E17 · Masuk dan login ulang</h1><p class="lead">Perjalanan satu orang dari halaman masuk sampai sesi berakhir. Setiap langkah menjawab satu rekomendasi keamanan. Layar untuk admin ada di <a href="E18-keamanan-login.dc.html" style="color:#1C1C1E">E18 · Keamanan login</a>.</p></div>
