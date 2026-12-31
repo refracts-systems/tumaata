@@ -51,6 +51,9 @@ Superseded ADRs are in `docs/decisions/archive/`; search current ADRs with
   failures into generic `Error` values. Do not assume an Effect fiber is durable. Drizzle is not the
   domain model.
 - Commits follow the commit-message standard; do not rewrite shared history without approval.
+- Never name another project's pull request, issue, or commit in a commit message, pull request, or
+  comment, neither by link nor as `owner/repo#number`: GitHub leaves a mention there that nobody can
+  remove. If a link is needed, write its host as `redirect.github.com`.
 - Before handing off, review the diff for speculative abstractions and scope creep.
 
 ## Skills

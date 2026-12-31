@@ -34,7 +34,7 @@ handle it as Lingui is handled in ADR-0279, and to build both with the first scr
    `skullet`, so the folder can be deleted without changing an import.
    - It holds the core, the Solid wrapper, and the wrapper's tests at one named commit, with Skullet's MIT license. The
      core's own tests, the React, Vue, and Svelte wrappers, and the site are left out. The tested commit is
-     `32ebef2b725729134dcb0910af013a29f4b1c42a`.
+     `e5e8c1388e6f9cae7269deae6b2777b1d66797e1`.
    - A fix goes to the proposal first and is copied from there. tumaata adds no behavior of its own.
    - The folder arrives before its first consumer. ADR-0091 decision 4 would wait for it; the owner chose on 2026-12-30 to
      have the copy in place, because the proposal is not merged and the first screen is weeks away.
@@ -63,12 +63,17 @@ by 15 February 2027, the owner decides again** between keeping the copy and an a
 ## What was tested
 
 On 2026-12-30, outside this repository, with Solid 2.0.0, its Vite plugin 3.0.0, and Vite 8.2.2, in Chromium. The
-proposal was developed against Solid 2.0.4. The wrapper's tests and the size are of the named commit. The other rows are
-of the commit before it, `4f31e80`, which differs in how the wrapper creates elements and sends its server script.
+proposal was developed against Solid 2.0.4. The wrapper's tests are of the named commit, run on 2026-12-31. The size is of
+`32ebef2`, the first commit that was copied. The other rows are of `4f31e80`, which differs from `32ebef2` in how the
+wrapper creates elements and sends its server script.
+
+The named commit adds two changes to `32ebef2`. With `data`, children are created at once, so what they fetch does not wait
+for it. A page rendered on a server drops the parts of a skeleton that arrive after hydration. The first does not reach
+tumaata's screens, because the boundary passes `loading` and never `data` (decision 3).
 
 | Question                                                                          | Result                            |
 | --------------------------------------------------------------------------------- | --------------------------------- |
-| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 31 of 31, in Chromium only   |
+| Do the wrapper's tests pass on Solid 2.0.0?                                       | Yes, 36 of 36, in Chromium only   |
 | Does a first load draw bars from sample data?                                     | Yes                               |
 | Can a control in a loading region be reached?                                     | No, the region is `inert`         |
 | Does new data without `loading` draw a skeleton?                                  | No                                |
@@ -87,7 +92,7 @@ The size was measured with a small application, compressed:
 
 An application that uses none of those parts of Solid starts at 13.7 kB, so it grows by about 42 kB. The wrapper itself
 adds about 1 kB to the core it is built on. Until 2026-12-30 it also brought Solid's tables of every SVG and MathML
-element, 5.5 kB, which the named commit takes out.
+element, 5.5 kB, which `32ebef2` takes out.
 
 About 7 kB of the rest is the code for remembering shapes. `remember={false}` does not save it, because it is decided when
 the application runs. That needs a separate entry in the package, which is a change to propose upstream, not one to make in
@@ -128,7 +133,7 @@ Not tested: WebKit and Firefox on these versions, the 120ms delay, focus, and tu
 
 ## Implementation status
 
-- [x] `packages/skullet`, with the wrapper's 31 tests in continuous integration (Chromium)
+- [x] `packages/skullet`, with the wrapper's 36 tests in continuous integration (Chromium)
 - [ ] The `Skeleton` boundary, with the list of situations in January 2027, together with ADR-0279
 - [ ] The decision of 15 February 2027, if upstream has not released the wrapper
 

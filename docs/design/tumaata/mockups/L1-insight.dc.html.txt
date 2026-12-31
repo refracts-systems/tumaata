@@ -435,6 +435,13 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <style>/* Bagian bawah spine selalu terlihat, alurnya yang bergulir (ADR-0284) */
 @media (min-height:600px) and (min-width:721px){.nv3 .low{position:sticky;bottom:49px;padding-bottom:4px;z-index:1;background:#E9E9EC}.dk .nv3 .low{background:#111614}.nv3 .low::before{content:"";position:absolute;inset:-14px 0 auto;height:14px;background:linear-gradient(to top,#E9E9EC,rgba(233,233,236,0));pointer-events:none}.dk .nv3 .low::before{background:linear-gradient(to top,#111614,rgba(17,22,20,0))}.nv3 .low:has(details:is(:hover,:focus-within)){z-index:31}}@media (min-height:600px) and (max-height:800px) and (min-width:721px){.nv3 .low{padding-top:8px;box-shadow:0 -1px 0 #D5D6DB}.dk .nv3 .low{box-shadow:0 -1px 0 #2C3431}}
 </style>
+<style>
+/* Tombol Status backend mengambang di kanan bawah semua papan. Naik sendiri kalau ada bilah tindakan di bawahnya. */
+.bsw.bsw.bsw.bsw.bsw,.sb7b.sb7b.sb7b{position:fixed!important;inset:auto 16px var(--sb8,16px) auto!important;z-index:69;min-height:44px!important;margin:0!important;padding:0 14px;border:0;border-radius:12px;box-shadow:0 0 0 1px #D6D6DB,0 8px 24px rgba(20,20,30,.18);font:600 13px 'Rubik',Arial,sans-serif;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer}
+.bsw.bsw.bsw.bsw.bsw:not([aria-pressed="true"]),.sb7b.sb7b.sb7b:not([aria-pressed="true"]){background:#fff;color:#1C1C1E}
+.bsp.bsp.bsp.bsp,.sb7p.sb7p.sb7p{position:fixed!important;inset:auto 16px calc(var(--sb8,16px) + 56px) auto!important;z-index:70;width:min(480px,calc(100vw - 32px))!important;max-width:none;max-height:min(620px,calc(100vh - var(--sb8,16px) - 76px))!important;overflow:auto;box-sizing:border-box}
+.rvw.rvw:not(:has(>:not(.bsw,.sb7b))),.sb7r{display:contents!important}
+</style>
 </helmet>
 <div class="rt {{themeCls}} {{bsCls}}">
 <header class="bar">
@@ -691,6 +698,37 @@ class Component extends DCLogic {
     return Object.assign(base, own);
   }
 }
+// Status backend mengambang: naik di atas bilah tindakan yang menempel di bawah, supaya tidak menutupinya.
+(() => {
+  if (typeof document !== 'object' || !document.documentElement || window.__sb8) return;
+  window.__sb8 = 1; let jam = 0;
+  const milik = '.bsw,.sb7b,.bsp,.sb7p,.sb7t', atur = () => {
+    const x = document.querySelector('.bsw,.sb7b'), H = innerHeight, akar = document.documentElement;
+    if (!x) return;
+    const w = x.offsetWidth, h = x.offsetHeight, gulir = akar.scrollHeight > H + 80; let b = 16;
+    for (let k = 0; k < 3; k++) {
+      const y = H - b - h, kanan = akar.clientWidth - 16; let atas = H;
+      for (const px of [kanan - w + 2, kanan - w / 2, kanan - 2]) for (const py of [y - 6, y + h / 2, y + h + 6]) for (const t of document.elementsFromPoint(px, Math.min(H - 1, py))) {
+        if (t.closest(milik)) continue;
+        for (let e = t; e && e !== document.body; e = e.parentElement) {
+          const p = getComputedStyle(e).position, r = e.getBoundingClientRect(), bilah = e.matches('.br,.sbar,.savebar,.bbar');
+          if (r.height < 260 && r.height > 20 && r.top > H / 3 && (p === 'sticky' || p === 'fixed' || (bilah && !gulir))) atas = Math.min(atas, r.top);
+        }
+      }
+      if (atas >= H - b - h - 8 + h + 8) break;
+      const baru = Math.round(H - atas + 10); if (baru <= b) break; b = Math.min(baru, H / 2);
+    }
+    akar.style.setProperty('--sb8', b + 'px');
+    // Ruang di ujung halaman, supaya isi terakhir bisa digulir lepas dari tombol.
+    document.body.style.paddingBottom = gulir ? '72px' : '';
+    if (!gulir) for (let e = document.elementsFromPoint(akar.clientWidth - 16 - w / 2, H - b - h / 2).find((t) => !t.closest(milik)); e && e !== document.body; e = e.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight && e.clientHeight > 260) { e.style.paddingBottom = '80px'; break; }
+    }
+  };
+  const lagi = () => { clearTimeout(jam); jam = setTimeout(atur, 80); };
+  addEventListener('resize', lagi); addEventListener('scroll', lagi, true); addEventListener('click', () => setTimeout(atur, 160)); addEventListener('keyup', lagi);
+  [0, 300, 900, 2000].forEach((t) => setTimeout(atur, t));
+})();
 </script>
 </body>
 </html>
