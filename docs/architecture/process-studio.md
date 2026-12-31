@@ -1280,7 +1280,9 @@ Version 1 simulation focuses on:
 - a replay of earlier documents through the draft and the version in force, and the checks before publishing
   ([ADR-0296](../decisions/0296-check-and-replay-a-flow-before-it-is-published.md));
 - a search for documents that escape the rules of the flow, and pinned examples
-  ([ADR-0297](../decisions/0297-search-a-flow-for-documents-that-escape-its-rules.md)).
+  ([ADR-0297](../decisions/0297-search-a-flow-for-documents-that-escape-its-rules.md));
+- keep the diagram beside the panel that edits, checks, and tries it, and show one summary before publishing
+  ([ADR-0298](../decisions/0298-keep-the-diagram-beside-the-work-on-a-flow.md)).
 
 Basic version 1 analysis may report:
 
