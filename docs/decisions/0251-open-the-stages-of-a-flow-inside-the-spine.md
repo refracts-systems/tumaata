@@ -5,7 +5,8 @@
 - Date: 2026-12-28
 - Compatible with: ADR-0168, ADR-0248, ADR-0250
 - Amends: ADR-0159 (decision 3, what a flow in the spine opens), ADR-0161 (decision 1, stages are listed under their flow)
-- Amended by: ADR-0253 (decisions 3, 6, and 7, the pill, the tint, and the rail)
+- Amended by: ADR-0253 (decisions 3, 6, and 7, the pill, the tint, and the rail), ADR-0283
+  (decision 1, what settings open)
 - Supersedes: None
 - Superseded by: None
 - Changes: `docs/design/DESIGN.md`, `docs/architecture/design-system.md`, the mockups

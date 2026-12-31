@@ -3,6 +3,7 @@
 - Status: Accepted
 - Implementation: Partial
 - Date: 2026-12-28
+- Amended by: ADR-0281 (the difference and the hold count over all orders of a bill)
 - Compatible with: ADR-0103, ADR-0174, ADR-0207, ADR-0257, ADR-0258, ADR-0259
 - Amends: ADR-0104 (decision 3: a bill above what was received is posted, and only its payment waits)
 - Supersedes: None

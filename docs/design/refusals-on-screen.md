@@ -16,6 +16,8 @@ it is not shown disabled without a reason.
 
 | Situation | Answer of the system | What the screen does | Rule |
 | --- | --- | --- | --- |
+| Orders of another customer on one delivery note | `DeliveryOrdersOfOneCustomer` | Name the order; its goods need their own delivery note | `SAL-DLV-3` |
+| Lines of two orders in one return | `ReturnOfOneOrder` | Offer one return for each order | `SAL-RET-1` |
 | More delivered than ordered, also by two deliveries at once | `DeliveryExceedsOrder` | Show what is still open and offer to reload; "partly delivered" is computed, not a status | `SAL-DLV-1` |
 | Confirming again with the same key | the recorded result | Pressing the button twice is safe | `SAL-ORDER-2` |
 | Confirming again with another key | `SalesOrderConfirmationIdempotencyConflict` | Show a conflict, not a general error | `SAL-ORDER-2` |
@@ -34,6 +36,7 @@ it is not shown disabled without a reason.
 | Deciding, or asking again, while a question waits for its answer | `ApprovalQuestionOpen` | Show the question and who asked it; the person who asked can take it back | ADR-0257 |
 | Answering a question that was taken back or decided on | `ApprovalQuestionClosed` | Say how it ended; the text stays in the field until the person leaves | ADR-0257 |
 | No supplier price | `SupplierPriceNotFound` | Ask for a price on the line | `PRC-DRAFT-1` |
+| Orders of another supplier on one receipt | `ReceiptOrdersOfOneSupplier` | Name the order; its goods need their own receipt | `PRC-VRCPT-2` |
 | More received than ordered | `PurchaseReceiptQuantityExceeded` | Show what may still be received | `PRC-VRCPT-1` |
 | More returned than received | `PurchaseReturnExceedsReceipt` | Show what may still be returned | `PRC-RET-1` |
 
@@ -43,6 +46,7 @@ it is not shown disabled without a reason.
 | --- | --- | --- | --- |
 | Nothing left to invoice, also for the slower of two invoices | `NothingToInvoice` | Say that every delivery is invoiced | `BIL-INV-1` |
 | A bill line that is not on the order | `BillLineNotOnOrder` | Name the line and offer the lines of the order | `BIL-BILL-1` |
+| Orders of another supplier on one bill | `BillOrdersOfOneSupplier` | Name the order and offer the orders of this supplier | `BIL-BILL-7` |
 | Paying a bill that differs from its order or looks like another | `BillPaymentHeld` | Show the difference or the other bill, and who decides; receiving the goods ends it too | `BIL-BILL-2`, `BIL-SET-1` |
 | Asking to pay a held bill when no policy covers it | `BillVariancePolicyMissing` | Say that nobody is named to decide, and who can set the policy | `BIL-BILL-2` |
 | An exception for a supplier without an end, or one more than a year away | `BillExceptionPeriodInvalid` | Show the first and the last day that can be chosen | `BIL-BILL-6` |

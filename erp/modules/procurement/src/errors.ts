@@ -179,6 +179,16 @@ export class PurchaseDocumentIdInUse extends Schema.TaggedError<PurchaseDocument
   },
 ) {}
 
+/** The orders of one receipt belong to one supplier account, which is one supplier in one legal entity. */
+export class ReceiptOrdersOfOneSupplier extends Schema.TaggedError<ReceiptOrdersOfOneSupplier>()(
+  "ReceiptOrdersOfOneSupplier",
+  {
+    tenantId: Uuid,
+    /** The first order of another supplier account. */
+    purchaseOrderId: Uuid,
+  },
+) {}
+
 /** A line already has another day, so the new one needs a reason. */
 export class PurchaseDateReasonRequired extends Schema.TaggedError<PurchaseDateReasonRequired>()(
   "PurchaseDateReasonRequired",

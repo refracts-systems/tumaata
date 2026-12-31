@@ -38,6 +38,7 @@ import {
 import { GeneralLedgerService, type PostingRoleType } from "../../accounting/mod.ts"
 import { ProductService } from "../../product/mod.ts"
 import { InventoryCapabilities } from "./capabilities.ts"
+import { joinLines } from "./joined-lines.ts"
 import { makeLotsNearDate } from "./lots-near-date.ts"
 import { makeLotProposal } from "./lot-proposal.ts"
 import { factsOfLot, makeCorrectLot } from "./lot-facts.ts"
@@ -1287,20 +1288,25 @@ export const makeStockKeepingService = Effect.gen(function* () {
       InventoryCapabilities.stockReceive,
     )(input)
 
+    const joined = joinLines(decoded.lines)
+
     return yield* move({
       ...decoded,
       require,
       reason: `receipt ${decoded.source.type}`,
       gainRole: decoded.counterRole,
       lossRole: decoded.counterRole,
-      itemIds: decoded.lines.map((line) => line.itemId),
-      identities: new Map(decoded.lines.map((line) => [line.itemId, line.identity])),
+      itemIds: joined.map((item) => item.itemId),
+      identities: new Map(joined.map((item) => [item.itemId, item.identity])),
       arrives: true,
       resolve: () =>
-        decoded.lines.map((line) => ({
-          itemId: line.itemId,
-          quantity: BigInt(line.quantity),
-          receiptValue: BigInt(line.quantity) * minor(line.unitCost),
+        joined.map(({ itemId, quantity, lines }) => ({
+          itemId,
+          quantity,
+          receiptValue: lines.reduce(
+            (sum, line) => sum + BigInt(line.quantity) * minor(line.unitCost),
+            0n,
+          ),
         })),
     })
   })
@@ -1331,29 +1337,34 @@ export const makeStockKeepingService = Effect.gen(function* () {
       if (outdated !== undefined) return yield* Effect.fail(outdated)
     }
 
+    const joined = joinLines(decoded.lines)
+
     return yield* move({
       ...decoded,
       require,
       reason: `issue ${decoded.source.type}`,
       gainRole: decoded.counterRole,
       lossRole: decoded.counterRole,
-      itemIds: decoded.lines.map((line) => line.itemId),
-      identities: new Map(decoded.lines.map((line) => [line.itemId, line.identity])),
+      itemIds: joined.map((item) => item.itemId),
+      identities: new Map(joined.map((item) => [item.itemId, item.identity])),
       conditions: new Map(
         decoded.lines.flatMap(({ itemId, condition }) =>
           condition === undefined ? [] : [[itemId, condition] as const],
         ),
       ),
       resolve: () =>
-        decoded.lines.map((line) => ({
-          itemId: line.itemId,
-          quantity: -BigInt(line.quantity),
-          ...omitUndefined({ condition: line.condition }),
+        joined.map(({ itemId, quantity, lines }) => ({
+          itemId,
+          quantity: -quantity,
           ...omitUndefined({
-            issueValue:
-              line.unitCost === undefined
-                ? undefined
-                : minor(line.unitCost) * BigInt(line.quantity),
+            condition: lines[0]!.condition,
+            issueValue: lines.reduce<bigint | undefined>(
+              (sum, { unitCost, quantity: units }) =>
+                sum === undefined || unitCost === undefined
+                  ? undefined
+                  : sum + minor(unitCost) * BigInt(units),
+              0n,
+            ),
           }),
         })),
     })
@@ -1369,7 +1380,14 @@ export const makeStockKeepingService = Effect.gen(function* () {
       InventoryCapabilities.stockReceive,
     )(input)
 
-    const { tenantId, issue, lines } = decoded
+    const { tenantId, issue } = decoded
+
+    const lines = joinLines(decoded.lines).map(({ itemId, quantity, identity, lines: own }) => ({
+      itemId,
+      quantity: String(quantity),
+      returnedBefore: own[0]!.returnedBefore,
+      ...omitUndefined({ identity }),
+    }))
 
     return yield* database.withTransaction(
       Effect.gen(function* () {

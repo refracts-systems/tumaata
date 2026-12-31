@@ -26,6 +26,7 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
 import type { GeneralLedgerService } from "../../accounting/mod.ts"
 import type { OrderReceiptsReader } from "../../procurement/mod.ts"
 import type { UndeliveredTax, UndeliveredTaxReader } from "../../tax/mod.ts"
+import { chargesOrder, chargesOrders, ORDER } from "./bill-orders.ts"
 import {
   type MissingGoods,
   type MissingGoodsClearing,
@@ -45,7 +46,6 @@ import { makeSourceLock } from "./sources.ts"
 
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
 const major = (value: bigint) => formatSignedMinor(value, 2)
-const ORDER = "procurement.purchase_order"
 const { subjectType } = MissingGoodsSubject
 
 type Scope = {
@@ -160,14 +160,7 @@ export const makeMissingGoods = (
               eq(invoiceLines.invoiceId, invoices.id),
             ),
           )
-          .where(
-            and(
-              eq(invoices.tenantId, tenantId),
-              eq(invoices.kind, "supplier_bill"),
-              eq(invoices.sourceType, ORDER),
-              eq(invoices.sourceId, purchaseOrderId),
-            ),
-          )
+          .where(and(eq(invoices.tenantId, tenantId), chargesOrder(purchaseOrderId)))
           .orderBy(asc(invoices.createdAt), asc(invoices.number), asc(invoiceLines.id)),
       "billing.missing_goods.billed",
     )
@@ -397,8 +390,7 @@ export const makeMissingGoods = (
             and(
               eq(invoices.tenantId, tenantId),
               eq(invoices.legalEntityId, legalEntityId),
-              eq(invoices.kind, "supplier_bill"),
-              eq(invoices.sourceType, ORDER),
+              chargesOrders(),
             ),
           )
           .groupBy(invoiceLines.sourceLineId),

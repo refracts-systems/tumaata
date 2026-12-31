@@ -236,7 +236,7 @@ portions of ADR-0050; ADR-0075 retains dependency ownership by application bound
 | [ADR-0074](./archive/0074-switch-to-kobalte-for-solid2-accessible-primitives.md) | Superseded | ADR-0142 replaces Kobalte with ui-sdk; native HTML stays the default |
 | [ADR-0075](./0075-partition-dependency-ownership-by-application-boundary.md) | Current dependency ownership | Repository-wide dependencies stay at root; web-only dependencies and exact pins belong to `apps/web/package.json` |
 | [ADR-0076](./archive/0076-adopt-tumaata-typography-system.md) | Superseded | ADR-0158 makes the maintainer and the mockups the design authority |
-| [ADR-0077](./0077-adopt-tumaata-iconography-system.md) | Current iconography direction | Semantic icon API and registry; ADR-0090 amends the global-navigation treatment |
+| [ADR-0077](./0077-adopt-tumaata-iconography-system.md) | Current iconography direction | Semantic icon API and registry; ADR-0090 amends the global-navigation treatment; ADR-0282 says when a menu has icons |
 | [ADR-0078](./archive/0078-adopt-tumaata-motion-system.md) | Superseded | ADR-0158 makes the maintainer and the mockups the design authority |
 | [ADR-0079](./0079-gate-dnd-kit-solid2-activation.md) | Current drag/drop direction | dnd-kit Solid is the target provider, but activation is blocked by the Solid 2 `solid-js/web` export incompatibility; no shim or legacy React package |
 | [ADR-0080](./archive/0080-adopt-solid-native-boneyard-skeleton-boundary.md) | Superseded | ADR-0160 adopts Skullet runtime-measured skeletons |

@@ -1284,10 +1284,10 @@ it.effect.skipIf(databaseUrl === undefined)(
             }),
           )
 
-          assert.strictEqual(postgresCode(mismatchedReceiptOrder), "23503")
+          assert.strictEqual(postgresCode(mismatchedReceiptOrder), "23514")
           assert.strictEqual(
             postgresConstraint(mismatchedReceiptOrder),
-            "purchase_receipt_lines_tenant_receipt_order_fkey",
+            "purchase_receipt_lines_receipt_orders_check",
           )
 
           const mismatchedReceiptItem = yield* postgresFailure(() =>

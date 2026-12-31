@@ -50,6 +50,7 @@ import {
   ClosePurchaseRestInput,
   type PurchaseMatching,
   PurchaseOrderQueryInput,
+  ReceiveOrdersInput,
   ReceiveValuedInput,
   ReleasePurchaseOrderInput,
   ReturnToSupplierInput,
@@ -65,12 +66,14 @@ import {
   PurchaseReceiptQuantityExceeded,
   PurchaseReturnExceedsReceipt,
   PurchaseDocumentIdInUse,
+  ReceiptOrdersOfOneSupplier,
   SupplierAccountNotFound,
   SupplierPriceCurrencyMismatch,
   SupplierPriceNotFound,
 } from "./errors.ts"
 import { ApprovalCover, decideApprovalCover } from "./order-lifecycle.ts"
 import { ReceiptFollowUp } from "./receipt-follow-up.ts"
+import { anOrderOfReceipt } from "./receipt-orders.ts"
 import { makeFindReferences } from "./references.ts"
 import { makePurchaseDates } from "./order-dates.ts"
 import { makeArrivalPunctuality } from "./punctuality.ts"
@@ -155,18 +158,19 @@ const priceDraftLines = Effect.fn("PurchaseDocumentService.priceDraftLines")(fun
   return lines
 })
 
-type StockDocumentKey = {
+type AskedReceipt = Schema.Schema.Type<typeof ReceiveOrdersInput>
+
+type ReturnKey = {
   readonly purchaseOrderId: string
   readonly warehouseId: string
-  /** A receipt does not record its date in Procurement. */
-  readonly returnDate?: string
+  readonly returnDate: string
 }
 
 /** A retry repeats what names the document; anything else under its id is another document. */
-const requireSameDocument = (
-  requested: StockDocumentKey & { readonly tenantId: string },
+const requireSameReturn = (
+  requested: ReturnKey & { readonly tenantId: string },
   documentId: string,
-  recorded: StockDocumentKey,
+  recorded: ReturnKey,
 ) =>
   recorded.purchaseOrderId === requested.purchaseOrderId &&
   recorded.warehouseId === requested.warehouseId &&
@@ -823,10 +827,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
         .from(purchaseReceipts)
         .innerJoin(
           purchaseOrders,
-          and(
-            eq(purchaseOrders.tenantId, purchaseReceipts.tenantId),
-            eq(purchaseOrders.id, purchaseReceipts.purchaseOrderId),
-          ),
+          and(eq(purchaseOrders.tenantId, purchaseReceipts.tenantId), anOrderOfReceipt),
         )
         .where(
           and(
@@ -886,78 +887,80 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     )
   })
 
-  /** Validates and records receipt evidence; the database guard also caps received quantity. */
-  const recordReceipt = (
-    decoded: Schema.Schema.Type<typeof ReceiveValuedInput>,
-    receiptId: string,
+  /** The lines of one order that a receipt may still take, or why it may not. */
+  const receivableLines = Effect.fnUntraced(function* (
+    { principal, tenantId }: AskedReceipt,
+    { purchaseOrderId, lines }: AskedReceipt["orders"][number],
     matching: PurchaseMatching,
-    number: string,
-  ) =>
-    Effect.gen(function* () {
-      if (matching.status !== "confirmed") {
-        return yield* Effect.fail(
-          new PurchaseOrderInvalidState({
-            tenantId: decoded.tenantId,
-            purchaseOrderId: decoded.purchaseOrderId,
-            status: matching.status,
-          }),
-        )
-      }
+  ) {
+    if (matching.status !== "confirmed") {
+      return yield* Effect.fail(
+        new PurchaseOrderInvalidState({ tenantId, purchaseOrderId, status: matching.status }),
+      )
+    }
 
-      const byLine = new Map(matching.lines.map((line) => [line.purchaseOrderLineId, line]))
+    const byLine = new Map(matching.lines.map((line) => [line.purchaseOrderLineId, line]))
 
-      const lines: Array<{
-        line: PurchaseMatching["lines"][number]
-        quantity: string
-        unitOfMeasure: string
-      }> = []
+    return yield* Effect.forEach(lines, ({ purchaseOrderLineId, quantity }) =>
+      Effect.gen(function* () {
+        const line = byLine.get(purchaseOrderLineId)
 
-      for (const requested of decoded.lines) {
-        const line = byLine.get(requested.purchaseOrderLineId)
-
-        if (line === undefined || BigInt(requested.quantity) > restOf(line)) {
+        if (line === undefined || BigInt(quantity) > restOf(line)) {
           return yield* Effect.fail(
             new PurchaseReceiptQuantityExceeded({
-              tenantId: decoded.tenantId,
-              purchaseOrderId: decoded.purchaseOrderId,
-              purchaseOrderLineId: requested.purchaseOrderLineId,
+              tenantId,
+              purchaseOrderId,
+              purchaseOrderLineId,
               ordered: line?.ordered ?? "1",
               received: line?.received ?? "0",
-              requested: requested.quantity,
+              requested: quantity,
             }),
           )
         }
 
-        const product = yield* products.getProduct({
-          principal: decoded.principal,
-          tenantId: decoded.tenantId,
+        const { unitOfMeasure } = yield* products.getProduct({
+          principal,
+          tenantId,
           productId: line.productId,
         })
 
-        lines.push({ line, quantity: requested.quantity, unitOfMeasure: product.unitOfMeasure })
-      }
+        return {
+          purchaseOrderId,
+          purchaseOrderLineId,
+          itemId: line.productId,
+          quantity,
+          unitOfMeasure,
+        }
+      }),
+    )
+  })
+
+  /** Validates and records receipt evidence; the database guard also caps received quantity. */
+  const recordReceipt = (
+    receipt: AskedReceipt,
+    receiptId: string,
+    matchings: ReadonlyMap<string, PurchaseMatching>,
+    number: string,
+  ) =>
+    Effect.gen(function* () {
+      const lines = yield* Effect.forEach(receipt.orders, (order) =>
+        receivableLines(receipt, order, matchings.get(order.purchaseOrderId)!),
+      )
 
       yield* database.transaction(async (tx) => {
         await tx.insert(purchaseReceipts).values({
           id: receiptId,
-          tenantId: decoded.tenantId,
-          purchaseOrderId: decoded.purchaseOrderId,
-          warehouseId: decoded.warehouseId,
+          tenantId: receipt.tenantId,
+          // One order is named here too; several are named by the lines alone (PRC-VRCPT-2).
+          purchaseOrderId: receipt.orders.length === 1 ? receipt.orders[0]!.purchaseOrderId : null,
+          warehouseId: receipt.warehouseId,
           idempotencyKey: `valued:${receiptId}`,
           number,
-          receivedOn: decoded.receiptDate,
+          receivedOn: receipt.receiptDate,
         })
-        await tx.insert(purchaseReceiptLines).values(
-          lines.map(({ line, quantity, unitOfMeasure }) => ({
-            tenantId: decoded.tenantId,
-            receiptId,
-            purchaseOrderId: decoded.purchaseOrderId,
-            purchaseOrderLineId: line.purchaseOrderLineId,
-            itemId: line.productId,
-            quantity,
-            unitOfMeasure,
-          })),
-        )
+        await tx
+          .insert(purchaseReceiptLines)
+          .values(lines.flat().map((line) => ({ ...line, tenantId: receipt.tenantId, receiptId })))
       }, "procurement.receipt.record")
     })
 
@@ -1047,83 +1050,134 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     })
   })
 
-  const receiveValued = Effect.fn("PurchaseDocumentService.receiveValued")(function* (
-    input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
-  ) {
-    const { decoded, ...reach } = yield* reachingWarehouses(authorization)(
-      ReceiveValuedInput,
-      ProcurementCapabilities.purchaseReceiptReceive,
-    )(input)
+  /** The recorded receipt with this id, whose orders are those of its lines. */
+  const recordedReceipt = Effect.fnUntraced(function* (tenantId: string, receiptId: string) {
+    const rows = yield* database.query(
+      (db) =>
+        db
+          .selectDistinct({
+            warehouseId: purchaseReceipts.warehouseId,
+            purchaseOrderId: purchaseReceiptLines.purchaseOrderId,
+          })
+          .from(purchaseReceipts)
+          .innerJoin(
+            purchaseReceiptLines,
+            and(
+              eq(purchaseReceiptLines.tenantId, purchaseReceipts.tenantId),
+              eq(purchaseReceiptLines.receiptId, purchaseReceipts.id),
+            ),
+          )
+          .where(and(eq(purchaseReceipts.tenantId, tenantId), eq(purchaseReceipts.id, receiptId))),
+      "procurement.receipt.get",
+    )
 
-    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+    return rows[0] === undefined
+      ? undefined
+      : {
+          warehouseId: rows[0].warehouseId,
+          purchaseOrderIds: rows.map((row) => row.purchaseOrderId),
+        }
+  })
 
-    return yield* database.withTransaction(
+  /** Every order, locked in one order of ids, so that two receipts that share orders wait for each other. */
+  const lockOrders = Effect.fnUntraced(function* ({ principal, tenantId, orders }: AskedReceipt) {
+    const matchings = new Map<string, PurchaseMatching>()
+
+    for (const id of orders.map((order) => order.purchaseOrderId).toSorted()) {
+      matchings.set(id, yield* loadMatching(principal, tenantId, id, true))
+    }
+
+    const first = matchings.get(orders[0]!.purchaseOrderId)!
+
+    // A supplier account is one supplier in one legal entity.
+    const other = orders.find(
+      ({ purchaseOrderId }) =>
+        matchings.get(purchaseOrderId)!.supplierAccountId !== first.supplierAccountId,
+    )
+
+    if (other !== undefined) {
+      return yield* Effect.fail(
+        new ReceiptOrdersOfOneSupplier({ tenantId, purchaseOrderId: other.purchaseOrderId }),
+      )
+    }
+
+    return { matchings, first }
+  })
+
+  /** Receives what one truck brings, for one order or several, under one number. */
+  const receive = (receipt: AskedReceipt, reach: Parameters<typeof receivingInto>[0]) => {
+    const { principal, tenantId, warehouseId, receiptDate, orders } = receipt
+    const scope = { principal, tenantId }
+    const purchaseOrderIds = orders.map((order) => order.purchaseOrderId)
+
+    const requireReach = (into: string, ids: ReadonlyArray<string>) =>
+      Effect.forEach(
+        ids,
+        (purchaseOrderId) =>
+          requireOrderEntity(database, receivingInto(reach, into), { tenantId, purchaseOrderId }),
+        { discard: true },
+      )
+
+    return database.withTransaction(
       Effect.gen(function* () {
-        yield* requireOrderEntity(database, receivingInto(reach, decoded.warehouseId), decoded)
+        yield* requireReach(warehouseId, purchaseOrderIds)
 
-        const receiptId = decoded.receiptId ?? uuidv7()
+        const receiptId = receipt.receiptId ?? uuidv7()
         const source = { type: "procurement.receipt", id: receiptId }
-
-        const recorded = (yield* database.query(
-          (db) =>
-            db
-              .select({
-                purchaseOrderId: purchaseReceipts.purchaseOrderId,
-                warehouseId: purchaseReceipts.warehouseId,
-              })
-              .from(purchaseReceipts)
-              .where(
-                and(
-                  eq(purchaseReceipts.tenantId, decoded.tenantId),
-                  eq(purchaseReceipts.id, receiptId),
-                ),
-              ),
-          "procurement.receipt.get",
-        ))[0]
+        const recorded = yield* recordedReceipt(tenantId, receiptId)
 
         if (recorded !== undefined) {
           // The caller chose the id, so it may name a receipt of an order in another entity.
-          yield* requireOrderEntity(database, receivingInto(reach, recorded.warehouseId), {
-            ...recorded,
-            tenantId: decoded.tenantId,
-          })
-          yield* requireSameDocument(decoded, receiptId, recorded)
+          yield* requireReach(recorded.warehouseId, recorded.purchaseOrderIds)
+
+          if (
+            recorded.warehouseId !== warehouseId ||
+            recorded.purchaseOrderIds.length !== orders.length ||
+            !recorded.purchaseOrderIds.every((id) => purchaseOrderIds.includes(id))
+          ) {
+            return yield* Effect.fail(
+              new PurchaseDocumentIdInUse({ tenantId, documentId: receiptId }),
+            )
+          }
         }
 
-        const matching = yield* loadMatching(
-          decoded.principal,
-          decoded.tenantId,
-          decoded.purchaseOrderId,
-          true,
-        )
+        const { matchings, first } = yield* lockOrders(receipt)
 
-        const byLine = new Map(matching.lines.map((line) => [line.purchaseOrderLineId, line]))
+        const byLine = new Map(
+          [...matchings.values()].flatMap((matching) =>
+            matching.lines.map((line) => [line.purchaseOrderLineId, line] as const),
+          ),
+        )
 
         // The number is issued with the receipt and kept on it, so it can be found by number; a
         // replay is given the number it already holds.
         const allocated = yield* numbering
           .allocate({
-            tenantId: decoded.tenantId,
-            scopeId: matching.legalEntityId,
+            tenantId,
+            scopeId: first.legalEntityId,
             documentType: "procurement.receipt",
             documentId: receiptId,
-            documentDate: decoded.receiptDate,
+            documentDate: receiptDate,
             prefix: "GR/",
           })
           .pipe(Effect.catchTag("SchemaError", (error) => Effect.die(error)))
 
         if (recorded === undefined) {
-          yield* recordReceipt(decoded, receiptId, matching, allocated.number)
+          yield* recordReceipt(receipt, receiptId, matchings, allocated.number)
         }
 
-        const { stocked, expensed } = yield* splitLines(scope, byLine, decoded.lines)
+        const { stocked, expensed } = yield* splitLines(
+          scope,
+          byLine,
+          orders.flatMap((order) => order.lines),
+        )
 
         // The receipt of a service or of supplies is the cost itself.
         if (recorded === undefined)
           yield* postExpense({
             ...scope,
-            legalEntityId: matching.legalEntityId,
-            postingDate: decoded.receiptDate,
+            legalEntityId: first.legalEntityId,
+            postingDate: receiptDate,
             source,
             number: allocated.number,
             lines: expensed,
@@ -1134,10 +1188,10 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
         const moved = yield* moveStocked(stocked, (lines) =>
           stock.receiveValued({
             ...scope,
-            warehouseId: decoded.warehouseId,
-            postingDate: decoded.receiptDate,
+            warehouseId,
+            postingDate: receiptDate,
             source,
-            supplierPartyId: matching.partyId,
+            supplierPartyId: first.partyId,
             counterRole: "goods_received_not_invoiced",
             lines: lines.map(({ line, requested }) => ({
               itemId: line.productId,
@@ -1148,17 +1202,43 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           }),
         )
 
-        if (recorded === undefined) yield* followReceipt(decoded)
-
-        return {
-          id: receiptId,
-          purchaseOrderId: decoded.purchaseOrderId,
-          number: allocated.number,
-          stock: moved,
+        if (recorded === undefined) {
+          yield* followReceipt({ ...scope, purchaseOrderIds, receiptDate })
         }
+
+        return { id: receiptId, purchaseOrderIds, number: allocated.number, stock: moved }
       }),
       "procurement.receipt.valued",
     )
+  }
+
+  const receiveValued = Effect.fn("PurchaseDocumentService.receiveValued")(function* (
+    input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
+  ) {
+    const { decoded, ...reach } = yield* reachingWarehouses(authorization)(
+      ReceiveValuedInput,
+      ProcurementCapabilities.purchaseReceiptReceive,
+    )(input)
+
+    const { purchaseOrderId, lines, ...receipt } = decoded
+
+    const { purchaseOrderIds: _, ...recorded } = yield* receive(
+      { ...receipt, orders: [{ purchaseOrderId, lines }] },
+      reach,
+    ).pipe(Effect.catchTag("ReceiptOrdersOfOneSupplier", Effect.die))
+
+    return { ...recorded, purchaseOrderId }
+  })
+
+  const receiveOrders = Effect.fn("PurchaseDocumentService.receiveOrders")(function* (
+    input: Schema.Codec.Encoded<typeof ReceiveOrdersInput>,
+  ) {
+    const { decoded, ...reach } = yield* reachingWarehouses(authorization)(
+      ReceiveOrdersInput,
+      ProcurementCapabilities.purchaseReceiptReceive,
+    )(input)
+
+    return yield* receive(decoded, reach)
   })
 
   const returnToSupplier = Effect.fn("PurchaseDocumentService.returnToSupplier")(function* (
@@ -1207,7 +1287,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
 
         if (recorded !== undefined) {
           yield* requireOrderEntity(database, reach, { ...recorded, tenantId: decoded.tenantId })
-          yield* requireSameDocument(decoded, returnId, recorded)
+          yield* requireSameReturn(decoded, returnId, recorded)
         }
 
         let number = recorded?.number
@@ -1316,6 +1396,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
     findByNumber,
     findReferences: yield* makeFindReferences,
     printPurchaseOrder: yield* makePrintPurchaseOrder,
+    receiveOrders,
     receiveValued,
     returnToSupplier,
   } satisfies PurchaseDocumentService

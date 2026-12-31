@@ -23,6 +23,7 @@ import type {
   DeliveryProofInvalid,
   ReturnApprovalRequired,
   ReturnExceedsDelivery,
+  ReturnOfOneOrder,
   ReturnIdInUse,
   ReturnInvalidState,
   ReturnNotFound,
@@ -46,7 +47,8 @@ export const ReturnResolution = Schema.Literals(["credit", "replace", "none"])
 export const DeliveryProof = Schema.Struct({
   id: Uuid,
   tenantId: Uuid,
-  orderId: Uuid,
+  /** Null when the delivery carried goods of several orders; an order shows it with its own lines. */
+  orderId: Schema.NullOr(Uuid),
   deliveryId: Uuid,
   receivedOn: CalendarDate,
   receivedBy: Schema.String,
@@ -109,7 +111,7 @@ export const ReturnReceipt = Schema.Struct({
       orderLineId: Uuid,
       productId: Uuid,
       quantity: PositiveQuantity,
-      /** Units of the same delivered line that had come back before; their cost has too. */
+      /** Units of this product of the same delivery that had come back before; their cost has too. */
       returnedBefore: NonNegativeQuantity,
     }),
   ),
@@ -253,6 +255,7 @@ export interface ReturnOperations {
     | DeliveryNotFound
     | DeliveryNotProven
     | ReturnExceedsDelivery
+    | ReturnOfOneOrder
     | ReturnIdInUse
     | CommonFailure
   >

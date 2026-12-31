@@ -50,7 +50,9 @@ import {
   ClosePurchaseRestInput,
   PurchaseMatching,
   RecordPurchaseDateInput,
+  OrdersReceipt,
   PurchaseStockDocument,
+  ReceiveOrdersInput,
   PurchaseOrder,
   PurchaseOrderLine,
   PurchaseOrderStatus,
@@ -66,6 +68,8 @@ const CreatedPurchaseOrder = HttpApiSchema.WithHeaders(
 )
 
 const CreatedPricedPurchaseOrder = DraftedPurchaseOrder.pipe(HttpApiSchema.status(201))
+const CreatedOrdersReceipt = OrdersReceipt.pipe(HttpApiSchema.status(201))
+
 const CreatedPurchaseStockDocument = PurchaseStockDocument.pipe(HttpApiSchema.status(201))
 
 const DocumentLines = BoundedArray(
@@ -272,6 +276,18 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     success: CreatedPurchaseStockDocument,
     error: errors,
   }).middleware(BearerAuth),
+  // One truck that brings goods of several orders of one supplier (PRC-VRCPT-2).
+  HttpApiEndpoint.post("receiveOrders", "/procurement/combined-receipts", {
+    headers: tenantHeaders,
+    payload: Schema.Struct({
+      receiptId: Schema.optionalKey(Uuid),
+      warehouseId: Uuid,
+      receiptDate: CalendarDate,
+      orders: ReceiveOrdersInput.fields.orders,
+    }),
+    success: CreatedOrdersReceipt,
+    error: errors,
+  }).middleware(BearerAuth),
   HttpApiEndpoint.post("returnToSupplier", "/procurement/purchase-orders/:id/returns", {
     params: { id: Uuid },
     headers: tenantHeaders,
@@ -303,6 +319,7 @@ export const ProcurementHttpErrors = apiErrorMapping({
   PurchaseOrderApprovalRequired: "conflict",
   PurchaseReturnExceedsReceipt: "conflict",
   PurchaseDocumentIdInUse: "conflict",
+  ReceiptOrdersOfOneSupplier: "conflict",
   StockUnavailable: "conflict",
   TrackedIdentityInvalid: "conflict",
   TrackedIdentityRequired: "conflict",
@@ -712,6 +729,16 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
                 purchaseOrderId: params.id,
                 ...payload,
               }),
+            )
+          }),
+        )
+        .handle(
+          "receiveOrders",
+          Effect.fn("Http.Procurement.receiveOrders")(function* ({ headers, payload }) {
+            const principal = yield* CurrentPrincipal
+
+            return yield* coreApiEffect(
+              documents.receiveOrders({ principal, tenantId: headers["x-tenant-id"], ...payload }),
             )
           }),
         )

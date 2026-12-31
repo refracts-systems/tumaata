@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm"
 import * as Effect from "effect/Effect"
 import type * as Schema from "effect/Schema"
 
@@ -19,6 +19,7 @@ import { changeRule, type RuleChangeNote } from "../../../../framework/modules/a
 import type { ApprovalServiceContract } from "../../../../framework/modules/approvals/mod.ts"
 import type { Principal } from "../../../../framework/modules/auth/mod.ts"
 import type { OrderReceiptsReader } from "../../procurement/mod.ts"
+import { chargesOrder, makeOrdersOfBills, ORDER } from "./bill-orders.ts"
 import { type BillingDocument, type BillTolerance, BillVarianceSubject } from "./contract.ts"
 import { BillPaymentHeld, BillVariancePolicyMissing } from "./errors.ts"
 import { type BillMatch, differenceOf, makeArrived, toleranceOf } from "./matching.ts"
@@ -26,7 +27,9 @@ import { makeSourceLock } from "./sources.ts"
 
 const minor = (value: string) => requireExactMajorToMinor(value, 2)
 const major = (value: bigint) => formatSignedMinor(value, 2)
-const ORDER = "procurement.purchase_order"
+
+/** Locked by whoever looks at a held bill, because its orders can arrive at the same time. */
+const HELD_BILL = "billing.held_bill"
 
 type Scope = {
   readonly principal: Schema.Schema.Type<typeof Principal>
@@ -74,6 +77,7 @@ export const makeBillHolds = (
   receipts: Effect.Success<typeof OrderReceiptsReader>,
 ) => {
   const lockSource = makeSourceLock(database)
+  const ordersOfBills = makeOrdersOfBills(database)
 
   const approvalOf = ({ principal, tenantId }: Scope, invoiceId: string) =>
     approvals.getForSubject({
@@ -137,7 +141,7 @@ export const makeBillHolds = (
   }
 
   /** The bills that did not end their hold themselves; an approval may have ended it. */
-  const open = (tenantId: string, ...where: ReadonlyArray<ReturnType<typeof eq>>) =>
+  const open = (tenantId: string, ...where: ReadonlyArray<SQL>) =>
     database.query(
       (db) =>
         db
@@ -279,8 +283,8 @@ export const makeBillHolds = (
       }))
   })
 
-  /** What every bill of an order still differs by: units go to the bills in the order they came. */
-  const differences = Effect.fnUntraced(function* (tenantId: string, purchaseOrderId: string) {
+  /** What each bill still differs by on one order: units go to the bills in the order they came. */
+  const differencesOn = Effect.fnUntraced(function* (tenantId: string, purchaseOrderId: string) {
     const orderLines = yield* receipts.read(tenantId, purchaseOrderId)
 
     const billed = yield* database.query(
@@ -308,14 +312,7 @@ export const makeBillHolds = (
               eq(invoiceLines.invoiceId, invoices.id),
             ),
           )
-          .where(
-            and(
-              eq(invoices.tenantId, tenantId),
-              eq(invoices.kind, "supplier_bill"),
-              eq(invoices.sourceType, ORDER),
-              eq(invoices.sourceId, purchaseOrderId),
-            ),
-          )
+          .where(and(eq(invoices.tenantId, tenantId), chargesOrder(purchaseOrderId)))
           .orderBy(asc(invoices.createdAt), asc(invoices.number), asc(invoiceLines.id)),
       "billing.bill_hold.billed",
     )
@@ -342,19 +339,45 @@ export const makeBillHolds = (
     return byBill
   })
 
-  /** Ends the holds of an order whose reason is gone, and closes what nobody has to decide now. */
+  /** What the bills still differ by, over every order they charge. */
+  const differences = Effect.fnUntraced(function* (
+    tenantId: string,
+    billIds: ReadonlyArray<string>,
+  ) {
+    const total = new Map<string, bigint>()
+
+    for (const orderId of yield* ordersOfBills(tenantId, billIds)) {
+      for (const [invoiceId, amount] of yield* differencesOn(tenantId, orderId)) {
+        total.set(invoiceId, (total.get(invoiceId) ?? 0n) + amount)
+      }
+    }
+
+    return total
+  })
+
+  /**
+   * Ends the holds of orders whose reason is gone, and closes what nobody has to decide now. The caller names
+   * every order that its transaction locks, so two transactions lock them in the same order.
+   */
   const review = Effect.fnUntraced(function* (
     scope: Scope,
-    purchaseOrderId: string,
+    purchaseOrderIds: ReadonlyArray<string>,
     releasedBy: "arrival" | "credit",
   ) {
     const { tenantId } = scope
-    yield* lockSource(tenantId, ORDER, purchaseOrderId)
 
-    const holds = yield* open(
+    for (const orderId of [...new Set(purchaseOrderIds)].toSorted()) {
+      yield* lockSource(tenantId, ORDER, orderId)
+    }
+
+    const heldNow = open(
       tenantId,
-      eq(invoices.sourceType, ORDER),
-      eq(invoices.sourceId, purchaseOrderId),
+      sql`exists (
+        select from ${invoiceLines}
+        where ${invoiceLines.tenantId} = ${invoices.tenantId}
+          and ${invoiceLines.invoiceId} = ${invoices.id}
+          and ${or(...purchaseOrderIds.map(chargesOrder))}
+      )`,
       // A bill that it looked like keeps its number until it is credited in full.
       sql`not exists (
         select from ${billLookalikes}
@@ -367,9 +390,19 @@ export const makeBillHolds = (
       )`,
     )
 
+    // A bill may wait for orders that this transaction does not lock. Whoever looks last sees all of them.
+    for (const invoiceId of (yield* heldNow).map((hold) => hold.invoiceId).toSorted()) {
+      yield* lockSource(tenantId, HELD_BILL, invoiceId)
+    }
+
+    const holds = yield* heldNow
+
     if (holds.length === 0) return
 
-    const left = yield* differences(tenantId, purchaseOrderId)
+    const left = yield* differences(
+      tenantId,
+      holds.map((hold) => hold.invoiceId),
+    )
 
     for (const hold of holds) {
       const { invoiceId } = hold
@@ -398,15 +431,12 @@ export const makeBillHolds = (
     }
   })
 
-  /** After a credit note on a bill: its own order, and those of the bills that looked like it. */
-  const reviewCredited = Effect.fnUntraced(function* (
-    scope: Scope,
-    bill: Pick<BillingDocument, "id" | "sourceId">,
-  ) {
+  /** The orders that a credit note on a bill touches: its own, and those of the bills that looked like it. */
+  const ordersOfCredited = Effect.fnUntraced(function* (tenantId: string, billId: string) {
     const alike = yield* database.query(
       (db) =>
         db
-          .select({ orderId: invoices.sourceId })
+          .select({ invoiceId: billHolds.invoiceId })
           .from(billHolds)
           .innerJoin(
             billLookalikes,
@@ -416,26 +446,29 @@ export const makeBillHolds = (
               eq(billLookalikes.action, "hold"),
             ),
           )
-          .innerJoin(
-            invoices,
-            and(eq(invoices.tenantId, billHolds.tenantId), eq(invoices.id, billHolds.invoiceId)),
-          )
           .where(
             and(
-              eq(billHolds.tenantId, scope.tenantId),
-              eq(billLookalikes.earlierInvoiceId, bill.id),
+              eq(billHolds.tenantId, tenantId),
+              eq(billLookalikes.earlierInvoiceId, billId),
               isNull(billHolds.releasedAt),
             ),
           ),
       "billing.bill_hold.alike",
     )
 
-    // One order of locking, so two credit notes at once do not wait for each other.
-    const orders = new Set([bill.sourceId, ...alike.map(({ orderId }) => orderId)])
+    const own = yield* ordersOfBills(tenantId, [billId])
 
-    for (const orderId of [...orders].filter((id) => id !== null).toSorted()) {
-      yield* review(scope, orderId, "credit")
-    }
+    const others = yield* ordersOfBills(
+      tenantId,
+      alike.map(({ invoiceId }) => invoiceId),
+    )
+
+    // One order of locking, so two credit notes at once do not wait for each other.
+    const orders = [...new Set([...own, ...others])].toSorted()
+
+    for (const orderId of orders) yield* lockSource(tenantId, ORDER, orderId)
+
+    return { own, orders }
   })
 
   return {
@@ -447,6 +480,6 @@ export const makeBillHolds = (
     pay,
     list,
     review,
-    reviewCredited,
+    ordersOfCredited,
   }
 }

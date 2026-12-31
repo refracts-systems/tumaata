@@ -10,7 +10,7 @@
 - Superseded by: None
 - Amended by: ADR-0188 (decision 1: what a priced purchase order records, and when it takes its legal entity),
   ADR-0207 (a valued purchase order takes every type of product), ADR-0260 (decision 3: a bill that differs is posted and
-  its payment held)
+  its payment held), ADR-0281 (a bill and a receipt can cover several orders)
 
 > **Related documents**
 >

@@ -227,7 +227,8 @@ export const purchaseReceipts = procurementSchema.table(
   {
     id: id(),
     tenantId: uuid("tenant_id").notNull(),
-    purchaseOrderId: uuid("purchase_order_id").notNull(),
+    // Null when the receipt covers several orders (ADR-0281). Every read of the orders goes to the lines.
+    purchaseOrderId: uuid("purchase_order_id"),
     warehouseId: uuid("warehouse_id").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
     // ADR-0095 GR/ number, issued when the receipt is recorded; null on receipts recorded before it.
@@ -240,11 +241,6 @@ export const purchaseReceipts = procurementSchema.table(
   },
   (table) => [
     unique("purchase_receipts_tenant_id_id_key").on(table.tenantId, table.id),
-    unique("purchase_receipts_tenant_id_id_order_key").on(
-      table.tenantId,
-      table.id,
-      table.purchaseOrderId,
-    ),
     unique("purchase_receipts_tenant_idempotency_key").on(table.tenantId, table.idempotencyKey),
     index("purchase_receipts_tenant_order_idx").on(table.tenantId, table.purchaseOrderId),
     index("purchase_receipts_tenant_number_idx").on(table.tenantId, table.number),
@@ -297,15 +293,6 @@ export const purchaseReceiptLines = procurementSchema.table(
       foreignColumns: [purchaseReceipts.tenantId, purchaseReceipts.id],
       name: "purchase_receipt_lines_tenant_receipt_fkey",
     }).onDelete("cascade"),
-    foreignKey({
-      columns: [table.tenantId, table.receiptId, table.purchaseOrderId],
-      foreignColumns: [
-        purchaseReceipts.tenantId,
-        purchaseReceipts.id,
-        purchaseReceipts.purchaseOrderId,
-      ],
-      name: "purchase_receipt_lines_tenant_receipt_order_fkey",
-    }),
     foreignKey({
       columns: [table.tenantId, table.purchaseOrderId, table.purchaseOrderLineId, table.itemId],
       foreignColumns: [

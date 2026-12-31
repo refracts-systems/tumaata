@@ -22,6 +22,8 @@ The primary visual reference for the web application
   and the forms of status, SLA, and progress ([ADR-0269](../../decisions/0269-read-status-from-form-and-word.md)).
 - `mockups/PR-7-akun-dan-tampilan`: the six-digit code, a new password, cropping a photo, the print color, preferences, the
   customer's logo, and signing in again ([ADR-0270](../../decisions/0270-show-an-account-setting-at-its-real-size.md)).
+- `mockups/PR-8-ikon`: when a menu has icons, one icon for each meaning, all from Phosphor, and a language shown by its code
+  and never by a flag ([ADR-0282](../../decisions/0282-give-each-meaning-one-icon.md)).
 - Every mockup file starts with its code, and its board title on the canvas reads "code · name"
   (`A3-grup.dc.html.txt` is "A3 · Grup multi-entitas"). A code is stable: documents cite it, and a
   board keeps it when it moves between pages.
@@ -33,8 +35,8 @@ The primary visual reference for the web application
     editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
-    and a result per row, run in the background), `E11-pengaturan` (settings, opened from
-    "Atur"), `E11c-templat-cetak-langsung` (a simple form, set on the sheet), `E12-pelanggan`
+    and a result per row, run in the background), `E11-pengaturan` (settings, whose list
+    replaces the flows in the spine, ADR-0283), `E11c-templat-cetak-langsung` (a simple form, set on the sheet), `E12-pelanggan`
     (one customer), `E13-bidang-tambahan` (custom fields), `E14-daftar-harga` (price lists),
     `E15-termin-pembayaran` (payment terms, in settings), and `E16b-meja-kerja-lengkap` (an
     advanced form on its workbench, of
@@ -50,8 +52,12 @@ The primary visual reference for the web application
     number of a bill while it is typed, and `E11-pengaturan` has the choice for each case
     and the exceptions for one supplier (ADR-0261, ADR-0264). `E24-barang-belum-datang` lists what is billed and not here,
     to be claimed from the supplier or taken as a loss (ADR-0263). `E25-bayar-pemasok` chooses the bank account that a
-    payment goes to (ADR-0262). E17 also
+    payment goes to (ADR-0262). Three screens join orders on one paper (ADR-0281): `E23-catat-tagihan` a supplier bill,
+    `E26-terima-barang` a receipt, and `E27-buat-surat-jalan` a delivery note. `E28-daftar-data`
+    lists customers, suppliers, and products, opened from "Data" in the spine (ADR-0284). E17 also
     lists eight security recommendations with where tumaata stood on 27 December 2026.
+    The language of the interface is one setting in two places: the account menu of the home and of
+    `E11-pengaturan`, and "Tampilan" in `E11-pengaturan` (ADR-0144).
 - Page 2, "Variasi", holds what changes for a kind of company or of work, in two labelled rows:
   - A, the same frame for seven organisation shapes: `A1-satu-orang` (one person, many hats),
     `A2-sme` (single-entity SME), `A3-grup` (multi-entity group), `A4-matriks` (global matrix),
@@ -86,6 +92,8 @@ The primary visual reference for the web application
 
   Three are only on the canvas: `DS-pembanding-odoo-sap`, `DS-tema-gelap-arah`, and
   `DS-skala-tipe-sebelum`.
+  So are the two experiments of 31 December 2026: `EX-Pengaturan-0` to `EX-Pengaturan-4` (the menu of settings; 2b was
+  chosen, ADR-0283) and `EX-Data-0` to `EX-Data-3` (where data stands in the spine; 2 was chosen, ADR-0284).
 - The boards on pages 0 to 2 are drawn on the frame of ADR-0177, except A6, the partner portal, which
   keeps its own form.
 - The boards are set in Rubik and Golos Text since 28 December 2026

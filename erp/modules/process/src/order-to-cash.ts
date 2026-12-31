@@ -38,7 +38,9 @@ import {
   Delivery,
   type DeliveryExceedsOrder,
   type DeliveryIdInUse,
+  type DeliveryOrdersOfOneCustomer,
   type OrderLineNotFound,
+  OrdersDelivery,
   RecordReturnReceiptInput,
   type ReturnExceedsDelivery,
   type ReturnIdInUse,
@@ -54,6 +56,15 @@ import { OrderRevenueAlreadyPosted } from "./errors.ts"
 
 const Uuid = Schema.String.check(Schema.isUUID())
 
+const DeliveredLines = Schema.Array(
+  Schema.Struct({
+    orderLineId: Uuid,
+    quantity: Schema.String.check(Schema.isPattern(/^[1-9]\d*$/)),
+    /** The lot or serials of a tracked item (ADR-0131). */
+    identity: Schema.optionalKey(StockIdentity),
+  }),
+).check(Schema.isMinLength(1))
+
 export const DeliverOrderInput = Schema.Struct({
   principal: Principal,
   tenantId: Uuid,
@@ -62,14 +73,20 @@ export const DeliverOrderInput = Schema.Struct({
   orderId: Uuid,
   warehouseId: Uuid,
   deliveryDate: CalendarDate,
-  lines: Schema.Array(
-    Schema.Struct({
-      orderLineId: Uuid,
-      quantity: Schema.String.check(Schema.isPattern(/^[1-9]\d*$/)),
-      /** The lot or serials of a tracked item (ADR-0131). */
-      identity: Schema.optionalKey(StockIdentity),
-    }),
-  ).check(Schema.isMinLength(1)),
+  lines: DeliveredLines,
+})
+
+/** One delivery note with goods of several orders of one customer (SAL-DLV-3). */
+export const DeliverOrdersInput = Schema.Struct({
+  principal: DeliverOrderInput.fields.principal,
+  tenantId: Uuid,
+  deliveryId: Schema.optionalKey(Uuid),
+  warehouseId: Uuid,
+  deliveryDate: CalendarDate,
+  orders: Schema.Array(Schema.Struct({ orderId: Uuid, lines: DeliveredLines })).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(50),
+  ),
 })
 
 export const OrderDelivery = Schema.Struct({
@@ -77,6 +94,13 @@ export const OrderDelivery = Schema.Struct({
   /** The valued stock issue for stockable products; null when only services were delivered. */
   stock: Schema.NullOr(ValuedStockMovement),
 })
+
+export const JointDelivery = Schema.Struct({
+  delivery: OrdersDelivery,
+  stock: Schema.NullOr(ValuedStockMovement),
+})
+
+export type JointDelivery = Schema.Schema.Type<typeof JointDelivery>
 
 export type OrderDelivery = Schema.Schema.Type<typeof OrderDelivery>
 
@@ -143,6 +167,10 @@ export interface OrderToCashService {
   readonly deliverOrder: (
     input: Schema.Codec.Encoded<typeof DeliverOrderInput>,
   ) => Effect.Effect<OrderDelivery, DeliverOrderFailure>
+  /** Delivers goods of several orders of one customer as one delivery, with one stock issue. */
+  readonly deliverOrders: (
+    input: Schema.Codec.Encoded<typeof DeliverOrdersInput>,
+  ) => Effect.Effect<JointDelivery, DeliveryOrdersOfOneCustomer | DeliverOrderFailure>
   /**
    * Receives goods of an accepted return (ADR-0200): Sales records what came back, and Inventory
    * takes it into inspection at the cost of the delivery, in one transaction.
@@ -256,55 +284,95 @@ export const makeOrderToCashService = Effect.gen(function* () {
     )
   })
 
+  /** Sales names what is moved, never the lot or serials, which only Inventory keeps. */
+  const unidentified = (lines: Schema.Schema.Type<typeof DeliveredLines>) =>
+    lines.map(({ orderLineId, quantity }) => ({ orderLineId, quantity }))
+
+  /** Takes what a recorded delivery carries out of stock, in the transaction that recorded it. */
+  const issue = Effect.fnUntraced(function* (
+    scope: { readonly principal: Principal; readonly tenantId: string },
+    delivery: Pick<OrdersDelivery, "id" | "warehouseId" | "deliveryDate"> & {
+      readonly lines: ReadonlyArray<{
+        readonly orderLineId: string
+        readonly productId: string
+        readonly quantity: string
+      }>
+    },
+    orderIds: ReadonlyArray<string>,
+    given: Schema.Schema.Type<typeof DeliveredLines>,
+  ) {
+    // Read after Sales locked the confirmed orders, so a confirmation cannot commit in between.
+    for (const orderId of orderIds) yield* requireRevenueByInvoice(scope.tenantId, orderId)
+
+    const lines = (yield* stockable(scope, delivery.lines, given)).map(
+      ({ line, ...identified }) => ({ ...identified, quantity: line.quantity }),
+    )
+
+    if (lines.length === 0) return null
+
+    // Inventory replays the recorded issue when the delivery is retried.
+    return yield* stock.issueValued({
+      ...scope,
+      warehouseId: delivery.warehouseId,
+      postingDate: delivery.deliveryDate,
+      // A lot that expired before the delivery date is not delivered (ADR-0140).
+      deliveredOn: delivery.deliveryDate,
+      source: { type: "sales.delivery", id: delivery.id },
+      counterRole: "cost_of_goods_sold",
+      lines,
+    })
+  })
+
   const deliverOrder = Effect.fn("OrderToCashService.deliverOrder")(function* (
     input: Schema.Codec.Encoded<typeof DeliverOrderInput>,
   ) {
-    const decoded = yield* Schema.decodeUnknownEffect(DeliverOrderInput)(input)
-    const scope = { principal: decoded.principal, tenantId: decoded.tenantId }
+    const { lines, ...decoded } = yield* Schema.decodeUnknownEffect(DeliverOrderInput)(input)
 
     return yield* database.withTransaction(
       Effect.gen(function* () {
         const delivery = yield* sales.recordDelivery({
-          ...scope,
+          ...decoded,
           deliveryId: decoded.deliveryId ?? uuidv7(),
-          orderId: decoded.orderId,
-          warehouseId: decoded.warehouseId,
-          deliveryDate: decoded.deliveryDate,
-          lines: decoded.lines.map((line) => ({
-            orderLineId: line.orderLineId,
-            quantity: line.quantity,
-          })),
+          lines: unidentified(lines),
         })
 
-        // Read after Sales locked the confirmed order, so a confirmation cannot commit in between.
-        yield* requireRevenueByInvoice(decoded.tenantId, decoded.orderId)
+        const { principal, tenantId, orderId } = decoded
 
-        const stockLines = (yield* stockable(scope, delivery.lines, decoded.lines)).map(
-          ({ line, ...identified }) => ({ ...identified, quantity: line.quantity }),
-        )
-
-        // Inventory replays the recorded issue when the delivery is retried.
-        const issued =
-          stockLines.length === 0
-            ? null
-            : yield* stock.issueValued({
-                ...scope,
-                warehouseId: delivery.warehouseId,
-                postingDate: delivery.deliveryDate,
-                // A lot that expired before the delivery date is not delivered (ADR-0140).
-                deliveredOn: delivery.deliveryDate,
-                source: { type: "sales.delivery", id: delivery.id },
-                counterRole: "cost_of_goods_sold",
-                lines: stockLines,
-              })
-
-        return { delivery, stock: issued }
+        return {
+          delivery,
+          stock: yield* issue({ principal, tenantId }, delivery, [orderId], lines),
+        }
       }),
       "process.order_to_cash.deliver",
     )
   })
 
-  return { deliverOrder, receiveReturn } satisfies OrderToCashService
+  const deliverOrders = Effect.fn("OrderToCashService.deliverOrders")(function* (
+    input: Schema.Codec.Encoded<typeof DeliverOrdersInput>,
+  ) {
+    const { orders, ...decoded } = yield* Schema.decodeUnknownEffect(DeliverOrdersInput)(input)
+
+    return yield* database.withTransaction(
+      Effect.gen(function* () {
+        const delivery = yield* sales.recordOrdersDelivery({
+          ...decoded,
+          deliveryId: decoded.deliveryId ?? uuidv7(),
+          orders: orders.map(({ orderId, lines }) => ({ orderId, lines: unidentified(lines) })),
+        })
+
+        const { principal, tenantId } = decoded
+        const given = orders.flatMap(({ lines }) => lines)
+
+        return {
+          delivery,
+          stock: yield* issue({ principal, tenantId }, delivery, delivery.orderIds, given),
+        }
+      }),
+      "process.order_to_cash.deliver_orders",
+    )
+  })
+
+  return { deliverOrder, deliverOrders, receiveReturn } satisfies OrderToCashService
 })
 
 export const OrderToCashLive = Layer.effect(OrderToCashService, makeOrderToCashService)

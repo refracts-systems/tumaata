@@ -84,7 +84,7 @@ export const BillingDocumentLine = Schema.Struct({
   sourceLineId: Schema.NullOr(Uuid),
   /** Value cleared from goods received not invoiced; zero outside supplier documents. */
   matchedValue: FinancialMajorAmount,
-  /** On an invoice that joins several orders: what this line charges (BIL-MONTH-1). */
+  /** On a document that joins several orders: what this line charges (BIL-MONTH-1, BIL-BILL-7). */
   orderId: Schema.optionalKey(Uuid),
   deliveryId: Schema.optionalKey(Uuid),
 })
@@ -213,9 +213,12 @@ export const PostCombinedInvoiceInput = Schema.Struct({
 )
 
 const SupplierBillFields = {
-  purchaseOrderId: Uuid,
   billDate: CalendarDate,
   supplierReference: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(128)),
+}
+
+const BilledOrderFields = {
+  purchaseOrderId: Uuid,
   lines: Schema.Array(
     Schema.Struct({
       purchaseOrderLineId: Uuid,
@@ -231,6 +234,24 @@ export const BillPurchaseOrderInput = Schema.Struct({
   /** Client-chosen id; an approved variance request is keyed by it. */
   billId: Schema.optionalKey(Uuid),
   ...SupplierBillFields,
+  ...BilledOrderFields,
+})
+
+/** One supplier bill that asks for lines of several purchase orders of that supplier (BIL-BILL-7). */
+export const BillPurchaseOrdersInput = Schema.Struct({
+  ...ScopedInput,
+  /** Client-chosen id; an approved variance request is keyed by it. */
+  billId: Schema.optionalKey(Uuid),
+  ...SupplierBillFields,
+  orders: Schema.Array(Schema.Struct(BilledOrderFields)).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(50),
+    Schema.makeFilter(
+      (orders) =>
+        new Set(orders.map(({ purchaseOrderId }) => purchaseOrderId)).size === orders.length,
+      { expected: "each purchase order once" },
+    ),
+  ),
 })
 
 /** Approval subject for paying a bill that differs from its order or looks like another (BIL-BILL-2). */
@@ -880,6 +901,20 @@ export type InvoiceFailure =
   | PostEntryFailure
   | CommonFailure
 
+type SupplierBillFailure =
+  | BillingErrors.BillingDocumentIdInUse
+  | BillingErrors.SupplierInvoiceAlreadyBilled
+  | BillingErrors.BillLineNotOnOrder
+  | ApprovalLegalEntityMismatch
+  | BillingErrors.NothingToInvoice
+  | PurchaseOrderNotFound
+  | PurchaseOrderInvalidState
+  | PartyRelationshipNotFound
+  | ProductNotFound
+  | TaxCodeNotFound
+  | PostEntryFailure
+  | CommonFailure
+
 type CombinedReadFailure = SalesOrderNotFound | CustomerLegalEntityRequired | CommonFailure
 
 /**
@@ -905,21 +940,11 @@ export interface BillingService {
    */
   readonly billPurchaseOrder: (
     input: Schema.Codec.Encoded<typeof BillPurchaseOrderInput>,
-  ) => Effect.Effect<
-    BillingDocument,
-    | BillingErrors.BillingDocumentIdInUse
-    | BillingErrors.SupplierInvoiceAlreadyBilled
-    | BillingErrors.BillLineNotOnOrder
-    | ApprovalLegalEntityMismatch
-    | BillingErrors.NothingToInvoice
-    | PurchaseOrderNotFound
-    | PurchaseOrderInvalidState
-    | PartyRelationshipNotFound
-    | ProductNotFound
-    | TaxCodeNotFound
-    | PostEntryFailure
-    | CommonFailure
-  >
+  ) => Effect.Effect<BillingDocument, SupplierBillFailure>
+  /** Posts one bill for lines of several orders of one supplier account: one number, one debt, one hold. */
+  readonly billPurchaseOrders: (
+    input: Schema.Codec.Encoded<typeof BillPurchaseOrdersInput>,
+  ) => Effect.Effect<BillingDocument, BillingErrors.BillOrdersOfOneSupplier | SupplierBillFailure>
   /** Asks for the payment of a held bill as it is, when the policy named nobody at posting. */
   readonly requestBillVariance: (
     input: Schema.Codec.Encoded<typeof RequestBillVarianceInput>,

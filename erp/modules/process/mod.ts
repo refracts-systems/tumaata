@@ -252,6 +252,8 @@ export type {
 
 export {
   DeliverOrderInput,
+  DeliverOrdersInput,
+  JointDelivery,
   OrderDelivery,
   ReceivedReturn,
   ReceiveReturnInput,

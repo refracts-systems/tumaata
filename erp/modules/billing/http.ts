@@ -31,6 +31,7 @@ import {
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   ApplyCreditInput,
+  BillPurchaseOrdersInput,
   BillingOpeningService,
   OpeningItem,
   BillingDocument,
@@ -155,6 +156,17 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
           unitPrice: FinancialMajorAmount,
         }),
       ),
+    }),
+    success: BillingDocument.pipe(HttpApiSchema.status(201)),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.post("billPurchaseOrders", "/billing/combined-supplier-bills", {
+    headers: TenantHeaders,
+    payload: Schema.Struct({
+      billId: BillPurchaseOrdersInput.fields.billId,
+      billDate: BillPurchaseOrdersInput.fields.billDate,
+      supplierReference: BillPurchaseOrdersInput.fields.supplierReference,
+      orders: BillPurchaseOrdersInput.fields.orders,
     }),
     success: BillingDocument.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
@@ -336,6 +348,7 @@ export const BillingHttpErrors = apiErrorMapping({
   AccountingLegalEntityNotFound: "not_found",
   AccountingPeriodNotOpen: "conflict",
   BillLineNotOnOrder: "conflict",
+  BillOrdersOfOneSupplier: "conflict",
   BillPaymentHeld: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   BillVariancePolicyMissing: "conflict",
@@ -590,6 +603,20 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
 
           return yield* BillingHttpErrors.apiEffect(
             billing.billPurchaseOrder({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "billPurchaseOrders",
+        Effect.fn("Http.Billing.billPurchaseOrders")(function* ({ headers, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* BillingHttpErrors.apiEffect(
+            billing.billPurchaseOrders({
               principal,
               tenantId: headers["x-tenant-id"],
               ...payload,

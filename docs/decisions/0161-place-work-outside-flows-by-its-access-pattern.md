@@ -7,7 +7,8 @@
 - Compatible with: ADR-0158, ADR-0160
 - Supersedes: None
 - Superseded by: None
-- Amended by: ADR-0162 (the example in decision 6), ADR-0251 (decision 1, stages are listed under their flow)
+- Amended by: ADR-0162 (the example in decision 6), ADR-0251 (decision 1, stages are listed under their flow),
+  ADR-0284 (decision 1, the spine also has a row for data)
 - Changes: `docs/architecture/design-system.md`, `docs/design/DESIGN.md`
 
 > **Related documents**

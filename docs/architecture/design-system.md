@@ -55,7 +55,7 @@ Open pages belong to the browser ([ADR-0252](../decisions/0252-leave-open-pages-
   with a way back to that list; and
 - the concave corner marks a document in such a set and nothing else.
 
-The spine lists flows and books only
+The upper part of the spine lists flows and books only
 ([ADR-0161](../decisions/0161-place-work-outside-flows-by-its-access-pattern.md)). A flow belongs in
 a role's spine when it has an end result, someone brings work there, and that person returns to it
 to pick the next piece of work. Everything else is placed by how people reach it:
@@ -69,6 +69,15 @@ to pick the next piece of work. Everything else is placed by how people reach it
 - an exception such as a return, credit note, or correction is not a flow: it links to its source
   document and shows as one branch line under the stage where someone must act.
 
+Records that several flows use have one row, "Data", in the group at the bottom of the spine, before
+"Pantau alur", "Atur alur", and "Pengaturan"
+([ADR-0284](../decisions/0284-give-data-one-place-in-the-spine.md)). It opens the lists of
+customers, suppliers, products, and price lists, has no flow color and no count, and is not shown to a
+role that may read none of them. A list comes before a record. Customers and suppliers follow the
+legal entity in the top bar; products belong to the tenant. More than four lists take the place of the
+flows, in the form of settings. A list appears with its first record. With a group in the top bar, one
+company is one row that opens to its legal entities. On a short screen the bottom group stays in view.
+
 The flow board highlights what is held, for how long, and with what effect, not the tallest stack.
 
 The spine belongs to the employee frame, not to a screen
@@ -76,9 +85,13 @@ The spine belongs to the employee frame, not to a screen
 
 - each flow is one light tint around its name and stages, open or closed, and the marked item is one
   pill in a darker step of that color; the icon and the name carry the same meaning without color (ADR-0253);
-- every workspace inside the frame shows it, including document, list, board, search, settings,
+- every workspace inside the frame shows it, including document, list, board, search,
   and extension screens, and its loading, empty, and error states; a screen never hides or
   narrows it, and the width a person chooses holds for all pages (ADR-0248);
+- settings are the exception, and so is Data with more than four lists: while one of them is open, the
+  spine lists its parts, with "Perlu tindakan" and a named way back at the top
+  ([ADR-0283](../decisions/0283-let-settings-replace-the-spine.md),
+  [ADR-0284](../decisions/0284-give-data-one-place-in-the-spine.md));
 - a flow opens its stages under its name in the same width, one flow at a time; the stage opens the
   page, and the open flow follows the current page
   ([ADR-0251](../decisions/0251-open-the-stages-of-a-flow-inside-the-spine.md));
@@ -181,7 +194,9 @@ an arbitrary value inside `ui/`, and on any utility class outside `ui/`. Files o
 import ui-sdk, Tailwind, `tailwind-variants`, `cn`, or Motion
 ([ADR-0142](../decisions/0142-adopt-ui-sdk-tailwind-and-cn-for-the-web-ui-foundation.md)). Icons come
 from Phosphor through the `Icon` registry
-([ADR-0077](../decisions/0077-adopt-tumaata-iconography-system.md)).
+([ADR-0077](../decisions/0077-adopt-tumaata-iconography-system.md)). The first level of a menu
+has icons and the second has none, one meaning has one picture, and the selected place is filled
+([ADR-0282](../decisions/0282-give-each-meaning-one-icon.md)).
 
 `tooling/typed-fields.ts` (also run by `boundary:lint`) fails on a plain text box, or the browser's own
 date or number box, for a date, an amount, a quantity, a rate, a tax number, or the ID of another

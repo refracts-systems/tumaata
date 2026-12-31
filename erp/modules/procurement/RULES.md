@@ -314,6 +314,19 @@ quantities above what is still unreceived (`PurchaseReceiptQuantityExceeded`), n
 of another order or warehouse is refused (`PurchaseDocumentIdInUse`).
 Why: [ADR-0104](../../../docs/decisions/0104-adopt-valued-procure-to-pay-documents.md).
 
+### `PRC-VRCPT-2` One receipt can cover several orders of one supplier
+
+One truck can bring goods of several orders. `receiveOrders` records them as one receipt: one `GR/` number,
+one warehouse, one stock movement, and lines that each name their order. The orders are of one supplier
+account (`ReceiptOrdersOfOneSupplier`), and the rules of `PRC-VRCPT-1` hold for each of them: one line that
+is too much refuses the whole receipt. The same product on two orders enters stock once, at the value of
+both prices (`INV-VAL-4`). Each order shows the receipt with its own lines, and returns stay per order. A
+repeated receipt id returns the recorded receipt when the warehouse and the set of orders are the same.
+The receipt names an order in its header only when it has one, so whoever asks for its orders reads the lines.
+Enforced by: `src/documents.ts`; the trigger `purchase_receipt_line_orders_trigger`;
+`tests/chains/combined-receipts.postgres.test.ts`.
+Why: [ADR-0281](../../../docs/decisions/0281-let-one-document-cover-several-orders.md).
+
 ### `PRC-COST-1` What is not kept in stock is a cost when it is received
 
 A service, or a consumable, is ordered, approved, received, and billed like goods, but nothing enters

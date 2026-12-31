@@ -19,10 +19,11 @@ import type { AuthorizationDenied } from "../../../../framework/modules/authoriz
  * knows none of the modules that follow it (ADR-0260, ADR-0263).
  */
 export const ReceiptFollowUp = Context.Reference<
-  (order: {
+  (receipt: {
     readonly principal: Schema.Schema.Type<typeof Principal>
     readonly tenantId: string
-    readonly purchaseOrderId: string
+    /** Every order that the receipt brings goods for, all of them locked. */
+    readonly purchaseOrderIds: ReadonlyArray<string>
     readonly receiptDate: string
   }) => Effect.Effect<void, AuthorizationDenied | DatabaseFailure>
 >("tumaata/Procurement/ReceiptFollowUp", { defaultValue: () => () => Effect.void })

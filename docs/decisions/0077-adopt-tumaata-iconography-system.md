@@ -8,6 +8,7 @@
 - Compatible with: ADR-0069, ADR-0074, ADR-0076
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0282 (when a menu has icons, the filled form, two-tone, and the Nucleo license)
 
 > **Related documents**
 >

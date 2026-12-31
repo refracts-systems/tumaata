@@ -15,6 +15,7 @@ import {
 } from "../../../../framework/modules/authorization/mod.ts"
 import { ProcurementCapabilities } from "./capabilities.ts"
 import { type DocumentFacts, FindReferencesInput } from "./documents-contract.ts"
+import { anOrderOfReceipt } from "./receipt-orders.ts"
 
 const dayOf = (instant: Date | null): string | null => instant?.toISOString().slice(0, 10) ?? null
 
@@ -78,10 +79,7 @@ export const makeFindReferences = Effect.gen(function* () {
           .from(purchaseReceipts)
           .innerJoin(
             purchaseOrders,
-            and(
-              eq(purchaseOrders.tenantId, purchaseReceipts.tenantId),
-              eq(purchaseOrders.id, purchaseReceipts.purchaseOrderId),
-            ),
+            and(eq(purchaseOrders.tenantId, purchaseReceipts.tenantId), anOrderOfReceipt),
           )
           .innerJoin(supplierAccounts, supplierOfOrder)
           .where(

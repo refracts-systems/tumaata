@@ -18,6 +18,7 @@ export {
   BillingDocument,
   BillingDocumentLine,
   BillPurchaseOrderInput,
+  BillPurchaseOrdersInput,
   BillVarianceRequest,
   BillVarianceSubject,
   RequestBillVarianceInput,
@@ -101,6 +102,7 @@ export type {
 
 export {
   BillLineNotOnOrder,
+  BillOrdersOfOneSupplier,
   BillPaymentHeld,
   BillExceptionPeriodInvalid,
   BillVariancePolicyMissing,

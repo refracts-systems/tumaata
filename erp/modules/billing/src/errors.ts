@@ -122,6 +122,16 @@ export class BillLineNotOnOrder extends Schema.TaggedError<BillLineNotOnOrder>()
   },
 ) {}
 
+/** The orders of one bill belong to one supplier account, which is one supplier in one legal entity. */
+export class BillOrdersOfOneSupplier extends Schema.TaggedError<BillOrdersOfOneSupplier>()(
+  "BillOrdersOfOneSupplier",
+  {
+    tenantId: Uuid,
+    /** The first order of another supplier account. */
+    purchaseOrderId: Uuid,
+  },
+) {}
+
 /**
  * Another standing bill of this supplier has the number, or looks like this one where the legal entity refuses that
  * (ADR-0259, ADR-0261).

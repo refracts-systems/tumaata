@@ -10,6 +10,7 @@ import {
   reachingCommand,
 } from "../../../../framework/modules/authorization/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
+import { deliveredOrders } from "./delivery-orders.ts"
 import { CustomerNotFound } from "./errors.ts"
 import {
   type DeliveredWork,
@@ -79,6 +80,8 @@ export const makeInvoicingOperations = Effect.gen(function* () {
     )(input)
 
     return yield* database.transaction(async (tx) => {
+      const ofDelivery = deliveredOrders(tx)
+
       const delivered = await tx
         .select({
           deliveryId: deliveries.id,
@@ -92,8 +95,15 @@ export const makeInvoicingOperations = Effect.gen(function* () {
         })
         .from(deliveries)
         .innerJoin(
+          ofDelivery,
+          and(
+            eq(ofDelivery.tenantId, deliveries.tenantId),
+            eq(ofDelivery.deliveryId, deliveries.id),
+          ),
+        )
+        .innerJoin(
           orders,
-          and(eq(orders.tenantId, deliveries.tenantId), eq(orders.id, deliveries.orderId)),
+          and(eq(orders.tenantId, ofDelivery.tenantId), eq(orders.id, ofDelivery.orderId)),
         )
         .innerJoin(
           customers,
@@ -117,12 +127,12 @@ export const makeInvoicingOperations = Effect.gen(function* () {
           ),
         )
 
-      const byDelivery = new Map(delivered.map((row) => [row.deliveryId, row]))
+      const byDelivery = new Map(delivered.map((row) => [`${row.deliveryId}:${row.orderId}`, row]))
       const orderIds = [...new Set(delivered.map((row) => row.orderId))]
       const lines = await readDeliveredLines(tx, tenantId, orderIds)
 
       return lines.flatMap((line): ReadonlyArray<DeliveredWork> => {
-        const delivery = byDelivery.get(line.deliveryId)
+        const delivery = byDelivery.get(`${line.deliveryId}:${line.orderId}`)
 
         if (delivery === undefined) return []
 

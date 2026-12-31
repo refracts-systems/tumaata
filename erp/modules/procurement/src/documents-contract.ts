@@ -342,6 +342,17 @@ export type PurchaseStockDocument = {
   readonly stock: ValuedStockMovement | null
 }
 
+export const OrdersReceipt = Schema.Struct({
+  id: Uuid,
+  purchaseOrderIds: Schema.Array(Uuid),
+  number: Schema.String,
+  stock: Schema.Unknown,
+})
+
+export type OrdersReceipt = Omit<PurchaseStockDocument, "purchaseOrderId"> & {
+  readonly purchaseOrderIds: ReadonlyArray<string>
+}
+
 export const SetSupplierPriceInput = Schema.Struct({
   ...ScopedInput,
   supplierAccountId: Uuid,
@@ -401,6 +412,24 @@ export const ReceiveValuedInput = Schema.Struct({
   lines: DocumentLines,
 })
 
+/** One truck that brings goods of several purchase orders of one supplier (PRC-VRCPT-2). */
+export const ReceiveOrdersInput = Schema.Struct({
+  ...ScopedInput,
+  /** Client-chosen id that makes a retried receipt return the recorded one. */
+  receiptId: Schema.optionalKey(Uuid),
+  warehouseId: Uuid,
+  receiptDate: CalendarDate,
+  orders: Schema.Array(Schema.Struct({ purchaseOrderId: Uuid, lines: DocumentLines })).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(50),
+    Schema.makeFilter(
+      (orders) =>
+        new Set(orders.map(({ purchaseOrderId }) => purchaseOrderId)).size === orders.length,
+      { expected: "each purchase order once" },
+    ),
+  ),
+})
+
 export const ReturnToSupplierInput = Schema.Struct({
   ...ScopedInput,
   returnId: Schema.optionalKey(Uuid),
@@ -425,6 +454,15 @@ type StockFailure =
   | TrackedIdentityUnavailable
   | PostEntryFailure
   | ProductNotFound
+
+type ReceiptFailure =
+  | ProcurementErrors.PurchaseOrderNotFound
+  | ProcurementErrors.PurchaseOrderInvalidState
+  | ProcurementErrors.PurchaseReceiptQuantityExceeded
+  | ProcurementErrors.PurchaseDocumentIdInUse
+  | PartyRelationshipNotFound
+  | StockFailure
+  | CommonFailure
 
 /**
  * Procure-to-Pay documents owned by Procurement (ADR-0104): supplier prices, priced purchase orders
@@ -561,16 +599,11 @@ export interface PurchaseDocumentService extends PurchaseDateOperations {
   >
   readonly receiveValued: (
     input: Schema.Codec.Encoded<typeof ReceiveValuedInput>,
-  ) => Effect.Effect<
-    PurchaseStockDocument,
-    | ProcurementErrors.PurchaseOrderNotFound
-    | ProcurementErrors.PurchaseOrderInvalidState
-    | ProcurementErrors.PurchaseReceiptQuantityExceeded
-    | ProcurementErrors.PurchaseDocumentIdInUse
-    | PartyRelationshipNotFound
-    | StockFailure
-    | CommonFailure
-  >
+  ) => Effect.Effect<PurchaseStockDocument, ReceiptFailure>
+  /** Receives lines of several orders of one supplier account as one receipt with one number. */
+  readonly receiveOrders: (
+    input: Schema.Codec.Encoded<typeof ReceiveOrdersInput>,
+  ) => Effect.Effect<OrdersReceipt, ProcurementErrors.ReceiptOrdersOfOneSupplier | ReceiptFailure>
   readonly returnToSupplier: (
     input: Schema.Codec.Encoded<typeof ReturnToSupplierInput>,
   ) => Effect.Effect<
