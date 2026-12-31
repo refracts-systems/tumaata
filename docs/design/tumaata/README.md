@@ -36,7 +36,8 @@ The primary visual reference for the web application
     `S7-W13-perlu-tindakan` (from a task to its document, with the rules in `DS-pop-up`);
   - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (the
     flows as cards, a new flow, and the editor of one flow with its versions; its steps are arranged with `elkjs`, and one that
-    a person placed never moves, ADR-0179 and ADR-0294), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
+    a person placed never moves, ADR-0179 and ADR-0294; the icon, color, and roles of a flow, ADR-0295; its checks and a trial of a draft on old
+    documents, ADR-0296), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
     and a result per row, run in the background), `E11-pengaturan` (settings, whose list

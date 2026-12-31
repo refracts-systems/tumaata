@@ -1276,7 +1276,9 @@ Version 1 simulation focuses on:
 - schema and mapping validation;
 - declared precondition/effect propagation;
 - timeout and compensation-path inspection;
-- expected human-task and event-wait points.
+- expected human-task and event-wait points;
+- a replay of earlier documents through the draft and the version in force, and the checks before publishing
+  ([ADR-0296](../decisions/0296-check-and-replay-a-flow-before-it-is-published.md)).
 
 Basic version 1 analysis may report:
 

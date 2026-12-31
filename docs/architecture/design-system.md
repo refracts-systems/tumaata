@@ -90,6 +90,8 @@ The spine belongs to the employee frame, not to a screen
 
 - each flow is one light tint around its name and stages, open or closed, and the marked item is one
   pill in a darker step of that color; the icon and the name carry the same meaning without color (ADR-0253);
+- a flow that a tenant made takes one of the five flow colors, and every flow can change its icon, short word, and roles
+  without a new version ([ADR-0295](../decisions/0295-let-a-tenant-choose-how-a-flow-looks-in-the-menu.md));
 - every workspace inside the frame shows it, including document, list, board, search,
   and extension screens, and its loading, empty, and error states; a screen never hides or
   narrows it, and the width a person chooses holds for all pages (ADR-0248);
