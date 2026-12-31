@@ -147,6 +147,10 @@ The code of the bill list itself, with 400,000 bills and 1.2 million lines and t
 question that was tried in 2 to 60 ms: a page in 2 to 22 ms, a count in 1 to 37 ms, the search box in 40 ms, and the counts of
 20 products in 59 ms.
 
+The shared implementation, with 200,000 orders and 400,000 lines, answered a page in 3 to 20 ms, a count in 2 to 22 ms, and a
+search for one number in 11 ms. A search reads the index of the words and then sorts; when it followed the order of the list,
+the same search took 650 ms. Words that nearly every document has, such as the year in its number, take 270 ms.
+
 These numbers compare shapes of queries. They are not a promise for many readers at once or for a cold cache.
 
 ## Alternatives Considered

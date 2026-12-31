@@ -221,6 +221,8 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
       return { found, line }
     })
 
+    const isSearch = ({ search = "" }: Question) => search.trim() !== ""
+
     const countOf = Effect.fnUntraced(function* (question: Question) {
       const { found } = yield* compile(question)
       const exact = question.exact === true
@@ -234,7 +236,8 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
           .limit(maxCounted + 1)
           .as("found")
 
-        return exact
+        // Stopping early would make PostgreSQL look for rare words from the first row on.
+        return exact || isSearch(question)
           ? db.select(total).from(documents.table).where(found)
           : db.select(total).from(some)
       }, `${options.name}.count`)
@@ -304,6 +307,13 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
         ? sql<string>`to_char(${newest.column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
         : sql<string>`${newest.column}::text`
 
+    /**
+     * A search finds its few documents through the index of the words and sorts them. Ordered by the column itself,
+     * PostgreSQL would walk the whole list for them, because it cannot know how rare the words are.
+     */
+    const orderedBy = (question: Question) =>
+      isSearch(question) ? sql`extract(epoch from ${newest.column})` : newest.column
+
     const following = (after: string | undefined) => {
       if (after === undefined) return undefined
 
@@ -336,7 +346,7 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
           (db) =>
             options.page(db, {
               where: and(found, following(after)),
-              orderBy: [desc(newest.column), desc(documents.id)],
+              orderBy: [desc(orderedBy(decoded)), desc(documents.id)],
               limit: limit + 1,
               position,
             }),

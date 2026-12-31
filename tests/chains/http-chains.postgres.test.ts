@@ -853,6 +853,37 @@ it.live.skipIf(databaseUrl === undefined)(
           payload: { commandId: "confirm", correlationId: "chain", idempotencyKey: "confirm" },
         })
 
+        // Every list of documents has the same four routes (ADR-0288).
+        const status = [
+          { field: "status", operator: "one_of" as const, values: ["confirmed"] },
+          { field: "line.quantity", operator: "above" as const, value: "0" },
+        ]
+
+        const listQuery = { legalEntityId, filter: status }
+        const sold = yield* api.Sales.listSalesOrders({
+          headers,
+          query: { ...listQuery, limit: 1 },
+        })
+        assert.deepInclude(sold.documents[0], { id: orderId, status: "confirmed" })
+        assert.deepStrictEqual(yield* api.Sales.countSalesOrders({ headers, query: listQuery }), {
+          count: 1,
+          more: false,
+        })
+        assert.deepInclude(
+          (yield* api.Sales.describeSalesOrderFilters({ headers, query: { legalEntityId } })).at(0),
+          { key: "customer", referenceTarget: "sales.customer" },
+        )
+        assert.deepStrictEqual(
+          yield* api.Sales.countSalesOrderValues({
+            headers,
+            query: { legalEntityId, field: "status", values: ["confirmed", "draft"] },
+          }),
+          [
+            { value: "confirmed", count: 1, more: false },
+            { value: "draft", count: 0, more: false },
+          ],
+        )
+
         const fulfillment = yield* api.Sales.getOrderFulfillment(sale)
 
         yield* api.Process.deliverOrder({
