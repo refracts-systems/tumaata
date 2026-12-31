@@ -64,6 +64,7 @@ import { BillingCapabilities } from "./capabilities.ts"
 import { BillingInvoiceIssuedEvent, BillingInvoiceIssuedEventPayload } from "./events.ts"
 import { makeBillExceptions } from "./bill-exceptions.ts"
 import { makeBillHolds } from "./bill-holds.ts"
+import { BillPayableTerms } from "./bill-terms.ts"
 import { makeMissingGoods } from "./missing-goods.ts"
 import { makeOrdersOfBills, ORDER, SUPPLIER_ACCOUNT } from "./bill-orders.ts"
 import { creditShare, joinMatches, matchBill } from "./matching.ts"
@@ -126,6 +127,7 @@ import {
   sideOf,
 } from "./contract.ts"
 import {
+  BillDueBeforeItsDate,
   BillLineNotOnOrder,
   BillOrdersOfOneSupplier,
   BillingDocumentNotFound,
@@ -197,6 +199,8 @@ export type DraftDocument = {
   readonly kind: InvoiceKind
   readonly partyId: string
   readonly invoiceDate: string
+  /** Of a supplier bill; a customer invoice has it in its issuance. */
+  readonly dueDate?: string
   /** The date whose tax rates apply; the invoice date unless a credit note keeps the original's. */
   readonly taxDate?: string
   readonly sourceType: string | null
@@ -356,8 +360,28 @@ export const makeBillingService = Effect.gen(function* () {
             .toSorted()
             .join() &&
         posted.invoiceDate === bill.billDate &&
-        posted.supplierReference === bill.supplierReference,
+        posted.supplierReference === bill.supplierReference &&
+        (bill.dueDate === undefined || posted.dueDate === bill.dueDate),
     )
+
+  const payableTerms = yield* BillPayableTerms
+
+  /** The day the paper names, or the one that the supplier's terms give today (BIL-BILL-8). */
+  const dueDateOf = Effect.fnUntraced(function* (bill: SupplierBill, partyId: string) {
+    const { tenantId, billDate, dueDate } = bill
+
+    if (dueDate === undefined) {
+      const { netDays } = yield* payableTerms.read(tenantId, partyId)
+
+      return addDays(billDate, netDays)
+    }
+
+    if (dueDate < billDate) {
+      return yield* Effect.fail(new BillDueBeforeItsDate({ tenantId, billDate, dueDate }))
+    }
+
+    return dueDate
+  })
 
   const lockSource = makeSourceLock(database)
   const ordersOfBills = makeOrdersOfBills(database)
@@ -540,7 +564,7 @@ export const makeBillingService = Effect.gen(function* () {
           partyId: draft.partyId,
           number: allocated.number,
           invoiceDate: draft.invoiceDate,
-          dueDate: draft.issuance?.originalTerms.dueDate,
+          dueDate: draft.dueDate ?? draft.issuance?.originalTerms.dueDate,
           issuedSnapshot,
           subtotal,
           taxTotal,
@@ -1221,6 +1245,7 @@ export const makeBillingService = Effect.gen(function* () {
           kind: "supplier_bill",
           partyId: matching.partyId,
           invoiceDate: bill.billDate,
+          dueDate: yield* dueDateOf(bill, matching.partyId),
           sourceType: joined ? SUPPLIER_ACCOUNT : ORDER,
           sourceId: joined ? matching.supplierAccountId : matching.purchaseOrderId,
           creditedInvoiceId: null,

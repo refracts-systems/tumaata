@@ -134,6 +134,7 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
+  BillPayableTerms,
   BillVarianceSubject,
   MissingGoodsSubject,
   BillingFollowsReceiptsLive,
@@ -144,6 +145,8 @@ import {
   OrderAdvancesLive,
   PayeeAccountCheckLive,
   SettlementOrderAdvancesLive,
+  PayableTermsReader,
+  PayableTermsReaderLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   PaymentApprovalSubject,
@@ -620,6 +623,10 @@ export const serviceLayers = (
         PartyLive,
         ProductServiceLive,
         BillingInvoiceLayoutServiceLive,
+        Layer.effect(BillPayableTerms, PayableTermsReader).pipe(
+          Layer.provide(PayableTermsReaderLive),
+          Layer.provide(DatabaseLive),
+        ),
       ),
     ),
   )

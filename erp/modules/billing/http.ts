@@ -182,6 +182,7 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
       billId: Schema.optionalKey(Uuid),
       purchaseOrderId: Uuid,
       billDate: CalendarDate,
+      dueDate: BillPurchaseOrdersInput.fields.dueDate,
       supplierReference: ShortString,
       lines: Schema.Array(
         Schema.Struct({
@@ -199,6 +200,7 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     payload: Schema.Struct({
       billId: BillPurchaseOrdersInput.fields.billId,
       billDate: BillPurchaseOrdersInput.fields.billDate,
+      dueDate: BillPurchaseOrdersInput.fields.dueDate,
       supplierReference: BillPurchaseOrdersInput.fields.supplierReference,
       orders: BillPurchaseOrdersInput.fields.orders,
     }),
@@ -420,6 +422,7 @@ const billingErrorPolicy = {
   BillPaymentHeld: "conflict",
   ApprovalLegalEntityMismatch: "conflict",
   BillVariancePolicyMissing: "conflict",
+  BillDueBeforeItsDate: "conflict",
   BillExceptionPeriodInvalid: "conflict",
   GoodsNotMissing: "conflict",
   MissingGoodsApprovalRequired: "conflict",

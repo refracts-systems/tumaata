@@ -212,12 +212,11 @@ Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-o
 ### `BIL-LIST-1` The bill list filters by the fields that Billing declares
 
 `BillListService` lists the supplier bills of one legal entity, the newest first, for `billing.document.read`. It
-takes conditions on the supplier, the bill date, the total, the open amount, whether the bill is open or settled, and
+takes conditions on the supplier, the bill date, the due date, the total, the open amount, whether the bill is open or settled, and
 what it was held for when it was posted. Every condition has to hold; the values of one are alternatives. A field, an
 operator, or a value that the list does not have is refused with what it does have (`ListConditionRefused`), and an
 amount always names the currency of the legal entity. A page continues after its last bill. A total and a count per
-value stop at 1,000 and say that there are more. A supplier bill has no due date here: the payment terms are
-Settlement's. A hold that an approval ended stays in "held for", because the decision is Approvals' own.
+value stop at 1,000 and say that there are more. A hold that an approval ended stays in "held for", because the decision is Approvals' own.
 
 ### `BIL-LIST-2` A condition on the content is about one line, and the list names that line
 
@@ -329,6 +328,15 @@ once, over the whole bill, and its one hold ends when nothing above the toleranc
 one order is the same as one of `billPurchaseOrder`.
 Why: [ADR-0281](../../../docs/decisions/0281-let-one-document-cover-several-orders.md).
 Enforced by: `src/bill-orders.ts`, `src/bill-holds.ts`; `tests/chains/supplier-bills.postgres.test.ts`.
+
+### `BIL-BILL-8` A supplier bill keeps the due date it was posted with
+
+The due date is the one on the supplier's paper (`dueDate`), or else the bill date plus the days of the supplier's payable
+terms on that day; without terms the bill is due at once. One before the bill date is refused (`BillDueBeforeItsDate`), and
+PostgreSQL refuses a bill without a due date. It never changes, also when the terms do. Settlement keeps the terms, and
+the runtime brings them through `BillPayableTerms`.
+Why: [ADR-0289](../../../docs/decisions/0289-keep-the-due-date-of-a-supplier-bill.md).
+Enforced by: `src/bill-terms.ts`; `invoices_issued_snapshot_check`; `tests/chains/bill-list.postgres.test.ts`.
 
 ### `BIL-MISSING-1` Goods that were billed and never came are decided by two people
 

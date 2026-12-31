@@ -47,6 +47,7 @@ const isHeld = (reason: SQL) =>
 const fields: ListFields = {
   supplier: { kind: "reference", target: "party.party", column: invoices.partyId },
   bill_date: { kind: "date", column: invoices.invoiceDate },
+  due_date: { kind: "date", column: invoices.dueDate },
   total: { kind: "money", column: invoices.total },
   open_amount: { kind: "money", column: invoices.openAmount },
   payment: {
@@ -261,6 +262,8 @@ export const BillListLive = Layer.effect(
                 supplierReference: invoices.supplierReference,
                 partyId: invoices.partyId,
                 invoiceDate: invoices.invoiceDate,
+                // Every supplier bill has one (BIL-BILL-8); the column also serves credit notes.
+                dueDate: sql<string>`${invoices.dueDate}`,
                 total: invoices.total,
                 openAmount: invoices.openAmount,
               })

@@ -8,6 +8,7 @@
 - Compatible with: ADR-0099, ADR-0102, ADR-0110, ADR-0122
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0289 (due dates of supplier bills)
 - Changes: `docs/architecture/document-rendering.md`, `docs/roadmap/README.md`
 
 ## Context

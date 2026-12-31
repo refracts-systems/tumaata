@@ -190,7 +190,7 @@ These numbers compare shapes of queries. They are not a promise for many readers
 - [ ] Saved views, their table, and their capability
 - [x] Fields of lines, with the line that matched (`BIL-LIST-2`)
 - [x] Number and date custom fields, "is not", and "is empty", for the bill list (`BIL-LIST-3`)
-- [ ] A due date of a supplier bill: Billing does not keep one, so the list cannot filter by it
+- [x] The due date of a supplier bill, which Billing keeps since [ADR-0289](./0289-keep-the-due-date-of-a-supplier-bill.md)
 - [ ] A field with a capability of its own: every field of the bill list is read with the list
 - [ ] The part in the application, from January 2027
 

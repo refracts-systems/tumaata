@@ -53,6 +53,9 @@ export const makeBillingDocumentLoader = Effect.gen(function* () {
       partyId: header.partyId,
       number: header.number,
       invoiceDate: header.invoiceDate,
+      ...(header.kind === "supplier_bill" && header.dueDate !== null
+        ? { dueDate: header.dueDate }
+        : undefined),
       subtotal: normalize(header.subtotal),
       taxTotal: normalize(header.taxTotal),
       total: normalize(header.total),

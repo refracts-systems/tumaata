@@ -6,15 +6,12 @@ import * as Layer from "effect/Layer"
 import { partyPaymentTerms, paymentTerms } from "../../../../db/schema/settlement.ts"
 import { Database } from "../../../../framework/foundation/mod.ts"
 
-/** Composed by the runtime. The authorized order confirmation supplies its tenant and Party. */
-const makeReceivableTermsReader = Effect.gen(function* () {
+/** Composed by the runtime. The authorized order confirmation or bill supplies its tenant and Party. */
+const makeTermsReader = Effect.fnUntraced(function* (side: "receivable" | "payable") {
   const database = yield* Database
 
   return {
-    read: Effect.fn("Settlement.readReceivableTerms")(function* (
-      tenantId: string,
-      partyId: string,
-    ) {
+    read: Effect.fn(`Settlement.read_${side}_terms`)(function* (tenantId: string, partyId: string) {
       const [term] = yield* database.transaction(
         (tx) =>
           tx
@@ -35,11 +32,11 @@ const makeReceivableTermsReader = Effect.gen(function* () {
               and(
                 eq(partyPaymentTerms.tenantId, tenantId),
                 eq(partyPaymentTerms.partyId, partyId),
-                eq(partyPaymentTerms.side, "receivable"),
+                eq(partyPaymentTerms.side, side),
               ),
             )
             .for("share"),
-        "settlement.receivable_terms.read",
+        `settlement.${side}_terms.read`,
       )
 
       return term ?? { termId: null, name: null, netDays: 0 }
@@ -47,11 +44,20 @@ const makeReceivableTermsReader = Effect.gen(function* () {
   }
 })
 
-export const ReceivableTermsReader = Context.Service<
-  Effect.Success<typeof makeReceivableTermsReader>
->("tumaata/Settlement/ReceivableTermsReader")
+type TermsReader = Effect.Success<ReturnType<typeof makeTermsReader>>
+
+export const ReceivableTermsReader = Context.Service<TermsReader>(
+  "tumaata/Settlement/ReceivableTermsReader",
+)
 
 export const ReceivableTermsReaderLive = Layer.effect(
   ReceivableTermsReader,
-  makeReceivableTermsReader,
+  makeTermsReader("receivable"),
 )
+
+/** The same for what the tenant owes a supplier. */
+export const PayableTermsReader = Context.Service<TermsReader>(
+  "tumaata/Settlement/PayableTermsReader",
+)
+
+export const PayableTermsReaderLive = Layer.effect(PayableTermsReader, makeTermsReader("payable"))

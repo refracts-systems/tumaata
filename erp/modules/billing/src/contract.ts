@@ -97,6 +97,8 @@ export const BillingDocument = Schema.Struct({
   partyId: Uuid,
   number: Schema.String,
   invoiceDate: CalendarDate,
+  /** Until when the supplier is paid (BIL-BILL-8). */
+  dueDate: Schema.optionalKey(CalendarDate),
   subtotal: FinancialMajorAmount,
   taxTotal: FinancialMajorAmount,
   total: FinancialMajorAmount,
@@ -214,6 +216,8 @@ export const PostCombinedInvoiceInput = Schema.Struct({
 
 const SupplierBillFields = {
   billDate: CalendarDate,
+  /** What the paper says; left out, the payment terms of the supplier give it (BIL-BILL-8). */
+  dueDate: Schema.optionalKey(CalendarDate),
   supplierReference: Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(128)),
 }
 
@@ -904,6 +908,7 @@ export type InvoiceFailure =
 type SupplierBillFailure =
   | BillingErrors.BillingDocumentIdInUse
   | BillingErrors.SupplierInvoiceAlreadyBilled
+  | BillingErrors.BillDueBeforeItsDate
   | BillingErrors.BillLineNotOnOrder
   | ApprovalLegalEntityMismatch
   | BillingErrors.NothingToInvoice

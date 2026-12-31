@@ -4,8 +4,10 @@ import * as TestClock from "effect/testing/TestClock"
 
 import { AccountingCapabilities } from "../../erp/modules/accounting/mod.ts"
 import {
+  BillDueBeforeItsDate,
   BillFields,
   BillingCapabilities,
+  BillingDocumentIdInUse,
   BillingService,
   BillListService,
 } from "../../erp/modules/billing/mod.ts"
@@ -13,6 +15,7 @@ import { InventoryCapabilities } from "../../erp/modules/inventory/mod.ts"
 import { PartyCapabilities } from "../../erp/modules/party/mod.ts"
 import { ProcurementCapabilities } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
+import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
 import { TaxCapabilities } from "../../erp/modules/tax/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { AuthorizationDenied } from "../../framework/modules/authorization/mod.ts"
@@ -39,10 +42,11 @@ const capabilities = [
   PartyCapabilities,
   ProcurementCapabilities,
   ProductCapabilities,
+  SettlementCapabilities,
   TaxCapabilities,
 ].flatMap((owner) => Object.values(owner))
 
-// [BIL-LIST-1] [BIL-LIST-2] [BIL-LIST-3] ADR-0288
+// [BIL-BILL-8] [BIL-LIST-1] [BIL-LIST-2] [BIL-LIST-3] ADR-0288
 it.effect.skipIf(databaseUrl === undefined)(
   "filters supplier bills by their own fields, their lines, and the company's fields",
   () =>
@@ -84,11 +88,29 @@ it.effect.skipIf(databaseUrl === undefined)(
             yield* receive("400", "2026-12-01")
           }
 
+          const settlement = yield* SettlementService
+
+          const month = yield* settlement.createPaymentTerm({
+            ...scope,
+            code: "NET30",
+            name: "30 hari",
+            netDays: 30,
+          })
+
+          yield* settlement.assignPartyTerm({
+            ...scope,
+            partyId: one.partyId,
+            side: "payable",
+            paymentTermId: month.id,
+            onlyIfNone: true,
+          })
+
           // Five bags of cement and 200 boxes of nails: neither line is more than 100 of cement.
-          const mixed = yield* billing.billPurchaseOrders({
+          const mixedBill = {
             ...scope,
             billId: uuidv7(),
             billDate: "2026-12-10",
+            dueDate: "2026-12-31",
             supplierReference: "CAMPUR",
             orders: [cementOrder, nailOrder].map(
               ({ purchaseOrderId, purchaseOrderLineId }, at) => ({
@@ -98,7 +120,9 @@ it.effect.skipIf(databaseUrl === undefined)(
                 ],
               }),
             ),
-          })
+          }
+
+          const mixed = yield* billing.billPurchaseOrders(mixedBill)
 
           const large = yield* cementOrder.bill("BESAR", { quantity: "120" }, "2026-12-12")
           const small = yield* other.bill("KECIL", { quantity: "40" }, "2026-12-14")
@@ -175,6 +199,47 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(
             yield* find({ field: "payment", operator: "one_of", values: ["settled"] }),
             [],
+          )
+
+          // ---- The due date is that of the paper, or else the one the supplier's terms gave that day.
+          yield* settlement.changePaymentTerm({
+            ...scope,
+            paymentTermId: month.id,
+            name: "60 hari",
+            netDays: 60,
+            reason: "Kesepakatan baru",
+          })
+          assert.deepStrictEqual(
+            (yield* page()).bills.map(({ dueDate }) => dueDate),
+            ["2026-12-19", "2026-12-14", "2027-01-11", "2026-12-31"],
+          )
+          assert.strictEqual(large.dueDate, "2027-01-11")
+          assert.deepStrictEqual(yield* find({ field: "due_date", operator: "past" }), [
+            "dear",
+            "small",
+          ])
+          assert.deepStrictEqual(
+            yield* find({ field: "due_date", operator: "next_days", days: 14 }),
+            ["mixed"],
+          )
+
+          // A repeated request returns the bill, unless it now says another day.
+          const { dueDate: _asked, ...withoutDueDate } = mixedBill
+          assert.strictEqual((yield* billing.billPurchaseOrders(withoutDueDate)).id, mixed.id)
+          assert.instanceOf(
+            yield* Effect.flip(billing.billPurchaseOrders({ ...mixedBill, dueDate: "2027-01-05" })),
+            BillingDocumentIdInUse,
+          )
+          assert.instanceOf(
+            yield* Effect.flip(
+              billing.billPurchaseOrders({
+                ...mixedBill,
+                billId: uuidv7(),
+                supplierReference: "MUNDUR",
+                dueDate: "2026-12-09",
+              }),
+            ),
+            BillDueBeforeItsDate,
           )
 
           // ---- What is inside. Both conditions are about one line, and the row says which.
@@ -352,6 +417,7 @@ it.effect.skipIf(databaseUrl === undefined)(
             [
               "supplier",
               "bill_date",
+              "due_date",
               "total",
               "open_amount",
               "payment",

@@ -74,7 +74,9 @@ export const invoices = billingSchema.table(
     unique("invoices_tenant_id_id_key").on(table.tenantId, table.id),
     check(
       "invoices_issued_snapshot_check",
-      sql`${table.openedOn} is not null or (${table.issuedSnapshot} is null and ${table.dueDate} is null) or
+      sql`${table.openedOn} is not null or (${table.issuedSnapshot} is null and case ${table.kind}
+          when 'supplier_bill' then (${table.dueDate} >= ${table.invoiceDate}) is true
+          else ${table.dueDate} is null end) or
         (${table.issuedSnapshot} is not null and ${table.dueDate} is not null
           and ${table.kind} = 'customer_invoice' and ${table.dueDate} >= ${table.invoiceDate}
           and (${table.issuedSnapshot}->>'schemaVersion' = '2'
@@ -113,6 +115,9 @@ export const invoices = billingSchema.table(
     index("invoices_open_bills_idx")
       .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)
       .where(sql`${table.kind} = 'supplier_bill' and ${table.openAmount} > 0`),
+    index("invoices_bills_due_idx")
+      .on(table.tenantId, table.legalEntityId, table.dueDate)
+      .where(sql`${table.kind} = 'supplier_bill'`),
     index("invoices_bills_total_idx")
       .on(table.tenantId, table.legalEntityId, table.total)
       .where(sql`${table.kind} = 'supplier_bill'`),

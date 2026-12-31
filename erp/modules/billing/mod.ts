@@ -104,6 +104,7 @@ export {
   BillLineNotOnOrder,
   BillOrdersOfOneSupplier,
   BillPaymentHeld,
+  BillDueBeforeItsDate,
   BillExceptionPeriodInvalid,
   BillVariancePolicyMissing,
   GoodsNotMissing,
@@ -185,6 +186,8 @@ export type {
 } from "./src/opening-items.ts"
 
 export { BillingInvoiceLayout, BillingInvoiceLayoutLive } from "./src/print-layout.ts"
+
+export { BillPayableTerms } from "./src/bill-terms.ts"
 
 export { BillFields, BillFieldsLive } from "./src/bill-fields.ts"
 

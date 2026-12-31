@@ -49,6 +49,7 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
+  BillPayableTerms,
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
@@ -93,6 +94,8 @@ import {
   OrderAdvancesLive,
   PayeeAccountCheckLive,
   SettlementOrderAdvancesLive,
+  PayableTermsReader,
+  PayableTermsReaderLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   SettlementLive,
@@ -372,6 +375,10 @@ export const erpChainLayers = (
         legalEntityDays,
         approvals,
         messaging,
+        Layer.effect(BillPayableTerms, PayableTermsReader).pipe(
+          Layer.provide(PayableTermsReaderLive),
+          Layer.provide(database),
+        ),
       ),
     ),
   )

@@ -84,6 +84,7 @@ export const ListedBill = Schema.Struct({
   supplierReference: Schema.NullOr(Schema.String),
   partyId: Uuid,
   invoiceDate: CalendarDate,
+  dueDate: CalendarDate,
   total: FinancialMajorAmount,
   openAmount: FinancialMajorAmount,
   /** Why the bill is in the list, when that is in no column (ADR-0288). */
