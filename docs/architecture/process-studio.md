@@ -1290,7 +1290,9 @@ Version 1 simulation focuses on:
   ([ADR-0302](../decisions/0302-set-approval-levels-inside-the-approval-step.md));
 - one view of all rules of a version: a decision matrix, the links from data to rules to roles, and the same content for an
   agent. It is worked out by the engine that replays documents and is never written by hand. An agent reads it and may
-  propose a draft, and holds no names of people and no documents.
+  propose a draft, and holds no names of people and no documents;
+- one document may skip one step, with a reason and a decision by another person, where the module and the version allow it
+  ([ADR-0303](../decisions/0303-let-one-document-skip-one-step.md)).
 
 A draft can be discarded by whoever may draft. It is kept and can be restored while the flow has no other draft, and its
 number is not used again. A draft that nobody has changed since it was made leaves nothing behind. Discarding changes nothing for the version in force.
