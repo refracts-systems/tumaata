@@ -40,7 +40,7 @@ cannot change, and cancellation (`confirmed -> cancelled`,
 idempotent) preserves them.
 PostgreSQL enforces these invariants. A cancelled order never reconfirms, and cancelling an order
 that has a receipt fails with `PurchaseOrderHasReceipts`.
-Enforced by: `src/order-lifecycle.ts`, the one place that decides confirmation and cancellation for
+Enforced by: `tests/order-lifecycle.proof.ts` (proof); `src/order-lifecycle.ts`, the one place that decides confirmation and cancellation for
 both stores; `tests/order-lifecycle.test.ts` (state-machine properties);
 `tests/order-lifecycle.differential.postgres.test.ts` (memory and PostgreSQL answer one scenario
 alike); the PostgreSQL triggers `purchase_order_mutation_trigger`,
@@ -62,7 +62,7 @@ The key returns the recorded result only while the order is still confirmed: a r
 cancellation fails with `PurchaseOrderInvalidState` (`cancelled`) for any key, as in `SAL-ORDER-2`.
 The memory store (`makeProcurementTestLayer`) does not apply the approval policy of `PRC-REL-1`:
 Approvals has no memory implementation, so approval gating is verified against PostgreSQL only.
-Enforced by: `src/order-lifecycle.ts`; `tests/order-lifecycle.test.ts`;
+Enforced by: `tests/order-lifecycle.proof.ts` (proof); `src/order-lifecycle.ts`; `tests/order-lifecycle.test.ts`;
 `tests/order-lifecycle.differential.postgres.test.ts`; the unique constraint above.
 
 ### `PRC-NUM-1` A purchase order is numbered when confirmed

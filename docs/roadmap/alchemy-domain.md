@@ -106,6 +106,10 @@ start of a phase:
 - `alchemy.host-role`: the host connects as `tumaata_domain_host` with least privilege
   (`docs/operations/database-roles.md`), proven by a test on the host.
 
+The pool test of phase 0 ran on beta.87. It follows beta.88 and compiles, and has to run on a Docker
+Swarm again before a cutover. The host's role no longer needs `CREATE` on the schema, because the
+migrations make all that the host looks for.
+
 Production also needs a deployment ADR for the runner image, which needs Alchemy at build time.
 
 ### Class A (`alchemy.class-a`)
@@ -173,6 +177,11 @@ for the gates `alchemy.host-role` and `alchemy.rebuild`, and only a rule that mo
 
 **Stop if:** for a rule, neither acceptance nor a PostgreSQL transaction boundary is possible. That
 rule stays table-backed, and so do the aggregates it touches.
+
+## Proofs
+
+[ADR-0291](../decisions/0291-prove-the-pure-money-and-stock-decisions.md) proves pure decisions of the
+table-backed modules with the same package. Proofs move no authority and wait for no phase.
 
 ## Measures
 

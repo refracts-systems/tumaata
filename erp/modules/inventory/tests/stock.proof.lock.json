@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "rules": {
+    "StockBalance": {
+      "NoQuantityIsNegative": {
+        "kind": "invariant",
+        "source": "(balance) =>\n      balance.onHand >= 0n &&\n      balance.reserved >= 0n &&\n      balance.inspection >= 0n &&\n      balance.blocked >= 0n"
+      },
+      "ReservedNeverExceedsOnHand": {
+        "kind": "invariant",
+        "source": "(balance) => balance.reserved <= balance.onHand"
+      },
+      "ConditionsNeverExceedOnHand": {
+        "kind": "invariant",
+        "source": "(balance) =>\n      balance.inspection + balance.blocked <= balance.onHand"
+      },
+      "AChangeOfConditionMovesNoStock": {
+        "kind": "transition",
+        "source": "({ before, after, command }) =>\n      !Predicate.isTagged(command, \"ChangeCondition\") ||\n      (after.onHand === before.onHand && after.reserved === before.reserved)"
+      },
+      "AReservationTakesOnlyAvailableStock": {
+        "kind": "transition",
+        "source": "({ before, after, command }) =>\n      !Predicate.isTagged(command, \"Reserve\") ||\n      after.reserved === before.reserved ||\n      after.inspection + after.blocked + after.reserved <= after.onHand"
+      }
+    },
+    "Reservation": {
+      "ClosesOnce": {
+        "kind": "invariant",
+        "source": "(reservation) =>\n      reservation.timesClosed === (reservation.status === \"active\" ? 0n : 1n)"
+      },
+      "AClosedReservationStaysAsItWasClosed": {
+        "kind": "transition",
+        "source": "({ before, after }) =>\n      before.status === \"active\" || after.status === before.status"
+      }
+    }
+  }
+}

@@ -151,6 +151,7 @@ A held supplier bill (`BIL-BILL-2`) is not settled by a payment, an advance, or 
 `releaseSettlement` opens again what one source settled, when the module that owns the source cancels it:
 the settlement stays, and an opposite one is added under the same id, on or after its day. Releasing twice
 changes nothing (ADR-0208).
+Proved by: `tests/settlement.proof.ts` ([ADR-0291](../../../docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md)).
 
 ### `BIL-READ-1` A document is read in its own legal entity
 

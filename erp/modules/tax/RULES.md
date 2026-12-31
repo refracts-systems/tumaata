@@ -15,6 +15,8 @@ Why: [ADR-0098](../../../docs/decisions/0098-adopt-a-neutral-tax-module.md),
 
 ### `TAX-CALC-1` Tax is rounded half up per line
 
+Proved by: `tests/tax.proof.ts` ([ADR-0291](../../../docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md)).
+
 ### `TAX-CALC-2` Tax is computed per line and per code, in one direction
 
 A sales code cannot be used for a purchase and the reverse; a code of the other direction is

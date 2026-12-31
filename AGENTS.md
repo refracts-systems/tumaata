@@ -146,6 +146,9 @@ third-party module ([ADR-0091](./docs/decisions/0091-adopt-framework-and-flagshi
   after the owner accepts its review document in `docs/proposals/alchemy-domain/`. Until an
   aggregate's cutover, its tables and current rules stay authoritative; never make one fact
   authoritative in both a table and a stream.
+- [ADR-0291](./docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md) proves pure money and
+  stock decisions in `tests/*.proof.ts`. When a proof fails, fix the code; only the owner changes a
+  locked rule, so never run `UPDATE_VERIFY_LOCK=1` or edit a lock file to make a test pass.
 
 ## Subsystem Rules
 

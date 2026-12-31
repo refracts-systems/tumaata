@@ -20,6 +20,7 @@ Receiving and reserving are atomic. A reservation above available stock fails wi
 and changes nothing. A reservation is released or fulfilled exactly once. Available stock is on hand less
 what is in inspection, blocked, and reserved (`INV-COND-1`). Reserved stock can be put in inspection or
 blocked later; the reservation then stays and cannot be fulfilled (`INV-COND-2`).
+Proved by: `tests/stock.proof.ts` ([ADR-0291](../../../docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md)).
 
 ### `INV-STOCK-2` Stock is the sum of append-only movements
 
@@ -35,6 +36,7 @@ append rolls the correction back.
 ### `INV-STOCK-4` Unit-of-measure corrections apply once and keep reservations
 
 A normalized UOM correction is applied once per request and preserves reserved stock.
+Proved by: `tests/stock.proof.ts` ([ADR-0291](../../../docs/decisions/0291-prove-the-pure-money-and-stock-decisions.md)).
 
 ### `INV-STOCK-5` A warehouse's legal entity and branch bound its stock
 
@@ -360,7 +362,7 @@ an issue for a delivery refuses it.
 A receipt arrives `available`, unless `StockArrivalCheck` names the item: the units then go to `inspection`
 or `blocked` in the transaction of the receipt, with the document that will decide as the source. Nobody
 sees them available in between. Without a quality module nothing is named.
-Enforced by: `src/stock-rules.ts`; `src/tracking.ts`; triggers of the migration `stock_condition`;
+Enforced by: `tests/stock.proof.ts` (proof); `src/stock-rules.ts`; `src/tracking.ts`; triggers of the migration `stock_condition`;
 `tests/chains/stock-condition.postgres.test.ts`.
 
 ### `INV-COND-2` A change of condition is a recorded fact, not a movement
@@ -384,7 +386,7 @@ Goods that were thrown away are a stock count of the units still in that conditi
 `condition` a line counts everything on hand, and what is short leaves the available stock.
 
 An identity assignment is refused while the item has unusable stock (`StockIdentityWorkOpen`).
-Enforced by: `src/stock-conditions.ts`; `src/stock-keeping.ts`; `src/identity-assignments.ts`;
+Enforced by: `tests/stock.proof.ts` (proof); `src/stock-conditions.ts`; `src/stock-keeping.ts`; `src/identity-assignments.ts`;
 `tests/chains/stock-condition.postgres.test.ts`.
 
 ### `INV-COND-3` A lot is held in every warehouse at once

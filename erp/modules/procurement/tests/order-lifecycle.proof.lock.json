@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "rules": {
+    "PurchaseOrderLife": {
+      "OnlyADraftHasNoConfirmationKey": {
+        "kind": "invariant",
+        "source": "(order) =>\n      (order.status === \"draft\") === (order.confirmationIdempotencyKey === null)"
+      },
+      "AnOrderIsConfirmedAtMostOnce": {
+        "kind": "invariant",
+        "source": "(order) =>\n      order.confirmations === (order.status === \"draft\" ? 0n : 1n)"
+      },
+      "AnOrderNeverGoesBack": {
+        "kind": "transition",
+        "source": "({ before, after }) =>\n      (before.status !== \"draft\" || after.status !== \"cancelled\") &&\n      (before.status !== \"confirmed\" || after.status !== \"draft\") &&\n      (before.status !== \"cancelled\" || after.status === \"cancelled\")"
+      },
+      "TheConfirmationKeyNeverChanges": {
+        "kind": "transition",
+        "source": "({ before, after }) =>\n      before.confirmationIdempotencyKey === null ||\n      after.confirmationIdempotencyKey === before.confirmationIdempotencyKey"
+      }
+    }
+  }
+}
