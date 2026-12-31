@@ -3,9 +3,9 @@
 Source: [bring-shrubbery/squircle-js](https://github.com/bring-shrubbery/squircle-js), commit
 `cb13fda2322fd3ce119df727f917bc1068e9ae52` (2026-12-29), under its MIT license in `LICENSE`. Upstream supports Solid 1 only.
 
-This is a trial on Solid 2.0.4. Nothing in tumaata uses it, and the web application stays on Solid 2.0.0. `pnpm-workspace.yaml`
-gives this package alone the signals and the compiler of 2.0.4. Before the application uses it, an ADR decides that, and it
-moves to the Solid version of the application.
+This is a trial on Solid 2.0.4. Nothing in tumaata uses the copy, and the web application stays on Solid 2.0.0. `pnpm-workspace.yaml`
+gives this package alone the signals and the compiler of 2.0.4. The application takes only `src/tumaata/`, without the copy
+(ADR-0290).
 
 | Here | Upstream |
 | --- | --- |
@@ -25,7 +25,7 @@ Left out: the packages for React, Vue, and Svelte, the build, and the example wi
 
 ## The surface of tumaata
 
-`src/tumaata/` tries the rules of ADR-0272 without a script on the page. `shape.ts` turns the outline of `figma-squircle` into CSS
+`src/tumaata/` draws the corners of ADR-0272 without a script on the page, as ADR-0290 decides. `shape.ts` turns the outline of `figma-squircle` into CSS
 `shape()`: the corners keep their size and only the straight sides stretch, so one value per radius fits every size and no
 `ResizeObserver` is needed. The background and the line of 1px are layers behind the content; the control is not clipped, so its
 focus ring and shadow stay whole. After a change in `shape.ts`, write `squircle.css` with `pnpm --filter @squircle-js/solid styles`;

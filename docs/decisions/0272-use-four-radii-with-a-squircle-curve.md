@@ -7,6 +7,7 @@
 - Amends: ADR-0177 (the radius of the sheet: 18px instead of 16px)
 - Supersedes: None
 - Superseded by: None
+- Amended by: ADR-0290 (the curve is drawn by CSS, without a script, and outlined buttons have it too)
 - Changes: `docs/design/DESIGN.md`, `docs/design/tumaata/tokens.json`, the boards of page 0
 
 > **Related documents**
