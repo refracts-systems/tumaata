@@ -139,7 +139,8 @@ module, not in the flagship core; **No** = deliberately not copied (Section 9).
 | Attachments, audit trail, chatter                                            | Mail thread, attachments            | Attachments, change documents                | `framework` attachments port + owner audit facts                     | framework          | Core (audit, attachments); chat No              |
 | Email and notifications                                                      | Discuss, mail                       | Output management                            | `communication` (move to framework when a second consumer exists)    | erp → framework    | Core                                            |
 | Point of sale, eCommerce, website, marketing                                 | POS, Website, eCommerce, Marketing  | Commerce Cloud, Marketing Cloud              | `framework/modules/integrations` connectors to external shops        | integration        | No as modules                                   |
-| Documents, sign, knowledge, helpdesk, fleet, field service, rental, planning | Separate apps                       | Various LoB clouds                           | —                                                                    | —                  | No in flagship; candidates for `extensions/`    |
+| Helpdesk                                                                     | Helpdesk                            | Service Cloud                                | `extensions/helpdesk`                                                | extension          | Extension (exists), [ADR-0285](../decisions/0285-place-a-module-by-what-the-core-needs.md)|
+| Documents, sign, knowledge, fleet, field service, rental, planning           | Separate apps                       | Various LoB clouds                           | —                                                                    | —                  | No in flagship; candidates for `extensions/`    |
 
 ## 5. Gap analysis per module
 
@@ -404,7 +405,7 @@ both chains in the web app. Both are tracked in
 | Group consolidation, multi-GAAP parallel ledgers, IFRS 15/16 subledgers               | SAP                        | Enterprise-only; revisit only with a named user and an ADR                                                       |
 | GRC suite                                                                             | SAP                        | SoD and audit live in authorization and owner facts                                                              |
 | Website builder, eCommerce, POS, marketing suite                                      | Odoo                       | Integrate with external shops and marketplaces through connectors instead                                        |
-| Discuss, Knowledge, Documents, Sign, Helpdesk, Fleet, Rental, Field Service           | Odoo                       | Not ERP core for the segment; candidates for `extensions/`                                                       |
+| Discuss, Knowledge, Documents, Sign, Fleet, Rental, Field Service           | Odoo                       | Not ERP core for the segment; candidates for `extensions/`                                                       |
 | Payroll in the flagship                                                               | Odoo, SAP                  | Heavily localized and regulated; a localization extension or partner integration                                 |
 | BI and self-service analytics platform                                                | SAP SAC, Odoo spreadsheets | Fixed SQL reports and CSV/XLSX export first; the analytic plane stays a target design (ADR-0093), not a BI suite |
 

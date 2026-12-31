@@ -7,7 +7,7 @@ services, and independently deployable frontend infrastructure.
 ## Framework and ERP
 
 tumaata is an ERP framework (`framework/`) with a flagship ERP (`erp/`) built on it like any
-third-party module; `extensions/` will hold modules from other developers. See
+third-party module; `extensions/` holds modules that the core does not need. See
 [ADR-0091](./docs/decisions/0091-adopt-framework-and-flagship-erp.md) and the
 [framework reset proposal](./docs/proposals/framework-reset.md). Removed subsystems are gone from the
 tree; their history is in git. TigerBeetle
@@ -67,7 +67,8 @@ Procurement ownership, the Purchase Order lifecycle, and receipt activation gate
   integrations, catalog) with public `mod.ts` entries;
 - `erp/modules/`: flagship ERP business modules with public `mod.ts` entries;
 - `erp/runtime/`: ERP composition roots, API server, and workers;
-- `extensions/`: modules from other developers, empty until one exists;
+- `extensions/`: modules the core does not need, by tumaata and by others
+  ([ADR-0285](./docs/decisions/0285-place-a-module-by-what-the-core-needs.md));
 - `packages/`: copies of open-source packages that upstream has not released yet, each with an `UPSTREAM.md`;
 - `apps/web/`: the separate frontend application; and
 - `db/`: schema and migration authority.
