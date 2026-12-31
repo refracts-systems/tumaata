@@ -16,6 +16,7 @@
 > - Custom fields: [`./0176-let-custom-fields-reference-released-documents.md`](./0176-let-custom-fields-reference-released-documents.md)
 > - Pages and their addresses: [`./0252-leave-open-pages-to-browser-tabs.md`](./0252-leave-open-pages-to-browser-tabs.md)
 > - Search: [`../architecture/search-architecture.md`](../architecture/search-architecture.md)
+> - The board that explains the part: [`PR-9-menyaring`](../design/tumaata/mockups/PR-9-menyaring.dc.html.txt)
 > - The drawn part: [`../design/tumaata/mockups/saringan-tumaata.js.txt`](../design/tumaata/mockups/saringan-tumaata.js.txt)
 
 ## Context

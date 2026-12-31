@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PR-9 · Menyaring</title>
+<script src="./support.js"></script>
+<script src="./saringan-tumaata.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&amp;family=Rubik:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>*{box-sizing:border-box}body{margin:0}.ex{width:1440px;max-width:100%;padding:48px 40px 56px;background:#F3F3F5;color:#1C1C1E;font:400 15px/22px 'Golos Text',Arial,sans-serif}h1{margin:0 0 8px;font:600 34px/42px 'Rubik',Arial,sans-serif;letter-spacing:-.02em;text-wrap:balance}h2{margin:0 0 4px;font:600 22px/28px 'Rubik',Arial,sans-serif}h3{margin:0 0 8px;font:600 16px/22px 'Rubik',Arial,sans-serif}.eb{margin:0 0 8px;font:500 14px/20px 'Golos Text',Arial,sans-serif;color:#5F5F67}.p{margin:0;font-size:16px;line-height:24px;color:#4A4A52;max-width:76ch}
+.ph{flex:none;display:block}.k_{background:#fff;border-radius:18px;padding:24px;margin-top:24px;min-width:0}.c{margin:0 0 16px;color:#5F5F67;font-size:14px;line-height:20px;max-width:90ch}ul,ol{margin:0;padding:0;list-style:none}.d2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.d2>.k_{margin-top:24px}.d2+.d2{margin-top:0}
+.at{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px;counter-reset:a}.at li{counter-increment:a}.at b{display:block;font:600 16px/22px 'Rubik',Arial,sans-serif;margin-bottom:2px}.at b::before{content:counter(a) '. '}.at span{color:#3A3A40}
+.pr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.vd{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-weight:600}.vd.y .ph{color:#506E2C}.vd.x .ph{color:#BA1A2B}.pr p.c{margin:10px 0 0}
+.ng{display:grid;gap:2px}.ng li{display:flex;align-items:center;gap:10px;min-height:40px}.ng span{color:#5F5F67}
+.ke{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;padding:14px 16px;border-radius:14px;background:#F7F7F9}.ke div{display:flex;align-items:center;gap:8px;min-height:36px;font-weight:500}.ke .mt{color:#6B6B73}.ke .ak{font-weight:600}.ke .gg{color:#BA1A2B}.ke .hd{color:#7A4B00}.ke .ok{color:#506E2C}.ke.g{margin-top:12px;background:#1E1E21;color:#F3F3F5}.ke.g .mt{color:#9C9CA5}.ke.g .gg{color:#FF9AA2}.ke.g .hd{color:#E6C27A}.ke.g .ok{color:#B3CC8E}
+.be li{display:grid;grid-template-columns:220px minmax(0,1fr);gap:4px 20px;padding:10px 0;border-top:1px solid #EFEFF2}.be li:first-child{border-top:0;padding-top:0}.be b{font-weight:600}
+@media(max-width:900px){.d2,.pr{grid-template-columns:minmax(0,1fr)}.d2{gap:0}.at,.ks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.ex{padding:28px 16px}.k_{padding:16px}h1{font-size:26px;line-height:32px}.at,.be li{grid-template-columns:minmax(0,1fr)}.sz{grid-template-columns:repeat(3,minmax(0,1fr))}.dn{grid-template-columns:minmax(0,1fr)}.so,.ke{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+<style>.t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.t3 p{margin:0 0 6px}.t3 .tk{color:#5F5F67;font-size:14px;line-height:20px}
+.tl{border-top:1px solid #E3E3E8;margin-top:14px}.tr{display:grid;grid-template-columns:150px minmax(0,1.3fr) minmax(0,1.2fr) 110px 150px 130px;gap:16px;align-items:center;min-height:44px;border-bottom:1px solid #EFEFF2;font-size:14px;line-height:20px}.tr.h{min-height:36px;color:#5F5F67;font-size:13px}.tl.rp .tr:not(.h){min-height:32px}.tr .n{text-align:right;font-variant-numeric:tabular-nums}.tr.nj>:nth-child(6),.tr.no>:nth-child(5){display:none}.ks9{padding:28px 0 8px;font-size:16px}
+.jb{display:grid;grid-template-columns:150px minmax(0,1.5fr) minmax(0,1.2fr) minmax(0,1.4fr);gap:8px 20px;align-items:center;padding:8px 0;border-top:1px solid #EFEFF2;font-size:14px;line-height:20px}.jb.h{border:0;color:#5F5F67;font-size:13px}.jb b{font-size:15px}.co{font:500 14px/20px 'Rubik',Arial,sans-serif;min-height:40px;padding:4px 14px;border:1px solid #8E8E96;border-radius:10px;background:#fff;color:#1C1C1E;cursor:pointer;text-align:left}.co:hover{background:#ECECEF}.co:focus-visible{outline:3px solid #3E574F;outline-offset:1px}
+.kd9{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}.kd9>div,.bx{min-width:0}.kd9 p{margin:0 0 8px;font-weight:600}.bx{padding:16px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #E3E3E8}.bx.dk{background:#18201D;box-shadow:none}.hp9{width:min(326px,100%)}
+.lama{display:flex;flex-wrap:wrap;gap:6px}.lama span{padding:8px 14px;border-radius:10px;background:#F1F1F4;font:500 14px/20px 'Rubik',Arial,sans-serif;color:#5F5F67}.lama .on{background:#DCE8E3;color:#1C1C1E}
+@media(max-width:900px){.t3{grid-template-columns:minmax(0,1fr)}.tr{grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:8px 0}.tr.h{display:none}.tr>:nth-child(3),.tr>:nth-child(6){display:none}.tr .n{grid-column:2;grid-row:1}.jb{grid-template-columns:minmax(0,1fr)}.jb.h{display:none}}</style>
+</helmet>
+<main class="ex">
+<p class="eb">0 · Primitif · PR-9</p>
+<h1>Menyaring: satu alat untuk semua daftar</h1>
+<p class="p">Daftar tidak menggambar tombol saringannya sendiri. Modul pemilik data menyebut bidang apa saja yang bisa disaring, dan alat ini yang menampilkannya. Bidang baru dari perusahaan atau aplikasi tambahan muncul tanpa mengubah layar (ADR-0288).</p>
+<section class="k_"><h2>Coba di sini</h2><p class="c">Dua belas tagihan contoh. Klik Saring, ubah salah satu syarat, lalu simpan sebagai tampilan.</p>
+<div data-tmsr="pr9"></div>
+<div class="tl {{ rpt }}" role="table" aria-label="Tagihan contoh"><div class="tr h {{ kls }}" role="row"><span role="columnheader">Nomor</span><span role="columnheader">Pemasok</span><span role="columnheader">Status</span><span role="columnheader">Jatuh tempo</span><span class="n" role="columnheader">Nilai</span><span role="columnheader">Proyek</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="12"><div class="tr {{ kls }}" role="row"><b role="cell">{{r.no}}</b><span role="cell">{{r.pem}}</span><span role="cell">{{r.st}}</span><span role="cell">{{r.jt}}</span><span class="n" role="cell">{{r.rp}}</span><span role="cell">{{r.pr}}</span></div></sc-for>
+<sc-if value="{{ kosong }}" hint-placeholder-val="{{ false }}"><div class="ks9">Tidak ada tagihan yang cocok. Lepas satu syarat, atau pilih tampilan lain.</div></sc-if></div></section>
+<section class="k_"><h2>Tiga bagian yang tidak bercampur</h2><p class="c">Masing-masing menjawab satu pertanyaan.</p><div class="t3">
+<div><h3>Tampilan</h3><p>Pertanyaan yang sering ditanyakan, diberi nama. Isinya syarat dan kolom.</p><p class="tk">Dari Tumaata, dari perusahaan, atau milik sendiri. Tidak menambah hak siapa pun: dua orang bisa melihat baris yang berbeda di tampilan yang sama.</p></div>
+<div><h3>Saring</h3><p>Satu syarat: bidang, pembanding, dan nilai.</p><p class="tk">Angka di sebelah pilihan ikut syarat lain yang sedang dipakai, jadi pilihan yang akan kosong sudah terlihat sebelum diklik.</p></div>
+<div><h3>Tabel</h3><p>Kolom dan tinggi baris.</p><p class="tk">Hanya mengubah cara membaca. Baris yang tampil tidak pernah berubah karenanya.</p></div></div></section>
+<section class="k_"><h2>Jenis bidang menentukan pembandingnya</h2><p class="c">Klik contohnya. Syaratnya langsung dipasang di daftar paling atas.</p>
+<div class="jb h"><span>Jenis</span><span>Pembanding</span><span>Contoh bidang</span><span>Coba</span></div>
+<sc-for list="{{jenis}}" as="j" hint-placeholder-count="6"><div class="jb"><b>{{j.n}}</b><span>{{j.o}}</span><span>{{j.b}}</span><span><sc-if value="{{ j.ada }}" hint-placeholder-val="{{ true }}"><button class="co" type="button" onClick="{{ j.coba }}">{{j.c}}</button></sc-if>{{j.ket}}</span></div></sc-for></section>
+<div class="d2"><section class="k_"><h2>Keadaan</h2><p class="c">Alat yang sama, semuanya bisa dicoba.</p><div class="kd9">
+<div><p>Diubah, belum disimpan</p><div class="bx"><div data-tmsr="pr9-ubah"></div></div></div>
+<div><p>Satu tampilan saja, jadi satu baris</p><div class="bx"><div data-tmsr="pr9-satu"></div></div></div>
+<div><p>Tema gelap</p><div class="bx dk"><div data-tmsr="pr9-gelap"></div></div></div></div></section>
+<section class="k_"><h2>Di HP</h2><p class="c">Deretan tampilan menjadi satu tombol, dan pilihannya terbuka dari bawah layar. Semua yang disentuh setinggi 44 px.</p><div class="bx hp9"><div data-tmsr="pr9-hp"></div></div>
+<h3 style="margin-top:28px">Kapan bukan saringan</h3><ul class="be"><li><b>Mengisi formulir</b><span>Prioritas tiket baru adalah isian. Pakai pilihan di PR‑3.</span></li><li><b>Pindah bagian</b><span>Antrean dan Perjanjian layanan berbeda isinya. Pakai tab di PR‑6.</span></li><li><b>Mencari satu hal</b><span>Nomor yang sudah diketahui dibuka dari Ctrl K di PR‑5.</span></li></ul></section></div>
+<section class="k_"><h2>Sembilan aturan</h2><p class="c">Yang tebal adalah aturannya, di bawahnya artinya bagi orang yang memakai.</p><ol class="at"><li><b>Atau di dalam bidang, dan di antara bidang</b><span>Dua pemasok boleh dipilih sekaligus. Syarat pemasok dan syarat tanggal harus cocok dua-duanya.</span></li><li><b>Yang tersembunyi tidak bisa disaring</b><span>Bidang yang tidak boleh dibaca seseorang tidak muncul di daftarnya, juga tidak di jumlahnya.</span></li><li><b>Tampilan tidak menyimpan sendiri</b><span>Begitu berubah tertulis “diubah”. Orangnya yang memilih menyimpan atau mengembalikan.</span></li><li><b>Paling banyak empat yang disematkan</b><span>Sisanya di menu Tampilan. Jumlah hanya dihitung untuk yang disematkan.</span></li><li><b>Uang selalu dengan mata uangnya</b><span>Syarat rupiah tidak pernah ikut menangkap tagihan dolar.</span></li><li><b>Tanggal ikut berjalan</b><span>“7 hari ke depan” dihitung lagi setiap hari. Yang disimpan syaratnya, bukan tanggalnya.</span></li><li><b>Syarat yang rusak menghentikan tampilan</b><span>Kalau bidangnya sudah dihapus, syarat itu disebut namanya. Tidak dilewati diam-diam.</span></li><li><b>Kosong selalu memberi jalan keluar</b><span>Daftar yang kosong menyebut apa yang bisa dilepas.</span></li><li><b>Kata yang dicari tidak ikut disimpan</b><span>Kolom cari untuk menemukan satu hal sekarang, tampilan untuk pertanyaan yang berulang.</span></li></ol></section>
+<section class="k_"><h2>Yang digantikan</h2><p class="c">Deretan tombol mencampur pertanyaan, bidang, dan cara membaca.</p><div class="pr"><div><p class="vd x"><svg class="ph " width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>Dulu, di tiap layar berbeda</p><div class="lama"><span class="on">Semua</span><span>Lewat jatuh tempo</span><span>PT Kaca Prima</span><span>Di atas 100 jt</span><span>Padat</span></div><p class="c">Hanya satu yang bisa menyala. Pertanyaan baru berarti tombol baru, dan perusahaan tidak bisa menambah sendiri.</p></div><div><p class="vd y"><svg class="ph " width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg>Sekarang</p><div data-tmsr="pr9-baru"></div><p class="c">Tiga syarat berlaku bersama, dan bisa disimpan dengan nama.</p></div></div></section>
+<section class="k_"><h2>Keadaan mockup dan kode</h2><p class="c">31 Desember 2026.</p><ul class="be"><li><b>Mockup</b><span>Dipakai di E8, E11, E14, E18, E21, E22, E24, E28, L2, L3, L6, L7, dan L8.</span></li><li><b>Backend, belum dibangun</b><span>Tiap daftar baru menerima beberapa syarat tetap. Bidang yang bisa disaring, tampilan yang disimpan, dan jumlah per nilai menyusul, mulai dari daftar tagihan.</span></li><li><b>Layar aplikasi</b><span>Dikerjakan mulai Januari 2027.</span></li></ul></section>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { v7: 0 }; this.awal = {}; }
+  get D() {
+    return this._d || (this._d = [
+      ['01120', 'PT Kaca Prima', 'tunggu', 20261118, 184500000, 'IDR', 'Gudang Cikarang', 'Rina A.'], ['01121', 'CV Sinar Jaya', 'tahan', 20261122, 6800000, 'IDR', '', 'Dewi K.'],
+      ['01124', 'PT Baja Prima', 'siap', 20261130, 58800000, 'IDR', 'Gudang Cikarang', 'Rina A.'], ['01125', 'UD Delta Baut', 'siap', 20261202, 7350000, 'IDR', '', 'Dewi K.'],
+      ['01127', 'Marine Parts Pte Ltd', 'tunggu', 20261203, 14200, 'USD', 'Kapal 12', 'Rina A.'], ['01129', 'PT Mitra Kabel', 'tahan', 20261204, 47600000, 'IDR', 'Kapal 12', 'Agus P.'],
+      ['01130', 'PT Kaca Prima', 'siap', 20261205, 126000000, 'IDR', 'Gudang Cikarang', 'Agus P.'], ['01133', 'CV Tirta Pipa', 'tunggu', 20261209, 13800000, 'IDR', '', 'Dewi K.'],
+      ['01134', 'PT Baja Prima', 'dibayar', 20261115, 92000000, 'IDR', 'Gudang Cikarang', 'Rina A.'], ['01136', 'Marine Parts Pte Ltd', 'dibayar', 20261110, 3900, 'USD', 'Kapal 12', 'Rina A.'],
+      ['01138', 'CV Sinar Jaya', 'siap', 20261216, 21400000, 'IDR', '', 'Dewi K.'], ['01140', 'PT Surya Kaca', 'tunggu', 20261220, 240000000, 'IDR', 'Kapal 12', 'Agus P.'],
+    ].map(([n, pem, st, jt, rp, m, pr, pj]) => ({ no: 'BILL/2026/' + n, pem, st, jt, rp, m, pr, pj })));
+  }
+  alat(id, tampilan, x, ubah) {
+    const sr = TmSaring.pakai(id, {
+      kini: 20261128, cari: 'Nomor atau pemasok', benda: 'tagihan', baris: this.D, teks: (r) => r.no + ' ' + r.pem,
+      bidang: [{ k: 'pem', n: 'Pemasok', j: 'pilihan', nilai: (r) => r.pem }, { k: 'st', n: 'Status', j: 'pilihan', semua: ['tunggu', 'tahan', 'siap', 'dibayar'], nama: this.ST, nilai: (r) => r.st }, { k: 'jt', n: 'Jatuh tempo', j: 'tanggal', nilai: (r) => r.jt }, { k: 'rp', n: 'Nilai', j: 'uang', mata: ['IDR', 'USD'], nilai: (r) => [r.rp, r.m] }, { k: 'pj', n: 'Dicatat oleh', j: 'pilihan', nilai: (r) => r.pj }, { k: 'pr', n: 'Proyek', g: 'tambahan', j: 'pilihan', nama: { '': 'Tanpa proyek' }, nilai: (r) => r.pr }],
+      tampilan, ...x,
+    }, () => this.setState({ v7: Date.now() }));
+    if (ubah && !this.awal[id]) { this.awal[id] = true; sr.st.s = sr.st.s.concat(ubah); }
+    return sr;
+  }
+  get ST() { return { tunggu: 'Menunggu persetujuan', tahan: 'Ditahan', siap: 'Siap dibayar', dibayar: 'Sudah dibayar' }; }
+  renderVals() {
+    const semua = { k: 'semua', n: 'Semua' }, lewat = { k: 'lewat', n: 'Lewat jatuh tempo', s: [{ k: 'st', o: 'bukan', v: ['dibayar'] }, { k: 'jt', o: 'lewat', v: [] }] }, tahan = { k: 'tahan', n: 'Ditahan', s: [{ k: 'st', o: 'ya', v: ['tahan'] }] };
+    const besar = { k: 'besar', n: 'Besar, jatuh tempo 7 hari', g: 'Perusahaan', u: 'Untuk peran Direktur', pin: false, s: [{ k: 'jt', o: 'depan', v: [7] }, { k: 'rp', o: 'atas', v: [5e7], m: 'IDR' }] };
+    const sr = this.alat('pr9', [semua, lewat, tahan, besar], { kolom: [{ k: 'no', n: 'Nomor', wajib: true }, { k: 'rp', n: 'Nilai' }, { k: 'pr', n: 'Proyek' }] }), T = { tabel: false };
+    this.alat('pr9-ubah', [lewat, semua], T, [{ k: 'pem', o: 'ya', v: ['PT Kaca Prima', 'CV Sinar Jaya'] }]);
+    this.alat('pr9-satu', [semua], T, [{ k: 'pr', o: 'ya', v: ['Kapal 12'] }]);
+    this.alat('pr9-gelap', [tahan, semua], T);
+    this.alat('pr9-hp', [lewat, semua, tahan], T);
+    this.alat('pr9-baru', [semua], T, [{ k: 'pem', o: 'ya', v: ['PT Kaca Prima'] }, { k: 'jt', o: 'lewat', v: [] }, { k: 'rp', o: 'atas', v: [1e8], m: 'IDR' }]);
+    const B = ' Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' '), rb = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+    const coba = (c) => () => { sr.ke('semua'); sr.st.s = [c]; this.setState({ v7: Date.now() }); const e = document.querySelector('[data-tmsr="pr9"]'); if (e) e.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    return {
+      rpt: sr.st.rapat ? 'rp' : '', kls: (sr.st.sb.rp ? 'no ' : '') + (sr.st.sb.pr ? 'nj' : ''), kosong: !this.D.some((r) => sr.cocok(r)),
+      rows: this.D.filter((r) => sr.cocok(r)).map((r) => ({ no: r.no, pem: r.pem, st: this.ST[r.st], jt: (r.jt % 100) + ' ' + B[Math.floor(r.jt / 100) % 100], rp: (r.m === 'IDR' ? 'Rp ' : r.m + ' ') + rb(r.rp), pr: r.pr || '–' })),
+      jenis: [
+        ['Pilihan', 'salah satu dari, bukan', 'Pemasok, status, orang', 'Status bukan Sudah dibayar', { k: 'st', o: 'bukan', v: ['dibayar'] }],
+        ['Uang', 'di atas, di bawah, antara; selalu satu mata uang', 'Nilai, belum dibayar', 'Nilai antara Rp 20 jt sampai Rp 100 jt', { k: 'rp', o: 'antara', v: [2e7, 1e8], m: 'IDR' }],
+        ['Angka', 'di atas, di bawah, antara', 'Stok, jumlah gerai', 'Lihat stok lot di L8', null],
+        ['Tanggal', 'sudah lewat, beberapa hari ke depan, sebelum, sesudah, antara', 'Jatuh tempo, kedaluwarsa', 'Jatuh tempo 7 hari ke depan', { k: 'jt', o: 'depan', v: [7] }],
+        ['Boleh kosong', 'ada nilainya, kosong', 'Proyek, petugas, uji ulang', 'Tanpa proyek', { k: 'pr', o: 'ya', v: [''] }],
+        ['Teks', 'tidak punya pembanding, dibaca kolom cari', 'Nomor, nama, catatan', '', null],
+      ].map(([n, o, b, c, s]) => ({ n, o, b, c, ada: !!s, coba: s ? coba(s) : null, ket: s ? '' : c || 'Ketik di kolom cari' })),
+    };
+  }
+}
+</script>
+</body>
+</html>
