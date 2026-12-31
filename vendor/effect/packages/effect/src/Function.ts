@@ -10,7 +10,6 @@
  * @since 2.0.0
  */
 import type { TypeLambda } from "./HKT.ts"
-import { pipeArguments } from "./Pipeable.ts"
 
 /**
  * Type lambda for function types, used for higher-kinded type operations.
@@ -112,14 +111,6 @@ export const dual: {
     body: DataFirst
   ): DataLast & DataFirst
 } = function(arity, body) {
-  if (typeof arity === "function") {
-    return function(this: any) {
-      return arity(arguments)
-        ? body.apply(this, arguments as any)
-        : ((self: any) => body(self, ...arguments)) as any
-    }
-  }
-
   switch (arity) {
     case 0:
     case 1:
@@ -144,18 +135,15 @@ export const dual: {
           return body(self, a, b)
         }
       }
-
-    default:
-      return function() {
-        if (arguments.length >= arity) {
-          // @ts-expect-error
-          return body.apply(this, arguments)
-        }
-        const args = arguments
-        return function(self: any) {
-          return body(self, ...args)
-        }
-      }
+  }
+  return function(this: any) {
+    if (typeof arity === "function" ? arity(arguments) : arguments.length >= arity) {
+      return body.apply(this, arguments as any)
+    }
+    // The data-last function spreads a copy of the arguments: V8 spreads a
+    // captured `arguments` object through its slow iterator path on every call.
+    const args = Array.prototype.slice.call(arguments)
+    return (self: any) => body(self, ...args)
   }
 }
 /**
@@ -1080,7 +1068,12 @@ export function pipe<
   st: (s: S) => T
 ): T
 export function pipe(a: unknown, ...args: Array<any>): unknown {
-  return pipeArguments(a, args as any)
+  // Keep this loop separate from `pipeArguments`: on Bun 1.4.5, a helper that
+  // receives both rest arrays and `arguments` objects can be miscompiled
+  // and return before the last function (oven-sh/bun#50400).
+  let ret = a
+  for (let i = 0; i < args.length; i++) ret = args[i](ret)
+  return ret
 }
 
 /**

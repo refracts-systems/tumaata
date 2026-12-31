@@ -56,7 +56,7 @@ const layerProtocol = (codecFor: RpcSerialization.CodecFor) =>
   )
 
 const makeHandlers = (
-  entities: Layer.Layer<never, never, any>,
+  entities: Layer.Layer<never, never, Sharding.Sharding>,
   codecFor: RpcSerialization.CodecFor = jsonCodec
 ) =>
   RunnerServer.layerHandlers.pipe(
@@ -72,8 +72,7 @@ const makeHandlers = (
       entityMailboxCapacity: 10,
       entityTerminationTimeout: 0,
       entityMessagePollInterval: 5000,
-      sendRetryInterval: 100,
-      refreshAssignmentsInterval: 0
+      sendRetryInterval: 100
     }))
   )
 

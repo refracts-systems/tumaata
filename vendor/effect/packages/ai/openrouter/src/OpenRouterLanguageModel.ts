@@ -36,7 +36,7 @@ import * as Stream from "effect/Stream"
 import type { Span } from "effect/Tracer"
 import type { DeepMutable, Mutable, Simplify } from "effect/Types"
 import type * as Generated from "./Generated.ts"
-import { ReasoningDetailsDuplicateTracker, resolveFinishReason } from "./internal/utilities.ts"
+import { ReasoningDetailsDuplicateTracker, resolveFinishReason, toToolCallInput } from "./internal/utilities.ts"
 import { type ChatStreamingResponseChunkData, OpenRouterClient } from "./OpenRouterClient.ts"
 
 // =============================================================================
@@ -608,7 +608,7 @@ export const make = Effect.fnUntraced(function*({ model, config: providerConfig 
   )
 
   return yield* LanguageModel.make({
-    codecTransformer: toCodecOpenAI,
+    codecTransformer,
     generateText: Effect.fnUntraced(
       function*(options) {
         const config = yield* makeConfig
@@ -616,7 +616,7 @@ export const make = Effect.fnUntraced(function*({ model, config: providerConfig 
         annotateRequest(options.span, request)
         const [rawResponse, response] = yield* client.createChatCompletion(request)
         annotateResponse(options.span, rawResponse)
-        return yield* makeResponse({ rawResponse, response, toolCodecs })
+        return yield* makeResponse({ options, rawResponse, response, toolCodecs })
       }
     ),
     streamText: Effect.fnUntraced(
@@ -625,7 +625,7 @@ export const make = Effect.fnUntraced(function*({ model, config: providerConfig 
         const { request, toolCodecs } = yield* makeRequest({ config, options })
         annotateRequest(options.span, request)
         const [response, stream] = yield* client.createChatCompletionStream(request)
-        return yield* makeStreamResponse({ response, stream, toolCodecs })
+        return yield* makeStreamResponse({ options, response, stream, toolCodecs })
       },
       (effect, options) =>
         effect.pipe(
@@ -758,92 +758,7 @@ const prepareMessages = Effect.fnUntraced(
           for (let index = 0; index < message.content.length; index++) {
             const part = message.content[index]
             const isLastTextPart = part.type === "text" && index === lastTextPartIndex
-            const partCacheControl = getCacheControl(part)
-
-            switch (part.type) {
-              case "text": {
-                const cache_control = Predicate.isNotNull(partCacheControl)
-                  ? partCacheControl
-                  : isLastTextPart
-                  ? messageCacheControl
-                  : null
-
-                content.push({
-                  type: "text",
-                  text: part.text,
-                  ...(Predicate.isNotNull(cache_control) ? { cache_control } : undefined)
-                })
-
-                break
-              }
-
-              case "file": {
-                if (part.mediaType.startsWith("image/")) {
-                  const mediaType = part.mediaType === "image/*" ? "image/jpeg" : part.mediaType
-
-                  content.push({
-                    type: "image_url",
-                    image_url: { url: getFileUrl(part.data, mediaType) },
-                    ...(Predicate.isNotNull(partCacheControl) ? { cache_control: partCacheControl } : undefined)
-                  })
-
-                  break
-                }
-
-                if (part.mediaType.startsWith("audio/")) {
-                  const format = audioFormats[part.mediaType.toLowerCase()]
-
-                  if (Predicate.isUndefined(format)) {
-                    return yield* AiError.make({
-                      module: "OpenRouterLanguageModel",
-                      method: "prepareMessages",
-                      reason: new AiError.InvalidUserInputError({
-                        description: `Detected unsupported media type for audio file: '${part.mediaType}' ` +
-                          `- OpenRouter supports ${supportedAudioFormats} audio`
-                      })
-                    })
-                  }
-
-                  if (part.data instanceof URL) {
-                    return yield* AiError.make({
-                      module: "OpenRouterLanguageModel",
-                      method: "prepareMessages",
-                      reason: new AiError.InvalidUserInputError({
-                        description: "Detected URL data for audio file - OpenRouter requires " +
-                          "audio to be provided as base64-encoded data"
-                      })
-                    })
-                  }
-
-                  content.push({
-                    type: "input_audio",
-                    input_audio: {
-                      data: part.data instanceof Uint8Array
-                        ? Base64.encode(part.data)
-                        : getBase64FromDataUrl(part.data),
-                      format
-                    },
-                    ...(Predicate.isNotNull(partCacheControl) ? { cache_control: partCacheControl } : undefined)
-                  })
-
-                  break
-                }
-
-                const options = part.options.openrouter
-                const fileName = options?.fileName ?? part.fileName ?? ""
-
-                content.push({
-                  type: "file",
-                  file: {
-                    filename: fileName,
-                    file_data: getFileUrl(part.data, part.mediaType)
-                  },
-                  ...(Predicate.isNotNull(partCacheControl) ? { cache_control: partCacheControl } : undefined)
-                } as any)
-
-                break
-              }
-            }
+            content.push(yield* prepareContentItem(part, isLastTextPart ? messageCacheControl : null))
           }
 
           messages.push({ role: "user", content })
@@ -874,7 +789,7 @@ const prepareMessages = Effect.fnUntraced(
                 toolCalls.push({
                   type: "function",
                   id: part.id,
-                  function: { name: part.name, arguments: JSON.stringify(part.params) }
+                  function: { name: part.name, arguments: JSON.stringify(toToolCallInput(part.params)) }
                 })
                 break
               }
@@ -941,19 +856,11 @@ const prepareMessages = Effect.fnUntraced(
 
           for (let i = 0; i < results.length; i++) {
             const part = results[i]
-            const text = Predicate.isNotUndefined(part.modelOutput)
-              ? Prompt.toolModelOutputToText(part.modelOutput)
-              : typeof part.result === "string"
-              ? part.result
-              : JSON.stringify(part.result)
-            const cache_control = getCacheControl(part) ?? (i === results.length - 1 ? messageCacheControl : null)
-
+            const cache = getCacheControl(part) ?? (i === results.length - 1 ? messageCacheControl : null)
             messages.push({
               role: "tool",
               tool_call_id: part.id,
-              content: Predicate.isNotNull(cache_control) && typeof text === "string" && text.length > 0
-                ? [{ type: "text", text, cache_control }]
-                : text
+              content: yield* prepareToolContent(part, cache)
             })
           }
 
@@ -965,6 +872,97 @@ const prepareMessages = Effect.fnUntraced(
     return messages
   }
 )
+
+const prepareContentItem = Effect.fnUntraced(function*(
+  part: Prompt.TextPart | Prompt.FilePart,
+  fallback: typeof Generated.ChatContentCacheControl.Encoded | null
+): Effect.fn.Return<typeof Generated.ChatContentItems.Encoded, AiError.AiError> {
+  const cache_control = getCacheControl(part) ?? fallback
+  const cache = cache_control === null ? undefined : { cache_control }
+  if (part.type === "text") {
+    return { type: "text", text: part.text, ...cache }
+  }
+  if (part.mediaType.startsWith("image/")) {
+    const mediaType = part.mediaType === "image/*" ? "image/jpeg" : part.mediaType
+
+    return {
+      type: "image_url",
+      image_url: { url: getFileUrl(part.data, mediaType) },
+      ...cache
+    }
+  }
+
+  if (part.mediaType.startsWith("audio/")) {
+    const format = audioFormats[part.mediaType.toLowerCase()]
+
+    if (Predicate.isUndefined(format)) {
+      return yield* AiError.make({
+        module: "OpenRouterLanguageModel",
+        method: "prepareMessages",
+        reason: new AiError.InvalidUserInputError({
+          description: `Detected unsupported media type for audio file: '${part.mediaType}' ` +
+            `- OpenRouter supports ${supportedAudioFormats} audio`
+        })
+      })
+    }
+
+    if (part.data instanceof URL) {
+      return yield* AiError.make({
+        module: "OpenRouterLanguageModel",
+        method: "prepareMessages",
+        reason: new AiError.InvalidUserInputError({
+          description: "Detected URL data for audio file - OpenRouter requires " +
+            "audio to be provided as base64-encoded data"
+        })
+      })
+    }
+
+    return {
+      type: "input_audio",
+      input_audio: {
+        data: part.data instanceof Uint8Array
+          ? Base64.encode(part.data)
+          : getBase64FromDataUrl(part.data),
+        format
+      },
+      ...cache
+    }
+  }
+
+  const options = part.options.openrouter
+  const fileName = options?.fileName ?? part.fileName ?? ""
+
+  return {
+    type: "file",
+    file: {
+      filename: fileName,
+      file_data: getFileUrl(part.data, part.mediaType)
+    },
+    ...cache
+  }
+})
+
+const prepareToolContent = Effect.fnUntraced(function*(
+  part: Prompt.ToolResultPart,
+  cache_control: typeof Generated.ChatContentCacheControl.Encoded | null
+): Effect.fn.Return<typeof Generated.ChatToolMessage.Encoded["content"], AiError.AiError> {
+  const output = part.modelOutput
+  if (output?.some((item) => item.type === "file")) {
+    const items = output.filter((item) => item.type !== "text" || item.text.length > 0)
+    return yield* Effect.forEach(
+      items,
+      (item, i) => prepareContentItem(item, i === items.length - 1 ? cache_control : null)
+    )
+  }
+  const text = output !== undefined ?
+    Prompt.toolModelOutputToText(output)
+    : typeof part.result === "string"
+    ? part.result
+    : JSON.stringify(part.result)
+  return cache_control !== null && typeof text === "string" && text.length > 0
+    ? [{ type: "text", text, cache_control }]
+    : text
+})
 
 // =============================================================================
 // HTTP Details
@@ -982,7 +980,8 @@ const buildHttpResponseDetails = (
 // =============================================================================
 
 const makeResponse = Effect.fnUntraced(
-  function*({ rawResponse, response, toolCodecs }: {
+  function*({ options, rawResponse, response, toolCodecs }: {
+    readonly options: LanguageModel.ProviderOptions
     readonly rawResponse: Generated.SendChatCompletionRequest200
     readonly response: HttpClientResponse.HttpClientResponse
     readonly toolCodecs: ToolCodecs
@@ -1082,10 +1081,15 @@ const makeResponse = Effect.fnUntraced(
         const toolCall = toolCalls[index]
         const toolName = toolCall.function.name
         const toolParams = toolCall.function.arguments ?? "{}"
-        const params = yield* Effect.try({
-          try: () => Tool.unsafeSecureJsonParse(toolParams),
-          catch: (cause) =>
-            AiError.make({
+        let params: unknown
+        // @effect-diagnostics-next-line tryCatchInEffectGen:off
+        try {
+          params = Tool.unsafeSecureJsonParse(toolParams)
+        } catch (cause) {
+          // With deferred validation, return arguments that cannot be parsed as
+          // raw text for the caller to handle
+          if (options.toolCallValidation !== "deferred") {
+            return yield* AiError.make({
               module: "OpenRouterLanguageModel",
               method: "makeResponse",
               reason: new AiError.ToolParameterValidationError({
@@ -1093,7 +1097,9 @@ const makeResponse = Effect.fnUntraced(
                 description: `Failed to securely JSON parse tool parameters: ${cause}`
               })
             })
-        })
+          }
+          params = toolParams
+        }
         parts.push({
           type: "tool-call",
           id: toolCall.id ?? `${rawResponse.id}_tool_${index}`,
@@ -1194,7 +1200,8 @@ const makeResponse = Effect.fnUntraced(
 )
 
 const makeStreamResponse = Effect.fnUntraced(
-  function*({ response, stream, toolCodecs }: {
+  function*({ options, response, stream, toolCodecs }: {
+    readonly options: LanguageModel.ProviderOptions
     readonly response: HttpClientResponse.HttpClientResponse
     readonly stream: Stream.Stream<ChatStreamingResponseChunkData, AiError.AiError>
     readonly toolCodecs: ToolCodecs
@@ -1210,6 +1217,7 @@ const makeStreamResponse = Effect.fnUntraced(
     let responseMetadataEmitted = false
     let reasoningDetailsAttachedToToolCall = false
     let finishReason: Response.FinishReason | undefined = undefined
+    let provider: string | undefined
     let openRouterResponseId: string | undefined = undefined
     let activeReasoningId: string | undefined = undefined
     let activeTextId: string | undefined = undefined
@@ -1248,6 +1256,10 @@ const makeStreamResponse = Effect.fnUntraced(
     return stream.pipe(
       Stream.mapEffect(Effect.fnUntraced(function*(event) {
         const parts: Array<Response.StreamPartEncoded> = []
+
+        if (Predicate.isString(event.provider)) {
+          provider = event.provider
+        }
 
         if (Predicate.isNotUndefined(event.error)) {
           finishReason = "error"
@@ -1582,7 +1594,11 @@ const makeStreamResponse = Effect.fnUntraced(
             try {
               params = Tool.unsafeSecureJsonParse(toolCall.params)
             } catch {
-              if (finishReason !== "tool-calls") {
+              // With deferred validation, return arguments that cannot be parsed
+              // as raw text for the caller to handle
+              if (options.toolCallValidation === "deferred" && toolCall.params.length > 0) {
+                params = toolCall.params
+              } else if (finishReason !== "tool-calls") {
                 return yield* AiError.make({
                   module: "OpenRouterLanguageModel",
                   method: "makeStreamResponse",
@@ -1592,9 +1608,15 @@ const makeStreamResponse = Effect.fnUntraced(
                       `Response finished with reason "${finishReason}" before the tool call parameters were complete`
                   })
                 })
+              } else {
+                params = {}
               }
-              params = {}
             }
+
+            parts.push({
+              type: "tool-params-end",
+              id: toolCall.id
+            })
 
             // Only attach reasoning_details to the first tool call to avoid
             // duplicating thinking blocks for parallel tool calls (Claude)
@@ -1634,9 +1656,7 @@ const makeStreamResponse = Effect.fnUntraced(
                 ? { systemFingerprint: event.system_fingerprint }
                 : undefined),
               ...(Predicate.isNotUndefined(event.usage) ? { usage: event.usage } : undefined),
-              ...(Predicate.hasProperty(event, "provider") && Predicate.isString(event.provider)
-                ? { provider: event.provider }
-                : undefined),
+              ...(Predicate.isNotUndefined(provider) ? { provider } : undefined),
               ...(accumulatedFileAnnotations.length > 0 ? { annotations: accumulatedFileAnnotations } : undefined),
               ...(accumulatedRefusal.length > 0 ? { refusal: accumulatedRefusal } : undefined)
             }

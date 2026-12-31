@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest"
-import { assertNone } from "@effect/vitest/utils"
+import { assertNone, assertSome } from "@effect/vitest/utils"
 import { Context, Effect, Stream } from "effect"
 import { Cookies, HttpBody, HttpClientRequest, HttpClientResponse, HttpServerResponse } from "effect/http"
 
@@ -82,6 +82,11 @@ describe("HttpServerResponse", () => {
       assert.strictEqual(web.headers.get("x-probe"), "native")
       assert.strictEqual(web.headers.get("x-shared"), "outer")
       assert.deepStrictEqual(web.headers.getSetCookie(), ["sid=abc", "a=1"])
+    })
+
+    it("returns a raw Response as-is without outer headers or cookies", () => {
+      const native = new Response("body")
+      assert.strictEqual(HttpServerResponse.toWeb(HttpServerResponse.raw(native)), native)
     })
 
     it("merges headers for GET without modifying the raw Response", async () => {
@@ -208,6 +213,37 @@ describe("HttpServerResponse", () => {
     assert.strictEqual(response.headers["content-length"], "1")
   })
 
+  it("appendHeader keeps an existing Link header", () => {
+    const response = HttpServerResponse.empty().pipe(
+      HttpServerResponse.appendHeader("Link", "<https://example.com/en>; rel=\"canonical\""),
+      HttpServerResponse.appendHeader("Link", "<https://example.com/de>; rel=\"alternate\"; hreflang=\"de\"")
+    )
+
+    assert.strictEqual(
+      response.headers.link,
+      "<https://example.com/en>; rel=\"canonical\", <https://example.com/de>; rel=\"alternate\"; hreflang=\"de\""
+    )
+  })
+
+  it("keeps explicit content headers when the status, cookies or other headers change", () => {
+    const response = HttpServerResponse.text("body").pipe(
+      HttpServerResponse.setHeaders({ "content-type": "text/custom", "content-length": "1", "x-test": "ok" })
+    )
+
+    for (
+      const updated of [
+        HttpServerResponse.setStatus(response, 201),
+        HttpServerResponse.setCookieUnsafe(response, "session", "123"),
+        HttpServerResponse.removeHeader(response, "x-test")
+      ]
+    ) {
+      assert.strictEqual(updated.headers["content-type"], "text/custom")
+      assert.strictEqual(updated.headers["content-length"], "1")
+    }
+    assert.strictEqual(HttpServerResponse.removeHeader(response, "content-type").headers["content-type"], "text/plain")
+    assert.strictEqual(HttpServerResponse.removeHeader(response, "content-length").headers["content-length"], "4")
+  })
+
   it.effect("fromWeb preserves content-length through a Web round trip", () =>
     Effect.gen(function*() {
       const response = HttpServerResponse.fromWeb(
@@ -218,6 +254,23 @@ describe("HttpServerResponse", () => {
       assert.strictEqual(yield* Effect.promise(() => roundTrip.text()), "hello")
       assert.strictEqual(roundTrip.headers.get("content-length"), "5")
     }))
+
+  it("fromWeb reads the current body after the source is cloned", async () => {
+    const upstream = new Response("body")
+    const response = HttpServerResponse.fromWeb(upstream)
+    upstream.clone()
+
+    assert.strictEqual(await HttpServerResponse.toWeb(response).text(), "body")
+  })
+
+  it("fromWeb with raw passes the original body to toWeb", () => {
+    // Deno copies the stream of a body it created itself, such as a string's.
+    const upstream = new Response(new ReadableStream())
+    const response = HttpServerResponse.fromWeb(upstream, { raw: true })
+    const web = HttpServerResponse.toWeb(response, { signal: new AbortController().signal })
+
+    assert.strictEqual(web.body, upstream.body)
+  })
 
   describe("toClientResponse", () => {
     it.effect("supports repeated reads of raw Web Response bodies", () =>
@@ -267,7 +320,7 @@ describe("HttpServerResponse", () => {
       assert.strictEqual(response.headers["content-type"], "application/json")
       assert.strictEqual(response.headers["x-test"], "ok")
       assert.strictEqual(response.headers["set-cookie"], undefined)
-      assert.strictEqual(response.cookies.cookies.session?.value, "123")
+      assertSome(Cookies.getValue(response.cookies, "session"), "123")
       assert.deepStrictEqual(yield* roundTrip.json, { foo: "bar" })
     }))
 

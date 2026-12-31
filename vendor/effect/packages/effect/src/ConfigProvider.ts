@@ -898,15 +898,17 @@ export function fromEnvRecord(
  *
  * **Details**
  *
- * Path segments are joined with `_` for direct lookup, and env var names are
- * also split on `_` to build a trie for child key discovery. This means
- * `DATABASE_HOST=localhost` is accessible at both path `["DATABASE_HOST"]`
- * and `["DATABASE", "HOST"]`. If all immediate children of a trie node have
+ * Path segments are joined with `_` for lookup, and env var names are split on
+ * `_` for child key discovery. This means `DATABASE_HOST=localhost` is
+ * accessible at both path `["DATABASE_HOST"]` and `["DATABASE", "HOST"]`, and
+ * the children of `MY_APP_HOST` and `MY_APP_PORT` are found at both
+ * `["MY_APP"]` and `["MY", "APP"]`. If all immediate children of a node have
  * purely numeric names, the node is reported as an `Array`; otherwise as a
  * `Record`.
  *
  * The default environment merges `process.env` and `import.meta.env` (when
- * available). Override by passing `{ env: { ... } }`.
+ * available). Override by passing `{ env: { ... } }`, which behaves like
+ * {@link fromEnvRecord}.
  *
  * Literal empty strings are treated as missing values when loaded as values by
  * default. Pass `{ preserveEmptyStrings: true }` to keep empty strings as
@@ -914,6 +916,20 @@ export function fromEnvRecord(
  * names present in the source.
  *
  * Never fails with `SourceError` — all lookups are synchronous.
+ *
+ * **Gotchas**
+ *
+ * Without `env`, the environment is read once, when the first lookup effect
+ * runs, not when the provider is created. Later lookups, including those
+ * through providers derived with {@link mapInput}, {@link nested}, or
+ * {@link constantCase}, reuse that snapshot and do not observe later
+ * environment changes. Use `fromEnvRecord({ ...process.env })` to take the
+ * snapshot at a chosen moment.
+ *
+ * Discovered child keys never contain `_`, because `API_KEY` cannot be told
+ * apart from `API` containing `KEY`. A record schema at `["MY_APP"]` therefore
+ * sees the key `API` for `MY_APP_API_KEY`. Use a struct that declares `API_KEY`
+ * to read such variables.
  *
  * **Example** (Reading from a custom env record)
  *
@@ -946,13 +962,20 @@ export function fromEnv(options?: {
   readonly env?: Record<string, string> | undefined
   readonly preserveEmptyStrings?: boolean | undefined
 }): ConfigProvider {
-  const env: Record<string, string | undefined> = options?.env ?? {
-    ...(globalThis as {
-      readonly process?: { readonly env?: Record<string, string | undefined> }
-    }).process?.env,
-    ...(import.meta as any)?.env
+  if (options?.env !== undefined) {
+    return fromEnvRecord(options.env, options)
   }
-  return fromEnvRecord(env, { preserveEmptyStrings: options?.preserveEmptyStrings })
+  let provider: ConfigProvider | undefined
+  return make((path) =>
+    Effect.suspend(() =>
+      (provider ??= fromEnvRecord({
+        ...(globalThis as {
+          readonly process?: { readonly env?: Record<string, string | undefined> }
+        }).process?.env,
+        ...(import.meta as any)?.env
+      }, options)).load(path)
+    )
+  )
 }
 
 type EnvTrieNode = {
@@ -987,7 +1010,8 @@ function nodeAtEnv(
   const key = path.map(String).join("_")
   const leafValue = emptyStringAsMissing(Object.hasOwn(env, key) ? env[key] : undefined, preserveEmptyStrings)
 
-  const trieNode = trieNodeAt(trie, path)
+  // Split the joined key so that containers resolve from the same name as leaves
+  const trieNode = path.length === 0 ? trie : trieNodeAt(trie, key.split("_"))
   const children = trieNode?.children ? Object.keys(trieNode.children) : []
 
   if (children.length === 0) {
@@ -1003,13 +1027,10 @@ function nodeAtEnv(
   return makeRecord(new Set(children), leafValue)
 }
 
-function trieNodeAt(root: EnvTrieNode, path: Path): EnvTrieNode | undefined {
-  if (path.length === 0) return root
-
-  // Convert path segments to strings and navigate through the trie
+function trieNodeAt(root: EnvTrieNode, segments: ReadonlyArray<string>): EnvTrieNode | undefined {
   let node: EnvTrieNode | undefined = root
-  for (const seg of path) {
-    node = node?.children?.[String(seg)]
+  for (const segment of segments) {
+    node = node.children?.[segment]
     if (!node) return undefined
   }
   return node
@@ -1127,13 +1148,13 @@ function interpolate(
   parsed: Record<string, string>,
   seen: ReadonlySet<string>
 ): string {
-  const reference = /\${?(\w+)/g
+  const reference = /\$(\{)?(\w+)/g
   let result = ""
   let cursor = 0
   let match: RegExpExecArray | null
   while ((match = reference.exec(envValue)) != null) {
     if (match.index > 0 && envValue[match.index - 1] === "\\") continue
-    const [, name] = match
+    const [, braced, name] = match
     let end = reference.lastIndex
     let defaultValue = ""
     if (envValue.startsWith(":-", end)) {
@@ -1152,7 +1173,8 @@ function interpolate(
       }
       defaultValue = envValue.slice(start, end)
     }
-    if (envValue[end] === "}") end++
+    // Only a braced reference owns a closing brace.
+    if (braced && envValue[end] === "}") end++
 
     // References already being expanded resolve as unset.
     const expanded = Object.hasOwn(parsed, name) && !seen.has(name)
