@@ -51,6 +51,9 @@ Superseded ADRs are in `docs/decisions/archive/`; search current ADRs with
   failures into generic `Error` values. Do not assume an Effect fiber is durable. Drizzle is not the
   domain model.
 - Commits follow the commit-message standard; do not rewrite shared history without approval.
+- Never name another project's pull request, issue, or commit in a commit message, pull request, or
+  comment: GitHub leaves a mention there that nobody can remove. Before you open or edit a pull
+  request, write its title and body to a file and run `pnpm exec tsx tooling/check-commit-message.ts <file>`.
 - Before handing off, review the diff for speculative abstractions and scope creep.
 
 ## Skills
@@ -58,15 +61,15 @@ Superseded ADRs are in `docs/decisions/archive/`; search current ADRs with
 Before implementing a matching workflow, read its `SKILL.md` under `.agents/skills/`; match intent
 to the descriptions without waiting for the user to name a skill.
 
-| Developer intent | Skill |
-|---|---|
-| Add a business capability end to end (contract, errors, service, store, API, authorization) | [`add-capability`](.agents/skills/add-capability/SKILL.md) |
-| Add a new domain or schema owner | [`create-domain-module`](.agents/skills/create-domain-module/SKILL.md) |
-| Change tables, constraints, triggers, RLS, or migrations | [`change-schema`](.agents/skills/change-schema/SKILL.md) |
-| Cross-domain consumption, or stock/balance/journal/idempotent/multi-write invariants | [`cross-domain-and-transactions`](.agents/skills/cross-domain-and-transactions/SKILL.md) |
-| Design or explain an Effect success/error/requirements flow | [`design-effect-program`](.agents/skills/design-effect-program/SKILL.md) |
-| Deliver a web screen, route, or UI component change in `apps/web` | [`ui-delivery-gate`](.agents/skills/ui-delivery-gate/SKILL.md) |
-| Audit or clean up comments in a file, directory, or module | [`delete-comment`](.agents/skills/delete-comment/SKILL.md) |
+| Developer intent                                                                            | Skill                                                                                    |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Add a business capability end to end (contract, errors, service, store, API, authorization) | [`add-capability`](.agents/skills/add-capability/SKILL.md)                               |
+| Add a new domain or schema owner                                                            | [`create-domain-module`](.agents/skills/create-domain-module/SKILL.md)                   |
+| Change tables, constraints, triggers, RLS, or migrations                                    | [`change-schema`](.agents/skills/change-schema/SKILL.md)                                 |
+| Cross-domain consumption, or stock/balance/journal/idempotent/multi-write invariants        | [`cross-domain-and-transactions`](.agents/skills/cross-domain-and-transactions/SKILL.md) |
+| Design or explain an Effect success/error/requirements flow                                 | [`design-effect-program`](.agents/skills/design-effect-program/SKILL.md)                 |
+| Deliver a web screen, route, or UI component change in `apps/web`                           | [`ui-delivery-gate`](.agents/skills/ui-delivery-gate/SKILL.md)                           |
+| Audit or clean up comments in a file, directory, or module                                  | [`delete-comment`](.agents/skills/delete-comment/SKILL.md)                               |
 
 ## Reference Sources
 
@@ -148,13 +151,13 @@ third-party module ([ADR-0091](./docs/decisions/0091-adopt-framework-and-flagshi
 
 Read the owning document before changing a subsystem; do not copy its rules here.
 
-| Before changing | Read |
-|---|---|
-| Commands, events, outbox, jobs, consistency | [`state-and-consistency.md`](./docs/architecture/state-and-consistency.md) |
-| Search | [`search-architecture.md`](./docs/architecture/search-architecture.md) (PostgreSQL only) |
-| Connectors, OpenAPI imports, CloudEvents, OAuth, provider adapters | [`integration-architecture.md`](./docs/architecture/integration-architecture.md), ADR-0019 |
-| Financial ledger, journals, balances | [`financial-ledger.md`](./docs/architecture/financial-ledger.md) |
-| Frontend screens, shell, design system | [`frontend.md`](./docs/architecture/frontend.md), [`design-system.md`](./docs/architecture/design-system.md) |
+| Before changing                                                    | Read                                                                                                         |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Commands, events, outbox, jobs, consistency                        | [`state-and-consistency.md`](./docs/architecture/state-and-consistency.md)                                   |
+| Search                                                             | [`search-architecture.md`](./docs/architecture/search-architecture.md) (PostgreSQL only)                     |
+| Connectors, OpenAPI imports, CloudEvents, OAuth, provider adapters | [`integration-architecture.md`](./docs/architecture/integration-architecture.md), ADR-0019                   |
+| Financial ledger, journals, balances                               | [`financial-ledger.md`](./docs/architecture/financial-ledger.md)                                             |
+| Frontend screens, shell, design system                             | [`frontend.md`](./docs/architecture/frontend.md), [`design-system.md`](./docs/architecture/design-system.md) |
 
 PostgreSQL is the source of truth for all business state, including the ledger: a direct transaction
 for synchronous invariants, the outbox for committed facts, a job table for leased work, and no

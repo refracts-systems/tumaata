@@ -18,7 +18,3 @@ HTML needs, as upstream's build does.
 
 Never change the copied files by hand. A fix goes to the proposal first; then copy the files of its new commit, name that
 commit above, and run `pnpm exec varlock run -- vitest run packages/skullet`.
-
-Do not name the proposal by its link or its `owner/repo#number` in a pull request, an issue, a comment, or a commit
-message here: GitHub then writes "mentioned this pull request" on the proposal. Point to this file, or write the link with
-`redirect.github.com`. A link inside a file makes no mention.

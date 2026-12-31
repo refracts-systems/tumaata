@@ -19,6 +19,28 @@ export const commitSubjectError = (subject: string): string | undefined =>
         "For breaking changes, add ! and a BREAKING CHANGE: footer.",
       ].join("\n")
 
+const thisRepository = "refracts-systems/tumaata"
+
+/** What makes GitHub write "mentioned" on another project's pull request, issue, or commit. `redirect.github.com` does not. */
+const mentionPattern =
+  /(?<![\w.-])(?:www\.)?github\.com\/([\w.-]+\/[\w.-]+)\/(?:pull|issues|commit|discussions)\/\w+|(?<![\w./-])([\w-]+\/[\w.-]+)(?:#\d+|@[0-9a-f]{7,40})\b/giu
+
+export const externalMentions = (text: string): readonly string[] =>
+  [...text.matchAll(mentionPattern)].flatMap(([mention, linked, short]) =>
+    (linked ?? short)?.toLowerCase() === thisRepository ? [] : [mention],
+  )
+
+export const externalMentionError = (text: string): string | undefined => {
+  const mentions = externalMentions(text)
+
+  return mentions.length === 0
+    ? undefined
+    : [
+        `Names a pull request, issue, or commit of another project: ${mentions.join(", ")}.`,
+        "GitHub writes a mention there that nobody can remove. Leave it out, or write the link with redirect.github.com.",
+      ].join("\n")
+}
+
 if (isMain(import.meta.url)) {
   const [messagePath] = process.argv.slice(2)
 
@@ -27,11 +49,16 @@ if (isMain(import.meta.url)) {
     process.exit(2)
   }
 
-  const subject = (await readFile(messagePath, "utf8")).split(/\r?\n/u, 1)[0] ?? ""
-  const error = commitSubjectError(subject)
+  // `git commit --verbose` puts the diff below this line, outside the message.
+  const message = (await readFile(messagePath, "utf8")).split(/^# -+ >8 -+$/mu, 1)[0] ?? ""
+  const subject = message.split(/\r?\n/u, 1)[0] ?? ""
 
-  if (error !== undefined) {
-    console.error(error)
+  const errors = [commitSubjectError(subject), externalMentionError(message)].filter(
+    (error) => error !== undefined,
+  )
+
+  if (errors.length > 0) {
+    console.error(errors.join("\n"))
     process.exit(1)
   }
 }
