@@ -1,0 +1,22 @@
+{
+  "name": "elkjs",
+  "version": "0.13.0",
+  "private": true,
+  "description": "Copy of the JavaScript rewrite of elkjs, until it is released (ADR-0294).",
+  "license": "EPL-2.0 OR GPL-3.0-or-later",
+  "author": "Kiel University, Steve Ruiz and contributors",
+  "type": "commonjs",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./typings/elk-api.d.ts",
+      "default": "./lib/elk.mjs"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

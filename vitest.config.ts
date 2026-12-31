@@ -33,6 +33,8 @@ export default defineConfig({
             "extensions/**/*.test.{ts,tsx}",
             "tests/**/*.test.{ts,tsx}",
             "packages/skullet/src/solid/__tests__/ssr.test.ts",
+            // The copy of the JavaScript rewrite of elkjs (ADR-0294).
+            "packages/elkjs/test/**/*.test.ts",
           ],
           exclude: [...frontendTests, ...proofTests],
         },
