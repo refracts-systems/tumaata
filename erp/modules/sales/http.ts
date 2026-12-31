@@ -95,6 +95,8 @@ import {
   OrderPage,
   QuotationPage,
   SalesLists,
+  CustomerPage,
+  ReturnPage,
 } from "./mod.ts"
 
 const CreatedCustomer = Customer.pipe(HttpApiSchema.status(201))
@@ -120,6 +122,14 @@ const ProofPayload = Schema.Struct(proofFields)
 const ReturnPayload = Schema.Struct(returnFields)
 
 export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
+  ...documentListEndpoints(
+    { one: "LegalEntityCustomer", many: "LegalEntityCustomers", page: CustomerPage },
+    "/sales/customer-list",
+  ),
+  ...documentListEndpoints(
+    { one: "CustomerReturn", many: "CustomerReturns", page: ReturnPage },
+    "/sales/customer-return-list",
+  ),
   ...documentListEndpoints(
     { one: "SalesOrder", many: "SalesOrders", page: OrderPage },
     "/sales/order-list",
@@ -706,7 +716,18 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
     const quotationList = documentListOperations(lists.quotations)
     const deliveryList = documentListOperations(lists.deliveries)
 
+    const customerList = documentListOperations(lists.customers)
+    const returnList = documentListOperations(lists.returns)
+
     return handlers
+      .handle("listLegalEntityCustomers", customerList.list)
+      .handle("describeLegalEntityCustomerFilters", customerList.describe)
+      .handle("countLegalEntityCustomers", customerList.count)
+      .handle("countLegalEntityCustomerValues", customerList.countValues)
+      .handle("listCustomerReturns", returnList.list)
+      .handle("describeCustomerReturnFilters", returnList.describe)
+      .handle("countCustomerReturns", returnList.count)
+      .handle("countCustomerReturnValues", returnList.countValues)
       .handle("listSalesOrders", orderList.list)
       .handle("describeSalesOrderFilters", orderList.describe)
       .handle("countSalesOrders", orderList.count)

@@ -263,6 +263,9 @@ it.effect.skipIf(databaseUrl === undefined)(
             description: null,
             quantity: "120",
             unitPrice: "10.00",
+            accountId: null,
+            debit: null,
+            credit: null,
             others: 0,
           })
 

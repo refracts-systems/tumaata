@@ -11,6 +11,7 @@ import * as Path from "effect/Path"
 import { partial } from "../../../tests/support/partial.ts"
 import {
   DocumentNotFound,
+  DocumentSearch,
   DocumentsService,
   type DocumentChainType,
   type DocumentsServiceContract,
@@ -85,6 +86,7 @@ it.layer(TestHttpServices)("document chain API contract", (it) => {
       const handlers = DocumentsHttpHandlers.pipe(
         Layer.provide(bearer),
         Layer.provide(Layer.succeed(DocumentsService, documents)),
+        Layer.provide(Layer.succeed(DocumentSearch, partial<DocumentSearch>()({}))),
       )
 
       const client = yield* HttpApiTest.groups(TumaataApi, ["Documents"]).pipe(

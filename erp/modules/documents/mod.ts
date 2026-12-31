@@ -37,3 +37,11 @@ export { DocumentNotFound } from "./src/errors.ts"
 export { DocumentsLive, makeDocumentsService } from "./src/layers.ts"
 
 export { DocumentsModule } from "./manifest.ts"
+
+export {
+  DocumentSearch,
+  DocumentSearchLive,
+  Search,
+  SearchInput,
+  SearchResult,
+} from "./src/search.ts"

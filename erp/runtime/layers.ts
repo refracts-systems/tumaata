@@ -6,6 +6,7 @@ import {
   FinancialOperationServiceLive,
   AccountingFiscalCalendarLive,
   GeneralLedgerLive,
+  JournalListLive,
 } from "../modules/accounting/mod.ts"
 import type { FinancialVerificationSignerService } from "../modules/accounting/mod.ts"
 import { AuthLive as AuthServiceLayer, StepUpLive } from "../../framework/modules/auth/mod.ts"
@@ -41,6 +42,7 @@ import {
   StockConditionsLive,
   StockDaysLive,
   StockKeepingLive,
+  StockListsLive,
 } from "../modules/inventory/mod.ts"
 import {
   EventDeliveryLive,
@@ -70,6 +72,7 @@ import {
   PartyGrantLegalEntitiesLive,
   PartyEventPublisherLive,
   PartyLive as PartyServiceLayer,
+  SupplierListLive,
 } from "../modules/party/mod.ts"
 import {
   OrderToCashLive,
@@ -118,6 +121,7 @@ import { PaymentPromiseSituationSourceLive } from "./adapters/payment-promise-si
 import { PurchaseSituationSourceLive } from "./adapters/purchase-situation-source.ts"
 import { StockSituationSourceLive } from "./adapters/stock-situation-source.ts"
 import { ListEntityLive } from "./adapters/list-entity.ts"
+import { ListViewsLive } from "./adapters/list-views.ts"
 import { SalesSituationSourcesLive } from "./adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
@@ -128,6 +132,7 @@ import {
   ProductFieldsLive,
   ProductLive,
   productReferenceTarget,
+  ProductListLive,
 } from "../modules/product/mod.ts"
 import { TaxLive } from "../modules/tax/mod.ts"
 import {
@@ -138,7 +143,8 @@ import {
   BillingOpeningLive,
   BillListLive,
   InvoiceListLive,
-  BillViewsLive,
+  CreditNoteListsLive,
+  PartyBalancesLive,
   BillPayableTerms,
   BillVarianceSubject,
   MissingGoodsSubject,
@@ -158,7 +164,7 @@ import {
   PaymentListLive,
   SettlementLive,
 } from "../modules/settlement/mod.ts"
-import { DocumentsLive } from "../modules/documents/mod.ts"
+import { DocumentSearchLive, DocumentsLive } from "../modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import {
   HelpdeskLive,
@@ -656,11 +662,24 @@ export const serviceLayers = (
     SalesListsLive,
     PurchaseListsLive,
     InvoiceListLive,
+    CreditNoteListsLive,
     PaymentListLive,
-  ).pipe(Layer.provide(ListRequirements))
+    SupplierListLive,
+    ProductListLive,
+    JournalListLive,
+    StockListsLive,
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        ListRequirements,
+        CustomFieldServiceLive,
+        PartyBalancesLive.pipe(Layer.provide(BusinessRequirements)),
+      ),
+    ),
+  )
 
-  const BillViewsServiceLive = BillViewsLive.pipe(
-    Layer.provide(Layer.merge(BusinessRequirements, BillListServiceLive)),
+  const ListViewsServiceLive = ListViewsLive.pipe(
+    Layer.provide(Layer.mergeAll(BusinessRequirements, BillListServiceLive, DocumentListsLive)),
   )
 
   const BillingOpeningServiceLive = BillingOpeningLive.pipe(
@@ -700,6 +719,10 @@ export const serviceLayers = (
         ExchangeRateServiceLive,
       ),
     ),
+  )
+
+  const DocumentSearchServiceLive = DocumentSearchLive.pipe(
+    Layer.provide(Layer.mergeAll(DocumentsServiceLive, BillListServiceLive, DocumentListsLive)),
   )
 
   const OrgUnitServiceLive = OrgUnitsLive.pipe(Layer.provide(BusinessRequirements))
@@ -977,7 +1000,7 @@ export const serviceLayers = (
     BillFieldsServiceLive,
     BillListServiceLive,
     DocumentListsLive,
-    BillViewsServiceLive,
+    ListViewsServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,
@@ -985,6 +1008,7 @@ export const serviceLayers = (
     DocumentTemplateServiceLive,
     DocumentColorServiceLive,
     SettlementServiceLive,
+    DocumentSearchServiceLive,
     DocumentsServiceLive,
     SituationsServiceLive,
     EmailPreferenceLive.pipe(Layer.provide(BusinessRequirements)),

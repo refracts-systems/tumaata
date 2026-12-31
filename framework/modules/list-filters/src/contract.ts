@@ -142,6 +142,8 @@ export type ListField = Declared &
         /** For options that read a table beside the document: turns them into "it has such a row". */
         readonly beside?: (options: SQL) => SQL
       }
+    /** The values are what a company wrote, such as the category of a product; a ranked count names them. */
+    | { readonly kind: "choice"; readonly column: SQLWrapper }
   )
 
 export type ListFields = Readonly<Record<string, ListField>>

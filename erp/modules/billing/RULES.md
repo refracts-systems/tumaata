@@ -231,25 +231,43 @@ Billing releases custom fields for `billing.supplier_bill` (ADR-0109). `billing.
 fields, and `billing.supplier_bill.create` writes the values, in the legal entity of the bill. They are no part of the
 posted bill, so they can change after it. The list filters by all of them but text, by the operators of their kind.
 
-### `BIL-LIST-4` A saved view keeps a question about the bills, and grants no right
+### `BIL-LIST-4` A saved view keeps a question about a list, and grants no right
 
-A view is one of Tumaata (`src/bill-views.ts`), of the company, or of one person. Whoever reads bills keeps up to 100 own
-views; `billing.list_view.configure` changes those of the company, for everybody or for one role. A view keeps conditions
-and columns, never the words of the search box, and a relative date stays relative. Only conditions that the list takes
-from this person can be saved. One that stopped working is named in `problems`, and the list refuses it, so the view shows
-no rows until it is taken out. Somebody else's view is not found. A person pins up to four, and until then the first four
-of Tumaata stand above the list.
-Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
-Enforced by: `framework/modules/list-views`; `tests/chains/bill-views.postgres.test.ts`.
+A view is one of Tumaata (`src/list-views.ts`), of the company, or of one person. Whoever reads a list keeps up to 100 own
+views of it; `billing.list_view.configure` changes those of the company for the lists of Billing, for everybody or for one role. A
+view keeps conditions and columns, never the words of the search box, and a relative date stays relative. Only conditions that the
+list takes from this person can be saved. One that stopped working is named in `problems`, and the list refuses it, so the view
+shows no rows until it is taken out. Somebody else's view is not found. A person pins up to four, and until then the first four
+of Tumaata stand above the list. A person also keeps the columns of a list, which count for every view without its own.
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md),
+[ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `framework/modules/list-views`; `tests/chains/bill-views.postgres.test.ts`,
+`tests/chains/master-lists.postgres.test.ts`.
 
 ### `BIL-LIST-5` Customer invoices have a list like that of the bills
 
 `InvoiceListService` lists the customer invoices of one legal entity, the newest first, for `billing.document.read`. They
 filter by customer, invoice date, due date, total, open amount, whether they are open or settled, and by one line as in
-`BIL-LIST-2`. Credit notes are not in it. It has no fields of the company and no saved views yet.
+`BIL-LIST-2`. Credit notes are not in it. It has no fields of the company yet.
 Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
 Enforced by: `src/bill-list.ts`; `tests/chains/document-lists.postgres.test.ts`,
 `tests/chains/limited-billing-reads.postgres.test.ts`.
+
+### `BIL-LIST-6` Credit notes have two lists, one per side
+
+`CreditNoteLists` lists the credit notes given to customers and those got from suppliers, of one legal entity, the newest first, for
+`billing.document.read`. They filter by the party, day, total, what is left of them, whether something is left, the document
+they correct, and one line as in `BIL-LIST-2`.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/bill-list.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `BIL-LIST-7` Billing tells what a party owes only to who may read its documents
+
+`PartyBalances` answers the lists of customers and suppliers: the unpaid invoices or bills of a party, and the part past its due date
+on the day of the legal entity. Credit notes and advances are not taken off. Without `billing.document.read` in that legal
+entity there is no answer, and the lists have no such field.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/party-balances.ts`; `tests/chains/master-lists.postgres.test.ts`.
 
 ## Supplier bills and credit notes
 

@@ -6,7 +6,7 @@ import { billHolds, billSearchText, invoiceLines, invoices } from "../../../../d
 import { CustomFieldService } from "../../../../framework/modules/custom-fields/mod.ts"
 import { type ListFields, documentList } from "../../../../framework/modules/list-filters/mod.ts"
 import { SUPPLIER_BILL } from "./bill-fields.ts"
-import { BillListService, InvoiceListService } from "./bill-list-contract.ts"
+import { BillListService, CreditNoteLists, InvoiceListService } from "./bill-list-contract.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 
 /** The bill was held for this when it was posted, whether or not the hold has ended since. */
@@ -63,7 +63,7 @@ const listed = {
     tenantId: invoices.tenantId,
     legalEntityId: invoices.legalEntityId,
   },
-  newest: { column: invoices.invoiceDate },
+  order: { newest: invoices.invoiceDate },
   search: billSearchText(invoices),
   lines: {
     table: invoiceLines,
@@ -139,4 +139,57 @@ export const InvoiceListLive = Layer.effect(
         .orderBy(...orderBy)
         .limit(limit),
   }),
+)
+
+const creditNotes = (side: "customer" | "supplier") => {
+  const party = { kind: "reference", target: "party.party", column: invoices.partyId } as const
+
+  return documentList({
+    ...listed,
+    name: `billing.${side}_credit_note_list`,
+    // Written out, so that the partial indexes of the credit notes are used.
+    only:
+      side === "customer"
+        ? sql`${invoices.kind} = 'customer_credit_note'`
+        : sql`${invoices.kind} = 'supplier_credit_note'`,
+    fields: {
+      [side]: party,
+      credit_date: { kind: "date", column: invoices.invoiceDate },
+      total: { kind: "money", column: invoices.total },
+      open_amount: { kind: "money", column: invoices.openAmount },
+      use: {
+        kind: "choice",
+        options: {
+          rest: sql`${invoices.openAmount} > 0`,
+          used: sql`${invoices.openAmount} = 0`,
+        },
+      },
+      credited: {
+        kind: "reference",
+        target: "billing.document",
+        nullable: true,
+        column: invoices.creditedInvoiceId,
+      },
+    },
+    ranked: { [side]: invoices.partyId },
+    page: (db, { where, orderBy, limit, position }) =>
+      db
+        .select({
+          document: {
+            ...shown,
+            supplierReference: invoices.supplierReference,
+            creditedInvoiceId: invoices.creditedInvoiceId,
+          },
+          position,
+        })
+        .from(invoices)
+        .where(where)
+        .orderBy(...orderBy)
+        .limit(limit),
+  })
+}
+
+export const CreditNoteListsLive = Layer.effect(
+  CreditNoteLists,
+  Effect.all({ customer: creditNotes("customer"), supplier: creditNotes("supplier") }),
 )

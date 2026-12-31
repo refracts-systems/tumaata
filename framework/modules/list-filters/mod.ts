@@ -40,6 +40,8 @@ export {
   type DocumentLines,
   type DocumentListOptions,
   documentList,
+  type ListOrder,
+  type ListScope,
   type PageQuery,
 } from "./src/documents.ts"
 

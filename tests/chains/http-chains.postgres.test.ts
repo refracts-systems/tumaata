@@ -584,9 +584,10 @@ it.live.skipIf(databaseUrl === undefined)(
         )
 
         // A view keeps the question under a name, with an id that the caller chose.
-        const view = { headers, params: { id: uuidv7() } }
+        const list = "billing.supplier_bill"
+        const view = { headers, params: { list, id: uuidv7() } }
 
-        const saved = yield* api.Billing.saveSupplierBillView({
+        const saved = yield* api.ListViews.saveListView({
           ...view,
           payload: {
             legalEntityId,
@@ -596,18 +597,56 @@ it.live.skipIf(databaseUrl === undefined)(
           },
         })
 
-        yield* api.Billing.pinSupplierBillViews({ headers, payload: { viewIds: [saved.id] } })
-
-        const above = yield* api.Billing.listSupplierBillViews({
+        yield* api.ListViews.pinListViews({
           headers,
+          params: { list },
+          payload: { viewIds: [saved.id] },
+        })
+
+        const above = yield* api.ListViews.listViews({
+          headers,
+          params: { list },
           query: { legalEntityId },
         })
 
         assert.deepStrictEqual(above.pinned, [view.params.id])
         assert.deepStrictEqual(above.views.at(-1), saved)
         assert.lengthOf((yield* bills(saved.conditions)).documents, 1)
-        yield* api.Billing.removeSupplierBillView(view)
-        assert.deepInclude(yield* Effect.flip(api.Billing.removeSupplierBillView(view)), {
+
+        // What this person chose to see goes back with the views.
+        const chosen = { headers, params: { list }, payload: { columns: ["number", "total"] } }
+        yield* api.ListViews.chooseListColumns(chosen)
+        assert.deepStrictEqual(
+          (yield* api.ListViews.listViews({
+            headers,
+            params: { list },
+            query: { legalEntityId },
+          })).columns,
+          chosen.payload.columns,
+        )
+        assert.deepInclude(
+          yield* Effect.flip(
+            api.ListViews.chooseListColumns({ ...chosen, params: { list: "billing.nothing" } }),
+          ),
+          { code: "ListNotFound" },
+        )
+
+        // The supplier list says what is owed, and one search finds the supplier and the bill.
+        const [owed] = (yield* api.Parties.listSuppliers({ headers, query: { legalEntityId } }))
+          .documents
+
+        assert.deepInclude(owed!.balance, { open: bill.total })
+
+        const everywhere = yield* api.Documents.searchDocuments({
+          headers,
+          query: { legalEntityId, text: bill.number },
+        })
+
+        const [hit] = everywhere.found.filter((group) => group.list === list)
+        assert.deepInclude(hit!.results[0], { id: bill.id, partyName: owed!.name })
+
+        yield* api.ListViews.removeListView(view)
+        assert.deepInclude(yield* Effect.flip(api.ListViews.removeListView(view)), {
           code: "ListViewNotFound",
         })
 

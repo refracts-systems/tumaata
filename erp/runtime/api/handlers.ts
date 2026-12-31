@@ -58,6 +58,7 @@ import {
   MembershipManagerService,
   UserAccountService,
 } from "../../../framework/modules/identity/mod.ts"
+import { ListViewsHttpHandlers } from "../../../framework/modules/list-views/mod.ts"
 import { IdentityProviderStatus } from "../authentication/oidc.ts"
 import type { OidcAuthenticationConfiguration, OidcIssuerConfiguration } from "../config.ts"
 import { ErpHttpHandlers } from "../modules.gen.ts"
@@ -2009,5 +2010,6 @@ export const ApiHandlers = Layer.mergeAll(
   MembershipManagerHandlers,
   ApprovalHandlers,
   DocumentTemplateHandlers,
+  ListViewsHttpHandlers,
   ...ErpHttpHandlers,
 )

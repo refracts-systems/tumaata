@@ -24,3 +24,11 @@ never change. PostgreSQL refuses every other way to change a product.
 A quotation, a direct sales order, and a purchase order refuse an inactive product with
 `ProductInactive`. What was promised before goes on: an order from a quotation, a confirmation, a
 receipt, a delivery, a return, and an invoice do not ask.
+
+### `PRD-LIST-1` Products are listed by name for the whole company
+
+`ProductList` lists the products of the tenant by name for `product.product.read`, with a tenant-wide grant. They filter by category, type,
+unit, whether they are used, the day they were made, and the company's own fields. The legal entity of the question gives the
+day and the currency only. Its views follow `BIL-LIST-4`, with `product.list_view.configure`.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/list.ts`; `tests/chains/master-lists.postgres.test.ts`.

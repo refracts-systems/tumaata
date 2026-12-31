@@ -31,7 +31,7 @@ const operators: Readonly<Record<ListFieldKind, ReadonlyArray<ListOperator>>> = 
 export interface FieldRules {
   readonly kind: ListFieldKind
   readonly nullable: boolean
-  /** The codes of a choice. */
+  /** The codes of a choice; a choice without them takes any text. */
   readonly codes?: ReadonlyArray<string>
   /** The currency of an amount. */
   readonly currency?: string
@@ -52,12 +52,12 @@ type Values = Extract<ListCondition, { readonly values: ReadonlyArray<string> }>
 type Range = { readonly from: string; readonly to: string; readonly currency?: string | undefined }
 
 const wrongValues = (
-  { kind, codes = ["true", "false"] }: FieldRules,
+  { kind, codes = kind === "boolean" ? ["true", "false"] : undefined }: FieldRules,
   { values }: Values,
 ): ReadonlyArray<string> | undefined => {
   if (kind === "reference") return values.every(isUuid) ? undefined : ["an id"]
 
-  return values.every((value) => codes.includes(value)) ? undefined : codes
+  return codes === undefined || values.every((value) => codes.includes(value)) ? undefined : codes
 }
 
 const wrongDates = ({ from, to }: Range) =>
@@ -148,7 +148,7 @@ export const isNegative = ({ operator }: ListCondition) => operator === "none_of
 /** The condition on a column, as if it were not negated. `today` is that of the list's owner. */
 export const predicateOf = (
   column: SQLWrapper,
-  type: "uuid" | "numeric" | "bigint" | "date",
+  type: "uuid" | "numeric" | "bigint" | "date" | "text",
   condition: ListCondition,
   today: string,
 ): SQL => {
@@ -215,7 +215,7 @@ const instantPredicate = (
 const isNot = (holds: SQL, exists: boolean) =>
   exists ? sql`not ${holds}` : sql`(${holds}) is not true`
 
-type Choice = Extract<ListField, { readonly kind: "choice" }>
+type Choice = Extract<ListField, { readonly options: unknown }>
 
 const choicePredicate = ({ options, beside }: Choice, condition: ListCondition): SQL => {
   const codes =
@@ -231,6 +231,8 @@ const choicePredicate = ({ options, beside }: Choice, condition: ListCondition):
 
 const columnType = (field: Exclude<ListField, Choice>) => {
   if (field.kind === "reference") return "uuid"
+
+  if (field.kind === "choice") return "text"
 
   if (field.kind === "date") return "date"
 
@@ -256,19 +258,24 @@ const columnPredicate = (
 }
 
 const predicate = (field: ListField, condition: ListCondition, day: ListDay) =>
-  field.kind === "choice"
-    ? choicePredicate(field, condition)
-    : columnPredicate(field, condition, day)
+  "options" in field ? choicePredicate(field, condition) : columnPredicate(field, condition, day)
 
-const isBeside = (field: ListField) =>
-  (field.kind === "choice" || field.kind === "reference") && field.beside !== undefined
+const isBeside = (field: ListField) => "beside" in field && field.beside !== undefined
 
-const rulesOf = (field: ListField, currency: string | undefined): FieldRules => ({
-  kind: field.kind,
-  nullable: field.nullable === true,
-  ...(field.kind === "choice" && { codes: Object.keys(field.options) }),
-  ...(field.kind === "money" && currency !== undefined && { currency }),
-})
+/** The codes of a choice, when its owner fixes them. */
+export const codesOf = (field: ListField | undefined) =>
+  field !== undefined && "options" in field ? Object.keys(field.options) : undefined
+
+const rulesOf = (field: ListField, currency: string | undefined): FieldRules => {
+  const codes = codesOf(field)
+
+  return {
+    kind: field.kind,
+    nullable: field.nullable === true,
+    ...(codes !== undefined && { codes }),
+    ...(field.kind === "money" && currency !== undefined && { currency }),
+  }
+}
 
 export const describeField = (
   key: string,
@@ -280,10 +287,7 @@ export const describeField = (
   kind: field.kind,
   operators: operatorsOf(rulesOf(field, currency)),
   label: null,
-  options:
-    field.kind === "choice"
-      ? Object.keys(field.options).map((code) => ({ code, label: null }))
-      : null,
+  options: codesOf(field)?.map((code) => ({ code, label: null })) ?? null,
   referenceTarget: field.kind === "reference" ? field.target : null,
   currency: field.kind === "money" ? (currency ?? null) : null,
 })

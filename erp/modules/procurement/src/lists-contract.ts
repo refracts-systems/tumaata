@@ -40,10 +40,23 @@ export const ListedReceipt = Schema.Struct({
 
 export const ReceiptPage = listPage(ListedReceipt.fields)
 
-/** The documents of Procurement in one legal entity, the newest first (PRC-LIST-1). */
+export const ListedPurchaseReturn = Schema.Struct({
+  id: Uuid,
+  number: Schema.String,
+  supplierAccountId: Uuid,
+  purchaseOrderId: Uuid,
+  purchaseOrderNumber: Schema.NullOr(Schema.String),
+  warehouseId: Uuid,
+  returnDate: CalendarDate,
+})
+
+export const PurchaseReturnPage = listPage(ListedPurchaseReturn.fields)
+
+/** The documents of Procurement in one legal entity, the newest first (PRC-LIST-1, PRC-LIST-2). */
 export interface PurchaseLists {
   readonly orders: DocumentList<Schema.Schema.Type<typeof ListedPurchaseOrder>>
   readonly receipts: DocumentList<Schema.Schema.Type<typeof ListedReceipt>>
+  readonly returns: DocumentList<Schema.Schema.Type<typeof ListedPurchaseReturn>>
 }
 
 export const PurchaseLists = Context.Service<PurchaseLists>("tumaata/PurchaseLists")

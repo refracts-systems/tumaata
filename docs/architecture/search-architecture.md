@@ -116,6 +116,11 @@ what the caller may see. No list tells how many rows it left out.
 A global search capability must not import another domain's tables, repositories, or implementation
 modules.
 
+The search of Ctrl K asks the public list of every owner and copies nothing
+([ADR-0300](../decisions/0300-search-numbers-and-names-by-asking-every-list.md)). Each owner checks the rights of
+the caller, and a new document is found at once. A projection as below replaces it only when a measurement
+shows the need, or for texts that no list has, such as attachments.
+
 ```text
 Owning domains
   -> committed public facts/events
@@ -209,11 +214,11 @@ All deployment models use PostgreSQL for exact lookups, structured filters, and 
 PostgreSQL full-text search is the initial path for eligible document titles and OCR text.
 Use bounded prefix or trigram search for names where the workload justifies it.
 
-| Deployment model | Search path |
-| --- | --- |
+| Deployment model   | Search path                                                                                                                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Self-hosted Docker | PostgreSQL by default. Typesense is the optional provider for ranked, typo-tolerant cross-domain discovery after the adoption gates pass. Operators can pull the official image and run it as a separate service. |
-| Cloudflare Workers | PostgreSQL full-text search through Hyperdrive. Verify PostgreSQL 19 through Hyperdrive before releasing the target. |
-| Tumaata Managed | The operator runs the Docker deployment. PostgreSQL remains the default, with operator-managed Typesense available after the same adoption gates pass. |
+| Cloudflare Workers | PostgreSQL full-text search through Hyperdrive. Verify PostgreSQL 19 through Hyperdrive before releasing the target.                                                                                              |
+| Tumaata Managed    | The operator runs the Docker deployment. PostgreSQL remains the default, with operator-managed Typesense available after the same adoption gates pass.                                                            |
 
 When Typesense is enabled, committed outbox events update its rebuildable projection. The API
 revalidates candidates through their owning domains before exposing results. Exact and

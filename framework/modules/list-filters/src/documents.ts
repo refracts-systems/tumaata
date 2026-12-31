@@ -1,6 +1,9 @@
-import { and, desc, eq, inArray, notInArray, type SQL, sql } from "drizzle-orm"
+import { type AnyColumn, and, asc, desc, eq, inArray, notInArray, type SQL, sql } from "drizzle-orm"
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core"
 import * as Effect from "effect/Effect"
+import * as Predicate from "effect/Predicate"
+import * as Base64Url from "effect/encoding/Base64Url"
+import * as Result from "effect/Result"
 import type * as Schema from "effect/Schema"
 
 import {
@@ -9,13 +12,16 @@ import {
   type DrizzleDatabase,
   wordsMatch,
 } from "../../../foundation/mod.ts"
+import type { Principal } from "../../auth/mod.ts"
 import {
   AuthorizationService,
   type CapabilityType,
   legalEntityCommand,
+  reachingWarehouses,
+  scopedCommand,
 } from "../../authorization/mod.ts"
-import { compileConditions, describeField } from "./conditions.ts"
-import type { ListCondition, ListField, ListFieldDescription, ListFields } from "./contract.ts"
+import { codesOf, compileConditions, describeField } from "./conditions.ts"
+import type { ListCondition, ListFieldDescription, ListFields } from "./contract.ts"
 import {
   CountDocumentsInput,
   CountDocumentValuesInput,
@@ -37,15 +43,33 @@ interface Matching {
   readonly leaveOut: ReadonlyArray<string>
 }
 
+type WarehouseColumns = { readonly id: AnyColumn; readonly legalEntityId: AnyColumn }
+
+/** Who reads the list, and in which legal entity. */
+export interface ListScope {
+  readonly principal: Schema.Schema.Type<typeof Principal>
+  readonly tenantId: string
+  readonly legalEntityId: string
+  readonly today: string
+  /** The warehouses that the reader may see (ADR-0199); undefined when nothing has to be left out. */
+  readonly within: (warehouse: WarehouseColumns) => SQL | undefined
+  /** Whether a condition is on this field, for an owner that reads its values only then. */
+  readonly asks: (field: string) => boolean
+}
+
 /** What the owner's query for one page has to use. `position` is what the next page continues after. */
 export interface PageQuery {
+  readonly scope: ListScope
   readonly where: SQL | undefined
   readonly orderBy: readonly [SQL, SQL]
   readonly limit: number
   readonly position: SQL<string>
 }
 
-/** The lines of the documents. Their product, quantity, and price filter the list too (ADR-0288, decision 12). */
+/**
+ * The lines of the documents. Their product, quantity, and price filter the list too (ADR-0288, decision 12), or
+ * the account and the amount of a journal.
+ */
 export interface DocumentLines {
   readonly table: PgTable
   /** The table that has what the line itself does not keep. */
@@ -53,31 +77,46 @@ export interface DocumentLines {
   readonly tenantId: AnyPgColumn
   readonly documentId: AnyPgColumn
   readonly id: AnyPgColumn
-  readonly product: AnyPgColumn
+  readonly product?: AnyPgColumn
   /** The document type whose ids the product takes. */
-  readonly productTarget: string
-  readonly quantity: AnyPgColumn
+  readonly productTarget?: string
+  readonly quantity?: AnyPgColumn
   readonly description?: AnyPgColumn
   readonly unitPrice?: AnyPgColumn
+  readonly account?: AnyPgColumn
+  readonly debit?: AnyPgColumn
+  readonly credit?: AnyPgColumn
 }
+
+/** The newest first, by a date or a moment, or by name. */
+export type ListOrder =
+  | { readonly newest: AnyPgColumn; readonly instant?: true }
+  | { readonly named: AnyPgColumn }
+
+type FieldFailure = ListConditionRefused | DatabaseFailure | Schema.SchemaError
 
 export interface DocumentListOptions<Row, E> {
   /** Names the queries of the list, for example `billing.bill_list`. */
   readonly name: string
   readonly read: CapabilityType
+  /**
+   * What a grant can be limited to: a legal entity unless said otherwise, a warehouse too for stock (ADR-0199), or
+   * nothing for data that the whole company shares.
+   */
+  readonly limitedTo?: "warehouse" | "nothing"
   readonly documents: {
     readonly table: PgTable
     readonly id: AnyPgColumn
     readonly tenantId: AnyPgColumn
-    readonly legalEntityId: AnyPgColumn
+    /** Left out when `only` says which rows belong to the legal entity, or when all of them do. */
+    readonly legalEntityId?: AnyPgColumn
   }
   /** Which rows of the table are in the list, written out so that a partial index of them is used. */
-  readonly only?: SQL
-  /** The date or the moment that orders the list, the newest first. */
-  readonly newest: { readonly column: AnyPgColumn; readonly instant?: true }
-  /** What the search box reads, as the index has it. */
-  readonly search: SQL
-  readonly fields: ListFields
+  readonly only?: SQL | ((scope: ListScope) => SQL | undefined)
+  readonly order: ListOrder
+  /** What the search box reads, as the index has it, or how its words find a row through another table. */
+  readonly search: SQL | ((words: string) => SQL | undefined)
+  readonly fields: ListFields | ((scope: ListScope) => Effect.Effect<ListFields, FieldFailure>)
   /** The documents whose amounts are in this currency, for an owner that keeps others too. */
   readonly inCurrency?: (currency: string) => SQL | undefined
   /** References with few enough values to count them all, by the column on the document. */
@@ -103,19 +142,26 @@ export interface DocumentListOptions<Row, E> {
 
 type Question = Schema.Schema.Type<typeof CountDocumentsInput>
 
+type Scoped = Pick<Question, "principal" | "tenantId" | "legalEntityId">
+
 const lineFields = (lines: DocumentLines | undefined): ListFields => {
   if (lines === undefined) return {}
 
-  const { product, productTarget, quantity, unitPrice } = lines
+  const { product, productTarget = "", quantity, unitPrice, account, debit, credit } = lines
+  const line = true as const
 
-  const counted: ListFields = {
-    "line.product": { kind: "reference", target: productTarget, column: product, line: true },
-    "line.quantity": { kind: "number", column: quantity, whole: true, line: true },
+  return {
+    ...(product && {
+      "line.product": { kind: "reference", target: productTarget, column: product, line },
+    }),
+    ...(quantity && { "line.quantity": { kind: "number", column: quantity, whole: true, line } }),
+    ...(unitPrice && { "line.unit_price": { kind: "money", column: unitPrice, line } }),
+    ...(account && {
+      "line.account": { kind: "reference", target: "accounting.account", column: account, line },
+    }),
+    ...(debit && { "line.debit": { kind: "money", column: debit, line } }),
+    ...(credit && { "line.credit": { kind: "money", column: credit, line } }),
   }
-
-  return unitPrice === undefined
-    ? counted
-    : { ...counted, "line.unit_price": { kind: "money", column: unitPrice, line: true } }
 }
 
 const joinedTo = ({ table, beside }: DocumentLines) =>
@@ -136,8 +182,55 @@ const customRefusal = (refused: ListConditionRefused) =>
 const isRefused = (error: unknown): error is ListConditionRefused =>
   error instanceof ListConditionRefused
 
-const optionsOf = (field: ListField | undefined) =>
-  field?.kind === "choice" ? Object.keys(field.options) : undefined
+const everyWarehouse = () => undefined
+
+/** How the rows follow each other, and how the last one of a page is written in the address of the next. */
+const orderOf = (order: ListOrder, id: AnyPgColumn) => {
+  const column = "named" in order ? order.named : order.newest
+  const split = (cursor: string) => [cursor.slice(0, -37), cursor.slice(-36)] as const
+
+  if ("named" in order) {
+    return {
+      column,
+      position: sql<string>`${column}`,
+      // The same order without the index of the names, which a search must not walk.
+      sorted: sql`(${column} || '')`,
+      direction: asc,
+      write: (name: string) => `n.${Base64Url.encode(name)}`,
+      after: (cursor: string) => {
+        const [at, last] = split(cursor)
+
+        const name = at.startsWith("n.")
+          ? Result.getOrUndefined(Base64Url.decodeString(at.slice(2)))
+          : undefined
+
+        return name === undefined || name.includes("\0")
+          ? undefined
+          : sql`(${column}, ${id}) > (${name}::text, ${last}::uuid)`
+      },
+    }
+  }
+
+  const instant = order.instant === true
+  const kept = instant ? sql`timestamptz` : sql`date`
+
+  return {
+    column,
+    position: instant
+      ? sql<string>`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+      : sql<string>`${column}::text`,
+    sorted: sql`extract(epoch from ${column})`,
+    direction: desc,
+    write: (at: string) => at,
+    after: (cursor: string) => {
+      const [at, last] = split(cursor)
+
+      return at.startsWith("n.")
+        ? undefined
+        : sql`(${column}, ${id}) < (${at}::${kept}, ${last}::uuid)`
+    },
+  }
+}
 
 /** A list of documents: its owner says what they are and shows a page; the questions are answered here. */
 export const documentList = <Row extends { readonly id: string }, E = never>(
@@ -145,10 +238,55 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
 ) =>
   Effect.gen(function* () {
     const database = yield* Database
-    const readsEntity = legalEntityCommand(yield* AuthorizationService)
+    const authorization = yield* AuthorizationService
     const entities = yield* ListEntity
-    const { documents, lines, custom, newest } = options
-    const fields = { ...options.fields, ...lineFields(lines) }
+    const { documents, lines, custom, read, limitedTo } = options
+
+    const {
+      column,
+      position,
+      sorted,
+      direction,
+      write,
+      after: afterRow,
+    } = orderOf(options.order, documents.id)
+
+    /** Decodes a question and authorizes its reader, as far as a grant for this list can be limited. */
+    const reading =
+      <T extends Scoped>(schema: Schema.Decoder<T>) =>
+      (input: Schema.Codec.Encoded<typeof schema>) =>
+        limitedTo === "warehouse"
+          ? reachingWarehouses(authorization)(
+              schema,
+              read,
+            )(input).pipe(
+              Effect.tap(({ decoded, requireSome }) => requireSome(decoded.legalEntityId)),
+              Effect.map(({ decoded, within }) => ({ decoded, within })),
+            )
+          : (limitedTo === "nothing"
+              ? scopedCommand(authorization)(schema, read)
+              : legalEntityCommand(authorization)(schema, read))(input).pipe(
+              Effect.map((decoded) => ({ decoded, within: everyWarehouse })),
+            )
+
+    const scopeOf = (
+      { principal, tenantId, legalEntityId, conditions = [] }: Question,
+      within: ListScope["within"],
+      today: string,
+    ): ListScope => ({
+      principal,
+      tenantId,
+      legalEntityId,
+      today,
+      within,
+      asks: (field) => conditions.some((condition) => condition.field === field),
+    })
+
+    const fieldsFor = (scope: ListScope) =>
+      (Predicate.isFunction(options.fields)
+        ? options.fields(scope)
+        : Effect.succeed(options.fields)
+      ).pipe(Effect.map((own): ListFields => ({ ...own, ...lineFields(lines) })))
 
     const onLine = (line: SQL) =>
       lines === undefined
@@ -181,16 +319,18 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
     })
 
     /** The currency of the amounts that are asked about, and nothing when none is. */
-    const askedCurrency = (question: Question) =>
+    const askedCurrency = (question: Question, fields: ListFields) =>
       question.conditions?.some(({ field }) => fields[field]?.kind === "money") === true
         ? entities.currency(question)
         : Effect.succeed(undefined)
 
     /** The documents that a question is about, and what their matching line has to fit. */
-    const compile = Effect.fnUntraced(function* (question: Question) {
+    const compile = Effect.fnUntraced(function* (question: Question, within: ListScope["within"]) {
       const { tenantId, legalEntityId, conditions = [], search = "" } = question
       const { today, timeZone } = yield* entities.day({ tenantId, legalEntityId })
-      const currency = yield* askedCurrency(question)
+      const scope = scopeOf(question, within, today)
+      const fields = yield* fieldsFor(scope)
+      const currency = yield* askedCurrency(question, fields)
 
       const { where, line } = yield* compileConditions({
         tenantId,
@@ -209,22 +349,26 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
 
       const found = and(
         eq(documents.tenantId, tenantId),
-        eq(documents.legalEntityId, legalEntityId),
-        options.only,
+        documents.legalEntityId === undefined
+          ? undefined
+          : eq(documents.legalEntityId, legalEntityId),
+        Predicate.isFunction(options.only) ? options.only(scope) : options.only,
         currency === undefined ? undefined : options.inCurrency?.(currency),
-        wordsMatch(options.search, search),
+        Predicate.isFunction(options.search)
+          ? options.search(search)
+          : wordsMatch(options.search, search),
         keep === undefined ? undefined : inArray(documents.id, [...keep]),
         leaveOut.length === 0 ? undefined : notInArray(documents.id, [...leaveOut]),
         ...where,
       )
 
-      return { found, line }
+      return { scope, fields, found, line }
     })
 
     const isSearch = ({ search = "" }: Question) => search.trim() !== ""
 
-    const countOf = Effect.fnUntraced(function* (question: Question) {
-      const { found } = yield* compile(question)
+    const countOf = Effect.fnUntraced(function* (question: Question, within: ListScope["within"]) {
+      const { found } = yield* compile(question, within)
       const exact = question.exact === true
       const total = { count: sql<number>`count(*)::int` }
 
@@ -266,8 +410,11 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
             lineId: sql<string>`${lines.id}`,
             productId: text(lines.product),
             description: text(lines.description),
-            quantity: sql<string>`${lines.quantity}::text`,
+            quantity: text(lines.quantity),
             unitPrice: text(lines.unitPrice),
+            accountId: text(lines.account),
+            debit: text(lines.debit),
+            credit: text(lines.credit),
             others: sql<number>`(count(*) over (partition by ${lines.documentId}) - 1)::int`,
           })
           .from(lines.table)
@@ -282,17 +429,21 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
     })
 
     /** Every value of a reference with the most documents first, when nobody named the values. */
-    const rank = Effect.fnUntraced(function* (question: Question, column: AnyPgColumn) {
-      const { found } = yield* compile(question)
+    const rank = Effect.fnUntraced(function* (
+      question: Question,
+      within: ListScope["within"],
+      ranked: AnyPgColumn,
+    ) {
+      const { found } = yield* compile(question, within)
 
       const rows = yield* database.query(
         (db) =>
           db
-            .select({ value: sql<string>`${column}`, count: sql<number>`count(*)::int` })
+            .select({ value: sql<string>`${ranked}`, count: sql<number>`count(*)::int` })
             .from(documents.table)
-            .where(found)
-            .groupBy(column)
-            .orderBy(desc(sql`count(*)`), column)
+            .where(and(found, sql`${ranked} is not null`))
+            .groupBy(ranked)
+            .orderBy(desc(sql`count(*)`), ranked)
             .limit(maxCountedValues),
         `${options.name}.ranked`,
       )
@@ -300,31 +451,40 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
       return rows.map((row) => ({ ...row, more: false }))
     })
 
-    const kept = newest.instant === true ? sql`timestamptz` : sql`date`
-
-    const position =
-      newest.instant === true
-        ? sql<string>`to_char(${newest.column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
-        : sql<string>`${newest.column}::text`
-
     /**
      * A search finds its few documents through the index of the words and sorts them. Ordered by the column itself,
      * PostgreSQL would walk the whole list for them, because it cannot know how rare the words are.
      */
-    const orderedBy = (question: Question) =>
-      isSearch(question) ? sql`extract(epoch from ${newest.column})` : newest.column
+    const orderedBy = (question: Question) => (isSearch(question) ? sorted : column)
 
-    const following = (after: string | undefined) => {
-      if (after === undefined) return undefined
+    /** The cursor of a list in another order is refused, because it names no place in this one. */
+    const following = (tenantId: string, cursor: string | undefined) => {
+      if (cursor === undefined) return Effect.succeed(undefined)
 
-      const [at, id] = after.split("_")
+      const rest = afterRow(cursor)
 
-      return sql`(${newest.column}, ${documents.id}) < (${at}::${kept}, ${id}::uuid)`
+      return rest === undefined
+        ? Effect.fail(
+            new ListConditionRefused({
+              tenantId,
+              field: "after",
+              wrong: "value",
+              allowed: ["the `next` of a page of this list"],
+            }),
+          )
+        : Effect.succeed(rest)
     }
 
-    return {
+    const list: DocumentList<Row, E> = {
       fields: Effect.fn("DocumentList.fields")(function* (input) {
-        const entity = yield* readsEntity(DescribeListInput, options.read)(input)
+        const { decoded: entity, within } = yield* reading(DescribeListInput)(input)
+        const { today } = yield* entities.day(entity)
+
+        // Nothing is asked, so nothing can be refused.
+        const fields = yield* fieldsFor(scopeOf(entity, within, today)).pipe(
+          Effect.catchTag("ListConditionRefused", Effect.die),
+        )
+
         const currency = yield* entities.currency(entity)
         const added = custom === undefined ? [] : yield* custom.fields(entity.tenantId)
 
@@ -338,15 +498,17 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
         ]
       }),
       list: Effect.fn("DocumentList.list")(function* (input) {
-        const decoded = yield* readsEntity(ListDocumentsInput, options.read)(input)
+        const { decoded, within } = yield* reading(ListDocumentsInput)(input)
         const { tenantId, after, limit = 50 } = decoded
-        const { found, line } = yield* compile(decoded)
+        const rest = yield* following(tenantId, after)
+        const { scope, found, line } = yield* compile(decoded, within)
 
         const rows = yield* database.query(
           (db) =>
             options.page(db, {
-              where: and(found, following(after)),
-              orderBy: [desc(orderedBy(decoded)), desc(documents.id)],
+              scope,
+              where: and(found, rest),
+              orderBy: [direction(orderedBy(decoded)), direction(documents.id)],
               limit: limit + 1,
               position,
             }),
@@ -369,23 +531,27 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
           })),
           next:
             rows.length > limit && last !== undefined
-              ? `${last.position}_${last.document.id}`
+              ? `${write(last.position)}_${last.document.id}`
               : null,
         }
       }),
       count: Effect.fn("DocumentList.count")(function* (input) {
-        return yield* countOf(yield* readsEntity(CountDocumentsInput, options.read)(input))
+        const { decoded, within } = yield* reading(CountDocumentsInput)(input)
+
+        return yield* countOf(decoded, within)
       }),
       countValues: Effect.fn("DocumentList.countValues")(function* (input) {
-        const decoded = yield* readsEntity(CountDocumentValuesInput, options.read)(input)
+        const { decoded, within } = yield* reading(CountDocumentValuesInput)(input)
         const { field, conditions = [], values: asked, ...scope } = decoded
         const others = conditions.filter((condition) => condition.field !== field)
         const question = { ...scope, conditions: others }
         const ranked = options.ranked[field]
 
-        if (ranked !== undefined && asked === undefined) return yield* rank(question, ranked)
+        if (ranked !== undefined && asked === undefined) {
+          return yield* rank(question, within, ranked)
+        }
 
-        const values = asked ?? optionsOf(fields[field])
+        const values = asked ?? codesOf((yield* compile(question, within)).fields[field])
 
         if (values === undefined) {
           return yield* Effect.fail(
@@ -401,12 +567,17 @@ export const documentList = <Row extends { readonly id: string }, E = never>(
         return yield* Effect.forEach(
           values,
           (value) =>
-            countOf({
-              ...question,
-              conditions: [...others, { field, operator: "one_of", values: [value] }],
-            }).pipe(Effect.map((counted) => ({ value, ...counted }))),
+            countOf(
+              {
+                ...question,
+                conditions: [...others, { field, operator: "one_of", values: [value] }],
+              },
+              within,
+            ).pipe(Effect.map((counted) => ({ value, ...counted }))),
           { concurrency: 4 },
         )
       }),
-    } satisfies DocumentList<Row, E>
+    }
+
+    return list
   })

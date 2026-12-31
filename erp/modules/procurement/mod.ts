@@ -163,6 +163,13 @@ export { PurchaseDocumentsLive } from "./src/documents.ts"
 
 export { PurchaseOrderLayout, PurchaseOrderLayoutLive } from "./src/print-layout.ts"
 
-export { PurchaseLists, PurchaseOrderPage, ReceiptPage } from "./src/lists-contract.ts"
+export {
+  PurchaseLists,
+  PurchaseOrderPage,
+  PurchaseReturnPage,
+  ReceiptPage,
+} from "./src/lists-contract.ts"
 
 export { PurchaseListsLive } from "./src/lists.ts"
+
+export { procurementListViews } from "./src/list-views.ts"

@@ -111,6 +111,13 @@ export const customers = salesSchema.table(
       "gin",
       sql`system.search_vector(${customerSearchText(table)})`,
     ),
+    // The customers of a legal entity by name, and the fields that filter them (SAL-LIST-2).
+    index("customers_list_name_idx").on(table.tenantId, table.legalEntityId, table.name, table.id),
+    index("customers_list_group_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.customerGroupId,
+    ),
     unique("customers_tenant_party_relationship_key").on(table.tenantId, table.partyRelationshipId),
     foreignKey({
       columns: [table.tenantId, table.customerGroupId],
@@ -702,6 +709,17 @@ export const customerReturns = salesSchema.table(
       table.id,
     ),
     index("customer_returns_order_idx").on(table.tenantId, table.orderId),
+    // The returns of a legal entity, the newest first (SAL-LIST-3).
+    index("customer_returns_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.requestedOn,
+      table.id,
+    ),
+    index("customer_returns_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("customer_returns_legal_entity_number_key").on(
       table.tenantId,
       table.legalEntityId,

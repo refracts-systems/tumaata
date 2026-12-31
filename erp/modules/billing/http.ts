@@ -37,11 +37,6 @@ import {
   refusedCondition,
 } from "../../../framework/modules/list-filters/mod.ts"
 import {
-  listViewEndpoints,
-  ListViewErrorPolicy,
-  listViewOperations,
-} from "../../../framework/modules/list-views/mod.ts"
-import {
   printLayoutEndpoints,
   PrintLayoutErrorPolicy,
   printLayoutOperations,
@@ -53,7 +48,8 @@ import {
   BillPage,
   InvoiceListService,
   InvoicePage,
-  BillViews,
+  CreditNoteLists,
+  CreditNotePage,
   BillPurchaseOrdersInput,
   BillingOpeningService,
   OpeningItem,
@@ -366,7 +362,14 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     "/billing/customer-invoice-list",
   ),
   ...customFieldEndpoints("SupplierBill", "/billing/supplier-bills"),
-  ...listViewEndpoints("SupplierBill", "/billing/supplier-bills"),
+  ...documentListEndpoints(
+    { one: "CustomerCreditNote", many: "CustomerCreditNotes", page: CreditNotePage },
+    "/billing/customer-credit-note-list",
+  ),
+  ...documentListEndpoints(
+    { one: "SupplierCreditNote", many: "SupplierCreditNotes", page: CreditNotePage },
+    "/billing/supplier-credit-note-list",
+  ),
 )
 
 const BillingHttpApi = moduleApi(BillingHttpGroup)
@@ -423,7 +426,6 @@ const billingErrorPolicy = {
   TaxCodeNotFound: "not_found",
   UnbalancedJournal: "conflict",
   ...CustomFieldErrorPolicy,
-  ...ListViewErrorPolicy,
 } as const
 
 const { toApiError } = apiErrorMapping(billingErrorPolicy)
@@ -531,7 +533,9 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
     const bills = documentListOperations(yield* BillListService)
     const invoices = documentListOperations(yield* InvoiceListService)
     const fields = customFieldOperations(yield* BillFields)
-    const views = listViewOperations(yield* BillViews)
+    const creditNotes = yield* CreditNoteLists
+    const customerCredits = documentListOperations(creditNotes.customer)
+    const supplierCredits = documentListOperations(creditNotes.supplier)
 
     return handlers
       .handle(
@@ -983,13 +987,13 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
       .handle("setSupplierBillCustomFields", (request) =>
         BillingHttpErrors.apiEffect(fields.setValues(request)),
       )
-      .handle("listSupplierBillViews", (request) =>
-        BillingHttpErrors.apiEffect(views.list(request)),
-      )
-      .handle("saveSupplierBillView", (request) => BillingHttpErrors.apiEffect(views.save(request)))
-      .handle("removeSupplierBillView", (request) =>
-        BillingHttpErrors.apiEffect(views.remove(request)),
-      )
-      .handle("pinSupplierBillViews", (request) => BillingHttpErrors.apiEffect(views.pin(request)))
+      .handle("listCustomerCreditNotes", customerCredits.list)
+      .handle("describeCustomerCreditNoteFilters", customerCredits.describe)
+      .handle("countCustomerCreditNotes", customerCredits.count)
+      .handle("countCustomerCreditNoteValues", customerCredits.countValues)
+      .handle("listSupplierCreditNotes", supplierCredits.list)
+      .handle("describeSupplierCreditNoteFilters", supplierCredits.describe)
+      .handle("countSupplierCreditNotes", supplierCredits.count)
+      .handle("countSupplierCreditNoteValues", supplierCredits.countValues)
   }),
 )

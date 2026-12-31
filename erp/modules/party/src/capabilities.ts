@@ -17,4 +17,6 @@ export const PartyCapabilities = {
   partyBankAccountAdd: "party.party_bank_account.add",
   partyBankAccountConfirm: "party.party_bank_account.confirm",
   documentPreferenceConfigure: "party.document_preference.configure",
+  /** Changes the views of a list that the company keeps for everybody or for a role. */
+  listViewConfigure: "party.list_view.configure",
 } as const

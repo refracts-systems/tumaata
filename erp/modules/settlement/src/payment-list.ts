@@ -46,7 +46,7 @@ export const PaymentListLive = Layer.effect(
       tenantId: payments.tenantId,
       legalEntityId: payments.legalEntityId,
     },
-    newest: { column: payments.paymentDate },
+    order: { newest: payments.paymentDate },
     search: numberText(payments),
     fields: {
       party: { kind: "reference", target: "party.party", column: payments.partyId },

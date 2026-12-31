@@ -70,6 +70,14 @@ A line that names a role is posted to the account of that role in the legal enti
 role takes one, because a control account is reconciled as a whole.
 Why: [ADR-0207](../../../docs/decisions/0207-buy-services-like-goods-without-stock.md).
 
+### `ACC-LIST-1` Journals are listed by page and by field
+
+`JournalList` lists the journals of one legal entity, the newest first, for `accounting.ledger.read`. They filter by posting date, by
+the kind of document they come from, by whether they take another one back, and by the account and amount of one line. The total
+of a journal is that of its debit lines. Its views follow `BIL-LIST-4`, with `accounting.list_view.configure`.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/journal-list.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
 ## Base currency read by other modules
 
 Another module learns a legal entity's base currency through

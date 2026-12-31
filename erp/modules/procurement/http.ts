@@ -69,6 +69,7 @@ import {
   PurchaseLists,
   PurchaseOrderPage,
   ReceiptPage,
+  PurchaseReturnPage,
 } from "./mod.ts"
 
 const CreatedSupplierAccount = SupplierAccount.pipe(HttpApiSchema.status(201))
@@ -89,6 +90,10 @@ const DocumentLines = BoundedArray(
 
 export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
   ...documentListEndpoints(
+    { one: "PurchaseReturn", many: "PurchaseReturns", page: PurchaseReturnPage },
+    "/procurement/return-list",
+  ),
+  ...documentListEndpoints(
     { one: "PurchaseOrder", many: "PurchaseOrderDocuments", page: PurchaseOrderPage },
     "/procurement/purchase-order-list",
   ),
@@ -100,6 +105,7 @@ export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
     headers: tenantHeaders,
     query: {
       search: Schema.optionalKey(ShortString),
+      relationshipId: Schema.optionalKey(Uuid),
       limit: Schema.optionalKey(
         Schema.NumberFromString.pipe(
           Schema.check(Schema.isInt()),
@@ -406,7 +412,13 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
       const orderList = documentListOperations(lists.orders)
       const receiptList = documentListOperations(lists.receipts)
 
+      const returnList = documentListOperations(lists.returns)
+
       return handlers
+        .handle("listPurchaseReturns", returnList.list)
+        .handle("describePurchaseReturnFilters", returnList.describe)
+        .handle("countPurchaseReturns", returnList.count)
+        .handle("countPurchaseReturnValues", returnList.countValues)
         .handle("listPurchaseOrderDocuments", orderList.list)
         .handle("describePurchaseOrderFilters", orderList.describe)
         .handle("countPurchaseOrderDocuments", orderList.count)

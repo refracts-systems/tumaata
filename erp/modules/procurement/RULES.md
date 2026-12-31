@@ -260,6 +260,20 @@ Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-o
 Enforced by: `src/lists.ts`; `tests/chains/document-lists.postgres.test.ts`,
 `tests/chains/limited-order-reads.postgres.test.ts`.
 
+### `PRC-LIST-2` Returns to suppliers are listed by page and by field
+
+`PurchaseLists.returns` lists the returns of one legal entity, the newest first, for `procurement.purchase_order.read`. They filter by
+supplier, order, warehouse, day, and the product and quantity of one line. A return belongs to the legal entity of its order, or
+to that of the supplier when the order was confirmed before it kept one.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/lists.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `PRC-LIST-3` Whoever reads a list of Procurement keeps views of it
+
+The views and columns of the three lists follow `BIL-LIST-4`. `procurement.list_view.configure` changes those of the company.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/list-views.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
 ### `PRC-ENT-1` Purchase documents are changed in their own legal entity
 
 The capabilities to add a supplier, set its prices, and draft, confirm, cancel, receive, and return a

@@ -1,13 +1,13 @@
 # ADR-0288: Filter Every List From Fields Its Owner Declares
 
 - Status: Accepted
-- Implementation: Partial (eight lists on the server, the bill list with saved views and custom fields; the application follows from January 2027)
+- Implementation: Partial (eighteen lists with saved views on the server; the application follows from January 2027)
 - Date: 2026-12-31
 - Amends: ADR-0176 (decision 12: which custom fields filter a list, and how)
 - Compatible with: ADR-0027, ADR-0109, ADR-0144, ADR-0161, ADR-0167, ADR-0252, ADR-0284
 - Supersedes: None
 - Superseded by: None
-- Amended by: None
+- Amended by: [ADR-0299](./0299-list-parties-ledgers-and-stock-like-documents.md) (one set of routes for the views, and columns that one person keeps)
 - Changes: `docs/architecture/design-system.md`, `docs/architecture/plugin-architecture.md`
 
 > **Related documents**
@@ -194,7 +194,10 @@ These numbers compare shapes of queries. They are not a promise for many readers
 - [x] Orders, quotations, deliveries, purchase orders, receipts, customer invoices, and payments (`SAL-LIST-1`, `PRC-LIST-1`,
       `BIL-LIST-5`, `SET-LIST-1`). They and the bill list share one implementation (`documentList`); an owner declares its
       fields, its lines, and what a row shows
-- [ ] Saved views and custom fields for those seven, and the remaining lists: credit notes, journals, returns, and stock
+- [x] Saved views for those seven, and the remaining lists: customers, suppliers, products, journals, credit notes, returns,
+      and stock ([ADR-0299](./0299-list-parties-ledgers-and-stock-like-documents.md))
+- [ ] Custom fields for the documents that have none yet; customers, products, and supplier bills have them, and their lists
+      filter by them
 - [ ] The older list routes, such as `GET /sales/orders`, go when the application reads the new ones, such as
       `GET /sales/order-list`
 - [x] Saved views of Tumaata, the company, and one person, and the pins (`framework/modules/list-views`, `BIL-LIST-4`)

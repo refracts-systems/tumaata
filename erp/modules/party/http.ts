@@ -7,6 +7,10 @@ import * as HttpApiSchema from "effect/http-api/HttpApiSchema"
 import * as Schema from "effect/Schema"
 
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   ApiErrors as errors,
   BaseApiErrorPolicy,
   BearerAuth,
@@ -50,6 +54,8 @@ import {
   LegalEntityDayService,
   RegisteredPlace,
   RegisteredPlaceService,
+  SupplierList,
+  SupplierPage,
 } from "./mod.ts"
 
 const CreatedParty = Party.pipe(HttpApiSchema.status(201))
@@ -60,6 +66,10 @@ const CreatedPartyRelationship = PartyRelationship.pipe(HttpApiSchema.status(201
 const CreatedPartyRepresentation = PartyRepresentation.pipe(HttpApiSchema.status(201))
 
 export const PartyHttpGroup = HttpApiGroup.make("Parties").add(
+  ...documentListEndpoints(
+    { one: "Supplier", many: "Suppliers", page: SupplierPage },
+    "/supplier-list",
+  ),
   HttpApiEndpoint.get("list", "/parties", {
     headers: tenantHeaders,
     query: {
@@ -371,7 +381,13 @@ export const PartyHttpHandlers = HttpApiBuilder.group(PartyHttpApi, "Parties", (
         return { principal, tenantId: headers["x-tenant-id"], partyId: params.id }
       })
 
+    const suppliers = documentListOperations(yield* SupplierList)
+
     return handlers
+      .handle("listSuppliers", suppliers.list)
+      .handle("describeSupplierFilters", suppliers.describe)
+      .handle("countSuppliers", suppliers.count)
+      .handle("countSupplierValues", suppliers.countValues)
       .handle(
         "getLegalEntityDay",
         Effect.fn("Http.Parties.getLegalEntityDay")(function* ({ headers, params }) {

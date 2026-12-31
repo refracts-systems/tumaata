@@ -106,6 +106,7 @@ import {
   SetManagerPayload,
 } from "../../../framework/modules/identity/mod.ts"
 import type { TumaataRuntimeConfiguration } from "../config.ts"
+import { ListViewsHttpGroup } from "../../../framework/modules/list-views/mod.ts"
 import { ErpHttpGroups } from "../modules.gen.ts"
 import { DocumentTemplatesGroup } from "./document-templates.ts"
 
@@ -994,6 +995,7 @@ export const TumaataApi = HttpApi.make(TumaataApiId)
     MembershipManagers,
     Approvals,
     DocumentTemplatesGroup,
+    ListViewsHttpGroup,
     ...ErpHttpGroups,
   )
   .annotate(HttpApi.PayloadParseOptions, everyProblem)

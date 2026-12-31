@@ -37,8 +37,9 @@ import {
   AccountingFiscalCalendarLive,
   AccountingLive,
   GeneralLedgerLive,
+  JournalListLive,
 } from "../../erp/modules/accounting/mod.ts"
-import { StockKeepingLive } from "../../erp/modules/inventory/mod.ts"
+import { StockKeepingLive, StockListsLive } from "../../erp/modules/inventory/mod.ts"
 import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
@@ -50,10 +51,11 @@ import {
   BillingOpeningLive,
   BillListLive,
   InvoiceListLive,
-  BillViewsLive,
+  CreditNoteListsLive,
+  PartyBalancesLive,
   BillPayableTerms,
 } from "../../erp/modules/billing/mod.ts"
-import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
+import { DocumentSearchLive, DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
 import {
   HelpdeskLive,
@@ -73,6 +75,7 @@ import {
   DocumentColorsLive,
   LegalEntityDaysLive,
   OrgUnitsLive,
+  SupplierListLive,
 } from "../../erp/modules/party/mod.ts"
 import {
   IndonesianChartTemplatesLive,
@@ -92,6 +95,7 @@ import {
   ProcessJobTimesLive,
 } from "../../erp/modules/process/mod.ts"
 import { ListEntityLive } from "../../erp/runtime/adapters/list-entity.ts"
+import { ListViewsLive } from "../../erp/runtime/adapters/list-views.ts"
 import {
   CashAccountDaysLive,
   OrderAdvancesLive,
@@ -108,6 +112,7 @@ import {
   productReferenceTarget,
   ProductFieldsLive,
   ProductLive,
+  ProductListLive,
 } from "../../erp/modules/product/mod.ts"
 import {
   OrderReceiptsReaderLive,
@@ -404,10 +409,25 @@ export const erpChainLayers = (
     SalesListsLive,
     PurchaseListsLive,
     InvoiceListLive,
+    CreditNoteListsLive,
     PaymentListLive,
-  ).pipe(Layer.provide(listRequirements))
+    SupplierListLive,
+    ProductListLive,
+    JournalListLive,
+    StockListsLive,
+  ).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        listRequirements,
+        customFields,
+        PartyBalancesLive.pipe(Layer.provide(platform)),
+      ),
+    ),
+  )
 
-  const billViews = BillViewsLive.pipe(Layer.provide(Layer.merge(platform, billList)))
+  const listViews = ListViewsLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, billList, documentLists)),
+  )
 
   const billingOpening = BillingOpeningLive.pipe(
     Layer.provide(Layer.mergeAll(platform, ledger, party)),
@@ -442,6 +462,10 @@ export const erpChainLayers = (
         exchangeRates,
       ),
     ),
+  )
+
+  const documentSearch = DocumentSearchLive.pipe(
+    Layer.provide(Layer.mergeAll(documents, billList, documentLists)),
   )
 
   const orgUnits = OrgUnitsLive.pipe(Layer.provide(platform))
@@ -599,13 +623,14 @@ export const erpChainLayers = (
     billFields,
     billList,
     documentLists,
-    billViews,
+    listViews,
     billingOpening,
     settlement,
     approvals,
     inventory,
     procurement,
     purchasing,
+    documentSearch,
     documents,
     jobEnqueuer,
     situations,

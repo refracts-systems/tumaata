@@ -412,6 +412,9 @@ export const makeProcurementService = Effect.gen(function* () {
                   named === undefined
                     ? undefined
                     : inArray(supplierAccounts.supplierRelationshipId, [...named]),
+                  decoded.relationshipId === undefined
+                    ? undefined
+                    : eq(supplierAccounts.supplierRelationshipId, decoded.relationshipId),
                 ),
               )
               .orderBy(asc(supplierAccounts.id))

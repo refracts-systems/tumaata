@@ -110,6 +110,27 @@ Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-o
 Enforced by: `src/lists.ts`; `tests/chains/document-lists.postgres.test.ts`,
 `tests/chains/limited-order-reads.postgres.test.ts`.
 
+### `SAL-LIST-2` Customers are listed by name, with what they owe
+
+`SalesLists.customers` lists the customers of one legal entity by name for `sales.customer.read`. They filter by group, price
+list, credit limit, the day they were made, the company's own fields, and what they owe (`BIL-LIST-7`). A customer without a
+legal entity is in no such list; `listCustomers` still has it.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/lists.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `SAL-LIST-3` Returns from customers are listed by page and by field
+
+`SalesLists.returns` lists the returns of one legal entity, the newest first, for `sales.order.read`. They filter by customer, order,
+status, where they came from, the days they were asked and accepted, and the product and quantity of one line.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/lists.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
+### `SAL-LIST-4` Whoever reads a list of Sales keeps views of it
+
+The views and columns of the five lists follow `BIL-LIST-4`. `sales.list_view.configure` changes those of the company.
+Why: [ADR-0299](../../../docs/decisions/0299-list-parties-ledgers-and-stock-like-documents.md).
+Enforced by: `src/list-views.ts`; `tests/chains/master-lists.postgres.test.ts`.
+
 ### `SAL-ENT-1` A customer and a document are changed in their own legal entity
 
 The capabilities to create a customer, set a credit limit, quote, order, confirm, cancel, and deliver can

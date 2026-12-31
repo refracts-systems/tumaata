@@ -38,6 +38,27 @@ export type ListedInvoice = Schema.Schema.Type<typeof ListedInvoice>
 /** The newest customer invoices first. */
 export const InvoicePage = listPage(ListedInvoice.fields)
 
+export const ListedCreditNote = Schema.Struct({
+  ...shared,
+  /** What no invoice or refund has used yet is in `openAmount`. */
+  supplierReference: Schema.NullOr(Schema.String),
+  /** The document it corrects; null on one of the previous system. */
+  creditedInvoiceId: Schema.NullOr(Uuid),
+})
+
+/** The newest credit notes first. */
+export const CreditNotePage = listPage(ListedCreditNote.fields)
+
+type CreditNoteList = DocumentList<Schema.Schema.Type<typeof ListedCreditNote>>
+
+/** The credit notes of a legal entity, given to customers and got from suppliers (BIL-LIST-6). */
+export interface CreditNoteLists {
+  readonly customer: CreditNoteList
+  readonly supplier: CreditNoteList
+}
+
+export const CreditNoteLists = Context.Service<CreditNoteLists>("tumaata/CreditNoteLists")
+
 /** The supplier bills of a legal entity, filtered by the fields that Billing declares (BIL-LIST-1). */
 export type BillListService = DocumentList<ListedBill, CustomFieldFilterTooBroad>
 

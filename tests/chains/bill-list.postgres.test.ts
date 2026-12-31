@@ -265,6 +265,9 @@ it.effect.skipIf(databaseUrl === undefined)(
             productId: cement,
             quantity: "120",
             unitPrice: "100.00",
+            accountId: null,
+            debit: null,
+            credit: null,
             others: 0,
           })
 

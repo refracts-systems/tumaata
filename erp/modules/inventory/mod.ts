@@ -202,3 +202,7 @@ export {
 export { ItemNamesFollowProductsLive } from "./src/item-names.ts"
 
 export { InventoryGrantWarehousesLive } from "./src/grant-warehouses.ts"
+
+export { MovementPage, StockLists, StockListsLive, StockPage } from "./src/stock-lists.ts"
+
+export { inventoryListViews } from "./src/list-views.ts"

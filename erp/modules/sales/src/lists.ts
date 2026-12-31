@@ -4,7 +4,11 @@ import * as Layer from "effect/Layer"
 
 import { numberText } from "../../../../db/schema/common.ts"
 import {
+  customerGroups,
+  customerReturnLines,
+  customerReturns,
   customers,
+  customerSearchText,
   deliveries,
   deliveryLines,
   orderLines,
@@ -12,7 +16,9 @@ import {
   quotationLines,
   quotations,
 } from "../../../../db/schema/sales.ts"
+import { CustomFieldService } from "../../../../framework/modules/custom-fields/mod.ts"
 import { documentList } from "../../../../framework/modules/list-filters/mod.ts"
+import { balanceField, PartyBalances, withBalances } from "../../party/mod.ts"
 import { SalesCapabilities } from "./capabilities.ts"
 import { SalesLists } from "./lists-contract.ts"
 
@@ -32,7 +38,7 @@ const ordersList = documentList({
     tenantId: orders.tenantId,
     legalEntityId: orders.legalEntityId,
   },
-  newest: { column: orders.createdAt, instant: true },
+  order: { newest: orders.createdAt, instant: true },
   search: numberText(orders),
   fields: {
     customer: { ...customer, column: orders.customerId },
@@ -106,7 +112,7 @@ const quotationsList = documentList({
     tenantId: quotations.tenantId,
     legalEntityId: quotations.legalEntityId,
   },
-  newest: { column: quotations.createdAt, instant: true },
+  order: { newest: quotations.createdAt, instant: true },
   search: numberText(quotations),
   fields: {
     customer: { ...customer, column: quotations.customerId },
@@ -189,7 +195,7 @@ const deliveriesList = documentList({
     tenantId: deliveries.tenantId,
     legalEntityId: deliveries.legalEntityId,
   },
-  newest: { column: deliveries.deliveryDate },
+  order: { newest: deliveries.deliveryDate },
   search: numberText(deliveries),
   fields: {
     customer: { ...customer, column: orders.customerId, beside: forCustomer },
@@ -252,7 +258,175 @@ const deliveriesList = documentList({
       .limit(limit),
 })
 
+/** The customer of a return is that of its order. */
+const ofOrder = (reference: SQL) =>
+  sql`exists (
+    select from ${orders}
+    where ${orders.tenantId} = ${customerReturns.tenantId}
+      and ${orders.id} = ${customerReturns.orderId}
+      and ${reference}
+  )`
+
+const returnsList = documentList({
+  name: "sales.return_list",
+  read: SalesCapabilities.orderRead,
+  documents: {
+    table: customerReturns,
+    id: customerReturns.id,
+    tenantId: customerReturns.tenantId,
+    legalEntityId: customerReturns.legalEntityId,
+  },
+  order: { newest: customerReturns.requestedOn },
+  search: numberText(customerReturns),
+  fields: {
+    customer: { ...customer, column: orders.customerId, beside: ofOrder },
+    order: { kind: "reference", target: "sales.order", column: customerReturns.orderId },
+    status: {
+      kind: "choice",
+      options: {
+        requested: sql`${customerReturns.status} = 'requested'`,
+        accepted: sql`${customerReturns.status} = 'accepted'`,
+        closed: sql`${customerReturns.status} = 'closed'`,
+        cancelled: sql`${customerReturns.status} = 'cancelled'`,
+      },
+    },
+    origin: {
+      kind: "choice",
+      options: {
+        difference: sql`${customerReturns.origin} = 'difference'`,
+        customer: sql`${customerReturns.origin} = 'customer'`,
+      },
+    },
+    requested_on: { kind: "date", column: customerReturns.requestedOn },
+    accepted_on: { kind: "date", nullable: true, column: customerReturns.acceptedOn },
+  },
+  ranked: {},
+  lines: {
+    ...product,
+    table: customerReturnLines,
+    beside: {
+      table: orderLines,
+      on: sql`${orderLines.tenantId} = ${customerReturnLines.tenantId} and ${orderLines.id} = ${customerReturnLines.orderLineId}`,
+    },
+    tenantId: customerReturnLines.tenantId,
+    documentId: customerReturnLines.returnId,
+    id: customerReturnLines.orderLineId,
+    product: orderLines.itemId,
+    quantity: customerReturnLines.quantity,
+    description: orderLines.description,
+  },
+  page: (db, { where, orderBy, limit, position }) =>
+    db
+      .select({
+        document: {
+          id: customerReturns.id,
+          number: customerReturns.number,
+          customerId: customers.id,
+          customerName: customers.name,
+          orderId: customerReturns.orderId,
+          deliveryId: customerReturns.deliveryId,
+          origin: customerReturns.origin,
+          status: customerReturns.status,
+          requestedOn: customerReturns.requestedOn,
+          acceptedOn: customerReturns.acceptedOn,
+        },
+        position,
+      })
+      .from(customerReturns)
+      .innerJoin(
+        orders,
+        and(eq(orders.tenantId, customerReturns.tenantId), eq(orders.id, customerReturns.orderId)),
+      )
+      .innerJoin(
+        customers,
+        and(eq(customers.tenantId, orders.tenantId), eq(customers.id, orders.customerId)),
+      )
+      .where(where)
+      .orderBy(...orderBy)
+      .limit(limit),
+})
+
+const documentType = "sales.customer"
+
+const customersList = Effect.gen(function* () {
+  const customFields = yield* CustomFieldService
+  const balances = yield* PartyBalances
+
+  const list = yield* documentList({
+    name: "sales.customer_list",
+    read: SalesCapabilities.customerRead,
+    documents: {
+      table: customers,
+      id: customers.id,
+      tenantId: customers.tenantId,
+      legalEntityId: customers.legalEntityId,
+    },
+    order: { named: customers.name },
+    search: customerSearchText(customers),
+    fields: (scope) =>
+      Effect.map(
+        balanceField(balances, scope, { side: "receivable", party: customers.partyId }),
+        (balance) => ({
+          group: {
+            kind: "reference",
+            target: "sales.customer_group",
+            nullable: true,
+            column: customers.customerGroupId,
+          },
+          price_list: {
+            kind: "reference",
+            target: "sales.price_list",
+            nullable: true,
+            column: customers.priceListId,
+          },
+          credit_limit: { kind: "money", nullable: true, column: customers.creditLimit },
+          created: { kind: "date", column: customers.createdAt, instant: true },
+          ...balance,
+        }),
+      ),
+    ranked: { group: customers.customerGroupId, price_list: customers.priceListId },
+    custom: {
+      fields: (tenantId) => customFields.listFilters({ tenantId, documentType }),
+      match: (question) => customFields.matchDocuments({ ...question, documentType }),
+    },
+    page: (db, { where, orderBy, limit, position }) =>
+      db
+        .select({
+          document: {
+            id: customers.id,
+            name: customers.name,
+            email: customers.email,
+            partyId: customers.partyId,
+            customerGroupId: customers.customerGroupId,
+            customerGroupName: customerGroups.name,
+            priceListId: customers.priceListId,
+            creditLimit: customers.creditLimit,
+          },
+          position,
+        })
+        .from(customers)
+        .leftJoin(
+          customerGroups,
+          and(
+            eq(customerGroups.tenantId, customers.tenantId),
+            eq(customerGroups.id, customers.customerGroupId),
+          ),
+        )
+        .where(where)
+        .orderBy(...orderBy)
+        .limit(limit),
+  })
+
+  return yield* withBalances(list, "receivable")
+})
+
 export const SalesListsLive = Layer.effect(
   SalesLists,
-  Effect.all({ orders: ordersList, quotations: quotationsList, deliveries: deliveriesList }),
+  Effect.all({
+    orders: ordersList,
+    quotations: quotationsList,
+    deliveries: deliveriesList,
+    returns: returnsList,
+    customers: customersList,
+  }),
 )

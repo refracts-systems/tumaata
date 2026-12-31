@@ -1,7 +1,5 @@
 import { and, count, eq, inArray, isNull, or, sql } from "drizzle-orm"
-import type * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
-import * as Layer from "effect/Layer"
 import * as Schema from "effect/Schema"
 
 import { listViewPins, listViews } from "../../../../db/schema/list-views.ts"
@@ -18,11 +16,13 @@ import {
 import {
   ListCondition,
   ListConditionRefused,
+  type ListFailure,
   type ListFieldDescription,
   refusalsOf,
 } from "../../list-filters/mod.ts"
 import {
   type BuiltInListView,
+  ChooseColumnsPayload,
   type ListView,
   maxListViews,
   maxPinnedViews,
@@ -45,12 +45,14 @@ const SaveInput = Schema.Struct({
 
 const RemoveInput = Schema.Struct({ ...Scoped, viewId: Uuid })
 const PinInput = Schema.Struct({ ...Scoped, ...PinListViewsPayload.fields })
+const ColumnsInput = Schema.Struct({ ...Scoped, ...ChooseColumnsPayload.fields })
 
 const storedConditions = Schema.decodeUnknownEffect(Schema.Array(ListCondition))
 
 type Reader = Schema.Schema.Type<typeof ReadInput>
 
-export interface OwnerListViewsOptions<E> {
+/** What the owner of a list declares about its views. */
+export interface ListViewOwner {
   /** The document type that the list shows, for example `billing.supplier_bill`. */
   readonly list: string
   /** Gates the views, as it gates the list: a view grants no right. */
@@ -62,19 +64,16 @@ export interface OwnerListViewsOptions<E> {
   /** The views of Tumaata, in their order. The first four stand above the list until the reader pins others. */
   readonly builtIn: ReadonlyArray<BuiltInListView>
   /** What this reader can filter the list by. */
-  readonly fields: (reader: Reader) => Effect.Effect<ReadonlyArray<ListFieldDescription>, E>
+  readonly fields: (
+    reader: Reader,
+  ) => Effect.Effect<ReadonlyArray<ListFieldDescription>, ListFailure>
 }
 
-export type OwnerListViews<E> = Effect.Success<ReturnType<typeof makeOwnerListViews<E>>>
-
-/** The layer of one list's views; the owner's service tag carries the operations. */
-export const ownerListViewsLayer = <E, R>(
-  tag: Context.Service<OwnerListViews<E>, OwnerListViews<E>>,
-  options: Effect.Effect<OwnerListViewsOptions<E>, never, R>,
-) => Layer.effect(tag, Effect.flatMap(options, makeOwnerListViews<E>))
+/** What a list can do with its views. */
+export type OwnerListViews = Effect.Success<ReturnType<typeof makeOwnerListViews>>
 
 /** The views of one list: the owner's authorization and fields around names and conditions (ADR-0288). */
-const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
+export const makeOwnerListViews = (options: ListViewOwner) =>
   Effect.gen(function* () {
     const database = yield* Database
     const authorization = yield* AuthorizationService
@@ -129,15 +128,12 @@ const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
       )
     })
 
-    /** What the person pinned, without the views that are gone; the first ones of Tumaata until then. */
-    const pinnedOf = Effect.fnUntraced(function* (
-      { tenantId, principal }: Reader,
-      visible: ReadonlyArray<ListView>,
-    ) {
+    /** What the person chose for this list, if anything. */
+    const choiceOf = Effect.fnUntraced(function* ({ tenantId, principal }: Reader) {
       const [chosen] = yield* database.query(
         (db) =>
           db
-            .select({ viewIds: listViewPins.viewIds })
+            .select({ viewIds: listViewPins.viewIds, columns: listViewPins.columns })
             .from(listViewPins)
             .where(
               and(
@@ -146,15 +142,62 @@ const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
                 eq(listViewPins.list, list),
               ),
             ),
-        "list_views.pins",
+        "list_views.choice",
       )
 
+      return chosen
+    })
+
+    const choose = (
+      { principal, tenantId }: Pick<Reader, "principal" | "tenantId">,
+      choice: Partial<Pick<typeof listViewPins.$inferInsert, "viewIds" | "columns">>,
+    ) =>
+      database.query(
+        (db) =>
+          db
+            .insert(listViewPins)
+            .values({ tenantId, userAccountId: principal.userAccountId, list, ...choice })
+            .onConflictDoUpdate({
+              target: [listViewPins.tenantId, listViewPins.userAccountId, listViewPins.list],
+              set: { ...choice, updatedAt: sql`now()` },
+            }),
+        "list_views.choose",
+      )
+
+    /** What was pinned, without the views that are gone; the first ones of Tumaata until then. */
+    const pinnedOf = (
+      viewIds: ReadonlyArray<string> | null | undefined,
+      visible: ReadonlyArray<ListView>,
+    ) => {
       const ids = new Set(visible.map(({ id }) => id))
 
-      return chosen === undefined
-        ? options.builtIn.slice(0, maxPinnedViews).map(({ id }) => id)
-        : chosen.viewIds.filter((id) => ids.has(id))
-    })
+      return (
+        viewIds?.filter((id) => ids.has(id)) ??
+        options.builtIn.slice(0, maxPinnedViews).map(({ id }) => id)
+      )
+    }
+
+    /** A column that is gone changes no rows, so it is only left out. */
+    const shownOf = (chosen: ReadonlyArray<string> | null | undefined) => {
+      const shown = chosen?.filter((column) => columns.includes(column)) ?? []
+
+      return shown.length === 0 ? null : shown
+    }
+
+    const requireColumns = (tenantId: string, asked: ReadonlyArray<string>) => {
+      const unknown = asked.find((column) => !columns.includes(column))
+
+      return unknown === undefined
+        ? Effect.void
+        : Effect.fail(
+            new ListConditionRefused({
+              tenantId,
+              field: unknown,
+              wrong: "field",
+              allowed: columns,
+            }),
+          )
+    }
 
     /** Takes a view that the caller may change: their own, or one of the company with its capability. */
     const requireOwn = Effect.fnUntraced(function* (
@@ -192,13 +235,7 @@ const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
 
       if (refused !== undefined) return yield* Effect.fail(refused)
 
-      const unknown = asked.find((column) => !columns.includes(column))
-
-      if (unknown !== undefined) {
-        return yield* Effect.fail(
-          new ListConditionRefused({ tenantId, field: unknown, wrong: "field", allowed: columns }),
-        )
-      }
+      yield* requireColumns(tenantId, asked)
     })
 
     const requireRoom = Effect.fnUntraced(function* (
@@ -242,21 +279,16 @@ const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
         const saved = yield* savedFor(reader, configures)
 
         const kept = yield* Effect.forEach(saved, (view) =>
-          Effect.map(storedConditions(view.conditions), (conditions): ListView => {
-            // A column that is gone changes no rows, so it is only left out.
-            const shown = view.columns?.filter((column) => columns.includes(column)) ?? []
-
-            return {
-              id: view.id,
-              origin: view.ownerId === null ? "company" : "own",
-              name: view.name,
-              roleId: view.roleId,
-              conditions,
-              columns: shown.length === 0 ? null : shown,
-              editable: view.ownerId !== null || configures,
-              problems: problemsOf(tenantId, fields, conditions),
-            }
-          }),
+          Effect.map(storedConditions(view.conditions), (conditions): ListView => ({
+            id: view.id,
+            origin: view.ownerId === null ? "company" : "own",
+            name: view.name,
+            roleId: view.roleId,
+            conditions,
+            columns: shownOf(view.columns),
+            editable: view.ownerId !== null || configures,
+            problems: problemsOf(tenantId, fields, conditions),
+          })),
         )
 
         const builtIn = options.builtIn.map(({ id, conditions }): ListView => ({
@@ -272,7 +304,14 @@ const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
 
         const views = [...builtIn, ...kept]
 
-        return { views, pinned: yield* pinnedOf(reader, views) }
+        const chosen = yield* choiceOf(reader)
+
+        return {
+          views,
+          pinned: pinnedOf(chosen?.viewIds, views),
+          available: columns,
+          columns: shownOf(chosen?.columns),
+        }
       }),
       /** Saves a view under an id that the caller chose, so a repeated request saves it once. */
       save: Effect.fn("OwnerListViews.save")(function* (
@@ -354,19 +393,15 @@ const makeOwnerListViews = <E>(options: OwnerListViewsOptions<E>) =>
         input: Schema.Codec.Encoded<typeof PinInput>,
       ) {
         const { decoded } = yield* reaching(PinInput, options.read)(input)
-        const { principal, tenantId, viewIds } = decoded
-
-        yield* database.query(
-          (db) =>
-            db
-              .insert(listViewPins)
-              .values({ tenantId, userAccountId: principal.userAccountId, list, viewIds })
-              .onConflictDoUpdate({
-                target: [listViewPins.tenantId, listViewPins.userAccountId, listViewPins.list],
-                set: { viewIds, updatedAt: sql`now()` },
-              }),
-          "list_views.pin",
-        )
+        yield* choose(decoded, { viewIds: decoded.viewIds })
+      }),
+      /** The caller's own columns, for the list and for every view that names none. */
+      chooseColumns: Effect.fn("OwnerListViews.chooseColumns")(function* (
+        input: Schema.Codec.Encoded<typeof ColumnsInput>,
+      ) {
+        const { decoded } = yield* reaching(ColumnsInput, options.read)(input)
+        yield* requireColumns(decoded.tenantId, decoded.columns ?? [])
+        yield* choose(decoded, { columns: decoded.columns })
       }),
     }
   })

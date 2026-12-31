@@ -464,6 +464,12 @@ export const purchaseReturns = procurementSchema.table(
   (table) => [
     unique("purchase_returns_tenant_id_id_key").on(table.tenantId, table.id),
     index("purchase_returns_tenant_number_idx").on(table.tenantId, table.number),
+    // The returns to suppliers, the newest first (PRC-LIST-2).
+    index("purchase_returns_list_newest_idx").on(table.tenantId, table.returnDate, table.id),
+    index("purchase_returns_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("purchase_returns_tenant_order_id_key").on(
       table.tenantId,
       table.purchaseOrderId,

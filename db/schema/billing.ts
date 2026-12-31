@@ -124,6 +124,13 @@ export const invoices = billingSchema.table(
     index("invoices_customer_search_idx")
       .using("gin", sql`system.search_vector(${billSearchText(table)})`)
       .where(sql`${table.kind} = 'customer_invoice'`),
+    // The credit notes of customers and of suppliers, newest first (BIL-LIST-6).
+    index("invoices_credit_notes_idx")
+      .on(table.tenantId, table.legalEntityId, table.kind, table.invoiceDate, table.id)
+      .where(sql`${table.kind} in ('customer_credit_note', 'supplier_credit_note')`),
+    index("invoices_credit_notes_search_idx")
+      .using("gin", sql`system.search_vector(${billSearchText(table)})`)
+      .where(sql`${table.kind} in ('customer_credit_note', 'supplier_credit_note')`),
     // The bill list, newest first, and the fields that filter it (BIL-LIST-1).
     index("invoices_bills_idx")
       .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)

@@ -252,7 +252,7 @@ entity. Payment terms are shared by the tenant and need a tenant-wide grant.
 
 `PaymentList` lists the payments of one legal entity, in and out, the newest first, for `settlement.report.read`. A page
 continues after its last payment. They filter by party, direction, purpose, day, amount, the amount no document has
-used, and whether there is such a rest.
+used, and whether there is such a rest. Its views follow `BIL-LIST-4`, with `settlement.list_view.configure`.
 Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
 Enforced by: `src/payment-list.ts`; `tests/chains/document-lists.postgres.test.ts`,
 `tests/chains/limited-billing-reads.postgres.test.ts`.

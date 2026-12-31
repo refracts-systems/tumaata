@@ -3,19 +3,18 @@ import * as Effect from "effect/Effect"
 import * as Exit from "effect/Exit"
 import * as TestClock from "effect/testing/TestClock"
 
-import {
-  BillFields,
-  BillingCapabilities,
-  BillListService,
-  BillViews,
-} from "../../erp/modules/billing/mod.ts"
+import { BillFields, BillingCapabilities, BillListService } from "../../erp/modules/billing/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { AuthorizationDenied, RoleNotFound } from "../../framework/modules/authorization/mod.ts"
 import {
   type ListCondition,
   ListConditionRefused,
 } from "../../framework/modules/list-filters/mod.ts"
-import { ListViewNameTaken, ListViewNotFound } from "../../framework/modules/list-views/mod.ts"
+import {
+  ListViewNameTaken,
+  ListViewNotFound,
+  ListViewService,
+} from "../../framework/modules/list-views/mod.ts"
 import { runMigrations } from "../../framework/platform/mod.ts"
 import { grantsFor, seedErpFixture } from "../support/erp-fixture.ts"
 import { erpChainLayers } from "../support/erp-layers.ts"
@@ -65,7 +64,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
         yield* Effect.gen(function* () {
           yield* TestClock.setTime(Date.parse("2026-12-20T03:00:00Z"))
-          const views = yield* BillViews
+          const views = yield* (yield* ListViewService).of("billing.supplier_bill")
           const bills = yield* BillListService
           const fields = yield* BillFields
 

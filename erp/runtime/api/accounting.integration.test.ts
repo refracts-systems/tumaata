@@ -23,6 +23,7 @@ import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
 import { AccountingHttpHandlers as AccountingHandlers } from "../../modules/accounting/http.ts"
 import { unusedService } from "../../../tests/support/unused-service.ts"
 import { partial } from "../../../tests/support/partial.ts"
+import { noDocumentLists } from "../../../tests/support/no-document-lists.ts"
 
 const tenantId = "01920000-0000-7000-8000-000000000001"
 const legalEntityId = "01920000-0000-7000-8000-000000000002"
@@ -152,6 +153,7 @@ it.layer(TestHttpServices)("Accounting API contracts", (it) => {
 
       const handlers = AccountingHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(Layer.succeed(AccountingService, accountingService)),
         Layer.provide(Layer.succeed(FinancialOperationService, financialOperations)),
         Layer.provide(Layer.succeed(GeneralLedgerService, ledger)),

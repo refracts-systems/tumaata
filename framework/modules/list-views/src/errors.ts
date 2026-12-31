@@ -1,5 +1,10 @@
 import * as Schema from "effect/Schema"
 
+/** No installed module has a list with that name. */
+export class ListNotFound extends Schema.TaggedError<ListNotFound>()("ListNotFound", {
+  list: Schema.String,
+}) {}
+
 /** There is no such view, or it is somebody else's. */
 export class ListViewNotFound extends Schema.TaggedError<ListViewNotFound>()("ListViewNotFound", {
   tenantId: Schema.String,

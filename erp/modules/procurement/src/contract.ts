@@ -181,6 +181,8 @@ export const ListSupplierAccountsInput = Schema.Struct({
   tenantId: Uuid,
   /** The start of the words of the supplier's name. */
   search: Schema.optionalKey(Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(200))),
+  /** The account of one supplier in the list of Party, which has suppliers without an account too. */
+  relationshipId: Schema.optionalKey(Uuid),
   limit: Schema.optionalKey(ListLimit),
 })
 

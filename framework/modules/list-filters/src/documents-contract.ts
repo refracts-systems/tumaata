@@ -23,14 +23,14 @@ export const maxCounted = 1_000
 export const maxCountedValues = 20
 
 /**
- * The last row of a page: the date or the moment that orders the list, and its id. The next page continues after
- * it, without an offset.
+ * The last row of a page: the date, the moment, or the name (`n.` and its Base64URL) that orders the list, and its
+ * id. The next page continues after it, without an offset.
  */
 export const ListCursor = Schema.String.check(
   Schema.isPattern(
-    /^\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3])(:[0-5]\d){2}\.\d{6}Z)?_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,
+    /^(\d{4}-\d{2}-\d{2}(T([01]\d|2[0-3])(:[0-5]\d){2}\.\d{6}Z)?|n\.[\w-]{1,4000})_[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,
   ),
-  Schema.makeFilter((cursor: string) => isDate(cursor.slice(0, 10))),
+  Schema.makeFilter((cursor: string) => cursor.startsWith("n.") || isDate(cursor.slice(0, 10))),
 )
 
 const Scope = { principal: Principal, tenantId: Uuid, legalEntityId: Uuid }
@@ -74,15 +74,20 @@ export const MatchedLine = Schema.Struct({
   lineId: Uuid,
   productId: Schema.NullOr(Uuid),
   description: Schema.NullOr(Schema.String),
-  quantity: PositiveQuantity,
+  /** Null on the line of a journal. */
+  quantity: Schema.NullOr(PositiveQuantity),
   /** Null in a list whose lines have no price, such as deliveries. */
   unitPrice: Schema.NullOr(FinancialMajorAmount),
+  /** The account of a journal line, with its amount on one side; null in every other list. */
+  accountId: Schema.NullOr(Uuid),
+  debit: Schema.NullOr(FinancialMajorAmount),
+  credit: Schema.NullOr(FinancialMajorAmount),
   others: Schema.Int,
 })
 
 export type MatchedLine = Schema.Schema.Type<typeof MatchedLine>
 
-/** One page of a list, the newest first; `row` is what the owner shows of a document. */
+/** One page of a list in its order; `row` is what the owner shows of a document. */
 export const listPage = <const Row extends Schema.Struct.Fields>(row: Row) =>
   Schema.Struct({
     documents: Schema.Array(
@@ -121,7 +126,7 @@ type Asking<Input, Answer, E> = (
   input: Input,
 ) => Effect.Effect<Answer, ListConditionRefused | ListFailure | E>
 
-/** The documents of one legal entity, filtered by the fields that their owner declares (ADR-0288). */
+/** The rows that one legal entity works with, filtered by the fields that their owner declares (ADR-0288). */
 export interface DocumentList<Row, E = never> {
   readonly fields: (
     input: Schema.Codec.Encoded<typeof DescribeListInput>,

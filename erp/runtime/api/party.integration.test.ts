@@ -22,6 +22,7 @@ import {
 import { unusedService } from "../../../tests/support/unused-service.ts"
 import { BearerAuth, CurrentPrincipal, TumaataApi } from "./api.ts"
 import { PartyHttpHandlers as PartyHandlers } from "../../modules/party/http.ts"
+import { noDocumentLists } from "../../../tests/support/no-document-lists.ts"
 
 const tenantId = "018f0000-0000-7000-8000-000000000001"
 const otherTenantId = "018f0000-0000-7000-8000-000000000002"
@@ -140,6 +141,7 @@ it.layer(TestHttpServices)("Party API", (it) => {
 
       const handlers = PartyHandlers.pipe(
         Layer.provide(bearer),
+        Layer.provide(noDocumentLists),
         Layer.provide(party),
         Layer.provide(contacts),
         Layer.provide(orgUnitStub.layer),
