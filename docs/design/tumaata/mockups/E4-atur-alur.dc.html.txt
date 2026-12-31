@@ -404,6 +404,16 @@ nav.nv3 details>.stg{display:none}nav.nv3 details::details-content{content-visib
 input[type=checkbox],input[type=radio]{accent-color:#3E574F}
 .ftb{background:#fff!important;box-shadow:0 0 0 1px #D6D6DB,0 6px 18px rgba(20,20,30,.16)!important}.ftb button{color:#1C1C1E!important}.ftb button:hover{background:#F3F3F5!important}.ftb button[aria-pressed="true"]{background:var(--pick)!important}
 </style>
+<style>/* Tata letak diagram (ADR-0179) */
+.kanb{flex:1000 1 560px;max-width:100%;min-width:0;box-sizing:border-box;border-right:1px solid #E4E4E8;display:flex;flex-direction:column}
+.kant{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:44px;padding:10px 12px 10px 20px;border-bottom:1px solid #E4E4E8}.kant p{margin:0;flex:1 1 260px;font-size:15px;line-height:1.4;color:#4A4A52}
+.kans{overflow:auto;background:#F3F3F5;flex:1 1 auto}.kan{position:relative;min-width:100%;background:#F3F3F5}
+.kank{margin:0;padding:12px 20px 14px;border-top:1px solid #E4E4E8;font-size:14px;line-height:1.5;color:#4A4A52}
+.cab{position:absolute;transform:translate(-50%,-50%);padding:1px 6px;background:#F3F3F5;font-size:14px;white-space:nowrap;pointer-events:none}
+.kan .node{user-select:none;cursor:grab}.kan .node:hover{transform:none}.kan .node.tarik{cursor:grabbing;z-index:2;box-shadow:0 0 0 2px #fff,0 0 0 5px #3E574F,0 14px 30px rgba(20,20,30,.18)!important}
+.gsr{display:flex;flex-wrap:wrap;gap:4px}.gsr .b{padding:0 14px}.gsr .b[aria-label]{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.kant .b:disabled,.gsr .b:disabled{color:#6B6B73!important;background:#F3F3F5!important}
+</style>
 <style data-baca>.node,.land{border-left-width:0!important}</style>
 <style data-hp>@media (max-width:720px){.bar .hg-c{min-width:0;max-width:100%;flex-wrap:nowrap!important;gap:6px!important}.bar .hg-c .ten{flex:1 1 0!important;min-width:0}.bar .hg-c .ten-n{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar .hg-c .ten .per{flex:none;white-space:nowrap}.bar .hg-c .hgr{display:none}.bar .hg-c .k7tb,.bar .hg-c .tb{padding:0 6px}.bar .hg-c .who{padding:0}.bar .hg-c .who>span:not(.ava){display:none}.bar .hg-c>.mwrap:first-child,.bar .hg-c>.mwrap:has(.ten){flex:1 1 0!important;min-width:0}.bar .hg-c>*{min-width:0}.bar .hg-c .mwrap .ten{max-width:100%}.menu{min-width:0!important;max-width:calc(100vw - 24px)}
 .rvw.rvw{left:16px!important;right:auto!important;max-width:calc(100vw - 32px);box-sizing:border-box;overflow-x:auto;scrollbar-width:none}.rvw>*{flex:none;white-space:nowrap}
@@ -477,7 +487,7 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 <main data-skullet="{{ k7.sk }}" style="max-width:1320px;margin:0;padding:28px 28px 56px">
 <div class="eyebrow">Atur alur · Order ke kas</div>
 <h1 class="minc" style="margin:8px 0 6px;font-size:34px;font-weight:600;line-height:1.2">Draf v3 alur Order ke kas</h1>
-<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Pilih satu langkah untuk melihat aturan dan kontraknya.</p>
+<p style="margin:0 0 18px;font-size:16px;line-height:1.5;color:#4A4A52;max-width:820px">Pilih satu langkah untuk melihat aturan dan kontraknya. Diagramnya tersusun sendiri, dan tiap langkah bisa Anda geser.</p>
 <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px">
 <button class="b g" type="button" onClick="{{ toggleCfo }}">{{cfoLabel}}</button>
 <button class="b g" type="button" onClick="{{ toggleCut }}">{{cutLabel}}</button>
@@ -495,33 +505,33 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
 </section>
 
 <div style="display:flex;flex-wrap:wrap;gap:0;border:1px solid #E4E4E8;background:#FFFFFF">
-<div style="flex:0 0 860px;max-width:100%;overflow-x:auto;border-right:1px solid #E4E4E8">
-<div style="position:relative;width:940px;height:650px;background:#F3F3F5">
-<svg width="940" height="650" viewBox="0 0 940 650" aria-hidden="true" style="position:absolute;left:0;top:0">
+<div class="kanb">
+<div class="kant" data-sb="5" data-sk="new"><p role="status">{{kabar}}</p><sc-if value="{{ bisaUrung }}" hint-placeholder-val="{{ false }}"><button class="b g" type="button" onClick="{{ urung }}">Urungkan</button></sc-if><button class="b g" type="button" onClick="{{ rapi }}" disabled="{{ takRapi }}">Rapikan</button></div>
+<div class="kans">
+<div class="kan" data-sb="6" data-sk="new" style="width:{{lebar}}px;height:{{tinggi}}px">
+<svg width="{{lebar}}" height="{{tinggi}}" aria-hidden="true" style="position:absolute;left:0;top:0">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1C1C1E"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--m-gagal,#BA1A2B)"/></marker></defs>
-<path d="M160 90V150" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/>
-<path d="M290 185H400" stroke="var(--m-gagal,#BA1A2B)" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#ar)"/>
-<path d="M160 220V280" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/>
-<sc-if value="{{ linked }}" hint-placeholder-val="{{ true }}"><path d="M530 220V300H290" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/></sc-if>
-<path d="M160 350V410" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/>
-<path d="M160 480V540" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/>
-<sc-if value="{{ cfo }}" hint-placeholder-val="{{ false }}"><path d="M290 330H640" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/><path d="M770 350V445H290" stroke="#1C1C1E" stroke-width="2" fill="none" marker-end="url(#ah)"/></sc-if>
+<sc-for list="{{garis}}" as="g" hint-placeholder-count="6"><path d="{{g.d}}" stroke="{{g.c}}" stroke-width="2" stroke-dasharray="{{g.p}}" fill="none" stroke-linejoin="round" marker-end="{{g.m}}"/></sc-for>
 </svg>
-<span class="mono" style="position:absolute;left:310px;top:152px;font-size:14px;color:var(--m-gagal,#BA1A2B)">gagal</span>
-<span class="mono" style="position:absolute;left:172px;top:240px;font-size:14px;color:#6B6B73">lolos</span>
+<sc-for list="{{label}}" as="l" hint-placeholder-count="2"><span class="cab" style="left:{{l.x}}px;top:{{l.y}}px;color:{{l.c}}">{{l.t}}</span></sc-for>
 <sc-for list="{{nodes}}" as="n" hint-placeholder-count="6">
-<button class="node {{n.cls}}" type="button" onClick="{{ n.pick }}" aria-pressed="{{ n.sel }}" style="left:{{n.x}}px;top:{{n.y}}px;border-left-color:{{n.color}}"><span class="mono" style="display:block;font-size:13px;color:#6B6B73">{{n.kind}}</span><span style="display:block;font-size:17px;font-weight:600">{{n.title}}</span></button>
+<button class="node {{n.cls}}" type="button" onClick="{{ n.pick }}" onPointerDown="{{ n.tarik }}" onKeyDown="{{ n.panah }}" aria-pressed="{{ n.sel }}" aria-describedby="kan-cara" style="left:{{n.x}}px;top:{{n.y}}px;border-left-color:{{n.color}}"><span class="mono" style="display:block;font-size:13px;color:#6B6B73">{{n.kind}}{{n.tanda}}</span><span style="display:block;font-size:17px;font-weight:600">{{n.title}}</span></button>
 </sc-for>
 </div>
 </div>
+<p class="kank" id="kan-cara">Geser langkah dengan mouse, atau pilih langkahnya lalu tekan tombol panah. Posisi disimpan terpisah dari aturan alur, jadi menggeser langkah tidak membuat versi baru dan tidak perlu disetujui.</p>
+</div>
 
-<aside data-sb="1" data-sk="adj" style="flex:1 1 280px;min-width:260px;padding:22px 24px;display:flex;flex-direction:column;gap:14px" aria-live="polite" aria-label="Inspektur node">
+<aside data-sb="1" data-sk="adj" style="flex:1 1 300px;max-width:100%;box-sizing:border-box;padding:22px 24px;display:flex;flex-direction:column;gap:14px" aria-live="polite" aria-label="Inspektur node">
 <div class="mono" style="font-size:13px;color:#6B6B73">Node terpilih</div>
 <div class="minc" style="font-size:26px;font-weight:700;line-height:1.2">{{pick.title}}</div>
 <div class="mono" style="font-size:13px;color:#6B6B73">Aturan</div>
 <div class="land" style="background:#F3F3F5;border-left:4px solid var(--m-gagal,#BA1A2B);padding:12px 16px;font-size:16px;line-height:1.5">{{pick.rule}}</div>
 <div class="mono" style="font-size:13px;color:#6B6B73">Kontrak</div>
 <div class="mono" style="font-size:15px;font-weight:500">{{pick.contract}}</div>
+<div class="mono" style="font-size:13px;color:#6B6B73">Posisi</div>
+<div style="font-size:15px;line-height:1.45">{{pick.pos}}</div>
+<div class="gsr" role="group" aria-label="Geser langkah ini"><sc-for list="{{pick.arah}}" as="a" hint-placeholder-count="4"><button class="b g" type="button" aria-label="{{ a.n }}" title="{{ a.n }}" disabled="{{ a.off }}" onClick="{{ a.go }}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="{{a.d}}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></sc-for><sc-if value="{{ pick.taruh }}" hint-placeholder-val="{{ false }}"><button class="b g" type="button" onClick="{{ pick.lepas }}">Kembalikan ke otomatis</button></sc-if></div>
 <div data-sb="2" data-sk="adj" class="mono" style="font-size:13px;color:#6B6B73;margin-top:6px">Validasi</div>
 <div style="font-size:16px;font-weight:600;line-height:1.45;color:{{vcolor}}">{{vlong}}</div>
 </aside>
@@ -610,13 +620,63 @@ main h1.minc.minc.minc,main h1,.h1.h1{font-size:24px!important;line-height:1.25!
   const mulai = () => { mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-expanded', 'aria-pressed', 'aria-selected'] }); semua(); mo.takeRecords(); setTimeout(semuaAman, 300); addEventListener('load', semuaAman); };
   if (document.body) mulai(); else addEventListener('DOMContentLoaded', mulai);
 })();
+// Tata letak diagram (ADR-0179). Satu fungsi: langkah dan garis masuk, posisi keluar, jadi mesinnya bisa diganti.
+// Urutannya cara ELK: bagi ke lapisan, urutkan tiap lapisan, lalu beri koordinat. Langkah yang diletakkan orang tidak pernah dipindah.
+const LB = 260, TB = 70, JX = 360, JY = 120, TEPI = 30;
+const tata = (langkah, sambungan, taruh) => {
+  const lapis = {}, masuk = (id) => sambungan.filter((e) => e.to === id);
+  const dalam = (id, jejak) => lapis[id] ?? (lapis[id] = Math.max(0, ...masuk(id).filter((e) => !jejak.includes(e.from)).map((e) => dalam(e.from, [...jejak, id]) + 1)));
+  langkah.forEach((n) => dalam(n.id, [n.id]));
+  // Garis yang melompati lapisan mendapat tempat kosong di tiap lapisan yang dilewatinya.
+  const isi = [], induk = {};
+  const taruhDi = (l, id, dari) => { (isi[l] = isi[l] || []).includes(id) || isi[l].push(id); (induk[id] = induk[id] || []).push(dari); };
+  langkah.filter((n) => !masuk(n.id).length).forEach((n) => taruhDi(lapis[n.id], n.id, null));
+  sambungan.forEach((e, i) => { let dari = e.from; for (let l = lapis[e.from] + 1; l < lapis[e.to]; l++) { const k = '~' + i + '.' + l; taruhDi(l, k, dari); dari = k; } taruhDi(lapis[e.to], e.to, dari); });
+  const kol = {}, pos = {};
+  isi.forEach((baris) => {
+    const berat = (id) => { const v = induk[id].map((d) => kol[d]).filter((x) => x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+    baris.map((id, i) => [id, berat(id), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([id], i) => { kol[id] = i; });
+  });
+  langkah.forEach((n) => { if (taruh[n.id]) pos[n.id] = taruh[n.id]; });
+  langkah.forEach((n) => {
+    if (pos[n.id]) return;
+    let x = TEPI + kol[n.id] * JX; const y = 20 + lapis[n.id] * JY;
+    while (Object.values(pos).some((q) => Math.abs(q.x - x) < LB + 20 && Math.abs(q.y - y) < TB + 20)) x += 40;
+    pos[n.id] = { x, y };
+  });
+  return pos;
+};
+// Jalur garis: dari beberapa jalur siku, ambil yang tidak menembus langkah lain, tidak menumpuk garis lain, dan paling pendek.
+const jalur = (pos, sambungan) => {
+  const kotak = Object.entries(pos), pakai = [];
+  return sambungan.map((e) => {
+    const a = pos[e.from], b = pos[e.to], ax = a.x + LB / 2, ay = a.y + TB - 16, bx = b.x + LB / 2, by = b.y + TB / 2, C = [];
+    const kiri = Math.min(...kotak.map(([, q]) => q.x)) - 18, kanan = Math.max(...kotak.map(([, q]) => q.x)) + LB + 24;
+    if (b.y > a.y + TB) [b.y - 23, a.y + TB + 23, (a.y + TB + b.y) / 2].forEach((m) => C.push([[ax, a.y + TB], [ax, m], [bx, m], [bx, b.y]]));
+    if (b.y > ay) C.push([[bx > ax ? a.x + LB : a.x, ay], [bx, ay], [bx, b.y]]);
+    if (by > a.y + TB) C.push([[ax, a.y + TB], [ax, by], [bx > ax ? b.x : b.x + LB, by]]);
+    if (b.x > a.x + LB) C.push([[a.x + LB, ay], [(a.x + LB + b.x) / 2, ay], [(a.x + LB + b.x) / 2, by], [b.x, by]]);
+    if (a.x > b.x + LB) C.push([[a.x, ay], [(a.x + b.x + LB) / 2, ay], [(a.x + b.x + LB) / 2, by], [b.x + LB, by]]);
+    C.push([[a.x + LB, ay], [kanan, ay], [kanan, by], [b.x + LB, by]], [[a.x, ay], [kiri, ay], [kiri, by], [b.x, by]]);
+    const ruas = (t) => t.slice(1).map((q, i) => [Math.min(t[i][0], q[0]), Math.min(t[i][1], q[1]), Math.max(t[i][0], q[0]), Math.max(t[i][1], q[1])]).filter((r) => r[0] !== r[2] || r[1] !== r[3]);
+    const nilai = (t) => ruas(t).reduce((n, r, i) => n + (i ? 40 : 0) + r[2] - r[0] + r[3] - r[1]
+      + 2000 * kotak.filter(([id, q]) => { const s = id === e.from || id === e.to ? -1 : 6; return r[2] > q.x - s && r[0] < q.x + LB + s && r[3] > q.y - s && r[1] < q.y + TB + s; }).length
+      + 300 * pakai.filter((p) => (r[0] === r[2] && p[0] === p[2] && Math.abs(r[0] - p[0]) < 8 && Math.min(r[3], p[3]) - Math.max(r[1], p[1]) > 8) || (r[1] === r[3] && p[1] === p[3] && Math.abs(r[1] - p[1]) < 8 && Math.min(r[2], p[2]) - Math.max(r[0], p[0]) > 8)).length, 0);
+    const t = C.map((c) => [nilai(c), c]).sort((x, y) => x[0] - y[0])[0][1], r = ruas(t);
+    pakai.push(...r);
+    const l = r.slice().sort((x, y) => y[2] - y[0] + y[3] - y[1] - (x[2] - x[0] + x[3] - x[1]))[0];
+    return { ...e, d: 'M' + t.map((q) => q.join(' ')).join('L'), lx: (l[0] + l[2]) / 2, ly: (l[1] + l[3]) / 2 };
+  });
+};
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sel: 'appr', cfo: false, linked: true, short: 'Order' };
+    this.state = { sel: 'appr', cfo: false, linked: true, short: 'Order', taruh: {}, lama: null, tarik: null };
   }
+  // Satu tempat untuk mengubah posisi, dari mouse, tombol panah, maupun tombol geser.
+  letak(id, x, y) { this.setState((s) => ({ taruh: { ...s.taruh, [id]: { x: Math.max(20, Math.round(x / 10) * 10), y: Math.max(10, Math.round(y / 10) * 10) } }, lama: null })); }
   renderVals() {
-    const { sel, cfo, linked, short } = this.state;
+    const { sel, cfo, linked, short, taruh, lama, tarik } = this.state;
     const TAKEN = { 'BELI': 'Beli ke bayar', 'BUKU': 'Pembukuan', 'PRODUKSI': 'Produksi', 'KLAIM': 'Klaim garansi' };
     const FIXED = ['CARI', 'ATUR'];
     const sv = (short || '').trim();
@@ -630,24 +690,51 @@ class Component extends DCLogic {
     else { spOk = true; spMsg = 'Bisa dipakai: unik di organisasi ini dan muat di rel.'; }
     const col = { cmd: '#5F5F67', cond: 'var(--m-stok,#3A6594)', appr: '#3E574F', human: 'var(--m-lain,#287684)' };
     const all = [
-      { id: 'so', kind: 'Perintah', t: 'cmd', title: 'Sales Order', x: 30, y: 20, rule: 'Sales order dibuat dari penawaran yang sudah disetujui pelanggan.', contract: 'SalesOrder.create' },
-      { id: 'kredit', kind: 'Kondisi', t: 'cond', title: 'Cek Kredit', x: 30, y: 150, rule: 'Jika total order ditambah piutang melebihi batas kredit, ikuti cabang gagal.', contract: 'Credit.check' },
-      { id: 'review', kind: 'Tugas manusia', t: 'human', title: 'Tinjauan manual', x: 400, y: 150, rule: 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke persetujuan.', contract: 'Task.review' },
-      { id: 'appr', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan Manajer', x: 30, y: 280, rule: 'Jika nilai order di atas Rp500 jt, tambahkan persetujuan CFO.', contract: 'SalesOrder.approve' },
-      { id: 'stok', kind: 'Perintah', t: 'cmd', title: 'Cadangkan Stok', x: 30, y: 410, rule: 'Cadangkan stok untuk baris yang tersedia di gudang asal.', contract: 'Stock.reserve' },
-      { id: 'faktur', kind: 'Perintah', t: 'cmd', title: 'Terbitkan Faktur', x: 30, y: 540, rule: 'Terbitkan faktur dari barang yang sudah dikirim, dengan harga dan pajak dari order.', contract: 'Invoice.issue' }
+      { id: 'so', kind: 'Perintah', t: 'cmd', title: 'Sales Order', rule: 'Sales order dibuat dari penawaran yang sudah disetujui pelanggan.', contract: 'SalesOrder.create' },
+      { id: 'kredit', kind: 'Kondisi', t: 'cond', title: 'Cek Kredit', rule: 'Jika total order ditambah piutang melebihi batas kredit, ikuti cabang gagal.', contract: 'Credit.check' },
+      { id: 'review', kind: 'Tugas manusia', t: 'human', title: 'Tinjauan manual', rule: 'Analis kredit meninjau dalam satu hari kerja, lalu alur kembali ke persetujuan.', contract: 'Task.review' },
+      { id: 'appr', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan Manajer', rule: 'Jika nilai order di atas Rp500 jt, tambahkan persetujuan CFO.', contract: 'SalesOrder.approve' },
+      { id: 'stok', kind: 'Perintah', t: 'cmd', title: 'Cadangkan Stok', rule: 'Cadangkan stok untuk baris yang tersedia di gudang asal.', contract: 'Stock.reserve' },
+      { id: 'faktur', kind: 'Perintah', t: 'cmd', title: 'Terbitkan Faktur', rule: 'Terbitkan faktur dari barang yang sudah dikirim, dengan harga dan pajak dari order.', contract: 'Invoice.issue' }
     ];
-    if (cfo) all.push({ id: 'cfo', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan CFO', x: 640, y: 280, rule: 'Persetujuan CFO untuk order di atas Rp500 jt, sebelum stok dicadangkan.', contract: 'SalesOrder.approveCfo' });
+    if (cfo) all.push({ id: 'cfo', kind: 'Persetujuan', t: 'appr', title: 'Persetujuan CFO', rule: 'Persetujuan CFO untuk order di atas Rp500 jt, sebelum stok dicadangkan.', contract: 'SalesOrder.approveCfo' });
+    const G = 'var(--m-gagal,#BA1A2B)';
+    const sambungan = [{ from: 'so', to: 'kredit' }, { from: 'kredit', to: 'appr', t: 'lolos' }, { from: 'kredit', to: 'review', t: 'gagal', g: 1 },
+      ...(linked ? [{ from: 'review', to: 'appr' }] : []), { from: 'appr', to: 'stok' },
+      ...(cfo ? [{ from: 'appr', to: 'cfo', t: 'di atas Rp500 jt' }, { from: 'cfo', to: 'stok' }] : []), { from: 'stok', to: 'faktur' }];
+    const pos = tata(all, sambungan, taruh), garis = jalur(pos, sambungan);
+    const tepi = Object.values(pos), jml = all.filter((n) => taruh[n.id]).length;
+    const geser = (id, dx, dy) => this.letak(id, pos[id].x + dx, pos[id].y + dy);
     const nodes = all.map((n) => ({
-      ...n, color: col[n.t], sel: sel === n.id, cls: sel === n.id ? 'sel' : '',
-      pick: () => this.setState({ sel: n.id })
+      ...n, ...pos[n.id], color: col[n.t], sel: sel === n.id, cls: (sel === n.id ? 'sel' : '') + (tarik === n.id ? ' tarik' : ''), tanda: taruh[n.id] ? ' · digeser' : '',
+      pick: () => this.setState({ sel: n.id }),
+      tarik: (e) => {
+        // Jari dipakai untuk menggulir. Di layar sentuh, langkah digeser lewat tombol di panel kanan.
+        if (e.button || e.pointerType === 'touch') return;
+        const x0 = e.clientX, y0 = e.clientY, p0 = pos[n.id]; let mulai = false;
+        const gerak = (v) => { if (!mulai && Math.hypot(v.clientX - x0, v.clientY - y0) < 5) return; if (!mulai) { mulai = true; this.setState({ sel: n.id, tarik: n.id }); } this.letak(n.id, p0.x + v.clientX - x0, p0.y + v.clientY - y0); };
+        const lepas = () => { removeEventListener('pointermove', gerak); removeEventListener('pointerup', lepas); removeEventListener('pointercancel', lepas); if (mulai) this.setState({ tarik: null }); };
+        addEventListener('pointermove', gerak); addEventListener('pointerup', lepas); addEventListener('pointercancel', lepas);
+      },
+      panah: (e) => { const g = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key]; if (!g) return; e.preventDefault(); this.setState({ sel: n.id }); geser(n.id, ...g); }
     }));
     const cur = all.find((n) => n.id === sel) || all[3];
     const ok = linked && spOk;
     return {
       k7: { on: !!this.state.k7load, sk: this.state.k7load ? 'loading' : 'shown', views: [['Normal', false], ['Memuat', true]].map(([l, v]) => ({ label: l, on: !!this.state.k7load === v ? 'true' : 'false', cls: !!this.state.k7load === v ? 'on' : '', pick: () => this.setState({ k7load: v }) })) },
       nodes, cfo, linked,
-      pick: { title: cur.title, rule: cur.rule, contract: cur.contract },
+      lebar: Math.max(0, ...tepi.map((q) => q.x + LB + 50)), tinggi: Math.max(...tepi.map((q) => q.y + TB + 30)),
+      garis: garis.map((g) => ({ d: g.d, c: g.g ? G : '#1C1C1E', p: g.g ? '6 5' : 'none', m: g.g ? 'url(#ar)' : 'url(#ah)' })),
+      label: garis.filter((g) => g.t).map((g) => ({ t: g.t, x: g.lx, y: g.ly, c: g.g ? G : '#4A4A52' })),
+      kabar: lama ? 'Diagram dirapikan. Semua langkah kembali ke posisi otomatis.' : jml ? jml + ' langkah Anda geser sendiri. Langkah lain diatur otomatis.' : 'Semua langkah diatur otomatis.',
+      takRapi: !jml, bisaUrung: !!lama,
+      rapi: () => this.setState({ taruh: {}, lama: taruh }), urung: () => this.setState({ taruh: lama, lama: null }),
+      pick: {
+        title: cur.title, rule: cur.rule, contract: cur.contract, taruh: !!taruh[cur.id],
+        pos: taruh[cur.id] ? 'Anda geser sendiri. Tata letak otomatis tidak akan memindahkannya.' : 'Diatur otomatis.',
+        lepas: () => { const t = { ...taruh }; delete t[cur.id]; this.setState({ taruh: t, lama: null }); },
+        arah: [['Geser ke kiri', -20, 0, 'M13 8H3M7 4L3 8l4 4'], ['Geser ke atas', 0, -20, 'M8 13V3M4 7l4-4 4 4'], ['Geser ke bawah', 0, 20, 'M8 3v10M4 9l4 4 4-4'], ['Geser ke kanan', 20, 0, 'M3 8h10M9 4l4 4-4 4']].map(([n, dx, dy, d]) => ({ n, d, off: (dx < 0 && pos[cur.id].x <= 20) || (dy < 0 && pos[cur.id].y <= 10), go: () => geser(cur.id, dx, dy) }))
+      },
       vcls: ok ? 'ok3' : '', vshort: ok ? 'Validasi lolos' : 'Validasi gagal',
       vlong: ok ? 'Lolos: semua cabang berakhir di status final, dan nama pendek sah.' : !linked ? 'Alur belum bisa dipublikasikan. Sambungkan Tinjauan manual ke langkah berikutnya, karena cabangnya berhenti di situ.' : 'Alur belum bisa dipublikasikan. Perbaiki dulu nama pendeknya di spine.',
       sp: {
@@ -670,7 +757,9 @@ class Component extends DCLogic {
   const ISI = [["adj", "Aturan dan kontrak tiap langkah: ada di katalog, belum di draf alur", "/process/catalog"],
     ["adj", "Pemeriksaan: rujukan langkah diperiksa, nama dan cabang alur belum", "/process/definitions/validate"],
     ["new", "Simpan draf, terbitkan, dan versi alur", "menunggu mesin proses"],
-    ["new", "Kata di rel dan peran yang melihat alur", "menunggu mesin proses"]];
+    ["new", "Kata di rel dan peran yang melihat alur", "menunggu mesin proses"],
+    ["new", "Posisi langkah, disimpan terpisah untuk tiap versi", "ADR-0179, menunggu mesin proses"],
+    ["new", "Pengenal dan nama tiap garis (lolos, gagal)", "ProcessDefinitionEdge baru punya from dan to"]];
   // Label digambar di lapisan sendiri, supaya tidak menggeser atau terpotong isi layar.
   const label = (on) => {
     document.documentElement.classList.toggle('sb7on', on);

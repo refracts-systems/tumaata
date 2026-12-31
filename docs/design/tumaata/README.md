@@ -35,7 +35,7 @@ The primary visual reference for the web application
     `S7-W11-beranda-ramai` (busy day), `S7-W12-aplikasi-flow` (flow apps), and
     `S7-W13-perlu-tindakan` (from a task to its document, with the rules in `DS-pop-up`);
   - E, the work screens: `E2-dokumen`, `E3-pantau-alur` (flow board), `E4-atur-alur` (flow
-    editor), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
+    editor, which arranges its steps by itself and never moves one that a person placed, ADR-0179), `E5-cari` (search), `E6-rekap-hari-ini` (day recap), `E7-entri-padat` (dense entry),
     `E8-grid-data` (data grid), `E9-keadaan-tab` (tab states: unsaved, failed save, more tabs
     than fit, the thirteenth tab, lost access), `E10-tindakan-massal` (bulk actions: a preview
     and a result per row, run in the background), `E11-pengaturan` (settings, whose list

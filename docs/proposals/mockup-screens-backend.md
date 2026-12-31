@@ -300,7 +300,7 @@ What the routes do not give yet, for each work board. Everything else on these b
 | --- | --- | --- |
 | E2 | One timeline of events; the tax invoice of an advance | The process panel (ADR-0278); shop, factory, contract, and project examples (ADR-0135) |
 | E3 | Which stage to highlight | A company or group level above one legal entity |
-| E4 | Rules and checks of a step, from the catalog | Saving, publishing, and versions of a flow; its short name and roles |
+| E4 | Rules and checks of a step, from the catalog | Saving, publishing, and versions of a flow; its short name and roles; the saved position of each step, and an identifier and a name for each line (ADR-0179) |
 | E5 | | One search over numbers and names; counted filters; text of attachments; recent searches. Sentences and misspelling are left out on purpose (ADR-0201) |
 | E6 | The hour something waits for | Closing a personal recap, which ADR-0161 says locks nothing: the button needs a second look |
 | E7 | Quantities are whole numbers | Changing a saved draft |
