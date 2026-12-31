@@ -512,6 +512,7 @@ export const erpChainLayers = (
         platform,
         numbering,
         customFieldReferences,
+        sales,
         WorkingCalendarLive.pipe(Layer.provide(platform)),
       ),
     ),

@@ -220,6 +220,7 @@ pick lists return ids, except delegates, which come by name because the caller s
 | ---- | ----- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | B-18 | L6    | List of incidents                              | built: `GET /helpdesk/incidents`                                                                                                                                                                           |
 | B-24 | L6    | A response and a resolution clock, and a pause | built: `/helpdesk/tickets/:id/clocks`, `…/ask`, and `/helpdesk/legal-entities/:id/targets` ([ADR-0198](../decisions/0198-measure-service-time-with-segments.md)); open: telling people at 50, 75, and 100% |
+|      | L6    | A customer return opened from a ticket         | built: `POST`, `GET /helpdesk/tickets/:id/customer-returns`, and `GET /sales/returnable-deliveries` to choose the delivery ([ADR-0286](../decisions/0286-open-a-customer-return-from-a-ticket.md)) |
 
 ### Watching a flow (E3, L3)
 

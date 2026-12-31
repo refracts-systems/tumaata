@@ -16,6 +16,7 @@ import {
 } from "../../../framework/modules/authorization/mod.ts"
 import { CustomFieldReferences } from "../../../framework/modules/custom-fields/mod.ts"
 import { NumberingService } from "../../../framework/modules/numbering/mod.ts"
+import { SalesDocumentService } from "../../../erp/modules/sales/mod.ts"
 import { WorkingCalendar } from "../../../erp/modules/situations/mod.ts"
 import { makeServiceAgreements, requireCustomer } from "./agreements.ts"
 import { HelpdeskCapabilities } from "./capabilities.ts"
@@ -65,6 +66,7 @@ import {
 } from "./errors.ts"
 import { makeHandovers } from "./handover.ts"
 import { makeTicketHistory, type TicketRow } from "./history.ts"
+import { makeTicketReturns } from "./ticket-returns.ts"
 import { makeTicketTime } from "./ticket-time.ts"
 
 const unresolved = ["open", "in_progress", "waiting"] as const
@@ -131,6 +133,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
   const reaching = reachingCommand(authorization)
   const numbering = yield* NumberingService
   const calendar = yield* WorkingCalendar
+  const sales = yield* SalesDocumentService
   const customers = (yield* CustomFieldReferences).target("party.party")
 
   // The application registers Party's documents; without them nobody can be named.
@@ -1158,6 +1161,18 @@ export const makeHelpdeskService = Effect.gen(function* () {
     return yield* incidentOf(decoded.tenantId, decoded.incidentId, false)
   })
 
+  const returns = makeTicketReturns(
+    database,
+    sales,
+    {
+      lock: loadTicket,
+      works: (principal, row) => byAssigneeOrResolver(principal)(row),
+      read: readTicket,
+      isUnresolved,
+    },
+    history,
+  )
+
   return {
     createTicket,
     getTicket,
@@ -1177,6 +1192,7 @@ export const makeHelpdeskService = Effect.gen(function* () {
     setTargets,
     ...handovers,
     ...agreements,
+    ...returns,
     ...time,
     resolve,
     close,

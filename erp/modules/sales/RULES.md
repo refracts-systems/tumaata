@@ -307,6 +307,8 @@ on proof, needs the proof first (`DeliveryNotProven`).
 
 A line whose goods come back settles as they arrive (`SAL-RET-3`); any other settles when the return is
 accepted. `closeReturn` stops waiting for the rest, which the customer can then ask to return again.
+`listReturnableDeliveries` (`sales.order.read`) gives the twenty newest deliveries to a customer, or those whose
+number holds a text, with what of each line can still be returned.
 `listOpenReturnWork` lists the differences without a decision and the returns that wait for one or for goods.
 Situations reads the same list: a difference needs somebody at once, and a return once it waits too long
 (ADR-0211).

@@ -207,6 +207,8 @@ export {
   RequestReturnInput,
   ReturnApprovalSubject,
   ReturnReceipt,
+  ReturnableDeliveriesInput,
+  ReturnableDelivery,
 } from "./src/returns-contract.ts"
 
 export { discountedPrice, SalesDocumentsLive } from "./src/documents.ts"

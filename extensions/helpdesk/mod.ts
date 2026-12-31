@@ -68,6 +68,7 @@ export {
   TicketCustomerRefused,
   TicketInvalidState,
   TicketNotFound,
+  TicketReturnRefused,
   TicketSubjectRefused,
   TicketTierInvalid,
   TimeEntryNotFound,
@@ -82,6 +83,13 @@ export {
   TimeEntry,
   WithdrawTimeInput,
 } from "./src/time-contract.ts"
+
+export {
+  ListCustomerReturnsInput,
+  OpenCustomerReturnInput,
+  OpenCustomerReturnPayload,
+  TicketReturn,
+} from "./src/return-contract.ts"
 
 export { HelpdeskLive, makeHelpdeskService } from "./src/layers.ts"
 

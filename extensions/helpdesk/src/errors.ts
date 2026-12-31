@@ -125,3 +125,13 @@ export class TimeEntryRefused extends Schema.TaggedError<TimeEntryRefused>()("Ti
   entryId: Uuid,
   reason: Schema.Literals(["future", "id_in_use"]),
 }) {}
+
+/** The delivery or the return belongs somewhere else than the ticket (ADR-0286). */
+export class TicketReturnRefused extends Schema.TaggedError<TicketReturnRefused>()(
+  "TicketReturnRefused",
+  {
+    tenantId: Uuid,
+    ticketId: Uuid,
+    reason: Schema.Literals(["other_customer", "other_legal_entity", "other_ticket"]),
+  },
+) {}

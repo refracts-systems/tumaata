@@ -24,6 +24,7 @@ import {
   HandoverTicket,
   HelpdeskService,
   Incident,
+  OpenCustomerReturnPayload,
   RecordTimePayload,
   ServiceAgreement,
   ServiceReportLine,
@@ -35,6 +36,7 @@ import {
   TicketLevel,
   TicketMessage,
   TicketPriority,
+  TicketReturn,
   TicketTier,
   TimeEntry,
   WithdrawTimeInput,
@@ -328,6 +330,23 @@ export const HelpdeskHttpGroup = HttpApiGroup.make("Helpdesk")
     }).middleware(BearerAuth),
   )
   .add(
+    HttpApiEndpoint.get("listTicketReturns", "/helpdesk/tickets/:id/customer-returns", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      success: Schema.Array(TicketReturn),
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
+    HttpApiEndpoint.post("openTicketReturn", "/helpdesk/tickets/:id/customer-returns", {
+      params: { id: Uuid },
+      headers: TenantHeaders,
+      payload: OpenCustomerReturnPayload,
+      success: TicketReturn,
+      error: ApiErrors,
+    }).middleware(BearerAuth),
+  )
+  .add(
     HttpApiEndpoint.get("listHandovers", "/helpdesk/handovers", {
       query: { status: Schema.optionalKey(HandoverStatus), limit: Schema.optionalKey(limit) },
       headers: TenantHeaders,
@@ -399,12 +418,19 @@ const HelpdeskHttpApi = moduleApi(HelpdeskHttpGroup)
 
 export const HelpdeskHttpErrors = apiErrorMapping({
   ...BaseApiErrorPolicy,
+  // Sales answers for the return that a ticket opens (ADR-0286).
+  ApprovalLegalEntityMismatch: "conflict",
+  DeliveryNotFound: "not_found",
+  DeliveryNotProven: "conflict",
   HandoverAlreadyDecided: "conflict",
   HandoverNotFound: "not_found",
   HandoverRecipientRefused: "conflict",
   HandoverTicketRefused: "conflict",
   IncidentInvalidState: "conflict",
   IncidentNotFound: "not_found",
+  ReturnExceedsDelivery: "conflict",
+  ReturnIdInUse: "conflict",
+  ReturnOfOneOrder: "conflict",
   ServiceAgreementNotFound: "not_found",
   ServiceAgreementOverlaps: "conflict",
   ServiceAgreementPeriodInvalid: "conflict",
@@ -414,6 +440,7 @@ export const HelpdeskHttpErrors = apiErrorMapping({
   TicketCustomerRefused: "conflict",
   TicketInvalidState: "conflict",
   TicketNotFound: "not_found",
+  TicketReturnRefused: "conflict",
   TicketSubjectRefused: "conflict",
   TicketTierInvalid: "conflict",
   TimeEntryNotFound: "not_found",
@@ -810,6 +837,35 @@ export const HelpdeskHttpHandlers = HttpApiBuilder.group(HelpdeskHttpApi, "Helpd
               principal,
               tenantId: headers["x-tenant-id"],
               entryId: params.id,
+              ...payload,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "listTicketReturns",
+        Effect.fn("Http.Helpdesk.listTicketReturns")(function* ({ headers, params }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.listCustomerReturns({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
+            }),
+          )
+        }),
+      )
+      .handle(
+        "openTicketReturn",
+        Effect.fn("Http.Helpdesk.openTicketReturn")(function* ({ headers, params, payload }) {
+          const principal = yield* CurrentPrincipal
+
+          return yield* HelpdeskHttpErrors.apiEffect(
+            helpdesk.openCustomerReturn({
+              principal,
+              tenantId: headers["x-tenant-id"],
+              ticketId: params.id,
               ...payload,
             }),
           )
