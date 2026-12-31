@@ -8,11 +8,13 @@ import {
   ProcurementCapabilities,
   ProcurementService,
   PurchaseDocumentService,
+  PurchaseLists,
 } from "../../erp/modules/procurement/mod.ts"
 import { ProductCapabilities, ProductService } from "../../erp/modules/product/mod.ts"
 import {
   CustomerGroupService,
   SalesCapabilities,
+  SalesLists,
   SalesDocumentService,
   SalesService,
 } from "../../erp/modules/sales/mod.ts"
@@ -254,6 +256,18 @@ it.effect.skipIf(databaseUrl === undefined)(
             }
           })
 
+          const listed = yield* SalesLists
+          const bought = yield* PurchaseLists
+
+          const pagesOf = (legal: typeof admin & { readonly legalEntityId: string }) =>
+            [
+              listed.orders.list(legal),
+              listed.quotations.list(legal),
+              listed.deliveries.list(legal),
+              bought.orders.list(legal),
+              bought.receipts.list(legal),
+            ] as const
+
           const here = yield* booksOf("PT Sini")
           const elsewhere = yield* booksOf("PT Sana")
 
@@ -312,6 +326,7 @@ it.effect.skipIf(databaseUrl === undefined)(
               }),
               purchasing.getPipelineFacts(legal),
               purchasing.listOrdered({ ...legal, limit: 5 }),
+              ...pagesOf(legal),
             ]
           }
 
@@ -327,10 +342,23 @@ it.effect.skipIf(databaseUrl === undefined)(
           assert.deepStrictEqual(yield* refusals(readsOf(admin, elsewhere)), none)
           assert.deepStrictEqual(yield* outcomes(as(people.stranger), here), denied)
 
+          assert.deepStrictEqual(
+            (yield* Effect.all(pagesOf({ ...clerk, legalEntityId: here.legalEntityId }))).map(
+              ({ documents: found }) => found.map(({ id }) => id).toSorted(),
+            ),
+            [
+              [here.orderId, here.draftOrderId].toSorted(),
+              [here.quotationId, here.plainQuotationId].toSorted(),
+              [here.deliveryId],
+              [here.purchaseOrderId, here.draftPurchaseOrderId].toSorted(),
+              [here.receiptId],
+            ],
+          )
+
           // ---- Lists keep only the entity's rows, drafts included.
           const everything = (key: keyof typeof here) => [here[key], elsewhere[key]]
 
-          const listed = (scope: typeof admin) =>
+          const rowsOf = (scope: typeof admin) =>
             Effect.all({
               customers: idsOf(sales.listCustomers(scope)),
               quotations: idsOf(sales.listQuotations(scope)),
@@ -417,8 +445,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           }
 
           assert.strictEqual(here.orderNumber, elsewhere.orderNumber)
-          assert.deepStrictEqual(yield* listed(admin), kept(here, elsewhere))
-          assert.deepStrictEqual(yield* listed(clerk), kept(here))
+          assert.deepStrictEqual(yield* rowsOf(admin), kept(here, elsewhere))
+          assert.deepStrictEqual(yield* rowsOf(clerk), kept(here))
 
           // Purchase documents of both entities share their numbers too.
           const purchaseNumbers = (scope: typeof admin) =>

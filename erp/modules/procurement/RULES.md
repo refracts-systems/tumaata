@@ -249,6 +249,17 @@ Enforced by: `reachingCommand` in `src/postgres.ts`, `src/documents.ts`, and `sr
 `requireOrderEntity` in `src/store.ts`; `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.
 
+### `PRC-LIST-1` Purchase orders and receipts are listed by page and by field
+
+`PurchaseLists` lists the documents of one legal entity, the newest first, for `procurement.purchase_order.read`. A page
+continues after its last document. Orders filter by supplier, status, the days they were made and confirmed, total, and
+the product, quantity, and price of one line. Receipts filter by supplier, warehouse, the day the goods came in, and the
+product and quantity of one line. A receipt keeps the legal entity of its orders, and its supplier is that of the orders
+on its lines (`PRC-VRCPT-2`).
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `src/lists.ts`; `tests/chains/document-lists.postgres.test.ts`,
+`tests/chains/limited-order-reads.postgres.test.ts`.
+
 ### `PRC-ENT-1` Purchase documents are changed in their own legal entity
 
 The capabilities to add a supplier, set its prices, and draft, confirm, cancel, receive, and return a

@@ -30,6 +30,10 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   printLayoutEndpoints,
   PrintLayoutErrorPolicy,
   printLayoutOperations,
@@ -62,6 +66,9 @@ import {
   PurchaseOrderStatus,
   SupplierAccount,
   SupplierPrice,
+  PurchaseLists,
+  PurchaseOrderPage,
+  ReceiptPage,
 } from "./mod.ts"
 
 const CreatedSupplierAccount = SupplierAccount.pipe(HttpApiSchema.status(201))
@@ -81,6 +88,14 @@ const DocumentLines = BoundedArray(
 ).check(Schema.isMinLength(1))
 
 export const ProcurementHttpGroup = HttpApiGroup.make("Procurement").add(
+  ...documentListEndpoints(
+    { one: "PurchaseOrder", many: "PurchaseOrderDocuments", page: PurchaseOrderPage },
+    "/procurement/purchase-order-list",
+  ),
+  ...documentListEndpoints(
+    { one: "Receipt", many: "Receipts", page: ReceiptPage },
+    "/procurement/receipt-list",
+  ),
   HttpApiEndpoint.get("listSupplierAccounts", "/procurement/supplier-accounts", {
     headers: tenantHeaders,
     query: {
@@ -387,7 +402,19 @@ export const ProcurementHttpHandlers = HttpApiBuilder.group(
       const layouts = printLayoutOperations(yield* PurchaseOrderLayout)
       const readYourWrites = yield* Effect.serviceOption(PostgresReadYourWrites)
 
+      const lists = yield* PurchaseLists
+      const orderList = documentListOperations(lists.orders)
+      const receiptList = documentListOperations(lists.receipts)
+
       return handlers
+        .handle("listPurchaseOrderDocuments", orderList.list)
+        .handle("describePurchaseOrderFilters", orderList.describe)
+        .handle("countPurchaseOrderDocuments", orderList.count)
+        .handle("countPurchaseOrderValues", orderList.countValues)
+        .handle("listReceipts", receiptList.list)
+        .handle("describeReceiptFilters", receiptList.describe)
+        .handle("countReceipts", receiptList.count)
+        .handle("countReceiptValues", receiptList.countValues)
         .handle(
           "listSupplierAccounts",
           Effect.fn("Http.Procurement.listSupplierAccounts")(function* ({ headers, query }) {

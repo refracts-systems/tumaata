@@ -33,7 +33,7 @@ export const invoiceKind = billingSchema.enum("invoice_kind", [
   "supplier_credit_note",
 ])
 
-/** What the search box of the bill list reads: the bill's own number and the supplier's. */
+/** What the search box of bills and invoices reads: the document's own number and the supplier's. */
 export const billSearchText = (table: {
   readonly number: AnyPgColumn
   readonly supplierReference: AnyPgColumn
@@ -108,6 +108,22 @@ export const invoices = billingSchema.table(
     index("invoices_open_items_idx").on(table.tenantId, table.legalEntityId, table.partyId),
     index("invoices_source_idx").on(table.tenantId, table.sourceType, table.sourceId),
     index("invoices_tenant_number_idx").on(table.tenantId, table.number),
+    // The list of customer invoices, newest first, and the fields that filter it (BIL-LIST-5).
+    index("invoices_customer_idx")
+      .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)
+      .where(sql`${table.kind} = 'customer_invoice'`),
+    index("invoices_customer_open_idx")
+      .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)
+      .where(sql`${table.kind} = 'customer_invoice' and ${table.openAmount} > 0`),
+    index("invoices_customer_due_idx")
+      .on(table.tenantId, table.legalEntityId, table.dueDate)
+      .where(sql`${table.kind} = 'customer_invoice'`),
+    index("invoices_customer_total_idx")
+      .on(table.tenantId, table.legalEntityId, table.total)
+      .where(sql`${table.kind} = 'customer_invoice'`),
+    index("invoices_customer_search_idx")
+      .using("gin", sql`system.search_vector(${billSearchText(table)})`)
+      .where(sql`${table.kind} = 'customer_invoice'`),
     // The bill list, newest first, and the fields that filter it (BIL-LIST-1).
     index("invoices_bills_idx")
       .on(table.tenantId, table.legalEntityId, table.invoiceDate, table.id)

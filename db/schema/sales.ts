@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm/pg-core"
 
 import { tenants } from "./auth.ts"
-import { createdAt, id, money, updatedAt } from "./common.ts"
+import { createdAt, id, money, numberText, updatedAt } from "./common.ts"
 import { legalEntities, partyRelationships } from "./party.ts"
 import { products } from "./product.ts"
 import { taxCodes } from "./tax.ts"
@@ -178,6 +178,27 @@ export const quotations = salesSchema.table(
   (table) => [
     unique("quotations_tenant_id_id_key").on(table.tenantId, table.id),
     index("quotations_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (SAL-LIST-1).
+    index("quotations_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+      table.id,
+    ),
+    index("quotations_list_status_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.status,
+      table.createdAt,
+      table.id,
+    ),
+    index("quotations_list_customer_idx").on(table.tenantId, table.legalEntityId, table.customerId),
+    index("quotations_list_valid_idx").on(table.tenantId, table.legalEntityId, table.validUntil),
+    index("quotations_list_total_idx").on(table.tenantId, table.legalEntityId, table.total),
+    index("quotations_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("quotations_tenant_id_id_customer_id_key").on(
       table.tenantId,
       table.id,
@@ -257,6 +278,24 @@ export const orders = salesSchema.table(
             or (${table.receivableTermId} is not null and ${table.receivableTermName} is not null)))`,
     ),
     index("orders_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (SAL-LIST-1).
+    index("orders_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.createdAt,
+      table.id,
+    ),
+    index("orders_list_status_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.status,
+      table.createdAt,
+      table.id,
+    ),
+    index("orders_list_customer_idx").on(table.tenantId, table.legalEntityId, table.customerId),
+    index("orders_list_confirmed_idx").on(table.tenantId, table.legalEntityId, table.confirmedAt),
+    index("orders_list_total_idx").on(table.tenantId, table.legalEntityId, table.total),
+    index("orders_list_search_idx").using("gin", sql`system.search_vector(${numberText(table)})`),
     foreignKey({
       columns: [table.tenantId, table.legalEntityId],
       foreignColumns: [legalEntities.tenantId, legalEntities.id],
@@ -323,6 +362,8 @@ export const orderLines = salesSchema.table(
     unique("order_lines_tenant_id_id_key").on(table.tenantId, table.id),
     unique("order_lines_tenant_order_id_key").on(table.tenantId, table.orderId, table.id),
     index("order_lines_tenant_order_idx").on(table.tenantId, table.orderId),
+    // Which documents contain a product, and how much of it.
+    index("order_lines_product_idx").on(table.tenantId, table.itemId, table.quantity),
     foreignKey({
       columns: [table.tenantId, table.orderId],
       foreignColumns: [orders.tenantId, orders.id],
@@ -429,6 +470,8 @@ export const quotationLines = salesSchema.table(
   },
   (table) => [
     index("quotation_lines_tenant_quotation_idx").on(table.tenantId, table.quotationId),
+    // Which documents contain a product, and how much of it.
+    index("quotation_lines_product_idx").on(table.tenantId, table.productId, table.quantity),
     foreignKey({
       columns: [table.tenantId, table.quotationId],
       foreignColumns: [quotations.tenantId, quotations.id],
@@ -501,6 +544,22 @@ export const deliveries = salesSchema.table(
     unique("deliveries_tenant_id_id_key").on(table.tenantId, table.id),
     index("deliveries_tenant_number_idx").on(table.tenantId, table.number),
     index("deliveries_tenant_order_idx").on(table.tenantId, table.orderId),
+    // The list, the newest first, and the fields that filter it (SAL-LIST-1).
+    index("deliveries_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.deliveryDate,
+      table.id,
+    ),
+    index("deliveries_list_warehouse_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.warehouseId,
+    ),
+    index("deliveries_list_search_idx").using(
+      "gin",
+      sql`system.search_vector(${numberText(table)})`,
+    ),
     unique("deliveries_legal_entity_number_key").on(
       table.tenantId,
       table.legalEntityId,

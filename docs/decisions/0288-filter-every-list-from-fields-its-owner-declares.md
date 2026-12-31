@@ -1,7 +1,7 @@
 # ADR-0288: Filter Every List From Fields Its Owner Declares
 
 - Status: Accepted
-- Implementation: Partial (the bill list and its saved views on the server; the other lists are open; the application follows from January 2027)
+- Implementation: Partial (eight lists on the server, the bill list with saved views and custom fields; the application follows from January 2027)
 - Date: 2026-12-31
 - Amends: ADR-0176 (decision 12: which custom fields filter a list, and how)
 - Compatible with: ADR-0027, ADR-0109, ADR-0144, ADR-0161, ADR-0167, ADR-0252, ADR-0284
@@ -48,13 +48,13 @@ shoppers support.
 
 3. **The kind of a field fixes its operators.**
 
-   | Kind         | Operators                                              |
-   | ------------ | ------------------------------------------------------ |
-   | Choice       | is one of, is not                                      |
-   | Money        | above, below, between; always in one named currency    |
-   | Number       | above, below, between                                  |
-   | Date         | is past, in the next n days, before, after, between    |
-   | May be empty | has a value, is empty                                  |
+   | Kind         | Operators                                           |
+   | ------------ | --------------------------------------------------- |
+   | Choice       | is one of, is not                                   |
+   | Money        | above, below, between; always in one named currency |
+   | Number       | above, below, between                               |
+   | Date         | is past, in the next n days, before, after, between |
+   | May be empty | has a value, is empty                               |
 
    Text has no operator. The search box of the list reads the text that the owner names. Amounts in two currencies are never
    compared.
@@ -187,7 +187,12 @@ These numbers compare shapes of queries. They are not a promise for many readers
 
 - [x] The part and its use in the lists of the mockups: E8, E11, E14, E18, E21, E22, E24, E28, L2, L3, L6, L7, and L8
 - [x] The declaration, with the bill list as the first owner (`framework/modules/list-filters`, `BIL-LIST-1`)
-- [ ] The other lists, one at a time
+- [x] Orders, quotations, deliveries, purchase orders, receipts, customer invoices, and payments (`SAL-LIST-1`, `PRC-LIST-1`,
+      `BIL-LIST-5`, `SET-LIST-1`). They and the bill list share one implementation (`documentList`); an owner declares its
+      fields, its lines, and what a row shows
+- [ ] Saved views and custom fields for those seven, and the remaining lists: credit notes, journals, returns, and stock
+- [ ] The older list routes, such as `GET /sales/orders`, go when the application reads the new ones, such as
+      `GET /sales/order-list`
 - [x] Saved views of Tumaata, the company, and one person, and the pins (`framework/modules/list-views`, `BIL-LIST-4`)
 - [x] Fields of lines, with the line that matched (`BIL-LIST-2`)
 - [x] Number and date custom fields, "is not", and "is empty", for the bill list (`BIL-LIST-3`)

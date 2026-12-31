@@ -550,7 +550,7 @@ it.live.skipIf(databaseUrl === undefined)(
         ])
 
         assert.deepStrictEqual(
-          found.bills.map(({ invoiceId, matched }) => [invoiceId, matched?.quantity]),
+          found.documents.map(({ id, matched }) => [id, matched?.quantity]),
           [[bill.id, "100"]],
         )
         assert.deepInclude(yield* Effect.flip(bills([{ field: "total", operator: "empty" }])), {
@@ -605,7 +605,7 @@ it.live.skipIf(databaseUrl === undefined)(
 
         assert.deepStrictEqual(above.pinned, [view.params.id])
         assert.deepStrictEqual(above.views.at(-1), saved)
-        assert.lengthOf((yield* bills(saved.conditions)).bills, 1)
+        assert.lengthOf((yield* bills(saved.conditions)).documents, 1)
         yield* api.Billing.removeSupplierBillView(view)
         assert.deepInclude(yield* Effect.flip(api.Billing.removeSupplierBillView(view)), {
           code: "ListViewNotFound",

@@ -764,6 +764,7 @@ export const makePurchaseDocumentService = Effect.gen(function* () {
           // One order is named here too; several are named by the lines alone (PRC-VRCPT-2).
           purchaseOrderId: receipt.orders.length === 1 ? receipt.orders[0]!.purchaseOrderId : null,
           warehouseId: receipt.warehouseId,
+          legalEntityId: [...matchings.values()][0]!.legalEntityId,
           idempotencyKey: `valued:${receiptId}`,
           number,
           receivedOn: receipt.receiptDate,

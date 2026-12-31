@@ -26,6 +26,10 @@ import {
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
 import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
+import {
   CustomFieldDefinition,
   ChangeOptionsPayload,
   CustomFieldFiltersParameter,
@@ -87,6 +91,10 @@ import {
   SalesCustomerFields,
   SalesService,
   ScheduledPriceProducts,
+  DeliveryPage,
+  OrderPage,
+  QuotationPage,
+  SalesLists,
 } from "./mod.ts"
 
 const CreatedCustomer = Customer.pipe(HttpApiSchema.status(201))
@@ -112,6 +120,18 @@ const ProofPayload = Schema.Struct(proofFields)
 const ReturnPayload = Schema.Struct(returnFields)
 
 export const SalesHttpGroup = HttpApiGroup.make("Sales").add(
+  ...documentListEndpoints(
+    { one: "SalesOrder", many: "SalesOrders", page: OrderPage },
+    "/sales/order-list",
+  ),
+  ...documentListEndpoints(
+    { one: "SalesQuotation", many: "SalesQuotations", page: QuotationPage },
+    "/sales/quotation-list",
+  ),
+  ...documentListEndpoints(
+    { one: "Delivery", many: "Deliveries", page: DeliveryPage },
+    "/sales/delivery-list",
+  ),
   HttpApiEndpoint.get("listCustomers", "/sales/customers", {
     headers: tenantHeaders,
     query: {
@@ -681,7 +701,24 @@ export const SalesHttpHandlers = HttpApiBuilder.group(SalesHttpApi, "Sales", (ha
     const currentDate = (tenantId: string) =>
       auth.currentTenantDate(tenantId).pipe(Effect.map((today) => today ?? "1970-01-01"))
 
+    const lists = yield* SalesLists
+    const orderList = documentListOperations(lists.orders)
+    const quotationList = documentListOperations(lists.quotations)
+    const deliveryList = documentListOperations(lists.deliveries)
+
     return handlers
+      .handle("listSalesOrders", orderList.list)
+      .handle("describeSalesOrderFilters", orderList.describe)
+      .handle("countSalesOrders", orderList.count)
+      .handle("countSalesOrderValues", orderList.countValues)
+      .handle("listSalesQuotations", quotationList.list)
+      .handle("describeSalesQuotationFilters", quotationList.describe)
+      .handle("countSalesQuotations", quotationList.count)
+      .handle("countSalesQuotationValues", quotationList.countValues)
+      .handle("listDeliveries", deliveryList.list)
+      .handle("describeDeliveryFilters", deliveryList.describe)
+      .handle("countDeliveries", deliveryList.count)
+      .handle("countDeliveryValues", deliveryList.countValues)
       .handle(
         "listCustomers",
         Effect.fn("Http.Sales.listCustomers")(function* ({ headers, query }) {

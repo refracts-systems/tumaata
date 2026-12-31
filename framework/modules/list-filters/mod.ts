@@ -20,3 +20,27 @@ export {
   refusalsOf,
   requireAllowed,
 } from "./src/conditions.ts"
+
+export {
+  CountDocumentsInput,
+  CountDocumentValuesInput,
+  type DocumentList,
+  ListCount,
+  ListCursor,
+  ListDocumentsInput,
+  ListEntity,
+  type ListFailure,
+  listPage,
+  type ListPage,
+  ListValueCount,
+  MatchedLine,
+} from "./src/documents-contract.ts"
+
+export {
+  type DocumentLines,
+  type DocumentListOptions,
+  documentList,
+  type PageQuery,
+} from "./src/documents.ts"
+
+export { documentListEndpoints, documentListOperations, refusedCondition } from "./src/http.ts"

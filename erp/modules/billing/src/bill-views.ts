@@ -1,18 +1,18 @@
 import * as Context from "effect/Context"
 import * as Effect from "effect/Effect"
 
-import type { ListCondition } from "../../../../framework/modules/list-filters/mod.ts"
+import type { ListCondition, ListFailure } from "../../../../framework/modules/list-filters/mod.ts"
 import {
   type BuiltInListView,
   type OwnerListViews,
   ownerListViewsLayer,
 } from "../../../../framework/modules/list-views/mod.ts"
 import { SUPPLIER_BILL } from "./bill-fields.ts"
-import { type BillListFailure, BillListService } from "./bill-list-contract.ts"
+import { BillListService } from "./bill-list-contract.ts"
 import { BillingCapabilities } from "./capabilities.ts"
 
 /** The saved views of the bill list (BIL-LIST-4). */
-export type BillViews = OwnerListViews<BillListFailure>
+export type BillViews = OwnerListViews<ListFailure>
 
 export const BillViews = Context.Service<BillViews>("tumaata/BillViews")
 
@@ -29,7 +29,7 @@ const builtIn: ReadonlyArray<BuiltInListView> = [
   { id: "held_when_posted", conditions: [unpaid, { field: "held_for", operator: "filled" }] },
 ]
 
-export const BillViewsLive = ownerListViewsLayer<BillListFailure, BillListService>(
+export const BillViewsLive = ownerListViewsLayer<ListFailure, BillListService>(
   BillViews,
   Effect.map(BillListService, ({ fields }) => ({
     list: SUPPLIER_BILL,

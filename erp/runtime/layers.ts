@@ -83,6 +83,7 @@ import {
   ProcurementLive,
   PurchaseApprovalSubject,
   PurchaseDocumentsLive,
+  PurchaseListsLive,
   PurchaseOrderLayoutLive,
 } from "../modules/procurement/mod.ts"
 import {
@@ -93,6 +94,7 @@ import {
   QuotationApprovalSubject,
   ReturnApprovalSubject,
   SalesDocumentsLive,
+  SalesListsLive,
   SalesLive as SalesServiceLayer,
   OrderReceivableTerms,
 } from "../modules/sales/mod.ts"
@@ -115,6 +117,7 @@ import { AccessSituationSourcesLive } from "./adapters/access-situation-sources.
 import { PaymentPromiseSituationSourceLive } from "./adapters/payment-promise-situation-source.ts"
 import { PurchaseSituationSourceLive } from "./adapters/purchase-situation-source.ts"
 import { StockSituationSourceLive } from "./adapters/stock-situation-source.ts"
+import { ListEntityLive } from "./adapters/list-entity.ts"
 import { SalesSituationSourcesLive } from "./adapters/sales-situation-sources.ts"
 import { PayeeAccountSituationSourceLive } from "./adapters/payee-account-situation-source.ts"
 import { IdentityMembershipAccessLive } from "./adapters/identity-membership-access.ts"
@@ -134,6 +137,7 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
+  InvoiceListLive,
   BillViewsLive,
   BillPayableTerms,
   BillVarianceSubject,
@@ -151,6 +155,7 @@ import {
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
   PaymentApprovalSubject,
+  PaymentListLive,
   SettlementLive,
 } from "../modules/settlement/mod.ts"
 import { DocumentsLive } from "../modules/documents/mod.ts"
@@ -638,16 +643,21 @@ export const serviceLayers = (
     ),
   )
 
-  const BillListServiceLive = BillListLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        BusinessRequirements,
-        CustomFieldServiceLive,
-        LedgerLive,
-        LegalEntityDayServiceLive,
-      ),
-    ),
+  const ListRequirements = Layer.merge(
+    BusinessRequirements,
+    ListEntityLive.pipe(Layer.provide(Layer.merge(LedgerLive, LegalEntityDayServiceLive))),
   )
+
+  const BillListServiceLive = BillListLive.pipe(
+    Layer.provide(Layer.merge(ListRequirements, CustomFieldServiceLive)),
+  )
+
+  const DocumentListsLive = Layer.mergeAll(
+    SalesListsLive,
+    PurchaseListsLive,
+    InvoiceListLive,
+    PaymentListLive,
+  ).pipe(Layer.provide(ListRequirements))
 
   const BillViewsServiceLive = BillViewsLive.pipe(
     Layer.provide(Layer.merge(BusinessRequirements, BillListServiceLive)),
@@ -966,6 +976,7 @@ export const serviceLayers = (
     ProductFieldsServiceLive,
     BillFieldsServiceLive,
     BillListServiceLive,
+    DocumentListsLive,
     BillViewsServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,

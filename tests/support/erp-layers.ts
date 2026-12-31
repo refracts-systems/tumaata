@@ -49,6 +49,7 @@ import {
   BillFieldsLive,
   BillingOpeningLive,
   BillListLive,
+  InvoiceListLive,
   BillViewsLive,
   BillPayableTerms,
 } from "../../erp/modules/billing/mod.ts"
@@ -90,6 +91,7 @@ import {
   ProcessJobEnqueuerLive,
   ProcessJobTimesLive,
 } from "../../erp/modules/process/mod.ts"
+import { ListEntityLive } from "../../erp/runtime/adapters/list-entity.ts"
 import {
   CashAccountDaysLive,
   OrderAdvancesLive,
@@ -99,6 +101,7 @@ import {
   PayableTermsReaderLive,
   ReceivableTermsReader,
   ReceivableTermsReaderLive,
+  PaymentListLive,
   SettlementLive,
 } from "../../erp/modules/settlement/mod.ts"
 import {
@@ -111,6 +114,7 @@ import {
   ProcurementLive,
   ProcurementModule,
   PurchaseDocumentsLive,
+  PurchaseListsLive,
   PurchaseOrderLayoutLive,
 } from "../../erp/modules/procurement/mod.ts"
 import {
@@ -123,6 +127,7 @@ import {
   OrderReceivableTerms,
   CustomerGroupsLive,
   SalesDocumentsLive,
+  SalesListsLive,
   OrderApprovalCheckLive,
   SalesLive,
 } from "../../erp/modules/sales/mod.ts"
@@ -388,9 +393,19 @@ export const erpChainLayers = (
     Layer.provide(Layer.mergeAll(platform, customFields, customFieldReferences)),
   )
 
-  const billList = BillListLive.pipe(
-    Layer.provide(Layer.mergeAll(platform, customFields, ledger, legalEntityDays)),
+  const listRequirements = Layer.merge(
+    platform,
+    ListEntityLive.pipe(Layer.provide(Layer.merge(ledger, legalEntityDays))),
   )
+
+  const billList = BillListLive.pipe(Layer.provide(Layer.merge(listRequirements, customFields)))
+
+  const documentLists = Layer.mergeAll(
+    SalesListsLive,
+    PurchaseListsLive,
+    InvoiceListLive,
+    PaymentListLive,
+  ).pipe(Layer.provide(listRequirements))
 
   const billViews = BillViewsLive.pipe(Layer.provide(Layer.merge(platform, billList)))
 
@@ -583,6 +598,7 @@ export const erpChainLayers = (
     billing,
     billFields,
     billList,
+    documentLists,
     billViews,
     billingOpening,
     settlement,

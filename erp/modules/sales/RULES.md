@@ -97,6 +97,19 @@ Enforced by: `reachingCommand` in `src/service.ts`, `src/documents.ts`, `src/pip
 `tests/chains/limited-order-reads.postgres.test.ts`;
 `tests/chains/draft-legal-entity-migration.postgres.test.ts`.
 
+### `SAL-LIST-1` Orders, quotations, and deliveries are listed by page and by field
+
+`SalesLists` lists the documents of one legal entity, the newest first: orders and deliveries for `sales.order.read`,
+quotations for `sales.quotation.read`. A page continues after its last document, also when two have the same moment.
+The fields are the customer, the status, the days it was made and confirmed or is valid until, the total, and the
+product, quantity, and price of one line; a delivery has its warehouse and day instead. A day is the one of the legal
+entity. A total is compared only in the currency of the legal entity, so an order in another currency never matches it.
+The customer of a delivery is that of the orders on its lines (`SAL-DLV-3`). A document of a customer without a legal
+entity is in no such list; `listOrders` and `listQuotations` still have it.
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `src/lists.ts`; `tests/chains/document-lists.postgres.test.ts`,
+`tests/chains/limited-order-reads.postgres.test.ts`.
+
 ### `SAL-ENT-1` A customer and a document are changed in their own legal entity
 
 The capabilities to create a customer, set a credit limit, quote, order, confirm, cancel, and deliver can

@@ -34,6 +34,7 @@ const compile = (...conditions: ReadonlyArray<ListCondition>) =>
     fields,
     conditions,
     today: "2026-12-31",
+    timeZone: "Asia/Jakarta",
     currency: "IDR",
     onLine: (line) => sql`has(${line})`,
   }).pipe(Effect.map(({ where }) => where.map((part) => dialect.sqlToQuery(part))))

@@ -242,6 +242,15 @@ of Tumaata stand above the list.
 Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
 Enforced by: `framework/modules/list-views`; `tests/chains/bill-views.postgres.test.ts`.
 
+### `BIL-LIST-5` Customer invoices have a list like that of the bills
+
+`InvoiceListService` lists the customer invoices of one legal entity, the newest first, for `billing.document.read`. They
+filter by customer, invoice date, due date, total, open amount, whether they are open or settled, and by one line as in
+`BIL-LIST-2`. Credit notes are not in it. It has no fields of the company and no saved views yet.
+Why: [ADR-0288](../../../docs/decisions/0288-filter-every-list-from-fields-its-owner-declares.md).
+Enforced by: `src/bill-list.ts`; `tests/chains/document-lists.postgres.test.ts`,
+`tests/chains/limited-billing-reads.postgres.test.ts`.
+
 ## Supplier bills and credit notes
 
 Why: [ADR-0102](../../../docs/decisions/0102-split-billing-and-settlement.md),

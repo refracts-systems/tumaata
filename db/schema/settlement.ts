@@ -19,7 +19,7 @@ import {
 import { accounts } from "./accounting.ts"
 import { tenants } from "./auth.ts"
 import { invoices } from "./billing.ts"
-import { createdAt, id, money, updatedAt } from "./common.ts"
+import { createdAt, id, money, numberText, updatedAt } from "./common.ts"
 import { legalEntities, parties } from "./party.ts"
 
 export const settlementSchema = pgSchema("settlement")
@@ -127,6 +127,19 @@ export const payments = settlementSchema.table(
   (table) => [
     unique("payments_tenant_id_id_key").on(table.tenantId, table.id),
     index("payments_tenant_number_idx").on(table.tenantId, table.number),
+    // The list, the newest first, and the fields that filter it (SET-LIST-1).
+    index("payments_list_newest_idx").on(
+      table.tenantId,
+      table.legalEntityId,
+      table.paymentDate,
+      table.id,
+    ),
+    index("payments_list_party_idx").on(table.tenantId, table.legalEntityId, table.partyId),
+    index("payments_list_amount_idx").on(table.tenantId, table.legalEntityId, table.amount),
+    index("payments_list_search_idx").using("gin", sql`system.search_vector(${numberText(table)})`),
+    index("payments_list_rest_idx")
+      .on(table.tenantId, table.legalEntityId, table.unallocatedAmount)
+      .where(sql`${table.unallocatedAmount} > 0`),
     unique("payments_legal_entity_direction_number_key").on(
       table.tenantId,
       table.legalEntityId,

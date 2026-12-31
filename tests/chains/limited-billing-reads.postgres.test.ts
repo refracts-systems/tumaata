@@ -10,12 +10,17 @@ import {
   BillingOpeningService,
   BillingService,
   BillListService,
+  InvoiceListService,
   InvoiceRenderEvaluationLive,
   InvoiceRenderEvaluationService,
 } from "../../erp/modules/billing/mod.ts"
 import { InsightsService } from "../../erp/modules/insights/mod.ts"
 import { OrgUnitService, PartyCapabilities, PartyService } from "../../erp/modules/party/mod.ts"
-import { SettlementCapabilities, SettlementService } from "../../erp/modules/settlement/mod.ts"
+import {
+  PaymentList,
+  SettlementCapabilities,
+  SettlementService,
+} from "../../erp/modules/settlement/mod.ts"
 import { uuidv7 } from "../../framework/foundation/mod.ts"
 import { AuthorizationCapabilities } from "../../framework/modules/authorization/mod.ts"
 import { accessFixture } from "../support/access-fixture.ts"
@@ -85,6 +90,8 @@ it.effect.skipIf(databaseUrl === undefined)(
           const ledger = yield* GeneralLedgerService
           const billing = yield* BillingService
           const bills = yield* BillListService
+          const invoiceList = yield* InvoiceListService
+          const payments = yield* PaymentList
           const billFields = yield* BillFields
           const insights = yield* InsightsService
           const layouts = yield* BillingInvoiceLayout
@@ -230,6 +237,10 @@ it.effect.skipIf(databaseUrl === undefined)(
               bills.count(legal),
               bills.countValues({ ...legal, field: "supplier" }),
               bills.fields(legal),
+              invoiceList.list(legal),
+              invoiceList.count(legal),
+              payments.list(legal),
+              payments.count(legal),
               billFields.getValues({ ...scope, documentId: records.billId }),
               billFields.getReferences({ ...scope, documentId: records.billId }),
               billing.listMissingGoods(legal),

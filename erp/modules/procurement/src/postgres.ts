@@ -1374,6 +1374,7 @@ export const makeProcurementService = Effect.gen(function* () {
                       tenantId: decoded.tenantId,
                       purchaseOrderId: decoded.purchaseOrderId,
                       warehouseId: decoded.warehouseId,
+                      legalEntityId,
                       idempotencyKey: normalizedIdempotencyKey,
                     })
                     .returning(purchaseReceiptSelection),

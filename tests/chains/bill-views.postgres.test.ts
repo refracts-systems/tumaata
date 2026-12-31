@@ -127,7 +127,7 @@ it.effect.skipIf(databaseUrl === undefined)(
 
           for (const { conditions } of first.views) {
             assert.lengthOf(
-              (yield* bills.list({ ...as(clerk), legalEntityId, conditions })).bills,
+              (yield* bills.list({ ...as(clerk), legalEntityId, conditions })).documents,
               0,
             )
           }

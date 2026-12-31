@@ -23,6 +23,10 @@ import {
   apiErrorMapping,
   moduleApi,
 } from "../../../framework/modules/http/mod.ts"
+import {
+  documentListEndpoints,
+  documentListOperations,
+} from "../../../framework/modules/list-filters/mod.ts"
 import { RuleChangeNote } from "../../../framework/modules/authorization/mod.ts"
 import {
   AgingReport,
@@ -66,6 +70,8 @@ import {
   SettlementService,
   SettlementSide,
   Withholding,
+  PaymentList,
+  PaymentPage,
 } from "./mod.ts"
 
 const PaymentFields = {
@@ -100,6 +106,10 @@ const ReceiptPayload = Schema.Struct({
 })
 
 export const SettlementHttpGroup = HttpApiGroup.make("Settlement").add(
+  ...documentListEndpoints(
+    { one: "RecordedPayment", many: "RecordedPayments", page: PaymentPage },
+    "/settlement/payment-list",
+  ),
   HttpApiEndpoint.get("listCashDays", "/settlement/legal-entities/:id/cash-days", {
     params: { id: Uuid },
     headers: TenantHeaders,
@@ -509,7 +519,13 @@ export const SettlementHttpHandlers = HttpApiBuilder.group(
       const advances = yield* OrderAdvancesService
       const payeeAccounts = yield* PayeeAccountCheckService
 
+      const paymentList = documentListOperations(yield* PaymentList)
+
       return handlers
+        .handle("listRecordedPayments", paymentList.list)
+        .handle("describeRecordedPaymentFilters", paymentList.describe)
+        .handle("countRecordedPayments", paymentList.count)
+        .handle("countRecordedPaymentValues", paymentList.countValues)
         .handle(
           "listCashDays",
           Effect.fn("Http.Settlement.listCashDays")(function* ({ headers, params }) {

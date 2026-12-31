@@ -194,22 +194,15 @@ export { BillViews, BillViewsLive } from "./src/bill-views.ts"
 export { BillFields, BillFieldsLive } from "./src/bill-fields.ts"
 
 export {
-  BillCount,
-  BillListCursor,
-  BillListFieldsInput,
   BillListService,
   BillPage,
-  BillValueCount,
-  CountBillsInput,
-  CountBillValuesInput,
-  ListBillsInput,
+  InvoiceListService,
+  InvoicePage,
   ListedBill,
-  MatchedBillLine,
+  ListedInvoice,
 } from "./src/bill-list-contract.ts"
 
-export type { BillListService as BillListServiceContract } from "./src/bill-list-contract.ts"
-
-export { BillListLive } from "./src/bill-list.ts"
+export { BillListLive, InvoiceListLive } from "./src/bill-list.ts"
 
 export { BillingModule } from "./manifest.ts"
 
