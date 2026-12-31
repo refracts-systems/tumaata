@@ -1293,7 +1293,7 @@ Version 1 simulation focuses on:
   propose a draft, and holds no names of people and no documents.
 
 A draft can be discarded by whoever may draft. It is kept and can be restored while the flow has no other draft, and its
-number is not used again. Discarding changes nothing for the version in force.
+number is not used again. A draft that nobody has changed since it was made leaves nothing behind. Discarding changes nothing for the version in force.
 
 Basic version 1 analysis may report:
 
