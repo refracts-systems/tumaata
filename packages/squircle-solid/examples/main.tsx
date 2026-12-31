@@ -1,185 +1,186 @@
-import { createSignal, For } from "solid-js";
-import { render } from "@solidjs/web";
+import { createSignal, For } from "solid-js"
+import { render } from "@solidjs/web"
 
-import { Squircle, StaticSquircle } from "../src/index";
-import "./styles.css";
+import { StaticSquircle } from "../src/index"
+import { Load } from "./load"
+import { useTokens } from "./tokens"
+import "../src/tumaata/surface.css"
+import "./styles.css"
 
-// The examples of upstream on one page, without Tailwind. Its motion card is left out: Motion One has no Solid 2 version.
+useTokens()
 
-const picture = (from: string, to: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="600" height="400" fill="url(#g)"/><circle cx="430" cy="130" r="56" fill="#fff" opacity=".6"/><path d="M0 400 190 180l130 150 90-90 190 160z" fill="#fff" opacity=".35"/></svg>`
-  )}`;
+const bills = [
+  { number: "TAG/2026/0412", supplier: "PT Semen Nusantara (contoh)", state: "Lewat tempo", late: true, sum: "Rp 48.250.000" },
+  { number: "TAG/2026/0415", supplier: "CV Paku Jaya (contoh)", state: "Tempo 7 hari", late: false, sum: "Rp 6.180.000" },
+  { number: "TAG/2026/0419", supplier: "PT Keramik Indah Sentosa (contoh)", state: "Tempo 21 hari", late: false, sum: "Rp 112.900.000" },
+] as const
 
-/** `StaticSquircle` cuts a shape of a known size, and the element gets that size from its own style. */
-const sized = (width: number, height: number) => ({
-  width: `${width}px`,
-  height: `${height}px`,
-  "object-fit": "cover" as const,
-});
-
-function Compare() {
-  const [radius, setRadius] = createSignal(56);
-  const [smoothing, setSmoothing] = createSignal(0.6);
-
+function Bills() {
+  const [chosen, setChosen] = createSignal(0)
   return (
     <section>
-      <h2>Bandingkan sudutnya</h2>
-      <div class="row">
-        <label>
-          Radius: {radius()} px
-          <input
-            max="80"
-            min="0"
-            onInput={(event) => setRadius(Number(event.currentTarget.value))}
-            type="range"
-            value={radius()}
-          />
-        </label>
-        <label>
-          Kehalusan: {Math.round(smoothing() * 100)}%
-          <input
-            max="1"
-            min="0"
-            onInput={(event) => setSmoothing(Number(event.currentTarget.value))}
-            step="0.05"
-            type="range"
-            value={smoothing()}
-          />
-        </label>
-      </div>
-      <div class="shapes" style={{ "margin-top": "20px" }}>
-        <figure>
-          <div class="box" style={{ "border-radius": `${radius()}px` }} />
-          <figcaption>border-radius biasa</figcaption>
-        </figure>
-        <figure>
-          <Squircle
-            class="box"
-            cornerRadius={radius()}
-            cornerSmoothing={smoothing()}
-          />
-          <figcaption>Squircle</figcaption>
-        </figure>
-        <figure>
-          <div class="over">
-            <div class="round" style={{ "border-radius": `${radius()}px` }} />
-            <Squircle
-              class="box"
-              cornerRadius={radius()}
-              cornerSmoothing={smoothing()}
-            />
-          </div>
-          <figcaption>Ditumpuk: oranye adalah bagian yang dipotong squircle</figcaption>
-        </figure>
+      <h2>Di layar kerja</h2>
+      <p>Lembar 18, baris 14, tombol dan isian 10, penanda 6. Coba tombol Tab untuk melihat garis fokusnya.</p>
+      <div class="sheet" data-sq="18">
+        <div class="row">
+          <input aria-label="Cari tagihan" class="search" placeholder="Cari nomor atau pemasok" />
+          <button class="btn" data-sq="10" data-sq-line type="button">
+            Belum dibayar
+          </button>
+        </div>
+        <ul class="bills">
+          <For each={bills}>
+            {(bill, index) => (
+              <li>
+                <button aria-pressed={chosen() === index() ? "true" : "false"} class="bill" data-sq="14" onClick={() => setChosen(index())} type="button">
+                  <span>
+                    <b>{bill.supplier}</b>
+                    <span class="muted">{bill.number}</span>
+                  </span>
+                  <span class={bill.late ? "chip late" : "chip"} data-sq="6">
+                    {bill.state}
+                  </span>
+                  <span class="sum">{bill.sum}</span>
+                </button>
+              </li>
+            )}
+          </For>
+        </ul>
+        <div class="foot">
+          <span class="muted">{bills[chosen()]?.number} dipilih</span>
+          <button class="btn" data-sq="10" data-sq-line type="button">
+            Kembalikan
+          </button>
+          <button class="btn main" data-sq="10" type="button">
+            Setujui
+          </button>
+        </div>
       </div>
     </section>
-  );
+  )
 }
 
-function Examples() {
-  const [count, setCount] = createSignal(3);
-
+function Focus() {
   return (
-    <>
-      <section>
-        <h2>Tombol, lencana, dan ikon</h2>
-        <div class="row">
-          <Squircle asChild class="primary" cornerRadius={12}>
-            <button onClick={() => setCount((now) => now + 1)} type="button">
-              Tambah notifikasi
-            </button>
-          </Squircle>
-          <Squircle class="badge" cornerRadius={7}>
-            {count()}
-          </Squircle>
-          <StaticSquircle
-            asChild
-            class="icon"
-            cornerRadius={12}
-            cornerSmoothing={0.6}
-            height={44}
-            style={sized(44, 44)}
-            width={44}
-          >
-            <button aria-label="Kosongkan" onClick={() => setCount(0)} type="button">
-              ×
-            </button>
-          </StaticSquircle>
-          <For each={["Semen", "Paku", "Keramik"]}>
-            {(tag) => (
-              <StaticSquircle
-                class="tag"
-                cornerRadius={9}
-                cornerSmoothing={0.6}
-                height={30}
-                style={sized(84, 30)}
-                width={84}
-              >
-                {tag}
-              </StaticSquircle>
-            )}
-          </For>
-        </div>
-      </section>
-      <section>
-        <h2>Gambar, avatar, dan ikon aplikasi</h2>
-        <div class="row">
-          <StaticSquircle
-            asChild
-            cornerRadius={36}
-            cornerSmoothing={0.8}
-            height={200}
-            style={sized(300, 200)}
-            width={300}
-          >
-            <img alt="Contoh pemandangan" src={picture("#7c3aed", "#f59e0b")} />
-          </StaticSquircle>
-          <For each={[96, 64, 40]}>
-            {(size) => (
-              <StaticSquircle
-                asChild
-                cornerRadius={Math.round(size * 0.25)}
-                cornerSmoothing={0.6}
-                height={size}
-                style={sized(size, size)}
-                width={size}
-              >
-                <img
-                  alt={`Contoh ${size} piksel`}
-                  src={picture("#0ea5e9", "#10b981")}
-                />
-              </StaticSquircle>
-            )}
-          </For>
-        </div>
-      </section>
-      <section>
-        <h2>Kartu</h2>
-        <div class="grid">
-          <Squircle class="card" cornerRadius={24}>
-            <h3>Ukuran mengikuti isi</h3>
-            <p>Bentuknya dihitung lagi setiap kali ukuran kartu berubah.</p>
-          </Squircle>
-          <div class="stretch">
-            <Squircle cornerRadius={24}>
-              Tarik sudut kanan bawah untuk mengubah lebarnya.
-            </Squircle>
+    <section>
+      <h2>Kenapa tombolnya tidak boleh dipotong</h2>
+      <p>Kedua tombol sedang dipilih lewat papan ketik. Garis fokusnya sama, tetapi yang kiri ikut terpotong.</p>
+      <div class="pair">
+        <div class="sheet" data-sq="18">
+          <h3>squircle-js dipasang langsung</h3>
+          <div class="stage">
+            <StaticSquircle asChild class="cut ring" cornerRadius={10} cornerSmoothing={0.6} height={44} style={{ width: "120px", height: "44px" }} width={120}>
+              <button type="button">Setujui</button>
+            </StaticSquircle>
           </div>
         </div>
-      </section>
-    </>
-  );
+        <div class="sheet" data-sq="18">
+          <h3>Latar squircle Tumaata</h3>
+          <div class="stage">
+            <button class="btn main ring" data-sq="10" style={{ width: "120px" }} type="button">
+              Setujui
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
 }
 
-render(
-  () => (
+const orders = ["Jatuh tempo", "Jumlah", "Pemasok"] as const
+
+function Menu(props: { readonly still?: boolean }) {
+  const [order, setOrder] = createSignal(0)
+  return (
+    <div aria-label="Urutkan" class="menu" data-sq="14" data-sq-line role="menu">
+      <For each={orders}>
+        {(name, index) => (
+          <button
+            aria-checked={order() === index() ? "true" : "false"}
+            data-sq="10"
+            onClick={() => setOrder(index())}
+            role="menuitemradio"
+            tabindex={props.still ? -1 : 0}
+            type="button"
+          >
+            {name}
+          </button>
+        )}
+      </For>
+    </div>
+  )
+}
+
+function Nested() {
+  return (
+    <section>
+      <h2>Lengkung yang sejajar</h2>
+      <p>Pilihan 10 berada 4 px di dalam menu 14. Gambar besarnya adalah sudut yang sama, diperbesar 6 kali.</p>
+      <div class="nest">
+        <Menu />
+        <div class="lens" inert>
+          <div>
+            <Menu still />
+          </div>
+        </div>
+      </div>
+      <div class="stretch">
+        <div class="card" data-sq="18" data-sq-line>
+          Tarik sudut kanan bawah. Bentuk dan garis tepinya ikut tanpa skrip apa pun.
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Page() {
+  const [dark, setDark] = createSignal(false)
+  const [arc, setArc] = createSignal(false)
+  const root = document.documentElement
+  return (
     <main>
-      <h1>Squircle di Solid 2.0.4</h1>
-      <p>Halaman contoh dari paket packages/squircle-solid. Ini bukan bagian dari aplikasi Tumaata.</p>
-      <Compare />
-      <Examples />
+      <div class="top">
+        <div>
+          <h1>Sudut Tumaata</h1>
+          <p>
+            Empat radius dan lengkung dari ADR-0272, dengan warna dan huruf dari token. Halaman uji ini bukan bagian dari aplikasi. <a href="./asli/">Contoh asli squircle-js</a>
+          </p>
+        </div>
+        <div class="row">
+          <button
+            aria-pressed={arc() ? "true" : "false"}
+            class="btn"
+            data-sq="10"
+            data-sq-line
+            onClick={() => {
+              root.dataset["curve"] = arc() ? "squircle" : "arc"
+              setArc(!arc())
+            }}
+            type="button"
+          >
+            Sudut biasa
+          </button>
+          <button
+            aria-pressed={dark() ? "true" : "false"}
+            class="btn"
+            data-sq="10"
+            data-sq-line
+            onClick={() => {
+              root.dataset["theme"] = dark() ? "light" : "dark"
+              setDark(!dark())
+            }}
+            type="button"
+          >
+            Tema gelap
+          </button>
+        </div>
+      </div>
+      <Bills />
+      <Focus />
+      <Nested />
+      <Load />
     </main>
-  ),
-  document.getElementById("app")!
-);
+  )
+}
+
+render(() => <Page />, document.getElementById("app")!)

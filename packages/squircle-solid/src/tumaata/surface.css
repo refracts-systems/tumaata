@@ -1,0 +1,61 @@
+/*
+ * The surface of ADR-0272. The control itself is never clipped: its background is a layer behind its content, so the focus ring
+ * and the shadow stay whole. A browser without `shape()` keeps the plain arc with the same radius.
+ *
+ * data-sq="6 | 10 | 14 | 18"   the radius; 6 is a plain arc
+ * data-sq-line                 a line of 1px in --sq-line
+ * data-sq-corners="top"        the bottom touches the edge of the screen
+ * data-sq-media="10 | 14 | 18" cuts a picture, which has no focus ring or shadow of its own
+ */
+@import "./squircle.css";
+
+:where([data-sq]) {
+  --sq-fill: transparent;
+  --sq-line: transparent;
+  --sq-shadow: 0 0 #0000;
+}
+[data-sq] {
+  position: relative;
+  isolation: isolate;
+  background: var(--sq-fill);
+  border-radius: var(--sq-radius);
+  box-shadow: var(--sq-shadow);
+}
+[data-sq-line] {
+  box-shadow:
+    inset 0 0 0 1px var(--sq-line),
+    var(--sq-shadow);
+}
+[data-sq="6"] { --sq-radius: 6px; }
+[data-sq="10"] { --sq-radius: 10px; }
+[data-sq="14"] { --sq-radius: 14px; }
+[data-sq="18"] { --sq-radius: 18px; }
+[data-sq-corners="top"] { border-end-start-radius: 0; border-end-end-radius: 0; }
+[data-sq-media="10"] { border-radius: 10px; }
+[data-sq-media="14"] { border-radius: 14px; }
+[data-sq-media="18"] { border-radius: 18px; }
+
+@supports (clip-path: shape(from 0 0, line to 1px 1px)) {
+  [data-sq]:not([data-sq="6"]) {
+    background: none;
+    box-shadow: var(--sq-shadow);
+  }
+  [data-sq]:not([data-sq="6"])::before,
+  [data-sq-line]:not([data-sq="6"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--sq-fill);
+  }
+  [data-sq-line]:not([data-sq="6"])::after {
+    background: var(--sq-line);
+  }
+}
+
+/* High contrast mode drops backgrounds and shadows, so the edge becomes a real border. */
+@media (forced-colors: active) {
+  [data-sq] { border: 1px solid ButtonBorder; }
+  [data-sq]::before, [data-sq]::after { display: none; }
+}

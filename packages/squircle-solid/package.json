@@ -8,16 +8,20 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.tsx"
+    ".": "./src/index.tsx",
+    "./tumaata.css": "./src/tumaata/surface.css"
   },
   "scripts": {
-    "dev": "vite examples --config vite.config.ts --port 5199 --strictPort"
+    "dev": "vite examples --config vite.config.ts --port 5199 --strictPort",
+    "styles": "node src/tumaata/write-styles.ts"
   },
   "dependencies": {
     "@solid-primitives/resize-observer": "4.1.2",
     "figma-squircle": "1.1.0"
   },
   "devDependencies": {
+    "@fontsource/golos-text": "5.3.0",
+    "@fontsource/rubik": "5.3.0",
     "@solidjs/testing-library": "1.0.0-rc.2",
     "@solidjs/vite-plugin": "3.0.1",
     "@solidjs/web": "2.0.4",
