@@ -2,10 +2,12 @@ import { sql } from "drizzle-orm"
 import {
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
   jsonb,
+  numeric,
   pgSchema,
   primaryKey,
   text,
@@ -93,6 +95,9 @@ export const customFieldValues = customFieldsSchema.table(
     value: jsonb("value").$type<JsonValue>().notNull(),
     /** Set for the kinds an owner's list can filter by: choice, reference, and boolean (ADR-0176). */
     filterable: boolean("filterable").notNull().default(false),
+    /** The value of a number or date field again, in the order a list compares it by (ADR-0288). */
+    numberValue: numeric("number_value"),
+    dateValue: date("date_value", { mode: "string" }),
     updatedAt: updatedAt(),
   },
   (table) => [
@@ -100,6 +105,12 @@ export const customFieldValues = customFieldsSchema.table(
     index("custom_field_values_filter_idx")
       .on(table.tenantId, table.documentType, table.key, table.value)
       .where(sql`${table.filterable}`),
+    index("custom_field_values_number_idx")
+      .on(table.tenantId, table.documentType, table.key, table.numberValue)
+      .where(sql`${table.numberValue} is not null`),
+    index("custom_field_values_date_idx")
+      .on(table.tenantId, table.documentType, table.key, table.dateValue)
+      .where(sql`${table.dateValue} is not null`),
     foreignKey({
       columns: [table.tenantId, table.documentType, table.key],
       foreignColumns: [

@@ -7,6 +7,7 @@ import { Principal } from "../../auth/mod.ts"
 import {
   AuthorizationService,
   type CapabilityType,
+  reachingCommand,
   scopedCommand,
 } from "../../authorization/mod.ts"
 import {
@@ -97,7 +98,33 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
     const fields = yield* CustomFieldService
     const references = yield* CustomFieldReferences
     const authorized = scopedCommand(authorization)
+    const reaching = reachingCommand(authorization)
     const documentType = options.documentType
+
+    /** A document is read and changed by a grant for its own legal entity too (ADR-0187). */
+    const onDocument =
+      <
+        T extends {
+          readonly principal: Principal
+          readonly tenantId: string
+          readonly documentId: string
+        },
+      >(
+        schema: Schema.Decoder<T>,
+        capability: CapabilityType,
+      ) =>
+      (input: Schema.Codec.Encoded<typeof schema>) =>
+        Effect.gen(function* () {
+          const { decoded, require } = yield* reaching(schema, capability)(input)
+          const scope = yield* options.scopeOf(decoded.tenantId, decoded.documentId)
+          yield* require(scope.legalEntityId)
+
+          return { decoded, scope }
+        })
+
+    /** The definitions are the tenant's; whoever reads some of the documents reads them. */
+    const definitionsRead = (input: Schema.Codec.Encoded<typeof OwnerListFieldsInput>) =>
+      reaching(OwnerListFieldsInput, options.read)(input).pipe(Effect.map(({ decoded }) => decoded))
 
     const mayRead = (principal: Principal, tenantId: string, capability: CapabilityType) =>
       authorization.authorize({ principal, tenantId, capability }).pipe(
@@ -139,9 +166,8 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
       getReferences: Effect.fn("OwnerCustomFields.getReferences")(function* (
         input: Schema.Codec.Encoded<typeof OwnerDocumentInput>,
       ) {
-        const decoded = yield* authorized(OwnerDocumentInput, options.read)(input)
+        const { decoded, scope } = yield* onDocument(OwnerDocumentInput, options.read)(input)
         const { tenantId, documentId } = decoded
-        const scope = yield* options.scopeOf(tenantId, documentId)
         const definitions = yield* fields.listFields({ tenantId, documentType })
         const values = yield* fields.getValues({ tenantId, documentType, documentId })
 
@@ -177,9 +203,8 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
       searchCandidates: Effect.fn("OwnerCustomFields.searchCandidates")(function* (
         input: Schema.Codec.Encoded<typeof OwnerCandidatesInput>,
       ) {
-        const decoded = yield* authorized(OwnerCandidatesInput, options.read)(input)
-        const { principal, tenantId, documentId, key } = decoded
-        const scope = yield* options.scopeOf(tenantId, documentId)
+        const { decoded, scope } = yield* onDocument(OwnerCandidatesInput, options.read)(input)
+        const { principal, tenantId, key } = decoded
         const definitions = yield* fields.listFields({ tenantId, documentType })
         const field = definitions.find((definition) => definition.key === key)
         const target = references.target(field?.referenceTarget ?? "")
@@ -205,7 +230,7 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
       listFields: Effect.fn("OwnerCustomFields.listFields")(function* (
         input: Schema.Codec.Encoded<typeof OwnerListFieldsInput>,
       ) {
-        const decoded = yield* authorized(OwnerListFieldsInput, options.read)(input)
+        const decoded = yield* definitionsRead(input)
 
         return yield* fields.listFields({ tenantId: decoded.tenantId, documentType })
       }),
@@ -213,7 +238,7 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
       describeFields: Effect.fn("OwnerCustomFields.describeFields")(function* (
         input: Schema.Codec.Encoded<typeof OwnerListFieldsInput>,
       ) {
-        const { tenantId } = yield* authorized(OwnerListFieldsInput, options.read)(input)
+        const { tenantId } = yield* definitionsRead(input)
 
         return customFieldsJsonSchema(
           documentType,
@@ -240,8 +265,7 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
       getValues: Effect.fn("OwnerCustomFields.getValues")(function* (
         input: Schema.Codec.Encoded<typeof OwnerDocumentInput>,
       ) {
-        const decoded = yield* authorized(OwnerDocumentInput, options.read)(input)
-        yield* options.scopeOf(decoded.tenantId, decoded.documentId)
+        const { decoded } = yield* onDocument(OwnerDocumentInput, options.read)(input)
 
         return yield* fields.getValues({
           tenantId: decoded.tenantId,
@@ -252,8 +276,7 @@ const makeOwnerCustomFields = <E>(options: OwnerCustomFieldsOptions<E>) =>
       setValues: Effect.fn("OwnerCustomFields.setValues")(function* (
         input: Schema.Codec.Encoded<typeof OwnerSetValuesInput>,
       ) {
-        const decoded = yield* authorized(OwnerSetValuesInput, options.write)(input)
-        const scope = yield* options.scopeOf(decoded.tenantId, decoded.documentId)
+        const { decoded, scope } = yield* onDocument(OwnerSetValuesInput, options.write)(input)
 
         return yield* fields.setValues({
           tenantId: decoded.tenantId,

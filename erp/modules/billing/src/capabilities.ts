@@ -12,5 +12,6 @@ export const BillingCapabilities = {
   openingItemLoad: "billing.opening_item.load",
   documentTemplateDesign: "billing.document_template.design",
   documentTemplatePublish: "billing.document_template.publish",
+  customFieldConfigure: "billing.custom_field.configure",
   printLayoutConfigure: "billing.print_layout.configure",
 } as const

@@ -2,8 +2,13 @@ import * as Context from "effect/Context"
 import type * as Effect from "effect/Effect"
 import * as Schema from "effect/Schema"
 
-import type { DatabaseFailure } from "../../../foundation/mod.ts"
+import { CalendarDate, type DatabaseFailure } from "../../../foundation/mod.ts"
 import type { CapabilityType } from "../../authorization/mod.ts"
+import {
+  ListCondition,
+  type ListConditionRefused,
+  type ListFieldDescription,
+} from "../../list-filters/mod.ts"
 import type {
   CustomFieldAlreadyDefined,
   CustomFieldDocumentTypeNotReleased,
@@ -175,6 +180,21 @@ export const FilterDocumentsInput = Schema.Struct({
   filters: CustomFieldFilters,
 })
 
+/** Conditions of a list on custom fields, each named by its own key (ADR-0288). */
+export const MatchDocumentsInput = Schema.Struct({
+  tenantId: Uuid,
+  documentType: CustomFieldDocumentType,
+  conditions: Schema.Array(ListCondition),
+  /** The day that "past" and "the next days" count from. */
+  today: CalendarDate,
+})
+
+/** The documents a list keeps, when a condition names some, and those that it leaves out. */
+export interface MatchedDocuments {
+  readonly keep: ReadonlyArray<string> | undefined
+  readonly leaveOut: ReadonlyArray<string>
+}
+
 export const SetValuesInput = Schema.Struct({
   scope: CustomFieldScope,
   tenantId: Uuid,
@@ -221,6 +241,17 @@ export interface CustomFieldService {
     ReadonlyArray<string>,
     CustomFieldFilterTooBroad | CustomFieldNotDefined | CustomFieldValueInvalid | CommonFailure
   >
+  /** The same for every operator of a list; "is not" and "is empty" name the documents to leave out. */
+  readonly matchDocuments: (
+    input: Schema.Codec.Encoded<typeof MatchDocumentsInput>,
+  ) => Effect.Effect<
+    MatchedDocuments,
+    CustomFieldFilterTooBroad | ListConditionRefused | CommonFailure
+  >
+  /** The fields of the document type that a list can filter by; text is searched, not filtered. */
+  readonly listFilters: (
+    input: Schema.Codec.Encoded<typeof ListFieldsInput>,
+  ) => Effect.Effect<ReadonlyArray<ListFieldDescription>, CommonFailure>
   readonly getValues: (
     input: Schema.Codec.Encoded<typeof DocumentValuesInput>,
   ) => Effect.Effect<CustomFieldValues, CommonFailure>

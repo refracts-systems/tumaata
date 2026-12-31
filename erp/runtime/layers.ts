@@ -131,7 +131,9 @@ import {
   BillingCreditExposureLive,
   BillingInvoiceLayoutLive,
   BillingLive,
+  BillFieldsLive,
   BillingOpeningLive,
+  BillListLive,
   BillVarianceSubject,
   MissingGoodsSubject,
   BillingFollowsReceiptsLive,
@@ -622,6 +624,23 @@ export const serviceLayers = (
     ),
   )
 
+  const BillFieldsServiceLive = BillFieldsLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(BusinessRequirements, CustomFieldServiceLive, CustomFieldReferencesLive),
+    ),
+  )
+
+  const BillListServiceLive = BillListLive.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        BusinessRequirements,
+        CustomFieldServiceLive,
+        LedgerLive,
+        LegalEntityDayServiceLive,
+      ),
+    ),
+  )
+
   const BillingOpeningServiceLive = BillingOpeningLive.pipe(
     Layer.provide(Layer.mergeAll(BusinessRequirements, LedgerLive, PartyLive)),
   )
@@ -933,6 +952,8 @@ export const serviceLayers = (
     SalesDocumentServiceLive,
     SalesCustomerFieldsServiceLive,
     ProductFieldsServiceLive,
+    BillFieldsServiceLive,
+    BillListServiceLive,
     BillingServiceLive,
     BillingOpeningServiceLive,
     BillingInvoiceLayoutServiceLive,

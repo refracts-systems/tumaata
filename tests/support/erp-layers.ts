@@ -46,7 +46,9 @@ import {
   BillingLive,
   BillingFollowsReceiptsLive,
   BillingModule,
+  BillFieldsLive,
   BillingOpeningLive,
+  BillListLive,
 } from "../../erp/modules/billing/mod.ts"
 import { DocumentsLive } from "../../erp/modules/documents/mod.ts"
 import { GovernanceLive } from "../../extensions/governance/mod.ts"
@@ -195,7 +197,7 @@ export const erpChainLayers = (
       Layer.mergeAll(
         platform,
         customFieldReferences,
-        customFieldPointsOf(["sales.customer", "product.product"]),
+        customFieldPointsOf(["sales.customer", "product.product", "billing.supplier_bill"]),
       ),
     ),
   )
@@ -372,6 +374,14 @@ export const erpChainLayers = (
         messaging,
       ),
     ),
+  )
+
+  const billFields = BillFieldsLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, customFields, customFieldReferences)),
+  )
+
+  const billList = BillListLive.pipe(
+    Layer.provide(Layer.mergeAll(platform, customFields, ledger, legalEntityDays)),
   )
 
   const billingOpening = BillingOpeningLive.pipe(
@@ -561,6 +571,8 @@ export const erpChainLayers = (
     sales,
     legacySales,
     billing,
+    billFields,
+    billList,
     billingOpening,
     settlement,
     approvals,

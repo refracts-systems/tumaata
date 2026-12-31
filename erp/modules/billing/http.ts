@@ -13,6 +13,12 @@ import {
   sha256Hex,
 } from "../../../framework/foundation/mod.ts"
 import {
+  customFieldEndpoints,
+  CustomFieldErrorPolicy,
+  customFieldOperations,
+} from "../../../framework/modules/custom-fields/mod.ts"
+import {
+  ApiConflict,
   ApiErrors,
   ApiServiceUnavailable,
   BaseApiErrorPolicy,
@@ -22,8 +28,16 @@ import {
   TenantHeaders,
   Uuid,
   apiErrorMapping,
+  type ApiFailure,
   moduleApi,
+  ReadLimit,
 } from "../../../framework/modules/http/mod.ts"
+import {
+  type ListCondition,
+  ListConditionRefused,
+  ListConditionsParameter,
+  ListFieldDescription,
+} from "../../../framework/modules/list-filters/mod.ts"
 import {
   printLayoutEndpoints,
   PrintLayoutErrorPolicy,
@@ -31,6 +45,14 @@ import {
 } from "../../../framework/modules/print-layouts/mod.ts"
 import {
   ApplyCreditInput,
+  BillCount,
+  BillFields,
+  BillListCursor,
+  BillListService,
+  BillPage,
+  BillValueCount,
+  CountBillsInput,
+  CountBillValuesInput,
   BillPurchaseOrdersInput,
   BillingOpeningService,
   OpeningItem,
@@ -63,6 +85,18 @@ import {
   OpenItem,
   PrintedDocument,
 } from "./mod.ts"
+
+const BillQuestion = {
+  legalEntityId: Uuid,
+  /** The conditions as a JSON list, so the address of a page holds them (ADR-0288). */
+  filter: Schema.optionalKey(ListConditionsParameter),
+  search: CountBillsInput.fields.search,
+}
+
+const CountedValues = Schema.Array(Schema.String.check(Schema.isMaxLength(80))).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(20),
+)
 
 export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
   HttpApiEndpoint.get("listBillingDocuments", "/billing/documents", {
@@ -332,11 +366,45 @@ export const BillingHttpGroup = HttpApiGroup.make("Billing").add(
     success: BillingDocument.pipe(HttpApiSchema.status(201)),
     error: ApiErrors,
   }).middleware(BearerAuth),
+  HttpApiEndpoint.get("listSupplierBills", "/billing/supplier-bills", {
+    headers: TenantHeaders,
+    query: { ...BillQuestion, after: Schema.optionalKey(BillListCursor), limit: ReadLimit },
+    success: BillPage,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("describeSupplierBillFilters", "/billing/supplier-bills/filters", {
+    headers: TenantHeaders,
+    query: { legalEntityId: Uuid },
+    success: Schema.Array(ListFieldDescription),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("countSupplierBills", "/billing/supplier-bills/count", {
+    headers: TenantHeaders,
+    query: {
+      ...BillQuestion,
+      /** The whole number, instead of one that stops at 1,000. */
+      exact: Schema.optionalKey(Schema.Literal("true")),
+    },
+    success: BillCount,
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  HttpApiEndpoint.get("countSupplierBillValues", "/billing/supplier-bills/values", {
+    headers: TenantHeaders,
+    query: {
+      ...BillQuestion,
+      field: CountBillValuesInput.fields.field,
+      /** A JSON list of the values to count. */
+      values: Schema.optionalKey(Schema.fromJsonString(CountedValues)),
+    },
+    success: Schema.Array(BillValueCount),
+    error: ApiErrors,
+  }).middleware(BearerAuth),
+  ...customFieldEndpoints("SupplierBill", "/billing/supplier-bills"),
 )
 
 const BillingHttpApi = moduleApi(BillingHttpGroup)
 
-export const BillingHttpErrors = apiErrorMapping({
+const billingErrorPolicy = {
   DocumentCurrencyMismatch: "conflict",
   InvoiceIssuanceFactsMissing: "conflict",
   InvoiceIssuanceConflict: "conflict",
@@ -386,7 +454,29 @@ export const BillingHttpErrors = apiErrorMapping({
   SettlementExceedsOpenAmount: "conflict",
   TaxCodeNotFound: "not_found",
   UnbalancedJournal: "conflict",
-})
+  ...CustomFieldErrorPolicy,
+} as const
+
+const { toApiError } = apiErrorMapping(billingErrorPolicy)
+
+type BillingFailure = ListConditionRefused | ApiFailure<typeof billingErrorPolicy>
+
+export const BillingHttpErrors = {
+  apiEffect: <A, E extends BillingFailure, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.mapError(effect, (error: BillingFailure) =>
+      // A refused condition says what the list takes instead.
+      error instanceof ListConditionRefused
+        ? new ApiConflict({
+            code: error._tag,
+            problems: error.allowed.map((detail) => ({
+              kind: error.wrong,
+              node: error.field,
+              detail,
+            })),
+          })
+        : toApiError(error),
+    ),
+}
 
 // Evaluation-only: this group is not registered in the production manifest.
 export const BillingArtifactEvaluationHttpGroup = HttpApiGroup.make(
@@ -478,6 +568,25 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
     const billing = yield* BillingService
     const layouts = printLayoutOperations(yield* BillingInvoiceLayout)
     const opening = yield* BillingOpeningService
+    const bills = yield* BillListService
+    const fields = customFieldOperations(yield* BillFields)
+
+    /** A question about the bill list, with the caller who asks it. */
+    const asked = <
+      const Query extends { readonly filter?: ReadonlyArray<ListCondition> | undefined },
+    >({
+      headers,
+      query: { filter, ...query },
+    }: {
+      readonly headers: { readonly "x-tenant-id": string }
+      readonly query: Query
+    }) =>
+      Effect.map(CurrentPrincipal, (principal) => ({
+        principal,
+        tenantId: headers["x-tenant-id"],
+        ...query,
+        ...(filter !== undefined && { conditions: filter }),
+      }))
 
     return handlers
       .handle(
@@ -893,6 +1002,53 @@ export const BillingHttpHandlers = HttpApiBuilder.group(BillingHttpApi, "Billing
             }),
           )
         }),
+      )
+      .handle("listSupplierBills", (request) =>
+        BillingHttpErrors.apiEffect(Effect.flatMap(asked(request), bills.list)),
+      )
+      .handle("describeSupplierBillFilters", ({ headers, query }) =>
+        BillingHttpErrors.apiEffect(
+          Effect.flatMap(CurrentPrincipal, (principal) =>
+            bills.fields({ principal, tenantId: headers["x-tenant-id"], ...query }),
+          ),
+        ),
+      )
+      .handle("countSupplierBills", ({ headers, query: { exact, ...query } }) =>
+        BillingHttpErrors.apiEffect(
+          Effect.flatMap(asked({ headers, query }), (question) =>
+            bills.count({ ...question, exact: exact !== undefined }),
+          ),
+        ),
+      )
+      .handle("countSupplierBillValues", (request) =>
+        BillingHttpErrors.apiEffect(Effect.flatMap(asked(request), bills.countValues)),
+      )
+      .handle("listSupplierBillCustomFields", (request) =>
+        BillingHttpErrors.apiEffect(fields.list(request)),
+      )
+      .handle("describeSupplierBillCustomFields", (request) =>
+        BillingHttpErrors.apiEffect(fields.describe(request)),
+      )
+      .handle("countSupplierBillCustomFieldUsage", (request) =>
+        BillingHttpErrors.apiEffect(fields.countUsage(request)),
+      )
+      .handle("defineSupplierBillCustomField", (request) =>
+        BillingHttpErrors.apiEffect(fields.define(request)),
+      )
+      .handle("changeSupplierBillCustomFieldOptions", (request) =>
+        BillingHttpErrors.apiEffect(fields.changeOptions(request)),
+      )
+      .handle("getSupplierBillCustomFieldReferences", (request) =>
+        BillingHttpErrors.apiEffect(fields.references(request)),
+      )
+      .handle("searchSupplierBillCustomFieldCandidates", (request) =>
+        BillingHttpErrors.apiEffect(fields.candidates(request)),
+      )
+      .handle("getSupplierBillCustomFields", (request) =>
+        BillingHttpErrors.apiEffect(fields.values(request)),
+      )
+      .handle("setSupplierBillCustomFields", (request) =>
+        BillingHttpErrors.apiEffect(fields.setValues(request)),
       )
   }),
 )

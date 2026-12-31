@@ -1,7 +1,7 @@
 # ADR-0288: Filter Every List From Fields Its Owner Declares
 
 - Status: Accepted
-- Implementation: Not built (drawn in the mockups; the application follows from January 2027)
+- Implementation: Partial (the bill list on the server; saved views and the other lists are open; the application follows from January 2027)
 - Date: 2026-12-31
 - Amends: ADR-0176 (decision 12: which custom fields filter a list, and how)
 - Compatible with: ADR-0027, ADR-0109, ADR-0144, ADR-0161, ADR-0167, ADR-0252, ADR-0284
@@ -128,19 +128,23 @@ PostgreSQL 19 beta 3 with one million sample bills, 700,000 of them of one tenan
 
 Fields of lines, with four million lines, an index on tenant, item, and quantity, and a status condition where it says so:
 
-| Query                                                      |         Time |
-| ---------------------------------------------------------- | -----------: |
-| 50 bills by status with more than 100 of one item          | 0.1–9 ms  |
-| The same without a status, with an index on the due date   | 0.1–22 ms |
-| The same without that index                                | up to 196 ms |
-| Total that stops at 1,000                                  | 0.1–11 ms |
-| Bills by status that do not contain an item                |   0.2 ms  |
-| A quantity that no line has, without an item               |    34 ms  |
-| Counts for the 20 items that a search suggests             |    22 ms  |
-| Counts for all items                                       |   604 ms  |
+| Query                                                    |         Time |
+| -------------------------------------------------------- | -----------: |
+| 50 bills by status with more than 100 of one item        |     0.1–9 ms |
+| The same without a status, with an index on the due date |    0.1–22 ms |
+| The same without that index                              | up to 196 ms |
+| Total that stops at 1,000                                |    0.1–11 ms |
+| Bills by status that do not contain an item              |       0.2 ms |
+| A quantity that no line has, without an item             |        34 ms |
+| Counts for the 20 items that a search suggests           |        22 ms |
+| Counts for all items                                     |       604 ms |
 
 The range is from an item on 43 lines to one on 82,000. In this sample, of the bills with a middling item and any line above 100,
 31 percent did not have both on one line. That is what decision 12 avoids.
+
+The code of the bill list itself, with 400,000 bills and 1.2 million lines and the authorization included, answered every
+question that was tried in 2 to 60 ms: a page in 2 to 22 ms, a count in 1 to 37 ms, the search box in 40 ms, and the counts of
+20 products in 59 ms.
 
 These numbers compare shapes of queries. They are not a promise for many readers at once or for a cold cache.
 
@@ -181,10 +185,13 @@ These numbers compare shapes of queries. They are not a promise for many readers
 ## Implementation status
 
 - [x] The part and its use in the lists of the mockups: E8, E11, E14, E18, E21, E22, E24, E28, L2, L3, L6, L7, and L8
-- [ ] The declaration, with the bill list as the first owner
+- [x] The declaration, with the bill list as the first owner (`framework/modules/list-filters`, `BIL-LIST-1`)
+- [ ] The other lists, one at a time
 - [ ] Saved views, their table, and their capability
-- [ ] Fields of lines, with the line that matched
-- [ ] Number and date custom fields, "is not", and "is empty"
+- [x] Fields of lines, with the line that matched (`BIL-LIST-2`)
+- [x] Number and date custom fields, "is not", and "is empty", for the bill list (`BIL-LIST-3`)
+- [ ] A due date of a supplier bill: Billing does not keep one, so the list cannot filter by it
+- [ ] A field with a capability of its own: every field of the bill list is read with the list
 - [ ] The part in the application, from January 2027
 
 ## Sources
